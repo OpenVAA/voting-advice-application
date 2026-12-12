@@ -1,5 +1,6 @@
 import {
   dynamicSettings,
+  fetchAllRows,
   getLocalized,
   isPlainObject,
   staticSettings,
@@ -12,7 +13,6 @@ import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { bySortOrderThenId } from '../utils/bySortOrderThenId';
 import { convertFilterValue } from '../utils/convertFilterValue';
-import { fetchAllRows } from '../utils/fetchAllRows';
 import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';

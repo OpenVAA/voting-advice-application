@@ -26,6 +26,7 @@
       "copyLink": "Kopiér login-link",
       "createInvitation": "Inviter",
       "detach": "Fjern adgang",
+      "dismiss": "Luk",
       "edit": "Rediger",
       "hide": "Skjul identifikator",
       "removeImage": "Fjern billede",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "Der sendes en meddelelse til både den gamle og den nye adresse. Kandidaten logger derefter ind med den nye adresse.",
+        "current": "Nuværende adresse: {person}.",
         "label": "Ny adresse",
         "title": "Skift adresse"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "Den gamle invitation holder op med at virke, og en ny erstatter den.",
+        "codeLabel": "Ny registreringskode",
         "label": "Ny adresse (valgfri)",
         "title": "Forny invitation"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "Adressen blev skiftet, og der blev sendt en meddelelse til begge adresser.",
       "addressChangedAuditFailed": "Adressen blev skiftet, men ændringen kunne ikke registreres i historikken.",
       "addressChangedNoticeFailed": "Adressen blev skiftet, men en meddelelse kunne ikke sendes.",
-      "codeShown": "Den nye registreringskode er {code}. Den vises kun nu.",
+      "codeCopied": "Koden blev kopieret.",
+      "codeShown": "Der blev oprettet en ny registreringskode. Den vises kun her og kun, indtil du lukker den: giv den til kandidaten via en kanal, du stoler på.",
       "detached": "Adgangen blev fjernet.",
       "invitationCreated": "Invitationen blev oprettet.",
       "invitationReplaced": "Invitationen blev fornyet.",

@@ -18,7 +18,7 @@
 
 import { isPlainObject } from '../_shared/guards.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
-import { describeFailure } from '../_shared/failureDetail.ts';
+import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
@@ -161,16 +161,6 @@ export async function confirmAddress(
   } catch (error) {
     say(deps, 'an address confirmation could not be issued or mailed; its slot is given back', describeFailure(error));
     return giveBack(deps, slot, 'refused');
-  }
-}
-
-/** Write one log line. A logger that throws cannot turn an outcome into a rejection. */
-function say(deps: AddressConfirmationDeps, message: string, detail?: LogDetail): void {
-  try {
-    if (detail === undefined) deps.log(message);
-    else deps.log(message, detail);
-  } catch {
-    // Nothing can be done about a logger that fails, and the outcome does not depend on it.
   }
 }
 

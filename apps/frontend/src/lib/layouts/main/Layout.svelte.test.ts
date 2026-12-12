@@ -1,18 +1,18 @@
 /**
- * `Layout.svelte` drawer closing and focus return (WCAG 2.4.3 Focus Order).
+ * `Layout.svelte` navigation menu: a `ModalContainer` dialog, its focus handling (WCAG 2.4.3 Focus Order) and its close paths.
  *
- * Opening the navigation drawer moves focus into it (to `#drawerCloseButton`). Closing it hands focus back to the menu button in `Header.svelte` that opened it, so a keyboard user continues from where they left off instead of from the top of the document.
+ * Opening the menu shows it as a modal dialog and moves focus into it (to `#drawerCloseButton`). Closing it hands focus back to the menu button in `Header.svelte` that opened it, so a keyboard user continues from where they left off instead of from the top of the document.
  *
- * While the drawer is open the page behind it is inert, so the keyboard stays in the menu.
+ * Every close path is covered: `LayoutContext.navigation.close()`, which the nav menus' close buttons and links call, the dialog's backdrop, and the Escape key. Escape is left alone when the menu is closed, when another handler has already taken the key, and while a modal dialog above the menu is open.
  *
- * Every close path `Layout` owns is covered: `LayoutContext.navigation.close()`, which the nav menus' close buttons and links call, the drawer overlay, and the Escape key. Escape is left alone when the drawer is closed, when another handler has already taken the key, and while a modal dialog is open.
- *
- * The component is mounted for real against fake contexts, following `routes/contestant/(protected)/termsOfUseLayout.svelte.test.ts`. The assertion is on `document.activeElement`, because where focus lands is the behaviour under test.
+ * The component is mounted for real against fake contexts, following `routes/contestant/(protected)/termsOfUseLayout.svelte.test.ts`, with the `<dialog>` platform of `dialogPlatform.testUtils.ts`. The assertion is on `document.activeElement`, because where focus lands is the behaviour under test.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasOpenDialog, pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
+import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
+import { DELAY } from '#lib/utils/timing.ts';
 
 /** The layout context's `navigation` object. `Layout` assigns its `closeDrawer` to `close`. */
 const navigation: { close?: () => void } = {};
@@ -88,27 +88,31 @@ const Layout = (await import('./Layout.svelte')).default;
 const media = HTMLMediaElement.prototype;
 const originalMedia = { play: media.play, pause: media.pause, load: media.load };
 
+let restoreDialogs: () => void;
+
 beforeAll(() => {
+  restoreDialogs = polyfillDialogs();
   media.play = () => Promise.resolve();
   media.pause = () => undefined;
   media.load = () => undefined;
 });
 
 afterAll(() => {
+  restoreDialogs();
   media.play = originalMedia.play;
   media.pause = originalMedia.pause;
   media.load = originalMedia.load;
 });
 
-/** Stands in for `VoterNav` / `ContestantNav`: the element `openDrawer()` moves focus to. */
+/** Stands in for `VoterNav` / `ContestantNav`: the element opening the menu moves focus to. */
 const menu = createRawSnippet(() => ({
   render: () => '<nav id="testMenu"><button id="drawerCloseButton" type="button">close</button></nav>'
 }));
 
 let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
-/** Dialogs a test records in the open-dialog stack, removed again after each test. */
-let pushedDialogs: Array<HTMLDialogElement> = [];
+/** Dialogs a test opens above the menu, removed again after each test. */
+let otherDialogs: Array<HTMLDialogElement> = [];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -122,20 +126,33 @@ afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target.remove();
-  for (const dialog of pushedDialogs) removeOpenDialog(dialog);
-  pushedDialogs = [];
+  for (const dialog of otherDialogs) {
+    removeOpenDialog(dialog);
+    dialog.remove();
+  }
+  otherDialogs = [];
   vi.useRealTimers();
 });
 
-/** Open the drawer from the menu button and let `openDrawer()` move focus into the drawer. */
+/** The menu button in the header. */
+function menuButton(): HTMLButtonElement {
+  return target.querySelector<HTMLButtonElement>('[data-testid="nav-menu-toggle"]')!;
+}
+
+/** The dialog that holds the menu. */
+function menuDialog(): HTMLDialogElement {
+  return document.getElementById('testMenu')!.closest('dialog')!;
+}
+
+/** Open the menu from the menu button and let the dialog move focus into it. */
 function openFromMenuButton(): HTMLButtonElement {
-  const menuButton = target.querySelector<HTMLButtonElement>('[data-testid="nav-menu-toggle"]')!;
-  menuButton.focus();
-  menuButton.click();
+  const button = menuButton();
+  button.focus();
+  button.click();
   flushSync();
-  vi.advanceTimersByTime(100);
+  vi.advanceTimersByTime(DELAY.sm);
   expect(document.activeElement?.id).toBe('drawerCloseButton');
-  return menuButton;
+  return button;
 }
 
 /** A capturing `document` listener standing in for a handler that takes the key first. */
@@ -144,77 +161,91 @@ function takeEscape(e: KeyboardEvent): void {
 }
 
 /**
- * Dispatch a bubbling, cancelable Escape keydown on the focused element.
- * @returns The dispatched event.
+ * Show another modal dialog above the menu, as `ModalContainer` does.
+ * @returns The dialog.
  */
-function pressEscape(): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-  (document.activeElement ?? document.body).dispatchEvent(event);
-  flushSync();
-  return event;
+function openDialogAbove(): HTMLDialogElement {
+  const dialog = document.body.appendChild(document.createElement('dialog'));
+  dialog.showModal();
+  pushOpenDialog(dialog);
+  otherDialogs.push(dialog);
+  return dialog;
 }
 
-describe('Layout drawer focus return', () => {
-  it('returns focus to the menu button when the drawer is closed through LayoutContext.navigation.close()', async () => {
-    const menuButton = openFromMenuButton();
+describe('Layout menu dialog', () => {
+  it('shows the menu in a modal dialog named by its title, open only while the menu is', async () => {
+    const dialog = menuDialog();
+    expect(dialog.getAttribute('aria-label')).toBe('common.menu');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.open).toBe(false);
+
+    const button = openFromMenuButton();
+    expect(dialog.open).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    navigation.close!();
+    await tick();
+    expect(dialog.open).toBe(false);
+  });
+});
+
+describe('Layout menu focus return', () => {
+  it('returns focus to the menu button when the menu is closed through LayoutContext.navigation.close()', async () => {
+    const button = openFromMenuButton();
     expect(navigation.close).toBeTypeOf('function');
 
     navigation.close!();
     await tick();
 
-    expect(document.activeElement).toBe(menuButton);
-    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('returns focus to the menu button when the drawer is closed by clicking the overlay', async () => {
-    const menuButton = openFromMenuButton();
+  it('returns focus to the menu button when the menu is closed by clicking the backdrop', async () => {
+    const button = openFromMenuButton();
 
-    target.querySelector<HTMLElement>('.drawer-overlay')!.click();
+    menuDialog().querySelector<HTMLButtonElement>('.modal-backdrop button')!.click();
     await tick();
 
-    expect(document.activeElement).toBe(menuButton);
-    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
-});
 
-describe('Layout drawer modality', () => {
-  it('makes the page behind the drawer inert while the drawer is open, and only then', async () => {
-    const content = target.querySelector<HTMLElement>('.drawer-content')!;
-    expect(content.inert).toBe(false);
-
-    openFromMenuButton();
-    expect(content.inert).toBe(true);
+  it('leaves focus where it is when LayoutContext.navigation.close() is called with the menu closed', () => {
+    const outside = target.appendChild(document.createElement('button'));
+    outside.focus();
 
     navigation.close!();
-    await tick();
-    expect(content.inert).toBe(false);
+    flushSync();
+
+    expect(document.activeElement).toBe(outside);
   });
 });
 
-describe('Layout drawer Escape', () => {
-  it('closes the open drawer on Escape and returns focus to the menu button', async () => {
-    const menuButton = openFromMenuButton();
+describe('Layout menu Escape', () => {
+  it('closes the open menu on Escape and returns focus to the menu button', async () => {
+    const button = openFromMenuButton();
 
     const event = pressEscape();
     await tick();
 
-    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(menuButton);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(menuDialog().open).toBe(false);
+    expect(document.activeElement).toBe(button);
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('does nothing on Escape when the drawer is closed', () => {
-    const menuButton = target.querySelector<HTMLButtonElement>('[data-testid="nav-menu-toggle"]')!;
+  it('does nothing on Escape when the menu is closed', () => {
     document.body.focus();
 
     const event = pressEscape();
 
-    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    expect(menuButton().getAttribute('aria-expanded')).toBe('false');
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it('leaves the drawer open when another handler has already taken the Escape', () => {
-    const menuButton = openFromMenuButton();
+  it('leaves the menu open when another handler has already taken the Escape', () => {
+    const button = openFromMenuButton();
     document.addEventListener('keydown', takeEscape, { capture: true });
 
     try {
@@ -223,32 +254,23 @@ describe('Layout drawer Escape', () => {
       document.removeEventListener('keydown', takeEscape, { capture: true });
     }
 
-    expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(menuDialog().open).toBe(true);
   });
 
-  it('leaves the drawer open on Escape while a modal dialog is open, and closes it once the dialog is gone', async () => {
-    const menuButton = openFromMenuButton();
-    const dialog = document.createElement('dialog');
-    pushOpenDialog(dialog);
-    pushedDialogs.push(dialog);
+  it('leaves the menu open on Escape while a modal dialog above it is open, and closes it once the dialog is gone', async () => {
+    const button = openFromMenuButton();
+    const above = openDialogAbove();
 
     pressEscape();
-    expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+    expect(above.open).toBe(false);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(menuDialog().open).toBe(true);
 
-    removeOpenDialog(dialog);
+    removeOpenDialog(above);
     pressEscape();
     await tick();
-    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(menuButton);
-  });
-});
-
-describe('hasOpenDialog', () => {
-  it('is false on an empty stack and true once a dialog is recorded', () => {
-    expect(hasOpenDialog()).toBe(false);
-    const dialog = document.createElement('dialog');
-    pushOpenDialog(dialog);
-    pushedDialogs.push(dialog);
-    expect(hasOpenDialog()).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
   });
 });

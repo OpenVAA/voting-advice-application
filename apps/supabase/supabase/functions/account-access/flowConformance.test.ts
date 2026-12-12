@@ -15,6 +15,7 @@ const LINK_ISSUE_SOURCE = readFileSync(new URL('./linkIssue.ts', import.meta.url
 const CONFIRMATION_SOURCE = readFileSync(new URL('./addressConfirmation.ts', import.meta.url), 'utf8');
 const SEND_EMAIL_SOURCE = readFileSync(new URL('../send-email/index.ts', import.meta.url), 'utf8');
 const CLIENTS_SOURCE = readFileSync(new URL('../_shared/clients.ts', import.meta.url), 'utf8');
+const FAILURE_DETAIL_SOURCE = readFileSync(new URL('../_shared/failureDetail.ts', import.meta.url), 'utf8');
 
 /** A source with its block comments and its whole-line comments removed. */
 function codeOf(source: string): string {
@@ -24,6 +25,7 @@ function codeOf(source: string): string {
 const CODE = codeOf(INDEX_SOURCE);
 const LINK_ISSUE_CODE = codeOf(LINK_ISSUE_SOURCE);
 const CONFIRMATION_CODE = codeOf(CONFIRMATION_SOURCE);
+const FAILURE_DETAIL_CODE = codeOf(FAILURE_DETAIL_SOURCE);
 
 /** The code of every module of the function that is not a test, by file name. */
 const SOURCES = readdirSync(new URL('.', import.meta.url))
@@ -37,11 +39,20 @@ function count(haystack: string, needle: string): number {
 
 /** The text of a top-level function of a module's code, from its declaration to the closing brace at column 0. */
 function functionBody(name: string, code = CODE): string {
-  const start = code.search(new RegExp(`^(?:async )?function ${name}\\(`, 'm'));
+  const start = code.search(new RegExp(`^(?:export )?(?:async )?function ${name}\\(`, 'm'));
   expect(start, `function ${name} was not found`).toBeGreaterThan(-1);
   const end = code.indexOf('\n}\n', start);
   expect(end).toBeGreaterThan(start);
   return code.slice(start, end);
+}
+
+/** That a module writes its log lines only through the shared `say`: it imports it, declares no `say` of its own, and calls `deps.log` nowhere itself. */
+function expectLogsOnlyThroughSharedSay(code: string): void {
+  expect(code).toMatch(/^import \{[^}]*\bsay\b[^}]*\} from '\.\.\/_shared\/failureDetail\.ts';$/m);
+  expect(code).not.toMatch(/^(?:export )?(?:async )?function say\(|\b(?:const|let|var) say\b/m);
+  expect(count(code, 'deps.log(')).toBe(0);
+  expect(count(functionBody('say', FAILURE_DETAIL_CODE), 'deps.log(')).toBeGreaterThan(0);
+  expect(count(functionBody('say', FAILURE_DETAIL_CODE), 'deps.log(')).toBe(count(FAILURE_DETAIL_CODE, 'deps.log('));
 }
 
 /** The two operations that are answered before their work is done, each with the background function its branch hands over and the issuer that function calls. */
@@ -505,7 +516,7 @@ describe('account-access flow conformance', () => {
           /^'[^'$]*'(, describeFailure\((error|releaseError|witnessError)\))?$/
         );
       }
-      expect(count(functionBody('say', LINK_ISSUE_CODE), 'deps.log(')).toBe(count(LINK_ISSUE_CODE, 'deps.log('));
+      expectLogsOnlyThroughSharedSay(LINK_ISSUE_CODE);
     });
 
     it('cannot carry a value inside the address confirmation either', () => {
@@ -519,7 +530,7 @@ describe('account-access flow conformance', () => {
           /^'[^'$]*',? ?(describeFailure\((error|releaseError)\),?)?$/
         );
       }
-      expect(count(functionBody('say', CONFIRMATION_CODE), 'deps.log(')).toBe(count(CONFIRMATION_CODE, 'deps.log('));
+      expectLogsOnlyThroughSharedSay(CONFIRMATION_CODE);
     });
   });
 });

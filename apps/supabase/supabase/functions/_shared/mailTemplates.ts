@@ -6,23 +6,25 @@
  * Each mail is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override is used only in its own locale and enters the mail as text. `{appName}` in any sentence is replaced by the app name. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
  */
 
+import { isPlainObject } from './guards.ts';
+
 /**
  * The locales the three mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
  *
  * An Edge Function cannot import either, so the set is restated here and `mailTemplates.test.ts` holds it equal to the message directories and holds every supported locale of the static settings inside it.
  */
-export const SIGN_IN_MAIL_LOCALES = ['da', 'en', 'et', 'fi', 'fr', 'lb', 'sv'] as const;
+export const MAIL_LOCALES = ['da', 'en', 'et', 'fi', 'fr', 'lb', 'sv'] as const;
 
 /** One of the locales the three mails exist in. */
-export type SignInMailLocale = (typeof SIGN_IN_MAIL_LOCALES)[number];
+export type MailLocale = (typeof MAIL_LOCALES)[number];
 
 /** The locale used when neither the request nor the project names one of the set. */
-export const DEFAULT_MAIL_LOCALE: SignInMailLocale = 'en';
+export const DEFAULT_MAIL_LOCALE: MailLocale = 'en';
 
 /**
  * The app name per locale when the project overrides none: the name each frontend message catalogue gives `dynamic.appName`. Restated because an Edge Function cannot read the catalogues; `mailTemplates.test.ts` holds each equal to its catalogue.
  */
-export const DEFAULT_APP_NAMES: Readonly<Record<SignInMailLocale, string>> = Object.freeze({
+export const DEFAULT_APP_NAMES: Readonly<Record<MailLocale, string>> = Object.freeze({
   da: 'Valgtest',
   en: 'Election Compass',
   et: 'Valimiskompass',
@@ -53,9 +55,9 @@ export type MailOverrideKey = `accountAccess.${OverridableMail}.${MailPart}`;
 export type MailSentences = Readonly<Record<MailPart, string>>;
 
 /** A rendered mail, ready to hand to the transport. */
-export interface SignInMail {
+export interface RenderedMail {
   /** The locale the mail was rendered in, which its html part states as its `lang` and the transport as its `Content-Language`. */
-  locale: SignInMailLocale;
+  locale: MailLocale;
   subject: string;
   text: string;
   html: string;
@@ -68,9 +70,9 @@ export interface MailSettings {
   /** The project's default locale, or `null` when it was not read. Only a locale of the set is ever used. */
   defaultLocale: string | null;
   /** The app name per locale. */
-  appNames: Readonly<Partial<Record<SignInMailLocale, string>>>;
+  appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
-  sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<SignInMailLocale, string>>>>>>;
+  sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
 }
 
 /** The settings of a project that overrides nothing, and of a read that failed. */
@@ -106,7 +108,7 @@ function sentences(subject: string, intro: string, linkLabel: string, once: stri
 }
 
 /** The sentences of the sign-in mail per locale. None states a duration, a name or an address, or names a page of the application. */
-export const SIGN_IN_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, MailSentences>> = Object.freeze({
+export const SIGN_IN_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSentences>> = Object.freeze({
   da: sentences(
     '{appName}: Loginlink',
     'Åbn dette link for at logge ind:',
@@ -163,7 +165,7 @@ export const SIGN_IN_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, MailSente
  *
  * Each names the control that asks for a new link by the label the locale's message catalogue gives it, `common.account.forgotPassword`, which the login pages of the Contestant App and the Admin App both show, so the mail fits a request made in either.
  */
-export const RECOVERY_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, MailSentences>> = Object.freeze({
+export const RECOVERY_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSentences>> = Object.freeze({
   da: sentences(
     '{appName}: Nulstil din adgangskode',
     'Åbn dette link for at logge ind og vælge en ny adgangskode:',
@@ -220,7 +222,7 @@ export const RECOVERY_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, MailSent
  *
  * The mail goes to an address somebody typed, which may belong to somebody else. So it addresses nobody as the one who registered: it says what opening the link does, attaching the address to an account registered with the identity provider, and tells a recipient who did not register not to open it. Each names the provider by the word the locale's message catalogue uses in `contestantApp.register.modes.identityProvider`.
  */
-export const ADDRESS_CONFIRMATION_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, MailSentences>> = Object.freeze({
+export const ADDRESS_CONFIRMATION_MAIL_TEMPLATES: Readonly<Record<MailLocale, MailSentences>> = Object.freeze({
   da: sentences(
     '{appName}: Bekræft din e-mailadresse',
     'En person, der har registreret sig med BankID, har angivet denne adresse som den, vedkommende vil logge ind med. Åbn dette link for at bekræfte adressen og knytte den til den konto:',
@@ -278,7 +280,7 @@ export type NoticeSentences = Readonly<{ subject: string; body: string; unexpect
 /**
  * The sentences of the notice mailed when the election administrators change the sign-in address of an account, per locale. It goes to the old address and to the new one alike, so it names neither: it says that the address was changed by the administrators and that the new one signs in from now on, and tells a recipient who did not expect the change to contact them. It carries no link. A project overrides only its app name.
  */
-export const ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, NoticeSentences>> = Object.freeze({
+export const ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, NoticeSentences>> = Object.freeze({
   da: Object.freeze({
     subject: '{appName}: Din loginadresse er ændret',
     body: 'Valgets administratorer har ændret den e-mailadresse, du logger ind i {appName} med. Log fremover ind med den nye adresse.',
@@ -339,7 +341,7 @@ export type RequestOutcomeSentences = Readonly<{
 /**
  * The sentences of the notice mailed when the election administrators resolve a contestant's request, per locale: the party or alliance a nomination asked for was linked, added or not accepted, a party or alliance a nomination was linked to was removed, or a requested name change was approved or not. It goes to every editor of the contestant and names no address. It carries no link. A project overrides only its app name.
  */
-export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, RequestOutcomeSentences>> =
+export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, RequestOutcomeSentences>> =
   Object.freeze({
     da: Object.freeze({
       subject: '{appName}: Din anmodning er behandlet',
@@ -448,7 +450,7 @@ export interface RequestOutcomeValues {
   /** The party or alliance name the contestant asked for, as written, or null. */
   requested: string | null;
   /** The name of the party or alliance the nomination was linked to or lost, by locale, or null. A member that is not text is passed over. */
-  parent_name: Readonly<Record<string, unknown>> | null;
+  parentName: Readonly<Record<string, unknown>> | null;
   /** The administrators' reason, or null. Stated only for a rejection or a removal. */
   reason: string | null;
 }
@@ -460,7 +462,7 @@ export interface RequestOutcomeValues {
  * @param fallback - The project's default locale, when it was read
  * @returns The input when it is exactly one of the seven locales, else the fallback when it is, else the default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
  */
-export function resolveMailLocale(input: unknown, fallback?: unknown): SignInMailLocale {
+export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocale {
   if (isMailLocale(input)) return input;
   if (isMailLocale(fallback)) return fallback;
   return DEFAULT_MAIL_LOCALE;
@@ -479,7 +481,7 @@ export function parseMailSettings(raw: unknown): MailSettings {
   const defaultLocale = typeof raw.defaultLocale === 'string' ? raw.defaultLocale : null;
   const overrides = isPlainObject(raw.overrides) ? raw.overrides : {};
   const appNames = localizedOverride(overrides, APP_NAME_KEY, MAX_APP_NAME_LENGTH, true);
-  const parsed: Partial<Record<MailOverrideKey, Partial<Record<SignInMailLocale, string>>>> = {};
+  const parsed: Partial<Record<MailOverrideKey, Partial<Record<MailLocale, string>>>> = {};
   for (const mail of MAIL_OVERRIDE_MAILS) {
     for (const part of MAIL_OVERRIDE_PARTS) {
       const key: MailOverrideKey = `accountAccess.${mail}.${part}`;
@@ -500,10 +502,10 @@ export function parseMailSettings(raw: unknown): MailSettings {
  * @returns The locale, the subject, the text part and the html part
  */
 export function renderSignInMail(
-  locale: SignInMailLocale,
+  locale: MailLocale,
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
-): SignInMail {
+): RenderedMail {
   return render('signIn', SIGN_IN_MAIL_TEMPLATES, locale, link, settings);
 }
 
@@ -516,10 +518,10 @@ export function renderSignInMail(
  * @returns The locale, the subject, the text part and the html part
  */
 export function renderRecoveryMail(
-  locale: SignInMailLocale,
+  locale: MailLocale,
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
-): SignInMail {
+): RenderedMail {
   return render('recovery', RECOVERY_MAIL_TEMPLATES, locale, link, settings);
 }
 
@@ -532,10 +534,10 @@ export function renderRecoveryMail(
  * @returns The locale, the subject, the text part and the html part
  */
 export function renderAddressConfirmationMail(
-  locale: SignInMailLocale,
+  locale: MailLocale,
   link: string,
   settings: MailSettings = EMPTY_MAIL_SETTINGS
-): SignInMail {
+): RenderedMail {
   return render('addressConfirmation', ADDRESS_CONFIRMATION_MAIL_TEMPLATES, locale, link, settings);
 }
 
@@ -552,9 +554,9 @@ export function renderAddressChangeNotice({
   locale,
   settings = EMPTY_MAIL_SETTINGS
 }: {
-  locale: SignInMailLocale;
+  locale: MailLocale;
   settings?: MailSettings;
-}): SignInMail {
+}): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const shipped = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[resolved];
@@ -575,22 +577,19 @@ export function renderAddressChangeNotice({
  * Every placeholder is replaced in one pass through a replacer function, so a requested name, a party name or a reason holding `$&` or a placeholder is inserted as written and never read again. The text part holds every value as written; the html part holds it HTML-escaped, its line breaks as `<br>`. The subject holds only the app name.
  *
  * @param locale - The locale to render; a value outside the set renders the default locale
- * @param defaultLocale - The project's default locale, the second choice for a party's name after the rendered locale
  * @param notices - The resolved requests, in the order they are stated
- * @param settings - The project's mail settings, of which only the app name is read
+ * @param settings - The project's mail settings, of which the app name is read, and the default locale as the second choice for a party's name after the rendered locale
  * @returns The locale, the subject, the text part and the html part
  */
 export function renderRequestOutcomeNotice({
   locale,
-  defaultLocale,
   notices,
   settings = EMPTY_MAIL_SETTINGS
 }: {
-  locale: SignInMailLocale;
-  defaultLocale: string | null;
+  locale: MailLocale;
   notices: ReadonlyArray<RequestOutcomeNotice>;
   settings?: MailSettings;
-}): SignInMail {
+}): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const shipped = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[resolved];
@@ -601,7 +600,7 @@ export function renderRequestOutcomeNotice({
   }
   const paragraphs: Array<string> = [];
   for (const notice of notices) {
-    const party = localizedName(notice.parent_name, resolved, defaultLocale);
+    const party = localizedName(notice.parentName, resolved, settings.defaultLocale);
     const requested = notice.requested ?? party ?? '';
     paragraphs.push(fill(shipped[outcomeSentence(notice)], { requested, party: party ?? requested }));
     const reason = notice.reason ?? '';
@@ -676,11 +675,11 @@ function localizedName(
  */
 function render(
   mail: OverridableMail,
-  shipped: Readonly<Record<SignInMailLocale, MailSentences>>,
-  locale: SignInMailLocale,
+  shipped: Readonly<Record<MailLocale, MailSentences>>,
+  locale: MailLocale,
   link: string,
   settings: MailSettings
-): SignInMail {
+): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const part = (name: MailPart): string =>
@@ -713,12 +712,12 @@ function localizedOverride(
   key: string,
   maxLength: number,
   singleLine: boolean
-): Partial<Record<SignInMailLocale, string>> {
-  const result: Partial<Record<SignInMailLocale, string>> = {};
+): Partial<Record<MailLocale, string>> {
+  const result: Partial<Record<MailLocale, string>> = {};
   if (!Object.hasOwn(overrides, key)) return result;
   const value = overrides[key];
   if (!isPlainObject(value)) return result;
-  for (const locale of SIGN_IN_MAIL_LOCALES) {
+  for (const locale of MAIL_LOCALES) {
     if (!Object.hasOwn(value, locale)) continue;
     const text = value[locale];
     if (typeof text !== 'string') continue;
@@ -731,17 +730,17 @@ function localizedOverride(
 }
 
 /** Whether a value is one of the seven locales. */
-function isMailLocale(value: unknown): value is SignInMailLocale {
-  return typeof value === 'string' && (SIGN_IN_MAIL_LOCALES as ReadonlyArray<string>).includes(value);
+function isMailLocale(value: unknown): value is MailLocale {
+  return typeof value === 'string' && (MAIL_LOCALES as ReadonlyArray<string>).includes(value);
 }
 
-/** Whether a value is an object that is neither null nor an array. */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Escape the five characters HTML gives meaning to, so a value is inserted into markup as text. */
-function escapeHtml(value: string): string {
+/**
+ * Escape the five characters HTML gives meaning to, so a value is inserted into markup as text.
+ *
+ * @param value - Any string, normally a variable value that originated in the database
+ * @returns The value with `&`, `<`, `>`, `"` and `'` replaced by their character references
+ */
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

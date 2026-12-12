@@ -26,6 +26,7 @@
       "copyLink": "Login-Link kopéieren",
       "createInvitation": "Invitéieren",
       "detach": "Zougang ewechhuelen",
+      "dismiss": "Zoumaachen",
       "edit": "Änneren",
       "hide": "Identifiant verstoppen",
       "removeImage": "Bild ewechhuelen",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "Eng Notiz gëtt souwuel un déi al wéi och un déi nei Adress geschéckt. De Kandidat loggt sech duerno mat der neier Adress an.",
+        "current": "Aktuell Adress: {person}.",
         "label": "Nei Adress",
         "title": "Adress änneren"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "Déi al Invitatioun funktionéiert net méi an eng nei ersetzt se.",
+        "codeLabel": "Neie Registréierungscode",
         "label": "Nei Adress (fakultativ)",
         "title": "Invitatioun erneieren"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "D'Adress gouf geännert an eng Notiz gouf un déi zwou Adresse geschéckt.",
       "addressChangedAuditFailed": "D'Adress gouf geännert, mä d'Ännerung konnt net an der Historique festgehale ginn.",
       "addressChangedNoticeFailed": "D'Adress gouf geännert, mä eng Notiz konnt net geschéckt ginn.",
-      "codeShown": "Den neie Registréierungscode ass {code}. E gëtt nëmmen elo gewisen.",
+      "codeCopied": "De Code gouf kopéiert.",
+      "codeShown": "En neie Registréierungscode gouf erstallt. E gëtt nëmmen hei gewisen, an nëmmen bis Dir e zoumaacht: gitt en dem Kandidat iwwer e Kanal, deem Dir vertraut.",
       "detached": "Den Zougang gouf ewechgeholl.",
       "invitationCreated": "D'Invitatioun gouf erstallt.",
       "invitationReplaced": "D'Invitatioun gouf erneiert.",

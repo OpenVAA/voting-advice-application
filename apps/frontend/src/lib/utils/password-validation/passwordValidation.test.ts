@@ -26,7 +26,11 @@ describe('validatePasswordDetails status', () => {
     ['lowercase letters only', 'lowercaseonly'],
     ['uppercase letters and a symbol', 'UPPERCASE-ONLY'],
     ['a lowercase passphrase', 'correct-horse-battery-staple'],
-    ['digits only', '40291736']
+    ['digits only', '40291736'],
+    ['three groups of six joined by hyphens', 'qWbz4k-Fjv7Yu-9KyqzB'],
+    ['15 upper, lower and digit characters', 'bF4jK7qU2vY9zB3'],
+    ['15 characters with a symbol', 'bF4!jK7#qU2vY9z'],
+    ['an 18-character lowercase passphrase', 'quiet-brave-violin']
   ])('Should return true for %s', (_name, password) => {
     expect(isValidPassword(password)).toBe(true);
   });

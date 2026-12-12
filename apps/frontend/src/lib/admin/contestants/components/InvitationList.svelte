@@ -5,7 +5,8 @@
 The invitations of a contestant on the Admin App's contestant page, and the form that invites a new address.
 
 - Each invitation shows its kind, its address, its state, when it was made and when it expires.
-- An open invitation can be reissued, an email invitation to a changed address; an open email invitation's sign-in link can be sent or copied.
+- An open invitation can be reissued, an email invitation to a changed address, once the admin confirms in a prompt in place of the button; an open email invitation's sign-in link can be sent or copied.
+- A registration code made by reissuing a code invitation is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again.
 - A suspended invitation is open but not honoured while the project does not allow its way of registering or the Contestant App is closed: it can be reissued, and no link is offered for it.
 - The new-invitation form's address input carries `inviteInputId`, so the page can move focus to it, as it does after removing an account's access.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
@@ -13,6 +14,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 ### Properties
 
 - `invitations`: the invitations.
+- `issuedCode`: Bindable. The registration code a reissue just made, or `null`. Dismissing it sets it to `null`.
 - `contestantName`: the contestant's name, which the copy-link warning names.
 - `inviteInputId`: the id of the new-invitation address input.
 - `submit`: the enhance callback of every form.
@@ -21,26 +23,52 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 ### Usage
 
 ```tsx
-<InvitationList {invitations} contestantName="Anna Aalto" inviteInputId="invite" {submit} />
+<InvitationList {invitations} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" {submit} />
 ```
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
+  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import CopyLinkDialog from './CopyLinkDialog.svelte';
+  import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { InvitationListProps } from './ContestantPage.type';
 
-  let { invitations, contestantName, inviteInputId, submit, ...restProps }: InvitationListProps = $props();
+  let {
+    invitations,
+    issuedCode = $bindable(null),
+    contestantName,
+    inviteInputId,
+    submit,
+    ...restProps
+  }: InvitationListProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t } = ctx;
 
   const uid = $props.id();
+  const codeId = `${uid}-code`;
+
+  /** The reissue form of each invitation, by id. The forms hold no button: their confirmations submit them. */
+  let replaceForms = $state<Record<string, HTMLFormElement>>({});
+
+  /** The code the copy status speaks of, and whether copying it failed. */
+  let copyResult = $state<{ code: string; failed: boolean } | null>(null);
+
+  async function copyCode(code: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(code);
+      copyResult = { code, failed: false };
+    } catch {
+      copyResult = { code, failed: true };
+    }
+  }
 
   const STATE_KEYS: Record<ContestantInvitationDetail['state'], TranslationKey> = {
     open: 'adminApp.contestants.invitation.states.open',
@@ -60,6 +88,46 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 </script>
 
 <div {...concatClass(restProps, 'gap-md flex flex-col')}>
+  {#if issuedCode}
+    {@const code = issuedCode}
+    <div class="gap-sm border-base-300 p-md flex flex-col rounded-lg border" data-testid="admin-contestant-issued-code">
+      <p>{t('adminApp.contestants.notices.codeShown')}</p>
+      <label for={codeId} class="font-bold">{t('adminApp.contestants.dialogs.replaceInvitation.codeLabel')}</label>
+      <input
+        id={codeId}
+        type="text"
+        readonly
+        value={code}
+        class="input input-bordered w-full font-mono"
+        onfocus={(event) => event.currentTarget.select()}
+        data-testid="admin-contestant-issued-code-value" />
+      <p aria-live="polite" data-testid="admin-contestant-issued-code-status">
+        {#if copyResult?.code === code}
+          {#if copyResult.failed}
+            <span class="text-error">{t('adminApp.contestants.refusals.failure')}</span>
+          {:else}
+            {t('adminApp.contestants.notices.codeCopied')}
+          {/if}
+        {/if}
+      </p>
+      <div class="gap-sm flex flex-wrap">
+        <Button
+          text={t('adminApp.contestants.actions.copy')}
+          onclick={() => copyCode(code)}
+          type="button"
+          data-testid="admin-contestant-issued-code-copy" />
+        <Button
+          text={t('adminApp.contestants.actions.dismiss')}
+          onclick={() => {
+            issuedCode = null;
+            copyResult = null;
+          }}
+          type="button"
+          data-testid="admin-contestant-issued-code-dismiss" />
+      </div>
+    </div>
+  {/if}
+
   {#if invitations.length === 0}
     <p data-testid="admin-contestant-no-invitations">{t('adminApp.contestants.summary.noInvitations')}</p>
   {:else}
@@ -87,14 +155,15 @@ The invitations of a contestant on the Admin App's contestant page, and the form
             {/if}
           </p>
           {#if invitation.state === 'open' || invitation.state === 'suspended'}
-            <form
-              method="POST"
-              action="?/replaceInvitation"
-              use:enhance={submit}
-              class="gap-sm flex flex-wrap items-end">
-              <input type="hidden" name="invitationId" value={invitation.id} />
-              {#if invitation.kind === 'email'}
-                <div class="flex grow flex-col">
+            <div class="gap-sm flex flex-wrap items-end">
+              <form
+                method="POST"
+                action="?/replaceInvitation"
+                use:enhance={submit}
+                bind:this={replaceForms[invitation.id]}
+                class={invitation.kind === 'email' ? 'flex grow flex-col' : 'hidden'}>
+                <input type="hidden" name="invitationId" value={invitation.id} />
+                {#if invitation.kind === 'email'}
                   <label for={addressId}>{t('adminApp.contestants.dialogs.replaceInvitation.label')}</label>
                   <input
                     id={addressId}
@@ -102,12 +171,22 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                     name="email"
                     autocomplete="off"
                     class="input input-bordered w-full"
+                    onkeydown={preventImplicitSubmit}
                     data-testid="admin-contestant-replace-invitation-input" />
-                </div>
-              {/if}
-              <button type="submit" class="btn btn-outline" data-testid="admin-contestant-replace-invitation"
-                >{t('adminApp.contestants.actions.replaceInvitation')}</button>
-            </form>
+                {/if}
+              </form>
+              <ButtonWithConfirmation
+                confirmationType="inline"
+                text={t('adminApp.contestants.actions.replaceInvitation')}
+                modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
+                confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
+                onConfirm={() => submitIfValid(replaceForms[invitation.id])}
+                data-testid="admin-contestant-replace-invitation">
+                <p data-testid="admin-contestant-replace-invitation-body">
+                  {t('adminApp.contestants.dialogs.replaceInvitation.body')}
+                </p>
+              </ButtonWithConfirmation>
+            </div>
             <p class="text-sm">{t('adminApp.contestants.dialogs.replaceInvitation.body')}</p>
             {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">

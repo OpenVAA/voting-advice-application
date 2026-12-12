@@ -7,7 +7,8 @@
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
-import { describeFailure } from '../_shared/failureDetail.ts';
+import { describeFailure, say } from '../_shared/failureDetail.ts';
+import { isPlainObject } from '../_shared/guards.ts';
 import {
   EMPTY_MAIL_SETTINGS,
   renderAddressChangeNotice,
@@ -19,7 +20,7 @@ import {
 import { buildSignInLink } from '../_shared/signInLink.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
-import type { MailSettings, RequestOutcomeNotice, SignInMail } from '../_shared/mailTemplates.ts';
+import type { MailSettings, RenderedMail, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
 import type {
   AccountRequest,
   ChangeAddressRequest,
@@ -48,7 +49,7 @@ export type ContestantAdminRpc =
   | 'admin_request_notice_claim';
 
 /** A mail ready for the transport. */
-export interface OutgoingMail extends SignInMail {
+export interface OutgoingMail extends RenderedMail {
   to: string;
 }
 
@@ -137,7 +138,7 @@ async function list(request: ListRequest, deps: ContestantAdminDeps): Promise<Co
     p_mask: deps.mask,
     p_locale: request.locale
   });
-  if (!isObject(page)) return unexpectedAnswer(deps, 'list');
+  if (!isPlainObject(page)) return unexpectedAnswer(deps, 'list');
   return { ok: true, result: page as unknown as ContestantListPage };
 }
 
@@ -150,7 +151,7 @@ async function account(request: AccountRequest, deps: ContestantAdminDeps): Prom
     p_history_limit: HISTORY_LIMIT
   });
   if (summary === null || summary === undefined) return { ok: false, refused: 'not-found' };
-  if (!isObject(summary)) return unexpectedAnswer(deps, 'account');
+  if (!isPlainObject(summary)) return unexpectedAnswer(deps, 'account');
   return { ok: true, result: summary as unknown as ContestantAccountSummary };
 }
 
@@ -169,7 +170,7 @@ async function reveal(
   const refusal = refusalOf(answer);
   if (refusal !== undefined)
     return refusal === null ? unexpectedAnswer(deps, 'reveal') : { ok: false, refused: refusal };
-  if (!isObject(answer) || !Object.hasOwn(answer, 'value')) return unexpectedAnswer(deps, 'reveal');
+  if (!isPlainObject(answer) || !Object.hasOwn(answer, 'value')) return unexpectedAnswer(deps, 'reveal');
   const { value } = answer;
   if (value !== null && typeof value !== 'string') return unexpectedAnswer(deps, 'reveal');
   return { ok: true, result: { value } };
@@ -191,7 +192,7 @@ async function changeAddress(
   if (refusal !== undefined) {
     return refusal === null ? unexpectedAnswer(deps, 'change-address') : { ok: false, refused: refusal };
   }
-  if (!isObject(check)) return unexpectedAnswer(deps, 'change-address');
+  if (!isPlainObject(check)) return unexpectedAnswer(deps, 'change-address');
   const oldEmail = typeof check.old_email === 'string' && check.old_email !== '' ? check.old_email : null;
 
   if ((await deps.updateUserEmail(request.userId, request.email)) === 'email-exists') {
@@ -326,7 +327,6 @@ async function notify(
       sent.add(address);
       const notice = renderRequestOutcomeNotice({
         locale: resolveMailLocale(preferredLocale, settings.defaultLocale),
-        defaultLocale: settings.defaultLocale,
         notices,
         settings
       });
@@ -344,7 +344,7 @@ async function notify(
 
 /** The contestants of one claim and whether contestants of the batch remain, or null when the answer is not `{ contestants, remaining }` with a count of the remaining or a contestant is of another shape. */
 function claimedPage(answer: unknown): { contestants: Array<ClaimedContestant>; more: boolean } | null {
-  if (!isObject(answer)) return null;
+  if (!isPlainObject(answer)) return null;
   const { remaining } = answer;
   if (typeof remaining !== 'number' || !Number.isInteger(remaining) || remaining < 0) return null;
   const contestants = claimedContestants(answer.contestants);
@@ -360,11 +360,12 @@ function claimedContestants(answer: unknown): Array<ClaimedContestant> | null {
   if (!Array.isArray(answer)) return null;
   const contestants: Array<ClaimedContestant> = [];
   for (const entry of answer) {
-    if (!isObject(entry) || typeof entry.entity_type !== 'string' || typeof entry.entity_id !== 'string') return null;
+    if (!isPlainObject(entry) || typeof entry.entity_type !== 'string' || typeof entry.entity_id !== 'string')
+      return null;
     if (!Array.isArray(entry.recipients) || !Array.isArray(entry.notices) || entry.notices.length === 0) return null;
     const recipients: ClaimedContestant['recipients'] = [];
     for (const recipient of entry.recipients) {
-      if (!isObject(recipient) || typeof recipient.email !== 'string' || recipient.email === '') return null;
+      if (!isPlainObject(recipient) || typeof recipient.email !== 'string' || recipient.email === '') return null;
       const locale = recipient.preferred_locale ?? null;
       if (locale !== null && typeof locale !== 'string') return null;
       recipients.push({ email: recipient.email, preferredLocale: locale });
@@ -382,14 +383,14 @@ function claimedContestants(answer: unknown): Array<ClaimedContestant> | null {
 
 /** One claimed notice as the template reads it, or null for a notice of another shape. */
 function outcomeNotice(value: unknown): RequestOutcomeNotice | null {
-  if (!isObject(value)) return null;
+  if (!isPlainObject(value)) return null;
   const requested = value.requested ?? null;
   const reason = value.reason ?? null;
   const parentName = value.parent_name ?? null;
   if (requested !== null && typeof requested !== 'string') return null;
   if (reason !== null && typeof reason !== 'string') return null;
-  if (parentName !== null && !isObject(parentName)) return null;
-  const values = { requested, reason, parent_name: parentName };
+  if (parentName !== null && !isPlainObject(parentName)) return null;
+  const values = { requested, reason, parentName };
   const { kind, outcome } = value;
   if (
     kind === 'parent' &&
@@ -463,7 +464,7 @@ async function readMailSettings(projectId: string, deps: ContestantAdminDeps): P
  * @returns `undefined` when the answer carries no `refused` key, the reason when it is one of the closed set, and null for any other value
  */
 function refusalOf(answer: unknown): ContestantAdminRefusal | null | undefined {
-  if (!isObject(answer) || !Object.hasOwn(answer, 'refused')) return undefined;
+  if (!isPlainObject(answer) || !Object.hasOwn(answer, 'refused')) return undefined;
   const { refused } = answer;
   return typeof refused === 'string' && (CONTESTANT_ADMIN_REFUSALS as ReadonlyArray<string>).includes(refused)
     ? (refused as ContestantAdminRefusal)
@@ -472,7 +473,7 @@ function refusalOf(answer: unknown): ContestantAdminRefusal | null | undefined {
 
 /** The address and the kind of mail of an eligible link answer, or null for an answer of another shape. */
 function linkEligibility(answer: unknown): { address: string; mail: ContestantLinkMail } | null {
-  if (!isObject(answer)) return null;
+  if (!isPlainObject(answer)) return null;
   const { email, mail } = answer;
   if (typeof email !== 'string' || email === '') return null;
   if (mail !== 'recovery' && mail !== 'sign-in') return null;
@@ -482,18 +483,4 @@ function linkEligibility(answer: unknown): { address: string; mail: ContestantLi
 function unexpectedAnswer(deps: ContestantAdminDeps, operation: string): ContestantAdminErrorBody {
   say(deps, `the database answered the ${operation} operation in an unknown shape`);
   return { ...INTERNAL };
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Write one log line. A logger that throws cannot change an answer. */
-function say(deps: ContestantAdminDeps, message: string, detail?: LogDetail): void {
-  try {
-    if (detail === undefined) deps.log(message);
-    else deps.log(message, detail);
-  } catch {
-    // Nothing can be done about a logger that fails, and the answer does not depend on it.
-  }
 }

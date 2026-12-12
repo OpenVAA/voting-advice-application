@@ -115,6 +115,15 @@ describe('the staging-target gate', () => {
     );
   });
 
+  it.each(['ensure-project', 'create', 'teardown', 'drop-project', 'verify-clean'])(
+    'refuses %s without --project-id on a local URL too',
+    (command) => {
+      expect(() =>
+        resolveWith([command, '--count', '1', '--out', OUT, '--email-domain', 'example.org'], env(LOCAL_URL))
+      ).toThrow(`${command} requires --project-id`);
+    }
+  );
+
   it('needs neither flag for a local URL', () => {
     const invocation = resolveWith(
       ['verify-clean', '--project-id', LOAD_PROJECT, '--email-domain', 'example.org'],
@@ -259,6 +268,11 @@ describe('LOAD_ACCOUNTS_USAGE', () => {
     ]) {
       expect(LOAD_ACCOUNTS_USAGE).toContain(word);
     }
+  });
+
+  it("says that teardown removes only the named project's load accounts", () => {
+    expect(LOAD_ACCOUNTS_USAGE).toMatch(/who edits\s+one of the project's load_ candidates/);
+    expect(LOAD_ACCOUNTS_USAGE).toMatch(/Required by every\s+subcommand\./);
   });
 
   it('says that exported shell variables win over the repo-root .env, and that DEV_SEED_ALLOW_REMOTE is not honoured', () => {

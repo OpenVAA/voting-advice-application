@@ -67,7 +67,7 @@ import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure } from '../_shared/failureDetail.ts';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink, readRecoveryEligibility } from './linkIssue.ts';
-import { parseMailSettings } from '../_shared/mailTemplates.ts';
+import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { isRedirectAdmitted } from '../_shared/signInLink.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type {
@@ -299,12 +299,7 @@ function linkIssueDeps(): LinkIssueDeps {
       return closed;
     },
 
-    async mailSettings(projectId) {
-      // The argument name is the SQL function's parameter name.
-      const { data, error } = await admin.rpc('account_access_mail_settings', { p_project_id: projectId });
-      if (error) throw error;
-      return parseMailSettings(data);
-    },
+    mailSettings: (projectId) => fetchMailSettings(admin, projectId),
 
     async redirectAdmitted(confirmPageUrl) {
       if (redirectAdmittedMemory.isFresh(confirmPageUrl)) return true;
@@ -411,12 +406,7 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
       };
     },
 
-    async mailSettings(projectId) {
-      // The argument name is the SQL function's parameter name.
-      const { data, error } = await admin().rpc('account_access_mail_settings', { p_project_id: projectId });
-      if (error) throw error;
-      return parseMailSettings(data);
-    },
+    mailSettings: (projectId) => fetchMailSettings(admin(), projectId),
 
     async takeSlot({ projectId, userId, email }) {
       const { data, error } = await admin().rpc('email_confirmation_request', {

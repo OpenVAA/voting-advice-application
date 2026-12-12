@@ -61,6 +61,11 @@ function render(detail: ContestantAccountDetail, revealed?: string | null): HTML
   return target;
 }
 
+function press(target: HTMLElement, testId: string): void {
+  target.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.click();
+  flushSync();
+}
+
 function field(target: HTMLElement, name: string): string {
   return target.querySelector(`[data-testid="admin-contestant-account-${name}"]`)?.textContent?.trim() ?? '';
 }
@@ -121,14 +126,62 @@ describe('AccountSummary', () => {
     expect(new Set(userIds)).toEqual(new Set([USER]));
   });
 
-  it('names the person and the contestant in the detach confirmation', () => {
+  it('names the person and the contestant in the detach prompt, in place of the button, and posts only on Confirm', async () => {
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
     const target = render(account());
-    const dialog = document.body.querySelector('[data-testid="admin-contestant-detach-body"]')?.closest('dialog');
-    expect(dialog).toBeTruthy();
-    expect(dialog!.textContent).toContain('adminApp.contestants.dialogs.detach.body');
-    expect(dialog!.textContent).toContain('anna@example.org');
-    expect(dialog!.textContent).toContain('Anna Aalto');
-    expect(target).toBeTruthy();
+    expect(document.querySelector('[data-testid="admin-contestant-detach-body"]')).toBeNull();
+    press(target, 'admin-contestant-detach');
+    expect(target.querySelector('[data-testid="admin-contestant-detach"]')).toBeNull();
+    const prompt = target.querySelector('[data-testid="admin-contestant-detach-prompt"]');
+    expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.detach.body');
+    expect(prompt?.textContent).toContain('anna@example.org');
+    expect(prompt?.textContent).toContain('Anna Aalto');
+    expect(requestSubmit).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-detach-confirm');
+    await vi.waitFor(() => expect(requestSubmit).toHaveBeenCalledOnce());
+    expect((requestSubmit.mock.contexts[0] as HTMLFormElement).getAttribute('action')).toBe('?/detach');
+    requestSubmit.mockRestore();
+  });
+
+  it('changes the address only once the prompt naming the current address is confirmed', async () => {
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
+    const target = render(account());
+    const input = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-change-address-input"]')!;
+    input.value = 'new@example.org';
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    input.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(input.form?.querySelector('button')).toBeNull();
+
+    press(target, 'admin-contestant-change-address');
+    const prompt = target.querySelector('[data-testid="admin-contestant-change-address-prompt"]');
+    expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.changeAddress.title');
+    expect(prompt?.textContent).toContain('anna@example.org');
+    expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.changeAddress.body');
+    expect(requestSubmit).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-change-address-cancel');
+    expect(requestSubmit).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-change-address');
+    press(target, 'admin-contestant-change-address-confirm');
+    await vi.waitFor(() => expect(requestSubmit).toHaveBeenCalledOnce());
+    expect(requestSubmit.mock.contexts[0]).toBe(input.form);
+    expect(input.form?.getAttribute('action')).toBe('?/changeAddress');
+    requestSubmit.mockRestore();
+  });
+
+  it('does not post a change to an invalid address when the prompt is confirmed', async () => {
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
+    const target = render(account());
+    press(target, 'admin-contestant-change-address');
+    press(target, 'admin-contestant-change-address-confirm');
+    await vi.waitFor(() =>
+      expect(target.querySelector('[data-testid="admin-contestant-change-address-prompt"]')).toBeNull()
+    );
+    expect(requestSubmit).not.toHaveBeenCalled();
+    requestSubmit.mockRestore();
   });
 
   it('shows a privileged account without the controls that would change it', () => {

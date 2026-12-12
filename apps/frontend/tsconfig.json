@@ -22,6 +22,7 @@
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
+    "../supabase/supabase/functions/_shared/guards.ts",
     "scripts/i18n/instanceMessages.ts",
     "scripts/i18n/instanceMessages.test.ts",
     "scripts/i18n/messageCatalog.ts",

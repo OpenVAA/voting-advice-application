@@ -5,7 +5,7 @@
 One account of a contestant as the Admin App's contestant page shows it: the support summary and the controls an admin uses on the account.
 
 - The summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
-- The controls: reveal the identifier, change the address, send or copy a sign-in link, and remove the account's access to the contestant. Removing access asks first, in a dialog that names the person and the contestant; copying a link warns first that the link is as good as a password.
+- The controls: reveal the identifier, change the address, send or copy a sign-in link, and remove the account's access to the contestant. Changing the address and removing access ask first, in a prompt in place of the button that names the person; copying a link warns first, in a dialog, that the link is as good as a password.
 - A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
 
@@ -30,6 +30,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import CopyLinkDialog from './CopyLinkDialog.svelte';
+  import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { AccountSummaryProps } from './ContestantPage.type';
 
   let { account, contestantName, revealed, submit, ...restProps }: AccountSummaryProps = $props();
@@ -44,6 +45,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   const addressHelpId = `${uid}-address-help`;
 
   let detachForm = $state<HTMLFormElement | undefined>();
+  let changeAddressForm = $state<HTMLFormElement | undefined>();
 
   const person = $derived(account.email ?? t('adminApp.contestants.account.noEmail'));
   const identifier = $derived(revealed ?? account.masked_identifier);
@@ -110,9 +112,15 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       </form>
     {/if}
 
-    <form method="POST" action="?/changeAddress" use:enhance={submit} class="gap-sm flex flex-wrap items-end">
-      <input type="hidden" name="userId" value={account.user_id} />
-      <div class="flex grow flex-col">
+    <div class="gap-sm flex flex-wrap items-end">
+      <!-- The form holds no button: the confirmation beside it submits it once the address is valid. -->
+      <form
+        method="POST"
+        action="?/changeAddress"
+        use:enhance={submit}
+        bind:this={changeAddressForm}
+        class="flex grow flex-col">
+        <input type="hidden" name="userId" value={account.user_id} />
         <label for={addressId} class="font-bold">{t('adminApp.contestants.dialogs.changeAddress.label')}</label>
         <input
           id={addressId}
@@ -122,12 +130,23 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           autocomplete="off"
           class="input input-bordered w-full"
           aria-describedby={addressHelpId}
+          onkeydown={preventImplicitSubmit}
           data-testid="admin-contestant-change-address-input" />
         <p id={addressHelpId} class="text-sm">{t('adminApp.contestants.dialogs.changeAddress.body')}</p>
-      </div>
-      <button type="submit" class="btn btn-outline" data-testid="admin-contestant-change-address"
-        >{t('adminApp.contestants.actions.changeAddress')}</button>
-    </form>
+      </form>
+      <ButtonWithConfirmation
+        confirmationType="inline"
+        text={t('adminApp.contestants.actions.changeAddress')}
+        modalTitle={t('adminApp.contestants.dialogs.changeAddress.title')}
+        confirmLabel={t('adminApp.contestants.actions.changeAddress')}
+        onConfirm={() => submitIfValid(changeAddressForm)}
+        data-testid="admin-contestant-change-address">
+        <p data-testid="admin-contestant-change-address-body">
+          {t('adminApp.contestants.dialogs.changeAddress.current', { person })}
+          {t('adminApp.contestants.dialogs.changeAddress.body')}
+        </p>
+      </ButtonWithConfirmation>
+    </div>
 
     <div class="gap-sm flex flex-wrap">
       <form method="POST" action="?/sendLink" use:enhance={submit}>
@@ -143,6 +162,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         <input type="hidden" name="userId" value={account.user_id} />
       </form>
       <ButtonWithConfirmation
+        confirmationType="inline"
         text={t('adminApp.contestants.actions.detach')}
         color="warning"
         modalTitle={t('adminApp.contestants.dialogs.detach.title')}

@@ -26,6 +26,7 @@
       "copyLink": "Kopiera inloggningslänk",
       "createInvitation": "Bjud in",
       "detach": "Ta bort åtkomst",
+      "dismiss": "Stäng",
       "edit": "Redigera",
       "hide": "Dölj identifierare",
       "removeImage": "Ta bort bild",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "Ett meddelande skickas till både den gamla och den nya adressen. Kandidaten loggar sedan in med den nya adressen.",
+        "current": "Nuvarande adress: {person}.",
         "label": "Ny adress",
         "title": "Byt adress"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "Den gamla inbjudan slutar fungera och en ny ersätter den.",
+        "codeLabel": "Ny registreringskod",
         "label": "Ny adress (valfri)",
         "title": "Förnya inbjudan"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "Adressen byttes och ett meddelande skickades till båda adresserna.",
       "addressChangedAuditFailed": "Adressen byttes, men ändringen kunde inte registreras i historiken.",
       "addressChangedNoticeFailed": "Adressen byttes, men ett meddelande kunde inte skickas.",
-      "codeShown": "Den nya registreringskoden är {code}. Den visas bara nu.",
+      "codeCopied": "Koden kopierades.",
+      "codeShown": "En ny registreringskod skapades. Den visas bara här och bara tills du stänger den: ge den till kandidaten via en kanal du litar på.",
       "detached": "Åtkomsten togs bort.",
       "invitationCreated": "Inbjudan skapades.",
       "invitationReplaced": "Inbjudan förnyades.",

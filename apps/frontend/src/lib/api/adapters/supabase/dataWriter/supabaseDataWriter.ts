@@ -9,7 +9,7 @@ import {
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
-import { UniversalDataWriter, UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
+import { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 // Imported from the module rather than the `#lib/auth` barrel on purpose: the barrel also re-exports `getUserData`, which reaches `#lib/api/dataWriter` and back to this file.
 import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGrants } from '#lib/auth/roles.ts';
 import {
@@ -47,6 +47,7 @@ import {
   parseLocalizedStringColumn,
   STORED_HEX_COLOR
 } from '../utils/parseJsonbColumn';
+import { isRefusal } from '../utils/refusalCodes';
 import { parseRpcAnswer } from '../utils/rpcAnswer';
 import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAnswer';
 import { toDataObject } from '../utils/toDataObject';
@@ -174,31 +175,6 @@ type AnySavedProps = SavedCandidateProps & SavedOrganizationProps;
  */
 const LOCALIZED_NAME_TYPES: ReadonlySet<ServedEntityType> = new Set(['organization']);
 
-/**
- * The SQLSTATE of each database refusal a contestant's save tells apart. Each is raised for that refusal alone, so a refusal is recognised by its code and never by its text:
- * - `nameImmutable`: a changed name or short name of a confirmed entity, raised by `public.enforce_entity_immutability` in `apps/supabase/supabase/schema/011-validation-functions.sql`.
- * - `answersLocked`: a write while the project's contestant editing is `locked`, raised by `public.upsert_answers`, `public.update_entity_properties` and `public.set_entity_nominations` in `apps/supabase/supabase/schema/503-entity-rpcs.sql`.
- * - `nominationsChanged`: a set of nominations computed from nominations that have changed since they were read, raised by `public.set_entity_nominations`.
- * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
- * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
- * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
- * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`.
- * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
- */
-export const REFUSAL_CODES = {
-  nameImmutable: 'OV001',
-  answersLocked: 'OV002',
-  nominationsChanged: 'OV003',
-  pendingParentCap: 'OV004',
-  listedUnder: 'OV005',
-  nominationsLocked: 'OV006',
-  entityChanged: 'OV007',
-  nameRequestNotConfirmed: 'OV009'
-} as const;
-
-/** The SQLSTATE a caller without an editor grant on the entity is refused with. */
-const FORBIDDEN_CODE = '42501';
-
 /** The event name of a name-change request or a notice call that did not complete or answered out of shape. The call and the SQLSTATE go in the attributes, never a name or a reason. */
 const NOTICE_CALL_FAILURE_MESSAGE = 'A contestant request or notice call did not complete.';
 
@@ -301,11 +277,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   protected async _updateUserSettings({ settings }: WithUserSettings): DWReturnType<UserSettings> {
-    const language = supportedLocaleOf(settings?.language);
-    if (!language) throw new Error('updateUserSettings: the language is not a supported locale');
-    const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: language } });
+    const preferredLocale = supportedLocaleOf(settings?.preferredLocale);
+    if (!preferredLocale) throw new Error('updateUserSettings: the preferred locale is not a supported locale');
+    const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: preferredLocale } });
     if (error) throw new Error(`updateUserSettings: ${error.message}`);
-    return { language };
+    return { preferredLocale };
   }
 
   protected async _acceptTermsOfUse() {
@@ -427,7 +403,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     }
 
     // The verified user's metadata is the auth service's current row, not the token's copy.
-    const language = supportedLocaleOf(user.user_metadata?.[PREFERRED_LOCALE_KEY]);
+    const preferredLocale = supportedLocaleOf(user.user_metadata?.[PREFERRED_LOCALE_KEY]);
 
     // At most one row comes back: row-level security returns only the caller's own rows, the scoped helper adds this adapter's project, and the user and project pair is the table's primary key.
     const { data: acceptance, error: acceptanceError } = await this.scopedFrom('terms_of_use_acceptances')
@@ -474,7 +450,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       address,
       ownOrganizationId,
       ownOrganizationUnnamed,
-      settings: { language }
+      settings: { preferredLocale }
     };
   }
 
@@ -621,7 +597,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
           id: entityRow.id
         })
       ),
-      ...('confirmed' in entityRow && typeof entityRow.confirmed === 'boolean' && { confirmed: entityRow.confirmed })
+      confirmed: entityRow.confirmed
     } as LocalizedEntityData;
 
     // The names by locale, read from the same row for an entity type whose name is a localized column. The mapping above has already reduced each to one locale's text.
@@ -708,9 +684,9 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     });
     if (error) {
       // The lock's refusal is an error of its own, which a page shows as the lock. Its raised text names the function and is not passed on.
-      if (isAnswersLockedRefusal(error)) throw new AnswersLockedError();
+      if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
       // A write over a newer row stored nothing; the caller keeps what it sent and reads the entity again.
-      if (isEntityChangedRefusal(error)) return { type: 'changed' };
+      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
       throw new Error(`setAnswers: ${error.message}`);
     }
     // The reply is `{ answers, updated_at }`. A reply without a version leaves the write as unverified as a malformed one.
@@ -725,7 +701,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // The `error` record naming the column, the row id and the issue paths is emitted inside `parseAnswersColumn`, so nothing is logged here; a second record would double-report one failure.
     const readBack = parseAnswersColumn(reply?.answers ?? null, { column: 'upsert_answers.result', id });
     if (readBack.status === 'ok' && version !== undefined) return { type: 'saved', answers: readBack.value, version };
-    return { type: 'saved', answers: UNVERIFIED_ANSWERS, version };
+    return { type: 'unverified', version };
   }
 
   protected async _updateEntityProperties({
@@ -782,10 +758,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       })
     );
     if (error) {
-      // Each refusal is a result the caller shows in its own words. The raised text names the row and both values, and is not returned.
-      if (isNameRefusal(error)) return { type: 'nameRefused' };
-      if (isAnswersLockedRefusal(error)) return { type: 'locked' };
-      if (isEntityChangedRefusal(error)) return { type: 'changed' };
+      // A name or version refusal is a result the caller shows in its own words, and the lock is thrown as the answer setters throw it. The raised text names the row and both values, and is not returned.
+      if (isRefusal(error, 'nameImmutable')) return { type: 'nameRefused' };
+      if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
+      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
       throw new Error(`updateEntityProperties: ${error.message}`);
     }
     const data: Partial<Record<string, Json>> =
@@ -841,11 +817,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     });
     if (error) {
       // Each of the five refusals is a result the caller shows in its own words. The raised text names a function, or a limit and the caller's count, and is not returned.
-      if (isAnswersLockedRefusal(error)) return { type: 'refused', reason: 'answersLocked' };
-      if (isNominationsLockedRefusal(error)) return { type: 'refused', reason: 'nominationsLocked' };
-      if (isChangedRefusal(error)) return { type: 'refused', reason: 'changed' };
-      if (isListedUnderRefusal(error)) return { type: 'refused', reason: 'hasCandidates' };
-      if (isPendingCapRefusal(error)) return { type: 'refused', reason: 'tooManyPending' };
+      if (isRefusal(error, 'answersLocked')) return { type: 'refused', reason: 'answersLocked' };
+      if (isRefusal(error, 'nominationsLocked')) return { type: 'refused', reason: 'nominationsLocked' };
+      if (isRefusal(error, 'nominationsChanged')) return { type: 'refused', reason: 'changed' };
+      if (isRefusal(error, 'listedUnder')) return { type: 'refused', reason: 'hasCandidates' };
+      if (isRefusal(error, 'pendingParentCap')) return { type: 'refused', reason: 'tooManyPending' };
       throw new Error(`setEntityNominations: ${error.message}`);
     }
     // An answer that cannot be read throws inside the narrowing: the counts are never made up.
@@ -893,7 +869,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   /**
    * Record a name-change request of a confirmed entity the caller edits.
    * @param opts - The entity and the names asked for.
-   * @returns `ok` with the request's id and exact version, `locked`, `not-confirmed`, `forbidden`, or a failure.
+   * @returns `ok` with the request's id and exact version, `locked`, `notConfirmed`, `forbidden`, or a failure.
    */
   protected async _requestNameChange({
     type,
@@ -907,10 +883,10 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       p_names: names
     });
     if (error) {
-      if (isAnswersLockedRefusal(error)) return { type: 'locked' };
-      if (error.code === REFUSAL_CODES.nameRequestNotConfirmed) return { type: 'not-confirmed' };
+      if (isRefusal(error, 'answersLocked')) return { type: 'locked' };
+      if (isRefusal(error, 'nameRequestNotConfirmed')) return { type: 'notConfirmed' };
       log.warn(NOTICE_CALL_FAILURE_MESSAGE, { call: 'request_entity_name_change', code: error.code });
-      if (error.code === FORBIDDEN_CODE) return { type: 'forbidden' };
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
       return { type: 'failure' };
     }
     const reply = NameChangeRequestReplySchema.safeParse(data);
@@ -1035,24 +1011,6 @@ function entityTableOf(type: EntityType): EntityTable {
 }
 
 /**
- * Whether a failed write was refused because the project's contestant editing is locked.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isAnswersLockedRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.answersLocked;
-}
-
-/**
- * Whether a failed write of an entity's nominations was refused because the project's nominations alone are locked.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isNominationsLockedRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.nominationsLocked;
-}
-
-/**
  * The column each given property of an entity is stored in.
  * @param type - The served type of the target entity.
  * @param properties - The properties of a write. A member that is `undefined` is not given.
@@ -1121,15 +1079,6 @@ function storedPersonNameOf(property: string, value: string | undefined): string
 }
 
 /**
- * Whether a failed write was refused because it changes a name of a confirmed entity.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isNameRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.nameImmutable;
-}
-
-/**
  * One nomination an entity is to have, in the keys `public.set_entity_nominations` reads an object of its set in.
  * @param nomination - The nomination.
  * @returns The object to send. It carries an `id` only for a nomination that has one, because the function refuses an `id` that is stated and is no id.
@@ -1154,42 +1103,6 @@ function parentArgumentOf(parent: NominationParentChoice): Record<string, string
     return { kind: parent.kind, entity_type: parent.entityType, entity_id: parent.entityId };
   if (parent.kind === 'other') return { kind: parent.kind, name: parent.name };
   return { kind: parent.kind };
-}
-
-/**
- * Whether a failed write of an entity's nominations was refused because the nominations the set was computed from have changed since they were read.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isChangedRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.nominationsChanged;
-}
-
-/**
- * Whether a failed write of an entity's nominations was refused because a nomination it removes or moves has other nominations listed under it.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isListedUnderRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.listedUnder;
-}
-
-/**
- * Whether a failed answer or property write was refused because the entity row has been written since the version the write carried.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isEntityChangedRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.entityChanged;
-}
-
-/**
- * Whether a failed write of an entity's nominations was refused because the caller holds too many unconfirmed parent nominations.
- * @param error - The error the write answered with.
- * @returns `true` for that refusal and for no other failure.
- */
-function isPendingCapRefusal(error: { code?: string }): boolean {
-  return error.code === REFUSAL_CODES.pendingParentCap;
 }
 
 /**

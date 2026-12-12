@@ -1,14 +1,14 @@
 /**
  * @openvaa/dev-seed SupabaseAdminClient — bulk-write surface for dev data seeding.
  *
- * Split out of tests/tests/utils/supabaseAdminClient.ts. The tests/ file is a thin subclass that adds auth/email + legacy E2E query helpers on top of this base.
+ * The tests/ file `tests/tests/utils/supabaseAdminClient.ts` subclasses this base with the E2E harness's auth, email and query helpers. The Auth-user primitives both it and `load-accounts` need (listing every user, registering a user with its grants under a rollback, recording a terms-of-use acceptance) live here.
  *
  * Env-var handling: the module-level `SUPABASE_URL` fallback below and {@link supabaseSecretKey} let the tests/ E2E harness construct a client with no arguments. A client constructed without a key throws when `SUPABASE_SECRET_KEY` is unset; there is no fallback key. The Writer (packages/dev-seed/src/writer.ts) also enforces that `SUPABASE_URL` is present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
  *
  * Bulk-import routing note: `bulk_import` RPC's `processing_order` accepts exactly 11 of 16 non-system tables. `accounts`, `projects`, `feedback`, `constituency_group_constituencies`, `election_constituency_groups` are NOT in that list. The two join tables arrive as link keys of `elections` and `constituency_groups` items, which `bulk_import` writes before any nomination and `bulkImport` below sends; callers route the other three elsewhere (writer strips accounts/projects, feedback via direct upsert). This file does not enforce the routing — it is a thin RPC wrapper.
  */
 
-import { SETTINGS_REPLACED_WHOLE, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
+import { fetchAllRows, SETTINGS_REPLACED_WHOLE, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
 import { planImportCalls, sumImportResults } from './bulkCalls';
 import { assertLocalSupabaseUrl } from './localSupabaseUrl';
@@ -90,10 +90,15 @@ export function resolveE2eProjectId(): string {
   return raw;
 }
 
-/**
- * Rows per read of `listTeardownRows`: PostgREST's default `max_rows`, so a page is never cut short by a project that keeps the default.
- */
-const TEARDOWN_PAGE_ROWS = 1000;
+/** Users read per page when listing every Auth user. A page shorter than this is the last. */
+export const AUTH_USERS_PAGE_SIZE = 200;
+
+/** An Auth user as the listing returns it, narrowed to the fields the callers read. */
+export interface AuthUserRow {
+  id: string;
+  email?: string;
+  app_metadata?: Record<string, unknown>;
+}
 
 /**
  * Default Supabase URL for local development (supabase start).
@@ -370,7 +375,7 @@ export function createServiceRoleClient(
 /**
  * Admin-client base for the dev-seed package.
  *
- * Narrow bulk-write surface: bulkImport, bulkDelete, createInvitations, importAnswers, linkQuestionScopes, updateAppSettings. Auth / email / legacy E2E query helpers live in the tests/ subclass.
+ * Narrow bulk-write surface: bulkImport, bulkDelete, createInvitations, importAnswers, linkQuestionScopes, updateAppSettings; and the Auth-user primitives: listAuthUsers, registerEntityEditor, deleteAuthUser, with the protected helpers behind them. The email and E2E query helpers live in the tests/ subclass.
  *
  * `client` and `projectId` are `protected` (not `private`) so the tests/subclass can reuse the Supabase REST client for its auth helpers without re-creating a second client.
  */
@@ -391,6 +396,13 @@ export class SupabaseAdminClient {
   constructor(url?: string, secretKey?: string, projectId?: string, options: LocalityGuardOptions = {}) {
     this.client = createServiceRoleClient(url ?? SUPABASE_URL, secretKey ?? supabaseSecretKey(), options);
     this.projectId = projectId ?? TEST_PROJECT_ID;
+  }
+
+  /**
+   * The service-role supabase-js client this admin client reads and writes through, for a caller whose reads have no method here.
+   */
+  get supabase(): SupabaseClient {
+    return this.client;
   }
 
   // ---------------------------------------------------------------------------
@@ -1031,20 +1043,20 @@ export class SupabaseAdminClient {
    */
   async listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>> {
     const columns = table === 'nominations' ? 'id, parent_nomination_id' : 'id';
-    const rows: Array<TeardownRow> = [];
-    for (let from = 0; ; from += TEARDOWN_PAGE_ROWS) {
-      const { data, error } = await this.client
-        .from(table)
-        .select(columns)
-        .eq('project_id', this.projectId)
-        .like('external_id', `${prefix}%`)
-        .order('id', { ascending: true })
-        .range(from, from + TEARDOWN_PAGE_ROWS - 1);
-      if (error) throw new Error(`listTeardownRows failed for ${table}: ${error.message}`);
-      const page = (data ?? []) as unknown as Array<TeardownRow>;
-      rows.push(...page);
-      if (page.length < TEARDOWN_PAGE_ROWS) return rows;
-    }
+    return fetchAllRows<TeardownRow>(
+      (from, to) =>
+        this.client
+          .from(table)
+          .select(columns)
+          .eq('project_id', this.projectId)
+          .like('external_id', `${prefix}%`)
+          .order('id')
+          .range(from, to) as unknown as PromiseLike<{
+          data: Array<TeardownRow> | null;
+          error: { message: string } | null;
+        }>,
+      { pageSize: 1000, label: `listTeardownRows ${table}` }
+    );
   }
 
   /**
@@ -1064,5 +1076,156 @@ export class SupabaseAdminClient {
       throw new Error(`removePortraitStorageObjects failed: ${msg}`);
     }
     return (data ?? []).length;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Auth users
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Every Auth user, read page by page.
+   *
+   * @returns each user's id, address and `app_metadata`.
+   * @throws Error if any page fails; a failed listing is never read as "no more users".
+   */
+  async listAuthUsers(): Promise<Array<AuthUserRow>> {
+    return this.listAllUsers('listAuthUsers');
+  }
+
+  /**
+   * Create a confirmed Auth user that edits one candidate of this client's project and has accepted the project's terms of use.
+   *
+   * The grant and the acceptance are written under {@link registerWithGrants}'s rollback, so a failed write leaves no user behind.
+   *
+   * @param email - the new user's address.
+   * @param password - the new user's password.
+   * @param candidateId - the candidate the user is made the editor of.
+   * @returns the new user's id.
+   * @throws Error if any step fails. On a failure after the user exists the user is deleted again and the original cause is re-thrown.
+   */
+  async registerEntityEditor(email: string, password: string, candidateId: string): Promise<string> {
+    const caller = 'registerEntityEditor';
+    return this.registerWithGrants(caller, email, password, async (userId) => {
+      await this.insertEntityEditorGrant({ userId, entityType: 'candidate', entityId: candidateId, caller });
+      await this.insertTermsOfUseAcceptance(userId, caller);
+    });
+  }
+
+  /**
+   * Delete an Auth user; its grants and terms-of-use rows go with it.
+   *
+   * @param userId - the user to delete.
+   * @throws Error if the deletion fails.
+   */
+  async deleteAuthUser(userId: string): Promise<void> {
+    const { error } = await this.client.auth.admin.deleteUser(userId);
+    if (error) throw new Error(`deleteAuthUser: deleteUser failed: ${error.message}`);
+  }
+
+  /**
+   * List every auth user, page by page, and fail when a page cannot be read.
+   *
+   * A listing that stopped at the first page, or that answered a failure with an empty list, would let "no such user" pass for a user who exists: a negative assertion would pass and a cleanup would remove nobody and report success.
+   *
+   * @param caller - Name of the public method making the call; it prefixes the error text.
+   * @throws Error if any page fails.
+   */
+  protected async listAllUsers(caller: string): Promise<Array<AuthUserRow>> {
+    const all: Array<AuthUserRow> = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await this.client.auth.admin.listUsers({ page, perPage: AUTH_USERS_PAGE_SIZE });
+      if (error) throw new Error(`${caller}: listing the auth users failed: ${error.message}`);
+      all.push(...data.users.map((user) => ({ id: user.id, email: user.email, app_metadata: user.app_metadata })));
+      if (data.users.length < AUTH_USERS_PAGE_SIZE) return all;
+    }
+  }
+
+  /**
+   * Create an auth user, then write what the caller gives the user: its grants and, where the caller records it, its acceptance of the terms of use.
+   *
+   * Every write after the account exists runs inside a compensating `auth.admin.deleteUser` rollback, so a failure never leaves a user without its intended grants: an orphan auth user would surface as "User already exists" on every later run and need manual cleanup.
+   *
+   * @param caller - Name of the public method making the call; it prefixes the error text.
+   * @param email - Email address for the new auth user.
+   * @param password - Password for the new auth user.
+   * @param writeGrants - Writes the new user's rows, given the user's id.
+   * @returns the new user's id.
+   * @throws Error if any step fails. On a failure after the account exists the account is rolled back and the original cause is re-thrown.
+   */
+  protected async registerWithGrants(
+    caller: string,
+    email: string,
+    password: string,
+    writeGrants: (userId: string) => Promise<void>
+  ): Promise<string> {
+    const { data: createData, error: createError } = await this.client.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true
+    });
+    if (createError) throw new Error(`${caller}: createUser failed: ${createError.message}`);
+    const user = createData.user;
+
+    try {
+      // Each row belongs to the auth user, so the rollback below removes it with the user.
+      await writeGrants(user.id);
+    } catch (mutationErr) {
+      // reason: compensating rollback on partial failure prevents orphan auth users. The rollback failure (if any) is logged but not re-thrown, so the caller sees the original cause.
+      await this.client.auth.admin.deleteUser(user.id).then(
+        () => {},
+        (rollbackErr) => {
+          console.error(`[${caller}] rollback (auth.admin.deleteUser) failed:`, rollbackErr);
+        }
+      );
+      throw mutationErr;
+    }
+    return user.id;
+  }
+
+  /**
+   * Insert one `(entity, <type>, <id>, editor)` grant row.
+   *
+   * The thrown error carries the PostgREST error as its `cause`, so a subclass can reword a refusal it recognises.
+   *
+   * @param args.userId - The auth user the grant is written for.
+   * @param args.entityType - The entity's type.
+   * @param args.entityId - The entity's id.
+   * @param args.caller - Name of the public method making the call; it prefixes the error text.
+   * @throws Error if the insert fails.
+   */
+  protected async insertEntityEditorGrant({
+    userId,
+    entityType,
+    entityId,
+    caller
+  }: {
+    userId: string;
+    entityType: Enums<'entity_type'>;
+    entityId: string;
+    caller: string;
+  }): Promise<void> {
+    const { error } = await this.client
+      .from('grants')
+      .insert({ user_id: userId, scope: 'entity', target_type: entityType, target_id: entityId, role: 'editor' });
+    if (error) throw new Error(`${caller}: insert grant failed: ${error.message}`, { cause: error });
+  }
+
+  /**
+   * Record that a user accepts the terms of use of this client's project.
+   *
+   * The table holds one row per user and project. The write ignores a row that already exists, so recording the same acceptance again leaves that row as it is and raises nothing. The service role has no caller identity for the column default to read, so the user is stated explicitly.
+   *
+   * @param userId - The auth user the acceptance is recorded for.
+   * @param caller - Name of the public method making the call; it prefixes the error text.
+   * @throws Error if the write fails.
+   */
+  protected async insertTermsOfUseAcceptance(userId: string, caller: string): Promise<void> {
+    const { error } = await this.client
+      .from('terms_of_use_acceptances')
+      .upsert(
+        { user_id: userId, project_id: this.projectId },
+        { onConflict: 'user_id,project_id', ignoreDuplicates: true }
+      );
+    if (error) throw new Error(`${caller}: record terms-of-use acceptance failed: ${error.message}`);
   }
 }

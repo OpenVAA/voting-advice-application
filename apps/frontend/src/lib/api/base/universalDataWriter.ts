@@ -38,21 +38,11 @@ import type {
   SetPropertiesOptions,
   SignOutOrigin,
   StartJobOptions,
-  UnverifiedAnswers,
   UpdateEntityPropertiesResult,
   UserEntity,
   UserSettings,
   WithUserSettings
 } from './dataWriter.type';
-
-/**
- * The value an answer setter resolves to when the write succeeded but its read-back could not be validated (decision **B3**).
- *
- * Declared HERE rather than beside its type in `dataWriter.type.ts` because that module is types-only, as every `.type.ts` under `lib/api/` is; a runtime export there would be the first and would break the convention for every consumer that imports it with `import type`. This module is the runtime base every writer already extends, so the constant is in scope wherever the setters are.
- *
- * Greppable by name on purpose: `grep -rn 'UNVERIFIED_ANSWERS'` enumerates every site that produces or consumes an unverified write, which a bare string literal would not.
- */
-export const UNVERIFIED_ANSWERS: UnverifiedAnswers = 'unverified-answers';
 
 /**
  * The abstract base class that all universal `DataWriter`s should extend.

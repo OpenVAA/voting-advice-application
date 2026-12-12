@@ -26,6 +26,7 @@
       "copyLink": "Kopioi kirjautumislinkki",
       "createInvitation": "Kutsu",
       "detach": "Poista oikeus",
+      "dismiss": "Sulje",
       "edit": "Muokkaa",
       "hide": "Piilota tunniste",
       "removeImage": "Poista kuva",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "Ilmoitus lähetetään sekä vanhaan että uuteen osoitteeseen. Ehdokas kirjautuu sen jälkeen uudella osoitteella.",
+        "current": "Nykyinen osoite: {person}.",
         "label": "Uusi osoite",
         "title": "Vaihda osoite"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "Vanha kutsu lakkaa toimimasta ja uusi korvaa sen.",
+        "codeLabel": "Uusi rekisteröintikoodi",
         "label": "Uusi osoite (valinnainen)",
         "title": "Uusi kutsu"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "Osoite vaihdettiin ja ilmoitus lähetettiin molempiin osoitteisiin.",
       "addressChangedAuditFailed": "Osoite vaihdettiin, mutta muutosta ei voitu kirjata historiaan.",
       "addressChangedNoticeFailed": "Osoite vaihdettiin, mutta ilmoitusta ei voitu lähettää.",
-      "codeShown": "Uusi rekisteröintikoodi on {code}. Se näytetään vain nyt.",
+      "codeCopied": "Koodi kopioitiin.",
+      "codeShown": "Uusi rekisteröintikoodi luotiin. Se näytetään vain tässä ja vain siihen asti, kun suljet sen: anna se ehdokkaalle luotettavaa kanavaa pitkin.",
       "detached": "Oikeus poistettiin.",
       "invitationCreated": "Kutsu luotiin.",
       "invitationReplaced": "Kutsu uusittiin.",

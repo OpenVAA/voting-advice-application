@@ -111,7 +111,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    */
   backendLogout: () => DWReturnType<DataApiActionResult, TType>;
   /**
-   * Get the basic data for a user, mostly their username, email, and preferred language. Every call also reads whether the user's account has a password, and the call rejects when that cannot be read: a failed read of it is never answered as a value.
+   * Get the basic data for a user, mostly their username, email, and preferred locale. Every call also reads whether the user's account has a password, and the call rejects when that cannot be read: a failed read of it is never answered as a value.
    * @returns A `Promise` resolving to a `BasicUserData` object or a `Response` containing one.
    */
   getBasicUserData: () => DWReturnType<BasicUserData, TType>;
@@ -197,7 +197,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param type - The type of the entity, a candidate or an organization.
    * @param id - The id of the entity.
    * @param names - A candidate's `{ first_name, last_name }`, an organization's localized `{ name, short_name? }`, `short_name` null to ask for it to be cleared.
-   * @returns A `Promise` resolving to `ok` with the request's id and version; `locked` while the project's contestant editing is locked; `not-confirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
+   * @returns A `Promise` resolving to `ok` with the request's id and version; `locked` while the project's contestant editing is locked; `notConfirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
    */
   requestNameChange: (opts: RequestNameChangeOptions) => DWReturnType<RequestNameChangeResult, TType>;
 
@@ -218,7 +218,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   dismissNotice: (requestId: Id) => DWReturnType<DismissNoticeResult, TType>;
 
   ////////////////////////////////////////////////////////////////////
-  // Setting data owned by the user NB. Every answer and property write carries the version of the entity row it was built on and resolves to `changed`, storing nothing, when the row has been written since. The answer setters (`updateAnswers`/`overwriteAnswers`) return only the updated `LocalizedAnswers` map for synchronization — or {@link UNVERIFIED_ANSWERS}, when the write succeeded but its read-back could not be validated — with the row's new version, while the property setter (`updateEntityProperties`) returns the properties it wrote and no others with the new version, or says that a changed name was refused or that editing is locked, and the nominations setter (`setEntityNominations`) returns the counts of what it stored, or says which of five named refusals it met.
+  // Setting data owned by the user NB. Every answer and property write carries the version of the entity row it was built on and resolves to `changed`, storing nothing, when the row has been written since. The answer setters (`updateAnswers`/`overwriteAnswers`) return only the updated `LocalizedAnswers` map for synchronization with the row's new version, or `unverified` when the write succeeded but its read-back could not be validated, while the property setter (`updateEntityProperties`) returns the properties it wrote and no others with the new version, or says that a changed name was refused, and the nominations setter (`setEntityNominations`) returns the counts of what it stored, or says which of five named refusals it met.
   ////////////////////////////////////////////////////////////////////
 
   /**
@@ -227,7 +227,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the answers to update.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}, or a `Response` containing one: the updated `LocalizedAnswers` for the entity, or {@link UNVERIFIED_ANSWERS} when the write succeeded but its read-back could not be validated, with the row's new version; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}, or a `Response` containing one: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
    */
   updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult, TType>;
@@ -237,7 +237,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the new `answers`.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}, or a `Response` containing one: the updated `LocalizedAnswers` for the entity, or {@link UNVERIFIED_ANSWERS} when the write succeeded but its read-back could not be validated, with the row's new version; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}, or a `Response` containing one: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
    */
   overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult, TType>;
@@ -248,8 +248,8 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param properties - The properties to store, of the entity's own type: {@link CandidateEditableProps} or {@link OrganizationEditableProps}.
    * @param locale - The locale the written names are translated to in the result, as `getEntityUserData` translates them.
    * @param expectedVersion - The version of the entity row the properties were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}, or a `Response` containing one: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; `locked` when the project's contestant editing is locked; or `changed` when the row has been written since `expectedVersion`. Nothing of the call was stored unless it was saved.
-   * @throws An error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for any reason other than a refused name.
+   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}, or a `Response` containing one: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; or `changed` when the row has been written since `expectedVersion`. Nothing of the call was stored unless it was saved.
+   * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for any reason other than a refused name or a changed row.
    */
   updateEntityProperties: (opts: SetPropertiesOptions) => DWReturnType<UpdateEntityPropertiesResult, TType>;
   /**
@@ -264,10 +264,10 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   setEntityNominations: (opts: SetEntityNominationsOptions) => DWReturnType<SetEntityNominationsResult, TType>;
 
   /**
-   * Store the signed-in user's own settings: today the language, kept as the preferred locale the account's mail is sent in.
+   * Store the signed-in user's own settings: today the preferred locale, the locale the account's mail is sent in.
    * @param opts.settings - The settings to store.
    * @returns A `Promise` resolving to the stored `UserSettings` object or a `Response` containing one.
-   * @throws An error if `settings.language` is not a supported locale code, in which case nothing is written, or if the write fails.
+   * @throws An error if `settings.preferredLocale` is not a supported locale code, in which case nothing is written, or if the write fails.
    */
   updateUserSettings: (opts: WithUserSettings) => DWReturnType<UserSettings, TType>;
 
@@ -402,28 +402,15 @@ export type LocalizedAnswers = {
 };
 
 /**
- * What an answer setter reports when the write SUCCEEDED but the value it read back could not be validated (decision **B3**, requirement **D8**).
- *
- * The write is not in doubt — the RPC returned without an error. What is in doubt is the state the adapter is about to report as the entity's new answers, and reporting an unverified state as a verified one is what let a malformed read-back clear a candidate's edit buffer (fact 5). This says "the write happened, its result is unknown" instead.
- *
- * A STRING rather than an empty object or a branded record. `LocalizedAnswers` is an open record keyed by question id, so any object-shaped sentinel could in principle collide with a real question id — `{ unverified: true }` is indistinguishable from an entity that answered a question called `unverified`. A string can never be a `LocalizedAnswers`, so the union narrows unambiguously and no collision is expressible. It also survives the `devalue` serialization boundary, which a `Symbol` would not (the reason decision **B1** rejected symbol branding).
- */
-export type UnverifiedAnswers = 'unverified-answers';
-
-/**
- * What a stored answer write reports: the validated answers map, or {@link UnverifiedAnswers}.
- *
- * The union is deliberately NOT collapsible by a `??` or a spread — the two arms have different TYPES, so a consumer that ignores the distinction fails to typecheck rather than silently degrading.
- */
-export type WrittenAnswers = LocalizedAnswers | UnverifiedAnswers;
-
-/**
  * What the answer setters resolve to, discriminated by `type`.
- * - `saved`: the write was stored. `answers` is the entity's answers as stored, or {@link UnverifiedAnswers} when they could not be validated. `version` is the entity row's new version, which the next write of the entity carries; it is `undefined` only when the reply did not hold one, and `answers` is then unverified too.
+ * - `saved`: the write was stored. `answers` is the entity's answers as stored and validated, and `version` is the entity row's new version, which the next write of the entity carries.
+ * - `unverified`: the write was stored, but the answers it read back could not be validated, so what is now stored is unknown. `version` is the entity row's new version, or `undefined` when the reply did not hold one.
  * - `changed`: the entity row has been written since the version the write carried, by its editor elsewhere or by an administrator. Nothing was stored.
  */
 export type SetAnswersResult =
-  { type: 'saved'; answers: WrittenAnswers; version: string | undefined } | { type: 'changed' };
+  | { type: 'saved'; answers: LocalizedAnswers; version: string }
+  | { type: 'unverified'; version: string | undefined }
+  | { type: 'changed' };
 
 /**
  * `CandidateData` with localized `answers`. Used for editing.
@@ -447,7 +434,7 @@ export type LocalizedEntityData = (LocalizedCandidateData | LocalizedOrganizatio
   /**
    * Whether the entity has been confirmed by an administrator.
    */
-  confirmed?: boolean;
+  confirmed: boolean;
 };
 
 /**
@@ -717,13 +704,11 @@ export type SavedEntityProps = SavedCandidateProps | SavedOrganizationProps;
  * What `updateEntityProperties` resolves to, discriminated by `type`.
  * - `saved`: the properties given were stored. `properties` holds them as an entity read gives them, and `localizedNames` holds each written name as stored by locale; each holds a member only for a property that was written. `version` is the entity row's new version, which the next write of the entity carries.
  * - `nameRefused`: the backend refused the write because it changes a name of an entity that has been confirmed. Nothing of the call was stored.
- * - `locked`: the backend refused the write because the project's contestant editing is locked. Nothing of the call was stored.
  * - `changed`: the entity row has been written since the version the write carried. Nothing of the call was stored.
  */
 export type UpdateEntityPropertiesResult =
   | { type: 'saved'; properties: SavedEntityProps; localizedNames: Partial<LocalizedEntityNames>; version: string }
   | { type: 'nameRefused' }
-  | { type: 'locked' }
   | { type: 'changed' };
 
 /**
@@ -806,7 +791,7 @@ export type RequestNameChangeOptions = {
 export type RequestNameChangeResult =
   | { type: 'ok'; id: Id; version: string }
   | { type: 'locked' }
-  | { type: 'not-confirmed' }
+  | { type: 'notConfirmed' }
   | { type: 'forbidden' }
   | { type: 'failure' };
 
@@ -954,9 +939,9 @@ export type EditableEntityProperty = keyof CandidateEditableProps | keyof Organi
 
 export type UserSettings = {
   /**
-   * A supported locale code, the language the account's mail is sent in. Absent when none is stored.
+   * A supported locale code, the locale the account's mail is sent in. Absent when none is stored.
    */
-  language?: string;
+  preferredLocale?: string;
 };
 
 export type WithUserSettings = {

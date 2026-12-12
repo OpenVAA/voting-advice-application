@@ -4,8 +4,8 @@
  *
  * Sequence:
  *   1. Load the repo-root `.env`; variables exported in the shell win over it.
- *   2. {@link resolveLoadAccountsInvocation} parses the arguments and refuses, before any client is built: an unknown subcommand, a non-local URL that is not the staging project confirmed by `--allow-remote` and `--confirm-ref` (the staging ref is read from the staging Supabase root's tfvars), a `--project-id` that is not a UUID, a hosted run without `--project-id`, the default or the E2E project for `create` or `teardown` without `--served-project`, for `teardown` and `verify-clean` a missing `--email-domain`, and for `create` a missing count and an `--out` that exists or lies inside the repository.
- *   3. Only then is the service-role client built with `createServiceRoleClient`, and the subcommand runs over it (see `../loadAccounts.ts`), whose functions refuse the values they are given: a short address prefix or a bad domain, an empty password, and the default or the E2E project for `ensure-project` and `drop-project`.
+ *   2. {@link resolveLoadAccountsInvocation} parses the arguments and refuses, before any client is built: an unknown subcommand, a non-local URL that is not the staging project confirmed by `--allow-remote` and `--confirm-ref` (the staging ref is read from the staging Supabase root's tfvars), a `--project-id` that is not a UUID, a missing `--project-id`, the default or the E2E project for `create` or `teardown` without `--served-project`, for `teardown` and `verify-clean` a missing `--email-domain`, and for `create` a missing count and an `--out` that exists or lies inside the repository.
+ *   3. Only then is the `SupabaseAdminClient` built, scoped to `--project-id`, and the subcommand runs over it (see `../loadAccounts.ts`), whose functions refuse the values they are given: a short address prefix or a bad domain, an empty password, and the default or the E2E project for `ensure-project` and `drop-project`.
  *   4. Results are printed as `key=value` lines, counts and ids only. Errors go to stderr with exit 1.
  */
 
@@ -29,7 +29,7 @@ import {
 } from '../loadAccounts';
 import { isLocalSupabaseUrl } from '../localSupabaseUrl';
 import { assertStagingTarget, parseStagingProjectRef, STAGING_TFVARS_PATH } from '../stagingTarget';
-import { createServiceRoleClient, SupabaseAdminClient } from '../supabaseAdminClient';
+import { SupabaseAdminClient } from '../supabaseAdminClient';
 
 /** The repository root, four levels above this file. */
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -57,7 +57,7 @@ export interface LoadAccountsInvocation {
   secretKey: string;
   /** Whether the client may reach a non-local host; true only for the confirmed staging project. */
   allowRemote: boolean;
-  projectId: string | undefined;
+  projectId: string;
   servedProject: boolean;
   prefix: string;
   domain: string;
@@ -66,24 +66,6 @@ export interface LoadAccountsInvocation {
   out: string | undefined;
   linkTokens: boolean;
   password: string | undefined;
-}
-
-function isInside(child: string, parent: string): boolean {
-  const rel = relative(parent, child);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-}
-
-/** The path with its nearest existing ancestor resolved through symlinks. */
-function realpathOfNearest(path: string): string {
-  let existing = path;
-  while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
-  return resolve(realpathSync(existing), relative(existing, path));
-}
-
-function wholeNumber(flag: string, value: string | undefined, fallback?: number): number | undefined {
-  if (value === undefined) return fallback;
-  if (!/^\d+$/.test(value)) throw new Error(`${flag} must be a whole number (got '${value}').`);
-  return Number.parseInt(value, 10);
 }
 
 /**
@@ -143,16 +125,11 @@ export function resolveLoadAccountsInvocation(
   }
   const projectId = parseProjectIdFlag(values['project-id'], url);
 
-  if (projectId === undefined && command !== 'teardown') {
+  if (projectId === undefined) {
     throw new Error(`${command} requires --project-id <uuid>.`);
   }
   const servedProject = values['served-project'] === true;
-  if (
-    projectId !== undefined &&
-    isProtectedProject(projectId) &&
-    (command === 'create' || command === 'teardown') &&
-    !servedProject
-  ) {
+  if (isProtectedProject(projectId) && (command === 'create' || command === 'teardown') && !servedProject) {
     throw new Error(
       `${projectId} is the default or the E2E project; name --served-project to ${command} accounts in it.`
     );
@@ -202,6 +179,26 @@ export function resolveLoadAccountsInvocation(
   };
 }
 
+/** Whether `child` is `parent` or lies under it. */
+function isInside(child: string, parent: string): boolean {
+  const rel = relative(parent, child);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/** The path with its nearest existing ancestor resolved through symlinks. */
+function realpathOfNearest(path: string): string {
+  let existing = path;
+  while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
+  return resolve(realpathSync(existing), relative(existing, path));
+}
+
+/** The flag's value as a whole number, `fallback` when it is absent; throws for anything but digits. */
+function wholeNumber(flag: string, value: string | undefined, fallback?: number): number | undefined {
+  if (value === undefined) return fallback;
+  if (!/^\d+$/.test(value)) throw new Error(`${flag} must be a whole number (got '${value}').`);
+  return Number.parseInt(value, 10);
+}
+
 /**
  * Run an admitted invocation and print its `key=value` lines.
  *
@@ -209,23 +206,20 @@ export function resolveLoadAccountsInvocation(
  */
 async function execute(invocation: LoadAccountsInvocation): Promise<number> {
   const { url, secretKey, allowRemote, projectId } = invocation;
-  const supabase = createServiceRoleClient(url, secretKey, { allowRemote });
-  const client = createLoadAccountsClient(supabase, (id) =>
-    new SupabaseAdminClient(url, secretKey, id, { allowRemote }).ensureProject(id)
-  );
+  const client = createLoadAccountsClient(new SupabaseAdminClient(url, secretKey, projectId, { allowRemote }));
   function print(lines: Array<string>): void {
     process.stdout.write(lines.map((line) => `${line}\n`).join(''));
   }
 
   switch (invocation.subcommand) {
     case 'ensure-project':
-      await runEnsureProject({ projectId: projectId! }, client);
+      await runEnsureProject({ projectId }, client);
       print([`project_ensured=${projectId}`]);
       return 0;
     case 'create': {
       const file = await runCreate(
         {
-          projectId: projectId!,
+          projectId,
           count: invocation.count!,
           offset: invocation.offset,
           prefix: invocation.prefix,
@@ -245,19 +239,22 @@ async function execute(invocation: LoadAccountsInvocation): Promise<number> {
       return 0;
     }
     case 'teardown': {
-      const { removed } = await runTeardown({ prefix: invocation.prefix, domain: invocation.domain }, client);
+      const { removed } = await runTeardown(
+        { projectId, prefix: invocation.prefix, domain: invocation.domain },
+        client
+      );
       print([`accounts_removed=${removed}`]);
       return 0;
     }
     case 'drop-project': {
-      const { projects } = await runDropProject({ projectId: projectId! }, client);
+      const { projects } = await runDropProject({ projectId }, client);
       print([`project_dropped=${projects}`]);
       return 0;
     }
     case 'verify-clean': {
       const counts = await runVerifyClean(
         {
-          projectId: projectId!,
+          projectId,
           prefix: invocation.prefix,
           domain: invocation.domain,
           servedProject: invocation.servedProject

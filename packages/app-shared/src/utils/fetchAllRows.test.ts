@@ -1,7 +1,7 @@
-import { configureLogger } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
 import { fetchAllRows, PROBABLE_ROW_CAP_MESSAGE } from './fetchAllRows';
-import type { LogRecord } from '@openvaa/app-shared';
+import { configureLogger } from '../logging/logger';
+import type { LogRecord } from '../logging/logger.type';
 
 type Row = { id: number };
 
@@ -60,7 +60,7 @@ describe('fetchAllRows', () => {
     expect(records).toEqual([]);
   });
 
-  // REGRESSION (spike 030, option (c)). A server whose `max_rows` is below the configured page size answers a full request with a short page and HTTP 200. Treating that page as the last one returned 1,000 of 1,510 nominations in spike 026 F1; a multiple-of-1,000 short page must instead trigger a confirming request and one warning.
+  // A server whose `max_rows` is below the configured page size answers a full request with a short page and HTTP 200. Treating that page as the last one would drop every row past the cap; a multiple-of-1,000 short page must instead trigger a confirming request and one warning.
   it('reads every row past a server cap below the page size and warns exactly once', async () => {
     const fetchPage = fakeTable(2500, 1000);
     const { result, records } = await withCapturedLogs(() =>
@@ -74,7 +74,7 @@ describe('fetchAllRows', () => {
     expect(records[0].attributes).toEqual({ label: 'getEntityData (candidates)', pageLength: 1000, pageSize: 2500 });
   });
 
-  // REGRESSION (spike 030). Advancing by the page size instead of by the rows received would skip rows 1000..2499 of every capped page silently; the offsets must follow what the server actually returned.
+  // Advancing by the page size instead of by the rows received would skip rows 1000..2499 of every capped page silently; the offsets must follow what the server actually returned.
   it('advances each offset by the rows received, never by the page size', async () => {
     const fetchPage = fakeTable(2500, 1000);
     await withCapturedLogs(() => fetchAllRows(fetchPage, { pageSize: 2500, label: 'test' }));

@@ -9,7 +9,7 @@ import { createAnswerAutosave } from './answerAutosave.svelte';
 import type {
   EntityUserData,
   LocalizedAnswers,
-  LocalizedCandidateData,
+  LocalizedEntityData,
   SetAnswersResult
 } from '#lib/api/base/dataWriter.type.ts';
 import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
@@ -64,7 +64,7 @@ describe('answer autosave, the entity layout torn down while text is pending', (
       });
     });
     const userData: EntityUserData<true> = {
-      entity: { ...ENTITY, firstName: 'A', lastName: 'B', answers: {} } as LocalizedCandidateData,
+      entity: { ...ENTITY, firstName: 'A', lastName: 'B', answers: {}, confirmed: false } as LocalizedEntityData,
       nominations: [],
       version: 'v0'
     };

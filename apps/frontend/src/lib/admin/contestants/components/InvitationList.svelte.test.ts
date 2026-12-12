@@ -1,0 +1,140 @@
+/**
+ * `InvitationList.svelte`: a reissue is posted only once its prompt is confirmed, and a registration code a reissue made stays shown, with a copy button, until it is dismissed.
+ */
+
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ContestantInvitationDetail } from '@openvaa/app-shared';
+
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
+
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({
+    t,
+    get locale() {
+      return 'en';
+    }
+  })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t })
+}));
+
+const { InvitationList } = await import('./index');
+
+function invitation(overrides: Partial<ContestantInvitationDetail> = {}): ContestantInvitationDetail {
+  return {
+    id: '00000000-0000-4000-8000-0000000000b1',
+    kind: 'email',
+    email: 'anna@example.org',
+    state: 'open',
+    created_at: '2026-11-30T10:00:00.000Z',
+    expires_at: null,
+    ...overrides
+  };
+}
+
+let component: ReturnType<typeof mount> | undefined;
+let target: HTMLElement;
+
+afterEach(() => {
+  if (component) unmount(component);
+  component = undefined;
+  target?.remove();
+  vi.restoreAllMocks();
+});
+
+function render(invitations: Array<ContestantInvitationDetail>, issuedCode: string | null = null): HTMLElement {
+  target = document.body.appendChild(document.createElement('div'));
+  component = mount(InvitationList, {
+    target,
+    props: { invitations, issuedCode, contestantName: 'Anna Aalto', inviteInputId: 'invite', submit: () => undefined }
+  });
+  flushSync();
+  return target;
+}
+
+function byTestId<TElement extends HTMLElement = HTMLElement>(target: HTMLElement, testId: string): TElement | null {
+  return target.querySelector<TElement>(`[data-testid="${testId}"]`);
+}
+
+function press(target: HTMLElement, testId: string): void {
+  byTestId<HTMLButtonElement>(target, testId)!.click();
+  flushSync();
+}
+
+describe('InvitationList', () => {
+  it.each(['email', 'code'] as const)('reissues a %s invitation only once the prompt is confirmed', async (kind) => {
+    const requestSubmit = vi.spyOn(HTMLFormElement.prototype, 'requestSubmit').mockImplementation(() => undefined);
+    const target = render([invitation({ kind, email: kind === 'email' ? 'anna@example.org' : null })]);
+    const form = target.querySelector<HTMLFormElement>('form[action="?/replaceInvitation"]')!;
+    expect(form.querySelector('button')).toBeNull();
+
+    press(target, 'admin-contestant-replace-invitation');
+    const prompt = byTestId(target, 'admin-contestant-replace-invitation-prompt');
+    expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.replaceInvitation.title');
+    expect(prompt?.textContent).toContain('adminApp.contestants.dialogs.replaceInvitation.body');
+    expect(requestSubmit).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-replace-invitation-cancel');
+    expect(requestSubmit).not.toHaveBeenCalled();
+
+    press(target, 'admin-contestant-replace-invitation');
+    press(target, 'admin-contestant-replace-invitation-confirm');
+    await vi.waitFor(() => expect(requestSubmit).toHaveBeenCalledOnce());
+    expect(requestSubmit.mock.contexts[0]).toBe(form);
+  });
+
+  it('keeps Enter in the new-address field from reissuing', () => {
+    const target = render([invitation()]);
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    byTestId(target, 'admin-contestant-replace-invitation-input')!.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it('shows no code block without an issued code', () => {
+    const target = render([invitation()]);
+    expect(byTestId(target, 'admin-contestant-issued-code')).toBeNull();
+  });
+
+  it('shows an issued code in a read-only field, copies it, and drops it only when dismissed', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const target = render([invitation({ kind: 'code', email: null })], 'ABCD-1234');
+    const block = byTestId(target, 'admin-contestant-issued-code')!;
+    expect(block.textContent).toContain('adminApp.contestants.notices.codeShown');
+    const field = byTestId<HTMLInputElement>(target, 'admin-contestant-issued-code-value')!;
+    expect(field.value).toBe('ABCD-1234');
+    expect(field.readOnly).toBe(true);
+
+    press(target, 'admin-contestant-issued-code-copy');
+    await vi.waitFor(() =>
+      expect(byTestId(target, 'admin-contestant-issued-code-status')?.textContent).toContain(
+        'adminApp.contestants.notices.codeCopied'
+      )
+    );
+    expect(writeText).toHaveBeenCalledWith('ABCD-1234');
+
+    press(target, 'admin-contestant-issued-code-dismiss');
+    expect(byTestId(target, 'admin-contestant-issued-code')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('says so when the code cannot be copied', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }
+    });
+    const target = render([], 'ABCD-1234');
+    press(target, 'admin-contestant-issued-code-copy');
+    await vi.waitFor(() =>
+      expect(byTestId(target, 'admin-contestant-issued-code-status')?.textContent).toContain(
+        'adminApp.contestants.refusals.failure'
+      )
+    );
+    vi.unstubAllGlobals();
+  });
+});

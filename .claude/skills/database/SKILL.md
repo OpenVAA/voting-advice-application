@@ -574,7 +574,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        rejected or a provisional parent deleted where the election requires a parent, `OV009` a name-change
        request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
        several parties match (`admin_nomination_actions`, answered per action as `ambiguous`). The
-       data writer exports them as `REFUSAL_CODES` (`OV007` as `REFUSAL_CODES.entityChanged`) and matches on the code alone, never on the message;
+       frontend names them in `REFUSAL_CODES`, exported from
+       `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
+       `REFUSAL_CODES.entityChanged`), and the data and admin writers match on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and

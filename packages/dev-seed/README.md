@@ -264,18 +264,23 @@ external id; running the teardown again removes what is left.
 account is a confirmed Auth user `<prefix><NNNN>@<domain>` (prefix `load-207-`
 and domain `example.org` by default; never `openvaa.test`) with the password in
 `LOAD_CANDIDATE_PASSWORD`, the editor grant on its candidate and an accepted
-terms of use. `teardown` and `verify-clean` require `--email-domain` and match
-only addresses of that shape: a user under the prefix at another domain, or
-with anything but digits after the prefix, is never touched. Results print as
-`key=value` lines; `--help` lists every flag.
+terms of use. Every subcommand requires `--project-id`. `teardown` and
+`verify-clean` require `--email-domain` and match only addresses of that shape:
+a user under the prefix at another domain, or with anything but digits after
+the prefix, is never touched. `teardown` removes only the named project's load
+accounts, the matching users who edit one of its `load_` candidates, so run it
+before the candidates are torn down; a concurrent run in another project keeps
+its accounts. `verify-clean` counts the matching users of every project, since
+by then no grant ties them to one. Results print as `key=value` lines; `--help`
+lists every flag.
 
-| Subcommand       | Does                                                                                                   | Prints                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                         | `project_ensured=`                                    |
-| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)                      | `accounts_created=`, `out=`                           |
-| `teardown`       | Pages through every Auth user and deletes those `<prefix><NNNN>@<domain>`, with their grants and terms | `accounts_removed=`                                   |
-| `drop-project`   | Deletes the project row; the settings row and the content rows cascade                                 | `project_dropped=`                                    |
-| `verify-clean`   | Reads back users `<prefix><NNNN>@<domain>`, `load_` candidates and the project row; exit 1 unless 0    | `clean_users=`, `clean_candidates=`, `clean_project=` |
+| Subcommand       | Does                                                                                                  | Prints                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                        | `project_ensured=`                                    |
+| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)                     | `accounts_created=`, `out=`                           |
+| `teardown`       | Deletes the users `<prefix><NNNN>@<domain>` that edit a `load_` candidate of the project, with grants | `accounts_removed=`                                   |
+| `drop-project`   | Deletes the project row; the settings row and the content rows cascade                                | `project_dropped=`                                    |
+| `verify-clean`   | Reads back users `<prefix><NNNN>@<domain>`, `load_` candidates and the project row; exit 1 unless 0   | `clean_users=`, `clean_candidates=`, `clean_project=` |
 
 The accounts file lies outside the repository and must not exist yet. It holds
 `{ projectId, electionId, constituencyId, questions: { opinion, infoLongText,
@@ -287,8 +292,8 @@ without sending mail. It never holds the password.
 `--allow-remote` and `--confirm-ref <ref>`, and is admitted only when the URL is
 `https://<ref>.supabase.co` and `<ref>` equals both `--confirm-ref` and the
 staging `project_ref` in `infra/envs/staging/supabase/terraform.tfvars`, read at
-run time. `DEV_SEED_ALLOW_REMOTE` does not stand in for the flags here. A hosted
-run also needs `--project-id`. `ensure-project` and `drop-project` refuse the
+run time. `DEV_SEED_ALLOW_REMOTE` does not stand in for the flags here.
+`ensure-project` and `drop-project` refuse the
 default and the E2E project always; `create` and `teardown` accept them only
 with `--served-project`. The seed of `load` or `load-served` into a non-local
 host is held to the same staging project: `yarn db:seed` refuses it without

@@ -794,10 +794,11 @@ export function createAdminContestantPage(page: Page) {
       return account.getByTestId(accountFieldTestId(field));
     },
 
-    /** Change an account's address. */
+    /** Change an account's address, confirming in the prompt that replaces the button. */
     async changeAddress(account: Locator, email: string): Promise<void> {
       await account.getByTestId(PAGE_TEST_IDS.changeAddressInput).fill(email);
       await account.getByTestId(PAGE_TEST_IDS.changeAddress).click();
+      await account.getByTestId(`${PAGE_TEST_IDS.changeAddress}-confirm`).click();
     },
 
     /** Open an account's copy-link dialog, which first shows its warning. */
@@ -832,12 +833,17 @@ export function createAdminContestantPage(page: Page) {
       await account.getByTestId(PAGE_TEST_IDS.reveal).click();
     },
 
-    /** Press an account's detach button, which opens its dialog. */
-    async openDetachDialog(account: Locator): Promise<Locator> {
+    /** Press an account's detach button, which shows its prompt in place of the button, and return the prompt. */
+    async openDetachPrompt(account: Locator): Promise<Locator> {
       await account.getByTestId(PAGE_TEST_IDS.detach).click();
-      const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PAGE_TEST_IDS.detachBody) });
-      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-      return dialog;
+      const prompt = account.getByTestId(`${PAGE_TEST_IDS.detach}-prompt`);
+      await expect(prompt).toBeVisible({ timeout: TIMEOUTS.page });
+      return prompt;
+    },
+
+    /** In an account's open detach prompt, confirm removing its access. */
+    async confirmDetach(account: Locator): Promise<void> {
+      await account.getByTestId(`${PAGE_TEST_IDS.detach}-confirm`).click();
     },
 
     /** Every invitation the page shows. */
@@ -856,10 +862,11 @@ export function createAdminContestantPage(page: Page) {
       await page.getByTestId(PAGE_TEST_IDS.createInvitation).click();
     },
 
-    /** Reissue an invitation, to a changed address when one is given. */
+    /** Reissue an invitation, to a changed address when one is given, confirming in the prompt that replaces the button. */
     async replaceInvitation(invitation: Locator, email?: string): Promise<void> {
       if (email !== undefined) await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
       await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
+      await invitation.getByTestId(`${PAGE_TEST_IDS.replaceInvitation}-confirm`).click();
     },
 
     /** Every history entry the page shows, newest first. */

@@ -69,18 +69,19 @@
 }
 
 /* Custom non-DaisyUI variables per theme */
+/* `--control-edge-color` is the edge of a form control. It follows the light and the dark theme through `--color-secondary`. */
 :root,
 [data-theme='light'] {
   --line-color: #d9d9d9;
   --progress-color: var(--color-neutral);
   --progress-label-color: var(--color-neutral);
-  /* The edge of a form control. It follows the light and the dark theme through `--color-secondary`. */
   --control-edge-color: var(--color-secondary);
 }
 [data-theme='dark'] {
   --line-color: #262626;
   --progress-color: var(--color-neutral);
   --progress-label-color: var(--color-neutral);
+  --control-edge-color: var(--color-secondary);
 }
 
 /* rem-based custom screen breakpoint */
@@ -415,12 +416,6 @@
   /* Add background color to checkboxes */
   .checkbox {
     @apply bg-base-100;
-  }
-
-  /* Drawer
-   * Fix screen height on iOS Safari */
-  .drawer {
-    @apply min-h-dvh;
   }
 
   /* Divider */

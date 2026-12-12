@@ -28,3 +28,23 @@ export function describeFailure(error: unknown): LogDetail {
   if (typeof code === 'string' && SAFE_LOG_TOKEN.test(code)) detail.code = code;
   return detail;
 }
+
+/**
+ * Write one log line through a logger that may throw. A logger that throws cannot change an outcome or an answer.
+ *
+ * @param deps - Whatever holds the logger
+ * @param message - The fixed message
+ * @param detail - What the line may say about a failure
+ */
+export function say(
+  deps: { log(message: string, detail?: LogDetail): void },
+  message: string,
+  detail?: LogDetail
+): void {
+  try {
+    if (detail === undefined) deps.log(message);
+    else deps.log(message, detail);
+  } catch {
+    // Nothing can be done about a logger that fails, and the outcome does not depend on it.
+  }
+}

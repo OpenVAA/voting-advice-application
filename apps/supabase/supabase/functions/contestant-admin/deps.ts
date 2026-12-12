@@ -7,7 +7,7 @@
 import nodemailer from 'npm:nodemailer@10.6.1';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
-import { parseMailSettings } from '../_shared/mailTemplates.ts';
+import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
@@ -82,11 +82,7 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
       if (error) throw error;
     },
 
-    async mailSettings(projectId) {
-      const { data, error } = await admin.rpc('account_access_mail_settings', { p_project_id: projectId });
-      if (error) throw error;
-      return parseMailSettings(data);
-    },
+    mailSettings: (projectId) => fetchMailSettings(admin, projectId),
 
     log
   };

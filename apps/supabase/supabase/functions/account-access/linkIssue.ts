@@ -14,11 +14,11 @@ import {
   renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
-import { describeFailure } from '../_shared/failureDetail.ts';
+import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
-import type { MailSettings, SignInMailLocale } from '../_shared/mailTemplates.ts';
+import type { MailLocale, MailSettings } from '../_shared/mailTemplates.ts';
 
 /** Whether a mail was handed to the transport. */
 export type LinkIssueOutcome = 'sent' | 'not-sent';
@@ -36,7 +36,7 @@ export interface RecoveryEligibility {
 export interface OutgoingMail {
   to: string;
   /** The locale the mail was rendered in, sent as its `Content-Language`. */
-  locale: SignInMailLocale;
+  locale: MailLocale;
   subject: string;
   text: string;
   html: string;
@@ -197,16 +197,6 @@ async function attempt(
       say(deps, 'the slot could not be given back', describeFailure(releaseError));
     }
     return 'not-sent';
-  }
-}
-
-/** Write one log line. A logger that throws cannot turn an outcome into a rejection. */
-function say(deps: LinkIssueDeps, message: string, detail?: LogDetail): void {
-  try {
-    if (detail === undefined) deps.log(message);
-    else deps.log(message, detail);
-  } catch {
-    // Nothing can be done about a logger that fails, and the outcome does not depend on it.
   }
 }
 

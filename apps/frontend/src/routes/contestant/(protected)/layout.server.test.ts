@@ -959,16 +959,19 @@ describe('routes/contestant/(protected)/+layout.server.ts — no session', () =>
 
 describe("routes/contestant/(protected)/+layout.server.ts — the request's locale is stored as the account's preferred locale", () => {
   /**
-   * User-level data whose stored language is `language`.
-   * @param language - The stored language, or `undefined` for none.
+   * User-level data whose stored preferred locale is `preferredLocale`.
+   * @param preferredLocale - The stored preferred locale, or `undefined` for none.
    * @param passwordSet - Whether the account has a password.
    * @returns The user.
    */
-  function userSpeaking(language: string | undefined, passwordSet = true): BasicUserData {
-    return { ...userWith(ACCEPTED_AT, 'contestant', passwordSet), settings: language ? { language } : {} };
+  function userSpeaking(preferredLocale: string | undefined, passwordSet = true): BasicUserData {
+    return {
+      ...userWith(ACCEPTED_AT, 'contestant', passwordSet),
+      settings: preferredLocale ? { preferredLocale } : {}
+    };
   }
 
-  it('stores nothing when the stored language is the request locale', async () => {
+  it('stores nothing when the stored preferred locale is the request locale', async () => {
     getBasicUserData.mockResolvedValue(userSpeaking('en'));
     getUserEntities.mockResolvedValue([CANDIDATE]);
 
@@ -977,7 +980,7 @@ describe("routes/contestant/(protected)/+layout.server.ts — the request's loca
     expect(updateUserSettings).not.toHaveBeenCalled();
   });
 
-  it('stores the request locale once when no language is stored, and resolves as before', async () => {
+  it('stores the request locale once when no preferred locale is stored, and resolves as before', async () => {
     const user = userSpeaking(undefined);
     getBasicUserData.mockResolvedValue(user);
     getUserEntities.mockResolvedValue([CANDIDATE]);
@@ -985,18 +988,18 @@ describe("routes/contestant/(protected)/+layout.server.ts — the request's loca
     const data = await runLoad(makeEvent());
 
     expect(updateUserSettings).toHaveBeenCalledTimes(1);
-    expect(updateUserSettings).toHaveBeenCalledWith({ settings: { language: 'en' } });
+    expect(updateUserSettings).toHaveBeenCalledWith({ settings: { preferredLocale: 'en' } });
     expect(data).toEqual({ gate: null, user, entities: [CANDIDATE] });
   });
 
-  it('stores the request locale once when another language is stored', async () => {
+  it('stores the request locale once when another preferred locale is stored', async () => {
     getBasicUserData.mockResolvedValue(userSpeaking('fi'));
     getUserEntities.mockResolvedValue([CANDIDATE]);
 
     await runLoad(makeEvent());
 
     expect(updateUserSettings).toHaveBeenCalledTimes(1);
-    expect(updateUserSettings).toHaveBeenCalledWith({ settings: { language: 'en' } });
+    expect(updateUserSettings).toHaveBeenCalledWith({ settings: { preferredLocale: 'en' } });
   });
 
   it('logs a failed store and serves the page as before, signing nobody out', async () => {

@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { SIGN_IN_MAIL_LOCALES } from './mailTemplates.ts';
+import { MAIL_LOCALES } from './mailTemplates.ts';
 import {
   APP_NEXT,
   buildSignInLink,
@@ -11,13 +11,13 @@ import {
   isRedirectAdmitted,
   LINK_TYPES as MODULE_LINK_TYPES
 } from './signInLink.ts';
-import type { SignInMailLocale } from './mailTemplates.ts';
+import type { MailLocale } from './mailTemplates.ts';
 import type { LinkApp, LinkType } from './signInLink.ts';
 
 const SITE_URL = 'http://localhost:5173';
 
 describe('confirmPageUrl', () => {
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))('points at the confirm page of %s', (locale) => {
+  it.each(MAIL_LOCALES.map((locale) => [locale]))('points at the confirm page of %s', (locale) => {
     expect(confirmPageUrl({ siteUrl: SITE_URL, locale })).toBe(`${SITE_URL}/${locale}/auth/confirm`);
   });
 
@@ -44,7 +44,7 @@ describe('confirmPageUrl', () => {
   it.each([['de'], ['../admin'], ['en/../..'], ['__proto__'], ['']])(
     'throws for the locale %j, which is outside the set',
     (locale) => {
-      expect(() => confirmPageUrl({ siteUrl: SITE_URL, locale: locale as SignInMailLocale })).toThrow();
+      expect(() => confirmPageUrl({ siteUrl: SITE_URL, locale: locale as MailLocale })).toThrow();
     }
   );
 });
@@ -55,8 +55,8 @@ describe('buildSignInLink', () => {
   it('names exactly three types: the sign-in link, the recovery link and the address-confirmation link', () => {
     expect([...MODULE_LINK_TYPES]).toEqual(LINK_TYPES);
   });
-  const EVERY_LOCALE_AND_TYPE = SIGN_IN_MAIL_LOCALES.flatMap((locale) =>
-    LINK_TYPES.map((type): [SignInMailLocale, LinkType] => [locale, type])
+  const EVERY_LOCALE_AND_TYPE = MAIL_LOCALES.flatMap((locale) =>
+    LINK_TYPES.map((type): [MailLocale, LinkType] => [locale, type])
   );
 
   it.each(EVERY_LOCALE_AND_TYPE)(

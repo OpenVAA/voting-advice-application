@@ -26,6 +26,7 @@
       "copyLink": "Copy sign-in link",
       "createInvitation": "Invite",
       "detach": "Remove access",
+      "dismiss": "Dismiss",
       "edit": "Edit",
       "hide": "Hide identifier",
       "removeImage": "Remove image",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "A notice is sent to both the old and the new address. The contestant then signs in with the new address.",
+        "current": "Current address: {person}.",
         "label": "New address",
         "title": "Change address"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "The old invitation stops working and a new one replaces it.",
+        "codeLabel": "New registration code",
         "label": "New address (optional)",
         "title": "Reissue invitation"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "The address was changed and a notice was sent to both addresses.",
       "addressChangedAuditFailed": "The address was changed, but the change could not be recorded in the history.",
       "addressChangedNoticeFailed": "The address was changed, but a notice could not be sent.",
-      "codeShown": "The new registration code is {code}. It is shown only now.",
+      "codeCopied": "The code was copied.",
+      "codeShown": "A new registration code was made. It is shown only here, and only until you dismiss it: give it to the contestant through a channel you trust.",
       "detached": "Access was removed.",
       "invitationCreated": "The invitation was created.",
       "invitationReplaced": "The invitation was reissued.",

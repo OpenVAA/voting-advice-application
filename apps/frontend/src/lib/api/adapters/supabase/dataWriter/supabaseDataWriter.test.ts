@@ -2,7 +2,6 @@ import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
-import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { SupabaseDataWriter } from './supabaseDataWriter';
 import type { LogRecord } from '@openvaa/app-shared';
@@ -527,29 +526,29 @@ describe('SupabaseDataWriter', () => {
   });
 
   describe('updateUserSettings', () => {
-    it("stores a supported language as the preferred_locale of the user's own metadata", async () => {
+    it("stores a supported locale as the preferred_locale of the user's own metadata", async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
 
-      const result = await writer.updateUserSettings({ settings: { language: 'sv' } });
+      const result = await writer.updateUserSettings({ settings: { preferredLocale: 'sv' } });
 
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledTimes(1);
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ data: { preferred_locale: 'sv' } });
-      expect(result).toEqual({ language: 'sv' });
+      expect(result).toEqual({ preferredLocale: 'sv' });
     });
 
     it.each([
       ['a code that is not a supported locale', 'xx'],
       ['an empty string', ''],
-      ['no language', undefined]
-    ])('refuses %s and writes nothing', async (_, language) => {
-      await expect(writer.updateUserSettings({ settings: { language } })).rejects.toThrow('updateUserSettings');
+      ['no locale', undefined]
+    ])('refuses %s and writes nothing', async (_, preferredLocale) => {
+      await expect(writer.updateUserSettings({ settings: { preferredLocale } })).rejects.toThrow('updateUserSettings');
       expect(mockSupabase.auth.updateUser).not.toHaveBeenCalled();
     });
 
     it('rejects naming the method when the auth service refuses the write', async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: { message: 'Session expired' } });
 
-      const call = writer.updateUserSettings({ settings: { language: 'fi' } });
+      const call = writer.updateUserSettings({ settings: { preferredLocale: 'fi' } });
       await expect(call).rejects.toThrow('updateUserSettings: Session expired');
     });
   });
@@ -849,7 +848,7 @@ describe('SupabaseDataWriter', () => {
       expect(records).toHaveLength(0);
     });
 
-    it('returns the unverified signal when the read-back is malformed, and reports it exactly once', async () => {
+    it('returns the unverified result when the read-back is malformed, and reports it exactly once', async () => {
       // Every entry is malformed, so partial preserve keeps nothing — the case a collapse would report as a truthy `{}`.
       mockSupabase.rpc.mockResolvedValue({
         data: { answers: { q1: 'not-an-answer-object' }, updated_at: NEW_VERSION },
@@ -861,7 +860,7 @@ describe('SupabaseDataWriter', () => {
       );
 
       // NOT `{}`: an unverified write and an entity with no answers are different facts and must not be the same value.
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: NEW_VERSION });
+      expect(result).toEqual({ type: 'unverified', version: NEW_VERSION });
       expect(records).toHaveLength(1);
       expect(records[0].severityText).toBe('ERROR');
       expect(records[0].attributes?.column).toBe('upsert_answers.result');
@@ -869,15 +868,15 @@ describe('SupabaseDataWriter', () => {
       expect(records[0].attributes?.issues).toEqual(['q1']);
     });
 
-    it('returns the unverified signal when the read-back is genuinely absent', async () => {
-      // An absent read-back leaves the write exactly as unverified as a malformed one, so it resolves to the same signal. Absence is not a parse failure, so no record is emitted for it.
+    it('returns the unverified result when the read-back is genuinely absent', async () => {
+      // An absent read-back leaves the write exactly as unverified as a malformed one, so it resolves to the same result. Absence is not a parse failure, so no record is emitted for it.
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
 
       const { result, records } = await withCapturedLogs(() =>
         writer.updateAnswers({ expectedVersion: VERSION, target, answers })
       );
 
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: undefined });
+      expect(result).toEqual({ type: 'unverified', version: undefined });
       expect(records).toHaveLength(0);
     });
 
@@ -893,7 +892,7 @@ describe('SupabaseDataWriter', () => {
         writer.updateAnswers({ expectedVersion: VERSION, target, answers })
       );
 
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: NEW_VERSION });
+      expect(result).toEqual({ type: 'unverified', version: NEW_VERSION });
       expect(records).toHaveLength(1);
       // The exhaustive assertion is what proves nothing else rode along.
       expect(records[0].attributes).toEqual({
@@ -911,7 +910,7 @@ describe('SupabaseDataWriter', () => {
 
       const result = await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
 
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: undefined });
+      expect(result).toEqual({ type: 'unverified', version: undefined });
     });
 
     it('passes the version on exactly as it was given, never reformatted', async () => {
@@ -977,7 +976,7 @@ describe('SupabaseDataWriter', () => {
       expect(result.email).toBe('cand@test.com');
       expect(result.username).toBe('cand@test.com');
       expect(result.role).toBe('contestant');
-      expect(result.settings.language).toBe('fi');
+      expect(result.settings.preferredLocale).toBe('fi');
       expect(result.passwordSet).toBe(true);
     });
 
@@ -1061,35 +1060,35 @@ describe('SupabaseDataWriter', () => {
       expect((await writer.getBasicUserData()).role).toBeNull();
     });
 
-    it('answers no language when no preferred_locale is stored', async () => {
+    it('answers no preferred locale when no preferred_locale is stored', async () => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4', email: 'test@test.com', user_metadata: {} },
         grants: []
       });
 
       const result = await writer.getBasicUserData();
-      expect(result.settings.language).toBeUndefined();
+      expect(result.settings.preferredLocale).toBeUndefined();
     });
 
     it.each([
       ['a code that is not a supported locale', 'xx'],
       ['a value that is not a string', 7]
-    ])('answers no language when the stored preferred_locale is %s', async (_, stored) => {
+    ])('answers no preferred locale when the stored preferred_locale is %s', async (_, stored) => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4b', email: 'test@test.com', user_metadata: { preferred_locale: stored } },
         grants: []
       });
 
-      expect((await writer.getBasicUserData()).settings.language).toBeUndefined();
+      expect((await writer.getBasicUserData()).settings.preferredLocale).toBeUndefined();
     });
 
-    it('does not read a language stored under any other key', async () => {
+    it('does not read a locale stored under any other key', async () => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4c', email: 'test@test.com', user_metadata: { language: 'fi' } },
         grants: []
       });
 
-      expect((await writer.getBasicUserData()).settings.language).toBeUndefined();
+      expect((await writer.getBasicUserData()).settings.preferredLocale).toBeUndefined();
     });
 
     it('throws when no active session', async () => {
@@ -3432,19 +3431,19 @@ describe('SupabaseDataWriter', () => {
       expect(result).toEqual({ type: 'changed' });
     });
 
-    it('resolves to the locked result when editing is locked, and never to the changed one', async () => {
+    it('throws AnswersLockedError when editing is locked, and never resolves to the changed result', async () => {
       mockPropertiesRpc(mockSupabase, null, {
         code: 'OV002',
         message: 'update_entity_properties: editing is locked in this project'
       });
 
-      const result = await writer.updateEntityProperties({
-        expectedVersion: VERSION,
-        target: ORGANIZATION,
-        properties: { color: { normal: '#2546a8' } }
-      });
-
-      expect(result).toEqual({ type: 'locked' });
+      await expect(
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: ORGANIZATION,
+          properties: { color: { normal: '#2546a8' } }
+        })
+      ).rejects.toBeInstanceOf(AnswersLockedError);
     });
 
     it('throws for a stored write whose reply holds no version, naming the method', async () => {
@@ -4226,7 +4225,7 @@ describe('SupabaseDataWriter', () => {
 
       it.each([
         ['OV002', { type: 'locked' }],
-        ['OV009', { type: 'not-confirmed' }],
+        ['OV009', { type: 'notConfirmed' }],
         ['42501', { type: 'forbidden' }],
         ['22023', { type: 'failure' }]
       ])('maps SQLSTATE %s', async (code, expected) => {

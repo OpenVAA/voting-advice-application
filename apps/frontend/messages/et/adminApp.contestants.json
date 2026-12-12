@@ -26,6 +26,7 @@
       "copyLink": "Kopeeri sisselogimislink",
       "createInvitation": "Kutsu",
       "detach": "Eemalda juurdepääs",
+      "dismiss": "Sulge",
       "edit": "Muuda",
       "hide": "Peida tunnus",
       "removeImage": "Eemalda pilt",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "Teade saadetakse nii vanale kui ka uuele aadressile. Seejärel logib kandidaat sisse uue aadressiga.",
+        "current": "Praegune aadress: {person}.",
         "label": "Uus aadress",
         "title": "Muuda aadressi"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "Vana kutse lakkab töötamast ja uus asendab selle.",
+        "codeLabel": "Uus registreerimiskood",
         "label": "Uus aadress (valikuline)",
         "title": "Uuenda kutset"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "Aadress muudeti ja teade saadeti mõlemale aadressile.",
       "addressChangedAuditFailed": "Aadress muudeti, kuid muudatust ei õnnestunud ajalukku kirja panna.",
       "addressChangedNoticeFailed": "Aadress muudeti, kuid teadet ei õnnestunud saata.",
-      "codeShown": "Uus registreerimiskood on {code}. Seda näidatakse ainult praegu.",
+      "codeCopied": "Kood kopeeriti.",
+      "codeShown": "Loodi uus registreerimiskood. Seda näidatakse ainult siin ja ainult seni, kuni selle sulged: anna see kandidaadile edasi usaldusväärse kanali kaudu.",
       "detached": "Juurdepääs eemaldati.",
       "invitationCreated": "Kutse loodi.",
       "invitationReplaced": "Kutse uuendati.",

@@ -7,7 +7,7 @@ One candidate or party, where an admin resolves a support case. Open in Contesta
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
-- **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address.
+- **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address. A registration code a reissue makes is kept above the list until the admin dismisses it, whatever else is done on the page.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
 Every form is enhanced: a write that landed reloads the page's data, and its result is announced in the page's status line once the reload is done.
@@ -66,6 +66,8 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
 
   /** The latest result, as the status line announces it. */
   let status = $state<{ text: string; error: boolean } | null>(null);
+  /** The registration code the last reissue made, kept until it is dismissed. */
+  let issuedCode = $state<string | null>(null);
   /** The full identifiers revealed, by account. */
   let revealed = $state<Record<string, string | null>>({});
   /** Whether the last fields save was refused because the entity had changed. */
@@ -115,8 +117,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           const notice =
             typeof body.notice === 'string' && Object.hasOwn(NOTICE_KEYS, body.notice) ? body.notice : null;
           if (notice) announcements.push([NOTICE_KEYS[notice as keyof typeof NOTICE_KEYS]]);
-          if (typeof body.code === 'string')
-            announcements.push(['adminApp.contestants.notices.codeShown', false, { code: body.code }]);
+          if (typeof body.code === 'string') issuedCode = body.code;
         } else if (body?.type === 'partial' && Array.isArray(body.results)) {
           const results: Array<{ outcome?: unknown }> = body.results;
           announcements.push([
@@ -315,7 +316,12 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         class="gap-md flex flex-col"
         data-testid="admin-contestant-invitations">
         <h2 id="{uid}-invitations">{t('adminApp.contestants.summary.invitations')}</h2>
-        <InvitationList invitations={contestant.summary.invitations} {contestantName} {inviteInputId} {submit} />
+        <InvitationList
+          invitations={contestant.summary.invitations}
+          bind:issuedCode
+          {contestantName}
+          {inviteInputId}
+          {submit} />
       </section>
 
       <section aria-labelledby="{uid}-history" class="gap-md flex flex-col" data-testid="admin-contestant-history">

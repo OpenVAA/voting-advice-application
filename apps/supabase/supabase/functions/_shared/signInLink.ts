@@ -6,8 +6,8 @@
  * The link's origin is the function's configured site origin and nothing a request carries. A link built from a request header would let a caller have a sign-in token mailed inside a link to a site of their choosing.
  */
 
-import { SIGN_IN_MAIL_LOCALES } from './mailTemplates.ts';
-import type { SignInMailLocale } from './mailTemplates.ts';
+import { MAIL_LOCALES } from './mailTemplates.ts';
+import type { MailLocale } from './mailTemplates.ts';
 
 /** The apps a link can land in. A request that names none is the Contestant App's. */
 export const LINK_APPS = ['contestant', 'admin'] as const;
@@ -55,8 +55,8 @@ function siteOrigin(siteUrl: string): string {
  * @returns `<origin>/<locale>/auth/confirm`
  * @throws {Error} When `siteUrl` is not a bare `http:` or `https:` origin, or `locale` is not one of the set
  */
-export function confirmPageUrl({ siteUrl, locale }: { siteUrl: string; locale: SignInMailLocale }): string {
-  if (!(SIGN_IN_MAIL_LOCALES as ReadonlyArray<string>).includes(locale)) {
+export function confirmPageUrl({ siteUrl, locale }: { siteUrl: string; locale: MailLocale }): string {
+  if (!(MAIL_LOCALES as ReadonlyArray<string>).includes(locale)) {
     throw new Error('The locale is not one the sign-in mail exists in.');
   }
   return `${siteOrigin(siteUrl)}/${locale}${LINK_PATH}`;
@@ -81,7 +81,7 @@ export function buildSignInLink({
   app
 }: {
   siteUrl: string;
-  locale: SignInMailLocale;
+  locale: MailLocale;
   tokenHash: string;
   type: LinkType;
   app: LinkApp;

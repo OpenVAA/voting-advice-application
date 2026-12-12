@@ -25,25 +25,27 @@ Subcommands:
                    the project, election, constituency and question ids and one
                    { email, entityId } per account, never a password. Prints
                    accounts_created=<n> and out=<path>.
-  teardown         Page through every Auth user and delete those whose address
-                   is <prefix><NNNN>@<domain> (--prefix, digits only, then
-                   --email-domain, which teardown requires), with their grants
-                   and terms rows. A user under the prefix at another domain is
-                   kept. Prints accounts_removed=<n>.
+  teardown         Delete the project's load accounts: every Auth user whose
+                   address is <prefix><NNNN>@<domain> (--prefix, digits only,
+                   then --email-domain, which teardown requires) and who edits
+                   one of the project's load_ candidates, with their grants
+                   and terms rows. A user under the prefix at another domain,
+                   or editing a candidate of another project, is kept. Run it
+                   before the load_ candidates are torn down. Prints
+                   accounts_removed=<n>.
   drop-project     Delete the project row; its settings row and content rows
                    go with it. Refuses the default and the E2E project always.
                    Prints project_dropped=<n>.
-  verify-clean     Read back the users <prefix><NNNN>@<domain> (--email-domain
-                   required, as for teardown), the project's load_
-                   candidates and its project row. Prints clean_users=,
+  verify-clean     Read back the users <prefix><NNNN>@<domain> of every
+                   project (--email-domain required, as for teardown), the
+                   project's load_ candidates and its project row. Prints clean_users=,
                    clean_candidates= and clean_project=, and exits 1 unless all
                    are 0. With --served-project the project row is not read
                    (clean_project=skipped).
 
 Options:
-      --project-id <uuid>     The load project. Required by every subcommand
-                              but teardown, and by every subcommand on a
-                              non-local host.
+      --project-id <uuid>     The load project. Required by every
+                              subcommand.
       --count <n>             create: how many accounts.
       --offset <n>            create: the first candidate and address index.
                               [default: 0]

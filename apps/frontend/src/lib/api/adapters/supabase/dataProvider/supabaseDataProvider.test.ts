@@ -2872,7 +2872,7 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
-  // D-07 / D-08: every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
+  // Every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
   describe('paged reads', () => {
     const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 

@@ -8,13 +8,15 @@
  *   - `testIds.shared.navigation.menuItem`   ('nav-menu-item')   — each item (NavItem.svelte).
  *   - `testIds.shared.navigation.menuToggle` ('nav-menu-toggle') — the mobile hamburger that opens the drawer (Header.svelte). Locale-independent open-menu anchor.
  *
+ * The drawer is a modal `<dialog>` (`ModalContainer` in `Layout.svelte`) holding the menu root; it is found by its role and the menu it holds.
+ *
  * ## Surface
  *  - menu                       — the nav-menu root Locator.
  *  - items()                    — all nav-menu-item Locators inside the menu.
- *  - openMobileNav()            — click the hamburger toggle; the mobile-only open step before reading items.
+ *  - openMobileNav()            — click the hamburger toggle; the mobile-only open step before reading items. The menu then shows in an open modal dialog.
  *  - expectNavMenuItems(items)  — assert the menu contains EXACTLY the given item labels, in order.
- *  - closeNav()                  — close the open drawer through its own close item.
- *  - closeNavByEscape()          — close the open drawer with the Escape key; focus returns to the menu toggle.
+ *  - closeNav()                  — close the open drawer through its own close item; the dialog closes.
+ *  - closeNavByEscape()          — close the open drawer with the Escape key; the dialog closes and focus returns to the menu toggle.
  *  - expectItemLeadsTo(name, path) — exactly one item has that name, and it is a link to that path.
  *  - expectNoItemLeadsTo(path)  — no item is a link to that path, in any locale.
  *
@@ -63,15 +65,15 @@ export interface NavMenuFixture {
   readonly menu: Locator;
   /** All nav-menu-item Locators inside the menu. */
   items(): Locator;
-  /** Click the mobile hamburger toggle to open the nav drawer. */
+  /** Click the mobile hamburger toggle to open the nav drawer, and assert the menu shows in an open modal dialog. */
   openMobileNav(): Promise<void>;
   /**
    * Assert the menu contains exactly `expected` item labels, in order. Each entry is matched against the corresponding item's accessible name (regex or substring).
    */
   expectNavMenuItems(expected: Array<RegExp | string>): Promise<void>;
-  /** Close the open nav drawer through its close item, the menu's first item. */
+  /** Close the open nav drawer through its close item, the menu's first item, and assert its dialog closed. */
   closeNav(): Promise<void>;
-  /** Close the open nav drawer with the Escape key; focus returns to the menu button. */
+  /** Close the open nav drawer with the Escape key; its dialog closes and focus returns to the menu button. */
   closeNavByEscape(): Promise<void>;
   /**
    * Assert that exactly one item of the open menu has the accessible name `name`, and that it is a link to `path`: the path as the tests' route builder writes it, with or without the base locale's prefix, and nothing after it.
@@ -123,6 +125,8 @@ export interface NavMenuFixture {
 export function createNavMenu(page: Page): NavMenuFixture {
   const menu = page.getByTestId(testIds.shared.navigation.menu);
   const toggle = page.getByTestId(testIds.shared.navigation.menuToggle);
+  /** The modal dialog that holds the menu. A closed dialog is not in the accessibility tree, so the locator matches only while it is open. */
+  const drawer = page.getByRole('dialog').filter({ has: menu });
   const entityGroup = menu.getByTestId(testIds.contestant.nav.entityGroup);
   const switchItem = menu.getByTestId(testIds.contestant.nav.switchEntity);
   const nominationsItem = entityGroup.getByTestId(testIds.contestant.nav.nominations);
@@ -142,11 +146,13 @@ export function createNavMenu(page: Page): NavMenuFixture {
     async openMobileNav(): Promise<void> {
       // The hamburger is mobile-only chrome (Header.svelte). Hard-assert it is visible before clicking, then hard-assert the menu opened — per the fixture rigidity contract (no best-effort swallowing).
       await expect(toggle).toBeVisible();
-      // Hydration-race guard: the toggle renders via SSR before its Svelte `onclick={openDrawer}` handler is hydrated. A click in the SSR→hydration gap is a no-op (the drawer never opens, the `nav-menu` keeps its `hidden` class). `toPass` retries the click+open-assert so a pre-hydration no-op click is retried once the handler is bound. A hydrated click shows the menu within a frame, so each attempt waits only `MENU_OPEN_ATTEMPT_MS` before clicking again, and clicks only while the menu is still hidden: an open drawer's overlay covers the toggle. Each inner step is still a HARD assertion (no swallowing) — `toPass` only governs the retry, and a genuine never-opening drawer still fails at the outer timeout.
+      // Hydration-race guard: the toggle renders via SSR before its Svelte `onclick={openDrawer}` handler is hydrated. A click in the SSR→hydration gap is a no-op (the drawer never opens, the `nav-menu` keeps its `hidden` class). `toPass` retries the click+open-assert so a pre-hydration no-op click is retried once the handler is bound. A hydrated click shows the menu within a frame, so each attempt waits only `MENU_OPEN_ATTEMPT_MS` before clicking again, and clicks only while the menu is still hidden: the open dialog's backdrop covers the toggle. Each inner step is still a HARD assertion (no swallowing) — `toPass` only governs the retry, and a genuine never-opening drawer still fails at the outer timeout.
       await expect(async () => {
         if (await menu.isHidden()) await toggle.click();
         await expect(menu).toBeVisible({ timeout: MENU_OPEN_ATTEMPT_MS });
       }).toPass({ intervals: [100, 250, 500], timeout: 15_000 });
+      await expect(drawer).toBeVisible();
+      await expect(drawer).toHaveAttribute('aria-modal', 'true');
     },
 
     async expectNavMenuItems(expected: Array<RegExp | string>): Promise<void> {
@@ -161,11 +167,13 @@ export function createNavMenu(page: Page): NavMenuFixture {
       // The drawer's close item is the first `nav-menu-item` of every menu.
       await this.items().first().click();
       await expect(menu).toBeHidden();
+      await expect(drawer).toBeHidden();
     },
 
     async closeNavByEscape(): Promise<void> {
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
+      await expect(drawer).toBeHidden();
       await expect(toggle).toBeFocused();
     },
 

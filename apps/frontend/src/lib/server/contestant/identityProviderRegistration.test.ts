@@ -12,6 +12,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import {
   handleIdentityProviderRegistration,
   IDENTITY_PROVIDER_REGISTRATION_RESULT
@@ -323,6 +324,20 @@ describe('save, the names', () => {
     expect((await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).body.result).toBe(
       'failed'
     );
+    expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+  });
+
+  it('answers failed and keeps the marker when the write meets the lock', async () => {
+    const deps = depsWith({
+      updateEntityProperties: vi.fn(async () => {
+        throw new AnswersLockedError();
+      })
+    });
+
+    expect(await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).toEqual({
+      status: 200,
+      body: { result: 'failed' }
+    });
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
   });
 

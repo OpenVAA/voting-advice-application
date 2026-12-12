@@ -33,7 +33,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { REFUSAL_CODES, SupabaseDataWriter } from './supabaseDataWriter';
+import { SupabaseDataWriter } from './supabaseDataWriter';
+import { REFUSAL_CODES } from '../utils/refusalCodes';
 import type { Database, Json } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DesiredNomination, LocalizedAnswers } from '#lib/api/base/dataWriter.type.ts';

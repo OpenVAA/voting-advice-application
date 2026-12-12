@@ -1,13 +1,12 @@
 /**
  * The load-test account tooling over a fake narrow client: no network.
  *
- * Covers account creation and its compensation, sign-in link tokens, the paged account teardown, dropping the load project and the clean read-back.
+ * Covers account creation and its compensation, sign-in link tokens, the project-scoped account teardown, dropping the load project and the clean read-back. The paging of the Auth-user listing and the rollback of a failed registration are the admin client's, tested in `supabaseAdminClient.accounts.test.ts`.
  */
 
 import { describe, expect, it, vi } from 'vitest';
 import {
   accountEmail,
-  AUTH_USERS_PAGE_SIZE,
   runCreate,
   runDropProject,
   runEnsureProject,
@@ -30,12 +29,13 @@ interface FakeState {
   candidates: Array<{ id: string; external_id: string }>;
   questions: Array<LoadQuestionRow>;
   users: Array<FakeUser>;
-  createdUsers: Array<{ email: string; password: string; email_confirm: boolean }>;
+  registered: Array<{ email: string; password: string; candidateId: string }>;
   deletedUsers: Array<string>;
+  /** The editor grants: which user edits which candidate. */
   grants: Array<{ userId: string; candidateId: string }>;
-  terms: Array<{ userId: string; projectId: string }>;
   links: Array<string>;
-  listUsersCalls: Array<{ page: number; perPage: number }>;
+  listUsersCalls: number;
+  editorReads: Array<string>;
 }
 
 function makeFake(
@@ -51,12 +51,12 @@ function makeFake(
       { id: 'q-motto', external_id: 'load_q_info_motto', category_type: 'info', long_text: false }
     ],
     users: [],
-    createdUsers: [],
+    registered: [],
     deletedUsers: [],
     grants: [],
-    terms: [],
     links: [],
-    listUsersCalls: [],
+    listUsersCalls: 0,
+    editorReads: [],
     ...seed
   };
   let nextUser = 0;
@@ -65,25 +65,26 @@ function makeFake(
     listLoadCandidates: vi.fn(async () => state.candidates),
     readLoadContest: vi.fn(async () => ({ electionId: 'el-1', constituencyId: 'con-1' })),
     listLoadQuestions: vi.fn(async () => state.questions),
-    createUser: vi.fn(async (attributes) => {
-      state.createdUsers.push(attributes);
-      const user = { id: `user-${nextUser++}`, email: attributes.email };
+    registerEditor: vi.fn(async (email: string, password: string, candidateId: string) => {
+      state.registered.push({ email, password, candidateId });
+      const user = { id: `user-${nextUser++}`, email };
       state.users.push(user);
-      return { id: user.id };
+      state.grants.push({ userId: user.id, candidateId });
+      return user.id;
     }),
     deleteUser: vi.fn(async (id: string) => {
       state.deletedUsers.push(id);
       state.users = state.users.filter((user) => user.id !== id);
+      state.grants = state.grants.filter((grant) => grant.userId !== id);
     }),
-    listUsers: vi.fn(async ({ page, perPage }) => {
-      state.listUsersCalls.push({ page, perPage });
-      return state.users.slice((page - 1) * perPage, page * perPage);
+    listUsers: vi.fn(async () => {
+      state.listUsersCalls += 1;
+      return [...state.users];
     }),
-    insertEntityEditorGrant: vi.fn(async (userId: string, candidateId: string) => {
-      state.grants.push({ userId, candidateId });
-    }),
-    insertTermsOfUseAcceptance: vi.fn(async (userId: string, projectId: string) => {
-      state.terms.push({ userId, projectId });
+    listLoadEditorUserIds: vi.fn(async (projectId: string) => {
+      state.editorReads.push(projectId);
+      const candidateIds = new Set(state.candidates.map((candidate) => candidate.id));
+      return new Set(state.grants.filter((grant) => candidateIds.has(grant.candidateId)).map((grant) => grant.userId));
     }),
     generateSignInLink: vi.fn(async (email: string) => {
       state.links.push(email);
@@ -116,18 +117,15 @@ describe('accountEmail', () => {
 });
 
 describe('runCreate', () => {
-  it('creates one confirmed user, one editor grant and one terms row per candidate, and returns the accounts file', async () => {
+  it('registers one editor per candidate, and returns the accounts file', async () => {
     const { client, state } = makeFake();
     const file = await runCreate(createOptions(), client);
 
-    expect(state.createdUsers).toEqual([
-      { email: 'load-207-0000@example.org', password: PASSWORD, email_confirm: true },
-      { email: 'load-207-0001@example.org', password: PASSWORD, email_confirm: true },
-      { email: 'load-207-0002@example.org', password: PASSWORD, email_confirm: true }
+    expect(state.registered).toEqual([
+      { email: 'load-207-0000@example.org', password: PASSWORD, candidateId: 'cand-0' },
+      { email: 'load-207-0001@example.org', password: PASSWORD, candidateId: 'cand-1' },
+      { email: 'load-207-0002@example.org', password: PASSWORD, candidateId: 'cand-2' }
     ]);
-    expect(state.grants.map((grant) => grant.candidateId).sort()).toEqual(['cand-0', 'cand-1', 'cand-2']);
-    expect(state.terms).toHaveLength(3);
-    expect(state.terms.every((row) => row.projectId === LOAD_PROJECT)).toBe(true);
     expect(state.links).toEqual([]);
 
     expect(file).toEqual({
@@ -147,7 +145,7 @@ describe('runCreate', () => {
   it('starts at --offset, both in the candidate list and in the address numbering', async () => {
     const { client, state } = makeFake();
     const file = await runCreate(createOptions({ count: 2, offset: 3, prefix: 'load-207-lk-' }), client);
-    expect(state.createdUsers.map((user) => user.email)).toEqual([
+    expect(state.registered.map((user) => user.email)).toEqual([
       'load-207-lk-0003@example.org',
       'load-207-lk-0004@example.org'
     ]);
@@ -174,32 +172,36 @@ describe('runCreate', () => {
     ]);
   });
 
-  it('deletes the user whose grant fails, and fails the run', async () => {
-    const { client, state } = makeFake({
-      insertEntityEditorGrant: vi.fn(async (_userId: string, candidateId: string) => {
-        if (candidateId === 'cand-1') throw new Error('insert grant failed: boom');
-      })
+  it('fails the run with the address when a registration fails, and starts no further account', async () => {
+    const registerEditor = vi.fn(async (email: string) => {
+      if (email === 'load-207-0000@example.org') throw new Error('registerEntityEditor: insert grant failed: boom');
+      return `user-${email}`;
     });
-    await expect(runCreate(createOptions(), client)).rejects.toThrow(/insert grant failed: boom/);
-    expect(state.deletedUsers).toEqual(['user-1']);
-    expect(state.users.map((user) => user.email)).not.toContain('load-207-0001@example.org');
+    const { client } = makeFake({ registerEditor });
+    await expect(runCreate(createOptions({ count: 1 }), client)).rejects.toThrow(
+      /load-207-0000@example\.org: registerEntityEditor: insert grant failed: boom/
+    );
+    expect(registerEditor).toHaveBeenCalledTimes(1);
   });
 
-  it('deletes the user whose terms row fails, and fails the run', async () => {
+  it('deletes the user whose sign-in link fails, and fails the run', async () => {
     const { client, state } = makeFake({
-      insertTermsOfUseAcceptance: vi.fn(async () => {
-        throw new Error('terms failed');
+      generateSignInLink: vi.fn(async () => {
+        throw new Error('link failed');
       })
     });
-    await expect(runCreate(createOptions({ count: 1 }), client)).rejects.toThrow(/terms failed/);
+    await expect(runCreate(createOptions({ count: 1, linkTokens: true }), client)).rejects.toThrow(
+      /link failed; the user was deleted again/
+    );
     expect(state.deletedUsers).toEqual(['user-0']);
+    expect(state.users).toEqual([]);
   });
 
   it('refuses a count above the candidates there are before creating anyone', async () => {
     const { client, state } = makeFake();
     await expect(runCreate(createOptions({ count: 6 }), client)).rejects.toThrow(/only 5 load_ candidates/);
     await expect(runCreate(createOptions({ count: 3, offset: 3 }), client)).rejects.toThrow(/only 5 load_ candidates/);
-    expect(state.createdUsers).toEqual([]);
+    expect(state.registered).toEqual([]);
   });
 
   it('refuses an empty password, a short prefix and the E2E mail domain', async () => {
@@ -207,21 +209,21 @@ describe('runCreate', () => {
     await expect(runCreate(createOptions({ password: '' }), client)).rejects.toThrow(/LOAD_CANDIDATE_PASSWORD/);
     await expect(runCreate(createOptions({ prefix: 'load-' }), client)).rejects.toThrow(/at least 8 characters/);
     await expect(runCreate(createOptions({ domain: 'openvaa.test' }), client)).rejects.toThrow(/openvaa\.test/);
-    expect(state.createdUsers).toEqual([]);
+    expect(state.registered).toEqual([]);
   });
 
-  it('never runs more than four creates at once', async () => {
+  it('never runs more than four registrations at once', async () => {
     let running = 0;
     let peak = 0;
     const candidates = Array.from({ length: 12 }, (_, i) => ({ id: `cand-${i}`, external_id: `load_cand_${i}` }));
     const { client } = makeFake(
       {
-        createUser: vi.fn(async (attributes) => {
+        registerEditor: vi.fn(async (email: string) => {
           running += 1;
           peak = Math.max(peak, running);
           await new Promise((resolve) => setTimeout(resolve, 2));
           running -= 1;
-          return { id: `user-${attributes.email}` };
+          return `user-${email}`;
         })
       },
       { candidates }
@@ -231,27 +233,54 @@ describe('runCreate', () => {
   });
 });
 
+/** Seed for users that each edit one of the fake's `load_` candidates, `cand-<i>`. */
+function editorsOf(users: Array<FakeUser>): Partial<FakeState> {
+  return {
+    users: [...users],
+    candidates: users.map((_, i) => ({ id: `cand-${i}`, external_id: `load_cand_${i}` })),
+    grants: users.map((user, i) => ({ userId: user.id, candidateId: `cand-${i}` }))
+  };
+}
+
 describe('runTeardown (accounts)', () => {
-  it('pages through every user and deletes each prefixed user on every page, and no other', async () => {
+  it("deletes each prefixed user who edits one of the project's load_ candidates, and no other", async () => {
     const users: Array<FakeUser> = Array.from({ length: 2500 }, (_, i) => ({
       id: `u-${i}`,
       email: i % 5 === 0 ? `LOAD-207-${String(i).padStart(4, '0')}@example.org` : `other-${i}@example.org`
     }));
     users.push({ id: 'no-email' });
-    const { client, state } = makeFake({}, { users: [...users] });
+    const { client, state } = makeFake({}, editorsOf(users));
 
-    const result = await runTeardown({ prefix: 'load-207-', domain: 'example.org' }, client);
+    const result = await runTeardown({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain: 'example.org' }, client);
 
-    expect(state.listUsersCalls).toEqual([
-      { page: 1, perPage: AUTH_USERS_PAGE_SIZE },
-      { page: 2, perPage: AUTH_USERS_PAGE_SIZE },
-      { page: 3, perPage: AUTH_USERS_PAGE_SIZE }
-    ]);
+    expect(state.listUsersCalls).toBe(1);
+    expect(state.editorReads).toEqual([LOAD_PROJECT]);
     const expected = users.filter((user) => user.email?.startsWith('LOAD-207-')).map((user) => user.id);
     expect(expected).toHaveLength(500);
-    expect(expected.some((id) => Number(id.slice(2)) >= 2000)).toBe(true);
     expect([...state.deletedUsers].sort()).toEqual([...expected].sort());
     expect(result).toEqual({ removed: 500 });
+  });
+
+  it('keeps a matching user who edits no load_ candidate of the project, such as an account of another run', async () => {
+    const { client, state } = makeFake(
+      {},
+      {
+        users: [
+          { id: 'this-run', email: 'load-207-0000@example.org' },
+          { id: 'other-run', email: 'load-207-0001@example.org' },
+          { id: 'no-grant', email: 'load-207-0002@example.org' }
+        ],
+        candidates: [{ id: 'cand-0', external_id: 'load_cand_0' }],
+        grants: [
+          { userId: 'this-run', candidateId: 'cand-0' },
+          { userId: 'other-run', candidateId: 'cand-of-another-project' }
+        ]
+      }
+    );
+    expect(await runTeardown({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain: 'example.org' }, client)).toEqual({
+      removed: 1
+    });
+    expect(state.deletedUsers).toEqual(['this-run']);
   });
 
   it('keeps a user under the prefix at another domain, and one with more than digits after the prefix', async () => {
@@ -265,9 +294,11 @@ describe('runTeardown (accounts)', () => {
       { id: 'short-index', email: 'load-207-001@example.org' },
       { id: 'dot-in-prefix', email: 'loadX207-0005@example.org' }
     ];
-    const { client, state } = makeFake({}, { users: [...users] });
+    const { client, state } = makeFake({}, editorsOf(users));
 
-    expect(await runTeardown({ prefix: 'load-207-', domain: 'example.org' }, client)).toEqual({ removed: 2 });
+    expect(await runTeardown({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain: 'example.org' }, client)).toEqual({
+      removed: 2
+    });
     expect([...state.deletedUsers].sort()).toEqual(['load', 'load-wide-index']);
   });
 
@@ -276,37 +307,41 @@ describe('runTeardown (accounts)', () => {
       { id: 'literal', email: 'load.207+0001@a.b' },
       { id: 'dot-matches-any', email: 'loadX207+0001@aXb' }
     ];
-    const { client, state } = makeFake({}, { users: [...users] });
-    expect(await runTeardown({ prefix: 'load.207+', domain: 'a.b' }, client)).toEqual({ removed: 1 });
+    const { client, state } = makeFake({}, editorsOf(users));
+    expect(await runTeardown({ projectId: LOAD_PROJECT, prefix: 'load.207+', domain: 'a.b' }, client)).toEqual({
+      removed: 1
+    });
     expect(state.deletedUsers).toEqual(['literal']);
   });
 
   it('refuses a prefix shorter than 8 characters before listing anyone', async () => {
     const { client, state } = makeFake();
-    await expect(runTeardown({ prefix: 'load-20', domain: 'example.org' }, client)).rejects.toThrow(
-      /at least 8 characters/
-    );
-    expect(state.listUsersCalls).toEqual([]);
+    await expect(
+      runTeardown({ projectId: LOAD_PROJECT, prefix: 'load-20', domain: 'example.org' }, client)
+    ).rejects.toThrow(/at least 8 characters/);
+    expect(state.listUsersCalls).toBe(0);
   });
 
   it.each(['', '  ', 'load-207-0001@example.org'])("refuses the domain '%s' before listing anyone", async (domain) => {
     const { client, state } = makeFake();
-    await expect(runTeardown({ prefix: 'load-207-', domain }, client)).rejects.toThrow(/address domain/);
+    await expect(runTeardown({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain }, client)).rejects.toThrow(
+      /address domain/
+    );
     await expect(runVerifyClean({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain }, client)).rejects.toThrow(
       /address domain/
     );
-    expect(state.listUsersCalls).toEqual([]);
+    expect(state.listUsersCalls).toBe(0);
   });
 
-  it('fails when a page cannot be read, rather than reading it as no users', async () => {
+  it('fails when the users cannot be listed, rather than reading it as no users', async () => {
     const { client } = makeFake({
       listUsers: vi.fn(async () => {
         throw new Error('listUsers failed');
       })
     });
-    await expect(runTeardown({ prefix: 'load-207-', domain: 'example.org' }, client)).rejects.toThrow(
-      /listUsers failed/
-    );
+    await expect(
+      runTeardown({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain: 'example.org' }, client)
+    ).rejects.toThrow(/listUsers failed/);
   });
 });
 
@@ -333,7 +368,7 @@ describe('runEnsureProject and runDropProject', () => {
 });
 
 describe('runVerifyClean', () => {
-  it('counts the load accounts over every page, load_ candidates and the project row', async () => {
+  it('counts the matching users of every project, load_ candidates and the project row', async () => {
     const users = Array.from({ length: 1001 }, (_, i) => ({ id: `u-${i}`, email: `x-${i}@example.org` }));
     users.push({ id: 'left', email: 'load-207-0042@example.org' });
     users.push({ id: 'other-domain', email: 'load-207-0043@example.com' });
@@ -348,7 +383,7 @@ describe('runVerifyClean', () => {
       candidates: 3,
       project: 1
     });
-    expect(state.listUsersCalls.map((call) => call.page)).toEqual([1, 2]);
+    expect(state.editorReads).toEqual([]);
     expect(client.countLoadCandidates).toHaveBeenCalledWith(LOAD_PROJECT);
   });
 

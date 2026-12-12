@@ -1,7 +1,7 @@
 /**
  * Supabase Admin Client for E2E test data management.
  *
- * Subclasses the bulk-write base from `@openvaa/dev-seed`. The base owns the bulk-write surface (bulkImport, bulkDelete, importAnswers, linkQuestionScopes, updateAppSettings). This subclass adds the auth/email + legacy E2E query helpers that tests/ needs but dev-seed does not — keeping the dev-seed surface narrow.
+ * Subclasses the bulk-write base from `@openvaa/dev-seed`. The base owns the bulk-write surface (bulkImport, bulkDelete, importAnswers, linkQuestionScopes, updateAppSettings) and the Auth-user primitives `load-accounts` shares with this harness. This subclass adds the auth, email and E2E query helpers that tests/ needs but dev-seed does not.
  *
  * `updateAppSettings` (inherited) usage policy:
  *   Baseline test-setup usage of `updateAppSettings` has migrated to the `@openvaa/dev-seed` e2e template's `app_settings.fixed[]` block.
@@ -21,6 +21,10 @@
  *   - `public linkQuestionScopes(data)` — the JSONB scoping columns of question categories and questions; the constituency join tables are written by `bulkImport`
  *   - `public ensureProject(projectId?)` — idempotent project + `app_settings` bootstrap
  *   - `public updateAppSettings(partialSettings)` — see usage-policy note above
+ *   - `protected listAllUsers(caller)` — every auth user, failing when a page cannot be read
+ *   - `protected registerWithGrants(caller, email, password, writeGrants)` — create a confirmed user and write its rows under a rollback
+ *   - `protected insertEntityEditorGrant(args)` — overridden below to name a candidate that already has an editor
+ *   - `protected insertTermsOfUseAcceptance(userId, caller)` — record a terms-of-use acceptance in this client's project
  *
  * Added by this subclass: auth, grant, invitation and query helpers for the E2E harness, each documented at its declaration.
  *
@@ -50,7 +54,7 @@ import { PROPERTY_MAP, TABLE_MAP } from '@openvaa/supabase-types';
 import { requestLink } from './accountAccessClient';
 import { TIMEOUTS } from '../helpers/timeouts';
 import type { ServedEntityType } from '@openvaa/app-shared';
-import type { FindDataResult, InvitationNominationSeed, SeededInvitation } from '@openvaa/dev-seed';
+import type { AuthUserRow, FindDataResult, InvitationNominationSeed, SeededInvitation } from '@openvaa/dev-seed';
 // Direct import, the same shape `buildRoute.ts` uses. Type-only: the constant is consumed as `typeof ADMIN_GRANTS` below, which is a compile-time read of the application's own declaration and needs no runtime binding.
 import type { ADMIN_GRANTS, GrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
 
@@ -81,18 +85,8 @@ const LINK_WITNESS_POLL_INTERVAL_MS = 250;
  */
 const LINK_WITNESS_CEILING_MS = TIMEOUTS.slowPage * 3;
 
-/** Users read per page by the exact listing. */
-const AUTH_USERS_PAGE_SIZE = 200;
-
 /** The outcome a finished completion witness reads: whether the request's background work handed a mail over. */
 export type LinkWitnessOutcome = 'sent' | 'not-sent';
-
-/** An auth user as the listing returns it, narrowed to the fields this file reads. */
-interface AuthUserRow {
-  id: string;
-  email?: string;
-  app_metadata?: Record<string, unknown>;
-}
 
 /**
  * An entity an editor grant names: its type and its `external_id` in the client's project.
@@ -171,24 +165,6 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    */
   constructor(url?: string, secretKey?: string, projectId?: string) {
     super(url, secretKey, projectId ?? resolveE2eProjectId());
-  }
-
-  /**
-   * List every auth user, page by page, and fail when a page cannot be read.
-   *
-   * The one read of the auth users in this file. A listing that stopped at the first page, or that answered a failure with an empty list, would let "no such user" pass for a user who exists: a negative assertion would pass and a cleanup would remove nobody and report success.
-   *
-   * @param caller - Name of the public method making the call; it prefixes the error text.
-   * @throws Error if any page fails.
-   */
-  private async listAllUsers(caller: string): Promise<Array<AuthUserRow>> {
-    const all: Array<AuthUserRow> = [];
-    for (let page = 1; ; page++) {
-      const { data, error } = await this.client.auth.admin.listUsers({ page, perPage: AUTH_USERS_PAGE_SIZE });
-      if (error) throw new Error(`${caller}: listing the auth users failed: ${error.message}`);
-      all.push(...data.users.map((user) => ({ id: user.id, email: user.email, app_metadata: user.app_metadata })));
-      if (data.users.length < AUTH_USERS_PAGE_SIZE) return all;
-    }
   }
 
   /**
@@ -850,7 +826,7 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
-   * Insert one `(entity, <type>, <id>, editor)` grant row. The one place in this file that inserts an entity grant.
+   * Insert one `(entity, <type>, <id>, editor)` grant row through the base class, naming the candidate when it already has an editor.
    *
    * @param args.userId - The auth user the grant is written for.
    * @param args.entityType - The entity's type.
@@ -859,30 +835,26 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * @param args.caller - Name of the public method making the call; it prefixes the error text.
    * @throws Error if a candidate already has an editor, or if the insert fails.
    */
-  private async insertEntityEditorGrant({
-    userId,
-    entityType,
-    entityId,
-    externalId,
-    caller
-  }: {
+  protected override async insertEntityEditorGrant(args: {
     userId: string;
     entityType: ServedEntityType;
     entityId: string;
     externalId?: string;
     caller: string;
   }): Promise<void> {
-    const { error } = await this.client
-      .from('grants')
-      .insert({ user_id: userId, scope: 'entity', target_type: entityType, target_id: entityId, role: 'editor' });
-    if (!error) return;
-    if (isCandidateEditorConflict(error)) {
-      throw new Error(
-        `${caller}: candidate ${externalId ?? entityId} already has an editor; a candidate admits one. ` +
-          'Unregister that user first, or grant a candidate that no identity of the run edits.'
-      );
+    try {
+      await super.insertEntityEditorGrant(args);
+    } catch (err) {
+      const cause = (err as Error).cause as { code?: string; message: string } | undefined;
+      if (cause && isCandidateEditorConflict(cause)) {
+        throw new Error(
+          `${args.caller}: candidate ${args.externalId ?? args.entityId} already has an editor; a candidate admits one. ` +
+            'Unregister that user first, or grant a candidate that no identity of the run edits.',
+          { cause: err }
+        );
+      }
+      throw err;
     }
-    throw new Error(`${caller}: insert grant failed: ${error.message}`);
   }
 
   /**
@@ -1109,25 +1081,6 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
-   * Record that a user accepts the terms of use of this client's project.
-   *
-   * The table holds one row per user and project. The write ignores a row that already exists, so recording the same acceptance again leaves that row as it is and raises nothing. The service role has no caller identity for the column default to read, so the user is stated explicitly.
-   *
-   * @param userId - The auth user the acceptance is recorded for.
-   * @param caller - Name of the public method making the call; it prefixes the error text.
-   * @throws Error if the write fails.
-   */
-  protected async insertTermsOfUseAcceptance(userId: string, caller: string): Promise<void> {
-    const { error } = await this.client
-      .from('terms_of_use_acceptances')
-      .upsert(
-        { user_id: userId, project_id: this.projectId },
-        { onConflict: 'user_id,project_id', ignoreDuplicates: true }
-      );
-    if (error) throw new Error(`${caller}: record terms-of-use acceptance failed: ${error.message}`);
-  }
-
-  /**
    * Record a user's acceptance of the terms of use of this client's project, naming the user by email.
    *
    * For an identity a spec created by some other route than {@link forceRegister}, such as an email invitation, when meeting the acceptance gate is not what the spec is about. Safe to call twice: the second call changes nothing.
@@ -1140,47 +1093,6 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
     if (!user) throw new Error(`acceptTermsOfUse: no user found with email ${email}`);
 
     await this.insertTermsOfUseAcceptance(user.id, 'acceptTermsOfUse');
-  }
-
-  /**
-   * Create an auth user, then write what the caller gives the user: its grants and, where the caller records it, its acceptance of the terms of use.
-   *
-   * The one mechanism behind {@link forceRegister}, {@link forceRegisterUser} and {@link forceRegisterAdmin}. Every write after the account exists runs inside a compensating `auth.admin.deleteUser` rollback, so a failure never leaves a user without its intended grants: an orphan auth user would surface as "User already exists" on every later run and need manual cleanup.
-   *
-   * @param caller - Name of the public method making the call; it prefixes the error text.
-   * @param email - Email address for the new auth user.
-   * @param password - Password for the new auth user.
-   * @param writeGrants - Writes the new user's rows, given the user's id.
-   * @throws Error if any step fails. On a failure after the account exists the account is rolled back and the original cause is re-thrown.
-   */
-  private async registerWithGrants(
-    caller: string,
-    email: string,
-    password: string,
-    writeGrants: (userId: string) => Promise<void>
-  ): Promise<void> {
-    // 1. Create auth user with confirmed email
-    const { data: createData, error: createError } = await this.client.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true
-    });
-    if (createError) throw new Error(`${caller}: createUser failed: ${createError.message}`);
-    const user = createData.user;
-
-    try {
-      // 2. Write the caller's rows. Each belongs to the auth user, so the rollback below removes it with the user.
-      await writeGrants(user.id);
-    } catch (mutationErr) {
-      // reason: compensating rollback on partial failure prevents orphan auth users that cascade as "User already exists" errors across subsequent test runs. The rollback failure (if any) is logged but not re-thrown — we always re-throw the original mutationErr so the caller sees the real cause.
-      await this.client.auth.admin.deleteUser(user.id).then(
-        () => {},
-        (rollbackErr) => {
-          console.error(`[${caller}] rollback (auth.admin.deleteUser) failed:`, rollbackErr);
-        }
-      );
-      throw mutationErr;
-    }
   }
 
   /**

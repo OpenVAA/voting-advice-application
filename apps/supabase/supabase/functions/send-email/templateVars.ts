@@ -6,6 +6,8 @@
  * Used by one function only, so it lives in that function's directory rather than in `functions/_shared/`.
  */
 
+import { escapeHtml } from '../_shared/mailTemplates.ts';
+
 /**
  * The placeholder pattern.
  *
@@ -30,21 +32,6 @@ const PLACEHOLDER_PATTERN = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
  */
 export function renderTemplate(text: string, vars: Record<string, string>): string {
   return text.replace(PLACEHOLDER_PATTERN, (matched, key: string) => vars[key] ?? matched);
-}
-
-/**
- * Escape the five characters HTML gives meaning to, so a value is inserted into markup as text.
- *
- * @param value - Any string, normally a variable value that originated in the database
- * @returns The value with `&`, `<`, `>`, `"` and `'` replaced by their character references
- */
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 /**

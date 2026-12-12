@@ -91,10 +91,10 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `address:` a changed address is confirmed at once, a notice reaches both addresses, and only the new one signs in; a taken and a placeholder-domain address are refused.
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
  * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
- * - `detach:` the dialog names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
+ * - `detach:` the prompt in place of the button names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
  * - `invitation:` an unclaimed invitation is reissued to a changed address; the same request posted from another contestant's page is refused and changes nothing.
  * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its actions (403) and the admin write functions.
- * - Axe scans, light and dark: the contestant page, and its confirmation, copy-link and detach dialogs.
+ * - Axe scans, light and dark: the contestant page, its confirmation and copy-link dialogs, and its detach prompt.
  * - `act-as:` the contestant page's Open in Contestant App link opens, in the same tab, the home of a reserved candidate with no account under a banner that names the candidate and no lock, and Exit returns to the contestant page.
  * - `act-as:` acting as that candidate, the admin finds the names read-only, saves an info answer on the profile, an opinion answer and a nomination's election symbol, each read back; the preview leads to the home while a question is unanswered and opens once every one is.
  * - `act-as:` acting as a candidate that has an editor, the admin meets no terms, set-password or address gate and no Log out, in the top bar or on the home, also after a reload; no terms acceptance is written and the editor's account is issued no session.
@@ -869,10 +869,11 @@ test.describe('the contestant page', () => {
 
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', id);
-    const dialog = await contestant.openDetachDialog(contestant.account(personas.candidate.email));
-    await expect(dialog).toContainText(personas.candidate.email);
-    await expect(dialog).toContainText(fixName);
-    await dialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.detach'), exact: true }).click();
+    const account = contestant.account(personas.candidate.email);
+    const prompt = await contestant.openDetachPrompt(account);
+    await expect(prompt).toContainText(personas.candidate.email);
+    await expect(prompt).toContainText(fixName);
+    await contestant.confirmDetach(account);
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.detached'), {
       timeout: TIMEOUTS.slowPage
     });
@@ -1069,9 +1070,9 @@ test.describe('the contestant page', () => {
 
   declareLightAndDarkScans(
     {
-      name: 'admin-contestant-detach-dialog',
+      name: 'admin-contestant-detach-prompt',
       routeId: 'AdminAppContestant',
-      contentTestId: PAGE_TEST_IDS.detachBody,
+      contentTestId: `${PAGE_TEST_IDS.detach}-prompt`,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
         await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
@@ -1079,10 +1080,10 @@ test.describe('the contestant page', () => {
       reach: async (page) => {
         const contestant = createAdminContestantPage(page);
         await contestant.expectLoaded();
-        await contestant.openDetachDialog(contestant.account(personas.candidate.email));
+        await contestant.openDetachPrompt(contestant.account(personas.candidate.email));
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(PAGE_TEST_IDS.detachBody)).toContainText(personas.candidate.email);
+        await expect(page.getByTestId(`${PAGE_TEST_IDS.detach}-prompt`)).toContainText(personas.candidate.email);
       }
     },
     test

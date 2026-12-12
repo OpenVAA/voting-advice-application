@@ -82,7 +82,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   /** The sentence a refused request shows, by the backend's answer. */
   const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'ok'>, TranslationKey> = {
     locked: 'contestantApp.basicInfo.nameRequest.refused.locked',
-    'not-confirmed': 'contestantApp.basicInfo.nameRequest.refused.notConfirmed',
+    notConfirmed: 'contestantApp.basicInfo.nameRequest.refused.notConfirmed',
     forbidden: 'contestantApp.basicInfo.nameRequest.refused.failure',
     failure: 'contestantApp.basicInfo.nameRequest.refused.failure'
   };
@@ -216,7 +216,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
         return;
       }
       problem = REFUSAL_KEYS[result.type];
-      if (result.type === 'locked' || result.type === 'not-confirmed') onStale?.();
+      if (result.type === 'locked' || result.type === 'notConfirmed') onStale?.();
     } finally {
       sending = false;
     }

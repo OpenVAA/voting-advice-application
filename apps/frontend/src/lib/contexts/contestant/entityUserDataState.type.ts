@@ -40,7 +40,7 @@ export type SaveAnswersResult = { type: 'success' } | { type: 'changed' } | { ty
  * - `success`: everything unsaved was stored, and nothing is unsaved.
  * - `nameRefused`: the backend refused a changed name because the entity has been confirmed. The answers and the other properties of the same save were stored, the edited names were discarded, and nothing is unsaved.
  * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator. What the save stored before the refusal stays stored; everything else unsaved is kept, and the entity was read again, so saving again stores it over what is stored now.
- * - `failure`: the save could not be confirmed, or editing is locked. Every unsaved answer and property it did not store is kept, so the save can be made again.
+ * - `failure`: the save could not be confirmed. Every unsaved answer and property it did not store is kept, so the save can be made again.
  */
 export type SaveUserDataResult =
   | {
@@ -97,7 +97,7 @@ export type EntityUserDataState = {
   /**
    * Save all unsaved data of the loaded entity: its unsaved answers first, then its unsaved properties, of which only those that differ from the saved ones are sent. Queued behind any write in flight, it writes the draft as it is when its turn comes. The unsaved data is cleared when the save is stored, and kept when it fails or throws; of the answers, only those sent and still drafted unchanged are removed.
    * @returns A `Promise` resolving to a {@link SaveUserDataResult}.
-   * @throws An error if no entity is loaded or a property cannot be saved for any reason other than a refused name.
+   * @throws An error if no entity is loaded or a property cannot be saved for any reason other than a refused name or a changed row, and whatever the writer throws, such as `AnswersLockedError` while answers are locked.
    */
   save: () => Promise<SaveUserDataResult>;
   /**

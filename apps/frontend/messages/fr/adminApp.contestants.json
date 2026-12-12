@@ -26,6 +26,7 @@
       "copyLink": "Copier le lien de connexion",
       "createInvitation": "Inviter",
       "detach": "Retirer l’accès",
+      "dismiss": "Fermer",
       "edit": "Modifier",
       "hide": "Masquer l’identifiant",
       "removeImage": "Supprimer l’image",
@@ -56,6 +57,7 @@
     "dialogs": {
       "changeAddress": {
         "body": "Un avis est envoyé à l’ancienne et à la nouvelle adresse. Le candidat se connecte ensuite avec la nouvelle adresse.",
+        "current": "Adresse actuelle : {person}.",
         "label": "Nouvelle adresse",
         "title": "Changer l’adresse"
       },
@@ -80,6 +82,7 @@
       },
       "replaceInvitation": {
         "body": "L’ancienne invitation cesse de fonctionner et une nouvelle la remplace.",
+        "codeLabel": "Nouveau code d’inscription",
         "label": "Nouvelle adresse (facultative)",
         "title": "Renouveler l’invitation"
       },
@@ -237,7 +240,8 @@
       "addressChanged": "L’adresse a été changée et un avis a été envoyé aux deux adresses.",
       "addressChangedAuditFailed": "L’adresse a été changée, mais le changement n’a pas pu être enregistré dans l’historique.",
       "addressChangedNoticeFailed": "L’adresse a été changée, mais un avis n’a pas pu être envoyé.",
-      "codeShown": "Le nouveau code d’inscription est {code}. Il n’est affiché que maintenant.",
+      "codeCopied": "Le code a été copié.",
+      "codeShown": "Un nouveau code d’inscription a été créé. Il n’est affiché qu’ici, et seulement jusqu’à ce que vous le fermiez : transmettez-le au candidat par un canal de confiance.",
       "detached": "L’accès a été retiré.",
       "invitationCreated": "L’invitation a été créée.",
       "invitationReplaced": "L’invitation a été renouvelée.",

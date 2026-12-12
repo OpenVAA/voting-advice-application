@@ -86,7 +86,7 @@ function actAsEntityOf(
   if (!read || read.type !== entityType || read.id !== entityId) return undefined;
   const base = {
     id: read.id,
-    confirmed: read.confirmed ?? false,
+    confirmed: read.confirmed,
     ...(read.shortName != null && { shortName: read.shortName }),
     ...(read.image != null && { image: read.image }),
     ...(read.color != null && { color: read.color })

@@ -1,4 +1,5 @@
 import { isPlainObject, log } from '@openvaa/app-shared';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { hasDefaultLocaleName } from '#lib/contestant/utils/identityProviderAccount.ts';
 import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
@@ -232,10 +233,16 @@ async function saveNames(
 
   const properties: OrganizationEditableProps = { name };
   if (shortName !== undefined) properties.shortName = shortName;
-  const saved = await deps.updateEntityProperties({
-    target: { type: 'organization', id: ownId },
-    properties,
-    expectedVersion: stored.version
-  });
-  return saved.type === 'saved';
+  try {
+    const saved = await deps.updateEntityProperties({
+      target: { type: 'organization', id: ownId },
+      properties,
+      expectedVersion: stored.version
+    });
+    return saved.type === 'saved';
+  } catch (error) {
+    // Answers locked after the check above leave the names unsaved, as the check itself does.
+    if (error instanceof AnswersLockedError) return false;
+    throw error;
+  }
 }

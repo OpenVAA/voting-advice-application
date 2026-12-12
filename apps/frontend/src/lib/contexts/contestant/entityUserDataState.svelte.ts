@@ -1,6 +1,5 @@
 import { log } from '@openvaa/app-shared';
 import { untrack } from 'svelte';
-import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
 import { normalizeLocalizedName, sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { discardContestantDrafts, EDITED_ANSWERS_KEY_STEM } from './contestantDrafts';
@@ -495,7 +494,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       return { type: 'changed' };
     }
     // An unverified read-back keeps the draft, as in `save`.
-    if (!result || result.answers === UNVERIFIED_ANSWERS || result.version === undefined) {
+    if (!result || result.type === 'unverified') {
       this.#recordVersion(key, result?.version);
       return { type: 'failure' };
     }
@@ -554,12 +553,12 @@ class EntityUserDataStateImpl implements EntityUserDataState {
         await this.#reloadAfterChange(key);
         return { type: 'changed' };
       }
-      // Guards the nullish answer and the unverified signal the writer returns when the write succeeded but its read-back could not be validated.
+      // Guards the nullish answer and the `unverified` result the writer returns when the write succeeded but its read-back could not be validated.
       //
       // A failure is returned, not thrown. A throw lands in the caller's `.catch`, which logs `e?.message` as a free-form interpolated string, while the one structured `error` record, carrying the column, the row id and the issue paths, was already emitted at the adapter. Both checked entrances branch on `result?.type !== 'success'`, so a returned failure reaches the same UI a throw would: the `contestantApp.error.saveFailed` message.
       //
       // The exit is positioned BEFORE the merge and before the resets below, and that position is the whole point: `resetAnswers()` on the strength of an unverified read-back would discard the editor's typing. Keeping the buffer is recoverable, clearing it is not.
-      if (!answersResult || answersResult.answers === UNVERIFIED_ANSWERS || answersResult.version === undefined) {
+      if (!answersResult || answersResult.type === 'unverified') {
         this.#recordVersion(key, answersResult?.version);
         return { type: 'failure' };
       }
@@ -583,7 +582,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
     const savedProperties = new Array<EditableEntityProperty>();
     let nameRefused = false;
-    let refused: 'changed' | 'locked' | undefined;
+    let refused: 'changed' | undefined;
     for (const properties of writes) {
       const given = givenProperties(properties);
       if (given.length === 0) continue;
@@ -596,7 +595,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
         nameRefused = true;
         break;
       }
-      if (result.type === 'changed' || result.type === 'locked') {
+      if (result.type === 'changed') {
         refused = result.type;
         break;
       }
@@ -611,11 +610,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       }
     }
 
-    // A property write refused for a changed row or for the lock leaves the properties it did not store staged. What this save stored is stored: the answers sent are removed from the draft, and the properties stored were unstaged as each was stored.
+    // A property write refused for a changed row leaves the properties it did not store staged. What this save stored is stored: the answers sent are removed from the draft, and the properties stored were unstaged as each was stored.
     if (refused) {
       if (this.#isLoaded(key)) this.#removeSentUnchanged(draft, answers ?? {});
       else draft?.answers.set({});
-      if (refused === 'locked') return { type: 'failure' };
       await this.#reloadAfterChange(key);
       return { type: 'changed' };
     }

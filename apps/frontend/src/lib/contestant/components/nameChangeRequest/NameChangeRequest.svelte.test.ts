@@ -273,7 +273,7 @@ describe('NameChangeRequest — the dialog', () => {
 
   it.each([
     ['locked', 'contestantApp.basicInfo.nameRequest.refused.locked', true],
-    ['not-confirmed', 'contestantApp.basicInfo.nameRequest.refused.notConfirmed', true],
+    ['notConfirmed', 'contestantApp.basicInfo.nameRequest.refused.notConfirmed', true],
     ['forbidden', 'contestantApp.basicInfo.nameRequest.refused.failure', false],
     ['failure', 'contestantApp.basicInfo.nameRequest.refused.failure', false]
   ] as const)('stays open with its values and says why on %s', async (type, key, stale) => {

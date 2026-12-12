@@ -24,6 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
+import { REFUSAL_CODES } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
@@ -95,20 +96,6 @@ const ADMIN_ENTITY_TABLES = {
   candidate: 'candidates',
   organization: 'organizations'
 } as const satisfies Record<ServedEntityType, EntityImageTable>;
-
-/** The SQLSTATEs the admin write RPCs refuse with, each told apart by its code alone. */
-const ADMIN_RPC_CODES = {
-  /** The row was written since the caller read it. */
-  changed: 'OV007',
-  /** The caller may not edit the entity, or the row's policies refused the write. */
-  forbidden: '42501',
-  /** A value or an argument the function does not take. */
-  invalid: '22023',
-  /** An open invitation of the same address to the same entity already exists. */
-  duplicate: '23505',
-  /** The user named is no editor of the entity. */
-  notFound: 'P0002'
-} as const;
 
 /**
  * What a `contestant-admin` operation resolves to: its result spread into the `ok` arm, a refusal with its reason, or a failure.
@@ -545,9 +532,9 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       p_expected_version: expectedVersion
     });
     if (error) {
-      if (error.code === ADMIN_RPC_CODES.changed) return { type: 'changed' };
+      if (error.code === REFUSAL_CODES.entityChanged) return { type: 'changed' };
       reportRpcFailure('update_entity_properties', error.code);
-      if (error.code === ADMIN_RPC_CODES.forbidden) return { type: 'forbidden' };
+      if (error.code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
       return { type: 'failure' };
     }
     const reply = AdminEntityUpdateReplySchema.safeParse(data);
@@ -604,7 +591,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (!error) return { type: 'ok' };
     reportRpcFailure('admin_detach_entity_editor', error.code);
-    if (error.code === ADMIN_RPC_CODES.notFound) return { type: 'not-found' };
+    if (error.code === REFUSAL_CODES.notFound) return { type: 'not-found' };
     return rpcRefusalOf(error.code);
   }
 
@@ -662,7 +649,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_create_invitation', error.code);
-      if (error.code === ADMIN_RPC_CODES.duplicate) return { type: 'duplicate' };
+      if (error.code === REFUSAL_CODES.duplicate) return { type: 'duplicate' };
       return rpcRefusalOf(error.code);
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
@@ -708,8 +695,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_nomination_actions', error.code);
-      if (error.code === ADMIN_RPC_CODES.forbidden) return { type: 'forbidden' };
-      if (error.code === ADMIN_RPC_CODES.invalid) return { type: 'bad-input' };
+      if (error.code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
+      if (error.code === REFUSAL_CODES.invalid) return { type: 'bad-input' };
       return { type: 'failure' };
     }
     const reply = NominationActionsReplySchema.safeParse(data);
@@ -921,8 +908,8 @@ function reportRpcFailure(call: string, code: string | undefined): void {
 
 /** The refusal an admin write RPC's SQLSTATE means, failure for any code that is not one. */
 function rpcRefusalOf(code: string | undefined): AdminRpcRefusal {
-  if (code === ADMIN_RPC_CODES.forbidden) return { type: 'forbidden' };
-  if (code === ADMIN_RPC_CODES.invalid) return { type: 'invalid' };
+  if (code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
+  if (code === REFUSAL_CODES.invalid) return { type: 'invalid' };
   return { type: 'failure' };
 }
 

@@ -3,11 +3,12 @@
  *
  * The `load` template seeds candidates but no users. This module gives each seeded `load_` candidate a confirmed Auth user that can sign in to the Contestant App, removes those users afterwards, creates and drops the load project, and reads back that nothing is left.
  *
- * Every operation runs over the narrow {@link LoadAccountsClient}, so the orchestration is tested without a network; {@link createLoadAccountsClient} adapts a service-role supabase-js client to it. The CLI in `cli/load-accounts.ts` decides whether a target may be reached at all before any client exists.
+ * Every operation runs over the narrow {@link LoadAccountsClient}, so the orchestration is tested without a network; {@link createLoadAccountsClient} adapts a `SupabaseAdminClient` to it. The CLI in `cli/load-accounts.ts` decides whether a target may be reached at all before any client exists.
  */
 
+import { fetchAllRows } from '@openvaa/app-shared';
 import { E2E_PROJECT_ID, TEST_PROJECT_ID } from './supabaseAdminClient';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseAdminClient } from './supabaseAdminClient';
 
 /** The external id prefix of every row the `load` and `load-served` templates write. */
 export const LOAD_EXTERNAL_ID_PREFIX = 'load_';
@@ -24,14 +25,11 @@ const E2E_EMAIL_DOMAIN = 'openvaa.test';
 /** The shortest address prefix accepted, so that a slip cannot name every user of a project. */
 export const MIN_EMAIL_PREFIX_LENGTH = 8;
 
-/** Users per page when listing the Auth users. A page shorter than this is the last. */
-export const AUTH_USERS_PAGE_SIZE = 1000;
-
 /** How many account writes run at once. */
 const ACCOUNT_WRITE_CONCURRENCY = 4;
 
-/** Rows per page when reading candidates, below PostgREST's default row limit. */
-const ROWS_PAGE_SIZE = 1000;
+/** Candidate ids per grants read, so that the `in` list keeps the request URL short. */
+const GRANT_TARGET_CHUNK_SIZE = 200;
 
 /** `load_%` with the underscore escaped, so that LIKE matches the prefix literally. */
 const LOAD_EXTERNAL_ID_PATTERN = 'load\\_%';
@@ -56,7 +54,7 @@ export interface LoadQuestionRow {
 /**
  * The operations the load-account commands need, and nothing more.
  *
- * Every read is scoped to the project it is given; every listing of users reads one page.
+ * Every read of content is scoped to the project it is given.
  */
 export interface LoadAccountsClient {
   /** Create the project row, attach it to its account, open it to voters and give it an empty settings row; idempotent. */
@@ -67,16 +65,14 @@ export interface LoadAccountsClient {
   readLoadContest(projectId: string): Promise<{ electionId: string; constituencyId: string }>;
   /** The project's `load_` questions, in their display order. */
   listLoadQuestions(projectId: string): Promise<Array<LoadQuestionRow>>;
-  /** Create an Auth user. */
-  createUser(attributes: { email: string; password: string; email_confirm: boolean }): Promise<{ id: string }>;
+  /** Create a confirmed Auth user that edits the candidate and has accepted the load project's terms of use, or none at all when a write fails; returns the user's id. */
+  registerEditor(email: string, password: string, candidateId: string): Promise<string>;
   /** Delete an Auth user; its grants and terms rows go with it. */
   deleteUser(userId: string): Promise<void>;
-  /** One page of Auth users. */
-  listUsers(params: { page: number; perPage: number }): Promise<Array<LoadAuthUser>>;
-  /** Make the user the editor of the candidate. */
-  insertEntityEditorGrant(userId: string, candidateId: string): Promise<void>;
-  /** Record that the user accepted the project's terms of use. */
-  insertTermsOfUseAcceptance(userId: string, projectId: string): Promise<void>;
+  /** Every Auth user, over every page; a failed page fails the listing. */
+  listUsers(): Promise<Array<LoadAuthUser>>;
+  /** The users holding the editor grant on one of the project's `load_` candidates. */
+  listLoadEditorUserIds(projectId: string): Promise<Set<string>>;
   /** Mint a sign-in link for the address without sending any mail. */
   generateSignInLink(email: string): Promise<{ tokenHash: string; linkType: string }>;
   /** Delete the project row, and with it its settings row and every content row that references it; returns how many rows went. */
@@ -137,6 +133,91 @@ export interface CleanCounts {
 }
 
 /**
+ * Give `count` of the project's `load_` candidates, from `offset` in external-id order, one account each.
+ *
+ * Each account is a confirmed Auth user with the shared password, the editor grant on its candidate and an accepted terms of use, so it signs in straight to the questions. A user whose grant, terms row or link fails is deleted again, no further account is started and the run fails; accounts made before the failure remain, and `teardown` removes them.
+ *
+ * @param options - {@link CreateOptions}.
+ * @param client - the narrow client.
+ * @returns the accounts file's content.
+ * @throws Error when an option is refused, when there are too few candidates (before any user is made), or when an account fails.
+ */
+export async function runCreate(options: CreateOptions, client: LoadAccountsClient): Promise<LoadAccountsFile> {
+  const { projectId, count, prefix, domain, password } = options;
+  const offset = options.offset ?? 0;
+  if (password === '') throw new Error('LOAD_CANDIDATE_PASSWORD is empty: set the password the accounts get.');
+  assertEmailPrefix(prefix);
+  assertEmailDomain(domain);
+  if (!Number.isInteger(count) || count < 1) throw new Error(`--count must be a positive whole number (got ${count}).`);
+  if (!Number.isInteger(offset) || offset < 0) throw new Error(`--offset must be a whole number (got ${offset}).`);
+
+  const candidates = await client.listLoadCandidates(projectId);
+  if (offset + count > candidates.length) {
+    throw new Error(
+      `the project has only ${candidates.length} ${LOAD_EXTERNAL_ID_PREFIX} candidates; ` +
+        `${count} accounts from offset ${offset} need ${offset + count}.`
+    );
+  }
+  const { electionId, constituencyId } = await client.readLoadContest(projectId);
+  const questions = await client.listLoadQuestions(projectId);
+
+  const planned = candidates.slice(offset, offset + count).map((candidate, i) => ({
+    email: accountEmail(prefix, offset + i, domain),
+    entityId: candidate.id
+  }));
+  const made = new Map<string, LoadAccount>();
+
+  const failure = await runPool(planned, ACCOUNT_WRITE_CONCURRENCY, async ({ email, entityId }) => {
+    let userId: string;
+    try {
+      userId = await client.registerEditor(email, password, entityId);
+    } catch (err) {
+      throw new Error(`${email}: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    }
+    const account: LoadAccount = { email, entityId };
+    if (!options.linkTokens) {
+      made.set(email, account);
+      return;
+    }
+    try {
+      const { tokenHash, linkType } = await client.generateSignInLink(email);
+      account.tokenHash = tokenHash;
+      account.linkType = linkType;
+      made.set(email, account);
+    } catch (err) {
+      const cause = err instanceof Error ? err.message : String(err);
+      try {
+        await client.deleteUser(userId);
+      } catch (cleanupErr) {
+        const cleanup = cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr);
+        throw new Error(`${email}: ${cause}; deleting the user again also failed: ${cleanup}`, {
+          cause: cleanupErr
+        });
+      }
+      throw new Error(`${email}: ${cause}; the user was deleted again`, { cause: err });
+    }
+  });
+  if (failure) {
+    throw new Error(
+      `creating the accounts failed after ${made.size} of ${count}: ${failure.message}. ` +
+        'The accounts made so far remain; remove them with `load-accounts teardown`.'
+    );
+  }
+
+  return {
+    projectId,
+    electionId,
+    constituencyId,
+    questions: {
+      opinion: questions.filter((q) => q.category_type === 'opinion').map((q) => q.id),
+      infoLongText: questions.filter((q) => q.category_type === 'info' && q.long_text).map((q) => q.id),
+      info: questions.filter((q) => q.category_type === 'info' && !q.long_text).map((q) => q.id)
+    },
+    accounts: planned.map(({ email }) => made.get(email)!)
+  };
+}
+
+/**
  * The address of the load account with the given index: the prefix, the index in four digits, and the domain.
  *
  * @param prefix - the address prefix.
@@ -176,21 +257,6 @@ function assertEmailDomain(domain: string): void {
 }
 
 /**
- * Whether the project is the default or the E2E project, which a load run creates and drops never.
- *
- * @param projectId - the project id.
- */
-export function isProtectedProject(projectId: string): boolean {
-  return PROTECTED_PROJECT_IDS.has(projectId.toLowerCase());
-}
-
-function assertDisposableProject(projectId: string, action: string): void {
-  if (isProtectedProject(projectId)) {
-    throw new Error(`load-accounts refuses to ${action} ${projectId}: it is the default or the E2E project.`);
-  }
-}
-
-/**
  * Run `worker` over `items` with at most `concurrency` calls in flight, and stop starting new ones after the first failure.
  *
  * @returns the first failure, if any; every started call has settled by then.
@@ -217,21 +283,63 @@ async function runPool<TItem>(
 }
 
 /**
- * Every Auth user, page by page, until a page shorter than {@link AUTH_USERS_PAGE_SIZE}.
+ * Delete every Auth user of the project's load run: each user whose address has the shape `create` gives, `<prefix><NNNN>@<domain>`, and who edits one of the project's `load_` candidates.
  *
- * A failed page fails the listing: reading it as "no more users" would let a teardown report success while users remain.
+ * The users are listed in full before any is deleted, so a deletion cannot shift a later page. Grants and terms rows go with their user. A user under the prefix at another domain, with anything but digits between the prefix and the `@`, or editing a candidate of another project, is kept. Run it before the `load_` candidates are torn down: their editor grants are what tie an account to the project.
+ *
+ * @param options.projectId - the project the run used.
+ * @param options.prefix - the address prefix, at least {@link MIN_EMAIL_PREFIX_LENGTH} characters, compared without regard to case.
+ * @param options.domain - the address domain the accounts were created under.
+ * @param client - the narrow client.
+ * @returns how many users were removed.
+ * @throws Error when the prefix is too short or the domain missing, before any listing, or when a listing or a deletion fails.
  */
-async function listAllUsers(client: LoadAccountsClient): Promise<Array<LoadAuthUser>> {
-  const all: Array<LoadAuthUser> = [];
-  for (let page = 1; ; page++) {
-    const users = await client.listUsers({ page, perPage: AUTH_USERS_PAGE_SIZE });
-    all.push(...users);
-    if (users.length < AUTH_USERS_PAGE_SIZE) return all;
-  }
+export async function runTeardown(
+  { projectId, prefix, domain }: { projectId: string; prefix: string; domain: string },
+  client: LoadAccountsClient
+): Promise<{ removed: number }> {
+  assertEmailPrefix(prefix);
+  assertEmailDomain(domain);
+  const users = await projectLoadAccountUsers(client, projectId, prefix, domain);
+  let removed = 0;
+  const failure = await runPool(users, ACCOUNT_WRITE_CONCURRENCY, async (user) => {
+    await client.deleteUser(user.id);
+    removed += 1;
+  });
+  if (failure) throw new Error(`removing the accounts failed after ${removed} of ${users.length}: ${failure.message}`);
+  return { removed };
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * The load accounts of one project: the users whose address {@link loadAccountAddressPattern} matches and who edit one of the project's `load_` candidates.
+ *
+ * @param client - the narrow client.
+ * @param projectId - the project the run used.
+ * @param prefix - the address prefix.
+ * @param domain - the address domain.
+ */
+async function projectLoadAccountUsers(
+  client: LoadAccountsClient,
+  projectId: string,
+  prefix: string,
+  domain: string
+): Promise<Array<LoadAuthUser>> {
+  const users = loadAccountUsers(await client.listUsers(), prefix, domain);
+  if (users.length === 0) return users;
+  const editors = await client.listLoadEditorUserIds(projectId);
+  return users.filter((user) => editors.has(user.id));
+}
+
+/**
+ * The users whose address {@link loadAccountAddressPattern} matches.
+ *
+ * @param users - every Auth user.
+ * @param prefix - the address prefix.
+ * @param domain - the address domain.
+ */
+function loadAccountUsers(users: Array<LoadAuthUser>, prefix: string, domain: string): Array<LoadAuthUser> {
+  const pattern = loadAccountAddressPattern(prefix, domain);
+  return users.filter((user) => pattern.test(user.email?.toLowerCase() ?? ''));
 }
 
 /**
@@ -244,152 +352,15 @@ export function loadAccountAddressPattern(prefix: string, domain: string): RegEx
   return new RegExp(`^${escapeRegExp(prefix.toLowerCase())}\\d{4,}@${escapeRegExp(domain.trim().toLowerCase())}$`);
 }
 
-function loadAccountUsers(users: Array<LoadAuthUser>, prefix: string, domain: string): Array<LoadAuthUser> {
-  const pattern = loadAccountAddressPattern(prefix, domain);
-  return users.filter((user) => pattern.test(user.email?.toLowerCase() ?? ''));
-}
-
-/**
- * Create the load project: its row, its account attachment, its openness to voters and an empty settings row, which the `load` template then fills.
- *
- * @param options.projectId - the load project's id.
- * @param client - the narrow client.
- * @throws Error for the default or the E2E project, or when a write fails.
- */
-export async function runEnsureProject(
-  { projectId }: { projectId: string },
-  client: LoadAccountsClient
-): Promise<void> {
-  assertDisposableProject(projectId, 'ensure');
-  await client.ensureProject(projectId);
-}
-
-/**
- * Give `count` of the project's `load_` candidates, from `offset` in external-id order, one account each.
- *
- * Each account is a confirmed Auth user with the shared password, the editor grant on its candidate and an accepted terms of use, so it signs in straight to the questions. A user whose grant, terms row or link fails is deleted again, no further account is started and the run fails; accounts made before the failure remain, and `teardown` removes them.
- *
- * @param options - {@link CreateOptions}.
- * @param client - the narrow client.
- * @returns the accounts file's content.
- * @throws Error when an option is refused, when there are too few candidates (before any user is made), or when an account fails.
- */
-export async function runCreate(options: CreateOptions, client: LoadAccountsClient): Promise<LoadAccountsFile> {
-  const { projectId, count, prefix, domain, password } = options;
-  const offset = options.offset ?? 0;
-  if (password === '') throw new Error('LOAD_CANDIDATE_PASSWORD is empty: set the password the accounts get.');
-  assertEmailPrefix(prefix);
-  assertEmailDomain(domain);
-  if (!Number.isInteger(count) || count < 1) throw new Error(`--count must be a positive whole number (got ${count}).`);
-  if (!Number.isInteger(offset) || offset < 0) throw new Error(`--offset must be a whole number (got ${offset}).`);
-
-  const candidates = await client.listLoadCandidates(projectId);
-  if (offset + count > candidates.length) {
-    throw new Error(
-      `the project has only ${candidates.length} ${LOAD_EXTERNAL_ID_PREFIX} candidates; ` +
-        `${count} accounts from offset ${offset} need ${offset + count}.`
-    );
-  }
-  const { electionId, constituencyId } = await client.readLoadContest(projectId);
-  const questions = await client.listLoadQuestions(projectId);
-
-  const planned = candidates.slice(offset, offset + count).map((candidate, i) => ({
-    email: accountEmail(prefix, offset + i, domain),
-    entityId: candidate.id
-  }));
-  const made = new Map<string, LoadAccount>();
-
-  const failure = await runPool(planned, ACCOUNT_WRITE_CONCURRENCY, async ({ email, entityId }) => {
-    const { id: userId } = await client.createUser({ email, password, email_confirm: true });
-    try {
-      await client.insertEntityEditorGrant(userId, entityId);
-      await client.insertTermsOfUseAcceptance(userId, projectId);
-      const account: LoadAccount = { email, entityId };
-      if (options.linkTokens) {
-        const { tokenHash, linkType } = await client.generateSignInLink(email);
-        account.tokenHash = tokenHash;
-        account.linkType = linkType;
-      }
-      made.set(email, account);
-    } catch (err) {
-      const cause = err instanceof Error ? err.message : String(err);
-      try {
-        await client.deleteUser(userId);
-      } catch (cleanupErr) {
-        const cleanup = cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr);
-        throw new Error(`${email}: ${cause}; deleting the user again also failed: ${cleanup}`, {
-          cause: cleanupErr
-        });
-      }
-      throw new Error(`${email}: ${cause}; the user was deleted again`, { cause: err });
-    }
-  });
-  if (failure) {
-    throw new Error(
-      `creating the accounts failed after ${made.size} of ${count}: ${failure.message}. ` +
-        'The accounts made so far remain; remove them with `load-accounts teardown`.'
-    );
-  }
-
-  return {
-    projectId,
-    electionId,
-    constituencyId,
-    questions: {
-      opinion: questions.filter((q) => q.category_type === 'opinion').map((q) => q.id),
-      infoLongText: questions.filter((q) => q.category_type === 'info' && q.long_text).map((q) => q.id),
-      info: questions.filter((q) => q.category_type === 'info' && !q.long_text).map((q) => q.id)
-    },
-    accounts: planned.map(({ email }) => made.get(email)!)
-  };
-}
-
-/**
- * Delete every Auth user whose address has the shape `create` gives, `<prefix><NNNN>@<domain>`, over every page of users.
- *
- * The users are listed in full before any is deleted, so a deletion cannot shift a later page. Grants and terms rows go with their user. A user under the prefix at another domain, or with anything but digits between the prefix and the `@`, is kept.
- *
- * @param options.prefix - the address prefix, at least {@link MIN_EMAIL_PREFIX_LENGTH} characters, compared without regard to case.
- * @param options.domain - the address domain the accounts were created under.
- * @param client - the narrow client.
- * @returns how many users were removed.
- * @throws Error when the prefix is too short or the domain missing, before any listing, or when a listing or a deletion fails.
- */
-export async function runTeardown(
-  { prefix, domain }: { prefix: string; domain: string },
-  client: LoadAccountsClient
-): Promise<{ removed: number }> {
-  assertEmailPrefix(prefix);
-  assertEmailDomain(domain);
-  const users = loadAccountUsers(await listAllUsers(client), prefix, domain);
-  let removed = 0;
-  const failure = await runPool(users, ACCOUNT_WRITE_CONCURRENCY, async (user) => {
-    await client.deleteUser(user.id);
-    removed += 1;
-  });
-  if (failure) throw new Error(`removing the accounts failed after ${removed} of ${users.length}: ${failure.message}`);
-  return { removed };
-}
-
-/**
- * Drop the load project by deleting its project row, whose deletion cascades to its settings row and every content row of the project.
- *
- * @param options.projectId - the load project's id.
- * @param client - the narrow client.
- * @returns the project rows deleted.
- * @throws Error for the default or the E2E project, whatever else is given, or when a delete fails.
- */
-export async function runDropProject(
-  { projectId }: { projectId: string },
-  client: LoadAccountsClient
-): Promise<{ projects: number }> {
-  assertDisposableProject(projectId, 'drop');
-  const projects = await client.deleteProjectRow(projectId);
-  return { projects };
+/** The text with every regular-expression metacharacter escaped, so a pattern matches it literally. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
  * Read back what a load run leaves: Auth users of the shape `<prefix><NNNN>@<domain>`, `load_` candidates in the project, and the project row.
+ *
+ * The users are counted over every project: `verify-clean` runs after the `load_` candidates were torn down, when no grant ties a leftover account to the project any more, so a count scoped through those grants would read 0 whatever remained.
  *
  * @param options.projectId - the project the run used.
  * @param options.prefix - the address prefix of the run's accounts.
@@ -410,7 +381,7 @@ export async function runVerifyClean(
 ): Promise<CleanCounts> {
   assertEmailPrefix(prefix);
   assertEmailDomain(domain);
-  const users = loadAccountUsers(await listAllUsers(client), prefix, domain).length;
+  const users = loadAccountUsers(await client.listUsers(), prefix, domain).length;
   const candidates = await client.countLoadCandidates(projectId);
   const project = servedProject ? undefined : (await client.projectExists(projectId)) ? 1 : 0;
   return { users, candidates, project };
@@ -425,38 +396,85 @@ export function isClean(counts: CleanCounts): boolean {
   return counts.users === 0 && counts.candidates === 0 && (counts.project ?? 0) === 0;
 }
 
-function failed(operation: string, error: { message: string } | null): void {
-  if (error) throw new Error(`${operation} failed: ${error.message}`);
+/**
+ * Create the load project: its row, its account attachment, its openness to voters and an empty settings row, which the `load` template then fills.
+ *
+ * @param options.projectId - the load project's id.
+ * @param client - the narrow client.
+ * @throws Error for the default or the E2E project, or when a write fails.
+ */
+export async function runEnsureProject(
+  { projectId }: { projectId: string },
+  client: LoadAccountsClient
+): Promise<void> {
+  assertDisposableProject(projectId, 'ensure');
+  await client.ensureProject(projectId);
 }
 
 /**
- * Adapt a service-role supabase-js client to {@link LoadAccountsClient}.
+ * Throw for the default or the E2E project.
  *
- * @param supabase - a client from `createServiceRoleClient`, built only after the target was admitted.
- * @param ensureProject - creates the project; the CLI passes `SupabaseAdminClient.ensureProject`.
+ * @param projectId - the project id.
+ * @param action - what was refused, for the message.
  */
-export function createLoadAccountsClient(
-  supabase: SupabaseClient,
-  ensureProject: (projectId: string) => Promise<void>
-): LoadAccountsClient {
-  return {
-    ensureProject,
+function assertDisposableProject(projectId: string, action: string): void {
+  if (isProtectedProject(projectId)) {
+    throw new Error(`load-accounts refuses to ${action} ${projectId}: it is the default or the E2E project.`);
+  }
+}
 
-    async listLoadCandidates(projectId) {
-      const rows: Array<{ id: string; external_id: string }> = [];
-      for (let from = 0; ; from += ROWS_PAGE_SIZE) {
-        const { data, error } = await supabase
+/**
+ * Whether the project is the default or the E2E project, which a load run creates and drops never.
+ *
+ * @param projectId - the project id.
+ */
+export function isProtectedProject(projectId: string): boolean {
+  return PROTECTED_PROJECT_IDS.has(projectId.toLowerCase());
+}
+
+/**
+ * Drop the load project by deleting its project row, whose deletion cascades to its settings row and every content row of the project.
+ *
+ * @param options.projectId - the load project's id.
+ * @param client - the narrow client.
+ * @returns the project rows deleted.
+ * @throws Error for the default or the E2E project, whatever else is given, or when a delete fails.
+ */
+export async function runDropProject(
+  { projectId }: { projectId: string },
+  client: LoadAccountsClient
+): Promise<{ projects: number }> {
+  assertDisposableProject(projectId, 'drop');
+  const projects = await client.deleteProjectRow(projectId);
+  return { projects };
+}
+
+/**
+ * Adapt a `SupabaseAdminClient` to {@link LoadAccountsClient}.
+ *
+ * @param admin - an admin client scoped to the load project, built only after the target was admitted. The terms of use the accounts accept are its project's.
+ */
+export function createLoadAccountsClient(admin: SupabaseAdminClient): LoadAccountsClient {
+  const supabase = admin.supabase;
+
+  async function listLoadCandidates(projectId: string): Promise<Array<{ id: string; external_id: string }>> {
+    return fetchAllRows<{ id: string; external_id: string }>(
+      (from, to) =>
+        supabase
           .from('candidates')
           .select('id, external_id')
           .eq('project_id', projectId)
           .like('external_id', LOAD_EXTERNAL_ID_PATTERN)
           .order('external_id')
-          .range(from, from + ROWS_PAGE_SIZE - 1);
-        failed('listing the load candidates', error);
-        rows.push(...((data ?? []) as Array<{ id: string; external_id: string }>));
-        if ((data ?? []).length < ROWS_PAGE_SIZE) return rows;
-      }
-    },
+          .range(from, to),
+      { pageSize: 1000, label: 'listing the load candidates' }
+    );
+  }
+
+  return {
+    ensureProject: (projectId) => admin.ensureProject(projectId),
+
+    listLoadCandidates,
 
     async readLoadContest(projectId) {
       async function first(table: 'elections' | 'constituencies'): Promise<string> {
@@ -506,39 +524,33 @@ export function createLoadAccountsClient(
       }));
     },
 
-    async createUser(attributes) {
-      const { data, error } = await supabase.auth.admin.createUser(attributes);
-      failed('creating the user', error);
-      if (!data.user) throw new Error('creating the user returned no user');
-      return { id: data.user.id };
-    },
+    registerEditor: (email, password, candidateId) => admin.registerEntityEditor(email, password, candidateId),
 
-    async deleteUser(userId) {
-      const { error } = await supabase.auth.admin.deleteUser(userId);
-      failed('deleting the user', error);
-    },
+    deleteUser: (userId) => admin.deleteAuthUser(userId),
 
-    async listUsers({ page, perPage }) {
-      const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
-      failed('listing the users', error);
-      return data.users.map((user) => ({ id: user.id, email: user.email }));
-    },
+    listUsers: () => admin.listAuthUsers(),
 
-    async insertEntityEditorGrant(userId, candidateId) {
-      const { error } = await supabase
-        .from('grants')
-        .insert({ user_id: userId, scope: 'entity', target_type: 'candidate', target_id: candidateId, role: 'editor' });
-      failed('inserting the editor grant', error);
-    },
-
-    async insertTermsOfUseAcceptance(userId, projectId) {
-      const { error } = await supabase
-        .from('terms_of_use_acceptances')
-        .upsert(
-          { user_id: userId, project_id: projectId },
-          { onConflict: 'user_id,project_id', ignoreDuplicates: true }
+    async listLoadEditorUserIds(projectId) {
+      const candidateIds = (await listLoadCandidates(projectId)).map((candidate) => candidate.id);
+      const userIds = new Set<string>();
+      for (let start = 0; start < candidateIds.length; start += GRANT_TARGET_CHUNK_SIZE) {
+        const chunk = candidateIds.slice(start, start + GRANT_TARGET_CHUNK_SIZE);
+        const grants = await fetchAllRows<{ user_id: string }>(
+          (from, to) =>
+            supabase
+              .from('grants')
+              .select('user_id')
+              .eq('scope', 'entity')
+              .eq('target_type', 'candidate')
+              .eq('role', 'editor')
+              .in('target_id', chunk)
+              .order('id')
+              .range(from, to),
+          { pageSize: 1000, label: 'listing the load editor grants' }
         );
-      failed('recording the terms-of-use acceptance', error);
+        for (const grant of grants) userIds.add(grant.user_id);
+      }
+      return userIds;
     },
 
     async generateSignInLink(email) {
@@ -573,4 +585,8 @@ export function createLoadAccountsClient(
       return (count ?? 0) > 0;
     }
   };
+}
+
+function failed(operation: string, error: { message: string } | null): void {
+  if (error) throw new Error(`${operation} failed: ${error.message}`);
 }

@@ -1352,7 +1352,7 @@ test.describe('voter journey', () => {
 
       // The voter nav drawer must be opened explicitly. The openMenu button lives in Header.svelte. The open-menu toggle carries a locale-independent `nav-menu-toggle` testid (testIds.shared.navigation.menuToggle), used instead of the EN-only `/open menu/i` accessible-name regex.
       //
-      // feedbackNavItem is scoped to the open menuDrawer (page-rooted lookup raced against the cycle-close vs. cycle-open transition). A drawer open-state waitFor is inserted before each menu-item click. menuDrawer is anchored on the `<nav data-testid="nav-menu">` element rendered by Navigation.svelte (the daisyUI drawer reveals it via CSS when the drawer-toggle checkbox flips to checked).
+      // feedbackNavItem is scoped to the open menuDrawer (page-rooted lookup raced against the cycle-close vs. cycle-open transition). A drawer open-state waitFor is inserted before each menu-item click. menuDrawer is anchored on the `<nav data-testid="nav-menu">` element rendered by Navigation.svelte, which the layout shows inside the menu's modal dialog.
       const menuToggle = page.getByTestId(testIds.shared.navigation.menuToggle);
       const menuDrawer = page.getByTestId(testIds.shared.navigation.menu);
       const feedbackNavItem = menuDrawer
