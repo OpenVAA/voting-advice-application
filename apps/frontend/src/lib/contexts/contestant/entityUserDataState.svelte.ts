@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { untrack } from 'svelte';
 import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
@@ -23,7 +24,12 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { PersistedState } from '../utils/persistedState.svelte';
-import type { EntityUserDataState, SaveUserDataResult } from './entityUserDataState.type';
+import type {
+  EntityUserDataState,
+  EntityUserDataStateOptions,
+  SaveAnswersResult,
+  SaveUserDataResult
+} from './entityUserDataState.type';
 
 export { EDITED_ANSWERS_KEY_STEM } from './contestantDrafts';
 
@@ -71,6 +77,7 @@ const NAME_PROPERTIES = [
  */
 class EntityUserDataStateImpl implements EntityUserDataState {
   #answersLocked: () => boolean;
+  #asAdmin: () => boolean;
   // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
   #dataWriter: () => UniversalDataWriter;
   #locale: () => string;
@@ -89,6 +96,18 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
   // The edited properties of the loaded entity that differ from the saved ones, each in the form it is saved in. Held raw and replaced whole on every change, so what it holds is plain values. It has no storage handle: the properties live in memory alone.
   #staged = $state.raw<StagedProps>({});
+
+  // The tail of the write queue: every write of the store starts once the one before it has settled, so replies arrive in the order the writes were made.
+  #writes: Promise<unknown> = Promise.resolve();
+
+  // The stored answers this store has written since the loaded entity was entered, by question id. An `init` of the same entity lays them over the data it is given, because a read that began before one of these writes finished holds the older answer.
+  #written: LocalizedAnswers = {};
+
+  // The version of the loaded entity's row that this store's last write answered, kept over an `init` of the same entity for the reason `#written` is, as long as the read is older than it. A reload replaces it.
+  #writtenVersion: string | undefined;
+
+  // The version each entity's row answered this store's last stored write of it, by the key of the entity's draft. It outlives the entity's loading, so a write queued for an entity that has been left since carries the version the write before it answered.
+  #answeredVersions = new Map<string, string>();
 
   // A derived value holding the effective user data, including unsaved data
   #current = $derived.by(() => {
@@ -123,16 +142,9 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     ) as EntityUserData<true>;
   });
 
-  constructor({
-    answersLocked,
-    dataWriter,
-    locale
-  }: {
-    answersLocked: () => boolean;
-    dataWriter: () => UniversalDataWriter;
-    locale: () => string;
-  }) {
+  constructor({ answersLocked, asAdmin, dataWriter, locale }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
+    this.#asAdmin = asAdmin ?? (() => false);
     this.#dataWriter = dataWriter;
     this.#locale = locale;
 
@@ -149,15 +161,49 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
-   * A utility for only updating the `entity` part of the user data, with its names by locale when they are given.
+   * A utility for only updating the `entity` part of the user data, with its names by locale and the row's version when they are given.
    */
-  #updateEntityData(data: LocalizedEntityData, localizedNames?: LocalizedEntityNames): void {
+  #updateEntityData(data: LocalizedEntityData, localizedNames?: LocalizedEntityNames, version?: string): void {
     if (!this.#savedData) throw new Error('Cannot update entity data before user data is loaded');
     this.#savedData = {
       ...this.#savedData,
       entity: data,
-      ...(localizedNames && { localizedNames })
+      ...(localizedNames && { localizedNames }),
+      ...(version !== undefined && { version })
     };
+  }
+
+  /**
+   * The version the next write of the entity whose draft is stored under `key` carries, read when the write's turn comes: the loaded entity's, which every stored write before it has replaced, or, when the entity has been left or another loaded since, the later of the one the write was asked with and the one this store's last stored write of the entity answered.
+   */
+  #versionAtTurn(key: string, saved: EntityUserData<true>): string {
+    if (this.#isLoaded(key)) return untrack(() => this.#savedData)?.version ?? saved.version;
+    const answered = this.#answeredVersions.get(key);
+    return answered !== undefined && (compareVersions(answered, saved.version) ?? 0) > 0 ? answered : saved.version;
+  }
+
+  /**
+   * Hold the version a stored write answered, so that the write queued after it carries it. A version of an entity that is no longer the loaded one is held only for the writes of that entity still queued.
+   */
+  #recordVersion(key: string, version: string | undefined): void {
+    if (version === undefined) return;
+    this.#answeredVersions.set(key, version);
+    if (!this.#isLoaded(key)) return;
+    this.#writtenVersion = version;
+    const saved = untrack(() => this.#savedData);
+    if (saved) this.#savedData = { ...saved, version };
+  }
+
+  /**
+   * Read the entity again after a write was refused because its row has changed since it was read, so that it shows what is stored and the next write carries the new version. A failed read keeps the data held, and the next write is refused again until a read succeeds.
+   */
+  async #reloadAfterChange(key: string): Promise<void> {
+    if (!this.#isLoaded(key)) return;
+    try {
+      await this.reloadEntityData();
+    } catch (e) {
+      log.warn(`Reload after a changed entity failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    }
   }
 
   /**
@@ -214,6 +260,38 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       ...this.#savedData.entity,
       answers: mergedAnswers
     });
+  }
+
+  /**
+   * Run a write once every write queued before it has settled, whether it was stored, failed or threw.
+   */
+  #enqueue<TResult>(write: () => Promise<TResult>): Promise<TResult> {
+    const run = this.#writes.then(write);
+    this.#writes = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * Remove from a draft each answer that was sent and that the draft still holds exactly as sent. An answer drafted again while the write was in flight stays drafted.
+   */
+  #removeSentUnchanged(draft: EntityDraft | undefined, sent: LocalizedAnswers): void {
+    if (!draft) return;
+    untrack(() =>
+      draft.answers.update(({ ...answers }) => {
+        for (const [questionId, answer] of Object.entries(sent))
+          if (questionId in answers && JSON.stringify(answers[questionId]) === JSON.stringify(answer))
+            delete answers[questionId];
+        return answers;
+      })
+    );
+  }
+
+  /**
+   * Record the stored value of each sent answer that a write's reply holds.
+   */
+  #recordWritten(updatedAnswers: LocalizedAnswers, sent: LocalizedAnswers): void {
+    for (const questionId of Object.keys(sent))
+      if (questionId in updatedAnswers) this.#written[questionId] = updatedAnswers[questionId];
   }
 
   /**
@@ -277,11 +355,29 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     if (untrack(() => this.#draft)?.key !== key) {
       this.#draft = { key, answers: localStorageState(key, {} as LocalizedAnswers) };
       this.#staged = {};
+      this.#written = {};
+      this.#writtenVersion = undefined;
+    } else if (this.#writtenVersion !== undefined && (compareVersions(data.version, this.#writtenVersion) ?? -1) >= 0) {
+      // A read at or after this store's last write already holds what it wrote, and anything written since.
+      this.#written = {};
+      this.#writtenVersion = undefined;
+    } else {
+      if (Object.keys(this.#written).length > 0)
+        data = {
+          ...data,
+          entity: {
+            ...data.entity,
+            answers: { ...data.entity.answers, ...this.#written } as LocalizedEntityData['answers']
+          }
+        };
+      if (this.#writtenVersion !== undefined) data = { ...data, version: this.#writtenVersion };
     }
     this.#savedData = data;
   };
 
   leaveEntity = (): void => {
+    this.#written = {};
+    this.#writtenVersion = undefined;
     this.#savedData = undefined;
     this.#staged = {};
     this.#draft = undefined;
@@ -289,11 +385,22 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
   reset = (): void => {
     this.leaveEntity();
+    this.#answeredVersions.clear();
     discardContestantDrafts();
   };
 
-  resetUnsaved = (): void => {
-    this.resetAnswers();
+  resetUnsaved = ({ keep }: { keep?: ReadonlyArray<Id> } = {}): void => {
+    const draft = this.#draft;
+    if (keep?.length && draft) {
+      const answers = untrack(() => draft.answers.current);
+      draft.answers.set(
+        Object.fromEntries(
+          Object.entries(answers).filter(([questionId]) => keep.includes(questionId))
+        ) as LocalizedAnswers
+      );
+    } else {
+      this.resetAnswers();
+    }
     this.#staged = {};
   };
 
@@ -343,27 +450,98 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const { type, id } = saved.entity;
     const key = editedAnswersKey(saved.entity, this.#userId ?? '');
     const dataWriter = this.#dataWriter();
+    // Read untracked with the saved data: an administrator's grant changes with the page, not with this reload.
+    const asAdmin = untrack(() => this.#asAdmin());
     const userData = await dataWriter.getEntityUserData({
       type,
       id,
       loadNominations: false,
-      locale: this.#locale()
+      locale: this.#locale(),
+      ...(asAdmin && { asAdmin })
     });
     if (!userData) throw new Error('Failed to load user data');
-    // The names by locale are read with the entity and stored with it, so the two forms of a name do not part.
-    if (this.#isLoaded(key)) this.#updateEntityData(userData.entity, userData.localizedNames);
+    // The names by locale and the row's version are read with the entity and stored with it, so the forms of a name do not part and the next write carries the version read.
+    if (this.#isLoaded(key)) {
+      this.#updateEntityData(userData.entity, userData.localizedNames, userData.version);
+      this.#writtenVersion = undefined;
+    }
     return userData.entity;
   };
 
-  save = async (): Promise<SaveUserDataResult> => {
-    // Get the initial data to get target entity
-    if (!this.#savedData) throw new Error('Save called before user data loaded');
+  answerSaver = (): ((questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>) => {
+    // As in `save`, the entity and its draft are taken now, and the drafted answers are read when the write's turn comes.
+    const saved = untrack(() => this.#savedData);
+    const draft = untrack(() => this.#draft);
+    return (questionIds) =>
+      saved
+        ? this.#enqueue(() => this.#saveAnswersOf(saved, draft, questionIds))
+        : Promise.reject(new Error('saveAnswers called before user data loaded'));
+  };
 
-    const draft = this.#draft;
-    const answers = draft?.answers.current;
-    const staged = this.#staged;
-    // The target is the loaded entity itself, by its own type and id.
-    const { type, id } = this.#savedData.entity;
+  saveAnswers = (questionIds: ReadonlyArray<Id>): Promise<SaveAnswersResult> => this.answerSaver()(questionIds);
+
+  #saveAnswersOf = async (
+    saved: EntityUserData<true>,
+    draft: EntityDraft | undefined,
+    questionIds: ReadonlyArray<Id>
+  ): Promise<SaveAnswersResult> => {
+    const drafted = untrack(() => draft?.answers.current) ?? {};
+    const sent: LocalizedAnswers = JSON.parse(
+      JSON.stringify(
+        Object.fromEntries(Object.entries(drafted).filter(([questionId]) => questionIds.includes(questionId)))
+      )
+    );
+    if (Object.keys(sent).length === 0) return { type: 'success' };
+    const { type, id } = saved.entity;
+    const key = editedAnswersKey({ type, id }, this.#userId ?? '');
+    const result = await this.#dataWriter().updateAnswers({
+      target: { type, id },
+      answers: sent,
+      expectedVersion: this.#versionAtTurn(key, saved)
+    });
+    // A write refused because the row changed since it was read keeps the draft, so one action saves it again over the version the reload reads.
+    if (result?.type === 'changed') {
+      await this.#reloadAfterChange(key);
+      return { type: 'changed' };
+    }
+    // An unverified read-back keeps the draft, as in `save`.
+    if (!result || result.answers === UNVERIFIED_ANSWERS || result.version === undefined) {
+      this.#recordVersion(key, result?.version);
+      return { type: 'failure' };
+    }
+    const updatedAnswers = result.answers;
+    this.#recordVersion(key, result.version);
+    if (this.#isLoaded(key)) {
+      this.#mergeEntityAnswers(updatedAnswers);
+      this.#recordWritten(updatedAnswers, sent);
+    }
+    this.#removeSentUnchanged(draft, sent);
+    return { type: 'success' };
+  };
+
+  save = (): Promise<SaveUserDataResult> => {
+    // The entity, its draft and its staged properties are taken when the save is asked for, so a save queued while another entity is loaded still writes the entity it was asked for. The drafted answers are read when its turn comes.
+    const saved = untrack(() => this.#savedData);
+    if (!saved) return Promise.reject(new Error('Save called before user data loaded'));
+    const draft = untrack(() => this.#draft);
+    const staged = untrack(() => this.#staged);
+    return this.#enqueue(() => this.#save({ saved, draft, staged }));
+  };
+
+  #save = async ({
+    saved,
+    draft,
+    staged
+  }: {
+    saved: EntityUserData<true>;
+    draft: EntityDraft | undefined;
+    staged: StagedProps;
+  }): Promise<SaveUserDataResult> => {
+    const drafted = untrack(() => draft?.answers.current);
+    // A copy of what is sent, against which the draft is compared once the write is stored.
+    const answers: LocalizedAnswers | undefined = drafted && JSON.parse(JSON.stringify(drafted));
+    // The target is the entity the save was asked for, by its own type and id.
+    const { type, id } = saved.entity;
     const updateArgs = { target: { type, id } };
     const key = editedAnswersKey({ type, id }, this.#userId ?? '');
 
@@ -371,21 +549,38 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
     // The answer setters return only the updated `LocalizedAnswers` map, while the property setter returns only the properties it wrote.
     // Neither is a whole entity, so each is MERGED into the stored one: a wholesale replace would drop its `id` and static fields.
-    let updatedAnswers: SetAnswersResult | undefined;
+    let answersResult: SetAnswersResult | undefined;
+    // Each write carries the version the write before it answered.
+    let version = this.#versionAtTurn(key, saved);
 
     if (answers && Object.keys(answers).length > 0) {
-      updatedAnswers = await dataWriter.updateAnswers({
+      answersResult = await dataWriter.updateAnswers({
         ...updateArgs,
-        answers
+        answers,
+        expectedVersion: version
       });
+      // The row changed since it was read: nothing of this save is stored, everything unsaved is kept, and the entity is read again.
+      if (answersResult?.type === 'changed') {
+        await this.#reloadAfterChange(key);
+        return { type: 'changed' };
+      }
       // Guards the nullish answer and the unverified signal the writer returns when the write succeeded but its read-back could not be validated.
       //
       // A failure is returned, not thrown. A throw lands in the caller's `.catch`, which logs `e?.message` as a free-form interpolated string, while the one structured `error` record, carrying the column, the row id and the issue paths, was already emitted at the adapter. Both checked entrances branch on `result?.type !== 'success'`, so a returned failure reaches the same UI a throw would: the `contestantApp.error.saveFailed` message.
       //
       // The exit is positioned BEFORE the merge and before the resets below, and that position is the whole point: `resetAnswers()` on the strength of an unverified read-back would discard the editor's typing. Keeping the buffer is recoverable, clearing it is not.
-      if (!updatedAnswers || updatedAnswers === UNVERIFIED_ANSWERS) return { type: 'failure' };
+      if (!answersResult || answersResult.answers === UNVERIFIED_ANSWERS || answersResult.version === undefined) {
+        this.#recordVersion(key, answersResult?.version);
+        return { type: 'failure' };
+      }
+      const updatedAnswers = answersResult.answers;
+      version = answersResult.version;
+      this.#recordVersion(key, version);
       // Merge the updated answers into the existing entity, preserving id + static fields.
-      if (this.#isLoaded(key)) this.#mergeEntityAnswers(updatedAnswers);
+      if (this.#isLoaded(key)) {
+        this.#mergeEntityAnswers(updatedAnswers);
+        this.#recordWritten(updatedAnswers, answers);
+      }
     }
 
     // The names are written in a call of their own, after the other properties. The backend refuses a changed name of a confirmed entity, and it refuses the whole statement that carries one: sent apart, a refused name leaves the image and the colour of the same save stored.
@@ -398,11 +593,12 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
     const savedProperties = new Array<EditableEntityProperty>();
     let nameRefused = false;
+    let refused: 'changed' | 'locked' | undefined;
     for (const properties of writes) {
       const given = givenProperties(properties);
       if (given.length === 0) continue;
       const result = await dataWriter.updateEntityProperties(
-        writeOptionsOf({ target: { type, id }, properties, locale: this.#locale() })
+        writeOptionsOf({ target: { type, id }, properties, locale: this.#locale(), expectedVersion: version })
       );
       if (result.type === 'nameRefused') {
         // Only a write that carries a name can be refused for one.
@@ -410,6 +606,12 @@ class EntityUserDataStateImpl implements EntityUserDataState {
         nameRefused = true;
         break;
       }
+      if (result.type === 'changed' || result.type === 'locked') {
+        refused = result.type;
+        break;
+      }
+      version = result.version;
+      this.#recordVersion(key, version);
       savedProperties.push(...given);
       // The property setter returns ONLY the properties it wrote — NOT the whole entity. They are merged into the existing entity so `id` and the other static fields (and any just-merged answers) survive; a wholesale replace here would drop `id` and break the next save's RPC call.
       // What is stored is unstaged at once, so that a later write of this save that rejects leaves only its own properties staged, and a retry does not upload a stored logo again.
@@ -419,9 +621,18 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       }
     }
 
-    // Reset only after a save that neither failed nor threw. BOTH resets are skipped on the unverified-answers path above — not just the answers one — because an unverified save leaves the property edits equally unconfirmed.
+    // A property write refused for a changed row or for the lock leaves the properties it did not store staged. What this save stored is stored: the answers sent are removed from the draft, and the properties stored were unstaged as each was stored.
+    if (refused) {
+      if (this.#isLoaded(key)) this.#removeSentUnchanged(draft, answers ?? {});
+      else draft?.answers.set({});
+      if (refused === 'locked') return { type: 'failure' };
+      await this.#reloadAfterChange(key);
+      return { type: 'changed' };
+    }
+
+    // Reset only after a save that neither failed nor threw. BOTH resets are skipped on the unverified-answers path above — not just the answers one — because an unverified save leaves the property edits equally unconfirmed. Of the answers, only those sent and still drafted as sent are removed: an answer drafted again while the write was in flight stays drafted.
     if (this.#isLoaded(key)) {
-      this.resetAnswers();
+      this.#removeSentUnchanged(draft, answers ?? {});
       // After a refused name the staged names are discarded with what was stored: they can never be saved, and keeping them would keep the entity unsaved for ever.
       if (nameRefused) this.#unstage([...savedProperties, ...NAME_PROPERTIES]);
       else this.#staged = {};
@@ -439,20 +650,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
  * Create an extended reactive object that holds all data owned by the user. When reading `current`, it returns a composite of the initial data and any unsaved `Answer`s and properties. The edited `Answer`s are stored in `localStorage` for persistence, under a key that names the entity they belong to; the edited properties are held in memory alone.
  * The unsaved data is cleared if answers become locked.
  * Dedicated methods are provided for loading, saving, setting or resetting data.
- * @param answersLocked - A getter that indicates whether answers are locked.
- * @param dataWriter - A getter returning a `UniversalDataWriter` built for the call that is about to be made.
- * @param locale - The current locale string, used for translating some data when it's fetched.
+ * @param options - The getters the store reads; see {@link EntityUserDataStateOptions}.
  */
-export function entityUserDataState({
-  answersLocked,
-  dataWriter,
-  locale
-}: {
-  answersLocked: () => boolean;
-  dataWriter: () => UniversalDataWriter;
-  locale: () => string;
-}): EntityUserDataState {
-  return new EntityUserDataStateImpl({ answersLocked, dataWriter, locale });
+export function entityUserDataState(options: EntityUserDataStateOptions): EntityUserDataState {
+  return new EntityUserDataStateImpl(options);
 }
 
 /**
@@ -460,6 +661,30 @@ export function entityUserDataState({
  * @param properties - The editable properties.
  * @returns The names, in the order the object holds them.
  */
+/**
+ * The order of two versions of one entity row. A version is the row's `updated_at` as Postgres writes it in JSON, with up to six fractional digits, which `Date.parse` reads only to the millisecond, so the remaining digits are compared on their own.
+ * @param version - One version.
+ * @param other - The version it is compared with.
+ * @returns A negative number when `version` is the earlier, zero when they are the same instant, a positive number when it is the later, and `null` when either is not a timestamp.
+ */
+export function compareVersions(version: string, other: string): number | null {
+  const a = versionInstant(version);
+  const b = versionInstant(other);
+  if (!a || !b) return null;
+  return a.ms !== b.ms ? a.ms - b.ms : a.subMs - b.subMs;
+}
+
+/** A version's instant in whole milliseconds and the microseconds beyond them, or `null` for a text that is not a timestamp. */
+function versionInstant(version: string): { ms: number; subMs: number } | null {
+  const match = /^([^.]*T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(.*)$/.exec(version);
+  if (!match) return null;
+  const [, seconds, fraction = '', zone] = match;
+  const digits = fraction.padEnd(6, '0').slice(0, 6);
+  const ms = Date.parse(`${seconds}.${digits.slice(0, 3)}${zone}`);
+  if (Number.isNaN(ms)) return null;
+  return { ms, subMs: Number(digits.slice(3)) };
+}
+
 function givenProperties(properties: StagedProps): Array<EditableEntityProperty> {
   return (Object.keys(properties) as Array<EditableEntityProperty>).filter(
     (property) => properties[property] !== undefined
@@ -521,15 +746,18 @@ function isNameProperty(property: EditableEntityProperty): boolean {
  * @param target - The type and id of the entity.
  * @param properties - The staged properties to write.
  * @param locale - The locale the written names are translated to in the result.
+ * @param expectedVersion - The version of the entity row the write is made over.
  */
 function writeOptionsOf({
   target,
   properties,
-  locale
+  locale,
+  expectedVersion
 }: {
   target: Pick<LocalizedEntityData, 'type' | 'id'>;
   properties: StagedProps;
   locale: string;
+  expectedVersion: string;
 }): SetPropertiesOptions {
   const { id } = target;
   const { image, firstName, lastName, name, shortName, color } = properties;
@@ -537,12 +765,14 @@ function writeOptionsOf({
     return {
       target: { type: 'candidate', id },
       properties: definedMembers<CandidateEditableProps>({ image, firstName, lastName }),
-      locale
+      locale,
+      expectedVersion
     };
   return {
     target: { type: 'organization', id },
     properties: definedMembers<OrganizationEditableProps>({ image, name, shortName, color }),
-    locale
+    locale,
+    expectedVersion
   };
 }
 

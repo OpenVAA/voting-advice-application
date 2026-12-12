@@ -5,18 +5,35 @@ import type { LocalizedString } from '@openvaa/app-shared';
 import type {
   AddressConfirmationResult,
   BasicUserData,
+  OrganizationEditableProps,
   RequestAddressConfirmationOptions,
-  SetPropertiesOptions,
   UpdateEntityPropertiesResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
+
+/**
+ * A write of the names of the identity's own organization: the organization, the names and the version of its row that the write is made over.
+ */
+export type OrganizationNamesWrite = {
+  target: { type: 'organization'; id: string };
+  properties: OrganizationEditableProps;
+  expectedVersion: string;
+};
+
+/**
+ * The stored name of the identity's own organization, by locale, and the version of its row.
+ */
+export type OrganizationNamesRead = {
+  name: unknown;
+  version: string;
+};
 
 /**
  * # What a signed-in identity-provider account saves after it arrives
  *
  * The one server endpoint behind the identity provider's success view and the settings page. A request names one intent:
  *
- * - `save` — the names of the organization the identity registered, an address to prove, or both. The names are written to that organization alone, found by the user-level read's `ownOrganizationId`, which the database answers from the identity's registration, and never by an id the request names, and only while the organization is unconfirmed, the project's answers are not locked and the name has text in the default locale. The address is handed to the address-confirmation operation of `account-access`, which mails it a link unless the address is another account's (`in-use`) or an open invitation is addressed to it (`invited`); it becomes the account's address only when that link is opened, and the request is refused unless the account has no proved address yet. The names are saved before the address is asked for, so a later failure leaves them saved. A save that succeeds clears the arrival marker.
+ * - `save` — the names of the organization the identity registered, an address to prove, or both. The names are written to that organization alone, found by the user-level read's `ownOrganizationId`, which the database answers from the identity's registration, and never by an id the request names, and only while the organization is unconfirmed, the project's answers are not locked, the name has text in the default locale and the organization has no name in the default locale yet. That last check and the version the write carries come from one read of the row, so a name an administrator gave the organization before that read is refused here and one given after it is refused by the version guard: neither is overwritten. The address is handed to the address-confirmation operation of `account-access`, which mails it a link unless the address is another account's (`in-use`) or an open invitation is addressed to it (`invited`); it becomes the account's address only when that link is opened, and the request is refused unless the account has no proved address yet. The names are saved before the address is asked for, so a later failure leaves them saved. A save that succeeds clears the arrival marker.
  * - `resend` — the link for the pending address, mailed again.
  * - `acknowledge` — the arrival marker cleared, and nothing else.
  *
@@ -71,8 +88,10 @@ export interface IdentityProviderRegistrationDeps {
   getBasicUserData: () => Promise<BasicUserData>;
   /** The entities the signed-in user edits. */
   getUserEntities: () => Promise<Array<UserEntity>>;
-  /** The writer's write of an entity's properties. */
-  updateEntityProperties: (opts: SetPropertiesOptions) => Promise<UpdateEntityPropertiesResult>;
+  /** The stored name and the version of the organization's row, or `undefined` when it cannot be read. */
+  readOrganizationNames: (id: string) => Promise<OrganizationNamesRead | undefined>;
+  /** The writer's write of the organization's names, over the version it names. */
+  updateEntityProperties: (opts: OrganizationNamesWrite) => Promise<UpdateEntityPropertiesResult>;
   /** The writer's request for an address to be proved. */
   requestAddressConfirmation: (opts: RequestAddressConfirmationOptions) => Promise<AddressConfirmationResult>;
   /** Clear the arrival marker. */
@@ -208,9 +227,15 @@ async function saveNames(
   if (await deps.getAnswersLocked()) return false;
   const own = (await deps.getUserEntities()).find((entity) => entity.type === 'organization' && entity.id === ownId);
   if (!own || own.confirmed !== false) return false;
+  const stored = await deps.readOrganizationNames(ownId);
+  if (!stored || hasDefaultLocaleName(stored.name, deps.defaultLocale)) return false;
 
-  const properties: SetPropertiesOptions['properties'] = { name };
+  const properties: OrganizationEditableProps = { name };
   if (shortName !== undefined) properties.shortName = shortName;
-  const saved = await deps.updateEntityProperties({ target: { type: 'organization', id: ownId }, properties });
+  const saved = await deps.updateEntityProperties({
+    target: { type: 'organization', id: ownId },
+    properties,
+    expectedVersion: stored.version
+  });
   return saved.type === 'saved';
 }

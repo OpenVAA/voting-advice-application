@@ -2,6 +2,7 @@ import { log } from '@openvaa/app-shared';
 import { resolve } from '$app/paths';
 import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
+import type { EntityNotices } from '@openvaa/app-shared';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
@@ -11,12 +12,14 @@ import type {
   AddressConfirmationResult,
   BasicUserData,
   DataWriter,
+  DismissNoticeResult,
   DWReturnType,
   EntityUserData,
   GetActiveJobsOptions,
   GetEntityUserDataOptions,
   GetJobProgressOptions,
   GetNominationParentOptionsOptions,
+  GetNoticesOptions,
   GetPastJobsOptions,
   GetUserEntitiesOptions,
   InvitationClaimResult,
@@ -24,6 +27,8 @@ import type {
   NominationParentOption,
   RegisterIdentityProviderAccountOptions,
   RequestAddressConfirmationOptions,
+  RequestNameChangeOptions,
+  RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
   SetAnswersOptions,
@@ -35,7 +40,9 @@ import type {
   StartJobOptions,
   UnverifiedAnswers,
   UpdateEntityPropertiesResult,
-  UserEntity
+  UserEntity,
+  UserSettings,
+  WithUserSettings
 } from './dataWriter.type';
 
 /**
@@ -150,6 +157,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._acceptTermsOfUse();
   }
 
+  updateUserSettings(opts: WithUserSettings): DWReturnType<UserSettings> {
+    return this._updateUserSettings(opts);
+  }
+
   getUserEntities(opts: GetUserEntitiesOptions = {}): DWReturnType<Array<UserEntity>> {
     return this._getUserEntities(opts);
   }
@@ -190,6 +201,23 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     if (!opts.target?.id) throw new Error('getNominationParentOptions: the target entity has no id');
     if (!Array.isArray(opts.contests)) throw new Error('getNominationParentOptions: the contests are not a list');
     return this._getNominationParentOptions(opts);
+  }
+
+  requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult> {
+    if (!opts.id) throw new Error('requestNameChange: the entity has no id');
+    if (!opts.names || typeof opts.names !== 'object')
+      throw new Error('requestNameChange: the names are not an object');
+    return this._requestNameChange(opts);
+  }
+
+  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+    if (!opts.id) throw new Error('getNotices: the entity has no id');
+    return this._getNotices(opts);
+  }
+
+  dismissNotice(requestId: string): DWReturnType<DismissNoticeResult> {
+    if (!requestId) throw new Error('dismissNotice: the notice has no id');
+    return this._dismissNotice(requestId);
   }
 
   /////////////////////////////////////////////////////////////////////
@@ -250,6 +278,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: { password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _acceptTermsOfUse(): DWReturnType<DataApiActionResult>;
+  /**
+   * Store the signed-in user's own settings; see `DataWriter.updateUserSettings`.
+   */
+  protected abstract _updateUserSettings(opts: WithUserSettings): DWReturnType<UserSettings>;
   protected abstract _getUserEntities(opts: GetUserEntitiesOptions): DWReturnType<Array<UserEntity>>;
   protected abstract _getEntityUserData<TNominations extends boolean | undefined>(
     opts: GetEntityUserDataOptions<TNominations>
@@ -260,6 +292,9 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getNominationParentOptions(
     opts: GetNominationParentOptionsOptions
   ): DWReturnType<Array<NominationParentOption> | undefined>;
+  protected abstract _requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult>;
+  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined>;
+  protected abstract _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult>;
 }
 
 /**

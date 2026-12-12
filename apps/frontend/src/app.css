@@ -74,6 +74,8 @@
   --line-color: #d9d9d9;
   --progress-color: var(--color-neutral);
   --progress-label-color: var(--color-neutral);
+  /* The edge of a form control. It follows the light and the dark theme through `--color-secondary`. */
+  --control-edge-color: var(--color-secondary);
 }
 [data-theme='dark'] {
   --line-color: #262626;
@@ -464,6 +466,15 @@
   :where(.checkbox) {
     border-width: 2px;
     border-color: var(--input-color, var(--color-base-content));
+  }
+
+  /**
+   * WCAG 2.1 AA fix (SC 1.4.11, non-text contrast): the visible edge of a text-like control, put on the element that draws its boundary — an input row, a textarea, a multiple-text item or a select. Both themes set `--border: 0px`, so without it a control is seen by its fill alone, too close to the page it sits on. daisyUI 5 resets the border of `.input`, `.textarea` and `.select` in its nested `@layer utilities { @layer daisyui.l1.l2.l3 }`; this un-sublayered rule in the same `utilities` layer wins by cascade order. It has a class's specificity, so a `border-*` utility on the same element does not drop it unnoticed. The colour, `--control-edge-color`, follows the theme through `--color-secondary`. Disabled and locked controls keep the edge, so a field has one shape in every state.
+   */
+  .vaa-control-edge {
+    border-width: var(--border-width-md);
+    border-style: solid;
+    border-color: var(--control-edge-color);
   }
 
   /**

@@ -247,6 +247,29 @@ describe('SupabaseDataProvider', () => {
     provider = new SupabaseDataProvider(config);
   });
 
+  describe('getProjectDefaultLocale', () => {
+    it("asks the database for its own project's default locale and answers it", async () => {
+      mockSupabase._mockRpcResponses['project_default_locale'] = { data: 'fi', error: null };
+
+      await expect(provider.getProjectDefaultLocale()).resolves.toBe('fi');
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('project_default_locale', {
+        p_project_id: '00000000-0000-0000-0000-000000000001'
+      });
+    });
+
+    it('answers null when the database holds no value for the project', async () => {
+      mockSupabase._mockRpcResponses['project_default_locale'] = { data: null, error: null };
+
+      await expect(provider.getProjectDefaultLocale()).resolves.toBeNull();
+    });
+
+    it('throws on an RPC error, naming the method', async () => {
+      mockSupabase._mockRpcResponses['project_default_locale'] = { data: null, error: { message: 'rpc-boom' } };
+
+      await expect(provider.getProjectDefaultLocale()).rejects.toThrow(/^getProjectDefaultLocale: rpc-boom/);
+    });
+  });
+
   describe('getAppSettings', () => {
     // What `get_public_app_settings` answers for a project that declares none of its four values, has no settings row or does not exist.
     const NOTHING_DECLARED = {

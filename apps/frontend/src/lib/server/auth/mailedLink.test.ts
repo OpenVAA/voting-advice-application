@@ -216,7 +216,7 @@ describe('the mailed link types', () => {
 const SIGN_IN_LINK_SOURCE = fs.readFileSync(
   path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '../../../../../supabase/supabase/functions/account-access/signInLink.ts'
+    '../../../../../supabase/supabase/functions/_shared/signInLink.ts'
   ),
   'utf8'
 );
