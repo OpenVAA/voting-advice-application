@@ -35,7 +35,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 **Depends on**: Nothing (first phase)
 **Requirements**: THEME-01, THEME-02, THEME-03, THEME-04
 **Success Criteria** (what must be TRUE):
-  1. A deployment changes only the brand colour inputs in `staticSettings`, and the built app shows a complete light and dark palette (base shades and every `*-content` colour) derived from them by `deriveTheme` in `@openvaa/app-shared`; the default deployment looks the same as before, as the unchanged screenshot baselines show
+  1. A deployment changes only the brand colour inputs in `staticSettings`, and the built app shows a complete light and dark palette (base shades and every `*-content` colour) derived from them by `deriveTheme` in `@openvaa/app-shared`; any change to the default deployment's look is recorded in a reviewed before/after palette table, and the screenshot baselines are regenerated in the visual container within the phase (amended at discuss, D-01/D-02)
   2. A unit-test table of colour pairs proves every derived palette meets 4.5:1 for text pairs and 3:1 for non-text pairs in both schemes, and that an unfixable input is rejected with a message naming the failing pair
   3. Every daisyUI colour variable is set exactly once, from one shared brand-key-to-variable map used by both the Vite plugin and the runtime path; no site keeps its own mapping
   4. The font-weight scale is one deliberate set, and no `font-*` class under `apps/frontend/src` emits nothing (todo 146)
