@@ -75,7 +75,7 @@ export class ThemeContrastError extends Error {
 /**
  * Derive the complete light and dark palettes from brand colour inputs.
  *
- * For each scheme the six brand colours are used as they are. `base-200` and `base-300` take the hue of `tint` (by default `primary`) at a low chroma, with their OKLCH lightness solved so they reach 1.11:1 and 1.25:1 against `base-100`; `line-color` is a grey at 1.4:1. The shades darken on a light `base-100` and lighten on a dark one. Each `*-content` is black or white, whichever contrasts more; `base-content`, `progress-color` and `progress-label-color` are `neutral`; `success`, `info` and `error` are `primary`, `accent` and `warning`. `overrides` then pin any derived colour.
+ * For each scheme the six brand colours are used as they are. `base-200` and `base-300` take the hue of `tint` (by default `primary`) at a low chroma, with their OKLCH lightness solved so they reach 1.11:1 and 1.25:1 against `base-100`; `line-color` is a grey at 1.4:1. The shades darken on a light `base-100` and lighten on a dark one. Each `*-content` is black or white, whichever contrasts more; `base-content`, `progress-color` and `progress-label-color` are `neutral`; `success`, `info` and `error` are `primary`, `accent` and `warning`, and their contents follow those colours' contents. `overrides` pin any derived colour; an overridden content of `primary`, `accent` or `warning` carries to its alias unless the alias itself is overridden.
  *
  * When `dark` is omitted it is derived from `light`: the base and tint take the inverted OKLCH lightness at a low chroma, and each brand colour keeps its hue, starts at the inverted lightness and moves away from the dark background until it reaches 4.5:1 on the dark `base-300` and 3:1 on the dark `base-100`.
  *
@@ -115,16 +115,23 @@ function derivePalette(input: ThemeColorInput): ResolvedPalette {
   function pick(key: DerivedKey, derive: () => string): string {
     return overrides[key] ?? derive();
   }
+  /** An alias follows its source colour, and its content follows the source's content, unless the alias itself is overridden. */
+  function aliasContent(alias: 'success' | 'info' | 'error', aliasValue: string, sourceContent: string): string {
+    return overrides[alias] === undefined ? sourceContent : contentColor(aliasValue);
+  }
+  const primaryContent = pick('primary-content', () => contentColor(input.primary));
+  const accentContent = pick('accent-content', () => contentColor(input.accent));
+  const warningContent = pick('warning-content', () => contentColor(input.warning));
   const success = pick('success', () => input.primary);
   const info = pick('info', () => input.accent);
   const error = pick('error', () => input.warning);
   return {
     primary: input.primary,
-    'primary-content': pick('primary-content', () => contentColor(input.primary)),
+    'primary-content': primaryContent,
     secondary: input.secondary,
     'secondary-content': pick('secondary-content', () => contentColor(input.secondary)),
     accent: input.accent,
-    'accent-content': pick('accent-content', () => contentColor(input.accent)),
+    'accent-content': accentContent,
     neutral: input.neutral,
     'neutral-content': pick('neutral-content', () => contentColor(input.neutral)),
     'base-100': base,
@@ -132,13 +139,13 @@ function derivePalette(input: ThemeColorInput): ResolvedPalette {
     'base-300': pick('base-300', () => baseShade(base, tint, BASE_300_RATIO, BASE_300_CHROMA_FACTOR)),
     'base-content': pick('base-content', () => input.neutral),
     info,
-    'info-content': pick('info-content', () => contentColor(info)),
+    'info-content': pick('info-content', () => aliasContent('info', info, accentContent)),
     success,
-    'success-content': pick('success-content', () => contentColor(success)),
+    'success-content': pick('success-content', () => aliasContent('success', success, primaryContent)),
     warning: input.warning,
-    'warning-content': pick('warning-content', () => contentColor(input.warning)),
+    'warning-content': warningContent,
     error,
-    'error-content': pick('error-content', () => contentColor(error)),
+    'error-content': pick('error-content', () => aliasContent('error', error, warningContent)),
     'line-color': pick('line-color', () => baseShade(base, tint, LINE_RATIO, 0)),
     'progress-color': pick('progress-color', () => input.neutral),
     'progress-label-color': pick('progress-label-color', () => input.neutral)
