@@ -48,12 +48,29 @@ Progress: [░░░░░░░░░░] 0%
 ### Coordination with v2.20
 
 - Branch base: `146c14b1d` (v2.19 tip, `feat/preference-order-question`). Record the old base tip here before each `git rebase --onto`.
-- v2.20 owns the Admin front page, `Header.svelte`, `Layout.svelte` and the branding editor; this workstream adds only the AdminNav fixes (240), one nav item and one front-page card (245). Single owner per shared file to be confirmed and recorded by Phase 240.
+- v2.20 owns the Admin front page, `Header.svelte`, `Layout.svelte` and the branding editor; this workstream adds only the AdminNav fixes (240), one nav item and one front-page card (245). The single owner of each shared file is recorded in § v2.20 ownership below (Phase 240).
 - Migration numbers after `00026` collide with v2.20's; re-check before each phase closes and at CLOSE-04.
+
+#### v2.20 ownership (recorded by Phase 240)
+
+| File or resource | Owner | What the other workstream may do |
+|---|---|---|
+| `apps/frontend/src/routes/admin/(protected)/+page.svelte` (Admin front page) | v2.20 (FRONT-04) | admin-content adds one Questions card late in Phase 245, after re-checking v2.20's version of the file; nothing else. |
+| same file: exception | Phase 240 removed the disabled factor-analysis `Button` (6 lines, `bc53df3f1`) | At rebase, take v2.20's version of the file and delete any `AdminAppFactorAnalysis` link it still has. Its hard-coded "Jobs Monitoring" button label is left to the owner: `t('adminApp.jobs.title')` now says "Jobs Monitoring" in all seven locales (keep the en text: E2E fixtures find the admin home by that link name). |
+| `apps/frontend/src/lib/layouts/main/Header.svelte` | v2.20 (BAR-01) | Nothing. |
+| `apps/frontend/src/lib/layouts/main/Layout.svelte` | v2.20 (BAR-01) | Nothing. |
+| `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte` | admin-content (240 fixes, 245 Questions item) | v2.20 restyles it only through the shared header and navigation components; it adds no item without coordination. |
+| `apps/frontend/messages/*/adminApp.common.json` | v2.20 | admin-content adds keys only in its own namespaced files (`adminApp.questions.json`, `adminApp.import.json`, a kit file). |
+| Migration numbers after `00026` | whichever branch merges first | The other renumbers at merge (242 took `00027`); each phase re-checks `origin/feat/voter-production-readiness`'s `migrations/` before it closes, and CLOSE-04 after the last rebase. |
+| `app_settings` keys | v2.20 (branding) | admin-content adds no key without coordination. |
 
 ### Pending Todos
 
 None for this workstream beyond the requirements.
+
+### Coordination items for the operator
+
+- Carry this pointer to `feat/voter-production-readiness`'s workstream STATE.md (this session pushes no other branch): "Shared-file ownership with v2.21 (admin-content) is recorded in `feat/admin-content-editing`'s `.planning/workstreams/admin-content/STATE.md` § v2.20 ownership; v2.21's Phase 240 removed the factor-analysis link from the Admin front page (resolution in that table)."
 
 ### Blockers/Concerns
 

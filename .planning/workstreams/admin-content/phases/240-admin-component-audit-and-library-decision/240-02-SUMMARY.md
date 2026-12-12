@@ -33,7 +33,7 @@ completed: 2026-12-12
 
 ## Results
 
-- 240-AUDIT.md: 23 `##` sections (pattern sections Button, Text input, Select, Textarea, Checkbox and radio, Dialog, Table, Status and alert, Tabs, Menu/popover/dropdown, Empty state, Pagination, Form-error display, Multilingual input, Loading, Badge/card/stats, Page shell; plus Reuse candidates, bits-ui decision, Measurement, Findings outside the kit, Phase 241 checklist, and a per-file index of all 35 scope files + AdminNav).
+- 240-AUDIT.md: 24 `##` sections (pattern sections Button, Text input, Select, Textarea, Checkbox and radio, Dialog, Table, Status and alert, Tabs, Menu/popover/dropdown, Empty state, Pagination, Form-error display, Multilingual input, Loading, Badge/card/stats, Page shell; plus Reuse candidates, bits-ui decision, Measurement, Findings outside the kit, Phase 241 checklist, and a per-file index of all 35 scope files + AdminNav).
 - Recorded greps and counts (scope `find routes/admin lib/admin -name '*.svelte'`, 35 files, tree `bc53df3f1`): raw `btn` class 16, `<button` 12, `<input` 48 (12 text/file + 1 multilingual + 8 checkbox + 3 radio + 24 hidden), `<select` 10, `<textarea` 4, `Modal` 5, `ButtonWithConfirmation` 11, `Button` 37, `aria-live` 7, alert/status 16, `alert()` 2, menus/popovers/comboboxes/`<dialog>` 0. Each list in the audit matches its grep.
 - Verdict: none. `admin-kit.md` carries the kit list, the verdict's reasons, the baseline and the rules.
 - `bash .claude/scripts/audit-skill-links.sh components`: exit 0 (64 checked, 0 dangling).
