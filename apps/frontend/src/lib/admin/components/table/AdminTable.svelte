@@ -49,7 +49,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     ...restProps
   }: AdminTableProps<TRow> = $props();
 
-  const stickyClass = 'sticky left-0 z-10 bg-base-100';
+  const stickyClass = 'sticky start-0 z-10 bg-base-100';
 
   const selectedOnPage = $derived(selection ? rows.filter((row) => selection.selected.has(rowId(row))).length : 0);
   const allOnPageSelected = $derived(rows.length > 0 && selectedOnPage === rows.length);

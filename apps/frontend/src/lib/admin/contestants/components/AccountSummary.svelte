@@ -25,6 +25,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -107,8 +108,11 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     {#if account.masked_identifier !== null && revealed == null}
       <form method="POST" action="?/reveal" use:enhance={submit}>
         <input type="hidden" name="userId" value={account.user_id} />
-        <button type="submit" class="btn btn-outline btn-sm" data-testid="admin-contestant-reveal"
-          >{t('adminApp.contestants.actions.reveal')}</button>
+        <Button
+          type="submit"
+          text={t('adminApp.contestants.actions.reveal')}
+          class="w-auto"
+          data-testid="admin-contestant-reveal" />
       </form>
     {/if}
 
@@ -151,8 +155,10 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     <div class="gap-sm flex flex-wrap">
       <form method="POST" action="?/sendLink" use:enhance={submit}>
         <input type="hidden" name="userId" value={account.user_id} />
-        <button type="submit" class="btn btn-outline" data-testid="admin-contestant-send-link"
-          >{t('adminApp.contestants.actions.sendLink')}</button>
+        <Button
+          type="submit"
+          text={t('adminApp.contestants.actions.sendLink')}
+          data-testid="admin-contestant-send-link" />
       </form>
 
       <CopyLinkDialog target={{ userId: account.user_id }} {contestantName} data-testid="admin-contestant-copy-link" />

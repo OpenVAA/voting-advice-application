@@ -192,8 +192,10 @@ The invitations of a contestant on the Admin App's contestant page, and the form
               <div class="gap-sm flex flex-wrap">
                 <form method="POST" action="?/sendLink" use:enhance={submit}>
                   <input type="hidden" name="invitationId" value={invitation.id} />
-                  <button type="submit" class="btn btn-outline" data-testid="admin-contestant-invitation-send-link"
-                    >{t('adminApp.contestants.actions.sendLink')}</button>
+                  <Button
+                    type="submit"
+                    text={t('adminApp.contestants.actions.sendLink')}
+                    data-testid="admin-contestant-invitation-send-link" />
                 </form>
                 <CopyLinkDialog
                   target={{ invitationId: invitation.id }}
@@ -226,7 +228,10 @@ The invitations of a contestant on the Admin App's contestant page, and the form
         data-testid="admin-contestant-create-invitation-input" />
       <p id="{inviteInputId}-help" class="text-sm">{t('adminApp.contestants.dialogs.createInvitation.body')}</p>
     </div>
-    <button type="submit" class="btn btn-outline" data-testid="admin-contestant-create-invitation"
-      >{t('adminApp.contestants.actions.createInvitation')}</button>
+    <Button
+      type="submit"
+      text={t('adminApp.contestants.actions.createInvitation')}
+      class="w-auto"
+      data-testid="admin-contestant-create-invitation" />
   </form>
 </div>

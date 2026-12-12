@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parentNoticeSentence } from './parentNotice';
+import { parentNoticeOf, parentNoticeSentence } from './parentNotice';
+import type { EntityNotice } from '@openvaa/app-shared';
 import type { ParentNotice } from './parentNotice';
 
 const PARTY_ID = '22222222-2222-4222-8222-222222222222';
@@ -105,5 +106,34 @@ describe('parentNoticeSentence', () => {
       'candidate'
     );
     expect(sentence).toEqual({ key: 'contestantApp.nominations.parentNotice.removed.candidate', values: {} });
+  });
+});
+
+describe('parentNoticeOf', () => {
+  const NAME_NOTICE: EntityNotice = {
+    kind: 'name',
+    id: 'n1',
+    status: 'rejected',
+    nomination_id: null,
+    details: { first_name: 'Ada', last_name: 'Lovelace' },
+    reason: 'Not a legal name',
+    decided_at: '2026-12-01T10:00:00Z'
+  };
+
+  function parentNotice(id: string, nominationId: string, decidedAt: string): ParentNotice {
+    return notice('rejected', { requested: 'Party' }, { id, nomination_id: nominationId, decided_at: decidedAt });
+  }
+
+  it('answers the newest parent notice of the nomination', () => {
+    const older = parentNotice('a', 'nom1', '2026-12-01T10:00:00Z');
+    const newer = parentNotice('b', 'nom1', '2026-12-03T10:00:00Z');
+    const other = parentNotice('c', 'nom2', '2026-12-04T10:00:00Z');
+
+    expect(parentNoticeOf({ pending: null, notices: [older, NAME_NOTICE, other, newer] }, 'nom1')).toBe(newer);
+  });
+
+  it('answers nothing for a nomination with no parent notice, and for no notices', () => {
+    expect(parentNoticeOf({ pending: null, notices: [NAME_NOTICE] }, 'nom1')).toBeUndefined();
+    expect(parentNoticeOf(undefined, 'nom1')).toBeUndefined();
   });
 });

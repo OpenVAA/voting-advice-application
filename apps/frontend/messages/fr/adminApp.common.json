@@ -2,6 +2,7 @@
   "adminApp.common": {
     "home": "Accueil",
     "description": "Utilisez les outils ci-dessous pour gérer la boussole électorale.",
+    "mailLanguage": "Les e-mails qui vous sont adressés sont envoyés dans la langue dans laquelle vous avez utilisé pour la dernière fois l’application d’administration ou l’application des candidats.",
     "notAccessible": {
       "content": "L’application d’administration est actuellement configurée comme indisponible.",
       "title": "Désolé, l’application d’administration n’est pas disponible"

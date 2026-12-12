@@ -1,12 +1,16 @@
+import type { EntityNames, EntityNotices } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, QuestionCategory } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   BasicUserData,
   DataWriter,
   DesiredNomination,
+  DismissNoticeResult,
   EntityNomination,
   NominationContest,
   NominationParentOption,
+  RequestNameChangeResult,
   SetEntityNominationsResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
@@ -123,6 +127,23 @@ export type ContestantContext = AppContext &
     getNominationParentOptions: (
       contests: ReadonlyArray<NominationContest>
     ) => Promise<Array<NominationParentOption> | undefined>;
+    /**
+     * Ask an administrator to change the names of the entity the route names. A stable function, safe to destructure, which reads the selected entity when it is called.
+     * @param names - The names asked for, as `DataWriter.requestNameChange` takes them.
+     * @returns A `Promise` resolving to the request's outcome, and rejecting when the route names no entity the user is listed with or the request fails.
+     */
+    requestNameChange: (names: EntityNames) => Promise<RequestNameChangeResult>;
+    /**
+     * Read the pending name request and the undismissed decided notices of the entity the route names, by its editor or by an administrator acting as it. A stable function, safe to destructure, which reads the selected entity synchronously when it is called, so a tracking scope that calls it reads again when the entity changes.
+     * @returns A `Promise` resolving to the notices, or to `undefined` when the route names no entity or the read is refused, and rejecting when the read fails.
+     */
+    getNotices: () => Promise<EntityNotices | undefined>;
+    /**
+     * Dismiss one decided notice of the entity the route names. An administrator acting as the entity dismisses nothing: the notice is its own users'. A stable function, safe to destructure.
+     * @param id - The notice's id.
+     * @returns A `Promise` resolving to `success`, or to `failure` for a refused or failed write and while acting as the entity.
+     */
+    dismissNotice: (id: Id) => Promise<DismissNoticeResult>;
 
     ////////////////////////////////////////////////////////////////////
     // Other properties specific to ContestantContext

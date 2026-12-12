@@ -44,14 +44,12 @@ Which fields a profile has, and every text that differs between the two entity t
   import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { prepareDataWriter } from '#lib/contexts/utils/prepareDataWriter.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { goto } from '$app/navigation';
-  import type { EntityNames, LocalizedAnswer } from '@openvaa/app-shared';
+  import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
-  import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { NameState } from '#lib/contestant/utils/nameRule.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -200,24 +198,12 @@ Which fields a profile has, and every text that differs between the two entity t
   ////////////////////////////////////////////////////////////////////
 
   /** The entity's pending name request and decided notices, read as its editor or, in act-as, as an administrator. */
-  const notices = createEntityNotices(() => {
-    const entity = contestantCtx.selectedEntity;
-    return entity && { type: entity.type, id: entity.id, actAs: !!contestantCtx.actAs };
-  });
+  const notices = createEntityNotices(contestantCtx);
 
-  // Read again whenever the selected entity or the act-as state changes.
+  // Read again whenever the selected entity changes, which it does when act-as starts or ends.
   $effect(() => {
     notices.load();
   });
-
-  /**
-   * Ask the administrators to change the selected entity's names. Never through the page's save: the request writes no entity row.
-   */
-  async function requestNameChange(names: EntityNames): Promise<RequestNameChangeResult> {
-    const entity = contestantCtx.selectedEntity;
-    if (!entity) return { type: 'failure' };
-    return prepareDataWriter().requestNameChange({ type: entity.type, id: entity.id, names });
-  }
 
   ////////////////////////////////////////////////////////////////////
   // Handle saving answers and define submit label and notes
@@ -479,7 +465,7 @@ Which fields a profile has, and every text that differs between the two entity t
       editingLocked={contestantCtx.answersLocked}
       actAs={!!contestantCtx.actAs}
       {notices}
-      {requestNameChange}
+      requestNameChange={contestantCtx.requestNameChange}
       onStale={() => rereadPageData(LOG_LABEL)}
       class="mt-md" />
   </section>

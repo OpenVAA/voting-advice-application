@@ -40,6 +40,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
@@ -186,7 +187,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         data-testid="login-identity-provider-sign-in" />
     {/if}
     {#if registerOffered}
-      <div class="divider">{t('common.or')}</div>
+      <TextDivider text={t('common.or')} />
       <Button
         variant="main"
         href={getRoute.current('ContestantAppRegister')}

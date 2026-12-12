@@ -69,29 +69,9 @@ describe('Navigation keyboard', () => {
   });
 });
 
-describe('Navigation tab stop', () => {
-  it('makes the first item the only tab stop', () => {
+describe('Navigation tab order', () => {
+  it('leaves every item in the tab order', () => {
     const target = render();
-    const tabIndexes = [...target.querySelectorAll<HTMLElement>('a, button:not([disabled])')].map((item) => [
-      item.id,
-      item.tabIndex
-    ]);
-    expect(tabIndexes).toEqual([
-      ['close', 0],
-      ['first', -1],
-      ['last', -1]
-    ]);
-  });
-
-  it('moves the tab stop to the item that gets focus', () => {
-    const target = render();
-    for (const item of target.querySelectorAll<HTMLElement>('a, button'))
-      item.getClientRects = () => [new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList;
-    target.querySelector<HTMLElement>('#close')!.focus();
-    press('ArrowDown');
-
-    expect(target.querySelector<HTMLElement>('#first')!.tabIndex).toBe(0);
-    expect(target.querySelector<HTMLElement>('#close')!.tabIndex).toBe(-1);
-    expect(target.querySelector<HTMLElement>('#last')!.tabIndex).toBe(-1);
+    expect(target.querySelectorAll('[tabindex="-1"]')).toHaveLength(0);
   });
 });

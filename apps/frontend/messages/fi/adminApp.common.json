@@ -2,6 +2,7 @@
   "adminApp.common": {
     "home": "Etusivu",
     "description": "Käytä alla olevia työkaluja hallitaksesi vaalikonetta.",
+    "mailLanguage": "Sinulle lähetettävät sähköpostit lähetetään kielellä, jolla käytit viimeksi ylläpitonäkymää tai ehdokassovellusta.",
     "notAccessible": {
       "content": "Pääsy ylläpitonäkymään on tällä hetkellä poistettu käytöstä.",
       "title": "Pahoittelut, ylläpitonäkymä ei ole käytettävissä"

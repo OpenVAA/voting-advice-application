@@ -30,11 +30,10 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 -->
 
 <script lang="ts">
-  import { getCustomData, log } from '@openvaa/app-shared';
+  import { isMultiChoiceCountValid, log } from '@openvaa/app-shared';
   import { isBooleanQuestion, isMultipleChoiceQuestion, isNumberQuestion, isSingleChoiceQuestion } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import NumberScaleInput from './NumberScaleInput.svelte';
   import QuestionChoices from './QuestionChoices.svelte';
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';
@@ -70,16 +69,9 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
     });
   });
 
-  // validity for the current multi-choice selection count, delegating to the shared `isMultiChoiceCountValid` helper (single source of truth) so the formula stays in lockstep with its unit test. Reads the authored min/max via `getCustomData` and the choice count off the question.
+  // Validity for the current multi-choice selection count, read from the shared `isMultiChoiceCountValid` gate.
   function computeMultiChoiceValid(count: number): boolean {
-    if (!isMultipleChoiceQuestion(question)) return true;
-    const { minSelections, maxSelections } = getCustomData(question);
-    return isMultiChoiceCountValid({
-      count,
-      minSelections,
-      maxSelections,
-      choiceCount: question.choices.length
-    });
+    return isMultipleChoiceQuestion(question) ? isMultiChoiceCountValid(question, count) : true;
   }
 
   // Push validity to the bound `valid` prop. Only multi-choice constrains it; every other question type leaves it `true` (the component never disables anything — callers gate on this value). This $effect handles the mount seed, question-identity changes, and the non-multi-choice reset; the multi-choice onChange wrapper additionally assigns `valid` SYNCHRONOUSLY (see below) because this $effect flushes too late for the same-stack read in the voter layout's handleAnswer.

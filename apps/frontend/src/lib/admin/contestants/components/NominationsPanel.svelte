@@ -4,8 +4,8 @@
 
 A contestant's nominations on the Admin App's contestant page: each one's election, constituency, parent and its status, symbol and confirmation. Editing anything else about a nomination is done acting as the contestant, through the page's Edit nominations link.
 
-- With `mayConfirm`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links there. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
-- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`changed` set) the panel says so, and the page gives it the nominations as they now are.
+- With `mayConfirm`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
+- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
 - Without `mayConfirm` the panel is read-only and says so.
 
 ### Properties
@@ -15,7 +15,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 - `mayConfirm`: whether the caller holds `nomination.confirm`.
 - `entityType`: the contestant's type; a candidate's parent is a party, an organization's an alliance.
 - `contestantName`: the contestant's name, which the confirmations name.
-- `pendingTasksHref`: the address of the Pending tasks page.
+- `pendingTasksHref`: the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination.
 - `changed`: whether the last write was refused because a nomination had changed.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<section>` element.
@@ -28,6 +28,8 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 -->
 
 <script lang="ts">
+  import { parentName } from '#lib/admin/contestants/nominationParent.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
@@ -75,16 +77,6 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   const confirmForms = $state<Record<string, HTMLFormElement>>({});
   let confirmAllForm = $state<HTMLFormElement | undefined>();
 
-  /** The parent's name, the name the contestant asked for while it is requested, or an empty text when there is none. */
-  function parentName(nomination: NominationPanelElement): string {
-    if (nomination.parent) return translate(nomination.parent.name, ctx.locale);
-    if (nomination.parent_status !== 'requested') return '';
-    const data = nomination.custom_data;
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) return '';
-    const requested = data.requestedParentOrganization;
-    return typeof requested === 'string' ? requested : '';
-  }
-
   /** The election and the constituency, as the confirmations name them. */
   function placeParams(nomination: NominationPanelElement): Record<string, string> {
     return {
@@ -102,10 +94,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   <h2 id="{uid}-title">{t('adminApp.contestants.nominations.title')}</h2>
 
   {#if changed}
-    <div
-      role="alert"
-      class="text-warning-content bg-warning p-md rounded-lg"
-      data-testid="admin-contestant-nominations-changed">
+    <div class="alert alert-warning" data-testid="admin-contestant-nominations-changed">
       {t('adminApp.contestants.nominations.changed')}
     </div>
   {/if}
@@ -123,7 +112,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
     <ul class="gap-md flex flex-col">
       {#each nominations as nomination (nomination.id)}
-        {@const parent = parentName(nomination)}
+        {@const parent = parentName(nomination, ctx.locale)}
         <li
           class="gap-sm border-base-300 p-md flex flex-col rounded-lg border"
           data-testid="admin-contestant-nomination">
@@ -167,14 +156,18 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
                   class="input input-bordered"
                   data-testid="admin-contestant-nomination-symbol-input" />
               </div>
-              <button type="submit" class="btn btn-outline" data-testid="admin-contestant-nomination-symbol-save"
-                >{t('adminApp.contestants.nominations.actions.saveSymbol')}</button>
+              <Button
+                type="submit"
+                text={t('adminApp.contestants.nominations.actions.saveSymbol')}
+                class="w-auto"
+                data-testid="admin-contestant-nomination-symbol-save" />
             </form>
 
             {#if nomination.parent_status === 'requested' && !nomination.confirmed}
               <p data-testid="admin-contestant-nomination-requested">
                 {t('adminApp.contestants.nominations.requestPending')}
-                <a class="link" href={pendingTasksHref}>{t('adminApp.contestants.nominations.openPendingTasks')}</a>
+                <a class="link" href={pendingTasksHref(nomination)}
+                  >{t('adminApp.contestants.nominations.openPendingTasks')}</a>
               </p>
             {:else}
               <!-- The form holds no button: the confirmation outside it submits it. -->

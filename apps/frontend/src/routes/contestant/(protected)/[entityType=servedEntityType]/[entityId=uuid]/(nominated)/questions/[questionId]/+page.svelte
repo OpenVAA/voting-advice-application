@@ -27,7 +27,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 -->
 
 <script lang="ts">
-  import { getCustomData, log } from '@openvaa/app-shared';
+  import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
   import { isEmptyValue, isMultipleChoiceQuestion } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
@@ -47,7 +47,6 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { parseParams } from '#lib/routes/index.ts';
-  import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
@@ -244,19 +243,13 @@ A write refused because the entity was changed elsewhere since it was read says 
       return;
     }
     if (lockedFor(question.id)) return refuseLocked();
-    if (isMultipleChoiceQuestion(inputQuestion) && Array.isArray(value)) {
-      const { minSelections, maxSelections } = getCustomData(inputQuestion);
-      if (
-        !isMultiChoiceCountValid({
-          count: value.length,
-          minSelections,
-          maxSelections,
-          choiceCount: inputQuestion.choices.length
-        })
-      ) {
-        outOfRangeFor = question.id;
-        return;
-      }
+    if (
+      isMultipleChoiceQuestion(inputQuestion) &&
+      Array.isArray(value) &&
+      !isMultiChoiceCountValid(inputQuestion, value.length)
+    ) {
+      outOfRangeFor = question.id;
+      return;
     }
     if (outOfRangeFor === question.id) outOfRangeFor = undefined;
     if (contestantCtx.unansweredOpinionQuestions.some((q) => q.id === question.id))

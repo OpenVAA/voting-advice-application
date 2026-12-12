@@ -1813,6 +1813,115 @@ describe('contestantContext — an administrator acting as the entity', () => {
       locale: 'en'
     });
   });
+
+  it('getNotices reads the notices of the entity acted as, and dismissNotice dismisses nothing', async () => {
+    const writer = {
+      getNotices: vi.fn(async () => ({ pending: null, notices: [] })),
+      dismissNotice: vi.fn(async () => ({ type: 'success' }))
+    };
+    writerBox.writer = writer;
+    pageBox.page = actAsPage();
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    await built.provider.getNotices();
+    await expect(built.provider.dismissNotice('notice-1')).resolves.toEqual({ type: 'failure' });
+
+    expect(writer.getNotices).toHaveBeenCalledWith({ type: 'organization', id: ENTITY_ID });
+    expect(writer.dismissNotice).not.toHaveBeenCalled();
+  });
+});
+
+describe('contestantContext — the name request and the notices of the entity the route names', () => {
+  const ORGANIZATION_ID = '5a0e6c7d-2b1f-4c3a-9d8e-7f6a5b4c3d2e';
+  const ORGANIZATION: UserEntity = { type: 'organization', id: ORGANIZATION_ID, name: 'Org', confirmed: true };
+  const NOTICES = { pending: null, notices: [] };
+  const NAMES = { name: { en: 'Renamed' } };
+
+  let cleanup: (() => void) | undefined;
+
+  afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+    writerBox.writer = undefined;
+    resetWorld();
+  });
+
+  /** A writer whose three calls record what they are called with. */
+  function fakeWriter() {
+    const writer = {
+      requestNameChange: vi.fn(async () => ({ type: 'success', id: 'request-1', version: 'v1' })),
+      getNotices: vi.fn(async () => NOTICES),
+      dismissNotice: vi.fn(async () => ({ type: 'success' }))
+    };
+    writerBox.writer = writer;
+    return writer;
+  }
+
+  it('each calls the writer for the entity the route names', async () => {
+    const writer = fakeWriter();
+    pageBox.page = {
+      data: { entities: [ORGANIZATION] },
+      params: { entityType: 'organization', entityId: ORGANIZATION_ID }
+    };
+    const constructed = await construct();
+    cleanup = constructed.cleanup;
+
+    await expect(constructed.provider.getNotices()).resolves.toBe(NOTICES);
+    await expect(constructed.provider.dismissNotice('notice-1')).resolves.toEqual({ type: 'success' });
+    await expect(constructed.provider.requestNameChange(NAMES)).resolves.toEqual({
+      type: 'success',
+      id: 'request-1',
+      version: 'v1'
+    });
+
+    expect(writer.getNotices).toHaveBeenCalledWith({ type: 'organization', id: ORGANIZATION_ID });
+    expect(writer.dismissNotice).toHaveBeenCalledWith('notice-1');
+    expect(writer.requestNameChange).toHaveBeenCalledWith({ type: 'organization', id: ORGANIZATION_ID, names: NAMES });
+  });
+
+  it('getNotices reads the selected entity synchronously, so an effect that calls it reads again on a navigation', async () => {
+    const OTHER_ID = '9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
+    const OTHER: UserEntity = { type: 'candidate', id: OTHER_ID, firstName: 'A', lastName: 'B', confirmed: false };
+    const writer = fakeWriter();
+    const page = $state<FakePage>({
+      data: { entities: [ORGANIZATION, OTHER] },
+      params: { entityType: 'organization', entityId: ORGANIZATION_ID }
+    });
+    pageBox.page = page;
+    const { ContestantContextProvider } = await import('./contestantContext.svelte');
+    cleanup = $effect.root(() => {
+      const provider = new ContestantContextProvider();
+      $effect(() => {
+        provider.getNotices();
+      });
+    });
+    flushSync();
+
+    page.params = { entityType: 'candidate', entityId: OTHER_ID };
+    flushSync();
+
+    expect(writer.getNotices.mock.calls).toEqual([
+      [{ type: 'organization', id: ORGANIZATION_ID }],
+      [{ type: 'candidate', id: OTHER_ID }]
+    ]);
+  });
+
+  it('getNotices answers nothing and requestNameChange rejects on a route that names no entity the user is listed with', async () => {
+    const writer = fakeWriter();
+    pageBox.page = {
+      data: { entities: [ORGANIZATION] },
+      params: { entityType: 'candidate', entityId: ORGANIZATION_ID }
+    };
+    const constructed = await construct();
+    cleanup = constructed.cleanup;
+
+    await expect(constructed.provider.getNotices()).resolves.toBeUndefined();
+    await expect(constructed.provider.requestNameChange(NAMES)).rejects.toThrow(/names no entity/);
+
+    expect(writer.getNotices).not.toHaveBeenCalled();
+    expect(writer.requestNameChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('contestantContext — the entry flow', () => {

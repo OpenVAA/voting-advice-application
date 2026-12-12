@@ -3,6 +3,7 @@ import {
   admissibleElectionsOf,
   choosesSeveralConstituenciesOf,
   constituencyChoiceOf,
+  effectiveLocksOf,
   nominationsEditableOf,
   startingSelectionOf,
   writableNominationsOf
@@ -36,6 +37,30 @@ describe('nominationsEditableOf', () => {
   ])('with nominationsLocked %s and answersLocked %s answers %s', (nominationsLocked, answersLocked, expected) => {
     expect(nominationsEditableOf({ nominationsLocked, answersLocked })).toBe(expected);
   });
+});
+
+describe('effectiveLocksOf', () => {
+  it.each([
+    ['open', { answersLocked: false, nominationsLocked: false }],
+    ['nominationsLocked', { answersLocked: false, nominationsLocked: true }],
+    ['locked', { answersLocked: true, nominationsLocked: true }]
+  ] as const)('holds the locks of %s editing for the entity’s own users', (editing, locks) => {
+    expect(effectiveLocksOf({ access: { contestantEditing: editing } }, false)).toEqual(locks);
+  });
+
+  it('reads absent settings as open editing', () => {
+    expect(effectiveLocksOf(undefined, false)).toEqual({ answersLocked: false, nominationsLocked: false });
+  });
+
+  it.each(['open', 'nominationsLocked', 'locked'] as const)(
+    'holds neither lock under %s editing for an administrator acting as the entity',
+    (editing) => {
+      expect(effectiveLocksOf({ access: { contestantEditing: editing } }, true)).toEqual({
+        answersLocked: false,
+        nominationsLocked: false
+      });
+    }
+  );
 });
 
 describe('admissibleElectionsOf', () => {
@@ -254,6 +279,8 @@ describe('the barrel', () => {
       'startingSelectionOf',
       'choosesSeveralConstituenciesOf',
       'constituencyChoiceOf',
+      'effectiveLocksOf',
+      'parentNoticeOf',
       'buildCards',
       'parentChoicesOf',
       'somethingToWrite',

@@ -1216,9 +1216,19 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `apps/supabase/supabase/functions/_shared/envConfig.test.ts`. Beside it, each with its test:
      `deploymentProject.ts` (`isDeploymentProject`), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
-     `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`),
-     `constantTimeEqual.ts`, `actionLink.ts` (`actionLinkToken`), `mailTransport.ts`
-     (`smtpTransportConfig`, `configuredSender`), `clients.ts` (`secretClient`, `publishableClient`; the
+     `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`,
+     the request-parsing helpers `MALFORMED`, `optional` and `isAbsent`, and `normalizedEmail` with
+     `EMAIL_MAX_LENGTH`), `callerAuthority.ts` (§ 1), `constantTimeEqual.ts`, `actionLink.ts`
+     (`actionLinkToken`), `failureDetail.ts` (what a log line may say about a failure), `identityMask.ts`
+     (`resolveIdentityMask`), `mailTemplates.ts` (every mail the functions write themselves),
+     `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings),
+     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`), `mailer.ts` (`sendMail`, the one
+     sender and the one reader of the `SMTP_*` variables; no test of its own, since it imports
+     `nodemailer`), `signInLink.ts` (`confirmPageUrl`, `issueSignInLink`, `isRedirectAdmitted`: the
+     confirm-page link every mailed or copied link is), `linkMinter.ts` (`linkMinter`, the auth admin
+     calls a link is minted with; no test of its own), `linkEligibility.ts` (`readLinkEligibility`, the
+     database's answer to a link request), `deploymentChecks.ts` (the sign-up and redirect checks made
+     before a link is issued), `clients.ts` (`secretClient`, `publishableClient`; the
      one importer of `@supabase/supabase-js`, every client sessionless; it has no test of its own:
      its sessionless shape is pinned in `account-access/flowConformance.test.ts`), `cors.ts`, `apiKeys.ts` (the one reader of the
      platform's API keys) and `apiKeyResolution.ts` (the key-selection rule it applies).

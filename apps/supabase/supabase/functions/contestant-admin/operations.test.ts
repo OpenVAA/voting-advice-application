@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
-import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
+import { EMPTY_MAIL_SETTINGS, renderAdminRecoveryMail, renderAdminSignInMail } from '../_shared/mailTemplates.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
 import type { ContestantAdminDeps, ContestantAdminRpc } from './operations.ts';
@@ -454,6 +454,7 @@ describe('send-link and copy-link', () => {
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toBe(OLD);
     expect(mails[0].locale).toBe('da');
+    expect(mails[0].subject).toBe(renderAdminRecoveryMail('da', '').subject);
     const link = new URL(mails[0].text.split('\n').find((line) => line.startsWith('https://'))!);
     expect(link.pathname).toBe('/da/auth/confirm');
     expect(link.searchParams.get('type')).toBe('recovery');
@@ -481,6 +482,7 @@ describe('send-link and copy-link', () => {
     expect(names(calls).at(-1)).toBe('rpc:admin_audit_record');
     expect(names(calls)).not.toContain('accountLocale');
     expect(mails[0].locale).toBe('sv');
+    expect(mails[0].subject).toBe(renderAdminSignInMail('sv', '').subject);
     expect(mails[0].text).toContain('type=magiclink');
   });
 

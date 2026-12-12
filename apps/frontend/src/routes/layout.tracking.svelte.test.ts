@@ -11,6 +11,7 @@
  * 1. The page a document opens on starts a view, so its pageview goes out at the first hidden flush, together with an event buffered on it.
  * 2. The pageview of that first page goes out at the flush of the client navigation that leaves it.
  * 3. A client navigation starts the view of the page it lands on, with the parameters the pageview list allows.
+ * 4. No view is started while the page data holds `actAs`, an administrator acting as an entity: not on entry, not after a client navigation and not on a page restored from the back/forward cache.
  */
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,6 +85,7 @@ type SentBody = {
 type RelayFetch = (input: string, init?: RequestInit) => Promise<undefined>;
 
 let fetchSpy: Mock<RelayFetch>;
+let startPageviewSpy: Mock<ReturnType<typeof trackingService>['startPageview']>;
 let service: ReturnType<typeof trackingService>;
 let teardown: (() => void) | undefined;
 
@@ -146,6 +148,7 @@ function hide(): void {
 beforeEach(() => {
   afterNavigateCallbacks.length = 0;
   onNavigateCallbacks.length = 0;
+  page.data = {};
   fetchSpy = vi.fn<RelayFetch>(() => Promise.resolve(undefined));
   vi.stubGlobal('fetch', fetchSpy);
 
@@ -155,13 +158,14 @@ beforeEach(() => {
     projection: { current: PROJECTION },
     locale: () => 'en'
   });
+  startPageviewSpy = vi.fn(service.startPageview);
   appContextHolder.current = {
     appSettings: { access: { voterApp: false } },
     t: (key: string) => key,
     setDataRoot: () => undefined,
     openFeedbackModal: { set: () => undefined },
     popupQueue: { current: undefined, shift: () => undefined },
-    startPageview: service.startPageview,
+    startPageview: startPageviewSpy,
     track: service.track,
     submitAllEvents: service.submitAllEvents,
     resetAllEvents: service.resetAllEvents,
@@ -224,5 +228,45 @@ describe('the root layout starts a view after every navigation', () => {
     const [body] = relayBodies();
     expect(body?.routeId).toBe(ROUTE.Question);
     expect(body?.events[0]).toMatchObject({ name: 'pageview', attributes: { params: { questionId: 'question-1' } } });
+  });
+});
+
+describe('the root layout starts no view while an administrator acts as an entity', () => {
+  const ACT_AS = { entityType: 'candidate', entityId: 'candidate-1', contestantLock: 'open' };
+  const ENTITY_PARAMS = { entityType: 'candidate', entityId: 'candidate-1' };
+
+  it('starts no view on entry or after a client navigation, so no pageview is sent', () => {
+    page.data = { actAs: ACT_AS };
+    setPage(ROUTE.ContestantAppEntityHome, ENTITY_PARAMS, '/en/contestant/candidate/candidate-1');
+    enter();
+    navigate(ROUTE.ContestantAppNominations, ENTITY_PARAMS, '/en/contestant/candidate/candidate-1/nominations');
+
+    hide();
+
+    expect(startPageviewSpy).not.toHaveBeenCalled();
+    expect(namesPerBody().flat()).not.toContain('pageview');
+  });
+
+  it('starts no view on a page restored from the back/forward cache, as it does with no actAs', () => {
+    page.data = { actAs: ACT_AS };
+    setPage(ROUTE.ContestantAppEntityHome, ENTITY_PARAMS, '/en/contestant/candidate/candidate-1');
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(startPageviewSpy).not.toHaveBeenCalled();
+
+    page.data = {};
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(startPageviewSpy, 'the same restore with no actAs starts the view').toHaveBeenCalledOnce();
+  });
+
+  it('starts the view again once the page data holds no actAs', () => {
+    page.data = { actAs: ACT_AS };
+    setPage(ROUTE.ContestantAppEntityHome, ENTITY_PARAMS, '/en/contestant/candidate/candidate-1');
+    enter();
+    page.data = {};
+
+    navigate(ROUTE.Home, {}, '/en/');
+
+    expect(startPageviewSpy).toHaveBeenCalledExactlyOnceWith(ROUTE.Home, {});
   });
 });

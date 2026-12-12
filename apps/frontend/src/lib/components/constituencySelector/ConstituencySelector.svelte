@@ -29,6 +29,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
   import { isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { untrack } from 'svelte';
+  import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { SingleGroupConstituencySelector } from '.';
@@ -249,7 +250,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
                   onChange={() => handleChange(sectionIndex)} />
               </div>
               {#if groupIndex < groups.length - 1}
-                <div class="divider">{t('common.or')}</div>
+                <TextDivider text={t('common.or')} />
               {/if}
             {/each}
           </div>

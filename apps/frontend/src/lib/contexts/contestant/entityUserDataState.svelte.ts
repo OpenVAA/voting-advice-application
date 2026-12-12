@@ -17,7 +17,6 @@ import type {
   LocalizedEntityData,
   LocalizedEntityNames,
   OrganizationEditableProps,
-  SetAnswersResult,
   SetPropertiesOptions,
   UpdateEntityPropertiesResult
 } from '#lib/api/base/dataWriter.type.ts';
@@ -483,30 +482,45 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     if (Object.keys(sent).length === 0) return { type: 'success' };
     const { type, id } = saved.entity;
     const key = editedAnswersKey({ type, id }, this.#userId ?? '');
-    const result = await this.#dataWriter().updateAnswers({
-      target: { type, id },
-      answers: sent,
-      expectedVersion: this.#versionAtTurn(key, saved)
-    });
-    // A write refused because the row changed since it was read keeps the draft, so one action saves it again over the version the reload reads.
+    const result = await this.#writeAnswers(key, { type, id }, sent, this.#versionAtTurn(key, saved));
+    // A refused or unverified write keeps the draft, so one action saves it again.
+    if (result.type !== 'saved') return result;
+    this.#removeSentUnchanged(draft, sent);
+    return { type: 'success' };
+  };
+
+  /**
+   * Write answers of an entity over the version given and take in what the write answered.
+   *
+   * A write refused because the row changed since it was read reads the entity again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, merges the updated answers into it, preserving its id and static fields, and records them as written.
+   * @param key - The key the entity's draft is stored under.
+   * @param target - The entity written.
+   * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
+   * @param expectedVersion - The version the write carries.
+   * @returns `changed`, `failure` for a nullish or unverified answer, or `saved` with the version the stored write answered.
+   */
+  async #writeAnswers(
+    key: string,
+    target: { type: ServedEntityType; id: Id },
+    sent: LocalizedAnswers,
+    expectedVersion: string
+  ): Promise<{ type: 'changed' } | { type: 'failure' } | { type: 'saved'; version: string }> {
+    const result = await this.#dataWriter().updateAnswers({ target, answers: sent, expectedVersion });
     if (result?.type === 'changed') {
       await this.#reloadAfterChange(key);
       return { type: 'changed' };
     }
-    // An unverified read-back keeps the draft, as in `save`.
     if (!result || result.type === 'unverified') {
       this.#recordVersion(key, result?.version);
       return { type: 'failure' };
     }
-    const updatedAnswers = result.answers;
     this.#recordVersion(key, result.version);
     if (this.#isLoaded(key)) {
-      this.#mergeEntityAnswers(updatedAnswers);
-      this.#recordWritten(updatedAnswers, sent);
+      this.#mergeEntityAnswers(result.answers);
+      this.#recordWritten(result.answers, sent);
     }
-    this.#removeSentUnchanged(draft, sent);
-    return { type: 'success' };
-  };
+    return { type: 'saved', version: result.version };
+  }
 
   save = (): Promise<SaveUserDataResult> => {
     // The entity, its draft and its staged properties are taken when the save is asked for, so a save queued while another entity is loaded still writes the entity it was asked for. The drafted answers are read when its turn comes.
@@ -531,45 +545,18 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const answers: LocalizedAnswers | undefined = drafted && JSON.parse(JSON.stringify(drafted));
     // The target is the entity the save was asked for, by its own type and id.
     const { type, id } = saved.entity;
-    const updateArgs = { target: { type, id } };
     const key = editedAnswersKey({ type, id }, this.#userId ?? '');
 
     const dataWriter = this.#dataWriter();
 
-    // The answer setters return only the updated `LocalizedAnswers` map, while the property setter returns only the properties it wrote.
-    // Neither is a whole entity, so each is MERGED into the stored one: a wholesale replace would drop its `id` and static fields.
-    let answersResult: SetAnswersResult | undefined;
     // Each write carries the version the write before it answered.
     let version = this.#versionAtTurn(key, saved);
 
     if (answers && Object.keys(answers).length > 0) {
-      answersResult = await dataWriter.updateAnswers({
-        ...updateArgs,
-        answers,
-        expectedVersion: version
-      });
-      // The row changed since it was read: nothing of this save is stored, everything unsaved is kept, and the entity is read again.
-      if (answersResult?.type === 'changed') {
-        await this.#reloadAfterChange(key);
-        return { type: 'changed' };
-      }
-      // Guards the nullish answer and the `unverified` result the writer returns when the write succeeded but its read-back could not be validated.
-      //
-      // A failure is returned, not thrown. A throw lands in the caller's `.catch`, which logs `e?.message` as a free-form interpolated string, while the one structured `error` record, carrying the column, the row id and the issue paths, was already emitted at the adapter. Both checked entrances branch on `result?.type !== 'success'`, so a returned failure reaches the same UI a throw would: the `contestantApp.error.saveFailed` message.
-      //
-      // The exit is positioned BEFORE the merge and before the resets below, and that position is the whole point: `resetAnswers()` on the strength of an unverified read-back would discard the editor's typing. Keeping the buffer is recoverable, clearing it is not.
-      if (!answersResult || answersResult.type === 'unverified') {
-        this.#recordVersion(key, answersResult?.version);
-        return { type: 'failure' };
-      }
-      const updatedAnswers = answersResult.answers;
-      version = answersResult.version;
-      this.#recordVersion(key, version);
-      // Merge the updated answers into the existing entity, preserving id + static fields.
-      if (this.#isLoaded(key)) {
-        this.#mergeEntityAnswers(updatedAnswers);
-        this.#recordWritten(updatedAnswers, answers);
-      }
+      const written = await this.#writeAnswers(key, { type, id }, answers, version);
+      // A changed row stores nothing of this save and keeps everything unsaved. A failure is returned, not thrown, so that it reaches the caller's `result?.type !== 'success'` branch and the `contestantApp.error.saveFailed` message, while the structured `error` record was already emitted at the adapter. Both exits come before the resets below, which would discard the editor's typing on the strength of an unverified read-back.
+      if (written.type !== 'saved') return written;
+      version = written.version;
     }
 
     // The names are written in a call of their own, after the other properties. The backend refuses a changed name of a confirmed entity, and it refuses the whole statement that carries one: sent apart, a refused name leaves the image and the colour of the same save stored.

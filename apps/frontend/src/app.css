@@ -473,6 +473,31 @@
   }
 
   /**
+   * A number question's range drawn as the line behind the choices of an ordinal question: in the solid primary colour, 0.25rem high, and not filled up to the thumb, because the scale has no direction that a bar from its start would stand for. Un-sublayered in this layer so it wins over daisyUI's nested layer by cascade order, as `.vaa-control-edge` does. The two track rules stay separate: a browser drops a whole selector list for the pseudo-element it does not know.
+   */
+  .vaa-range-line {
+    --range-fill: 0;
+    --range-bg: var(--color-primary);
+  }
+
+  .vaa-range-line::-webkit-slider-runnable-track {
+    height: var(--spacing-4);
+  }
+
+  .vaa-range-line::-moz-range-track {
+    height: var(--spacing-4);
+  }
+
+  /**
+   * How a range's thumb is drawn while no value is set: like an option nobody picked, a dot of the page's base colour on the line, so that the midpoint it rests on does not read as an answer.
+   */
+  .vaa-range-unset {
+    --range-p: 0;
+    --range-radius: 9999px;
+    --range-thumb: var(--color-base-300);
+  }
+
+  /**
    * iOS Safari zooms the page when a field whose text is smaller than 16px takes focus, so on iOS the form controls' text is at least 16px.
    */
   @supports (-webkit-touch-callout: none) {

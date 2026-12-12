@@ -106,7 +106,7 @@ text="Add to list">
   // Disabled state
   ////////////////////////////////////////////////////////////////////
 
-  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`. `loading` also disables.
+  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`, except when disabled with a `disabledReasonId`, which renders `aria-disabled` and stays focusable. `loading` also disables.
   const isDisabled = $derived(disabled || loading);
 
   /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
@@ -185,7 +185,7 @@ text="Add to list">
     return c;
   });
 
-  /** The ids the button is described by: the caller's, then the reason while it is disabled with one. */
+  /** The ids the button is described by: the reason while it is disabled with one, then the caller's. */
   const describedBy = $derived(
     idRefs(disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby'])
   );

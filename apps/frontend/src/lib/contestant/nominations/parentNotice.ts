@@ -1,10 +1,11 @@
 /**
- * The sentence that says what came of a party or an alliance a nomination's editor asked for. The nominations view shows it on the nomination's card.
+ * What came of a party or an alliance a nomination's editor asked for: the nomination's newest decided notice, and the sentence that says it. The nominations view shows it on the nomination's card.
  *
  * Tested in `parentNotice.test.ts`.
  */
 
-import type { EntityNotice, ServedEntityType } from '@openvaa/app-shared';
+import type { EntityNotice, EntityNotices, ServedEntityType } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
 import type { EntityNomination } from '#lib/api/base/dataWriter.type.ts';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -47,4 +48,19 @@ export function parentNoticeSentence(
     case 'removed':
       return { key: `contestantApp.nominations.parentNotice.removed.${type}`, values: {} };
   }
+}
+
+/**
+ * The newest decided parent notice of one nomination.
+ * @param notices - The entity's notices, or `undefined`.
+ * @param nominationId - The nomination.
+ * @returns The notice, or `undefined` when the nomination has none.
+ */
+export function parentNoticeOf(notices: EntityNotices | undefined, nominationId: Id): ParentNotice | undefined {
+  let newest: ParentNotice | undefined;
+  for (const notice of notices?.notices ?? []) {
+    if (notice.kind !== 'parent' || notice.nomination_id !== nominationId) continue;
+    if (!newest || notice.decided_at > newest.decided_at) newest = notice;
+  }
+  return newest;
 }

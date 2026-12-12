@@ -133,8 +133,12 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             placeholder={t('adminApp.contestants.search.placeholder')}
             data-testid="admin-contestants-search-input" />
         </div>
-        <button type="submit" class="btn btn-primary" data-testid="admin-contestants-search-submit"
-          >{t('adminApp.contestants.search.submit')}</button>
+        <Button
+          type="submit"
+          variant="prominent"
+          text={t('adminApp.contestants.search.submit')}
+          class="w-auto"
+          data-testid="admin-contestants-search-submit" />
       </form>
 
       <form method="GET" class="gap-sm flex flex-col" onsubmit={handleSubmit} data-testid="admin-contestants-filters">
@@ -189,13 +193,18 @@ The project's candidates and parties, one tab each, searched, filtered and paged
               {/each}
             </select>
           </label>
-          <button type="submit" class="btn btn-primary" data-testid="admin-contestants-filters-apply"
-            >{t('adminApp.contestants.filters.apply')}</button>
+          <Button
+            type="submit"
+            variant="prominent"
+            text={t('adminApp.contestants.filters.apply')}
+            class="w-auto"
+            data-testid="admin-contestants-filters-apply" />
           {#if Object.keys(data.query.filters).length > 0}
-            <a
-              class="btn btn-ghost"
+            <Button
               href={listHref({ tab: data.query.tab, q: data.query.q, page: 1, filters: {} })}
-              data-testid="admin-contestants-filters-clear">{t('adminApp.contestants.filters.clear')}</a>
+              text={t('adminApp.contestants.filters.clear')}
+              class="w-auto"
+              data-testid="admin-contestants-filters-clear" />
           {/if}
         </fieldset>
       </form>

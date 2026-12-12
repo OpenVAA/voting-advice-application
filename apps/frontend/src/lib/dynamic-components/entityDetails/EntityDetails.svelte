@@ -29,7 +29,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
 <script lang="ts">
   import { ENTITY_TYPE, isObjectType, OBJECT_TYPE } from '@openvaa/data';
-  import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
+  import { activeTabIndex, tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
@@ -87,7 +87,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   });
 
   // `Tabs` shows the first tab when `activeTab` matches none, e.g. after the drawer swaps to an entity without that tab.
-  const activeContent = $derived(contentTabs.find((tab) => tab.id === activeTab)?.id ?? contentTabs[0]?.id);
+  const activeContent = $derived(contentTabs[activeTabIndex(contentTabs, activeTab)]?.id);
 
   let children: Array<MaybeWrappedEntityVariant> = $derived.by(() => {
     const { nomination } = unwrapEntity(entity);

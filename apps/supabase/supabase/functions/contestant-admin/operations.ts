@@ -12,9 +12,9 @@ import { isPlainObject } from '../_shared/guards.ts';
 import {
   EMPTY_MAIL_SETTINGS,
   renderAddressChangeNotice,
-  renderRecoveryMail,
+  renderAdminRecoveryMail,
+  renderAdminSignInMail,
   renderRequestOutcomeNotice,
-  renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
@@ -262,7 +262,9 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     url = await issueSignInLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
       const rendered =
-        mail === 'recovery' ? renderRecoveryMail(locale, url, settings) : renderSignInMail(locale, url, settings);
+        mail === 'recovery'
+          ? renderAdminRecoveryMail(locale, url, settings)
+          : renderAdminSignInMail(locale, url, settings);
       await deps.sendMail({ to: address, ...rendered });
     }
   } catch (error) {

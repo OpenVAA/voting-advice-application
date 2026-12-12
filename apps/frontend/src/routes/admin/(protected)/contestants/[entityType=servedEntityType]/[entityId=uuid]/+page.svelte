@@ -2,10 +2,10 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there.
+One candidate or party, where an admin resolves a support case. Back returns to the contestant list as it was left, its search, filters and page included, when the page was opened from it, and to the list's first page otherwise. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
-- **Nominations**: each nomination with its parent's status, symbol and confirmation. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
+- **Nominations**: each nomination with its parent's status, symbol and confirmation; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address. A registration code a reissue makes is kept above the list until the admin dismisses it, whatever else is done on the page.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
@@ -23,11 +23,16 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     NominationsPanel
   } from '#lib/admin/contestants/components/index.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
+  import { parentName } from '#lib/admin/contestants/nominationParent.ts';
+  import { serializePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
+  import { ROUTE } from '#lib/routes/index.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { refreshAll } from '$app/navigation';
+  import { afterNavigate, refreshAll } from '$app/navigation';
+  import type { NominationPanelElement } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -88,6 +93,25 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   );
 
   let confirmForm = $state<HTMLFormElement | undefined>();
+
+  /** The contestant list the page was opened from, with its search, filters and page, or the list's first page when it was opened from anywhere else. */
+  let backHref = $state(getRoute.current('AdminAppContestants'));
+  afterNavigate(({ from }) => {
+    if (from?.route.id === ROUTE.AdminAppContestants) backHref = from.url.pathname + from.url.search;
+  });
+
+  /** The Pending tasks queue narrowed to the request of a nomination's parent. */
+  function pendingTasksHref(nomination: NominationPanelElement): string {
+    return (
+      getRoute.current('AdminAppPendingTasks') +
+      serializePendingTasksQuery({
+        kind: contestant?.entity.entityType === 'candidate' ? 'requested-party' : 'requested-alliance',
+        election: nomination.election_id,
+        q: parentName(nomination, ctx.locale) || undefined,
+        page: 1
+      })
+    );
+  }
 
   function announce(key: TranslationKey, error = false, params?: Record<string, string>): void {
     status = { text: t(key, params), error };
@@ -170,30 +194,32 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       <h1 data-testid="admin-contestant-title">{contestant ? contestantName : t('adminApp.contestants.title')}</h1>
       <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
         {#if contestant}
-          <a
-            class="btn btn-outline"
+          <Button
             href={getRoute.current({
               route: 'ContestantAppNominations',
               entityType: contestant.entity.entityType,
               entityId: contestant.entity.id
             })}
-            data-testid="admin-contestant-edit-nominations">{t('adminApp.contestants.nominations.editNominations')}</a>
-          <a
-            class="btn btn-primary"
+            text={t('adminApp.contestants.nominations.editNominations')}
+            class="w-auto"
+            data-testid="admin-contestant-edit-nominations" />
+          <Button
             href={getRoute.current({
               route: 'ContestantAppEntityHome',
               entityType: contestant.entity.entityType,
               entityId: contestant.entity.id
             })}
-            data-testid="admin-contestant-open-in-contestant-app"
-            >{t('adminApp.contestants.page.openInContestantApp')}</a>
+            variant="prominent"
+            text={t('adminApp.contestants.page.openInContestantApp')}
+            class="w-auto"
+            data-testid="admin-contestant-open-in-contestant-app" />
         {/if}
       </div>
     </div>
   {/snippet}
 
   <div class="gap-lg flex w-full flex-col">
-    <a class="link self-start" href={getRoute.current('AdminAppContestants')} data-testid="admin-contestant-back"
+    <a class="link self-start" href={backHref} data-testid="admin-contestant-back"
       >{t('adminApp.contestants.page.back')}</a>
 
     <p role="status" aria-live="polite" class={status?.error ? 'text-error' : ''} data-testid="admin-contestant-status">
@@ -242,8 +268,11 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
                 class="file-input file-input-bordered"
                 data-testid="admin-contestant-image-input" />
             </label>
-            <button type="submit" class="btn btn-outline" data-testid="admin-contestant-image-upload"
-              >{t('adminApp.contestants.actions.uploadImage')}</button>
+            <Button
+              type="submit"
+              text={t('adminApp.contestants.actions.uploadImage')}
+              class="w-auto"
+              data-testid="admin-contestant-image-upload" />
           </div>
         </form>
 
@@ -290,7 +319,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           mayConfirm={data.mayConfirm ?? false}
           entityType={entity.entityType}
           {contestantName}
-          pendingTasksHref={getRoute.current('AdminAppPendingTasks')}
+          {pendingTasksHref}
           changed={nominationsChanged}
           {submit} />
       {/key}

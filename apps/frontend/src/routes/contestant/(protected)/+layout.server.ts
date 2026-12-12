@@ -25,25 +25,18 @@ import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
-import {
-  ADMIN_GRANTS,
-  contestantLockOf,
-  hasAnyGrant,
-  isActAs,
-  isAdminOnly,
-  readSessionGrants
-} from '#lib/auth/index.ts';
+import { contestantLockOf, isActAs, isAdminOnly, readAdminProjectGrants } from '#lib/auth/index.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
-import { isOfferedLocale } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 import { signOutToLogin } from '#lib/server/contestant/signOutToLogin.ts';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Cookies } from '@sveltejs/kit';
 import type { IdentityProviderArrival } from '#contestant/gates/gates.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
-import type { ActAsState, GrantClaim } from '#lib/auth/index.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 
 export async function load(event) {
   const { cookies, fetch, locals, params } = event;
@@ -67,7 +60,11 @@ export async function load(event) {
     );
 
   // Stage 2: the grants that reach this project, read only for a token that holds an admin grant somewhere, because the token lists the user's grants in every project.
-  const projectGrants = await adminProjectGrants();
+  const projectGrants = await readAdminProjectGrants(
+    session,
+    () => dataWriter.getProjectGrants(),
+    '[Contestant App protected layout]'
+  );
   if (projectGrants && entityType && entityId && isActAs(projectGrants, entityType, entityId))
     return await actAsData(entityType, entityId);
   if (projectGrants && isAdminOnly(projectGrants))
@@ -77,12 +74,8 @@ export async function load(event) {
   const user = await readUser();
   if (!user) return await signOutToLogin(event, lang, 'loginFailed');
 
-  // The language the user uses now is stored as the account's preferred locale. Awaited, because the write rewrites the session cookie and a cookie cannot be set once the response has started.
-  if (isOfferedLocale(lang) && user.settings.preferredLocale !== lang) {
-    await dataWriter.updateUserSettings({ settings: { preferredLocale: lang } }).catch((e) => {
-      log.error('[Contestant App protected layout] Error storing the preferred locale', { err: e });
-    });
-  }
+  // Awaited, because the write rewrites the session cookie and a cookie cannot be set once the response has started.
+  await storePreferredLocale(dataWriter, user, lang);
 
   // The settings are read once, before the gates, which read the answers lock from them; the entity list's served types come from the same read.
   const appSettings = await readAppSettings();
@@ -108,20 +101,6 @@ export async function load(event) {
     user,
     entities
   };
-
-  /**
-   * The grants that reach this project, or `undefined` for a token with no admin grant and for a read that failed, which is logged.
-   */
-  async function adminProjectGrants(): Promise<Array<GrantClaim> | undefined> {
-    if (!session || !hasAnyGrant(readSessionGrants(session), ADMIN_GRANTS)) return undefined;
-    return dataWriter.getProjectGrants().catch((e) => {
-      log.error(
-        `[Contestant App protected layout] Reading the grants that reach this project failed: ${e?.message ?? 'No error message'}`,
-        { err: e }
-      );
-      return undefined;
-    });
-  }
 
   /**
    * The user-level data, or `undefined` when it cannot be read or does not say as a boolean whether the account has a password; either is logged.

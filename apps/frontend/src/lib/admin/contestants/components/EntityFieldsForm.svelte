@@ -6,7 +6,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 
 - A candidate has a first and a last name and a short name; an organization has a name and a short name. A short name, and an organization's name, has one input per locale, labelled with its language and prefilled from the stored text of that locale. Saving one locale keeps every other stored one: the action merges what was submitted over what is stored.
 - The form carries the version the entity was loaded with, so a save over a newer row is refused.
-- After such a refusal (`changed` set) the form says so. The page then gives it the entity as it now is, so every input and the version are the current row's, and a second save cannot write the stale values of an untouched field back.
+- After such a refusal (`changed` set) the form says so in visible text beside its fields; the page's status line is what announces the refusal. The page then gives it the entity as it now is, so every input and the version are the current row's, and a second save cannot write the stale values of an untouched field back.
 
 ### Properties
 
@@ -24,6 +24,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
@@ -77,10 +78,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   <input type="hidden" name="expectedVersion" value={entity.version} />
 
   {#if changed}
-    <div
-      role="alert"
-      class="text-warning-content bg-warning p-md rounded-lg"
-      data-testid="admin-contestant-fields-changed">
+    <div class="alert alert-warning" data-testid="admin-contestant-fields-changed">
       {t('adminApp.contestants.changed')}
     </div>
   {/if}
@@ -117,6 +115,10 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   {/if}
   {@render localizedInputs('short_name', 'adminApp.contestants.fields.shortName', entity.shortName)}
 
-  <button type="submit" class="btn btn-primary self-start" data-testid="admin-contestant-fields-save"
-    >{t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}</button>
+  <Button
+    type="submit"
+    variant="prominent"
+    text={t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}
+    class="self-start"
+    data-testid="admin-contestant-fields-save" />
 </form>

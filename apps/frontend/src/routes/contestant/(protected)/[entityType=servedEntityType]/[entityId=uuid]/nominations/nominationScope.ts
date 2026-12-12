@@ -6,10 +6,10 @@
  * Tested in `layout.test.ts`, through the load that calls it, and whether another nomination can be added in `nominationScope.test.ts`.
  */
 
-import { CONTESTANT_EDITING, getContestantEditing } from '@openvaa/app-shared';
 import {
   admissibleElectionsOf,
   choosesSeveralConstituenciesOf,
+  effectiveLocksOf,
   nominationsEditableOf,
   writableNominationsOf
 } from '#lib/contestant/nominations/index.ts';
@@ -52,10 +52,7 @@ export function nominationScopeOf({
   actAs: boolean;
 }): NominationScope {
   const elections = dataRoot.elections;
-  const editable = nominationsEditableOf({
-    nominationsLocked: !actAs && getContestantEditing(appSettings) !== CONTESTANT_EDITING.Open,
-    answersLocked: !actAs && getContestantEditing(appSettings) === CONTESTANT_EDITING.Locked
-  });
+  const editable = nominationsEditableOf(effectiveLocksOf(appSettings, actAs));
   const admissible = admissibleElectionsOf(elections, entityType);
   const writable = writableNominationsOf(nominations);
   const severalConstituencies = choosesSeveralConstituenciesOf(entityType);

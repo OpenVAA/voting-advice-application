@@ -2,6 +2,7 @@
   "adminApp.common": {
     "home": "Hemsida",
     "description": "Använd verktygen nedan för att hantera valrådgivningsapplikationen.",
+    "mailLanguage": "E-post till dig skickas på det språk du senast använde administrationsvyn eller kandidatappen på.",
     "notAccessible": {
       "content": "Åtkomst till administrationsvyn är för närvarande inaktiverad.",
       "title": "Förlåt, administrationsvyn är inte tillgänglig"

@@ -29,9 +29,11 @@ Show a tab title bar that can be used to switch between different tabs.
 -->
 
 <script lang="ts" generics="TTab extends Tab = Tab">
+  import { rovingIndex } from '#lib/utils/aria/rovingIndex.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { tabKey } from './tabKey';
+  import { activeTabIndex, tabId, tabPanelId } from './tabPanel';
   import type { Tab, TabsProps } from './Tabs.type';
 
   let {
@@ -46,9 +48,7 @@ Show a tab title bar that can be used to switch between different tabs.
   const uid = $props.id();
   const baseId = $derived(id ?? uid);
 
-  const activeKey = $derived(
-    tabs.some((tab) => tabKey(tab) === activeTab) ? activeTab : tabs[0] ? tabKey(tabs[0]) : undefined
-  );
+  const activeIndex = $derived(activeTabIndex(tabs, activeTab));
 
   function activate(tab: TTab): void {
     const key = tabKey(tab);
@@ -66,25 +66,9 @@ Show a tab title bar that can be used to switch between different tabs.
   function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }): void {
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const current = buttons.findIndex((button) => button === event.target || button.contains(event.target as Node));
-    const n = buttons.length;
-    if (current < 0 || n === 0) return;
-    let next: number;
-    switch (event.key) {
-      case 'ArrowRight':
-        next = (current + 1) % n;
-        break;
-      case 'ArrowLeft':
-        next = (current - 1 + n) % n;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = n - 1;
-        break;
-      default:
-        return;
-    }
+    if (current < 0) return;
+    const next = rovingIndex(event, current, buttons.length, 'horizontal');
+    if (next === undefined) return;
     event.preventDefault();
     buttons[next].focus();
     activate(tabs[next]);
@@ -96,13 +80,13 @@ Show a tab title bar that can be used to switch between different tabs.
   {...concatClass(restProps, 'flex items-center justify-start bg-base-300 px-0 py-8 overflow-auto')}
   onkeydown={handleKeydown}>
   {#each tabs as tab, index}
-    {@const selected = tabKey(tab) === activeKey}
+    {@const selected = index === activeIndex}
     <button
       type="button"
       role="tab"
-      id="{baseId}-tab-{index}"
+      id={tabId(baseId, index)}
       aria-selected={selected}
-      aria-controls="{baseId}-panel"
+      aria-controls={tabPanelId(baseId)}
       tabindex={selected ? 0 : -1}
       class="btn btn-outline text-md hover:bg-base-100 hover:text-primary focus:bg-base-100 focus:text-primary m-0 h-[2.2rem] min-h-[2.2rem] w-auto flex-grow
        truncate rounded-sm px-12 font-bold"

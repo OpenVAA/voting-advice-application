@@ -73,13 +73,14 @@ Return follows it and leads to the entity's home wherever the main button leads 
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import {
     NOMINATION_REFUSAL_MESSAGE,
+    parentNoticeOf,
     parentNoticeSentence,
     refusalOf,
     typedParentNameOf
   } from '#lib/contestant/nominations/index.ts';
   import { nominationsViewTarget } from '#lib/contestant/tasks/index.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
-  import { createEntityNotices, parentNoticeOf } from '#lib/contestant/utils/entityNotices.svelte.ts';
+  import { createEntityNotices } from '#lib/contestant/utils/entityNotices.svelte.ts';
   import { rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -297,12 +298,9 @@ Return follows it and leads to the entity's home wherever the main button leads 
   ////////////////////////////////////////////////////////////////////
 
   /** The entity's decided notices, read as its editor or, in act-as, as an administrator. */
-  const notices = createEntityNotices(() => {
-    const entity = contestantCtx.selectedEntity;
-    return entity && { type: entity.type, id: entity.id, actAs: !!contestantCtx.actAs };
-  });
+  const notices = createEntityNotices(contestantCtx);
 
-  // Read again whenever the selected entity or the act-as state changes.
+  // Read again whenever the selected entity changes, which it does when act-as starts or ends.
   $effect(() => {
     notices.load();
   });

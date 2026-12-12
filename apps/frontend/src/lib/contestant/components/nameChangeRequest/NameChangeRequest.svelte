@@ -36,7 +36,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   editingLocked={contestantCtx.answersLocked}
   actAs={!!contestantCtx.actAs}
   {notices}
-  requestNameChange={(names) => writer.requestNameChange({ type, id, names })} />
+  requestNameChange={contestantCtx.requestNameChange} />
 ```
 -->
 

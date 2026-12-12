@@ -119,12 +119,12 @@ describe('EntityFieldsForm', () => {
     expect(LOCALES.map(({ code }) => input(target, `short_name.${code}`)!.value)).toEqual(['', '', 'P']);
   });
 
-  it('on a changed result announces it and holds the given entity, so every input and the version are the current row', () => {
+  it('on a changed result says so and holds the given entity, so every input and the version are the current row', () => {
     const current: ContestantEntityView = { ...candidate, firstName: 'Anni', version: NEXT_VERSION };
     const target = render(current, true);
     const message = target.querySelector('[data-testid="admin-contestant-fields-changed"]')!;
     expect(message.textContent).toContain('adminApp.contestants.changed');
-    expect(message.getAttribute('role')).toBe('alert');
+    expect(message.getAttribute('role')).toBeNull();
     expect(input(target, 'expectedVersion')!.value).toBe(NEXT_VERSION);
     expect(input(target, 'first_name')!.value).toBe('Anni');
     expect(input(target, 'last_name')!.value).toBe('Aalto');

@@ -3,6 +3,7 @@
     "emailDescription": "Vi bruger denne e-mail til at kontakte dig og til nulstilling af adgangskode. Den vises ikke på din offentlige profil.",
     "emailPendingInfo": "Denne adresse er ikke bekræftet endnu. Indtil du åbner linket, vi sendte til den, skal du logge ind med BankID.",
     "ingress": "Disse indstillinger påvirker kun, hvordan du bruger denne app. Oplysninger du angiver her, vises ikke offentligt.",
+    "mailLanguage": "E-mails til dig sendes på det sprog, du sidst brugte denne app på.",
     "password": {
       "update": "Opdater adgangskode",
       "updated": "Adgangskoden er opdateret!"

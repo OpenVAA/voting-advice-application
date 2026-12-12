@@ -479,11 +479,18 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           placeholder={t('adminApp.pendingTasks.search.placeholder')}
           data-testid="admin-pending-tasks-search-input" />
       </div>
-      <button type="submit" class="btn btn-primary" data-testid="admin-pending-tasks-apply"
-        >{t('adminApp.pendingTasks.filters.apply')}</button>
+      <Button
+        type="submit"
+        variant="prominent"
+        text={t('adminApp.pendingTasks.filters.apply')}
+        class="w-auto"
+        data-testid="admin-pending-tasks-apply" />
       {#if narrowedByFilter || data.query.q}
-        <a class="btn btn-ghost" href={queueHref({ page: 1 })} data-testid="admin-pending-tasks-clear"
-          >{t('adminApp.pendingTasks.filters.clear')}</a>
+        <Button
+          href={queueHref({ page: 1 })}
+          text={t('adminApp.pendingTasks.filters.clear')}
+          class="w-auto"
+          data-testid="admin-pending-tasks-clear" />
       {/if}
     </form>
 

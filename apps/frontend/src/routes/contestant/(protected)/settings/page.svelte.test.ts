@@ -98,6 +98,7 @@ const SEL = {
   change: '[data-testid="settings-email-pending-change"]',
   save: '[data-testid="settings-email-save"]',
   error: '[data-testid="settings-email-error"]',
+  mailLanguage: '[data-testid="settings-mail-language"]',
   entryEmail: '[data-testid="email-entry-email"]',
   entryConfirmation: '[data-testid="email-entry-confirmation"]',
   entryEmailError: '[data-testid="email-entry-email-error"]',
@@ -108,6 +109,7 @@ const SEL = {
 const KEY = {
   emailDescription: 'contestantApp.settings.emailDescription',
   emailPendingInfo: 'contestantApp.settings.emailPendingInfo',
+  mailLanguage: 'contestantApp.settings.mailLanguage',
   saveEmail: 'contestantApp.settings.saveEmail',
   changeAddress: 'common.account.emailSent.changeAddress',
   resend: 'common.account.emailSent.resend',
@@ -216,6 +218,12 @@ describe('the settings page — a proved address', () => {
     expect(target.textContent).not.toContain(KEY.emailPendingInfo);
     for (const selector of [SEL.resend, SEL.status, SEL.change, SEL.save, SEL.entryEmail])
       expect(target.querySelector(selector), selector).toBeNull();
+  });
+
+  it('says which language mail to the user is sent in, under the address', () => {
+    const target = render(PROVED_USER);
+
+    expect(addressSection(target).querySelector(SEL.mailLanguage)?.textContent?.trim()).toBe(KEY.mailLanguage);
   });
 
   it('gives the change-password form the account’s address as its user name', () => {

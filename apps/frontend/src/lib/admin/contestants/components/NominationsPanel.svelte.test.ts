@@ -1,5 +1,5 @@
 /**
- * `NominationsPanel.svelte`, mounted against a fake context whose `t` returns its key with its parameters, and an `enhance` that hands each submitted form to the panel's `submit`: the rows and their parents' status, the symbol form with its version, confirming and unconfirming one row, Confirm all over the confirmable rows, no confirm for a row with a pending request, the read-only panel, and the changed alert.
+ * `NominationsPanel.svelte`, mounted against a fake context whose `t` returns its key with its parameters, and an `enhance` that hands each submitted form to the panel's `submit`: the rows and their parents' status, the symbol form with its version, confirming and unconfirming one row, Confirm all over the confirmable rows, no confirm for a row with a pending request, the read-only panel, and the changed message.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -114,7 +114,7 @@ function render(props: Partial<NominationsPanelProps> = {}): HTMLElement {
       mayConfirm: true,
       entityType: 'candidate',
       contestantName: 'Anna Aalto',
-      pendingTasksHref: '/admin/pending-tasks',
+      pendingTasksHref: (row: NominationPanelElement) => `/admin/pending-tasks?election=${row.election_id}`,
       submit: (({ action, formData }: { action: URL; formData: FormData }) => {
         const fields: Record<string, string> = {};
         formData.forEach((value, key) => (fields[key] = String(value)));
@@ -228,13 +228,13 @@ describe('NominationsPanel', () => {
     ]);
   });
 
-  it('offers no confirm for a row with a pending request, and links to Pending tasks', () => {
+  it('offers no confirm for a row with a pending request, and links to Pending tasks narrowed to that row', () => {
     const root = render();
     const row = rows(root)[2];
     expect(all(row, 'admin-contestant-nomination-confirm')).toHaveLength(0);
     const note = one(row, 'admin-contestant-nomination-requested');
     expect(note.textContent).toContain('adminApp.contestants.nominations.requestPending');
-    expect(note.querySelector('a')?.getAttribute('href')).toBe('/admin/pending-tasks');
+    expect(note.querySelector('a')?.getAttribute('href')).toBe('/admin/pending-tasks?election=e-1');
   });
 
   it('confirms every unconfirmed row without a pending request with Confirm all, each at its version', () => {
@@ -273,11 +273,11 @@ describe('NominationsPanel', () => {
     expect(rows(root)[0].textContent).toContain('12');
   });
 
-  it('shows the changed message as an alert', () => {
+  it('shows the changed message as text, leaving its announcement to the page', () => {
     const root = render({ changed: true });
-    const alert = one(root, 'admin-contestant-nominations-changed');
-    expect(alert.getAttribute('role')).toBe('alert');
-    expect(alert.textContent).toContain('adminApp.contestants.nominations.changed');
+    const message = one(root, 'admin-contestant-nominations-changed');
+    expect(message.getAttribute('role')).toBeNull();
+    expect(message.textContent).toContain('adminApp.contestants.nominations.changed');
   });
 
   it('renders a symbol as text', () => {

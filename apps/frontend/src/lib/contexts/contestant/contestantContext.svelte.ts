@@ -1,11 +1,11 @@
-import { CONTESTANT_EDITING, getContestantEditing, log } from '@openvaa/app-shared';
+import { log } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, onMount, setContext } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
 import { discardGuardedEdits, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
-import { nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
+import { effectiveLocksOf, nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
 import {
   hasNomination,
   requiredInfoQuestionsOf,
@@ -22,16 +22,19 @@ import { getAuthContext } from '../auth';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
 import { contestsOfNominations, rollUpQuestionCategories } from '../utils/questionRollup';
+import type { EntityNames, EntityNotices } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, NominationShape, QuestionCategory } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   DataWriter,
   DesiredNomination,
+  DismissNoticeResult,
   EntityNomination,
   LocalizedEntityData,
   NominationContest,
   NominationParentOption,
+  RequestNameChangeResult,
   SetEntityNominationsResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
@@ -128,7 +131,7 @@ type QuestionBlocksShape = {
  * `user`, `entities`, `selectedEntity`, `homeRoute` and `nominations` are reactive accessors derived from `page.data` and `page.params`: who is signed in, what they may edit, which of those the route names, where "home" leads from the current page, and the nominations the entity-level load read for the entity on the page. `userData` holds the one entity being edited and stays a stable reference. The five follow the same contract: read `ctx.X`, never destructure.
  *
  * ── An administrator acting as the entity ────────────────────────────────────
- * `actAs` is the page data's `actAs`, which only the server load sets: the signed-in user edits the entity the route names under an administrator's grant. While it is set, `selectedEntity` is built from the entity-level read of that entity instead of the user's list, `entities` holds that one entity or none, and `answersLocked` and `nominationsLocked` are false whatever `access.contestantEditing` says, so every page, the store and the task state admit the administrator; the lock that holds for the entity's own users is `actAs.contestantLock`. The store reads the entity again, and `getNominationParentOptions` asks, through the administrator's reads. The unsaved answers stay keyed by the signed-in user's id, so in act-as they are the administrator's own and never reach the entity's own users. `actAs` is a reactive accessor: read `ctx.actAs`, never destructure.
+ * `actAs` is the page data's `actAs`, which only the server load sets: the signed-in user edits the entity the route names under an administrator's grant. While it is set, `selectedEntity` is built from the entity-level read of that entity instead of the user's list, `entities` holds that one entity or none, and `answersLocked` and `nominationsLocked` are false whatever `access.contestantEditing` says, so every page, the store and the task state admit the administrator; the lock that holds for the entity's own users is `actAs.contestantLock`. The store, `getNominationParentOptions` and `getNotices` read the entity as the administrator, and `dismissNotice` refuses, since a notice is for the entity's own users to dismiss. The unsaved answers stay keyed by the signed-in user's id, so in act-as they are the administrator's own and never reach the entity's own users. `actAs` is a reactive accessor: read `ctx.actAs`, never destructure.
  *
  * ── The task state ───────────────────────────────────────────────────────────
  * `taskState` is one `$derived.by` that reads its inputs in its own scope and hands their values to the pure `taskStateOf`. Whether the entity has a nomination comes from the page data, so it is right on the server and on the first frame; the counts come from the store and the question lists, and count only while the store holds the entity the route names.
@@ -169,15 +172,15 @@ export class ContestantContextProvider implements ContestantContext {
   // User data, authentication and the two locks
   ////////////////////////////////////////////////////////////////////
 
-  #contestantEditing = $derived(getContestantEditing(this.#appSettings));
-
   // Set by the server load alone, while an administrator edits the entity the route names.
   #actAs = $derived<ActAsState | undefined>(page.data.actAs ?? undefined);
 
   // The locks as they hold for the signed-in user: an administrator acting as the entity is barred by neither.
-  #answersLocked = $derived(this.#contestantEditing === CONTESTANT_EDITING.Locked && !this.#actAs);
+  #locks = $derived(effectiveLocksOf(this.#appSettings, !!this.#actAs));
 
-  #nominationsLocked = $derived(this.#contestantEditing !== CONTESTANT_EDITING.Open && !this.#actAs);
+  #answersLocked = $derived(this.#locks.answersLocked);
+
+  #nominationsLocked = $derived(this.#locks.nominationsLocked);
 
   // The user-level data, beside the store that holds the entity being edited. All four derive from `page`, so they need no push from a layout, are right on the server and on first paint, and are empty on pages outside the protected tree, whose page data holds neither key.
   #user = $derived(page.data.user ?? undefined);
@@ -559,6 +562,23 @@ export class ContestantContextProvider implements ContestantContext {
   ): Promise<Array<NominationParentOption> | undefined> => {
     const target = this.#selectedEntityTarget();
     return prepareDataWriter().getNominationParentOptions({ target, contests, locale: this.#locale });
+  };
+
+  // The name request and the notices of the entity the route names. Each reads the selected entity when it is called, synchronously, so a tracking scope that calls it reads again when the entity changes.
+  requestNameChange = async (names: EntityNames): Promise<RequestNameChangeResult> => {
+    const target = this.#selectedEntityTarget();
+    return prepareDataWriter().requestNameChange({ ...target, names });
+  };
+
+  getNotices = async (): Promise<EntityNotices | undefined> => {
+    const selected = this.#selectedEntity;
+    if (!selected) return undefined;
+    return prepareDataWriter().getNotices({ type: selected.type, id: selected.id });
+  };
+
+  dismissNotice = async (id: Id): Promise<DismissNoticeResult> => {
+    if (this.#actAs) return { type: 'failure' };
+    return prepareDataWriter().dismissNotice(id);
   };
 
   /**

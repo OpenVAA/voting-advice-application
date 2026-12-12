@@ -20,7 +20,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 -->
 
 <script lang="ts">
-  import { getCustomData, isLocalizedString } from '@openvaa/app-shared';
+  import { getCustomData, isLocalizedString, isMultiChoiceCountValid } from '@openvaa/app-shared';
   import { isEmptyValue, isMultipleChoiceQuestion } from '@openvaa/data';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
@@ -40,7 +40,6 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { getElectionsToShow } from '#lib/utils/questions/index.ts';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
@@ -121,19 +120,13 @@ A write refused because the entity was changed elsewhere since it was read says 
    */
   function handleValueChange({ value, question }: { value: unknown; question: AnyQuestionVariant }): void {
     if (answersLocked) return;
-    if (isMultipleChoiceQuestion(question) && Array.isArray(value)) {
-      const { minSelections, maxSelections } = getCustomData(question);
-      if (
-        !isMultiChoiceCountValid({
-          count: value.length,
-          minSelections,
-          maxSelections,
-          choiceCount: question.choices.length
-        })
-      ) {
-        outOfRange = { ...outOfRange, [question.id]: true };
-        return;
-      }
+    if (
+      isMultipleChoiceQuestion(question) &&
+      Array.isArray(value) &&
+      !isMultiChoiceCountValid(question, value.length)
+    ) {
+      outOfRange = { ...outOfRange, [question.id]: true };
+      return;
     }
     outOfRange = without(outOfRange, question.id);
     const answer = { ...userData.current?.entity.answers?.[question.id], value } as LocalizedAnswer;

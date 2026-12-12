@@ -224,13 +224,14 @@ App, so neither app grows a second copy:
   `requireAdminAction` before reading the form and send `admin_nomination_actions` with the versions
   the panel read; `changed` answers 409, a mix answers `partial`. The page wraps it in `{#key}` over
   every nomination's `id@updated_at`, so it redraws after a write.
-- **`createEntityNotices(getTarget, { writer })`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):
-  the rune helper that reads an entity's pending name request and decided notices (`getNotices`, by
-  the entity's editor or an administrator acting as it), drops a read that lands after a later one,
-  keeps `current` on a failed read (`failed: 'load'`), and `dismiss(id)`s, refused while the target's `actAs` is set
-  (`failed: 'dismiss'` on a failure). `parentNoticeOf(notices, nominationId)` picks a nomination's
-  newest parent notice, and `parentNoticeSentence` (`#lib/contestant/nominations`) its message key and
-  values for the nominations page's card.
+- **`createEntityNotices(contestantCtx)`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):
+  the rune helper that reads the selected entity's pending name request and decided notices through
+  the context's `getNotices` (by the entity's editor or an administrator acting as it), drops a read
+  that lands after a later one, keeps `current` on a failed read (`failed: 'load'`), and `dismiss(id)`s
+  through the context's `dismissNotice`, refused while acting as the entity (`failed: 'dismiss'` on a
+  failure). `parentNoticeOf(notices, nominationId)` (`#lib/contestant/nominations`, `parentNotice.ts`)
+  picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
+  for the nominations page's card.
 
 ## The component listing — linked, never copied
 

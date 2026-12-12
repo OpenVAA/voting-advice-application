@@ -55,13 +55,12 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 
   const labelId = getUUID();
 
-  // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track.
-  // The track is not filled up to the thumb: the scale has no direction that a bar from its start would stand for. It is the line behind the choices of an ordinal question, in the solid primary colour.
+  // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track. `vaa-range-line` (app.css) draws the track as the line behind an ordinal question's choices.
   const RANGE_CLASS =
-    'range range-primary h-[2.75rem] w-full cursor-pointer [--range-fill:0] [--range-bg:var(--color-primary)] [&::-moz-range-track]:h-4 [&::-webkit-slider-runnable-track]:h-4 disabled:cursor-default disabled:opacity-100';
+    'range range-primary vaa-range-line h-[2.75rem] w-full cursor-pointer disabled:cursor-default disabled:opacity-100';
 
-  /** How the thumb is drawn while no value is set: like an option nobody picked, a dot of the page's base colour on the line, so that the midpoint it rests on does not read as an answer. */
-  const UNSET_THUMB_CLASS = '[--range-p:0] [--range-radius:9999px] [--range-thumb:var(--color-base-300)]';
+  /** How the thumb is drawn while no value is set; see `vaa-range-unset` in app.css. */
+  const UNSET_THUMB_CLASS = 'vaa-range-unset';
 
   /** A display-mode answer label, positioned along the track. */
   const MARKER_CLASS = 'text-secondary absolute top-0 -translate-x-1/2 text-xs font-normal whitespace-nowrap uppercase';

@@ -66,12 +66,16 @@ The same component can also be used to display the answers of the voter and anot
 -->
 
 <script lang="ts">
-  import { getCustomData } from '@openvaa/app-shared';
+  import {
+    getCustomData,
+    getEffectiveSelectionBounds,
+    hasAuthoredSelectionBounds,
+    isMultiChoiceCountValid
+  } from '@openvaa/app-shared';
   import { isMultipleChoiceQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
-  import { getEffectiveSelectionBounds, isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
@@ -217,29 +221,24 @@ The same component can also be used to display the answers of the voter and anot
 
   /**
    * The min/max selection constraints for the helper text. Returns `undefined` when neither `minSelections` nor `maxSelections` is authored.
-   * The bounds themselves come from `getEffectiveSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept — re-deriving `minSelections ?? 1` here would say "select between 0 and N" for an authored zero while the gate requires at least one selection.
+   * The bounds come from `getEffectiveSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept.
    */
-  let multiConstraints = $derived.by<{ effectiveMin: number; effectiveMax: number } | undefined>(() => {
-    if (!multiMode) return undefined;
-    const { minSelections, maxSelections } = getCustomData(question);
-    if (minSelections == null && maxSelections == null) return undefined;
-    return getEffectiveSelectionBounds({ minSelections, maxSelections, choiceCount: choices?.length ?? 0 });
-  });
+  let multiConstraints = $derived(
+    isMultipleChoiceQuestion(question) && hasAuthoredSelectionBounds(question)
+      ? getEffectiveSelectionBounds(question)
+      : undefined
+  );
 
   /** Whether the constraint sentence is rendered. */
   const showConstraint = $derived(mode === 'answer' && !!multiConstraints);
 
   /** Whether the number chosen is outside the constraint, drawn in the warning colour where `warnUnmetConstraint` asks for it. */
-  const constraintUnmet = $derived.by(() => {
-    if (!warnUnmetConstraint || !showConstraint) return false;
-    const { minSelections, maxSelections } = getCustomData(question);
-    return !isMultiChoiceCountValid({
-      count: selectedMulti.length,
-      minSelections,
-      maxSelections,
-      choiceCount: choices?.length ?? 0
-    });
-  });
+  const constraintUnmet = $derived(
+    warnUnmetConstraint &&
+      showConstraint &&
+      isMultipleChoiceQuestion(question) &&
+      !isMultiChoiceCountValid(question, selectedMulti.length)
+  );
 
   /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
   const describedBy = $derived(idRefs(callerDescribedBy, showConstraint ? constraintId : undefined));

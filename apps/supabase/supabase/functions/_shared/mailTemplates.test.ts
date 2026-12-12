@@ -1,14 +1,17 @@
 /**
- * The sign-in mail, the recovery mail and the address-confirmation mail: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
+ * The five link mails, the sign-in mail, the recovery mail, the address-confirmation mail and the sign-in and recovery mails the election administrators send: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, a project's overrides of each sentence, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
  *
- * Every completeness case runs over all three mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
+ * Every completeness case runs over all five link mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
+  ADDRESS_CHANGE_NOTICE_PARTS,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  ADMIN_RECOVERY_MAIL_TEMPLATES,
+  ADMIN_SIGN_IN_MAIL_TEMPLATES,
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
   EMPTY_MAIL_SETTINGS,
@@ -19,10 +22,13 @@ import {
   RECOVERY_MAIL_TEMPLATES,
   renderAddressChangeNotice,
   renderAddressConfirmationMail,
+  renderAdminRecoveryMail,
+  renderAdminSignInMail,
   renderRecoveryMail,
   renderRequestOutcomeNotice,
   renderSignInMail,
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,
+  REQUEST_OUTCOME_NOTICE_PARTS,
   resolveMailLocale,
   SIGN_IN_MAIL_TEMPLATES
 } from './mailTemplates.ts';
@@ -49,7 +55,7 @@ const MESSAGE_DIRECTORIES = readdirSync(MESSAGES, { withFileTypes: true })
 const LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&type=magiclink';
 const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&amp;type=magiclink';
 
-/** The three mails of the function, each with its override name, its sentences and its renderer. */
+/** The five link mails, each with its override name, its sentences and its renderer. */
 const MAILS = [
   ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
   ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
@@ -58,7 +64,15 @@ const MAILS = [
     'addressConfirmation',
     ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
     renderAddressConfirmationMail
-  ]
+  ],
+  ['the administrators’ sign-in mail', 'adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, renderAdminSignInMail],
+  ['the administrators’ recovery mail', 'adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, renderAdminRecoveryMail]
+] as const;
+
+/** The self-service link mails and the mail the election administrators send in their place. */
+const ADMIN_MAILS = [
+  ['sign-in', SIGN_IN_MAIL_TEMPLATES, ADMIN_SIGN_IN_MAIL_TEMPLATES],
+  ['recovery', RECOVERY_MAIL_TEMPLATES, ADMIN_RECOVERY_MAIL_TEMPLATES]
 ] as const;
 
 /** Every mail rendered in every locale with no settings, named by its mail and its locale. */
@@ -79,6 +93,16 @@ function unescaped(html: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
+}
+
+/** Whether a subject starts with a name and the colon of a locale: `: `, or ` : ` in French. */
+function startsWithName(subject: string, name: string): boolean {
+  return subject.startsWith(`${name}: `) || subject.startsWith(`${name} : `);
+}
+
+/** A shipped subject without its leading `{appName}` and colon. */
+function withoutAppName(subject: string): string {
+  return subject.replace(/^\{appName\} ?: /, '');
 }
 
 /** Settings carrying only the given overrides. */
@@ -146,8 +170,8 @@ describe.each(RENDERED)('%s in %s, with no settings', (_mail, locale, mail, sent
   });
 
   it('starts its subject with the app name of its locale', () => {
-    expect(mail.subject.startsWith(`${DEFAULT_APP_NAMES[locale]}: `)).toBe(true);
-    expect(sentences.subject.startsWith('{appName}: ')).toBe(true);
+    expect(startsWithName(mail.subject, DEFAULT_APP_NAMES[locale])).toBe(true);
+    expect(startsWithName(sentences.subject, '{appName}')).toBe(true);
   });
 
   it('has a subject of its own that is none of the auth service’s', () => {
@@ -183,7 +207,7 @@ describe('the default subjects', () => {
     expect(new Set(subjects).size).toBe(subjects.length);
   });
 
-  it('tell the three mails apart in every locale', () => {
+  it('tell the five link mails apart in every locale', () => {
     const subjects = MAILS.flatMap(([, , , render]) => MAIL_LOCALES.map((locale) => render(locale, LINK).subject));
     expect(new Set(subjects).size).toBe(subjects.length);
   });
@@ -233,17 +257,43 @@ describe('the address-confirmation mail in every locale', () => {
   );
 });
 
-describe('the forgot-password control', () => {
-  it.each(MAIL_LOCALES.map((locale) => [locale]))(
-    'is named in the recovery mail for %s by the label the catalogue gives it',
-    (locale) => {
-      const label = catalogueValue(locale, 'common.json', ['common', 'account', 'forgotPassword']);
-      const mail = renderRecoveryMail(locale, LINK);
-      expect(label.trim()).not.toBe('');
-      expect(count(mail.text, label)).toBe(1);
-      expect(count(unescaped(mail.html), label)).toBe(1);
+describe('the mails the election administrators send', () => {
+  it.each(
+    ADMIN_MAILS.flatMap(([kind, self, admin]) => MAIL_LOCALES.map((locale) => [kind, locale, self, admin] as const))
+  )(
+    'the %s mail differs in %s from the self-service one in every part but the link label',
+    (_kind, locale, self, admin) => {
+      for (const part of ['subject', 'intro', 'once', 'ignore'] as const) {
+        expect(admin[locale][part]).not.toBe(self[locale][part]);
+      }
+      expect(admin[locale].linkLabel).toBe(self[locale].linkLabel);
     }
   );
+
+  it.each(ADMIN_MAILS)(
+    'the English %s mail says the administrators sent it and that nobody asked',
+    (_kind, _self, admin) => {
+      const { intro, once, ignore } = admin.en;
+      expect(intro).toContain('election administrators sent you this link');
+      expect(ignore).toContain('contact the election administrators');
+      for (const part of [intro, once, ignore]) expect(part).not.toMatch(/you asked|did not ask/);
+    }
+  );
+});
+
+describe('the forgot-password control', () => {
+  it.each(
+    MAIL_LOCALES.flatMap((locale) => [
+      [locale, 'the recovery mail', renderRecoveryMail] as const,
+      [locale, 'the administrators’ recovery mail', renderAdminRecoveryMail] as const
+    ])
+  )('is named for %s in %s by the label the catalogue gives it', (locale, _mail, render) => {
+    const label = catalogueValue(locale, 'common.json', ['common', 'account', 'forgotPassword']);
+    const mail = render(locale, LINK);
+    expect(label.trim()).not.toBe('');
+    expect(count(mail.text, label)).toBe(1);
+    expect(count(unescaped(mail.html), label)).toBe(1);
+  });
 });
 
 describe('resolveMailLocale', () => {
@@ -306,6 +356,40 @@ describe('parseMailSettings', () => {
       }
     });
     expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {} });
+  });
+
+  it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
+    const parsed = parseMailSettings({
+      defaultLocale: 'fi',
+      overrides: {
+        'accountAccess.adminSignIn.intro': { fi: 'Järjestäjät lähettivät linkin' },
+        'accountAccess.addressChangeNotice.body': { fi: 'Osoite vaihdettiin' },
+        'accountAccess.requestOutcomeNotice.closing': { fi: 'Kiitos' },
+        'accountAccess.addressChangeNotice.intro': { fi: 'Ei osa' },
+        'accountAccess.requestOutcomeNotice.body': { fi: 'Ei osa' },
+        'accountAccess.signIn.closing': { fi: 'Ei osa' }
+      }
+    });
+    expect(parsed.sentences).toEqual({
+      'accountAccess.adminSignIn.intro': { fi: 'Järjestäjät lähettivät linkin' },
+      'accountAccess.addressChangeNotice.body': { fi: 'Osoite vaihdettiin' },
+      'accountAccess.requestOutcomeNotice.closing': { fi: 'Kiitos' }
+    });
+  });
+
+  it('holds the notices to the subject rule: one line of at most 200 characters', () => {
+    for (const notice of ['addressChangeNotice', 'requestOutcomeNotice']) {
+      const parsed = parseMailSettings({
+        overrides: {
+          [`accountAccess.${notice}.subject`]: { en: 'Line one\nBcc: x', fi: 's'.repeat(201), sv: 'Ämne' },
+          [`accountAccess.${notice}.${notice === 'addressChangeNotice' ? 'body' : 'closing'}`]: {
+            en: 'b'.repeat(1001),
+            fi: 'Line one\nline two'
+          }
+        }
+      });
+      expect(Object.values(parsed.sentences)).toEqual([{ sv: 'Ämne' }, { fi: 'Line one\nline two' }]);
+    }
   });
 
   it('round-trips a well-formed answer', () => {
@@ -452,7 +536,7 @@ describe('the address-change notice', () => {
     for (const locale of MAIL_LOCALES) {
       const notice = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[locale];
       for (const part of [notice.subject, notice.body, notice.unexpected]) expect(part.trim()).not.toBe('');
-      expect(notice.subject.startsWith('{appName}: ')).toBe(true);
+      expect(startsWithName(notice.subject, '{appName}')).toBe(true);
     }
   });
 
@@ -464,17 +548,17 @@ describe('the address-change notice', () => {
       expect(part).not.toContain('{appName}');
     }
     expect(notice.html).not.toContain('<a');
-    expect(notice.subject.startsWith(`${DEFAULT_APP_NAMES[locale]}: `)).toBe(true);
+    expect(startsWithName(notice.subject, DEFAULT_APP_NAMES[locale])).toBe(true);
     expect(notice.html.startsWith(`<div lang="${locale}">`)).toBe(true);
   });
 
   it("has a subject of its own that is none of the other mails' and none of the auth service's", () => {
     for (const locale of MAIL_LOCALES) {
       const subject = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[locale].subject;
-      for (const other of [SIGN_IN_MAIL_TEMPLATES, RECOVERY_MAIL_TEMPLATES, ADDRESS_CONFIRMATION_MAIL_TEMPLATES]) {
+      for (const [, , other] of MAILS) {
         expect(subject).not.toBe(other[locale].subject);
       }
-      expect(AUTH_SERVICE_SUBJECTS).not.toContain(subject.replace('{appName}: ', ''));
+      expect(AUTH_SERVICE_SUBJECTS).not.toContain(withoutAppName(subject));
     }
   });
 
@@ -491,6 +575,29 @@ describe('the address-change notice', () => {
   it('renders the default locale for a value outside the set', () => {
     const notice = renderAddressChangeNotice({ locale: 'de' as MailLocale, settings: EMPTY_MAIL_SETTINGS });
     expect(notice.locale).toBe(DEFAULT_MAIL_LOCALE);
+  });
+
+  it('uses a sentence override in its own locale only, with the app name, escaped in the html part', () => {
+    const settings = settingsWith({
+      'dynamic.appName': { sv: 'Unga valkompassen' },
+      'accountAccess.addressChangeNotice.subject': { sv: '{appName} – ny adress' },
+      'accountAccess.addressChangeNotice.body': { sv: 'Kommunen bytte din adress i {appName} <b>!</b>' },
+      'accountAccess.addressChangeNotice.unexpected': { sv: 'Ring kommunen.' }
+    });
+    const notice = renderAddressChangeNotice({ locale: 'sv', settings });
+    expect(notice.subject).toBe('Unga valkompassen – ny adress');
+    expect(notice.text).toBe('Kommunen bytte din adress i Unga valkompassen <b>!</b>\n\nRing kommunen.\n');
+    expect(notice.html).toContain('Kommunen bytte din adress i Unga valkompassen &lt;b&gt;!&lt;/b&gt;');
+    expect(notice.html).not.toContain('<b>');
+    expect(renderAddressChangeNotice({ locale: 'fi', settings })).toEqual(
+      renderAddressChangeNotice({ locale: 'fi', settings: EMPTY_MAIL_SETTINGS })
+    );
+  });
+
+  it('has an override key for each of its sentences', () => {
+    expect([...ADDRESS_CHANGE_NOTICE_PARTS].sort()).toEqual(
+      Object.keys(ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES.en).sort()
+    );
   });
 });
 
@@ -509,17 +616,7 @@ describe('the request-outcome notice', () => {
     { kind: 'name', outcome: 'rejected', requested: null, parentName: null, reason: 'Misspelt' }
   ];
 
-  const SENTENCE_KEYS = [
-    'subject',
-    'parentLinked',
-    'parentCreated',
-    'parentRejected',
-    'parentRemoved',
-    'nameApproved',
-    'nameRejected',
-    'reason',
-    'closing'
-  ] as const;
+  const SENTENCE_KEYS = REQUEST_OUTCOME_NOTICE_PARTS;
 
   it('exists in every locale of the set, every sentence written and its placeholders in place', () => {
     expect(Object.keys(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...MAIL_LOCALES].sort());
@@ -527,7 +624,7 @@ describe('the request-outcome notice', () => {
       const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale];
       expect(Object.keys(sentences).sort()).toEqual([...SENTENCE_KEYS].sort());
       for (const key of SENTENCE_KEYS) expect(sentences[key].trim()).not.toBe('');
-      expect(sentences.subject.startsWith('{appName}: ')).toBe(true);
+      expect(startsWithName(sentences.subject, '{appName}')).toBe(true);
       expect(sentences.subject.replace('{appName}', '')).not.toMatch(/\{/);
       expect(sentences.parentLinked).toContain('{requested}');
       expect(sentences.parentLinked).toContain('{party}');
@@ -545,15 +642,10 @@ describe('the request-outcome notice', () => {
   it("has a subject of its own that is none of the other mails' and none of the auth service's", () => {
     for (const locale of MAIL_LOCALES) {
       const subject = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale].subject;
-      for (const other of [
-        SIGN_IN_MAIL_TEMPLATES,
-        RECOVERY_MAIL_TEMPLATES,
-        ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
-        ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES
-      ]) {
+      for (const other of [...MAILS.map(([, , templates]) => templates), ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES]) {
         expect(subject).not.toBe(other[locale].subject);
       }
-      expect(AUTH_SERVICE_SUBJECTS).not.toContain(subject.replace('{appName}: ', ''));
+      expect(AUTH_SERVICE_SUBJECTS).not.toContain(withoutAppName(subject));
     }
   });
 
@@ -675,6 +767,35 @@ describe('the request-outcome notice', () => {
     expect(approved).toBeGreaterThanOrEqual(0);
     expect([approved, first, second, closing]).toEqual([approved, first, second, closing].sort((a, b) => a - b));
     expect(count(mail.html, '<p>')).toBe(4);
+  });
+
+  it('uses a sentence override in its own locale only, filling its placeholders with the values as text', () => {
+    const settings = settingsWith({
+      'accountAccess.requestOutcomeNotice.parentRejected': { en: 'The municipality refused “{requested}” <i>.' },
+      'accountAccess.requestOutcomeNotice.reason': { en: 'Because: {reason}' },
+      'accountAccess.requestOutcomeNotice.closing': { en: 'Questions? Ask {appName}.' }
+    });
+    const notices: Array<RequestOutcomeNotice> = [OUTCOMES[2]];
+    const mail = renderRequestOutcomeNotice({ locale: 'en', notices, settings });
+    expect(mail.text).toBe(
+      `The municipality refused “Asked Party” <i>.\n\nBecause: Not registered\n\nQuestions? Ask ${DEFAULT_APP_NAMES.en}.\n`
+    );
+    expect(mail.html).toContain('The municipality refused “Asked Party” &lt;i&gt;.');
+    expect(mail.html).not.toContain('<i>');
+    expect(renderRequestOutcomeNotice({ locale: 'fi', notices, settings })).toEqual(
+      renderRequestOutcomeNotice({ locale: 'fi', notices, settings: EMPTY_MAIL_SETTINGS })
+    );
+  });
+
+  it('fills only the app name in a subject override, so no requested name, party name or reason reaches the header', () => {
+    const settings = settingsWith({
+      'accountAccess.requestOutcomeNotice.subject': { en: '{appName}: {requested} {party} {reason}' }
+    });
+    const mail = renderRequestOutcomeNotice({ locale: 'en', notices: [OUTCOMES[2], OUTCOMES[3]], settings });
+    expect(mail.subject).toBe(`${DEFAULT_APP_NAMES.en}: {requested} {party} {reason}`);
+    for (const value of ['Asked Party', 'Gone Party', 'Not registered', 'Duplicate']) {
+      expect(mail.subject).not.toContain(value);
+    }
   });
 
   it('renders the default locale for a value outside the set, and uses an app-name override in its own locale only', () => {
