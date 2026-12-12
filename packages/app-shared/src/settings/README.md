@@ -9,7 +9,8 @@ This directory contains the configuration system for OpenVAA, including both sta
 
 ## Files
 
-- `staticSettings.ts` - Hardcoded values like colors, fonts, supported locales, etc.
+- `staticSettings.ts` - Hardcoded values like the brand colour inputs of the theme, fonts, supported locales, etc.
+- `theme/` - `deriveTheme`, which derives the full light and dark palette from the brand colour inputs and checks its contrast, and `THEME_VARIABLES`, the map from palette key to CSS variable
 - `dynamicSettings.ts` - Runtime-configurable values like election data and feature flags
 - `staticSettings.schema.ts` - The strict schema the build validates the static settings with
 - `resolveStaticSettings.ts` - The merge of an instance overlay over the static settings and its validation, run by the build
