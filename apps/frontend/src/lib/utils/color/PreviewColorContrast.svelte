@@ -9,11 +9,8 @@ This is a preview component for trying out the color contrast utility. For use i
 -->
 
 <script lang="ts">
-  import { adjustContrast, calcContrast } from './adjustContrast';
-  import { luminance } from './luminance';
-  import { parseColorString } from './parseColorString';
-  import { rgbToHex } from './rgbToHex';
-  import type { RGB } from './rgb';
+  import { adjustContrast, calcContrast, luminance, parseColorString, rgbToHex } from '@openvaa/app-shared';
+  import type { RGB } from '@openvaa/app-shared';
 
   let origColor = $state('#000000');
   let bgColor = $state('#d1ebee');

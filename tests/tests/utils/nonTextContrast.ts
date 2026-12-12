@@ -6,7 +6,7 @@
  * Every colour is resolved to sRGB by painting it onto a 1x1 canvas in the page and reading the pixel back, never by parsing the computed string, because Chromium may serialise a computed colour as `oklch()`, `oklab()` or `color()` rather than `rgb()`. Painting also composites a translucent colour over what lies under it, which is the colour the eye sees.
  */
 
-import { luminance } from '../../../apps/frontend/src/lib/utils/color/luminance';
+import { luminance } from '@openvaa/app-shared';
 import type { Locator, Page } from '@playwright/test';
 
 /** An sRGB colour as three bytes, each 0-255. */

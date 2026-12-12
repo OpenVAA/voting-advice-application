@@ -1,7 +1,6 @@
+import { calcContrast, parseColorString } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { calcContrast } from './adjustContrast';
 import { ensureColors } from './ensureColors';
-import { parseColorString } from './parseColorString';
 import { STATIC_THEME } from './staticTheme';
 import type { Colors } from '@openvaa/data';
 
