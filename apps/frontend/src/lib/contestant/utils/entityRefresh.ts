@@ -1,7 +1,7 @@
 /**
  * The refresh of the entity's data that the Contestant App's entity layout offers to the pages below it.
  *
- * The layout provides it with `setEntityRefresh`, and a page reads it with `getEntityRefresh` during its initialisation. A refresh run through it counts as the layout's own, so a failed one keeps the last good data on screen as a refresh on a move between sections does.
+ * The layout provides it with `setEntityRefresh`, and a page reads it with `getEntityRefresh` during its initialisation. A refresh run through it counts as the layout's own, so a failed one keeps the last good data on screen as a refresh on a move between sections does, and one that applies fresh data stands in for the layout's refresh on the first navigation that completes after it starts.
  */
 
 import { error } from '@sveltejs/kit';

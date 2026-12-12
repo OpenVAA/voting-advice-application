@@ -6,9 +6,9 @@ Display a question for answering, or for display while answers are locked.
 
 A chosen answer is stored at once through the page's autosave, as on the questions list, with a status line under the answer. A multiple-choice selection is stored only while the number chosen is inside its limits. The open answer of a question that allows one is stored as it is typed, once typing pauses and when the field is left, while the question has an answer. Text still pending when the page moves to another question is stored for the question it was typed for. An open answer written before an answer is chosen is held by the page and stored with the answer once one is: nothing ever stores an open answer with no answer. Leaving the page while it holds such an open answer, or a multiple-choice selection outside its limits, asks first, and Cancel drops either.
 
-The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. A press of it first reads the entity's data again, showing that it is loading, and leads where that data says, so that a nomination removed elsewhere meanwhile leads to the entity's home. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
+The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. A press of it first reads the entity's data again, showing that it is loading, and leads where that data says, so that a nomination removed elsewhere meanwhile leads to the entity's home. A navigation that begins while it reads, through a link, the browser's history or a redirect of the load, wins: the main button then leads nowhere. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
 
-Beside the main button, Cancel drops what the page holds unstored and returns to the questions list. With nothing held, it is a Return to the list while the main button leads on, and it is not shown while the main button itself returns to the list.
+Beside the main button, Cancel drops what the page holds unstored and returns to the questions list. It is disabled while the main button reads the entity's data. With nothing held, it is a Return to the list while the main button leads on, and it is not shown while the main button itself returns to the list.
 
 A write refused because the entity was changed elsewhere since it was read says so in the status line, which offers a button that saves it again. When a write is not stored and the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited for the question. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
 
@@ -55,7 +55,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
   import { parseParams } from '#lib/routes/index.ts';
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
@@ -127,6 +127,12 @@ A write refused because the entity was changed elsewhere since it was read says 
   /** Whether the page has been torn down, as it is when a refresh of the entity's data redirected elsewhere. */
   let destroyed = false;
   onDestroy(() => (destroyed = true));
+  /** Whether the main button is waiting for the entity's data to be read again, and whether a navigation began meanwhile. Its own navigation follows the read, so it never counts. */
+  let refreshing = false;
+  let navigatedWhileRefreshing = false;
+  beforeNavigate(() => {
+    if (refreshing) navigatedWhileRefreshing = true;
+  });
 
   ////////////////////////////////////////////////////////////////////
   // Get the current question
@@ -286,15 +292,20 @@ A write refused because the entity was changed elsewhere since it was read says 
   }
 
   /**
-   * Read the entity's data again, then lead on from the question to where the main button says by that data. The refresh runs before the navigation, because an invalidation while a navigation is in flight replaces it. Nothing follows the refresh when it moved the user elsewhere, as the load of a page that needs a nomination does for an entity that lost it.
+   * Read the entity's data again, then lead on from the question to where the main button says by that data. The refresh runs before the navigation, because an invalidation while a navigation is in flight replaces it. Nothing follows the refresh when it moved the user elsewhere, as the load of a page that needs a nomination does for an entity that lost it, or when another navigation began while it ran.
    */
   async function handleContinue(): Promise<void> {
     if (!canContinue || leading) return;
     leading = true;
     const questionId = question.id;
     try {
+      refreshing = true;
+      navigatedWhileRefreshing = false;
+      // Never rejects.
       await refreshEntity();
-      if (destroyed || parseParams(page).questionId !== questionId) return;
+      refreshing = false;
+      // The refresh gives up without a word when a navigation begins while it loads, and the page and its params change only once that navigation completes, so the flag is what tells that one began.
+      if (destroyed || navigatedWhileRefreshing || parseParams(page).questionId !== questionId) return;
       await goto(getRoute.current(prospectiveTarget.route)).catch((e) =>
         log.error(`[Contestant app question page] Error leading on from the question: ${(e as Error)?.message}`)
       );
@@ -430,6 +441,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                 <Button
                   text={cancelLabel}
                   onclick={handleCancel}
+                  disabled={leading}
                   color="warning"
                   data-testid="contestant-questions-cancel" />
               {/if}

@@ -4,7 +4,7 @@
  * What this file holds:
  *
  * 1. **The label of the main button.** "Continue" while it leads onward — another question is unanswered, or this is the last unanswered one — and "Return" when this is an answered question with none left.
- * 2. **Where the main button leads.** Nothing is saved by it. It reads the entity's data again through the entity layout's refresh, disabled meanwhile so a second press does nothing, and leads where the data read says, or nowhere when the page was torn down meanwhile. The first unanswered question while one remains; the profile, or the entity's home, once this question has answered the last unanswered one, also after its answer was stored; the questions list after an edit with none left, when it is the page's only way back.
+ * 2. **Where the main button leads.** Nothing is saved by it. It reads the entity's data again through the entity layout's refresh, disabled meanwhile so a second press does nothing, and leads where the data read says, or nowhere when the page was torn down, the route moved to another question or another navigation began meanwhile; Cancel is disabled while it reads. The first unanswered question while one remains; the profile, or the entity's home, once this question has answered the last unanswered one, also after its answer was stored; the questions list after an edit with none left, when it is the page's only way back.
  * 3. **A chosen answer is stored at once,** through the autosave, with a status line; a multiple-choice selection outside its limits is not stored, the page asks before it is left and Cancel drops it. A stored write sends `contestantAnswer_saved` from the question; a write not stored sends nothing.
  * 4. **Answers locked.** No main button and no Cancel, and a Return button to the list.
  * 5. **A write the answers lock refuses.** The page says that answers can no longer be edited for the question, and reads its data again: when the write rejects with the answers-locked error, and when any other failed write is followed by a read of the lock alone that finds answers locked. A failed write after which the lock is read as open runs no load again, and the status line says the write failed.
@@ -197,12 +197,22 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   })
 }));
 
+/** The `beforeNavigate` callbacks of the mounted components, each removed when its component is torn down, as SvelteKit does. */
+const beforeNavigateCallbacks = vi.hoisted(() => new Set<(navigation: { type: string; cancel: () => void }) => void>());
+
 // The other members stay the resolvable stubs: components the page reaches import them too.
-vi.mock('$app/navigation', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  goto,
-  refreshAll
-}));
+vi.mock('$app/navigation', async (importOriginal) => {
+  const { onDestroy } = await import('svelte');
+  return {
+    ...(await importOriginal<object>()),
+    beforeNavigate: (callback: (navigation: { type: string; cancel: () => void }) => void) => {
+      beforeNavigateCallbacks.add(callback);
+      onDestroy(() => beforeNavigateCallbacks.delete(callback));
+    },
+    goto,
+    refreshAll
+  };
+});
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
@@ -498,6 +508,42 @@ describe('question page — where the main button leads', () => {
     expect(goto).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledWith(HOME_ROUTE);
     expect(mainOf(target).disabled).toBe(false);
+  });
+
+  it('leads nowhere, and keeps Cancel disabled, when a navigation began while the entity data was read', async () => {
+    let finishRefresh: (() => void) | undefined;
+    refreshEntity.mockImplementation(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    mainOf(target).click();
+    await settle();
+    expect(cancelOf(target).hasAttribute('disabled'), 'Cancel should be disabled while the main button reads').toBe(
+      true
+    );
+
+    // A header link pressed meanwhile: the page and its params stay as they are until that navigation completes.
+    for (const callback of beforeNavigateCallbacks) callback({ type: 'link', cancel: () => undefined });
+    finishRefresh!();
+    await settle();
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(cancelOf(target).hasAttribute('disabled')).toBe(false);
+  });
+
+  it('leads nowhere when the route moved to another question while the entity data was read', async () => {
+    let finishRefresh: (() => void) | undefined;
+    refreshEntity.mockImplementation(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    mainOf(target).click();
+    await settle();
+    // The page is kept across questions, so SvelteKit shows the mounted page the other question.
+    routePage.params = { ...routePage.params, questionId: SECOND.id };
+    flushSync();
+    finishRefresh!();
+    await settle();
+
+    expect(goto).not.toHaveBeenCalled();
   });
 
   it('leads nowhere when the page was torn down while the entity data was read', async () => {

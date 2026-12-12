@@ -1,7 +1,7 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity to another section of it invalidates the entity load's key; a navigation within a section, the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`. The refresh the layout offers to the pages below it invalidates the same key, keeps the last good data on a failed read as well, and never rejects.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity to another section of it invalidates the entity load's key; a navigation within a section, the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`. The refresh the layout offers to the pages below it invalidates the same key, keeps the last good data on a failed read as well, and never rejects; one that applies fresh data stands in for the refresh of the first navigation that completes after it starts, and one that fails does not.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -459,6 +459,80 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
     expect(target.querySelector(PAGE)).not.toBeNull();
     expect(target.querySelector(READ_FAILURE)).toBeNull();
     expect(String(logError.mock.calls[0]?.[0])).toContain('the last good data is kept');
+  });
+
+  it('stands in for the refresh of the next navigation into another section, and of that one alone', async () => {
+    renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = resolvedData();
+    });
+
+    await offered.refresh!();
+    navigate('goto', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(PROFILE_ROUTE));
+    await settle();
+    expect(invalidate, 'the navigation after the offered refresh should read nothing more').toHaveBeenCalledTimes(1);
+
+    navigate('link', entityPage(PROFILE_ROUTE), entityPage(HOME_ROUTE));
+    await settle();
+    expect(invalidate, 'a later move to another section should refresh again').toHaveBeenCalledTimes(2);
+  });
+
+  it('stands in for the refresh of a navigation that completes while it is pending, such as the redirect of its load', async () => {
+    renderReactive(resolvedData());
+    let finish: (() => void) | undefined;
+    invalidate.mockImplementationOnce(() => new Promise<undefined>((resolve) => (finish = () => resolve(undefined))));
+
+    const pending = offered.refresh!();
+    navigate('goto', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(HOME_ROUTE));
+    finish!();
+    await pending;
+    await tick();
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('is cleared by a navigation within a section, so the next move to another section refreshes', async () => {
+    renderReactive(resolvedData());
+
+    await offered.refresh!();
+    navigate(
+      'goto',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
+    );
+    navigate('link', entityPage(QUESTION_ROUTE, { questionId: 'q-2' }), entityPage(PROFILE_ROUTE));
+    await settle();
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [
+      'rejects',
+      () => {
+        invalidate.mockRejectedValueOnce(new Error('offline'));
+      }
+    ],
+    [
+      'keeps the last good data over a failed read',
+      () => {
+        invalidate.mockImplementationOnce(async () => {
+          props.data = { user: USER, entityReadFailed: true };
+        });
+      }
+    ]
+  ] as const)('leaves the next move to another section its own refresh when it %s', async (_, arrange) => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    renderReactive(resolvedData());
+    arrange();
+
+    await offered.refresh!();
+    props.data = resolvedData();
+    flushSync();
+    navigate('goto', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(PROFILE_ROUTE));
+    await settle();
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
   });
 
   it('logs a refresh that rejects, and does not reject', async () => {

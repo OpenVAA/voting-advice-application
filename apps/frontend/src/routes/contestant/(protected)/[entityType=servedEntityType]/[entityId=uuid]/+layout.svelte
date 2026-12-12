@@ -7,7 +7,7 @@
   - the user data with the entity and its nominations, to the user-data store, for the signed-in user the user-level load names
 - Renders the act-as banner above the page, and above the read-failure view, while an administrator acts as the entity.
 - Renders the read-failure view in place of the page when the load could not read the entity, or when its data is not usable. The view offers to try again, the support block and logout; the user is not signed out.
-- Refreshes the entity's data when a navigation the application makes inside the entity moves to another section of it (the home, the profile, the questions, the preview, the nominations), by invalidating the entity load's dependency key, so a change an administrator made shows on the user's next move between sections. A navigation within a section, from one question to the next or from one editor step to the next, reads nothing from the server, except the one the main button of a question page makes, which refreshes the entity's data through this layout before it navigates. A Back or Forward through the browser's history reads nothing from the server: it shows the page as the browser left it, which is also what keeps the page of a user whose sign-out failed on screen. Only what changed is applied: a refresh that brings the data already applied applies nothing.
+- Refreshes the entity's data when a navigation the application makes inside the entity moves to another section of it (the home, the profile, the questions, the preview, the nominations), by invalidating the entity load's dependency key, so a change an administrator made shows on the user's next move between sections. A navigation within a section, from one question to the next or from one editor step to the next, reads nothing from the server, except the one the main button of a question page makes, which refreshes the entity's data through this layout before it navigates. That refresh also stands in for the refresh of the first navigation that completes after it starts, whichever section that navigation moves to: a navigation that completes while it is pending reads the entity again in its own load, and one that completes after it, the main button's own, follows fresh data. A refresh that fails, or that keeps the last good data over a failed read, leaves that navigation its own refresh. A Back or Forward through the browser's history reads nothing from the server: it shows the page as the browser left it, which is also what keeps the page of a user whose sign-out failed on screen. Only what changed is applied: a refresh that brings the data already applied applies nothing.
 - Keeps the last good data on screen, and logs the failure, when such a refresh fails, provided that data is of the entity the URL names. A failure on the first entry, on a change of entity or on any other rerun of the load is shown as the read-failure view.
 - Lets go of the entity when the user leaves the entity tree: the user-data store is emptied, and the entity's persisted answer draft is kept.
 -->
@@ -49,25 +49,39 @@
    */
   const refreshesInFlight = new Map<string, number>();
 
-  /** Run the load of the entity with the id `entityId` again. A failure is logged here, so the returned promise never rejects. */
-  async function refreshEntity(entityId: string): Promise<void> {
+  /**
+   * Run the load of the entity with the id `entityId` again. A failure is logged here, so the returned promise never rejects.
+   * @returns Whether the refresh applied fresh data: `false` when it rejected or kept the last good data over a failed read.
+   */
+  async function refreshEntity(entityId: string): Promise<boolean> {
     refreshesInFlight.set(entityId, (refreshesInFlight.get(entityId) ?? 0) + 1);
+    let applied = true;
     try {
       await invalidate(CONTESTANT_ENTITY_DEPENDENCY);
     } catch (e) {
+      applied = false;
       log.error(`[Contestant app entity layout] Error refreshing the entity data: ${(e as Error)?.message}`);
-    } finally {
-      await tick();
-      const remaining = (refreshesInFlight.get(entityId) ?? 1) - 1;
-      if (remaining > 0) refreshesInFlight.set(entityId, remaining);
-      else refreshesInFlight.delete(entityId);
     }
+    await tick();
+    // Read while the count still holds this refresh, so that `view` says whether it kept the last good data.
+    if (view.keptOver) applied = false;
+    const remaining = (refreshesInFlight.get(entityId) ?? 1) - 1;
+    if (remaining > 0) refreshesInFlight.set(entityId, remaining);
+    else refreshesInFlight.delete(entityId);
+    return applied;
   }
+
+  /**
+   * The id of the entity whose refresh, offered to the pages, stands in for the refresh of the next navigation that completes, or `undefined`. Every navigation clears it.
+   */
+  let refreshedFor: string | undefined;
 
   // Offered to the pages below, for a refresh before a navigation they make. A route without an entity id has nothing to refresh.
   setEntityRefresh(async () => {
     const entityId = page.params.entityId;
-    if (entityId) await refreshEntity(entityId);
+    if (!entityId) return;
+    refreshedFor = entityId;
+    if (!(await refreshEntity(entityId)) && refreshedFor === entityId) refreshedFor = undefined;
   });
 
   const ENTITY_ROUTE_SEGMENT = '[entityId=uuid]';
@@ -84,12 +98,15 @@
 
   // After the navigation, never during it: an invalidation while a navigation is in flight replaces that navigation.
   afterNavigate(({ type, from, to }) => {
+    const alreadyRefreshed = refreshedFor;
+    refreshedFor = undefined;
     if (type === 'enter' || type === 'popstate' || !from || !to) return;
     const fromParams = from.params ?? {};
     const toParams = to.params ?? {};
     if (!toParams.entityType || !toParams.entityId) return;
     if (fromParams.entityType !== toParams.entityType || fromParams.entityId !== toParams.entityId) return;
     if (entitySectionOf(from.route.id) === entitySectionOf(to.route.id)) return;
+    if (alreadyRefreshed === toParams.entityId) return;
     void refreshEntity(toParams.entityId);
   });
 
