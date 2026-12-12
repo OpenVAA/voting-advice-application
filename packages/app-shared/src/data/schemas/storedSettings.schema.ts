@@ -4,6 +4,7 @@ import {
   CONTESTANT_EDITING_VALUES,
   REGISTRATION_MODES
 } from '../../settings/contestantAppSettings';
+import { HEADER_BACKGROUNDS } from '../../settings/headerSettings';
 
 /**
  * A localised string as it is stored: an object keyed by locale. Mirrors `LocalizedString` in `../localized.type`.
@@ -96,17 +97,17 @@ export const StoredSettingsSchema = z.strictObject({
   header: z
     .strictObject({
       showFeedback: z.boolean().optional(),
-      showHelp: z.boolean().optional()
+      showHelp: z.boolean().optional(),
+      background: z.enum(HEADER_BACKGROUNDS).optional().catch(undefined)
     })
     .optional(),
+  /**
+   * A member older rows may still hold. It is accepted and discarded, so that those rows' other settings still load.
+   */
   headerStyle: z
-    .strictObject({
-      dark: z.strictObject({ bgColor: z.string().optional(), overImgBgColor: z.string().optional() }).optional(),
-      light: z.strictObject({ bgColor: z.string().optional(), overImgBgColor: z.string().optional() }).optional(),
-      imgSize: z.string().optional(),
-      imgPosition: z.string().optional()
-    })
-    .optional(),
+    .unknown()
+    .optional()
+    .transform(() => undefined),
   entities: z
     .strictObject({
       hideIfMissingAnswers: z

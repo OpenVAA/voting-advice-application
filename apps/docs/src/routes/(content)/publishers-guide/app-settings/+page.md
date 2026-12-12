@@ -51,19 +51,7 @@ Settings related to the actions in the app header.
 
 - `showFeedback`: Whether to show the feedback icon by default in the header. Default: `true`.
 - `showHelp`: Whether to show the help icon by default in the header. Default: `true`.
-
-### `headerStyle`
-
-> These will be moved to App customization in the future.
-
-Settings related to app header styling.
-
-- `dark`: Background colors for the header in dark mode.
-  - `bgColor`: Default background color of the header. Default: the theme's `base-300` colour.
-  - `overImgBgColor`: Background color of the header's top bar on a page that sets a header image. The image is drawn below the top bar, in the header. Default: `transparent`.
-- `light`: Background colors for the header in light mode, with the same two settings and defaults.
-- `imgSize`: The size of the background image in the header. E.g. `cover`, `contain`, or specific sizes like `100% 50%`. Default: `cover`.
-- `imgPosition`: The positioning of the background image in the header. E.g. `center`, `top`, `bottom`, `left`, `right`, or specific positions like `50% 25%`. Default: `center`.
+- `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
 
 ### `entities`
 

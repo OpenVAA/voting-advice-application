@@ -15,6 +15,7 @@ export * from './logging/logger.type';
 export * from './settings/contestantAppSettings';
 export * from './settings/dynamicSettings';
 export * from './settings/dynamicSettings.type';
+export * from './settings/headerSettings';
 export * from './settings/staticSettings';
 export * from './settings/staticSettings.type';
 export * from './settings/theme';
