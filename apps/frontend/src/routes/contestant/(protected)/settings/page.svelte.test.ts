@@ -403,7 +403,7 @@ describe('the settings page — another address', () => {
     await press(target, SEL.save);
 
     const error = one(target, SEL.error);
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(error.textContent).toContain(KEY.saveFailed);
     expect(one<HTMLInputElement>(target, SEL.entryEmail).value).toBe(TYPED);
     expect(refreshAll).not.toHaveBeenCalled();

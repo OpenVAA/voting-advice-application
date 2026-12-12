@@ -272,7 +272,7 @@ describe('the main button', () => {
     const email = one<HTMLInputElement>(target, EMAIL);
     const error = one(target, EMAIL_ERROR);
     expect(messageOf(error)).toBe('common.account.emailRequired');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(email.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(email);
   });

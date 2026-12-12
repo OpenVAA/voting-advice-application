@@ -283,14 +283,12 @@ None.
           aria-describedby={nameError ? `${nameNoteId} ${nameErrorId}` : nameNoteId}
           containerProps={{ 'data-testid': 'identity-provider-gate-name' }}
           onChange={handleNameChange} />
-        {#if nameError}
-          <ErrorMessage
-            inline
-            id={nameErrorId}
-            role="alert"
-            message={nameError}
-            data-testid="identity-provider-gate-name-error" />
-        {/if}
+        <!-- Always rendered, so that an error put into it is announced; while empty it takes back the form's gap. -->
+        <div aria-live="assertive" aria-atomic="true" class={nameError ? undefined : '-mt-md'}>
+          {#if nameError}
+            <ErrorMessage inline id={nameErrorId} message={nameError} data-testid="identity-provider-gate-name-error" />
+          {/if}
+        </div>
         <Input
           type="text-multilingual"
           label={t('common.shortName')}
@@ -320,14 +318,16 @@ None.
       }} />
   {/if}
 
-  {#if status === 'failed'}
-    <ErrorMessage
-      inline
-      role="alert"
-      class="my-md"
-      message={t('contestantApp.identityProvider.saveFailed')}
-      data-testid="identity-provider-gate-error" />
-  {/if}
+  <!-- Always rendered, so that a failure put into it is announced. -->
+  <div aria-live="assertive" aria-atomic="true">
+    {#if status === 'failed'}
+      <ErrorMessage
+        inline
+        class="my-md"
+        message={t('contestantApp.identityProvider.saveFailed')}
+        data-testid="identity-provider-gate-error" />
+    {/if}
+  </div>
 
   {#snippet primaryActions()}
     {#if hasForm}
