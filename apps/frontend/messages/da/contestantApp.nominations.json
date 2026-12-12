@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Tilføj en opstilling",
+    "add": "Rediger opstillinger",
     "constituencies": {
       "ingress": {
         "candidate": "Vælg den valgkreds, du stiller op i.",
@@ -10,6 +10,7 @@
         "candidate": "Der afholdes intet valg i denne valgkreds, som du kan opstilles til.",
         "organization": "Der afholdes intet valg i denne valgkreds, som dit parti kan opstilles til."
       },
+      "selectFirst": "Vælg en valgkreds for hvert valg for at fortsætte.",
       "severalKept": "Du har flere opstillinger i dette valg. De bevares, som de er; du kan ændre deres oplysninger i næste trin.",
       "title": {
         "candidate": "Hvad er din valgkreds?",
@@ -91,10 +92,6 @@
         "candidate": "Der kan endnu ikke vælges noget parti.",
         "organization": "Der kan endnu ikke vælges nogen alliance."
       },
-      "notNominatedHint": {
-        "candidate": "Endnu ikke opstillet her. Hvis du vælger det, tilføjes partiets opstilling også, og den skal bekræftes af en administrator.",
-        "organization": "Endnu ikke opstillet her. Hvis du vælger den, tilføjes alliancens opstilling også, og den skal bekræftes af en administrator."
-      },
       "other": {
         "candidate": "Andet",
         "organization": "Anden"
@@ -108,6 +105,32 @@
         "organization": "Alliancens navn"
       },
       "unlisted": "Kan ikke længere vælges. Du kan beholde dit valg eller træffe et andet."
+    },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Partiet {requested}, som du anmodede om, blev godkendt.",
+        "organization": "Alliancen {requested}, som du anmodede om, blev godkendt."
+      },
+      "created": {
+        "candidate": "Partiet, som du anmodede om, blev tilføjet som {party}.",
+        "organization": "Alliancen, som du anmodede om, blev tilføjet som {party}."
+      },
+      "dismiss": "Skjul",
+      "dismissFailed": "Meddelelsen kunne ikke skjules. Prøv igen.",
+      "linked": {
+        "candidate": "Partiet, som du anmodede om, blev knyttet til {party}.",
+        "organization": "Alliancen, som du anmodede om, blev knyttet til {party}."
+      },
+      "loadFailed": "Udfaldet af de partier og alliancer, du har anmodet om, kunne ikke indlæses.",
+      "reasonLabel": "Begrundelse",
+      "rejected": {
+        "candidate": "Partiet {requested}, som du anmodede om, blev ikke godkendt.",
+        "organization": "Alliancen {requested}, som du anmodede om, blev ikke godkendt."
+      },
+      "removed": {
+        "candidate": "Partiet, som denne nominering hørte under, blev fjernet. Nomineringen har nu intet parti.",
+        "organization": "Alliancen, som denne nominering hørte under, blev fjernet. Nomineringen har nu ingen alliance."
+      }
     },
     "requestedParent": "Du har anmodet om dette. Det findes endnu ikke i applikationen; en administrator vil kontrollere det.",
     "state": {

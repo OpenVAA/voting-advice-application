@@ -1,6 +1,8 @@
 {
   "constituencies": {
     "multipleGroupsInfo": "Il existe plusieurs groupes de circonscriptions pour ces élections. Veuillez sélectionner votre circonscription dans l’un des groupes.",
+    "noElectionHeld": "Aucune des élections n’a lieu dans la circonscription sélectionnée. Sélectionnez-en une autre pour continuer.",
+    "selectFirst": "Sélectionnez votre circonscription pour continuer.",
     "selectPrompt": "Sélectionner la circonscription",
     "title": "Sélectionnez votre circonscription"
   }

@@ -1,0 +1,307 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "Email",
+      "emailConfirmed": "Address confirmed",
+      "emailUnconfirmed": "Address not confirmed",
+      "identifier": "Identifier",
+      "lastSignIn": "Last signed in",
+      "locale": "Language",
+      "methods": {
+        "email": "Email",
+        "identityProvider": "Strong identification"
+      },
+      "neverSignedIn": "Never signed in",
+      "noEmail": "No email address",
+      "passwordNotSet": "No password",
+      "passwordSet": "Password set",
+      "privileged": "This account has, or has been invited to, more access than a contestant, so it cannot be changed here.",
+      "signInMethod": "Signs in with"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "changeAddress": "Change address",
+      "confirm": "Confirm",
+      "copy": "Copy",
+      "copyLink": "Copy sign-in link",
+      "createInvitation": "Invite",
+      "detach": "Remove access",
+      "edit": "Edit",
+      "hide": "Hide identifier",
+      "removeImage": "Remove image",
+      "replaceInvitation": "Reissue invitation",
+      "reveal": "Show identifier",
+      "save": "Save",
+      "saveAgain": "Save again",
+      "sendLink": "Send sign-in link",
+      "unconfirm": "Remove confirmation",
+      "uploadImage": "Upload image"
+    },
+    "changed": "Someone else changed this contestant while you were editing. The page now shows the current values: make your changes again and save.",
+    "columns": {
+      "alliance": "Alliance",
+      "confirmed": "Confirmed",
+      "email": "Email",
+      "externalId": "External id",
+      "identifier": "Identifier",
+      "name": "Name",
+      "nominationsRegion": "Nominations by election",
+      "party": "Party",
+      "state": "Account"
+    },
+    "confirmed": {
+      "no": "Not confirmed",
+      "yes": "Confirmed"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "A notice is sent to both the old and the new address. The contestant then signs in with the new address.",
+        "label": "New address",
+        "title": "Change address"
+      },
+      "confirm": {
+        "body": "Voters will see {contestant} in the app once one of their nominations is confirmed too, and the contestant can no longer change their name.",
+        "title": "Confirm contestant"
+      },
+      "copyLink": {
+        "body": "Anyone who has this link can sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
+        "label": "Sign-in link",
+        "show": "Show the link",
+        "title": "Copy sign-in link"
+      },
+      "createInvitation": {
+        "body": "The invitation is created for the address. Send the sign-in link to deliver it.",
+        "label": "Email address",
+        "title": "Invite to edit"
+      },
+      "detach": {
+        "body": "{person} will no longer be able to edit {contestant}. Their account is kept.",
+        "title": "Remove access"
+      },
+      "replaceInvitation": {
+        "body": "The old invitation stops working and a new one replaces it.",
+        "label": "New address (optional)",
+        "title": "Reissue invitation"
+      },
+      "unconfirm": {
+        "body": "Voters will no longer see {contestant} in the app until they are confirmed again.",
+        "title": "Remove confirmation"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "There are no contestants of this type yet.",
+    "fields": {
+      "color": "Colour",
+      "externalId": "External id",
+      "firstName": "First name",
+      "image": "Image",
+      "lastName": "Last name",
+      "localized": "{field} ({language})",
+      "name": "Name",
+      "noImage": "No image",
+      "shortName": "Short name"
+    },
+    "filters": {
+      "any": "Any",
+      "apply": "Apply filters",
+      "clear": "Clear filters",
+      "confirmed": "Confirmation",
+      "constituency": "Constituency",
+      "election": "Election",
+      "label": "Filters",
+      "state": "Account"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Address changed",
+        "answersWrite": "Answers edited",
+        "editorDetach": "Access removed",
+        "entityConfirm": "Confirmed",
+        "entityCreate": "Created the contestant",
+        "entityImage": "Image changed",
+        "entityUnconfirm": "Confirmation removed",
+        "entityUpdate": "Names edited",
+        "identifierReveal": "Identifier shown",
+        "invitationAddress": "Invitation address changed",
+        "invitationCreate": "Invitation created",
+        "invitationReissue": "Invitation reissued",
+        "linkCopy": "Sign-in link copied",
+        "linkSend": "Sign-in link sent",
+        "nameReject": "Rejected a name-change request",
+        "nominationConfirm": "Confirmed a nomination",
+        "nominationDelete": "Deleted a placeholder parent",
+        "nominationMerge": "Merged a placeholder parent",
+        "nominationParent": "Resolved a nomination's parent",
+        "nominationSymbol": "Changed a nomination's symbol",
+        "nominationUnconfirm": "Unconfirmed a nomination",
+        "nominationsWrite": "Nominations edited",
+        "profileWrite": "Profile edited"
+      },
+      "actor": "by {actor}",
+      "fields": "Changed: {fields}",
+      "unknownActor": "by an administrator"
+    },
+    "intro": "Find a candidate or a party, see the state of their account and help them sign in.",
+    "invitation": {
+      "created": "Created",
+      "expires": "Expires",
+      "kinds": {
+        "code": "Registration code",
+        "email": "Email invitation"
+      },
+      "noExpiry": "Does not expire",
+      "states": {
+        "claimed": "Used",
+        "expired": "Expired",
+        "open": "Open"
+      }
+    },
+    "loadFailed": "The contestants could not be loaded. Please try again.",
+    "noResults": "No contestant matches the search and filters.",
+    "nomination": {
+      "confirmed": "Nomination confirmed",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No nominations",
+            "count=1": "1 nomination",
+            "count=*": "{count} nominations"
+          }
+        }
+      ],
+      "none": "Not nominated",
+      "symbol": "No. {symbol}",
+      "unconfirmed": "Nomination not confirmed"
+    },
+    "nominations": {
+      "actions": {
+        "confirm": "Confirm nomination",
+        "confirmAll": "Confirm all nominations",
+        "saveSymbol": "Save number",
+        "unconfirm": "Remove nomination confirmation"
+      },
+      "changed": "Someone else changed a nomination while you were editing. The nominations now show the current values: make your change again.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Voters will see {contestant} in {election}, {constituency}, once the contestant is confirmed too.",
+          "bodyVisible": "Voters will see {contestant} in {election}, {constituency}, as soon as the nomination is confirmed.",
+          "title": "Confirm this nomination?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Nominations to confirm: {count}. Voters will see {contestant} in them once the contestant is confirmed too. A nomination with a pending party request is left out.",
+          "bodyVisible": "Nominations to confirm: {count}. Voters will see {contestant} in each of them at once. A nomination with a pending party request is left out.",
+          "title": "Confirm all nominations"
+        },
+        "unconfirm": {
+          "body": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
+          "title": "Remove the confirmation of this nomination?"
+        }
+      },
+      "editNominations": "Edit nominations",
+      "empty": "This contestant has no nominations.",
+      "fields": {
+        "constituency": "Constituency",
+        "election": "Election",
+        "status": "Parent status",
+        "symbol": "Number"
+      },
+      "loadFailed": "The nominations could not be loaded. Please try again.",
+      "noParent": "None",
+      "noSymbol": "No number",
+      "notices": {
+        "nominationConfirmed": "The nomination was confirmed.",
+        "nominationUnconfirmed": "The confirmation of the nomination was removed.",
+        "nominationsConfirmed": "The nominations were confirmed.",
+        "symbolSaved": "The number was saved."
+      },
+      "openPendingTasks": "Open Pending tasks",
+      "partial": "{done} of {total} nominations were confirmed. The others had changed or could not be confirmed; the nominations now show the current values.",
+      "readOnly": "You can view these nominations, but you are not allowed to confirm them or change their numbers.",
+      "refused": "The nomination could not be changed. It may have a pending party request, or it may no longer exist.",
+      "requestPending": "The party request must be resolved before this nomination can be confirmed.",
+      "status": {
+        "linked": "Linked",
+        "none": "No parent",
+        "placeholder": "Created by the contestant, not yet confirmed",
+        "requested": "Requested, awaiting review"
+      },
+      "title": "Nominations"
+    },
+    "notices": {
+      "addressChanged": "The address was changed and a notice was sent to both addresses.",
+      "addressChangedAuditFailed": "The address was changed, but the change could not be recorded in the history.",
+      "addressChangedNoticeFailed": "The address was changed, but a notice could not be sent.",
+      "codeShown": "The new registration code is {code}. It is shown only now.",
+      "detached": "Access was removed.",
+      "invitationCreated": "The invitation was created.",
+      "invitationReplaced": "The invitation was reissued.",
+      "linkCopied": "The link was copied.",
+      "linkSent": "The sign-in link was sent.",
+      "saved": "Saved."
+    },
+    "page": {
+      "back": "Back to contestants",
+      "loadFailed": "The contestant could not be loaded. Please try again.",
+      "notFound": "There is no such contestant in this election.",
+      "openInContestantApp": "Open in Contestant App"
+    },
+    "pager": {
+      "label": "Pages",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}",
+      "previous": "Previous page",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "No contestants",
+            "total=1": "1 contestant",
+            "total=*": "{total} contestants"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "This address already has an open invitation.",
+      "failure": "Something went wrong. Please try again.",
+      "forbidden": "You are not allowed to do this.",
+      "invalid": "The value was not accepted.",
+      "noAddress": "There is no address the link could be sent to.",
+      "notFound": "The contestant, account or invitation was not found in this election.",
+      "placeholder": "The address is a placeholder and cannot receive email.",
+      "privileged": "This account or address has, or has been invited to, more access than a contestant, so it cannot be changed here.",
+      "taken": "The address belongs to another account.",
+      "throttled": "A link was sent to this address within the last minute. Wait a moment and try again."
+    },
+    "search": {
+      "label": "Search",
+      "placeholder": "Name, address, identifier or external id",
+      "submit": "Search"
+    },
+    "states": {
+      "identityProvider": "Strong identification",
+      "invited": "Invited",
+      "none": "No account",
+      "signedIn": "Signs in by email"
+    },
+    "summary": {
+      "accounts": "Accounts",
+      "entity": "Details",
+      "history": "History",
+      "invitations": "Invitations",
+      "noAccounts": "No one has signed in to edit this contestant.",
+      "noHistory": "No administrator actions have been recorded.",
+      "noInvitations": "No invitations.",
+      "title": "Summary"
+    },
+    "tabs": {
+      "candidate": "Candidates",
+      "label": "Contestant type",
+      "organization": "Parties"
+    },
+    "title": "Contestants"
+  }
+}

@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectFirst": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Välj minst en kategori för att börja.",
+            "minQuestions=1": "Välj minst en kategori för att börja.",
+            "minQuestions=*": "Välj kategorier med minst {minQuestions} frågor totalt för att börja."
+          }
+        }
+      ],
       "start": "Svara på {numQuestions} frågor"
     },
     "multiChoice": {

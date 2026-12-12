@@ -19,20 +19,31 @@
       "error": {
         "fileLoadingError": "Échec du chargement du fichier.",
         "invalidColor": "La couleur n’est pas valide. Saisissez un code hexadécimal, par exemple #2546a8.",
+        "invalidDate": "La date n’est pas valide.",
         "invalidEmail": "L'adresse e-mail n'est pas valide.",
         "invalidFile": "Le fichier n’est pas valide.",
+        "invalidNumber": "Le nombre n’est pas valide.",
         "invalidUrl": "L’URL n’est pas valide.",
         "oversizeFile": "Le fichier est trop volumineux. La taille maximale est de {maxFilesize} Mo."
       },
       "hideTranslations": "Masquer",
+      "hideTranslationsLabel": "Masquer les traductions",
       "imageInfo": "La taille maximale de l’image est de {maxFilesize} Mo. Veuillez patienter lors de l’enregistrement, le chargement peut prendre un moment.",
+      "itemPosition": "élément {position} sur {count}",
+      "moveOptionDown": "Descendre {option}",
+      "moveOptionUp": "Monter {option}",
       "multilingualInfo": "Vous pouvez saisir votre réponse dans toutes les langues de l’application si vous le souhaitez.",
       "noColor": "Aucune couleur",
       "noImage": "Aucune image",
+      "noneSelected": "Aucune sélection",
+      "optionAdded": "{option} ajouté. {selection}",
+      "optionMoved": "{option} déplacé en position {position} sur {count}",
+      "optionRemoved": "{option} retiré. {selection}",
       "requiredLocaleInfo": "Langue obligatoire : {language}. Les autres langues sont facultatives.",
       "selectAnother": "Sélectionner une autre",
       "selectFirst": "Sélectionner d’abord",
       "selectOne": "Sélectionner",
+      "selectedOptions": "Sélection : {options}",
       "showTranslations": "Traductions"
     },
     "matchScore": {
@@ -41,8 +52,12 @@
     },
     "multipleTextInput": {
       "add": "Ajouter un élément",
+      "itemMoved": "Élément déplacé en position {position} sur {count}",
+      "itemRemoved": "Élément {position} supprimé",
       "moveDown": "Déplacer vers le bas",
       "moveUp": "Déplacer vers le haut",
+      "namedItemMoved": "« {text} » déplacé en position {position} sur {count}",
+      "namedItemRemoved": "« {text} » supprimé",
       "remove": "Supprimer l'élément"
     },
     "passwordInput": {

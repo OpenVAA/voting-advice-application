@@ -19,20 +19,31 @@
       "error": {
         "fileLoadingError": "Datei konnt net geluede ginn.",
         "invalidColor": "D’Faarf ass net valabel. Gitt en Hex-Code an, z. B. #2546a8.",
+        "invalidDate": "Den Datum ass net valabel.",
         "invalidEmail": "D'E-Mail-Adress ass net valabel.",
         "invalidFile": "D’Datei ass net valabel.",
+        "invalidNumber": "D’Zuel ass net valabel.",
         "invalidUrl": "D’URL ass net valabel.",
         "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
       },
       "hideTranslations": "Verstoppen",
+      "hideTranslationsLabel": "Iwwersetzunge verstoppen",
       "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",
+      "itemPosition": "Element {position} vun {count}",
+      "moveOptionDown": "{option} erofréckelen",
+      "moveOptionUp": "{option} eropréckelen",
       "multilingualInfo": "Dir kënnt Är Äntwert a sämtleche Sprooche vun der Applikatioun aginn, wann Dir wëllt.",
       "noColor": "Keng Faarf",
       "noImage": "Keen Bild",
+      "noneSelected": "Näischt ausgewielt",
+      "optionAdded": "{option} derbäigesat. {selection}",
+      "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
+      "optionRemoved": "{option} ewechgeholl. {selection}",
       "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
       "selectAnother": "Aner auswielen",
       "selectFirst": "Als éischt auswielen",
       "selectOne": "Auswielen",
+      "selectedOptions": "Ausgewielt: {options}",
       "showTranslations": "Iwwersetzungen"
     },
     "matchScore": {
@@ -41,8 +52,12 @@
     },
     "multipleTextInput": {
       "add": "Element derbäisetzen",
+      "itemMoved": "Element op d'Plaz {position} vun {count} geréckelt",
+      "itemRemoved": "Element {position} ewechgeholl",
       "moveDown": "No ënnen réckelen",
       "moveUp": "No uewen réckelen",
+      "namedItemMoved": "„{text}“ op d'Plaz {position} vun {count} geréckelt",
+      "namedItemRemoved": "„{text}“ ewechgeholl",
       "remove": "Element ewechhuelen"
     },
     "passwordInput": {

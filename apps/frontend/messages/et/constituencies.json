@@ -1,6 +1,8 @@
 {
   "constituencies": {
     "multipleGroupsInfo": "Nendes valimistes on mitut tüüpi valimisringkondi. Vali oma valimisringkond ühest pakutavast rühmast.",
+    "noElectionHeld": "Valitud valimisringkonnas ei toimu ühtki neist valimistest. Jätkamiseks vali mõni muu.",
+    "selectFirst": "Jätkamiseks vali oma valimisringkond.",
     "selectPrompt": "Vali valimisringkond",
     "title": "Vali oma valimisringkond"
   }
