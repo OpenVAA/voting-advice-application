@@ -52,18 +52,21 @@ describe('AutosaveStatus', () => {
     expect(line.textContent?.trim()).toBe(text);
   });
 
-  it('offers one save-again button while changed, outside the status region, which saves again', () => {
-    const onSaveAgain = vi.fn();
-    const line = render('changed', onSaveAgain);
-    const buttons = target.querySelectorAll<HTMLButtonElement>('[data-testid="contestant-autosave-save-again"]');
-    expect(buttons).toHaveLength(1);
-    expect(line.contains(buttons[0])).toBe(false);
-    expect(buttons[0].textContent?.trim()).toBe('contestantApp.common.autosave.saveAgain');
-    buttons[0].click();
-    expect(onSaveAgain).toHaveBeenCalledTimes(1);
-  });
+  it.each(['failed', 'changed'] as const)(
+    'offers one save-again button while %s, outside the status region, which saves again',
+    (status) => {
+      const onSaveAgain = vi.fn();
+      const line = render(status, onSaveAgain);
+      const buttons = target.querySelectorAll<HTMLButtonElement>('[data-testid="contestant-autosave-save-again"]');
+      expect(buttons).toHaveLength(1);
+      expect(line.contains(buttons[0])).toBe(false);
+      expect(buttons[0].textContent?.trim()).toBe('contestantApp.common.autosave.saveAgain');
+      buttons[0].click();
+      expect(onSaveAgain).toHaveBeenCalledTimes(1);
+    }
+  );
 
-  it.each(['idle', 'saving', 'saved', 'failed'] as const)('offers no save-again button while %s', (status) => {
+  it.each(['idle', 'saving', 'saved'] as const)('offers no save-again button while %s', (status) => {
     render(status, vi.fn());
     expect(target.querySelector('[data-testid="contestant-autosave-save-again"]')).toBeNull();
   });

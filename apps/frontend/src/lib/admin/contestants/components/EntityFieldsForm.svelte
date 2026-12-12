@@ -4,7 +4,7 @@
 
 The names of a contestant as an admin edits them, posted to the page's `saveFields` action.
 
-- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. The edited values are posted in hidden inputs, the person names as `first_name` and `last_name` and a localized name as one `name.<locale>` or `short_name.<locale>` for each edited locale. Saving keeps every stored locale the form does not edit: the action merges what was submitted over what is stored.
+- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. The edited values are posted in hidden inputs, the person names as `first_name` and `last_name` and a localized name as one `name.<locale>` or `short_name.<locale>` for each supported locale. Saving keeps every stored locale the form does not edit: the action merges what was submitted over what is stored.
 - While a required name is empty (a candidate's first or last name, an organization's name in the required locale) the Save button is blocked: a sentence beside it says why, and pressing it moves focus to the first empty field. The action refuses such a save as well.
 - The form carries the version the entity was loaded with, so a save over a newer row is refused.
 - After such a refusal (`changed` set) the form says so in visible text beside its fields; the page's status line is what announces the refusal. The page then gives it the entity as it now is, so every field and the version are the current row's, and a second save cannot write the stale values of an untouched field back.
@@ -12,7 +12,6 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 ### Properties
 
 - `entity`: the entity as the page loaded it.
-- `locales`: the locales a localized name is edited in.
 - `changed`: whether the last save was refused because the entity had changed.
 - `submit`: the enhance callback of the form.
 - Any valid attributes of a `<form>` element.
@@ -20,12 +19,12 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 ### Usage
 
 ```tsx
-<EntityFieldsForm {entity} {locales} {changed} {submit} />
+<EntityFieldsForm {entity} {changed} {submit} />
 ```
 -->
 
 <script lang="ts">
-  import { isLocalizedString } from '@openvaa/app-shared';
+  import { isLocalizedString, staticSettings } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { Input } from '#lib/components/input/index.ts';
@@ -40,7 +39,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { EntityFieldsFormProps } from './EntityFieldsForm.type';
 
-  let { entity, locales, changed = false, submit, ...restProps }: EntityFieldsFormProps = $props();
+  let { entity, changed = false, submit, ...restProps }: EntityFieldsFormProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -93,8 +92,8 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 </script>
 
 {#snippet localizedHiddenInputs(column: string, value: LocalizedString | undefined)}
-  {#each locales as locale (locale.code)}
-    <input type="hidden" name="{column}.{locale.code}" value={textIn(value, locale.code)} />
+  {#each staticSettings.supportedLocales as { code } (code)}
+    <input type="hidden" name="{column}.{code}" value={textIn(value, code)} />
   {/each}
 {/snippet}
 

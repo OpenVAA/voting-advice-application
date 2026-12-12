@@ -4,8 +4,8 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type * as AppShared from '@openvaa/app-shared';
 import type { AdminContestantEntity } from '#lib/api/adminWriter.ts';
-import type { EditedLocale } from './ContestantPage.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -30,13 +30,20 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   })
 }));
 
-const { EntityFieldsForm } = await import('./index');
+const LOCALES = ['en', 'fi', 'sv'];
 
-const LOCALES: Array<EditedLocale> = [
-  { code: 'en', name: 'English' },
-  { code: 'fi', name: 'Suomi' },
-  { code: 'sv', name: 'Svenska' }
-];
+vi.mock('@openvaa/app-shared', async (importOriginal) => {
+  const original = await importOriginal<typeof AppShared>();
+  return {
+    ...original,
+    staticSettings: {
+      ...original.staticSettings,
+      supportedLocales: LOCALES.map((code) => ({ code, name: code, isDefault: code === 'en' }))
+    }
+  };
+});
+
+const { EntityFieldsForm } = await import('./index');
 
 const VERSION = '2026-12-01T10:00:00.123456+00:00';
 const NEXT_VERSION = '2026-12-01T10:05:00.654321+00:00';
@@ -79,7 +86,7 @@ function render(entity: AdminContestantEntity, changed?: boolean): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, locales: LOCALES, changed, submit: () => undefined }
+    props: { entity, changed, submit: () => undefined }
   });
   flushSync();
   return target;
@@ -90,7 +97,7 @@ function input(target: HTMLElement, name: string): HTMLInputElement | null {
 }
 
 function hiddenValues(target: HTMLElement, column: string): Array<string> {
-  return LOCALES.map(({ code }) => {
+  return LOCALES.map((code) => {
     const element = input(target, `${column}.${code}`)!;
     expect(element.type).toBe('hidden');
     return element.value;

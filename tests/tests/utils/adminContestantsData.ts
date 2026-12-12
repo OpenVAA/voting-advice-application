@@ -231,7 +231,6 @@ export const PAGE_TEST_IDS = Object.freeze({
   sendLink: 'admin-contestant-send-link',
   copyLink: 'admin-contestant-copy-link',
   detach: 'admin-contestant-detach',
-  detachBody: 'admin-contestant-detach-body',
   invitations: 'admin-contestant-invitations',
   invitation: 'admin-contestant-invitation',
   invitationEmail: 'admin-contestant-invitation-email',
@@ -244,6 +243,17 @@ export const PAGE_TEST_IDS = Object.freeze({
   historyEntry: 'admin-contestant-history-entry',
   historyActor: 'admin-contestant-history-actor'
 });
+
+/** A field of the contestant page's fields form, by the column it is saved to. */
+export type ContestantPageFieldColumn = 'first_name' | 'last_name' | 'name' | 'short_name';
+
+/** The test id of each field of the fields form: on a person name's input, on the container of a localized name's inputs. */
+export const FIELD_TEST_IDS: Readonly<Record<ContestantPageFieldColumn, string>> = {
+  first_name: 'admin-contestant-profile-first-name',
+  last_name: 'admin-contestant-profile-last-name',
+  name: 'admin-contestant-profile-name',
+  short_name: 'admin-contestant-profile-short-name'
+};
 
 /** The test id of one account field on the contestant page. */
 export type AccountField =

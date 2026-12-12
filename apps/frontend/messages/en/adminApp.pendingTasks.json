@@ -204,7 +204,10 @@
       "link": "Link",
       "members": "Nominations",
       "noneSelected": "Select at least one nomination to resolve the request.",
-      "parentsFailed": "The parties could not be loaded, so none can be chosen. Reload the page to try again.",
+      "parentsFailed": {
+        "alliance": "The alliances could not be loaded, so none can be chosen. Reload the page to try again.",
+        "party": "The parties could not be loaded, so none can be chosen. Reload the page to try again."
+      },
       "party": "Link to a party",
       "reject": "Reject the request",
       "title": "Resolve the request for {name} ({election})"
@@ -244,7 +247,10 @@
         "alliance": "Its nominations move under the alliance you choose, and it is removed.",
         "party": "Its nominations move under the party you choose, and it is removed."
       },
-      "mergeChooseFirst": "Choose the party to merge into.",
+      "mergeChooseFirst": {
+        "alliance": "Choose the alliance to merge into.",
+        "party": "Choose the party to merge into."
+      },
       "mergeConfirm": "Merge",
       "mergeParent": {
         "alliance": "Alliance to merge into",

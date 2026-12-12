@@ -81,8 +81,7 @@ export async function load({ fetch, locals, params, parent }) {
   return {
     contestant: { type, entity: entity.entity, summary: account.summary },
     nominations,
-    mayConfirm,
-    locales: staticSettings.supportedLocales.map(({ code, name }) => ({ code, name }))
+    mayConfirm
   };
 }
 

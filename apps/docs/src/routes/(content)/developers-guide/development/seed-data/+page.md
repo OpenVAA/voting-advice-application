@@ -45,14 +45,15 @@ yarn db:seed --template e2e/base
 
 The `seed` command takes these options:
 
-| Option                            | Meaning                                                                                                                                                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-t`, `--template <name-or-path>` | a built-in template name, or a path ending in `.ts`, `.js` or `.json` to a custom template; default `default`                                                             |
-| `--seed <integer>`                | overrides the template's random seed                                                                                                                                      |
-| `--external-id-prefix <str>`      | overrides the prefix of the generated records' `external_id`s                                                                                                             |
-| `--project-id <uuid>`             | seeds into this project instead of the template's; required for a Supabase URL that is not local                                                                          |
-| `--allow-remote`                  | permits a Supabase URL that is not local; without it the command refuses any host but `localhost`, `127.0.0.0/8` and the local stack's own names; requires `--project-id` |
-| `-h`, `--help`                    | prints the usage, including the built-in templates                                                                                                                        |
+| Option                            | Meaning                                                                                                                                                                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-t`, `--template <name-or-path>` | a built-in template name, or a path ending in `.ts`, `.js` or `.json` to a custom template; default `default`                                                                                                                                               |
+| `--seed <integer>`                | overrides the template's random seed                                                                                                                                                                                                                        |
+| `--external-id-prefix <str>`      | overrides the prefix of the generated records' `external_id`s                                                                                                                                                                                               |
+| `--project-id <uuid>`             | seeds into this project instead of the template's; required for a Supabase URL that is not local                                                                                                                                                            |
+| `--allow-remote`                  | permits a Supabase URL that is not local; without it the command refuses any host but `localhost`, `127.0.0.0/8` and the local stack's own names; requires `--project-id`                                                                                   |
+| `--confirm-ref <ref>`             | required to seed the `load` or `load-served` template into a Supabase URL that is not local: the URL must be `https://<ref>.supabase.co`, and `<ref>` must equal this value and the staging `project_ref` in `infra/envs/staging/supabase/terraform.tfvars` |
+| `-h`, `--help`                    | prints the usage, including the built-in templates                                                                                                                                                                                                          |
 
 The command loads the repo-root `.env` itself. It needs `SUPABASE_URL`, or `PUBLIC_SUPABASE_URL` when that is unset, and `SUPABASE_SECRET_KEY`, and it writes with a client acting as the `service_role` role through the [`bulk_import`](/developers-guide/backend/data-import-and-deletion) database function into the template's project, or the one `--project-id` names.
 

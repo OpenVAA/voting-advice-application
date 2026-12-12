@@ -4,6 +4,9 @@
  * `load-accounts` applies it to every hosted run, and `seed` to a hosted seed of a template in `STAGING_ONLY_TEMPLATES`.
  */
 
+import { readFileSync } from 'node:fs';
+import { readTfvarsString } from '../../../scripts/lib/tfvars.mjs';
+
 /** The staging Supabase root's tfvars, relative to the repository root. */
 export const STAGING_TFVARS_PATH = 'infra/envs/staging/supabase/terraform.tfvars';
 
@@ -52,14 +55,25 @@ export function assertStagingTarget(url: string, confirmRef: string | undefined,
 }
 
 /**
- * Read `project_ref` out of the staging Supabase root's tfvars text.
+ * Read the staging Supabase root's tfvars from the repository.
+ *
+ * @returns the content of `infra/envs/staging/supabase/terraform.tfvars`.
+ */
+export function readStagingTfvars(): string {
+  // src -> packages/dev-seed -> packages -> repository root
+  return readFileSync(new URL(`../../../${STAGING_TFVARS_PATH}`, import.meta.url), 'utf8');
+}
+
+/**
+ * Read `project_ref` out of the staging Supabase root's tfvars text, by the shared tfvars line reader.
  *
  * @param tfvars - the content of `infra/envs/staging/supabase/terraform.tfvars`.
  * @returns the ref.
- * @throws Error when the text names no `project_ref`.
+ * @throws Error when the text names no `project_ref`, names it more than once, or holds a `project_ref` line the reader cannot read.
  */
 export function parseStagingProjectRef(tfvars: string): string {
-  const match = /^\s*project_ref\s*=\s*"([^"]*)"\s*$/m.exec(tfvars);
-  if (!match) throw new Error('the staging tfvars name no project_ref; refusing a hosted run.');
-  return match[1];
+  const read = readTfvarsString(tfvars, 'project_ref');
+  if (!read.ok) throw new Error(`the staging tfvars cannot be read: ${read.what}; refusing a hosted run.`);
+  if (read.value === null) throw new Error('the staging tfvars name no project_ref; refusing a hosted run.');
+  return read.value;
 }

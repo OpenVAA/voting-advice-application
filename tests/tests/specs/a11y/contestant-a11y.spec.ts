@@ -114,9 +114,10 @@ import { CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX } from '../../utils/invitationConst
 import {
   measureContrastInSchemes,
   measureControlBoundaryContrast,
-  NON_TEXT_CONTRAST_MINIMUM
+  measurePlaceholderContrast,
+  NON_TEXT_CONTRAST_MINIMUM,
+  TEXT_CONTRAST_MINIMUM
 } from '../../utils/nonTextContrast';
-import { measurePlaceholderContrast, TEXT_CONTRAST_MINIMUM } from '../../utils/placeholderContrast';
 import {
   MULTI_ENTITY_STORAGE_STATE,
   NO_ENTITY_STORAGE_STATE,

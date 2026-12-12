@@ -203,7 +203,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
                       nomination.confirmed
                         ? 'adminApp.contestants.nominations.dialogs.unconfirm.body'
                         : entityConfirmed
-                          ? 'adminApp.contestants.nominations.dialogs.confirm.bodyVisible'
+                          ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${entityType}`
                           : 'adminApp.contestants.nominations.dialogs.confirm.bodyHidden',
                       placeParams(nomination)
                     )}

@@ -25,7 +25,6 @@
       "copyLink": "Kopiera inloggningslänk",
       "createInvitation": "Bjud in",
       "detach": "Ta bort åtkomst",
-      "dismiss": "Stäng",
       "replaceInvitation": "Förnya inbjudan",
       "reveal": "Visa personlig identifierare",
       "save": "Spara",
@@ -58,7 +57,10 @@
         "title": "Byt adress"
       },
       "confirm": {
-        "body": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens parti är bekräftade, och kandidaten kan inte längre ändra sitt namn.",
+        "body": {
+          "candidate": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens parti är bekräftade, och kandidaten kan inte längre ändra sitt namn.",
+          "organization": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens valallians, om den har en, är bekräftade, och kandidaten kan inte längre ändra sitt namn."
+        },
         "title": "Bekräfta kandidat"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Väljarna ser {contestant} i {election}, {constituency}, när också kandidaten är bekräftad.",
-          "bodyVisible": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens parti, om den har ett, är bekräftat.",
+          "bodyVisible": {
+            "candidate": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens parti, om den har ett, är bekräftat.",
+            "organization": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens valallians, om den har en, är bekräftad."
+          },
           "title": "Bekräfta den här nomineringen?"
         },
         "confirmAll": {

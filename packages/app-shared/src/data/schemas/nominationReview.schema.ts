@@ -42,7 +42,7 @@ const EntityTypeSchema = z.enum(ENTITY_TYPE);
 /** A version: an `updated_at` string as PostgREST delivered it. */
 const VersionSchema = z.string().min(1);
 
-/** An election or a constituency by id and localized name. */
+/** An object by id and localized name: an election, a constituency, or a party or alliance a link or merge can name. */
 const NamedSchema = z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() });
 
 /** A contestant's name: a candidate's first and last name as one string, another entity's localized name. */

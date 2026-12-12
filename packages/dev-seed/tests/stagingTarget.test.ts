@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { assertStagingTarget, parseStagingProjectRef } from '../src/stagingTarget';
+import { assertStagingTarget, parseStagingProjectRef, readStagingTfvars } from '../src/stagingTarget';
 
 const STAGING_REF = 'cofbsatfrdysyphajsky';
 
@@ -49,5 +49,19 @@ describe('parseStagingProjectRef', () => {
 
   it('fails when the file names no project_ref', () => {
     expect(() => parseStagingProjectRef('region = "r"\n')).toThrow(/project_ref/);
+  });
+
+  it('reads the committed staging tfvars from the repository', () => {
+    expect(parseStagingProjectRef(readStagingTfvars())).toBe(STAGING_REF);
+  });
+
+  it('reads a project_ref line with a trailing comment', () => {
+    expect(parseStagingProjectRef('project_ref = "cofbsatfrdysyphajsky" # the staging project\n')).toBe(STAGING_REF);
+  });
+
+  it('refuses a project_ref assigned twice', () => {
+    expect(() =>
+      parseStagingProjectRef('project_ref = "cofbsatfrdysyphajsky"\nproject_ref = "aaaaaaaaaaaaaaaaaaaa"\n')
+    ).toThrow(/assigned 2 times/);
   });
 });

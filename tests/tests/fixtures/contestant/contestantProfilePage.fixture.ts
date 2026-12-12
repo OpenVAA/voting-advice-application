@@ -9,13 +9,13 @@
  *  - getQuestion(label)                           — locate a per-question wrapper by displayed label (string | RegExp).
  *  - expectQuestionsVisible(labels)               — assert each label appears inside a profile-info-item.
  *  - expectQuestionsAbsent(labels)                — assert none of the labels is present.
- *  - chooseOptions(label, options)                — choose each option, in order, in the combobox of the multiple-choice question matching `label`.
- *  - expectChosenOrder(label, options)            — the chosen options of that question, in the order shown.
- *  - moveOption(label, option, direction, { by }) — press a chosen option's Move up or Move down button, by a click or from the keyboard.
+ *  - selectOptions(label, options)                — select each option, in order, in the combobox of the multiple-choice question matching `label`.
+ *  - expectSelectedOrder(label, options)          — the selected options of that question, in the order shown.
+ *  - moveOption(label, option, direction, { by }) — press a selected option's Move up or Move down button, by a click or from the keyboard.
  *  - expectMoveFocused(label, option, direction)  — focus is on that option's Move up or Move down button.
- *  - expectMoveAnnounced(label, text)             — the live region of that question's moves says `text`.
+ *  - expectMoveAnnounced(label, text)             — that question's live region of additions, removals and moves says `text`.
  *  - expectNoMoveButtons(label)                   — that question offers no Move button.
- *  - expectChosenRowsFit(label)                   — each chosen row, its Move and Deselect buttons included, lies inside the question's input and the page fits the viewport.
+ *  - expectSelectedRowsFit(label)                 — each selected row, its Move and Deselect buttons included, lies inside the question's input and the page fits the viewport.
  *  - typeIntoQuestion(label, text)                — type `text` into the field of the displayed locale of the question matching `label`, without leaving it.
  *  - expectAutosaveStatus(label, status)          — the status line of that question says `status`.
  *  - saveAutosaveAgain(label)                     — press the button that the status line of that question offers while it says `changed`.
@@ -135,7 +135,7 @@ export function createContestantProfilePage(page: Page) {
     return page.getByTestId(testIds.contestant.profile.infoItem).filter({ hasText: label });
   }
 
-  /** A chosen option's Move up or Move down button in the question matching `label`, by its name. */
+  /** A selected option's Move up or Move down button in the question matching `label`, by its name. */
   function moveButton(label: string | RegExp, option: string, direction: 'up' | 'down'): Locator {
     const escaped = option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return questionLocator(label)
@@ -693,9 +693,9 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Choose each of `options`, in order, in the combobox of the multiple-choice question matching `label`, waiting for each to be listed as chosen. The combobox opens its list of the options not yet chosen when it is clicked, and is emptied after each choice.
+     * Select each of `options`, in order, in the combobox of the multiple-choice question matching `label`, waiting for each to be listed as selected. The combobox opens its list of the options not yet selected when it is clicked, and is emptied after each selection.
      */
-    async chooseOptions(label: string | RegExp, options: Array<string>): Promise<void> {
+    async selectOptions(label: string | RegExp, options: Array<string>): Promise<void> {
       const q = questionLocator(label).first();
       const combobox = q.getByRole('combobox');
       for (const option of options) {
@@ -709,16 +709,16 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Assert the chosen options of the question matching `label`, in the order shown.
+     * Assert the selected options of the question matching `label`, in the order shown.
      */
-    async expectChosenOrder(label: string | RegExp, options: Array<string>): Promise<void> {
+    async expectSelectedOrder(label: string | RegExp, options: Array<string>): Promise<void> {
       await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionSelected)).toHaveText(options, {
         timeout: TIMEOUTS.page
       });
     },
 
     /**
-     * Press a chosen option's Move up or Move down button in the question matching `label`: by a click, or by focusing it and pressing Enter.
+     * Press a selected option's Move up or Move down button in the question matching `label`: by a click, or by focusing it and pressing Enter.
      */
     async moveOption(
       label: string | RegExp,
@@ -737,14 +737,14 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Assert that focus is on a chosen option's Move up or Move down button in the question matching `label`.
+     * Assert that focus is on a selected option's Move up or Move down button in the question matching `label`.
      */
     async expectMoveFocused(label: string | RegExp, option: string, direction: 'up' | 'down'): Promise<void> {
       await expect(moveButton(label, option, direction)).toBeFocused();
     },
 
     /**
-     * Assert what the live region of the moves of the question matching `label` says.
+     * Assert what the live region of the additions, removals and moves of the question matching `label` says.
      */
     async expectMoveAnnounced(label: string | RegExp, text: string): Promise<void> {
       await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionStatus)).toHaveText(text);
@@ -761,18 +761,18 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Assert that each chosen row of the question matching `label`, with its Move up, Move down and Deselect buttons, lies inside the question's item and the viewport, and that the page is no wider than its viewport.
+     * Assert that each selected row of the question matching `label`, with its Move up, Move down and Deselect buttons, lies inside the question's item and the viewport, and that the page is no wider than its viewport.
      */
-    async expectChosenRowsFit(label: string | RegExp): Promise<void> {
+    async expectSelectedRowsFit(label: string | RegExp): Promise<void> {
       const q = questionLocator(label).first();
-      const chosen = q.getByTestId(testIds.shared.inputOptionSelected);
-      const count = await chosen.count();
-      expect(count, 'the question should list chosen options').toBeGreaterThan(1);
+      const selected = q.getByTestId(testIds.shared.inputOptionSelected);
+      const count = await selected.count();
+      expect(count, 'the question should list selected options').toBeGreaterThan(1);
       for (let i = 0; i < count; i += 1) {
-        // reason: the chosen row is the label's parent, which has no role and carries no test id; it is reached by the parent axis.
+        // reason: the selected row is the label's parent, which has no role and carries no test id; it is reached by the parent axis.
         // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-        const row = chosen.nth(i).locator('xpath=..');
-        const what = `chosen row ${i + 1}`;
+        const row = selected.nth(i).locator('xpath=..');
+        const what = `selected row ${i + 1}`;
         await geometry.expectInside(
           row.getByTestId(testIds.shared.inputOptionMoveUp),
           row,

@@ -9,7 +9,7 @@ import {
   buildSignInLink,
   confirmPageUrl,
   isRedirectAdmitted,
-  issueSignInLink,
+  mintAccountLink,
   LINK_APPS,
   LINK_TYPES as MODULE_LINK_TYPES
 } from './signInLink.ts';
@@ -268,7 +268,7 @@ describe('isRedirectAdmitted', () => {
   });
 });
 
-describe('issueSignInLink', () => {
+describe('mintAccountLink', () => {
   const ADDRESS = 'person@example.org';
 
   /** A minter that records its calls in order and answers each mint with the given hash. */
@@ -292,7 +292,7 @@ describe('issueSignInLink', () => {
 
   it('mints a recovery token for the account and creates no user, for a recovery link', async () => {
     const { calls, effects } = minter('tokenhash0123');
-    const link = await issueSignInLink(effects, {
+    const link = await mintAccountLink(effects, {
       siteUrl: SITE_URL,
       address: ADDRESS,
       mail: 'recovery',
@@ -305,7 +305,7 @@ describe('issueSignInLink', () => {
 
   it('creates the passwordless user before minting the token, for a sign-in link', async () => {
     const { calls, effects } = minter('tokenhash0123');
-    const link = await issueSignInLink(effects, {
+    const link = await mintAccountLink(effects, {
       siteUrl: SITE_URL,
       address: ADDRESS,
       mail: 'sign-in',
@@ -322,7 +322,7 @@ describe('issueSignInLink', () => {
   it.each([[''], [null], [undefined]])('throws when the auth service issued the token hash %j', async (hash) => {
     const { effects } = minter(hash);
     await expect(
-      issueSignInLink(effects, {
+      mintAccountLink(effects, {
         siteUrl: SITE_URL,
         address: ADDRESS,
         mail: 'sign-in',

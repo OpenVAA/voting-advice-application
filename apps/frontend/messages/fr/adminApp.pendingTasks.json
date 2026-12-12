@@ -204,7 +204,10 @@
       "link": "Rattacher",
       "members": "Candidatures",
       "noneSelected": "Sélectionnez au moins une candidature pour traiter la demande.",
-      "parentsFailed": "Les partis n'ont pas pu être chargés : aucun ne peut être choisi. Rechargez la page pour réessayer.",
+      "parentsFailed": {
+        "alliance": "Les alliances n'ont pas pu être chargées : aucune ne peut être choisie. Rechargez la page pour réessayer.",
+        "party": "Les partis n'ont pas pu être chargés : aucun ne peut être choisi. Rechargez la page pour réessayer."
+      },
       "party": "Rattacher à un parti",
       "reject": "Rejeter la demande",
       "title": "Traiter la demande pour {name} ({election})"
@@ -244,7 +247,10 @@
         "alliance": "Ses candidatures passent sous l’alliance choisie, et elle est supprimée.",
         "party": "Ses candidatures passent sous le parti choisi, et il est supprimé."
       },
-      "mergeChooseFirst": "Choisissez le parti de destination de la fusion.",
+      "mergeChooseFirst": {
+        "alliance": "Choisissez l’alliance de destination de la fusion.",
+        "party": "Choisissez le parti de destination de la fusion."
+      },
       "mergeConfirm": "Fusionner",
       "mergeParent": {
         "alliance": "Alliance de destination",

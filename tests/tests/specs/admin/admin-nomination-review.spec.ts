@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import {
   createAdminContestantPage,
-  NOMINATIONS_PANEL_COPY as PANEL_COPY,
   rpcAs,
   sessionContextOf,
   sessionCookieNameOf,
@@ -30,6 +29,7 @@ import {
   reviewRows,
   signInAs
 } from '../../fixtures/admin/adminNominationReview.fixture';
+import { NOMINATIONS_PANEL_COPY as PANEL_COPY } from '../../fixtures/admin/adminNominationsPanel.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantNominationEditor } from '../../fixtures/contestant/contestantNominationEditor.fixture';
@@ -58,8 +58,8 @@ import { buildRoute } from '../../utils/buildRoute';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Browser, Page } from '@playwright/test';
-import type { NominationPlace } from '../../fixtures/admin/adminContestants.fixture';
 import type { ReviewPersona, ReviewPersonas } from '../../fixtures/admin/adminNominationReview.fixture';
+import type { NominationPlace } from '../../fixtures/admin/adminNominationsPanel.fixture';
 import type { ContestantNominationEditorFixture } from '../../fixtures/contestant/contestantNominationEditor.fixture';
 import type { ReviewCandidateKey } from '../../utils/adminNominationReviewData';
 

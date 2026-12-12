@@ -893,7 +893,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * @returns The notices. A caller who may read none of the entity's rows reads `{ pending: null, notices: [] }`, as for an entity with nothing pending and no notice.
    * @throws Error when the read fails or its answer does not match the schema; the message names the paths, never a value.
    */
-  protected async _getNotices({ type, id }: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+  protected async _getNotices({ type, id }: GetNoticesOptions): DWReturnType<EntityNotices> {
     const { data, error } = await this.supabase.rpc('get_entity_notices', {
       p_project_id: this.projectId,
       p_entity_type: type,

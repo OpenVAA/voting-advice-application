@@ -9,7 +9,7 @@
  *   4. Results are printed as `key=value` lines, counts and ids only. Errors go to stderr with exit 1.
  */
 
-import { chmodSync, existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -28,7 +28,7 @@ import {
   runVerifyClean
 } from '../loadAccounts';
 import { isLocalSupabaseUrl } from '../localSupabaseUrl';
-import { assertStagingTarget, parseStagingProjectRef, STAGING_TFVARS_PATH } from '../stagingTarget';
+import { assertStagingTarget, parseStagingProjectRef, readStagingTfvars } from '../stagingTarget';
 import { SupabaseAdminClient } from '../supabaseAdminClient';
 
 /** The repository root, four levels above this file. */
@@ -283,7 +283,7 @@ if (isDirectInvocation) {
   try {
     invocation = resolveLoadAccountsInvocation(process.argv.slice(2), process.env, {
       repoRoot: REPO_ROOT,
-      readStagingTfvars: () => readFileSync(resolve(REPO_ROOT, STAGING_TFVARS_PATH), 'utf8'),
+      readStagingTfvars,
       pathExists: existsSync
     });
   } catch (err) {

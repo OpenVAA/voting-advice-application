@@ -48,6 +48,7 @@ never have to type `yarn workspace @openvaa/dev-seed ...` for common operations.
 | `--external-id-prefix <str>`      | string | `seed_`                | Override for the `external_id` prefix on every row (teardown filter contract)                      |
 | `--project-id <uuid>`             | string | template's `projectId` | Seed into this project instead of the template's; required for a non-local Supabase host           |
 | `--allow-remote`                  | flag   | off                    | Permit a non-local Supabase host for this invocation (see Security Notes); requires `--project-id` |
+| `--confirm-ref <ref>`             | string | —                      | Required for a non-local `load`/`load-served` seed; equals the URL's and the staging tfvars' ref   |
 | `-h`, `--help`                    | flag   | —                      | Show help and exit                                                                                 |
 
 Template argument resolution (name-first, path-fallback):

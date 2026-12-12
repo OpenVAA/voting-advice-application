@@ -16,6 +16,8 @@ Five settings decide what is collected. All but the last are server environment 
 
 A browser that sends Global Privacy Control sends nothing, the pageview included, and a request that carries `Sec-GPC` is dropped by the relay and answered exactly as an accepted one.
 
+While an administrator acts as an entity, nothing of the visit is sent either: the tracking service records no pageview and no event, so a later flush has nothing of it to send.
+
 ## Event catalogue
 
 The table lists every event the browser may send, one row per event of the closed vocabulary in [`events.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/analytics/events.schema.ts). A unit test, `apps/frontend/src/lib/analytics/eventCatalogue.test.ts`, fails when a row is missing for an event of the schema or names an event the schema does not have.

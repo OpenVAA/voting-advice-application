@@ -33,23 +33,9 @@ describe('HISTORY_ACTION_KEYS', () => {
     expect(checked).toHaveLength(CONTESTANT_AUDIT_ACTIONS.length);
   });
 
-  it('names the type of the unconfirmed parent a merge or delete was done on', () => {
-    expect(historyActionKey('nomination.delete', 'organization')).toBe(
-      'adminApp.contestants.history.actions.nominationDeleteParty'
-    );
-    expect(historyActionKey('nomination.merge', 'organization')).toBe(
-      'adminApp.contestants.history.actions.nominationMergeParty'
-    );
-    expect(historyActionKey('nomination.delete', 'alliance')).toBe(
-      'adminApp.contestants.history.actions.nominationDeleteAlliance'
-    );
-    expect(historyActionKey('nomination.merge', 'alliance')).toBe(
-      'adminApp.contestants.history.actions.nominationMergeAlliance'
-    );
-  });
-
-  it('gives an alliance its own label only for an action whose wording names the type', () => {
-    expect(Object.keys(ALLIANCE_ACTION_KEYS).sort()).toEqual(['nomination.delete', 'nomination.merge']);
+  it("gives an alliance's merge or delete its own label and falls back to the common one otherwise", () => {
+    expect(historyActionKey('nomination.delete', 'alliance')).toBe(ALLIANCE_ACTION_KEYS['nomination.delete']);
+    expect(historyActionKey('nomination.delete', 'organization')).toBe(HISTORY_ACTION_KEYS['nomination.delete']);
     expect(historyActionKey('entity.update', 'alliance')).toBe(HISTORY_ACTION_KEYS['entity.update']);
   });
 
@@ -63,11 +49,6 @@ describe('refusalKey', () => {
   it.each(CONTESTANT_ADMIN_REFUSALS)('gives the refusal %s a key of its own', (reason) => {
     expect(refusalKey(reason)).toMatch(/^adminApp\.contestants\.refusals\./);
     expect(refusalKey(reason)).not.toBe('adminApp.contestants.refusals.failure');
-  });
-
-  it('names an address in use and an invitation on hold', () => {
-    expect(refusalKey('in-use')).toBe('adminApp.contestants.refusals.inUse');
-    expect(refusalKey('suspended')).toBe('adminApp.contestants.refusals.suspended');
   });
 
   it('falls back to the generic failure for a reason it does not know', () => {

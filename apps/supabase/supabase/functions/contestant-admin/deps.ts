@@ -4,7 +4,7 @@
  * The service-role client is made by the handler only after the caller's authority on the project was confirmed, and is passed in here.
  */
 
-import { publishableKey } from '../_shared/apiKeys.ts';
+import { authServiceAccess } from '../_shared/clients.ts';
 import { createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
@@ -13,7 +13,6 @@ import { linkMinter } from '../_shared/linkMinter.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
-import type { AuthServiceAccess } from '../_shared/deploymentChecks.ts';
 import type { ContestantAdminDeps } from './operations.ts';
 
 /** A client holding the service role, made for one request and keeping no session. */
@@ -23,8 +22,8 @@ export type AdminClient = SupabaseClient;
 export const log = makeLog('contestant-admin:');
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
-const signUpClosed = createSignUpCheck({ access: authService });
-const redirectAdmitted = createRedirectCheck({ access: authService });
+const signUpClosed = createSignUpCheck({ access: authServiceAccess });
+const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
 
 /**
  * Build the effects of one request.
@@ -80,9 +79,4 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
 
     log
   };
-}
-
-/** Where the deployment checks ask the auth service, and the publishable key they ask with. */
-function authService(): AuthServiceAccess {
-  return { url: Deno.env.get('SUPABASE_URL')!, apikey: publishableKey() };
 }

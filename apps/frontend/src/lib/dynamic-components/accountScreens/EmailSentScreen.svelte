@@ -101,7 +101,10 @@
       data-testid="email-sent-panel">
       {#snippet resend()}
         <EmailSentResend secondsLeft={countdown.secondsLeft} loading={resending} onresend={handleResend} />
-        <LiveErrorMessage message={refusalText} class="mt-sm text-center" data-testid="email-sent-resend-refused" />
+        <LiveErrorMessage
+          message={refusalText}
+          class="mt-sm flex justify-center"
+          data-testid="email-sent-resend-refused" />
       {/snippet}
     </EmailSentPanel>
 

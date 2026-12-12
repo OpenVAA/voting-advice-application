@@ -8,6 +8,8 @@ A chosen answer is stored at once through the page's autosave, as on the questio
 
 The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
 
+Beside the main button, Cancel drops what the page holds unstored and returns to the questions list. With nothing held, it is a Return to the list while the main button leads on, and it is not shown while the main button itself returns to the list.
+
 A write refused because the entity was changed elsewhere since it was read says so in the status line, which offers a button that saves it again. When a write is not stored and the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited for the question. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
 
 ## Params
@@ -22,7 +24,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 ## Tracking events
 
-- `contestantAnswer_saved`: Sent with `from` `question` each time a write of an answer or an open answer is stored. Nothing is sent while an administrator acts as the entity.
+- `contestantAnswer_saved`: Sent with `from` `question` each time a write of an answer or an open answer is stored. The tracking service sends nothing while an administrator acts as the entity.
 
 ## Accessibility
 
@@ -31,8 +33,8 @@ A write refused because the entity was changed elsewhere since it was read says 
 -->
 
 <script lang="ts">
-  import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
-  import { isEmptyValue, isMultipleChoiceQuestion } from '@openvaa/data';
+  import { getCustomData, log } from '@openvaa/app-shared';
+  import { isEmptyValue } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
@@ -44,9 +46,8 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { Loading } from '#lib/components/loading/index.ts';
   import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
   import { OpinionQuestionInput, QuestionBasicInfo } from '#lib/components/questions/index.ts';
-  import { hasNomination, questionSaveTarget, taskStateOf } from '#lib/contestant/tasks/index.ts';
-  import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
-  import { withAnswerSaveHook } from '#lib/contestant/utils/answerSaveHook.ts';
+  import { hasNomination, questionContinueTarget, taskStateOf } from '#lib/contestant/tasks/index.ts';
+  import { createAnswerAutosave, createOpinionAnswerStager } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -54,7 +55,6 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { parseParams } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { TranslationKey } from '#types/index.ts';
@@ -77,17 +77,17 @@ A write refused because the entity was changed elsewhere since it was read says 
   const { pageStyles, video } = getLayoutContext();
 
   /**
-   * Report a stored write, unless an administrator acts as the entity.
+   * Report a stored write.
    */
   function handleSaved(): void {
-    if (!contestantCtx.actAs) track('contestantAnswer_saved', { from: 'question' });
+    track('contestantAnswer_saved', { from: 'question' });
   }
 
   /** The autosave every answer of the page is stored through, one question at a time. */
-  const autosave = createAnswerAutosave({
-    userData: withAnswerSaveHook(userData, handleSaved),
-    onFailed: handleFailedWrite
-  });
+  const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite, onSaved: handleSaved });
+
+  /** What the page holds back from the autosave: an open answer written before the answer, and a selection outside its limits. */
+  const stager = createOpinionAnswerStager(autosave, userData);
 
   /**
    * Whether answers are locked for a question: for every question while the project's answers are locked, and for the question whose write was refused for the lock.
@@ -164,12 +164,12 @@ A write refused because the entity was changed elsewhere since it was read says 
   const prospectiveTarget = $derived.by(() => {
     const saved = contestantCtx.taskState;
     const facts = { wasUnanswered };
-    if (!saved.known) return questionSaveTarget(saved, facts);
+    if (!saved.known) return questionContinueTarget(saved, facts);
     const stillUnanswered = contestantCtx.unansweredOpinionQuestions.filter((q) => q.id !== question.id);
     const unansweredRequiredInfoCount = contestantCtx.unansweredRequiredInfoQuestions.length;
     // The profile is not edited on this page, so it stays as the saved state has it: one that is incomplete although every required info question is answered lacks a required name.
     const profileIncomplete = saved.tasks.some((task) => task.id === 'profile' && task.status === 'incomplete');
-    return questionSaveTarget(
+    return questionContinueTarget(
       taskStateOf({
         // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
         entityKnown: true,
@@ -195,15 +195,11 @@ A write refused because the entity was changed elsewhere since it was read says 
 
   const canContinue = $derived(!answerMissing && answerValid);
 
-  /** An open answer written while the question has no answer, with the id of its question. The page holds it until an answer is chosen and never stores it on its own. */
-  let heldOpenAnswer = $state<{ questionId: string; info: LocalizedString } | undefined>();
-  /** The id of the question whose multiple-choice selection is outside its limits, and so not stored. */
-  let outOfRangeFor = $state<Id | undefined>();
   /** Whether the page holds something unstored for the question of the route: an open answer written before the answer, or a selection outside its limits. It reads the route rather than the question because the page's guard reads it across a route change, and the question throws on a route that names none. */
   const holdsUnstored = $derived.by(() => {
     const questionId = parseParams(page).questionId;
     if (questionId == null) return false;
-    return heldOpenAnswer?.questionId === questionId || outOfRangeFor === questionId;
+    return stager.holds(questionId);
   });
 
   /** The id of the sentence beside the main button that says why it is disabled. */
@@ -258,24 +254,10 @@ A write refused because the entity was changed elsewhere since it was read says 
       return;
     }
     if (lockedFor(question.id)) return refuseLocked();
-    if (
-      isMultipleChoiceQuestion(inputQuestion) &&
-      Array.isArray(value) &&
-      !isMultiChoiceCountValid(inputQuestion, value.length)
-    ) {
-      outOfRangeFor = question.id;
-      return;
-    }
-    if (outOfRangeFor === question.id) outOfRangeFor = undefined;
-    if (contestantCtx.unansweredOpinionQuestions.some((q) => q.id === question.id))
-      answeredHere = { ...answeredHere, [question.id]: true };
-    const answer = { ...userData.current?.entity.answers?.[question.id], value } as LocalizedAnswer;
-    if (heldOpenAnswer?.questionId === question.id) {
-      answer.info = heldOpenAnswer.info;
-      heldOpenAnswer = undefined;
-    }
+    const wasUnansweredBefore = contestantCtx.unansweredOpinionQuestions.some((q) => q.id === question.id);
+    if (!stager.stageValue(inputQuestion, value)) return;
+    if (wasUnansweredBefore) answeredHere = { ...answeredHere, [question.id]: true };
     status = 'idle';
-    autosave.stage(question.id, answer);
   }
 
   /**
@@ -292,21 +274,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   function handleInfoChange(info: unknown, questionId: Id): void {
     if (lockedFor(questionId)) return refuseLocked();
     // We can be sure of the value type but it cannot be properly typed in `Input.type`
-    const openAnswer = info as LocalizedString;
-    const current = userData.current?.entity.answers?.[questionId];
-    if (isEmptyValue(current?.value)) {
-      heldOpenAnswer = isEmptyValue(openAnswer) ? undefined : { questionId, info: openAnswer };
-      return;
-    }
-    autosave.stage(questionId, { ...current, info: openAnswer } as LocalizedAnswer);
-  }
-
-  /**
-   * Drop what the page holds unstored.
-   */
-  function dropUnstored(): void {
-    heldOpenAnswer = undefined;
-    outOfRangeFor = undefined;
+    stager.stageInfo(questionId, info as LocalizedString);
   }
 
   /**
@@ -322,7 +290,7 @@ A write refused because the entity was changed elsewhere since it was read says 
    */
   function handleCancel(): void {
     bypassPreventNavigation = true;
-    dropUnstored();
+    stager.drop();
     goto(getRoute.current('ContestantAppQuestions')).then(() => (bypassPreventNavigation = false));
   }
 
@@ -342,7 +310,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   {#key question.id}
     <PreventNavigation
       active={() => !bypassPreventNavigation && holdsUnstored && !answersLocked}
-      onConfirm={dropUnstored} />
+      onConfirm={() => stager.drop()} />
 
     <MainContent title={text}>
       {#snippet note()}
@@ -439,11 +407,13 @@ A write refused because the entity was changed elsewhere since it was read says 
                 variant="main"
                 icon="next"
                 data-testid="contestant-questions-save" />
-              <Button
-                text={cancelLabel}
-                onclick={handleCancel}
-                color="warning"
-                data-testid="contestant-questions-cancel" />
+              {#if holdsUnstored || prospectiveTarget.continues}
+                <Button
+                  text={cancelLabel}
+                  onclick={handleCancel}
+                  color="warning"
+                  data-testid="contestant-questions-cancel" />
+              {/if}
             {:else}
               <Button
                 text={t('common.return')}

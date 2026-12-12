@@ -303,9 +303,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
      seven that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
      `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, twelve: the same seven plus `claim_invitations`, `get_entity_basic_data`,
-     `get_entity_nominations`, `get_nomination_parent_options` and `get_user_project_grants`; and sixteen that `service_role` can
-     execute and neither API role can (`delete_storage_object`, `email_confirmation_release`,
+     `user_has_account_grant`); for `authenticated`, seventeen: the same seven plus `admin_detach_entity_editor`,
+     `admin_get_nomination_panel`, `admin_pending_tasks`, `claim_invitations`,
+     `dismiss_contestant_notice`, `get_entity_basic_data`, `get_entity_nominations`,
+     `get_nomination_parent_options`, `get_user_project_grants` and `request_entity_name_change`; and twenty-three that `service_role` can
+     execute and neither API role can (`access_caller_take`, `admin_address_change_check`, `admin_audit_record`,
+     `admin_contestant_account`, `admin_contestant_page`, `admin_identifier_reveal`, `admin_link_request`,
+     `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
      `email_confirmation_request`, `email_invitation_hold`, `identity_account_find`,
      `identity_entity_find_or_create`, `identity_provider_entity_types`, the seven `invitation_*` helpers,
      `recovery_link_request`, `resolve_email_variables`). Two of the seven `invitation_*` helpers,
@@ -1088,7 +1092,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      The one privileged path the Admin App uses for contestant accounts, their auth users and the
      private identity values. One `POST` endpoint with the caller's own access token; the body is
      one of seven operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
-     `send-link`, `copy-link` and `notify`. Every operation carries `operation` and `project_id`,
+     `send-link`, `copy-link` and `notify`. `send-link` and `copy-link` ask the two deployment checks
+     of `apps/supabase/supabase/functions/_shared/deploymentChecks.ts` before `admin_link_request`, and answer `internal` when either
+     is not a clear yes. Every operation carries `operation` and `project_id`,
      every one but `notify` an `entity_type`; `notify` claims the unmailed notices of the caller's
      own resolution batch through `admin_request_notice_claim`. The actor every audited call
      records is the verified caller; the body names none. Answers `{ ok: true, result }` or
@@ -1234,9 +1240,9 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      (`actionLinkToken`), `failureDetail.ts` (what a log line may say about a failure), `identityMask.ts`
      (`resolveIdentityMask`), `mailTemplates.ts` (every mail the functions write themselves),
      `mailSettings.ts` (`fetchMailSettings`, the one read of a project's mail settings),
-     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`), `mailer.ts` (`sendMail`, the one
-     sender and the one reader of the `SMTP_*` variables; no test of its own, since it imports
-     `nodemailer`), `signInLink.ts` (`confirmPageUrl`, `issueSignInLink`, `isRedirectAdmitted`: the
+     `mailTransport.ts` (`smtpTransportConfig`, `configuredSender`), `mailer.ts` (`sendMail`, the sender
+     of the rendered account mails, and `smtpEnv`, the one reader of the `SMTP_*` variables; no test of its own, since it imports
+     `nodemailer`), `signInLink.ts` (`confirmPageUrl`, `mintAccountLink`, `isRedirectAdmitted`: the
      confirm-page link every mailed or copied link is), `linkMinter.ts` (`linkMinter`, the auth admin
      calls a link is minted with; no test of its own), `linkEligibility.ts` (`readLinkEligibility`, the
      database's answer to a link request), `deploymentChecks.ts` (the sign-up and redirect checks made
@@ -1275,8 +1281,8 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **80** declare plans summing to
-   **3765**, `00z` included (measured 2026-12-05). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **82** declare plans summing to
+   **3801**, `00z` included (measured 2026-12-12). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (50)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`

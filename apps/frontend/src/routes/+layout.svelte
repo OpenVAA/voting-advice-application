@@ -163,19 +163,13 @@
     });
   });
   onDestroy(() => submitAllEvents());
-  /**
-   * Start the analytics view of the current page, unless an administrator is acting as an entity: their visits are on Contestant App routes and are not counted as that app's user's.
-   */
-  function startPageviewUnlessActingAs(): void {
-    if (!page.data.actAs) startPageview(page.route.id, page.params);
-  }
   // One hook starts the analytics view and then resets focus.
   // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`, so the first page of a document is counted whatever the enter navigation's `to` carries. A view started from a `to` with no route id would leave that page uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
   afterNavigate(() => {
-    startPageviewUnlessActingAs(); // start the analytics view
+    startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;
     cancelPendingFocus?.();
@@ -198,7 +192,7 @@
       submitAllEvents();
     }
     function onPageShow(event: PageTransitionEvent) {
-      if (event.persisted) startPageviewUnlessActingAs();
+      if (event.persisted) startPageview(page.route.id, page.params);
     }
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pagehide', onPageHide);

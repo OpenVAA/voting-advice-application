@@ -204,7 +204,10 @@
       "link": "Koppla",
       "members": "Nomineringar",
       "noneSelected": "Välj minst en nominering för att hantera begäran.",
-      "parentsFailed": "Partierna kunde inte läsas in, så inget kan väljas. Ladda om sidan och försök igen.",
+      "parentsFailed": {
+        "alliance": "Valallianserna kunde inte läsas in, så ingen kan väljas. Ladda om sidan och försök igen.",
+        "party": "Partierna kunde inte läsas in, så inget kan väljas. Ladda om sidan och försök igen."
+      },
       "party": "Koppla till ett parti",
       "reject": "Avslå begäran",
       "title": "Avgör begäran om {name} ({election})"
@@ -244,7 +247,10 @@
         "alliance": "Dess nomineringar flyttas till valalliansen du väljer, och den tas bort.",
         "party": "Dess nomineringar flyttas till partiet du väljer, och det tas bort."
       },
-      "mergeChooseFirst": "Välj partiet att slå ihop med.",
+      "mergeChooseFirst": {
+        "alliance": "Välj valalliansen att slå ihop med.",
+        "party": "Välj partiet att slå ihop med."
+      },
       "mergeConfirm": "Slå ihop",
       "mergeParent": {
         "alliance": "Valallians att slå ihop med",

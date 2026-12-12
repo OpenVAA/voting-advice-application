@@ -14,6 +14,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 <script lang="ts">
   import { CONTESTANT_ACCOUNT_STATES } from '@openvaa/app-shared';
   import { MainContent } from '#layouts/main/index.ts';
+  import { AdminPager } from '#lib/admin/components/pager/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantTable } from '#lib/admin/contestants/components/index.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
@@ -218,26 +219,11 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         {:else}
           <p class="text-center" data-testid="admin-contestants-empty">{t('adminApp.contestants.empty')}</p>
         {/if}
-        {#if pageCount > 1 || data.query.page > 1}
-          <nav
-            aria-label={t('adminApp.common.pager.label')}
-            class="gap-sm flex flex-wrap items-center justify-center"
-            data-testid="admin-contestants-pager">
-            {#if data.query.page > 1}
-              <Button
-                href={listHref({ ...data.query, page: data.query.page - 1 })}
-                text={t('adminApp.common.pager.previous')}
-                data-testid="admin-contestants-previous" />
-            {/if}
-            <span>{t('adminApp.common.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
-            {#if data.query.page < pageCount}
-              <Button
-                href={listHref({ ...data.query, page: data.query.page + 1 })}
-                text={t('adminApp.common.pager.next')}
-                data-testid="admin-contestants-next" />
-            {/if}
-          </nav>
-        {/if}
+        <AdminPager
+          page={data.query.page}
+          {pageCount}
+          href={(page) => listHref({ ...data.query, page })}
+          testIdPrefix="admin-contestants" />
       {/if}
     </div>
   </div>

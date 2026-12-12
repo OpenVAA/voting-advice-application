@@ -97,7 +97,7 @@ describe('CopyLinkDialog', () => {
     click(target, `${TEST_ID}-show`);
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
     await settle();
-    expect(target.querySelector<HTMLInputElement>(`[data-testid="${TEST_ID}-link"]`)?.value).toBe(LINK);
+    expect(target.querySelector<HTMLInputElement>(`[data-testid="${TEST_ID}-value"]`)?.value).toBe(LINK);
   });
 
   it('does not show a link answered after the dialog was closed, and reads the page data again', async () => {
@@ -108,11 +108,11 @@ describe('CopyLinkDialog', () => {
     click(target, `${TEST_ID}-close`);
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
     await settle();
-    expect(target.querySelector(`[data-testid="${TEST_ID}-link"]`)).toBeNull();
+    expect(target.querySelector(`[data-testid="${TEST_ID}-value"]`)).toBeNull();
     expect(refreshAll).toHaveBeenCalledTimes(1);
 
     click(target, TEST_ID);
-    expect(target.querySelector(`[data-testid="${TEST_ID}-link"]`)).toBeNull();
+    expect(target.querySelector(`[data-testid="${TEST_ID}-value"]`)).toBeNull();
     expect(target.querySelector(`[data-testid="${TEST_ID}-status"]`)?.textContent?.trim()).toBe('');
   });
 

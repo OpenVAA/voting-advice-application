@@ -342,7 +342,7 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 - **Accounts and contestants.** The Admin App's contestant list, `/admin/contestants`, finds a candidate by name, address or external id, and the contestant page fixes the account: it changes an address, mails or copies a sign-in link, and invites a new address. See [Admin app § Contestants](/developers-guide/admin-app#contestants).
 - **Editing for a candidate.** The contestant page's **Open in Contestant App** acts as the candidate, and the administrator edits the profile, the answers and the nominations, also while editing is locked. See [Admin app § Acting as a contestant](/developers-guide/admin-app#acting-as-a-contestant).
 - **What waits for an administrator.** The pending-tasks queue, `/admin/pending-tasks`, lists what waits for review, oldest first. See [Admin app § Pending tasks](/developers-guide/admin-app#pending-tasks).
-- **Errors in the browser.** The client error records are read with the Logs Insights query of [Operations § Client errors](/developers-guide/deployment/operations#reading-them), on the deployment's log group `/openvaa/<deployment>/frontend`. Where the deployment forwards to PostHog, the same records are `$exception` events, counted for one build with:
+- **Errors in the browser.** The client error records are read with the Logs Insights query of [Operations § Client errors](/developers-guide/deployment/operations#reading-them), on the deployment's log group `/openvaa/<deployment>/frontend`. Where the deployment forwards to PostHog, the records of visitors whose usage events may be sent (see [Operations § PostHog](/developers-guide/deployment/operations#posthog)) are also `$exception` events, counted for one build with:
 
   ```bash
   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project <digits> \
@@ -351,7 +351,9 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 
   Expected: one line `ph_exception_events=<n>`.
 
-  On staging, on 2026-12-11, one client error record posted to `/api/client-error` with same-origin headers was answered 204 and found once in the log group with the Operations query, grouped under the Voter App, on the first poll. On the same day, the command above, run for that record's build over the hour from the post, printed `ph_exception_events=1` on staging's PostHog project.
+  The check posts one client error record to `/api/client-error` with same-origin headers, no `Sec-GPC` header and `"forward": true` in its JSON body, then finds it in the log group with the Operations query and counts it with the command above for that record's build over the hour from the post. A record without `"forward": true` is written to the log but not counted in PostHog.
+
+  On staging, on 2026-12-11, one client error record posted to `/api/client-error` with same-origin headers was answered 204 and found once in the log group with the Operations query, grouped under the Voter App, on the first poll.
 
 - **A known peak**, such as the opening day, is handled by raising the service's floor beforehand, as [Operations § Election-day scaling](/developers-guide/deployment/operations#election-day-scaling) describes.
 

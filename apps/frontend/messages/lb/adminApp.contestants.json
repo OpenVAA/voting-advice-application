@@ -25,7 +25,6 @@
       "copyLink": "Login-Link kopéieren",
       "createInvitation": "Invitéieren",
       "detach": "Zougang ewechhuelen",
-      "dismiss": "Zoumaachen",
       "replaceInvitation": "Invitatioun erneieren",
       "reveal": "Perséinlechen Identifiant weisen",
       "save": "Späicheren",
@@ -58,7 +57,10 @@
         "title": "Adress änneren"
       },
       "confirm": {
-        "body": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Partei vun där Kandidatur bestätegt sinn, an de Kandidat kann säin Numm net méi änneren.",
+        "body": {
+          "candidate": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Partei vun där Kandidatur bestätegt sinn, an de Kandidat kann säin Numm net méi änneren.",
+          "organization": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Allianz vun där Kandidatur, wann et eng gëtt, bestätegt sinn, an de Kandidat kann säin Numm net méi änneren."
+        },
         "title": "Kandidat bestätegen"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och de Kandidat confirméiert ass.",
-          "bodyVisible": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Partei vun der Nominatioun, wann et eng gëtt, confirméiert ass.",
+          "bodyVisible": {
+            "candidate": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Partei vun der Nominatioun, wann et eng gëtt, confirméiert ass.",
+            "organization": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Allianz vun der Nominatioun, wann et eng gëtt, confirméiert ass."
+          },
           "title": "Dës Nominatioun confirméieren?"
         },
         "confirmAll": {

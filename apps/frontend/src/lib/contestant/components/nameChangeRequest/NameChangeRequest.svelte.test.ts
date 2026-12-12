@@ -292,13 +292,16 @@ describe('NameChangeRequest — the dialog', () => {
     const dialog = await openDialog(target);
     const lastName = one(dialog, 'name-request-profile-last-name') as HTMLInputElement;
     commit(lastName, 'King');
+    const region = dialog.querySelector('form > [aria-live="assertive"]');
+    expect(region).not.toBeNull();
+    expect(region!.childElementCount).toBe(0);
 
     submitOf(target).click();
     await settle();
 
     expect(dialog.hasAttribute('open')).toBe(true);
     const problem = one(dialog, 'profile-name-request-problem');
-    expect(problem.parentElement?.getAttribute('role')).toBe('alert');
+    expect(problem.parentElement).toBe(region);
     expect(problem.textContent?.trim().endsWith(key)).toBe(true);
     expect((one(dialog, 'name-request-profile-last-name') as HTMLInputElement).value).toBe('King');
     expect(onStale).toHaveBeenCalledTimes(stale ? 1 : 0);

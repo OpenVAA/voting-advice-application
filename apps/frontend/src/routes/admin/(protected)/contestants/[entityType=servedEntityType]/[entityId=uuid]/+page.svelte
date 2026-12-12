@@ -7,7 +7,7 @@ One candidate or party, where an admin resolves a support case. Back returns to 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Nominations**: each nomination with its parent's status, symbol and confirmation; a nomination whose parent is requested links to the Pending tasks queue narrowed to that request. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
-- **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address. A registration code a reissue makes is kept above the list until the admin dismisses it, whatever else is done on the page.
+- **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address. A registration code a reissue makes is kept above the list until the admin dismisses it, whatever else is done on the page, and focus moves to it when it is made.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
 Every form is enhanced: a write that landed reloads the page's data, and its result is announced in the page's status line once the reload is done.
@@ -46,6 +46,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
 
   const uid = $props.id();
   const inviteInputId = `${uid}-invite`;
+  const issuedCodeInputId = `${uid}-issued-code`;
 
   const NOTICE_KEYS = {
     detached: 'adminApp.contestants.notices.detached',
@@ -160,6 +161,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           for (const args of announcements) announce(...args);
         }
         if (body?.type === 'done' && body.notice === 'detached') document.getElementById(inviteInputId)?.focus();
+        if (body?.type === 'done' && typeof body.code === 'string') document.getElementById(issuedCodeInputId)?.focus();
         return;
       }
       // A refusal over a newer row reloads the page's data and is announced only then, so by the time the refusal is shown every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
@@ -242,7 +244,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
         <h2 id="{uid}-details">{t('adminApp.contestants.summary.entity')}</h2>
 
         {#key entity.version}
-          <EntityFieldsForm {entity} locales={data.locales ?? []} changed={fieldsChanged} {submit} />
+          <EntityFieldsForm {entity} changed={fieldsChanged} {submit} />
         {/key}
 
         <form
@@ -308,7 +310,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
               {t(
                 entity.confirmed
                   ? 'adminApp.contestants.dialogs.unconfirm.body'
-                  : 'adminApp.contestants.dialogs.confirm.body',
+                  : `adminApp.contestants.dialogs.confirm.body.${entity.entityType}`,
                 {
                   contestant: contestantName
                 }
@@ -356,6 +358,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           bind:issuedCode
           {contestantName}
           {inviteInputId}
+          {issuedCodeInputId}
           {submit} />
       </section>
 

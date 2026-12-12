@@ -60,7 +60,7 @@ import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
-import { messageOf } from '../../utils/messages';
+import { fillMessage, messageOf } from '../../utils/messages';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
@@ -643,7 +643,7 @@ test.describe('the contestant page', () => {
 
     const confirmDialog = await contestant.openConfirmDialog();
     await expect(confirmDialog).toContainText(
-      messageOf(MESSAGES, 'dialogs.confirm.body').replace('{contestant}', fixName)
+      fillMessage(messageOf(MESSAGES, 'dialogs.confirm.body.candidate'), { contestant: fixName })
     );
     await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
@@ -653,7 +653,7 @@ test.describe('the contestant page', () => {
 
     const unconfirmDialog = await contestant.openConfirmDialog();
     await expect(unconfirmDialog).toContainText(
-      messageOf(MESSAGES, 'dialogs.unconfirm.body').replace('{contestant}', fixName)
+      fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body'), { contestant: fixName })
     );
     await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {
@@ -796,8 +796,10 @@ test.describe('the contestant page', () => {
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
     const dialog = await contestant.openCopyLinkDialog(contestant.account(personas.candidate.email));
-    await expect(dialog).toContainText(messageOf(MESSAGES, 'dialogs.copyLink.body').replace('{contestant}', fixName));
-    await expect(dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-link`)).toHaveCount(0);
+    await expect(dialog).toContainText(
+      fillMessage(messageOf(MESSAGES, 'dialogs.copyLink.body'), { contestant: fixName })
+    );
+    await expect(dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-value`)).toHaveCount(0);
     const link = await contestant.showCopiedLink(dialog);
     assertSignInLinkShape(link, { locale: 'en', type: 'recovery' });
     await contestant.closeCopyLinkDialog(dialog);
@@ -940,13 +942,14 @@ test.describe('the contestant page', () => {
   test("refusal: a candidate and another project's admin are refused the contestant page, its actions (403) and the admin RPCs", async ({
     browser,
     page,
+    adminContestants,
     adminContestantPage: contestant
   }) => {
     const id = await entityIdOf(CANDIDATE_FIX.externalId);
     const path = contestantPageAddress('candidate', id);
     const unknownUser = crypto.randomUUID();
     const versionOf = async (): Promise<string> =>
-      String((await new SupabaseAdminClient().findData('candidates', { id: { $eq: id } })).data?.[0]?.updated_at);
+      String((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.updated_at);
 
     // The controls: the project's admin is shown the page, an action of it answers past the gate, and an admin function answers past its own.
     await signInToAdminApp(page, personas.admin);

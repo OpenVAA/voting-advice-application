@@ -204,7 +204,10 @@
       "link": "Tilknyt",
       "members": "Nomineringer",
       "noneSelected": "Vælg mindst én nominering for at behandle anmodningen.",
-      "parentsFailed": "Partierne kunne ikke indlæses, så intet kan vælges. Genindlæs siden for at prøve igen.",
+      "parentsFailed": {
+        "alliance": "Valgalliancerne kunne ikke indlæses, så ingen kan vælges. Genindlæs siden for at prøve igen.",
+        "party": "Partierne kunne ikke indlæses, så intet kan vælges. Genindlæs siden for at prøve igen."
+      },
       "party": "Tilknyt et parti",
       "reject": "Afvis anmodningen",
       "title": "Afgør anmodningen om {name} ({election})"
@@ -244,7 +247,10 @@
         "alliance": "Dens nomineringer flyttes til den valgalliance, du vælger, og den fjernes.",
         "party": "Dets nomineringer flyttes til det parti, du vælger, og det fjernes."
       },
-      "mergeChooseFirst": "Vælg det parti, der skal flettes ind i.",
+      "mergeChooseFirst": {
+        "alliance": "Vælg den valgalliance, der skal flettes ind i.",
+        "party": "Vælg det parti, der skal flettes ind i."
+      },
       "mergeConfirm": "Flet",
       "mergeParent": {
         "alliance": "Valgalliance, der flettes ind i",

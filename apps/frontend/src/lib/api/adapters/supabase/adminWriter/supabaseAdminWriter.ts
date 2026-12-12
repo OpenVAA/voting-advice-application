@@ -24,7 +24,7 @@ import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
-import { REFUSAL_CODES } from '../utils/refusalCodes';
+import { isRefusal } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
@@ -540,9 +540,9 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       p_expected_version: expectedVersion
     });
     if (error) {
-      if (error.code === REFUSAL_CODES.entityChanged) return { type: 'changed' };
+      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
       reportRpcFailure('update_entity_properties', error.code);
-      if (error.code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
       return { type: 'failure' };
     }
     const reply = AdminEntityUpdateReplySchema.safeParse(data);
@@ -599,8 +599,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (!error) return { type: 'success' };
     reportRpcFailure('admin_detach_entity_editor', error.code);
-    if (error.code === REFUSAL_CODES.notFound) return { type: 'not-found' };
-    return rpcRefusalOf(error.code);
+    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
+    return rpcRefusalOf(error);
   }
 
   /**
@@ -628,7 +628,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_replace_invitation', error.code);
-      return rpcRefusalOf(error.code);
+      return rpcRefusalOf(error);
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_replace_invitation', reply.error);
@@ -657,8 +657,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_create_invitation', error.code);
-      if (error.code === REFUSAL_CODES.duplicate) return { type: 'duplicate' };
-      return rpcRefusalOf(error.code);
+      if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
+      return rpcRefusalOf(error);
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_create_invitation', reply.error);
@@ -703,8 +703,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_nomination_actions', error.code);
-      if (error.code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
-      if (error.code === REFUSAL_CODES.invalid) return { type: 'invalid' };
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+      if (isRefusal(error, 'invalid')) return { type: 'invalid' };
       return { type: 'failure' };
     }
     const reply = NominationActionsReplySchema.safeParse(data);
@@ -881,9 +881,9 @@ function reportRpcFailure(call: string, code: string | undefined): void {
 }
 
 /** The refusal an admin write RPC's SQLSTATE means, failure for any code that is not one. */
-function rpcRefusalOf(code: string | undefined): AdminRpcRefusal {
-  if (code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
-  if (code === REFUSAL_CODES.invalid) return { type: 'invalid' };
+function rpcRefusalOf(error: { code?: string }): AdminRpcRefusal {
+  if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+  if (isRefusal(error, 'invalid')) return { type: 'invalid' };
   return { type: 'failure' };
 }
 

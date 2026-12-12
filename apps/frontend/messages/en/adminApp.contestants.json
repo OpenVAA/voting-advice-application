@@ -25,7 +25,6 @@
       "copyLink": "Copy sign-in link",
       "createInvitation": "Invite",
       "detach": "Remove access",
-      "dismiss": "Dismiss",
       "replaceInvitation": "Reissue invitation",
       "reveal": "Show personal identifier",
       "save": "Save",
@@ -58,7 +57,10 @@
         "title": "Change address"
       },
       "confirm": {
-        "body": "Voters will see {contestant} once one of their nominations and that nomination's party are confirmed too, and the contestant can no longer change their name.",
+        "body": {
+          "candidate": "Voters will see {contestant} once one of their nominations and that nomination's party are confirmed too, and the contestant can no longer change their name.",
+          "organization": "Voters will see {contestant} once one of their nominations, and that nomination's alliance if it has one, are confirmed too, and the contestant can no longer change their name."
+        },
         "title": "Confirm contestant"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Voters will see {contestant} in {election}, {constituency}, once the contestant is confirmed too.",
-          "bodyVisible": "Voters will see {contestant} in {election}, {constituency}, once the nomination's party, if it has one, is confirmed too.",
+          "bodyVisible": {
+            "candidate": "Voters will see {contestant} in {election}, {constituency}, once the nomination's party, if it has one, is confirmed too.",
+            "organization": "Voters will see {contestant} in {election}, {constituency}, once the nomination's alliance, if it has one, is confirmed too."
+          },
           "title": "Confirm this nomination?"
         },
         "confirmAll": {

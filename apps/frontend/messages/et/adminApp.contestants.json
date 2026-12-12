@@ -25,7 +25,6 @@
       "copyLink": "Kopeeri sisselogimislink",
       "createInvitation": "Kutsu",
       "detach": "Eemalda juurdepääs",
-      "dismiss": "Sulge",
       "replaceInvitation": "Uuenda kutset",
       "reveal": "Näita isikutunnust",
       "save": "Salvesta",
@@ -58,7 +57,10 @@
         "title": "Muuda aadressi"
       },
       "confirm": {
-        "body": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest ja selle kandideerimise erakond on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
+        "body": {
+          "candidate": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest ja selle kandideerimise erakond on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
+          "organization": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest ja selle kandideerimise valimisliit, kui see on olemas, on kinnitatud, ning kandidaat ei saa enam oma nime muuta."
+        },
         "title": "Kinnita kandidaat"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandidaat on kinnitatud.",
-          "bodyVisible": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandideerimise erakond, kui see on olemas, on kinnitatud.",
+          "bodyVisible": {
+            "candidate": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandideerimise erakond, kui see on olemas, on kinnitatud.",
+            "organization": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandideerimise valimisliit, kui see on olemas, on kinnitatud."
+          },
           "title": "Kas kinnitada see kandideerimine?"
         },
         "confirmAll": {

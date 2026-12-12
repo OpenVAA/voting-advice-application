@@ -381,19 +381,20 @@ rm -rf "$S"; unset LOAD_CANDIDATE_PASSWORD
 ### Running it on staging
 
 The same sequence against the staging project, the command a launch runbook calls. Every `load-accounts` call takes
-`--allow-remote --confirm-ref <staging ref>`, the seed and its teardown `--allow-remote --project-id`; `SUPABASE_URL`
-and `SUPABASE_SECRET_KEY` are the staging project's. The staging frontend serves the load project only while its
-`PUBLIC_PROJECT_ID` is overridden to `$L` for the run's duration and restored afterwards; the alternate keeps the
-served project and seeds into it with the `load_` prefix (`--template load-served`, `--served-project` on `create`,
-`teardown` and `verify-clean`, no `ensure-project` or `drop-project`). The provider is `log` for the run. The wrapper
-names the k6 container `openvaa-k6-candidate-<pid>`, so a monitor of the generator finds it in `docker stats`.
+`--allow-remote --confirm-ref <staging ref>`, the seed `--allow-remote --confirm-ref <staging ref> --project-id`, its
+teardown `--allow-remote --project-id`; `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are the staging project's. The staging
+frontend serves the load project only while its `PUBLIC_PROJECT_ID` is overridden to `$L` for the run's duration and
+restored afterwards; the alternate keeps the served project and seeds into it with the `load_` prefix (`--template
+load-served`, `--served-project` on `create`, `teardown` and `verify-clean`, no `ensure-project` or `drop-project`). The
+provider is `log` for the run. The wrapper names the k6 container `openvaa-k6-candidate-<pid>`, so a monitor of the
+generator finds it in `docker stats`.
 
 ```bash
 L=$(node -e "console.log(crypto.randomUUID())")
 S=$(mktemp -d)
 export LOAD_CANDIDATE_PASSWORD=$(openssl rand -base64 24)
 yarn workspace @openvaa/dev-seed load-accounts ensure-project --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
-yarn db:seed --template load --allow-remote --project-id $L
+yarn db:seed --template load --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts create --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L --count 5000 --out "$S/accounts.json"
 # the staging frontend serves $L (PUBLIC_PROJECT_ID override) with the log provider
 SUPABASE_PUBLISHABLE_KEY=<staging publishable key> \

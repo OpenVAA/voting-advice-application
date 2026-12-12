@@ -15,7 +15,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 ### Tracking events
 
-- `contestantAnswer_saved`: Sent with `from` `list` each time a write of an answer or an open answer is stored. Nothing is sent while an administrator acts as the entity.
+- `contestantAnswer_saved`: Sent with `from` `list` each time a write of an answer or an open answer is stored. The tracking service sends nothing while an administrator acts as the entity.
 
 ### Accessibility
 
@@ -24,8 +24,8 @@ A write refused because the entity was changed elsewhere since it was read says 
 -->
 
 <script lang="ts">
-  import { getCustomData, isLocalizedString, isMultiChoiceCountValid } from '@openvaa/app-shared';
-  import { isEmptyValue, isMultipleChoiceQuestion } from '@openvaa/data';
+  import { getCustomData, isLocalizedString } from '@openvaa/app-shared';
+  import { isEmptyValue } from '@openvaa/data';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { OpenAnswerField } from '#contestant/components/openAnswerField/index.ts';
@@ -40,13 +40,11 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
   import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { questionsResumeRoute } from '#lib/contestant/tasks/index.ts';
-  import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
-  import { withAnswerSaveHook } from '#lib/contestant/utils/answerSaveHook.ts';
+  import { createAnswerAutosave, createOpinionAnswerStager } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getElectionsToShow } from '#lib/utils/questions/index.ts';
-  import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { Answer, AnyQuestionVariant } from '@openvaa/data';
 
@@ -104,53 +102,27 @@ A write refused because the entity was changed elsewhere since it was read says 
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * Report a stored write, unless an administrator acts as the entity.
+   * Report a stored write.
    */
   function handleSaved(): void {
-    if (!contestantCtx.actAs) track('contestantAnswer_saved', { from: 'list' });
+    track('contestantAnswer_saved', { from: 'list' });
   }
 
   /** The autosave every answer of the page is stored through, one question at a time. */
-  const autosave = createAnswerAutosave({
-    userData: withAnswerSaveHook(userData, handleSaved),
-    onFailed: handleFailedWrite
-  });
+  const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite, onSaved: handleSaved });
 
-  /** The open answers written before an answer was chosen, by question id. They are stored with the answer once one is chosen. Replaced whole on every change, so a held text is handed on as it was given, never as a state proxy. */
-  let heldInfo = $state.raw<Record<Id, LocalizedString | string>>({});
-  /** The questions whose multiple-choice selection is outside its limits, and so not stored. */
-  let outOfRange = $state.raw<Record<Id, true>>({});
-
-  /** A copy of `record` without `key`. */
-  function without<TValue>(record: Record<Id, TValue>, key: Id): Record<Id, TValue> {
-    const { [key]: _dropped, ...rest } = record;
-    return rest;
-  }
+  /** What the page holds back from the autosave: open answers written before an answer, and selections outside their limits. */
+  const stager = createOpinionAnswerStager(autosave, userData);
 
   /** Whether leaving would lose something the page holds unstored. */
-  const holdsUnstored = $derived(Object.keys(heldInfo).length > 0 || Object.keys(outOfRange).length > 0);
+  const holdsUnstored = $derived(stager.holds());
 
   /**
    * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits is not stored.
    */
   function handleValueChange({ value, question }: { value: unknown; question: AnyQuestionVariant }): void {
     if (answersLocked) return;
-    if (
-      isMultipleChoiceQuestion(question) &&
-      Array.isArray(value) &&
-      !isMultiChoiceCountValid(question, value.length)
-    ) {
-      outOfRange = { ...outOfRange, [question.id]: true };
-      return;
-    }
-    outOfRange = without(outOfRange, question.id);
-    const answer = { ...userData.current?.entity.answers?.[question.id], value } as LocalizedAnswer;
-    const held = heldInfo[question.id];
-    if (held != null) {
-      answer.info = held as LocalizedString;
-      heldInfo = without(heldInfo, question.id);
-    }
-    autosave.stage(question.id, answer);
+    stager.stageValue(question, value);
   }
 
   /**
@@ -158,20 +130,7 @@ A write refused because the entity was changed elsewhere since it was read says 
    */
   function handleInfoChange(questionId: Id, info: LocalizedString | string): void {
     if (answersLocked) return;
-    const current = userData.current?.entity.answers?.[questionId];
-    if (isEmptyValue(current?.value)) {
-      heldInfo = { ...heldInfo, [questionId]: info };
-      return;
-    }
-    autosave.stage(questionId, { ...current, info: info as LocalizedString } as LocalizedAnswer);
-  }
-
-  /**
-   * Drop what the page holds unstored when the user confirms leaving.
-   */
-  function handleNavigationConfirm(): void {
-    heldInfo = {};
-    outOfRange = {};
+    stager.stageInfo(questionId, info);
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -195,7 +154,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   }
 </script>
 
-<PreventNavigation active={() => holdsUnstored && !answersLocked} onConfirm={handleNavigationConfirm} />
+<PreventNavigation active={() => holdsUnstored && !answersLocked} onConfirm={() => stager.drop()} />
 
 <MainContent title={completion === 'empty' ? t('contestantApp.questions.start') : t('contestantApp.questions.title')}>
   <!-- Tip or notification -->
@@ -324,7 +283,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                   <OpenAnswerField
                     id="contestant-questions-comment-{question.id}"
                     label={t('contestantApp.questions.openAnswerPrompt')}
-                    value={answer?.info ?? heldInfo[question.id]}
+                    value={answer?.info ?? stager.heldInfo(question.id)}
                     multilingual={!customData.disableMultilingual}
                     onChange={(info) => handleInfoChange(question.id, info)}
                     testId="contestant-questions-comment" />

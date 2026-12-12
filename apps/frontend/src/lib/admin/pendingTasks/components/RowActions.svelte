@@ -184,14 +184,14 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
               </select>
             </div>
           {:else}
-            <p class="text-error">{t('adminApp.pendingTasks.resolve.parentsFailed')}</p>
+            <p class="text-error">{t(`adminApp.pendingTasks.resolve.parentsFailed.${parentType}`)}</p>
           {/if}
         </div>
         {#snippet actions()}
           <div class="flex w-full flex-col items-center">
             {#if mergeChoices && !mergeChoice}
               <p id="{uid}-merge-reason" class="mb-md text-center" data-testid="{TEST_ID}-merge-reason">
-                {t('adminApp.pendingTasks.row.mergeChooseFirst')}
+                {t(`adminApp.pendingTasks.row.mergeChooseFirst.${parentType}`)}
               </p>
             {/if}
             <Button

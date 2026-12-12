@@ -1,15 +1,17 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, which drafts the helper covers, and whether anything else is unsaved.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the report of each stored write, the refusal of a write over an entity changed elsewhere and its one re-save, which drafts the helper covers, and whether anything else is unsaved. Then the stager over the autosave: the open answer it holds before an answer and stores with it, the selection outside its limits it does not store, and what it says it holds.
  *
  * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are. Its writes, through `saveAnswers` or a saver from `answerSaver`, return promises the cases settle by hand, and each records the entity it is made to: the one loaded when `saveAnswers` is called, the one loaded when `answerSaver` was called for a saver.
  */
 
 import { log } from '@openvaa/app-shared';
+import { OBJECT_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
-import { createAnswerAutosave } from './answerAutosave.svelte';
+import { createAnswerAutosave, createOpinionAnswerStager } from './answerAutosave.svelte';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
+import type { AnyQuestionVariant } from '@openvaa/data';
 import type { AnswerAutosave } from './answerAutosave.svelte';
 
 type Answers = Record<string, LocalizedAnswer>;
@@ -44,7 +46,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']) {
+function setup(
+  onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed'],
+  onSaved?: Parameters<typeof createAnswerAutosave>[0]['onSaved']
+) {
   let draft = $state<Answers>({});
   let properties = $state<Array<string>>([]);
   /** The entity the fake store has loaded, `undefined` once it is left. */
@@ -85,7 +90,7 @@ function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']
   };
   let autosave!: AnswerAutosave;
   cleanup = $effect.root(() => {
-    autosave = createAnswerAutosave({ userData: userData as never, onFailed });
+    autosave = createAnswerAutosave({ userData: userData as never, onFailed, onSaved });
   });
   return {
     autosave,
@@ -134,6 +139,28 @@ describe('createAnswerAutosave', () => {
     writes[1].resolve({ type: 'success' });
     await settle();
     expect(onFailed).not.toHaveBeenCalled();
+  });
+
+  it('tells onSaved of each stored write, including the one more write a stage during a write makes, and of no other', async () => {
+    const onSaved = vi.fn();
+    const { autosave, writes } = setup(undefined, onSaved);
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith('q');
+    writes[1].resolve({ type: 'success' });
+    await settle();
+    expect(onSaved.mock.calls).toEqual([['q'], ['q']]);
+
+    autosave.stage('r', { value: 'b' });
+    writes[2].resolve({ type: 'failure' });
+    autosave.stage('s', { value: 'c' });
+    writes[3].resolve({ type: 'changed' });
+    autosave.stage('t', { value: 'd' });
+    writes[4].reject(new Error('down'));
+    await settle();
+    expect(onSaved).toHaveBeenCalledTimes(2);
   });
 
   it('drafts a staged answer and writes it, saying saving and then saved', async () => {
@@ -323,5 +350,101 @@ describe('createAnswerAutosave', () => {
     expect(autosave.status('q')).toBe('failed');
     expect(onFailed).toHaveBeenCalledExactlyOnceWith('q', { refusedByLock: false });
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Autosave of question q failed'));
+  });
+});
+
+describe('createOpinionAnswerStager', () => {
+  /** A multiple-choice question that takes two to three choices, as the stager reads it. */
+  const MULTI = {
+    id: 'm',
+    objectType: OBJECT_TYPE.MultipleChoiceCategoricalQuestion,
+    choices: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+    customData: { minSelections: 2, maxSelections: 3 }
+  } as unknown as AnyQuestionVariant;
+  /** A single-choice question. */
+  const SINGLE = { id: 'q', objectType: OBJECT_TYPE.SingleChoiceOrdinalQuestion } as unknown as AnyQuestionVariant;
+
+  function stagerSetup() {
+    const store = setup();
+    const stage = vi.spyOn(store.autosave, 'stage');
+    let stager!: ReturnType<typeof createOpinionAnswerStager>;
+    const cleanupStager = $effect.root(() => {
+      stager = createOpinionAnswerStager(store.autosave, store.userData as never);
+    });
+    const cleanupAutosave = cleanup;
+    cleanup = () => {
+      cleanupStager();
+      cleanupAutosave?.();
+    };
+    return { ...store, stage, stager };
+  }
+
+  it('stores a chosen answer over the one the store holds', () => {
+    const { stager, stage, setDraft } = stagerSetup();
+    setDraft('q', { value: 'old', info: { en: 'why' } });
+    expect(stager.stageValue(SINGLE, 'new')).toBe(true);
+    expect(stage).toHaveBeenCalledExactlyOnceWith('q', { value: 'new', info: { en: 'why' } });
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('holds an open answer written before an answer, and stores it with the answer once one is chosen', () => {
+    const { stager, stage } = stagerSetup();
+    stager.stageInfo('q', { en: 'because' });
+    flushSync();
+    expect(stage).not.toHaveBeenCalled();
+    expect(stager.heldInfo('q')).toEqual({ en: 'because' });
+    expect(stager.holds('q')).toBe(true);
+    expect(stager.holds('r')).toBe(false);
+    expect(stager.holds()).toBe(true);
+
+    stager.stageValue(SINGLE, 'yes');
+    flushSync();
+    expect(stage).toHaveBeenCalledExactlyOnceWith('q', { value: 'yes', info: { en: 'because' } });
+    expect(stager.heldInfo('q')).toBeUndefined();
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('stores an open answer at once while the question has an answer', () => {
+    const { stager, stage, setDraft } = stagerSetup();
+    setDraft('q', { value: 'yes' });
+    stager.stageInfo('q', 'because');
+    expect(stage).toHaveBeenCalledExactlyOnceWith('q', { value: 'yes', info: 'because' });
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('drops the held open answer for an empty one, so it holds nothing', () => {
+    const { stager, stage } = stagerSetup();
+    stager.stageInfo('q', { en: 'because' });
+    stager.stageInfo('q', { en: '  ' });
+    flushSync();
+    expect(stage).not.toHaveBeenCalled();
+    expect(stager.heldInfo('q')).toBeUndefined();
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('does not store a selection outside its limits, and remembers it until one inside them is chosen', () => {
+    const { stager, stage } = stagerSetup();
+    expect(stager.stageValue(MULTI, ['a'])).toBe(false);
+    flushSync();
+    expect(stage).not.toHaveBeenCalled();
+    expect(stager.holds('m')).toBe(true);
+    expect(stager.holds()).toBe(true);
+
+    expect(stager.stageValue(MULTI, ['a', 'b'])).toBe(true);
+    flushSync();
+    expect(stage).toHaveBeenCalledExactlyOnceWith('m', { value: ['a', 'b'] });
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('drops everything it holds on drop', () => {
+    const { stager } = stagerSetup();
+    stager.stageInfo('q', 'because');
+    stager.stageValue(MULTI, ['a', 'b', 'c', 'd']);
+    flushSync();
+    expect(stager.holds()).toBe(true);
+    stager.drop();
+    flushSync();
+    expect(stager.holds()).toBe(false);
+    expect(stager.heldInfo('q')).toBeUndefined();
   });
 });

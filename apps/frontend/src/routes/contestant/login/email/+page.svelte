@@ -26,6 +26,7 @@ Signs a user in with an email address and a password, and leads a user who has n
   import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
   import { signInLinkOffered } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
+  import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
@@ -74,9 +75,6 @@ Signs a user in with an email address and a password, and leads a user who has n
   );
   const failureStatus = $derived(outcome.state === 'failed' ? outcome.status : undefined);
   const failure = $derived(failureStatus === undefined ? undefined : failureSentence(failureStatus));
-
-  /** The window of the backend's sign-in rate limit, which a refusal with 429 asks the user to wait out. */
-  const AUTH_RATE_LIMIT_MINUTES = 5;
 
   /**
    * The sentence for a refused sign-in. A wrong address, a wrong password and an account with no password are all refused with 400, and share one sentence; a sign-in refused at the backend's rate limit is refused with 429 and asks the user to wait.

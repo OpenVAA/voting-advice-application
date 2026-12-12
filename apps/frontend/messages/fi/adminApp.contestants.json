@@ -25,7 +25,6 @@
       "copyLink": "Kopioi kirjautumislinkki",
       "createInvitation": "Kutsu",
       "detach": "Poista oikeus",
-      "dismiss": "Sulje",
       "replaceInvitation": "Uusi kutsu",
       "reveal": "Näytä henkilötunniste",
       "save": "Tallenna",
@@ -58,7 +57,10 @@
         "title": "Vaihda osoite"
       },
       "confirm": {
-        "body": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen asettamisistaan ja sen puolue on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
+        "body": {
+          "candidate": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen asettamisistaan ja sen puolue on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
+          "organization": "Äänestäjät näkevät ehdokkaan {contestant}, kun myös jokin hänen asettamisistaan ja sen vaaliliitto, jos sillä on sellainen, on vahvistettu, eikä ehdokas voi enää muuttaa nimeään."
+        },
         "title": "Vahvista ehdokas"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokas on vahvistettu.",
-          "bodyVisible": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös asettamisen puolue, jos sillä on sellainen, on vahvistettu.",
+          "bodyVisible": {
+            "candidate": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös asettamisen puolue, jos sillä on sellainen, on vahvistettu.",
+            "organization": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös asettamisen vaaliliitto, jos sillä on sellainen, on vahvistettu."
+          },
           "title": "Vahvistetaanko tämä asettaminen?"
         },
         "confirmAll": {

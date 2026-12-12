@@ -28,7 +28,6 @@
  *   - `accessTokenOf(persona)` — a persona's access token from a password sign-in, for a call made outside the browser.
  *   - `listThroughFunction(accessToken?)` — the status the `contestant-admin` Edge Function answers a valid `list` request with, as the token's holder or with no token.
  *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}; its `nominationsPanel()` answers the steps of the page's Nominations panel, {@link createNominationsPanel}.
- *   - `NOMINATIONS_PANEL_COPY` — the Nominations panel's statuses, confirmation texts, history actions and prompts, read from the catalogue.
  *   - `contestantPageAddress(type, id)` — the address of a contestant's page.
  *   - `contestantAppEntityAddress(type, id)` — the address of an entity's home in the Contestant App, which an admin opens to act as the entity.
  *   - `actionPost(page, path, action, form)` — post a form to one of a page's actions as the page's browser session, as an enhanced form does, and answer what SvelteKit answered.
@@ -46,6 +45,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
+import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS } from '../../helpers';
 import {
@@ -53,6 +53,7 @@ import {
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   CANDIDATE_FIX,
   CANDIDATE_IDP,
+  FIELD_TEST_IDS,
   fieldCellTestId,
   IDENTITY_MATCH_PROP,
   IDENTITY_MATCH_VALUE,
@@ -71,7 +72,6 @@ import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { runOriginFromEnv } from '../../utils/mailedLink';
-import { fillMessage, messageOf } from '../../utils/messages';
 import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -79,7 +79,7 @@ import { supabaseUrl } from '../../utils/supabaseUrl';
 import { createEmailBucket } from '../shared/emailBucket.fixture';
 import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
-import type { AccountField, ContestantFieldColumn } from '../../utils/adminContestantsData';
+import type { AccountField, ContestantFieldColumn, ContestantPageFieldColumn } from '../../utils/adminContestantsData';
 import type { Row } from '../../utils/permStateSteps';
 import type { AuditRow, EntityGrantTarget } from '../../utils/supabaseAdminClient';
 
@@ -600,17 +600,6 @@ export function contestantListAddress(params: Record<string, string> = {}): stri
   return search ? `${path}?${search}` : path;
 }
 
-/** A field of the contestant page's fields form, by the column it is saved to. */
-type FieldColumn = 'first_name' | 'last_name' | 'name' | 'short_name';
-
-/** The test id of each field of the fields form: on a person name's input, on the container of a localized name's inputs. */
-const FIELD_TEST_IDS: Readonly<Record<FieldColumn, string>> = {
-  first_name: 'admin-contestant-profile-first-name',
-  last_name: 'admin-contestant-profile-last-name',
-  name: 'admin-contestant-profile-name',
-  short_name: 'admin-contestant-profile-short-name'
-};
-
 /**
  * The page object of one contestant's page in the Admin App. Every step waits for what it caused; none asserts the page's content beyond what it needs to go on.
  *
@@ -621,7 +610,7 @@ export function createAdminContestantPage(page: Page) {
   const multilingual = createMultilingualTextField(page);
 
   /** The fields of the fields form: a person name's input, or the container of a localized name's fields. */
-  function fieldOf(column: FieldColumn): Locator {
+  function fieldOf(column: ContestantPageFieldColumn): Locator {
     return page.getByTestId(FIELD_TEST_IDS[column]);
   }
 
@@ -653,7 +642,7 @@ export function createAdminContestantPage(page: Page) {
     },
 
     /** An input of the fields form: a person name, or one locale of a localized name. Another locale's input than the displayed one exists only once its translations are open. */
-    field(column: FieldColumn, locale?: string): Locator {
+    field(column: ContestantPageFieldColumn, locale?: string): Locator {
       return locale ? multilingual.localeField(fieldOf(column), locale) : fieldOf(column);
     },
 
@@ -663,7 +652,7 @@ export function createAdminContestantPage(page: Page) {
     },
 
     /** Enter a text into an input of the fields form and leave it, which hands the text to the form. */
-    async fillField(column: FieldColumn, value: string, locale?: string): Promise<void> {
+    async fillField(column: ContestantPageFieldColumn, value: string, locale?: string): Promise<void> {
       const field = this.field(column, locale);
       await field.fill(value);
       await field.blur();
@@ -736,7 +725,7 @@ export function createAdminContestantPage(page: Page) {
     /** In an open copy-link dialog, go on past the warning and answer the link it then shows. */
     async showCopiedLink(dialog: Locator): Promise<string> {
       await dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-show`).click();
-      const field = dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-link`);
+      const field = dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-value`);
       await expect(field).toHaveValue(/\/auth\/confirm\?/, { timeout: TIMEOUTS.slowPage });
       return field.inputValue();
     },
@@ -814,187 +803,6 @@ export function createAdminContestantPage(page: Page) {
 }
 
 export type AdminContestantPageFixture = ReturnType<typeof createAdminContestantPage>;
-
-/** Where a nomination stands, as the Nominations panel's confirm prompts name it. */
-export interface NominationPlace {
-  readonly contestant: string;
-  readonly election: string;
-  readonly constituency: string;
-}
-
-/** The copy of the Nominations panel that a spec asserts, read from the catalogue. */
-export const NOMINATIONS_PANEL_COPY = Object.freeze({
-  status: Object.freeze({
-    requested: contestantsMessage('nominations.status.requested'),
-    provisional: contestantsMessage('nominations.status.provisional'),
-    linked: contestantsMessage('nominations.status.linked'),
-    none: contestantsMessage('nominations.status.none')
-  }),
-  noParent: contestantsMessage('nominations.noParent'),
-  confirmed: Object.freeze({
-    yes: contestantsMessage('confirmed.yes'),
-    no: contestantsMessage('confirmed.no')
-  }),
-  history: Object.freeze({
-    symbol: contestantsMessage('history.actions.nominationSymbol'),
-    confirm: contestantsMessage('history.actions.nominationConfirm'),
-    unconfirm: contestantsMessage('history.actions.nominationUnconfirm')
-  }),
-  /** The confirm prompt of a nomination whose contestant is not confirmed. */
-  confirmBody: (place: NominationPlace) =>
-    fillMessage(contestantsMessage('nominations.dialogs.confirm.bodyHidden'), { ...place }),
-  /** The prompt that removes a nomination's confirmation. */
-  unconfirmBody: (place: NominationPlace) =>
-    fillMessage(contestantsMessage('nominations.dialogs.unconfirm.body'), { ...place }),
-  /** The Confirm all prompt of a contestant who is not confirmed. */
-  confirmAllBody: (contestant: string, count: number) =>
-    fillMessage(contestantsMessage('nominations.dialogs.confirmAll.bodyHidden'), { contestant, count })
-});
-
-/** A message of the Admin App's contestant pages. */
-function contestantsMessage(key: string): string {
-  return messageOf('adminApp.contestants', key);
-}
-
-/**
- * The steps of the Nominations panel on a contestant's page. A write waits until the page has drawn the panel afresh, so a control a later step presses is the new panel's.
- *
- * @param page - The page, on a contestant's page.
- */
-export function createNominationsPanel(page: Page) {
-  const panel = page.getByTestId(PANEL_TEST_IDS.panel);
-
-  /** Wait for the page's status line to announce `text`. */
-  async function expectStatus(text: string): Promise<void> {
-    await expect(page.getByTestId(PANEL_TEST_IDS.pageStatus)).toHaveText(text, { timeout: TIMEOUTS.slowPage });
-  }
-
-  /**
-   * Make a write in the panel and wait until the page has drawn the panel afresh from the nominations as they now are, which it does whenever a nomination's version changes. A control pressed before that is gone with the panel it was in.
-   */
-  async function write(action: () => Promise<void>, notice: string): Promise<void> {
-    await panel.evaluate((element, mark) => Reflect.set(element, mark, true), PANEL_MARK);
-    await action();
-    await expectStatus(notice);
-    await expect
-      .poll(() => panel.evaluate((element, mark) => Reflect.get(element, mark) === true, PANEL_MARK), {
-        message: 'the panel is drawn afresh',
-        timeout: TIMEOUTS.slowPage
-      })
-      .toBe(false);
-  }
-
-  /** Press a row's confirm button, check that its prompt says `prompt`, and confirm. */
-  async function answerConfirmPrompt(row: Locator, prompt: string): Promise<void> {
-    await row.getByTestId(PANEL_TEST_IDS.confirm).click();
-    await expect(row.getByTestId(PANEL_TEST_IDS.confirmPrompt)).toContainText(prompt);
-    await row.getByTestId(PANEL_TEST_IDS.confirmConfirm).click();
-  }
-
-  return {
-    /** The panel. */
-    panel(): Locator {
-      return panel;
-    },
-
-    /** Wait until the panel lists exactly one nomination, and answer its row. */
-    async onlyRow(): Promise<Locator> {
-      const row = panel.getByTestId(PANEL_TEST_IDS.row);
-      await expect(row).toHaveCount(1, { timeout: TIMEOUTS.slowPage });
-      return row;
-    },
-
-    /** The parent status of a row. */
-    status(row: Locator): Locator {
-      return row.getByTestId(PANEL_TEST_IDS.status);
-    },
-
-    /** The text that says whether a row's nomination is confirmed. */
-    confirmed(row: Locator): Locator {
-      return row.getByTestId(PANEL_TEST_IDS.confirmed);
-    },
-
-    /** The symbol field of a row, or of every row when none is named. */
-    symbolInput(row?: Locator): Locator {
-      return (row ?? page).getByTestId(PANEL_TEST_IDS.symbolInput);
-    },
-
-    /** The confirm button of a row, or of every row when none is named. */
-    confirmButton(row?: Locator): Locator {
-      return (row ?? page).getByTestId(PANEL_TEST_IDS.confirm);
-    },
-
-    /** The line of a row that says its party request waits for a review, or of every row when none is named. */
-    requested(row?: Locator): Locator {
-      return (row ?? page).getByTestId(PANEL_TEST_IDS.requested);
-    },
-
-    /** The panel's Confirm all button. */
-    confirmAllButton(): Locator {
-      return page.getByTestId(PANEL_TEST_IDS.confirmAll);
-    },
-
-    /** The note that the viewer may only read the nominations. */
-    readOnly(): Locator {
-      return page.getByTestId(PANEL_TEST_IDS.readOnly);
-    },
-
-    /** The confirm prompt a row's confirm button opened. */
-    confirmPrompt(): Locator {
-      return page.getByTestId(PANEL_TEST_IDS.confirmPrompt);
-    },
-
-    /** Press a row's confirm button, which shows its prompt. */
-    async openConfirmPrompt(row: Locator): Promise<void> {
-      await row.getByTestId(PANEL_TEST_IDS.confirm).click();
-    },
-
-    /** Save a symbol in a row and wait for the panel to be drawn afresh. */
-    async saveSymbol(row: Locator, symbol: string): Promise<void> {
-      await write(async () => {
-        await row.getByTestId(PANEL_TEST_IDS.symbolInput).fill(symbol);
-        await row.getByTestId(PANEL_TEST_IDS.symbolSave).click();
-      }, contestantsMessage('nominations.notices.symbolSaved'));
-    },
-
-    /** Confirm a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
-    async confirm(row: Locator, prompt: string): Promise<void> {
-      await write(
-        () => answerConfirmPrompt(row, prompt),
-        contestantsMessage('nominations.notices.nominationConfirmed')
-      );
-    },
-
-    /** Remove the confirmation of a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
-    async unconfirm(row: Locator, prompt: string): Promise<void> {
-      await write(
-        () => answerConfirmPrompt(row, prompt),
-        contestantsMessage('nominations.notices.nominationUnconfirmed')
-      );
-    },
-
-    /** Press Confirm all, check that its dialog says `body`, confirm, and wait for the panel to be drawn afresh. */
-    async confirmAll(body: string): Promise<void> {
-      await write(async () => {
-        await page.getByTestId(PANEL_TEST_IDS.confirmAll).click();
-        const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PANEL_TEST_IDS.confirmAllBody) });
-        await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-        await expect(dialog.getByTestId(PANEL_TEST_IDS.confirmAllBody)).toContainText(body);
-        await dialog.getByRole('button', { name: contestantsMessage('nominations.actions.confirmAll') }).click();
-      }, contestantsMessage('nominations.notices.nominationsConfirmed'));
-    },
-
-    /** Press Edit nominations, which opens the contestant's nominations in the Contestant App. */
-    async editNominations(): Promise<void> {
-      await page.getByTestId(PANEL_TEST_IDS.editNominations).click();
-    }
-  };
-}
-
-export type NominationsPanelFixture = ReturnType<typeof createNominationsPanel>;
-
-/** The property {@link createNominationsPanel} sets on the panel before a write, to see afterwards that the page has drawn it afresh. */
-const PANEL_MARK = 'e2eBeforeWrite';
 
 /**
  * The address of a contestant's page in the Admin App.

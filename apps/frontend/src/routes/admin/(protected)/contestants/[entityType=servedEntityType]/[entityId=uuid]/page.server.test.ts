@@ -105,8 +105,9 @@ beforeEach(() => {
 });
 
 describe('the contestant page load', () => {
-  it('answers the nominations and mayConfirm from the database', async () => {
+  it('answers the contestant, the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
+    expect(Object.keys(data).sort()).toEqual(['contestant', 'mayConfirm', 'nominations']);
     expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true });
     expect(mocks.getContestantAccount).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);

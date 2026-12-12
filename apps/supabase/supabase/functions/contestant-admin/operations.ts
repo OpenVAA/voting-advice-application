@@ -3,7 +3,7 @@
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the project's default locale as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `audit_failed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the locale the link is built in as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
@@ -18,7 +18,7 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
-import { confirmPageUrl, issueSignInLink } from '../_shared/signInLink.ts';
+import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
 import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
@@ -222,11 +222,10 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     return { ...INTERNAL };
   }
   const settings = await readMailSettings(request.projectId, deps);
-  const projectConfirmPage = confirmPageUrl({
-    siteUrl: deps.siteUrl,
-    locale: resolveMailLocale(null, settings.defaultLocale)
-  });
-  if ((await deps.redirectAdmitted(projectConfirmPage)) !== true) {
+  const preferred =
+    request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
+  const locale = resolveMailLocale(preferred, settings.defaultLocale);
+  if ((await deps.redirectAdmitted(confirmPageUrl({ siteUrl: deps.siteUrl, locale }))) !== true) {
     say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
     return { ...INTERNAL };
   }
@@ -256,10 +255,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
 
   let url: string;
   try {
-    const preferred =
-      request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
-    const locale = resolveMailLocale(preferred, settings.defaultLocale);
-    url = await issueSignInLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
+    url = await mintAccountLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
       const rendered =
         mail === 'recovery'

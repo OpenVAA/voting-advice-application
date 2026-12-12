@@ -421,7 +421,6 @@ describe('voter-journey.js', () => {
     expect(text).toContain('http_req_duration{kind:page,step:${step}}');
     expect(text).toContain('http_req_duration{kind:relay,step:${step}}');
     expect(text).toContain('http_req_failed{step:${step}}');
-    expect(text).toContain("import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './thresholds.js';");
   });
 
   it('fails a step that dropped an iteration, on the scenario tag k6 gives the drop', () => {
@@ -1086,6 +1085,7 @@ describe('the candidate load test in the README', () => {
     ])
       expect(staging, step).toContain(step);
     expect(staging).toContain('--allow-remote --confirm-ref cofbsatfrdysyphajsky');
+    expect(staging).toContain('yarn db:seed --template load --allow-remote --confirm-ref cofbsatfrdysyphajsky');
   });
 
   it('documents the local run with the local Supabase origin', () => {

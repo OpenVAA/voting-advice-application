@@ -1,5 +1,5 @@
 <!--
-@component The status line of a field whose text is saved as it is typed: whether the text is being saved, is saved, could not be saved yet, or was not saved because the data changed elsewhere meanwhile. In the last case a button that saves the text again follows the line.
+@component The status line of a field whose text is saved as it is typed: whether the text is being saved, is saved, could not be saved yet, or was not saved because the data changed elsewhere meanwhile. In the last two cases a button that saves the text again follows the line.
 
 The line is always rendered, empty while nothing has been staged, so that what is put into it is announced. A saved text is marked with a check icon.
 
@@ -8,7 +8,7 @@ The line is always rendered, empty while nothing has been staged, so that what i
 ### Properties
 
 - `status`: Where the autosave of the field stands: `'idle'`, `'saving'`, `'saved'`, `'failed'` or `'changed'`.
-- `onSaveAgain`: Store the field's text again. The button that calls it is shown while `status` is `'changed'`.
+- `onSaveAgain`: Store the field's text again. The button that calls it is shown while `status` is `'failed'` or `'changed'`.
 - `floating`: Whether the line takes no room while it says that the text is being saved or is saved: it is aligned to the end and hangs below the place it is rendered in, over the space that follows, so that nothing around it moves when it appears, changes or disappears. A sentence that the text was not saved takes its room. Use it only where the space below holds no content. Default: `false`
 - Any valid attributes of a `<p>` element.
 
@@ -109,7 +109,7 @@ The line is always rendered, empty while nothing has been staged, so that what i
     {t('contestantApp.common.autosave.changed')}
   {/if}
 </p>
-{#if shown === 'changed' && onSaveAgain}
+{#if (shown === 'changed' || shown === 'failed') && onSaveAgain}
   <Button
     text={t('contestantApp.common.autosave.saveAgain')}
     onclick={onSaveAgain}

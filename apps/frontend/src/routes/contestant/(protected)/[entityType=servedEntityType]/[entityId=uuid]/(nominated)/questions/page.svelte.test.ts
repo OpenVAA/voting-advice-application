@@ -8,7 +8,7 @@
  * 3. **The open answer.** It is stored as it is reported while the question has an answer, held while it has none and stored with the answer once one is chosen. Leaving while the page holds one asks first.
  * 4. **A refused write.** One refused because the entity changed elsewhere says so in the question's status line; one that is not stored while answers turn out to be locked shows the lock and takes the inputs away.
  * 5. **Answers locked.** The answers are shown without inputs.
- * 6. **Tracking.** Each stored write sends `contestantAnswer_saved` from the list; a write not stored, and any write while an administrator acts as the entity, sends nothing.
+ * 6. **Tracking.** Each stored write sends `contestantAnswer_saved` from the list; a write not stored sends nothing.
  * 7. **One by one or all at once.** The button that leads to the questions one by one is followed by a divider offering to answer them all on the page, and neither is shown when nothing is left to answer. A question's info is shown between its answer and its open answer.
  *
  * Messages are their keys, and a route is its name.
@@ -21,7 +21,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
-import type { ContestantContext } from '#lib/contexts/contestant/contestantContext.type.ts';
 
 type FakeCategory = { id: string; name: string };
 type FakeQuestion = {
@@ -43,7 +42,6 @@ type Box = {
   unansweredOpinionQuestions: Array<FakeQuestion>;
   /** Whether the questions task leads on to a question to answer. */
   resume?: boolean;
-  actAs?: ContestantContext['actAs'];
 };
 
 const ECONOMY: FakeCategory = { id: 'qc-a', name: 'Economy' };
@@ -370,14 +368,6 @@ describe('the questions page', () => {
     writes[2].resolve({ type: 'changed' });
     await settle();
     expect(track).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends no contestantAnswer_saved while an administrator acts as the entity', async () => {
-    render({ actAs: { entityType: 'candidate', entityId: 'entity-1', contestantLock: 'open' } });
-    inputs.get('a-1')!.onChange!({ value: '4', question: A1 });
-    writes[0].resolve({ type: 'success' });
-    await settle();
-    expect(track).not.toHaveBeenCalled();
   });
 
   it('says a failed write failed while answers are not locked', async () => {

@@ -25,7 +25,6 @@
       "copyLink": "Copier le lien de connexion",
       "createInvitation": "Inviter",
       "detach": "Retirer l’accès",
-      "dismiss": "Fermer",
       "replaceInvitation": "Renouveler l’invitation",
       "reveal": "Afficher l’identifiant personnel",
       "save": "Enregistrer",
@@ -58,7 +57,10 @@
         "title": "Changer l’adresse"
       },
       "confirm": {
-        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures et le parti de cette candidature seront aussi confirmés, et le candidat ne pourra plus modifier son nom.",
+        "body": {
+          "candidate": "Les électeurs verront {contestant} dès qu’une de ses candidatures et le parti de cette candidature seront aussi confirmés, et le candidat ne pourra plus modifier son nom.",
+          "organization": "Les électeurs verront {contestant} dès qu’une de ses candidatures et l’alliance de cette candidature, s’il y en a une, seront aussi confirmées, et le candidat ne pourra plus modifier son nom."
+        },
         "title": "Confirmer le candidat"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le candidat sera lui aussi confirmé.",
-          "bodyVisible": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le parti de la candidature, s’il y en a un, sera lui aussi confirmé.",
+          "bodyVisible": {
+            "candidate": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le parti de la candidature, s’il y en a un, sera lui aussi confirmé.",
+            "organization": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que l’alliance de la candidature, s’il y en a une, sera elle aussi confirmée."
+          },
           "title": "Confirmer cette candidature ?"
         },
         "confirmAll": {

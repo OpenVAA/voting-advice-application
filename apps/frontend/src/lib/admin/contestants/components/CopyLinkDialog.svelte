@@ -5,15 +5,15 @@
 A button that opens a dialog in which an admin copies a Contestant App sign-in link for an account or an invitation.
 
 - The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made, by the page's `copyLink` action.
-- The link is then shown in a read-only field with a copy button. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
-- A refusal, such as a link made too soon after another, is shown in the dialog.
+- The link is then shown in a `CopyableValue`: a read-only field with a copy button and its status. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
+- A refusal, such as a link made too soon after another, is shown in the dialog's status, which is there until the link is shown.
 - A result that arrives after the dialog was closed is not shown: a link made then is dropped and the page's data read again.
 
 ### Properties
 
 - `target`: the account (`{ userId }`) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
-- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-link`, `-copy`, `-status` and `-close`.
+- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-value` (the link), `-copy`, `-status` and `-close`.
 
 ### Usage
 
@@ -28,6 +28,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { deserialize } from '$app/forms';
   import { refreshAll } from '$app/navigation';
+  import CopyableValue from './CopyableValue.svelte';
   import { refusalKey } from '../labels';
   import type { TranslationKey } from '#types/index.ts';
   import type { CopyLinkDialogProps } from './CopyLinkDialog.type';
@@ -36,14 +37,10 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 
   const { t } = getAppContext();
 
-  const uid = $props.id();
-  const linkId = `${uid}-link`;
-
   let modalRef = $state<Modal | undefined>();
   let link = $state<string | null>(null);
   let pending = $state(false);
   let problem = $state<TranslationKey | null>(null);
-  let copied = $state(false);
   let shown = false;
   /** Counts the dialog's closes, so a request answered after a close is recognised as stale. */
   let opening = 0;
@@ -88,22 +85,11 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
     }
   }
 
-  async function copy(): Promise<void> {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      copied = true;
-    } catch {
-      problem = 'adminApp.contestants.refusals.failure';
-    }
-  }
-
   function handleClose(): void {
     opening += 1;
     pending = false;
     link = null;
     problem = null;
-    copied = false;
     if (shown) {
       shown = false;
       refreshAll();
@@ -126,26 +112,18 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   data-testid={part('dialog')}>
   {#if link === null}
     <p>{t('adminApp.contestants.dialogs.copyLink.body', { contestant: contestantName })}</p>
+    <p aria-live="polite" class="mt-sm" data-testid={part('status')}>
+      {#if problem}
+        <span class="text-error">{t(problem)}</span>
+      {/if}
+    </p>
   {:else}
-    <div class="gap-sm flex flex-col">
-      <label for={linkId} class="font-bold">{t('adminApp.contestants.dialogs.copyLink.label')}</label>
-      <input
-        id={linkId}
-        type="text"
-        readonly
-        value={link}
-        class="input input-bordered w-full font-mono"
-        onfocus={(event) => event.currentTarget.select()}
-        data-testid={part('link')} />
-    </div>
+    <CopyableValue
+      label={t('adminApp.contestants.dialogs.copyLink.label')}
+      value={link}
+      copiedText={t('adminApp.contestants.notices.linkCopied')}
+      data-testid={testId} />
   {/if}
-  <p aria-live="polite" class="mt-sm" data-testid={part('status')}>
-    {#if problem}
-      <span class="text-error">{t(problem)}</span>
-    {:else if copied}
-      {t('adminApp.contestants.notices.linkCopied')}
-    {/if}
-  </p>
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if link === null}
@@ -156,13 +134,6 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
           onclick={showLink}
           type="button"
           data-testid={part('show')} />
-      {:else}
-        <Button
-          text={t('adminApp.contestants.actions.copy')}
-          variant="main"
-          onclick={copy}
-          type="button"
-          data-testid={part('copy')} />
       {/if}
       <Button
         text={t(link === null ? 'common.cancel' : 'common.close')}

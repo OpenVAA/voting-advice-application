@@ -1,5 +1,5 @@
 /**
- * The one sender of the Edge Functions' mails, and the one reader of the five `SMTP_*` variables.
+ * The sender of the rendered account mails (`sendMail`), and the one reader of the five `SMTP_*` variables (`smtpEnv`). `send-email` sends its templated batch over a transport of its own, made from the same `smtpEnv` and `smtpTransportConfig`.
  *
  * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. Each function imports it by relative path (`../_shared/mailer.ts`). It imports `nodemailer` through an `npm:` specifier and reads the Deno global, so only Deno loads it: a module vitest reads imports `OutgoingMail` from here as a type alone. The transport options and the sender are the pure `mailTransport.ts`'s.
  */

@@ -1,7 +1,7 @@
 /**
  * The one cross-site guard of the server's JSON endpoints that browsers call with `fetch`, and the request preamble built on it.
  *
- * SvelteKit's own `checkOrigin` covers form posts only, not JSON bodies, so these two checks are the only defence against a cross-site post for such an endpoint. {@link readSameOriginJson} runs them, with the size cap and the JSON parse, in the same order for every endpoint.
+ * SvelteKit's own `checkOrigin` covers form posts only, not JSON bodies, so these two checks are the only defence against a cross-site post for such an endpoint. {@link readSameOriginJson} runs them, with the size cap and the JSON parse, in the same order for each endpoint that reads a capped body, the relay and the client error handler.
  *
  * Tested in `sameOriginJson.test.ts`.
  */

@@ -23,7 +23,7 @@ What the profile shows of an entity's name change requests: the button that asks
 
 ### Tracking events
 
-- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request, nor while an administrator acts as the entity.
+- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request; the tracking service sends nothing while an administrator acts as the entity.
 
 The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-reason`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
 

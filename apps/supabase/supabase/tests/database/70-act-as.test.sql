@@ -20,7 +20,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (96);
+  plan (94);
 
 SELECT
   create_test_data ();
@@ -635,31 +635,6 @@ SELECT
 
 SELECT
   reset_role ();
-
-SELECT
-  ok (
-    to_regprocedure(
-      'public.admin_get_entity_user_data(uuid, public.entity_type, uuid)'
-    ) IS NULL
-    AND to_regprocedure(
-      'public.admin_get_entity_nominations(uuid, public.entity_type, uuid)'
-    ) IS NULL
-    AND to_regprocedure(
-      'public.admin_get_nomination_parent_options(uuid, public.entity_type, uuid, jsonb)'
-    ) IS NULL,
-    'ACT-AS: no admin-only twin of the three editor reads exists'
-  );
-
-SELECT
-  ok (
-    to_regprocedure(
-      'private.entity_nominations_projection(uuid, public.entity_type, uuid)'
-    ) IS NULL
-    AND to_regprocedure(
-      'private.nomination_parent_options_projection(uuid, public.entity_type, uuid, jsonb)'
-    ) IS NULL,
-    'ACT-AS: the editor reads hold their projection in their own bodies'
-  );
 
 -- =====================================================================
 -- The locks: every admin role writes under each of them

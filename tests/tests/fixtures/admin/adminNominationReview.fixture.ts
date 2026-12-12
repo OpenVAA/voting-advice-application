@@ -5,7 +5,6 @@
  *   - `restoreReviewRows(personas?)` — put the reserved rows and their nominations back as the dataset seeds them, delete their outcome notices, the reserved party's nominations and every party a test created, and put the stored languages back.
  *   - `assertRowsRestored()` — no created party, logo, notice or added nomination is left, and every reserved candidate's names and confirmation and every reserved nomination are as seeded; `assertNothingLeft()` — that, and no user of the spec is left.
  *   - `reviewRows`, `nominationOf`, `entityIdOf`, `createdParties`, `removeCreatedParties`, `insertProvisional` — the service-role steps of `utils/adminNominationReviewRows.ts`, re-exported.
- *   - `openQueue(page, query)` — open the Pending tasks page at a query and wait for its table.
  *   - `createAdminPendingTasksQueue(page)` — the steps of the Pending tasks page: its filters, rows, resolve, create-party and merge dialogs, bulk bar, result report and name-change decisions.
  *   - `openPanelOf(page, key)` — open a reserved candidate's page in the Admin App and answer the one row of its Nominations panel.
  *   - `signInAs(page, editor, key)` — sign an editor in to the Contestant App and wait for its candidate's home; answers the candidate's id.
@@ -25,7 +24,6 @@ import {
   EDITOR_LOCALES,
   fullNameOf,
   NAME_TEST_IDS as N,
-  QUEUE_TEST_IDS,
   QUEUE_TEST_IDS as T,
   REVIEW_CANDIDATE_KEYS as KEYS,
   REVIEW_CANDIDATES,
@@ -55,8 +53,10 @@ import type { Persona } from './adminContestants.fixture';
 
 export { createdParties, entityIdOf, insertProvisional, nominationOf, removeCreatedParties, reviewRows };
 
+/** A user of the spec, with the id of its auth user. */
 export type ReviewPersona = Persona & { readonly id: string };
 
+/** The spec's users: a project admin, a project editor, an admin of another project only, and the editor of each reserved candidate. */
 export interface ReviewPersonas {
   readonly admin: ReviewPersona;
   readonly projectEditor: ReviewPersona;
@@ -81,6 +81,10 @@ async function register(role: string, entityExternalId?: string): Promise<Review
   return { ...persona, id: user.id };
 }
 
+/**
+ * Make the spec's users, after removing any a run left: a project admin, a project editor, an admin of another project only, and the editor of each reserved candidate, whose language is stored as `EDITOR_LOCALES` names it.
+ * @returns The users.
+ */
 export async function createReviewPersonas(): Promise<ReviewPersonas> {
   await removeReviewPersonas();
   const projectEditor = await register('project-editor');
@@ -98,6 +102,7 @@ export async function createReviewPersonas(): Promise<ReviewPersonas> {
   return personas;
 }
 
+/** Remove every user of the spec: every user whose address begins with the spec's prefix. */
 export async function removeReviewPersonas(): Promise<void> {
   await svc.removeUsersByEmailPrefix(PREFIX);
 }
@@ -106,6 +111,10 @@ async function restoreLocales({ editors }: ReviewPersonas): Promise<void> {
   for (const key of KEYS) await svc.setPreferredLocale(editors[key].email, EDITOR_LOCALES[key]);
 }
 
+/**
+ * Put the reserved rows and their nominations back as the dataset seeds them, delete their outcome notices, the reserved party's nominations and every party a test created, and put the stored languages back.
+ * @param personas - The spec's users, whose stored languages are put back; none are when omitted.
+ */
 export async function restoreReviewRows(personas?: ReviewPersonas): Promise<void> {
   const ids = await candidateIds();
   for (const [index, key] of KEYS.entries()) {
@@ -132,11 +141,13 @@ export async function restoreReviewRows(personas?: ReviewPersonas): Promise<void
   if (personas) await restoreLocales(personas);
 }
 
+/** Assert what {@link assertRowsRestored} asserts, and that no user of the spec is left. */
 export async function assertNothingLeft(): Promise<void> {
   expect(await svc.countUsersByEmailPrefix(PREFIX)).toBe(0);
   await assertRowsRestored();
 }
 
+/** Assert that no created party, logo, notice or added nomination is left, and that every reserved candidate's names and confirmation and every reserved nomination are as seeded. */
 export async function assertRowsRestored(): Promise<void> {
   expect(await createdParties()).toEqual([]);
   expect(await leftoverLogos()).toEqual([]);
@@ -156,11 +167,6 @@ export async function assertRowsRestored(): Promise<void> {
 function queueAddress(query: Record<string, string>): string {
   const search = new URLSearchParams(query).toString();
   return `${buildRoute({ route: 'AdminAppPendingTasks', locale: 'en' })}${search ? `?${search}` : ''}`;
-}
-
-export async function openQueue(page: Page, query: Record<string, string> = {}): Promise<void> {
-  await page.goto(queueAddress(query));
-  await expect(page.getByTestId(QUEUE_TEST_IDS.table)).toBeVisible({ timeout: TIMEOUTS.slowPage });
 }
 
 /** A message of the Pending tasks page. */
@@ -194,8 +200,9 @@ export function createAdminPendingTasksQueue(page: Page) {
 
   return {
     /** Open the page at a query and wait for its table. */
-    open(query: Record<string, string> = {}): Promise<void> {
-      return openQueue(page, query);
+    async open(query: Record<string, string> = {}): Promise<void> {
+      await page.goto(queueAddress(query));
+      await expect(page.getByTestId(T.table)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /** Go to the page at a query. What the page then shows is the caller's to assert. */
@@ -464,6 +471,13 @@ export async function openPanelOf(page: Page, key: ReviewCandidateKey): Promise<
   return contestantPage.nominationsPanel().onlyRow();
 }
 
+/**
+ * Sign an editor in to the Contestant App and wait for its candidate's home.
+ * @param page - The page, signed out.
+ * @param editor - The editor.
+ * @param key - The reserved candidate the editor edits.
+ * @returns The candidate's id.
+ */
 export async function signInAs(page: Page, editor: Persona, key: ReviewCandidateKey): Promise<string> {
   const entityId = await entityIdOf(REVIEW_CANDIDATES[key].externalId);
   await createContestantLoginPage(page).signInFromCold(editor.email, editor.password);
@@ -471,10 +485,16 @@ export async function signInAs(page: Page, editor: Persona, key: ReviewCandidate
   return entityId;
 }
 
+/**
+ * Sign an editor in and open its candidate's nominations page.
+ * @param page - The page, signed out.
+ * @param editor - The editor.
+ * @param key - The reserved candidate the editor edits.
+ */
 export async function openNominationsAs(page: Page, editor: Persona, key: ReviewCandidateKey): Promise<void> {
   const params = { entityType: 'candidate', entityId: await signInAs(page, editor, key) };
   await page.goto(buildRoute({ route: 'ContestantAppNominations', locale: 'en', params }));
-  await expect(page.getByTestId(QUEUE_TEST_IDS.nominations)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await expect(page.getByTestId(T.nominations)).toBeVisible({ timeout: TIMEOUTS.slowPage });
 }
 
 /** A message of the Contestant App's nominations page. */
@@ -496,12 +516,12 @@ export const PARENT_NOTICE_COPY = Object.freeze({
  * @param page - The page, signed in as the candidate's editor or acting as the candidate.
  */
 export function createReviewedNominationsPage(page: Page) {
-  const card = page.getByTestId(QUEUE_TEST_IDS.nomination);
+  const card = page.getByTestId(T.nomination);
 
   return {
     /** Wait until the page lists the nominations. */
     async expectLoaded(): Promise<void> {
-      await expect(page.getByTestId(QUEUE_TEST_IDS.nominations)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(T.nominations)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /** Wait until the page shows the candidate's one nomination, and answer its card. */
@@ -512,28 +532,28 @@ export function createReviewedNominationsPage(page: Page) {
 
     /** The notice of the nomination's card. */
     async notice(): Promise<Locator> {
-      return (await this.card()).getByTestId(QUEUE_TEST_IDS.notice);
+      return (await this.card()).getByTestId(T.notice);
     },
 
     /** Every notice the page shows. */
     notices(): Locator {
-      return page.getByTestId(QUEUE_TEST_IDS.notice);
+      return page.getByTestId(T.notice);
     },
 
     /** The reason a notice shows. */
     noticeReason(notice: Locator): Locator {
-      return notice.getByTestId(QUEUE_TEST_IDS.noticeReason);
+      return notice.getByTestId(T.noticeReason);
     },
 
     /** Dismiss a notice and wait until the page shows none. */
     async dismiss(notice: Locator): Promise<void> {
-      await notice.getByTestId(QUEUE_TEST_IDS.noticeDismiss).click();
+      await notice.getByTestId(T.noticeDismiss).click();
       await expect(this.notices()).toHaveCount(0, { timeout: TIMEOUTS.slowPage });
     },
 
     /** The line of the nomination's card that says its requested party waits for a review. */
     async requestedParent(): Promise<Locator> {
-      return (await this.card()).getByTestId(QUEUE_TEST_IDS.requestedParent);
+      return (await this.card()).getByTestId(T.requestedParent);
     }
   };
 }

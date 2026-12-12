@@ -6,7 +6,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 
 - Each invitation shows its kind, its address, its state, when it was made and when it expires.
 - An open invitation can be reissued, an email invitation to a changed address, once the admin confirms in a prompt in place of the button; an open email invitation's sign-in link can be sent or copied.
-- A registration code made by reissuing a code invitation is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again.
+- A registration code made by reissuing a code invitation is shown above the list, in a read-only field with a copy button, until the admin dismisses it: it cannot be read again. The field carries `issuedCodeInputId`, so the page can move focus to it once the code is made.
 - A suspended invitation is open but not honoured while the project does not allow its way of registering or the Contestant App is closed: it can be reissued, and no link is offered for it.
 - The new-invitation form's address input carries `inviteInputId`, so the page can move focus to it, as it does after removing an account's access.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
@@ -17,13 +17,14 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 - `issuedCode`: Bindable. The registration code a reissue just made, or `null`. Dismissing it sets it to `null`.
 - `contestantName`: the contestant's name, which the copy-link warning names.
 - `inviteInputId`: the id of the new-invitation address input.
+- `issuedCodeInputId`: the id of the read-only field that shows an issued registration code.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
 
 ```tsx
-<InvitationList {invitations} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" {submit} />
+<InvitationList {invitations} bind:issuedCode contestantName="Anna Aalto" inviteInputId="invite" issuedCodeInputId="issued-code" {submit} />
 ```
 -->
 
@@ -33,6 +34,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
+  import CopyableValue from './CopyableValue.svelte';
   import CopyLinkDialog from './CopyLinkDialog.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
@@ -44,6 +46,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
     issuedCode = $bindable(null),
     contestantName,
     inviteInputId,
+    issuedCodeInputId,
     submit,
     ...restProps
   }: InvitationListProps = $props();
@@ -53,22 +56,10 @@ The invitations of a contestant on the Admin App's contestant page, and the form
   const { t } = ctx;
 
   const uid = $props.id();
-  const codeId = `${uid}-code`;
+  const codeShownId = `${uid}-code-shown`;
 
   /** The reissue form of each invitation, by id. The forms hold no button: their confirmations submit them. */
   let replaceForms = $state<Record<string, HTMLFormElement>>({});
-
-  /** The code the copy status speaks of, and whether copying it failed. */
-  let copyResult = $state<{ code: string; failed: boolean } | null>(null);
-
-  async function copyCode(code: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(code);
-      copyResult = { code, failed: false };
-    } catch {
-      copyResult = { code, failed: true };
-    }
-  }
 
   const STATE_KEYS: Record<ContestantInvitationDetail['state'], TranslationKey> = {
     open: 'adminApp.contestants.invitation.states.open',
@@ -89,42 +80,21 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 
 <div {...concatClass(restProps, 'gap-md flex flex-col')}>
   {#if issuedCode}
-    {@const code = issuedCode}
     <div class="gap-sm border-base-300 p-md flex flex-col rounded-lg border" data-testid="admin-contestant-issued-code">
-      <p>{t('adminApp.contestants.notices.codeShown')}</p>
-      <label for={codeId} class="font-bold">{t('adminApp.contestants.dialogs.replaceInvitation.codeLabel')}</label>
-      <input
-        id={codeId}
-        type="text"
-        readonly
-        value={code}
-        class="input input-bordered w-full font-mono"
-        onfocus={(event) => event.currentTarget.select()}
-        data-testid="admin-contestant-issued-code-value" />
-      <p aria-live="polite" data-testid="admin-contestant-issued-code-status">
-        {#if copyResult?.code === code}
-          {#if copyResult.failed}
-            <span class="text-error">{t('adminApp.contestants.refusals.failure')}</span>
-          {:else}
-            {t('adminApp.contestants.notices.codeCopied')}
-          {/if}
-        {/if}
-      </p>
-      <div class="gap-sm flex flex-wrap">
-        <Button
-          text={t('adminApp.contestants.actions.copy')}
-          onclick={() => copyCode(code)}
-          type="button"
-          data-testid="admin-contestant-issued-code-copy" />
-        <Button
-          text={t('adminApp.contestants.actions.dismiss')}
-          onclick={() => {
-            issuedCode = null;
-            copyResult = null;
-          }}
-          type="button"
-          data-testid="admin-contestant-issued-code-dismiss" />
-      </div>
+      <p id={codeShownId}>{t('adminApp.contestants.notices.codeShown')}</p>
+      <CopyableValue
+        label={t('adminApp.contestants.dialogs.replaceInvitation.codeLabel')}
+        value={issuedCode}
+        copiedText={t('adminApp.contestants.notices.codeCopied')}
+        id={issuedCodeInputId}
+        aria-describedby={codeShownId}
+        data-testid="admin-contestant-issued-code" />
+      <Button
+        text={t('common.dismiss')}
+        onclick={() => (issuedCode = null)}
+        type="button"
+        class="w-auto self-start"
+        data-testid="admin-contestant-issued-code-dismiss" />
     </div>
   {/if}
 
@@ -187,7 +157,6 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                 </p>
               </ButtonWithConfirmation>
             </div>
-            <p class="text-sm">{t('adminApp.contestants.dialogs.replaceInvitation.body')}</p>
             {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">
                 <form method="POST" action="?/sendLink" use:enhance={submit}>

@@ -204,7 +204,10 @@
       "link": "Seo",
       "members": "Kandideerimised",
       "noneSelected": "Taotluse lahendamiseks vali vähemalt üks kandideerimine.",
-      "parentsFailed": "Erakondi ei õnnestunud laadida, seega ei saa ühtegi valida. Laadi leht uuesti.",
+      "parentsFailed": {
+        "alliance": "Valimisliite ei õnnestunud laadida, seega ei saa ühtegi valida. Laadi leht uuesti.",
+        "party": "Erakondi ei õnnestunud laadida, seega ei saa ühtegi valida. Laadi leht uuesti."
+      },
       "party": "Seo erakonnaga",
       "reject": "Lükka taotlus tagasi",
       "title": "Lahenda taotlus: {name} ({election})"
@@ -244,7 +247,10 @@
         "alliance": "Selle kandideerimised viiakse valitud valimisliidu alla ja see eemaldatakse.",
         "party": "Selle kandideerimised viiakse valitud erakonna alla ja see eemaldatakse."
       },
-      "mergeChooseFirst": "Vali erakond, millega ühendada.",
+      "mergeChooseFirst": {
+        "alliance": "Vali valimisliit, millega ühendada.",
+        "party": "Vali erakond, millega ühendada."
+      },
       "mergeConfirm": "Ühenda",
       "mergeParent": {
         "alliance": "Valimisliit, millega ühendada",

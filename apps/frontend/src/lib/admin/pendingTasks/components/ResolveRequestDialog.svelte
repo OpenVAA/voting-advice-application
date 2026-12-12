@@ -181,7 +181,13 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
           </select>
         </div>
       {:else}
-        <p class="text-error" data-testid="{TEST_ID}-no-parents">{t('adminApp.pendingTasks.resolve.parentsFailed')}</p>
+        <p class="text-error" data-testid="{TEST_ID}-no-parents">
+          {t(
+            isAlliance
+              ? 'adminApp.pendingTasks.resolve.parentsFailed.alliance'
+              : 'adminApp.pendingTasks.resolve.parentsFailed.party'
+          )}
+        </p>
       {/if}
 
       {#if row.parent_required}

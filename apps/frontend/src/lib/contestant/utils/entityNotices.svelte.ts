@@ -4,15 +4,15 @@ import type { Id } from '@openvaa/core';
 import type { ContestantContext } from '#lib/contexts/contestant/contestantContext.type.ts';
 
 /**
- * What the notices use of the context: its two calls, each on the entity the route names, the tracking service and whether an administrator acts as the entity.
+ * What the notices use of the context: its two calls, each on the entity the route names, and the tracking service.
  */
-export type NoticesSource = Pick<ContestantContext, 'getNotices' | 'dismissNotice' | 'track' | 'actAs'>;
+export type NoticesSource = Pick<ContestantContext, 'getNotices' | 'dismissNotice' | 'track'>;
 
 /**
  * An entity's pending name request and its decided notices, with the calls that read them again and dismiss one. Every member is reactive: read it off the object inside a tracking scope.
  */
 export type EntityNoticesState = {
-  /** What the last read that landed answered, or `undefined` before one has and after a refused read. */
+  /** What the last read that landed answered, or `undefined` before one has and while the route names no entity. */
   readonly current: EntityNotices | undefined;
   /** Which call failed last, `load` or `dismiss`, or `undefined` once a later call succeeded. A failure keeps `current` as it was. */
   readonly failed: 'load' | 'dismiss' | undefined;
@@ -21,7 +21,7 @@ export type EntityNoticesState = {
   /** Read the notices again. Never rejects. */
   load: () => Promise<void>;
   /**
-   * Dismiss one notice, then read the notices again. An administrator acting as the entity dismisses nothing, and the refusal counts as a failed dismissal. A dismissal that lands sends `notice_dismissed` with the notice's `kind`, unless an administrator acts as the entity. Never rejects.
+   * Dismiss one notice, then read the notices again. An administrator acting as the entity dismisses nothing, and the refusal counts as a failed dismissal. A dismissal that lands sends `notice_dismissed` with the notice's `kind`; the tracking service sends nothing while an administrator acts as the entity. Never rejects.
    * @returns `true` when the notice was dismissed.
    */
   dismiss: (id: Id) => Promise<boolean>;
@@ -77,7 +77,7 @@ export function createEntityNotices(source: NoticesSource): EntityNoticesState {
         return false;
       }
       failed = undefined;
-      if (kind && !source.actAs) source.track('notice_dismissed', { kind });
+      if (kind) source.track('notice_dismissed', { kind });
       if (current) current = { ...current, notices: current.notices.filter((notice) => notice.id !== id) };
       await load();
       return true;

@@ -25,7 +25,6 @@
       "copyLink": "Kopiér login-link",
       "createInvitation": "Inviter",
       "detach": "Fjern adgang",
-      "dismiss": "Luk",
       "replaceInvitation": "Forny invitation",
       "reveal": "Vis personlig identifikator",
       "save": "Gem",
@@ -58,7 +57,10 @@
         "title": "Skift adresse"
       },
       "confirm": {
-        "body": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings parti er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
+        "body": {
+          "candidate": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings parti er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
+          "organization": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings valgalliance, hvis den har en, er bekræftet, og kandidaten kan ikke længere ændre sit navn."
+        },
         "title": "Bekræft kandidat"
       },
       "copyLink": {
@@ -180,7 +182,10 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Vælgerne ser {contestant} i {election}, {constituency}, når kandidaten også er bekræftet.",
-          "bodyVisible": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens parti, hvis den har et, er bekræftet.",
+          "bodyVisible": {
+            "candidate": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens parti, hvis den har et, er bekræftet.",
+            "organization": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens valgalliance, hvis den har en, er bekræftet."
+          },
           "title": "Bekræft denne opstilling?"
         },
         "confirmAll": {

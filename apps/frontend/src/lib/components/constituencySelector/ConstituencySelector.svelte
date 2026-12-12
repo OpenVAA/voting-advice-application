@@ -250,7 +250,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
                   onChange={() => handleChange(sectionIndex)} />
               </div>
               {#if groupIndex < groups.length - 1}
-                <TextDivider text={t('common.or')} />
+                <TextDivider text={t('common.or')} class="my-16" />
               {/if}
             {/each}
           </div>

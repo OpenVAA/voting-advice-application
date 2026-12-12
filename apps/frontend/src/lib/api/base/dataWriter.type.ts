@@ -197,7 +197,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param type - The type of the entity, a candidate or an organization.
    * @param id - The id of the entity.
    * @param names - A candidate's `{ first_name, last_name }`, an organization's localized `{ name, short_name? }`, `short_name` null to ask for it to be cleared.
-   * @returns A `Promise` resolving to `ok` with the request's id and version; `locked` while the project's contestant editing is locked; `notConfirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
+   * @returns A `Promise` resolving to `success` with the request's id and version; `locked` while the project's contestant editing is locked; `notConfirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
    */
   requestNameChange: (opts: RequestNameChangeOptions) => DWReturnType<RequestNameChangeResult, TType>;
 
@@ -205,15 +205,15 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * Read an entity's pending name request and its undismissed decided notices, in the project this adapter serves.
    * @param type - The type of the entity.
    * @param id - The id of the entity.
-   * @returns A `Promise` resolving to the notices, or to `undefined` when the backend refuses the read, or a `Response` containing either.
-   * @throws An error if the read fails or its answer does not have the expected shape. A failed read is never reported as `undefined`.
+   * @returns A `Promise` resolving to the notices (`{ pending: null, notices: [] }` for a caller who may read none of the entity's rows), or a `Response` containing them.
+   * @throws An error if the read fails or its answer does not have the expected shape.
    */
-  getNotices: (opts: GetNoticesOptions) => DWReturnType<EntityNotices | undefined, TType>;
+  getNotices: (opts: GetNoticesOptions) => DWReturnType<EntityNotices, TType>;
 
   /**
    * Dismiss one decided notice of an entity the signed-in user edits.
    * @param requestId - The notice's id.
-   * @returns A `Promise` resolving to `ok`, or a failure for a refused or failed write. Or a `Response` containing it.
+   * @returns A `Promise` resolving to `success`, or a failure for a refused or failed write. Or a `Response` containing it.
    */
   dismissNotice: (requestId: Id) => DWReturnType<DismissNoticeResult, TType>;
 

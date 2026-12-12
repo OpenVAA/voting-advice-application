@@ -23,7 +23,7 @@ What the profile shows of an entity's name change requests: the button that asks
 
 ### Tracking events
 
-- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request, nor while an administrator acts as the entity.
+- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request; the tracking service sends nothing while an administrator acts as the entity.
 
 The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-reason`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
 
@@ -43,7 +43,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { DecidedNotice } from '#lib/contestant/components/decidedNotice/index.ts';
   import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
@@ -213,7 +213,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     try {
       const result = await requestNameChange(namesOf(values)).catch(() => ({ type: 'failure' }) as const);
       if (result.type === 'success') {
-        if (nameState !== 'locked-act-as') track('nameChange_requested');
+        track('nameChange_requested');
         close();
         await notices.load();
         return;
@@ -308,11 +308,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
               nameNoteId={introId}
               onNameChange={handleNameChange}
               testIdPrefix="name-request-" />
-            <div role="alert">
-              {#if problem}
-                <ErrorMessage inline message={t(problem)} data-testid="{TEST_ID}-problem" />
-              {/if}
-            </div>
+            <LiveErrorMessage message={problem ? t(problem) : undefined} data-testid="{TEST_ID}-problem" />
           </form>
         {/if}
         {#snippet actions()}

@@ -11,6 +11,8 @@ export type InvitationListProps = SvelteHTMLElements['div'] & {
   contestantName: string;
   /** The id of the address input of the new-invitation form, so the page can move focus to it. */
   inviteInputId: string;
+  /** The id of the read-only field that shows an issued registration code, so the page can move focus to it. */
+  issuedCodeInputId: string;
   /** The enhance callback of every form of the list. */
   submit: SubmitFunction;
 };

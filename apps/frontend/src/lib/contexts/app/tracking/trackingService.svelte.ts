@@ -31,6 +31,10 @@ export type TrackingServiceInputs = {
    * The id of the current route, read inside the send-policy input's `$derived` so the input follows navigation. It picks the consent choice the policy reads (`consentPreferenceKey`): the Contestant App's own on a Contestant route, the voter app's otherwise. Default: no route, so the voter app's choice.
    */
   routeId?: () => string | null | undefined;
+  /**
+   * Whether an administrator is acting as an entity, read at each `startPageview` and `track`. While it is, neither records anything: the administrator's visits are not counted as the entity's user's, and nothing is left buffered for a later flush to send. Default: never.
+   */
+  actingAs?: () => boolean;
 };
 
 /**
@@ -40,6 +44,7 @@ export type TrackingServiceInputs = {
  * What it does:
  *   - The view tracker (`viewTracker.ts`) holds the current view and hands out its pageview once.
  *   - The event buffer holds the events buffered with `track` until the next flush.
+ *   - While an administrator acts as an entity (`actingAs`), `startPageview` and `track` record nothing, so no view or event of theirs is ever sent.
  *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Events the send policy does not allow are discarded, never kept for a later flush.
  *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. Nothing is written to or read from a browser store.
  *   - In the browser it registers `maySendEvents` over the send-policy input as the client error reporter's forward policy (`setClientErrorForwardPolicy`), so a browser error is forwarded to the analytics provider only when this visitor's events may be sent on the current route.
@@ -66,6 +71,7 @@ export class TrackingServiceImpl implements TrackingService {
   readonly #projection: ReactiveHandle<AnalyticsProjection>;
   readonly #locale: () => string;
   readonly #routeId: () => string | null | undefined;
+  readonly #actingAs: () => boolean;
 
   /** Whether the browser sends the Global Privacy Control signal, read once at construction. */
   readonly #globalPrivacyControl: boolean;
@@ -94,12 +100,20 @@ export class TrackingServiceImpl implements TrackingService {
   readonly analyticsPolicy!: ReactiveHandle<SendPolicyInput>;
   readonly visitId!: ReactiveHandle<string | undefined>;
 
-  constructor({ appSettings, userPreferences, projection, locale, routeId = () => undefined }: TrackingServiceInputs) {
+  constructor({
+    appSettings,
+    userPreferences,
+    projection,
+    locale,
+    routeId = () => undefined,
+    actingAs = () => false
+  }: TrackingServiceInputs) {
     this.#appSettings = appSettings;
     this.#userPreferences = userPreferences;
     this.#projection = projection;
     this.#locale = locale;
     this.#routeId = routeId;
+    this.#actingAs = actingAs;
     this.#globalPrivacyControl = browser ? isGlobalPrivacyControlSet(navigator) : false;
 
     // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`.
@@ -132,11 +146,13 @@ export class TrackingServiceImpl implements TrackingService {
   ////////////////////////////////////////////////////////////////////
 
   startPageview = (routeId: string | null, params: Readonly<Record<string, string | undefined>> | null) => {
+    if (this.#actingAs()) return;
     const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
     this.#views.start({ routeId, locale: this.#locale(), params }, visible);
   };
 
   track = <TName extends TrackingEventName>(name: TName, ...[data]: TrackingDataArgument<TName>): void => {
+    if (this.#actingAs()) return;
     this.#events.push({ name, attributes: data ?? {}, at: this.#now() });
   };
 

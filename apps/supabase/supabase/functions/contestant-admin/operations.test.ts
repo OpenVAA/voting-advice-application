@@ -132,14 +132,19 @@ function rpcArgs(calls: Array<Call>, rpcName: string): Record<string, unknown> |
 
 const MINTING = ['createPasswordlessUser', 'mintMagicLink', 'mintRecoveryToken', 'sendMail'];
 
-/** The calls a link request makes before it asks the database: the two deployment checks and the mail settings their confirm page's locale comes from. */
-const LINK_CHECKS = ['signUpClosed', 'mailSettings', 'redirectAdmitted'];
+/** The calls a link request makes before it asks the database: the two deployment checks, and the mail settings and, for an account, its preferred locale, which the confirm page's locale comes from. */
+function linkChecks(request: LinkRequest): Array<string> {
+  return request.target.kind === 'account'
+    ? ['signUpClosed', 'mailSettings', 'accountLocale', 'redirectAdmitted']
+    : ['signUpClosed', 'mailSettings', 'redirectAdmitted'];
+}
 
 /** The names of the calls after the deployment checks of a link request. */
-function afterChecks(calls: Array<Call>): Array<string> {
+function afterChecks(calls: Array<Call>, request: LinkRequest = linkRequest()): Array<string> {
   const all = names(calls);
-  expect(all.slice(0, LINK_CHECKS.length)).toEqual(LINK_CHECKS);
-  return all.slice(LINK_CHECKS.length);
+  const checks = linkChecks(request);
+  expect(all.slice(0, checks.length)).toEqual(checks);
+  return all.slice(checks.length);
 }
 
 function changeAddress(overrides: Partial<ChangeAddressRequest> = {}): ChangeAddressRequest {
@@ -557,7 +562,7 @@ describe('send-link and copy-link', () => {
   ])('passes a privileged refusal for %s through and mints and mails nothing', async (_label, request) => {
     const { deps, calls } = fake({ rpc: { admin_link_request: { refused: 'privileged' } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ ok: false, refused: 'privileged' });
-    expect(afterChecks(calls)).toEqual(['rpc:admin_link_request']);
+    expect(afterChecks(calls, request)).toEqual(['rpc:admin_link_request']);
   });
 
   it.each(['throttled', 'no-address', 'not-found'] as const)('passes %s through and mints nothing', async (refused) => {
@@ -608,12 +613,12 @@ describe('send-link and copy-link', () => {
         redirectAdmitted: false
       });
       expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
-      expect(names(calls)).toEqual(LINK_CHECKS);
+      expect(names(calls)).toEqual(linkChecks(request));
       expect(logs).toEqual([['SITE_URL is not admitted by the auth redirect allowlist; no link issued']]);
     }
   );
 
-  it('asks the redirect allowlist about the confirm page of the project’s default locale, whatever the account’s locale', async () => {
+  it('asks the redirect allowlist about the confirm page of the locale the link is built in, the account’s own', async () => {
     const { deps, calls } = fake({
       rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
       settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'sv' },
@@ -621,7 +626,7 @@ describe('send-link and copy-link', () => {
     });
     await runContestantAdminOperation(linkRequest(), ACTOR, deps);
     expect(calls.filter(([name]) => name === 'redirectAdmitted')).toEqual([
-      ['redirectAdmitted', 'https://vaa.example.test/sv/auth/confirm']
+      ['redirectAdmitted', 'https://vaa.example.test/da/auth/confirm']
     ]);
   });
 

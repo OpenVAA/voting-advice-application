@@ -29,7 +29,7 @@
 
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
-import { publishableClient, secretClient, type SupabaseClient } from '../_shared/clients.ts';
+import { authServiceAccess, publishableClient, secretClient, type SupabaseClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
@@ -74,7 +74,6 @@ import type {
   RequestLinkRequest,
   RequestRecoveryRequest
 } from './contract.ts';
-import type { AuthServiceAccess } from '../_shared/deploymentChecks.ts';
 import type { LinkIssueDeps } from './linkIssue.ts';
 
 /** The background-task hook of the edge runtime: the promise is kept alive after the response has been returned. */
@@ -86,8 +85,8 @@ const LOG_PREFIX = 'account-access:';
 const log = makeLog(LOG_PREFIX);
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
-const signUpClosed = createSignUpCheck({ access: authService });
-const redirectAdmitted = createRedirectCheck({ access: authService });
+const signUpClosed = createSignUpCheck({ access: authServiceAccess });
+const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
 
 /** The handler of every request: the method, the body, the operation, and the answer of that operation. */
 async function handleRequest(req: Request): Promise<Response> {
@@ -416,11 +415,6 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
 
     log
   };
-}
-
-/** Where the deployment checks ask the auth service, and the publishable key they ask with. */
-function authService(): AuthServiceAccess {
-  return { url: Deno.env.get('SUPABASE_URL')!, apikey: publishableKey() };
 }
 
 /** The site origin every mailed link points at. It comes from configuration only: nothing a request carries reaches it. */

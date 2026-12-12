@@ -132,7 +132,7 @@ describe('account-access flow conformance', () => {
     });
 
     it('creates no account for a recovery request: the recovery arm of the shared issue never calls the account-creating dependency, and the link issue mints only through it', () => {
-      const issue = functionBody('issueSignInLink', SIGN_IN_LINK_CODE);
+      const issue = functionBody('mintAccountLink', SIGN_IN_LINK_CODE);
       const start = issue.indexOf("if (mail === 'recovery') {");
       expect(start).toBeGreaterThan(-1);
       const end = issue.indexOf('} else {', start);
@@ -392,9 +392,8 @@ describe('account-access flow conformance', () => {
       expect(CODE).toMatch(/import \{[^}]*\bsecretClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
       expect(functionBody('codeSignIn')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
       expect(functionBody('addressConfirmationDeps')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
-      for (const asker of ['authService', 'addressConfirmationDeps']) {
-        expect(functionBody(asker), asker).toContain('apikey: publishableKey()');
-      }
+      expect(functionBody('addressConfirmationDeps')).toContain('apikey: publishableKey()');
+      expect(functionBody('authServiceAccess', codeOf(CLIENTS_SOURCE))).toContain('apikey: publishableKey()');
     });
 
     it('serves the deployment’s project alone: the configured project is required, and compared with the parsed request before any operation is answered', () => {
@@ -455,7 +454,7 @@ describe('account-access flow conformance', () => {
       expect(moduleConstants.length).toBeGreaterThan(0);
       for (const [name, initialiser] of moduleConstants) {
         expect(initialiser, `the module-level constant ${name}`).toMatch(
-          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\(LOG_PREFIX\);|create(SignUp|Redirect)Check\(\{ access: authService \}\);)/
+          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\(LOG_PREFIX\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
         );
       }
     });

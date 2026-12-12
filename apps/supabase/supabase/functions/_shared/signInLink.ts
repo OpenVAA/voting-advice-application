@@ -1,5 +1,5 @@
 /**
- * The mailed link of each of the three mails, for signing in, for recovering a password and for confirming a typed address: where it points, and whether the auth service would redirect there.
+ * The link of every mailed or copied account link (sign-in, recovery and address confirmation, the administrators' included): where it points, how its token is minted through a `LinkMinter`, and whether the auth service would redirect there. Both `account-access` and `contestant-admin` mint their links here.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
@@ -122,7 +122,7 @@ export interface LinkMinter {
  * @returns The link, as {@link buildSignInLink} builds it, of the type `recovery` or `magiclink`
  * @throws {Error} When the auth service issued no token hash, when a minter effect rejects, and as {@link buildSignInLink} does
  */
-export async function issueSignInLink(
+export async function mintAccountLink(
   minter: LinkMinter,
   {
     siteUrl,

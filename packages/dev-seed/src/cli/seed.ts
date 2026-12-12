@@ -25,7 +25,6 @@
  *   - Any other error => re-raised as `Error: ${err.message}`.
  */
 
-import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { describeCliError, loadRepoEnv, parseProjectIdFlag } from './cliEnv';
 import { USAGE } from './help';
@@ -34,7 +33,7 @@ import { formatSummary } from './summary';
 import { fanOutLocales } from '../locales';
 import { isLocalSupabaseUrl } from '../localSupabaseUrl';
 import { runPipeline } from '../pipeline';
-import { assertStagingTarget, parseStagingProjectRef, STAGING_TFVARS_PATH } from '../stagingTarget';
+import { assertStagingTarget, parseStagingProjectRef, readStagingTfvars } from '../stagingTarget';
 import { Writer } from '../writer';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
@@ -77,8 +76,7 @@ try {
 
   // A load template reaches no hosted project but the staging one, confirmed by its ref; checked before the Writer builds a client.
   if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && builtIns.stagingOnly.includes(templateArg)) {
-    const tfvars = readFileSync(new URL(`../../../../${STAGING_TFVARS_PATH}`, import.meta.url), 'utf8');
-    assertStagingTarget(supabaseUrl, values['confirm-ref'], parseStagingProjectRef(tfvars));
+    assertStagingTarget(supabaseUrl, values['confirm-ref'], parseStagingProjectRef(readStagingTfvars()));
   }
   const template = await resolveTemplate(templateArg, builtIns.templates);
 

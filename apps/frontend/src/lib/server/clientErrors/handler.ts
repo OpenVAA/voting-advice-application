@@ -5,7 +5,7 @@
  *
  * ## What it reads
  *
- * Five request headers by name, `sec-fetch-site`, `origin`, `content-type`, `content-length` and `sec-gpc`, and the body; `sec-gpc` is read only to decide the forward. The first four and the body are read by `readSameOriginJson`, the preamble every same-origin JSON endpoint shares. No other header is read and no client address or cookie is taken, so the visitor's address, software and session never reach the line.
+ * Five request headers by name, `sec-fetch-site`, `origin`, `content-type`, `content-length` and `sec-gpc`, and the body; `sec-gpc` is read only to decide the forward. The first four and the body are read by `readSameOriginJson`, the preamble the relay and the client error handler share. No other header is read and no client address or cookie is taken, so the visitor's address, software and session never reach the line.
  *
  * ## What it keeps
  *

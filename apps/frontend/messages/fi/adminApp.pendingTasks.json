@@ -204,7 +204,10 @@
       "link": "Liitä",
       "members": "Ehdokasasettelut",
       "noneSelected": "Valitse vähintään yksi ehdokasasettelu käsitelläksesi pyynnön.",
-      "parentsFailed": "Puolueita ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen.",
+      "parentsFailed": {
+        "alliance": "Vaaliliittoja ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen.",
+        "party": "Puolueita ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen."
+      },
       "party": "Liitä puolueeseen",
       "reject": "Hylkää pyyntö",
       "title": "Ratkaise pyyntö: {name} ({election})"
@@ -244,7 +247,10 @@
         "alliance": "Sen ehdokasasettelut siirtyvät valitsemasi vaaliliiton alle, ja se poistetaan.",
         "party": "Sen ehdokasasettelut siirtyvät valitsemasi puolueen alle, ja se poistetaan."
       },
-      "mergeChooseFirst": "Valitse puolue, johon yhdistetään.",
+      "mergeChooseFirst": {
+        "alliance": "Valitse vaaliliitto, johon yhdistetään.",
+        "party": "Valitse puolue, johon yhdistetään."
+      },
       "mergeConfirm": "Yhdistä",
       "mergeParent": {
         "alliance": "Vaaliliitto, johon yhdistetään",

@@ -204,7 +204,10 @@
       "link": "Verknëppen",
       "members": "Nominatiounen",
       "noneSelected": "Wielt mindestens eng Nominatioun fir d’Ufro ze behandelen.",
-      "parentsFailed": "D'Parteie konnten net geluede ginn, also kann keng gewielt ginn. Lued d'Säit nei fir et nach eng Kéier ze probéieren.",
+      "parentsFailed": {
+        "alliance": "D'Allianze konnten net geluede ginn, also kann keng gewielt ginn. Lued d'Säit nei fir et nach eng Kéier ze probéieren.",
+        "party": "D'Parteie konnten net geluede ginn, also kann keng gewielt ginn. Lued d'Säit nei fir et nach eng Kéier ze probéieren."
+      },
       "party": "Mat enger Partei verknëppen",
       "reject": "D'Ufro refuséieren",
       "title": "D'Ufro fir {name} ({election}) entscheeden"
@@ -244,7 +247,10 @@
         "alliance": "Hir Nominatioune kommen ënner d'Allianz, déi Dir wielt, a si gëtt geläscht.",
         "party": "Hir Nominatioune kommen ënner d'Partei, déi Dir wielt, a si gëtt geläscht."
       },
-      "mergeChooseFirst": "Wielt d’Partei, an déi fusionéiert gëtt.",
+      "mergeChooseFirst": {
+        "alliance": "Wielt d’Allianz, an déi fusionéiert gëtt.",
+        "party": "Wielt d’Partei, an déi fusionéiert gëtt."
+      },
       "mergeConfirm": "Fusionéieren",
       "mergeParent": {
         "alliance": "Allianz, an déi fusionéiert gëtt",

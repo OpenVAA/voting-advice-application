@@ -20,6 +20,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { MainContent } from '#layouts/main/index.ts';
+  import { AdminPager } from '#lib/admin/components/pager/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { queueColumns } from '#lib/admin/pendingTasks/columns.ts';
   import {
@@ -545,26 +546,11 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       {:else}
         <p class="text-center" data-testid="admin-pending-tasks-empty">{t('adminApp.pendingTasks.empty')}</p>
       {/if}
-      {#if pageCount > 1 || data.query.page > 1}
-        <nav
-          aria-label={t('adminApp.common.pager.label')}
-          class="gap-sm flex flex-wrap items-center justify-center"
-          data-testid="admin-pending-tasks-pager">
-          {#if data.query.page > 1}
-            <Button
-              href={queueHref({ ...data.query, page: data.query.page - 1 })}
-              text={t('adminApp.common.pager.previous')}
-              data-testid="admin-pending-tasks-previous" />
-          {/if}
-          <span>{t('adminApp.common.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
-          {#if data.query.page < pageCount}
-            <Button
-              href={queueHref({ ...data.query, page: data.query.page + 1 })}
-              text={t('adminApp.common.pager.next')}
-              data-testid="admin-pending-tasks-next" />
-          {/if}
-        </nav>
-      {/if}
+      <AdminPager
+        page={data.query.page}
+        {pageCount}
+        href={(page) => queueHref({ ...data.query, page })}
+        testIdPrefix="admin-pending-tasks" />
     {/if}
   </div>
 </MainContent>

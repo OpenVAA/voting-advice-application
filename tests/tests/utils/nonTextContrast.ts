@@ -1,7 +1,7 @@
 /**
- * Non-text contrast (WCAG 2.1 SC 1.4.11): the border of a control against what surrounds it.
+ * Non-text contrast (WCAG 2.1 SC 1.4.11): the border of a control against what surrounds it; and placeholder contrast (WCAG 2.1 SC 1.4.3): a text field's placeholder against the field's fill.
  *
- * axe-core has no rule for SC 1.4.11, so an axe scan passes a control whose boundary cannot be seen. These helpers measure that boundary in the browser instead: the computed colour of the control's top border against the background its ancestors paint behind it.
+ * axe-core has no rule for SC 1.4.11 and does not measure a placeholder, so an axe scan passes a control whose boundary cannot be seen and a field whose placeholder, where it is the field's only visible label, cannot be read. These helpers measure both in the browser instead: the computed colour of the control's top border, or of the field's `::placeholder`, against the background painted behind it.
  *
  * Every colour is resolved to sRGB by painting it onto a 1x1 canvas in the page and reading the pixel back, never by parsing the computed string, because Chromium may serialise a computed colour as `oklch()`, `oklab()` or `color()` rather than `rgb()`. Painting also composites a translucent colour over what lies under it, which is the colour the eye sees.
  */
@@ -21,6 +21,9 @@ export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 /** The least contrast WCAG 2.1 SC 1.4.11 allows between a control's boundary and its surroundings. */
 export const NON_TEXT_CONTRAST_MINIMUM = 3;
 
+/** The least contrast WCAG 2.1 SC 1.4.3 allows for normal-size text. */
+export const TEXT_CONTRAST_MINIMUM = 4.5;
+
 /**
  * The WCAG 2.1 contrast ratio of two sRGB colours, in either order.
  * @param a - One colour.
@@ -32,13 +35,13 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Which edge of a control {@link measureEdge} reads: the element's own top border, or the boundary the control is seen by. */
-type EdgeMode = 'ownBorder' | 'boundary';
+/** Which edge of a control {@link measureEdge} reads: the element's own top border, the boundary the control is seen by, or the colour of the field's placeholder. */
+type EdgeMode = 'ownBorder' | 'boundary' | 'placeholder';
 
 /**
  * Measure an edge's contrast against the nearest opaque background behind it, inside the page.
  *
- * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by.
+ * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by. In `placeholder` mode it is the colour of the element's `::placeholder`, and the background includes the element's own.
  * @param locator - The element, which must be attached.
  * @param mode - Which edge to read.
  * @returns The contrast ratio, or 1 when there is no edge to read, since such an edge draws nothing.
@@ -71,7 +74,10 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
 
     let target: Element | null = null;
     let edgeColour = '';
-    if (edgeMode === 'ownBorder') {
+    if (edgeMode === 'placeholder') {
+      target = element;
+      edgeColour = getComputedStyle(element, '::placeholder').color;
+    } else if (edgeMode === 'ownBorder') {
       const style = getComputedStyle(element);
       if (hasBorder(style)) {
         target = element;
@@ -94,9 +100,13 @@ async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
     }
     if (!target) return null;
 
-    // The backgrounds from the nearest ancestor outwards, up to and including the first opaque one.
+    // The backgrounds from the nearest ancestor outwards (from the field itself for a placeholder), up to and including the first opaque one.
     const layers: Array<string> = [];
-    for (let node = target.parentElement; node; node = node.parentElement) {
+    for (
+      let node: Element | null = edgeMode === 'placeholder' ? target : target.parentElement;
+      node;
+      node = node.parentElement
+    ) {
       const colour = getComputedStyle(node).backgroundColor;
       const alpha = alphaOf(colour);
       if (alpha === 0) continue;
@@ -138,10 +148,19 @@ export async function measureControlBoundaryContrast(locator: Locator): Promise<
 }
 
 /**
- * Measure an element's non-text contrast in each of {@link COLOR_SCHEMES}: emulate the scheme, open the view afresh and measure the element `open` returns.
+ * Measure the contrast of a text field's placeholder against the background behind it: the field's own background over those of its ancestors, up to the first opaque one, all over white.
+ * @param locator - The field, an `<input>` or `<textarea>` that must be attached.
+ * @returns The contrast ratio, to compare with {@link TEXT_CONTRAST_MINIMUM}.
+ */
+export async function measurePlaceholderContrast(locator: Locator): Promise<number> {
+  return measureEdge(locator, 'placeholder');
+}
+
+/**
+ * Measure an element's contrast in each of {@link COLOR_SCHEMES}: emulate the scheme, open the view afresh and measure the element `open` returns.
  * @param page - The page, whose colour scheme is left at the last one measured.
  * @param open - Opens the view under the current scheme and returns the element to measure.
- * @param measure - How the element is measured: {@link measureBorderContrast} by default, or {@link measureControlBoundaryContrast} for a control whose boundary is drawn by an ancestor.
+ * @param measure - How the element is measured: {@link measureBorderContrast} by default, {@link measureControlBoundaryContrast} for a control whose boundary is drawn by an ancestor, or {@link measurePlaceholderContrast} for a text field's placeholder.
  * @returns The contrast ratio in each scheme.
  */
 export async function measureContrastInSchemes(

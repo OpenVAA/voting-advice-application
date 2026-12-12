@@ -51,7 +51,14 @@ function render(invitations: Array<ContestantInvitationDetail>, issuedCode: stri
   target = document.body.appendChild(document.createElement('div'));
   component = mount(InvitationList, {
     target,
-    props: { invitations, issuedCode, contestantName: 'Anna Aalto', inviteInputId: 'invite', submit: () => undefined }
+    props: {
+      invitations,
+      issuedCode,
+      contestantName: 'Anna Aalto',
+      inviteInputId: 'invite',
+      issuedCodeInputId: 'issued-code',
+      submit: () => undefined
+    }
   });
   flushSync();
   return target;
@@ -72,6 +79,7 @@ describe('InvitationList', () => {
     const target = render([invitation({ kind, email: kind === 'email' ? 'anna@example.org' : null })]);
     const form = target.querySelector<HTMLFormElement>('form[action="?/replaceInvitation"]')!;
     expect(form.querySelector('button')).toBeNull();
+    expect(target.textContent).not.toContain('adminApp.contestants.dialogs.replaceInvitation.body');
 
     press(target, 'admin-contestant-replace-invitation');
     const prompt = byTestId(target, 'admin-contestant-replace-invitation-prompt');
@@ -109,6 +117,10 @@ describe('InvitationList', () => {
     const field = byTestId<HTMLInputElement>(target, 'admin-contestant-issued-code-value')!;
     expect(field.value).toBe('ABCD-1234');
     expect(field.readOnly).toBe(true);
+    expect(field.id).toBe('issued-code');
+    const description = document.getElementById(field.getAttribute('aria-describedby')!);
+    expect(description?.textContent).toContain('adminApp.contestants.notices.codeShown');
+    expect(byTestId(target, 'admin-contestant-issued-code-dismiss')?.textContent).toContain('common.dismiss');
 
     press(target, 'admin-contestant-issued-code-copy');
     await vi.waitFor(() =>

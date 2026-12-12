@@ -26,6 +26,7 @@
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
+  import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
@@ -60,9 +61,6 @@
 
   /** The id of the message, which the heading names as its description while it is shown. */
   const messageId = $props.id();
-
-  /** The window of the backend's sign-in rate limit, which a refusal with 429 asks the user to wait out. */
-  const AUTH_RATE_LIMIT_MINUTES = 5;
 
   /**
    * The sentence for a refused sign-in.

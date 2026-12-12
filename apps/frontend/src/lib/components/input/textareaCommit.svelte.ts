@@ -1,19 +1,4 @@
 /**
- * How long, in milliseconds, typing in a textarea that commits while typing must pause before `Input` reports the text.
- */
-export const TEXTAREA_COMMIT_DELAY_MS = 1000;
-
-/**
- * The text typed into a textarea that commits while typing: a string for `textarea`, the typed locales for `textarea-multilingual`.
- */
-export type TypedText = string | Partial<LocalizedString>;
-
-/**
- * The report a pending text is made to: the `onChange` read when the text was typed.
- */
-export type TextareaReport = ((value: unknown) => void) | undefined;
-
-/**
  * The options of {@link createTextareaCommit}.
  */
 export type TextareaCommitOptions = {
@@ -25,26 +10,6 @@ export type TextareaCommitOptions = {
    * @param report - The `onChange` read when the text was typed.
    */
   commit: (typed: TypedText, report: TextareaReport) => void;
-};
-
-/**
- * The pending text of a textarea that commits while typing, and the functions that change it.
- */
-export type TextareaCommit = {
-  /** The text typed since the last commit, which the field shows while a commit is pending, or `undefined` when none is. */
-  readonly pendingText: TypedText | undefined;
-  /** Whether a commit is pending. */
-  readonly isPending: boolean;
-  /**
-   * Hold `text` as the pending text and schedule its commit, to `onChange` as given now, once typing has paused for `delayMs`. A later call replaces the pending text and restarts the pause.
-   * @param text - The text typed so far.
-   * @param onChange - The report the commit is made to.
-   */
-  type(text: TypedText, onChange: TextareaReport): void;
-  /**
-   * Commit the pending text at once, if there is one.
-   */
-  flush(): void;
 };
 
 /**
@@ -86,3 +51,38 @@ export function createTextareaCommit({ delayMs, commit }: TextareaCommitOptions)
     flush
   };
 }
+
+/**
+ * The pending text of a textarea that commits while typing, and the functions that change it.
+ */
+export type TextareaCommit = {
+  /** The text typed since the last commit, which the field shows while a commit is pending, or `undefined` when none is. */
+  readonly pendingText: TypedText | undefined;
+  /** Whether a commit is pending. */
+  readonly isPending: boolean;
+  /**
+   * Hold `text` as the pending text and schedule its commit, to `onChange` as given now, once typing has paused for `delayMs`. A later call replaces the pending text and restarts the pause.
+   * @param text - The text typed so far.
+   * @param onChange - The report the commit is made to.
+   */
+  type(text: TypedText, onChange: TextareaReport): void;
+  /**
+   * Commit the pending text at once, if there is one.
+   */
+  flush(): void;
+};
+
+/**
+ * The text typed into a textarea that commits while typing: a string for `textarea`, the typed locales for `textarea-multilingual`.
+ */
+export type TypedText = string | Partial<LocalizedString>;
+
+/**
+ * The report a pending text is made to: the `onChange` read when the text was typed.
+ */
+export type TextareaReport = ((value: unknown) => void) | undefined;
+
+/**
+ * How long, in milliseconds, typing in a textarea that commits while typing must pause before `Input` reports the text.
+ */
+export const TEXTAREA_COMMIT_DELAY_MS = 1000;

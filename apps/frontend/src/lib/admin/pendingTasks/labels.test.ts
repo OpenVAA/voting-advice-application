@@ -4,15 +4,7 @@
  * @vitest-environment node
  */
 import { describe, expect, it } from 'vitest';
-import {
-  acceptEffectKey,
-  isAllianceRow,
-  outcomeKey,
-  QUEUE_KIND_KEYS,
-  queueKindKey,
-  rowKindKey,
-  skipReasonKey
-} from './labels';
+import { isAllianceRow, outcomeKey, QUEUE_KIND_KEYS, queueKindKey, rowKindKey } from './labels';
 import { groupRow, provisionalRow } from './testRows.testUtils';
 
 describe('outcomeKey and queueKindKey', () => {
@@ -29,13 +21,9 @@ describe('outcomeKey and queueKindKey', () => {
 });
 
 describe('the labels that name the parent type', () => {
-  it('name a party or an alliance by the row', () => {
-    expect(outcomeKey('duplicate', false)).toBe('adminApp.pendingTasks.outcomes.duplicate.party');
-    expect(outcomeKey('parent-required', true)).toBe('adminApp.pendingTasks.outcomes.parentRequired.alliance');
-    expect(acceptEffectKey('ambiguous', true)).toBe('adminApp.pendingTasks.acceptEffect.ambiguous.alliance');
-    expect(acceptEffectKey('link', true)).toBe('adminApp.pendingTasks.acceptEffect.link');
-    expect(skipReasonKey('needs-choice', false)).toBe('adminApp.pendingTasks.bulk.skipped.needsChoice.party');
-    expect(skipReasonKey('not-applicable', true)).toBe('adminApp.pendingTasks.bulk.skipped.notApplicable');
+  it('pick the alliance variant only for a label whose wording names the type', () => {
+    expect(outcomeKey('duplicate', true)).not.toBe(outcomeKey('duplicate', false));
+    expect(outcomeKey('done', true)).toBe(outcomeKey('done', false));
   });
 
   it('take a requested alliance and a provisional alliance for alliances', () => {

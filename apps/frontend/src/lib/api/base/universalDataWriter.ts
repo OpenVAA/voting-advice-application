@@ -200,7 +200,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._requestNameChange(opts);
   }
 
-  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices> {
     if (!opts.id) throw new Error('getNotices: the entity has no id');
     return this._getNotices(opts);
   }
@@ -283,7 +283,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     opts: GetNominationParentOptionsOptions
   ): DWReturnType<Array<NominationParentOption> | undefined>;
   protected abstract _requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult>;
-  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined>;
+  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices>;
   protected abstract _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult>;
 }
 

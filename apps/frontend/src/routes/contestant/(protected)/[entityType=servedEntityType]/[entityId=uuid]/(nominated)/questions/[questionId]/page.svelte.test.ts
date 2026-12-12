@@ -4,8 +4,8 @@
  * What this file holds:
  *
  * 1. **The label of the main button.** "Continue" while it leads onward — another question is unanswered, or this is the last unanswered one — and "Return" when this is an answered question with none left.
- * 2. **Where the main button leads.** Nothing is saved by it. The first unanswered question while one remains; the profile, or the entity's home, once this question has answered the last unanswered one, also after its answer was stored; the questions list after an edit with none left.
- * 3. **A chosen answer is stored at once,** through the autosave, with a status line; a multiple-choice selection outside its limits is not stored, the page asks before it is left and Cancel drops it. A stored write sends `contestantAnswer_saved` from the question; a write not stored, and any write while an administrator acts as the entity, sends nothing.
+ * 2. **Where the main button leads.** Nothing is saved by it. The first unanswered question while one remains; the profile, or the entity's home, once this question has answered the last unanswered one, also after its answer was stored; the questions list after an edit with none left, when it is the page's only way back.
+ * 3. **A chosen answer is stored at once,** through the autosave, with a status line; a multiple-choice selection outside its limits is not stored, the page asks before it is left and Cancel drops it. A stored write sends `contestantAnswer_saved` from the question; a write not stored sends nothing.
  * 4. **Answers locked.** No main button and no Cancel, and a Return button to the list.
  * 5. **A write the answers lock refuses.** The page says that answers can no longer be edited for the question, and reads its data again: when the write rejects with the answers-locked error, and when any other failed write is followed by a read of the lock alone that finds answers locked. A failed write after which the lock is read as open runs no load again, and the status line says the write failed.
  * 6. **The open answer.** It can be written while the question is unanswered; the main button stays disabled but in the Tab order, the sentence that says why is beside it and describes it, and a press of it moves focus to the answer. What is written is held by the page and stored with the answer once one is chosen, never on its own. An open answer of an answered question is stored as it is typed, for the question it was typed for even when the page has moved on.
@@ -22,7 +22,6 @@ import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
-import type { ContestantContext } from '#lib/contexts/contestant/contestantContext.type.ts';
 
 /** A question as the page reads one. */
 type FakeQuestion = {
@@ -50,7 +49,6 @@ type Box = {
   unansweredOpinionQuestions: Array<FakeQuestion>;
   /** The required info questions with no saved answer: one is enough to leave the profile incomplete. */
   unansweredRequiredInfoQuestions: Array<{ id: string }>;
-  actAs?: ContestantContext['actAs'];
 };
 
 /** A route as the page hands one to the route builder. */
@@ -438,6 +436,15 @@ describe('question page — where the main button leads', () => {
 
     expect(goto).toHaveBeenCalledWith(LIST_ROUTE);
   });
+
+  it('offers no second way back to the list after an edit of an answered question when none is unanswered', () => {
+    const target = render(FIRST, { unansweredOpinionQuestions: [] });
+
+    choose(FIRST, 'other');
+
+    expect(mainOf(target).textContent).toContain(RETURN_LABEL);
+    expect(target.querySelector(CANCEL)).toBeNull();
+  });
 });
 
 describe('question page — a chosen answer is stored at once', () => {
@@ -499,19 +506,6 @@ describe('question page — a chosen answer is stored at once', () => {
     await settle();
     expect(saveAnswers).toHaveBeenCalledTimes(2);
     expect(track).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends no contestantAnswer_saved while an administrator acts as the entity', async () => {
-    saveAnswers.mockResolvedValue({ type: 'success' });
-    render(FIRST, {
-      unansweredOpinionQuestions: [FIRST],
-      actAs: { entityType: 'candidate', entityId: 'entity-1', contestantLock: 'open' }
-    });
-
-    choose(FIRST, 'other');
-    await settle();
-    expect(saveAnswers).toHaveBeenCalledTimes(1);
-    expect(track).not.toHaveBeenCalled();
   });
 
   it('stores a selection once it is back inside its limits, and then asks nothing', () => {

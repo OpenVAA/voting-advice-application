@@ -44,12 +44,12 @@ test.describe('perm-candidate-editing: the ordered choices of the profile', () =
   }) => {
     await setAnswers({});
     await contestantProfilePage.open();
-    await contestantProfilePage.chooseOptions(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
-    await contestantProfilePage.expectChosenOrder(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
+    await contestantProfilePage.selectOptions(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
+    await contestantProfilePage.expectSelectedOrder(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
 
     await contestantProfilePage.moveOption(LANGUAGES, ENGLISH, 'up', { by: 'pointer' });
     await contestantProfilePage.moveOption(LANGUAGES, ENGLISH, 'up', { by: 'pointer' });
-    await contestantProfilePage.expectChosenOrder(LANGUAGES, [ENGLISH, FINNISH, SWEDISH]);
+    await contestantProfilePage.expectSelectedOrder(LANGUAGES, [ENGLISH, FINNISH, SWEDISH]);
     await contestantProfilePage.expectMoveAnnounced(LANGUAGES, `${ENGLISH} moved to position 1 of 3`);
 
     await contestantProfilePage.save({ expect: 'navigation' });
@@ -57,7 +57,7 @@ test.describe('perm-candidate-editing: the ordered choices of the profile', () =
     expect(stored[INFO_QUESTION_EXTERNAL_IDS.languages]?.value).toEqual(['lang-en', 'lang-fi', 'lang-sv']);
 
     await contestantProfilePage.open();
-    await contestantProfilePage.expectChosenOrder(LANGUAGES, [ENGLISH, FINNISH, SWEDISH]);
+    await contestantProfilePage.expectSelectedOrder(LANGUAGES, [ENGLISH, FINNISH, SWEDISH]);
   });
 
   test('ordered: chosen languages are reordered by keyboard, with focus kept on the moved value', async ({
@@ -65,16 +65,16 @@ test.describe('perm-candidate-editing: the ordered choices of the profile', () =
   }) => {
     await setAnswers({});
     await contestantProfilePage.open();
-    await contestantProfilePage.chooseOptions(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
+    await contestantProfilePage.selectOptions(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
 
     await contestantProfilePage.moveOption(LANGUAGES, FINNISH, 'down', { by: 'keyboard' });
-    await contestantProfilePage.expectChosenOrder(LANGUAGES, [SWEDISH, FINNISH, ENGLISH]);
+    await contestantProfilePage.expectSelectedOrder(LANGUAGES, [SWEDISH, FINNISH, ENGLISH]);
     await contestantProfilePage.expectMoveFocused(LANGUAGES, FINNISH, 'down');
     await contestantProfilePage.expectMoveAnnounced(LANGUAGES, `${FINNISH} moved to position 2 of 3`);
 
     // At the end of the list the pressed button is disabled, so focus passes to the value's other button.
     await contestantProfilePage.moveOption(LANGUAGES, FINNISH, 'down', { by: 'keyboard' });
-    await contestantProfilePage.expectChosenOrder(LANGUAGES, [SWEDISH, ENGLISH, FINNISH]);
+    await contestantProfilePage.expectSelectedOrder(LANGUAGES, [SWEDISH, ENGLISH, FINNISH]);
     await contestantProfilePage.expectMoveFocused(LANGUAGES, FINNISH, 'up');
 
     await contestantProfilePage.save({ expect: 'navigation' });
@@ -85,7 +85,7 @@ test.describe('perm-candidate-editing: the ordered choices of the profile', () =
   test('ordered: a single chosen language shows no move buttons', async ({ contestantProfilePage }) => {
     await setAnswers({ [INFO_QUESTION_EXTERNAL_IDS.languages]: { value: ['lang-fi'] } });
     await contestantProfilePage.open();
-    await contestantProfilePage.expectChosenOrder(LANGUAGES, [FINNISH]);
+    await contestantProfilePage.expectSelectedOrder(LANGUAGES, [FINNISH]);
     await contestantProfilePage.expectNoMoveButtons(LANGUAGES);
   });
 
@@ -101,7 +101,7 @@ test.describe('perm-candidate-editing: the ordered choices of the profile', () =
       const { contestantProfilePage } = candidateEditingPagesOf(page);
       await setAnswers({ [INFO_QUESTION_EXTERNAL_IDS.languages]: { value: ['lang-fi', 'lang-sv', 'lang-en'] } });
       await contestantProfilePage.open();
-      await contestantProfilePage.expectChosenOrder(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
+      await contestantProfilePage.expectSelectedOrder(LANGUAGES, [FINNISH, SWEDISH, ENGLISH]);
     }
   });
 });
@@ -115,7 +115,7 @@ test.describe(`perm-candidate-editing: the ordered choices at ${NARROW_PHONE.wid
   }) => {
     await setAnswers({});
     await contestantProfilePage.open();
-    await contestantProfilePage.chooseOptions(LANGUAGES, [FINNISH, SWEDISH, ENGLISH, SAMI]);
-    await contestantProfilePage.expectChosenRowsFit(LANGUAGES);
+    await contestantProfilePage.selectOptions(LANGUAGES, [FINNISH, SWEDISH, ENGLISH, SAMI]);
+    await contestantProfilePage.expectSelectedRowsFit(LANGUAGES);
   });
 });

@@ -16,7 +16,7 @@ import {
 } from '../_shared/mailTemplates.ts';
 import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { eligibility } from '../_shared/linkEligibility.ts';
-import { confirmPageUrl, issueSignInLink as issueLink } from '../_shared/signInLink.ts';
+import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
@@ -149,7 +149,7 @@ async function attempt(
   const { address, mail, code } = recipient;
 
   try {
-    const link = await issueLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: request.app });
+    const link = await mintAccountLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: request.app });
     const rendered =
       mail === 'recovery' ? renderRecoveryMail(locale, link, settings) : renderSignInMail(locale, link, settings);
     await deps.sendMail({ to: address, ...rendered });

@@ -135,7 +135,7 @@ export type ContestantContext = AppContext &
     requestNameChange: (names: EntityNames) => Promise<RequestNameChangeResult>;
     /**
      * Read the pending name request and the undismissed decided notices of the entity the route names, by its editor or by an administrator acting as it. A stable function, safe to destructure, which reads the selected entity synchronously when it is called, so a tracking scope that calls it reads again when the entity changes.
-     * @returns A `Promise` resolving to the notices, or to `undefined` when the route names no entity or the read is refused, and rejecting when the read fails.
+     * @returns A `Promise` resolving to the notices, or to `undefined` when the route names no entity, and rejecting when the read fails.
      */
     getNotices: () => Promise<EntityNotices | undefined>;
     /**

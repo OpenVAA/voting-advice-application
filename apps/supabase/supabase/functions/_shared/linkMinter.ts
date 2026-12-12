@@ -1,7 +1,7 @@
 /**
  * The auth admin calls a sign-in or recovery link is minted with, for every function that issues one.
  *
- * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. Each function spreads `linkMinter(admin)` into its effects; the order the calls are made in is `issueSignInLink`'s, in `signInLink.ts`.
+ * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. Each function spreads `linkMinter(admin)` into its effects; the order the calls are made in is `mintAccountLink`'s, in `signInLink.ts`.
  */
 
 import type { SupabaseClient } from './clients.ts';
@@ -11,7 +11,7 @@ import type { LinkMinter } from './signInLink.ts';
  * The three minting effects, each wired to the auth admin API of a service-role client.
  *
  * @param admin - A client holding the service role
- * @returns The effects `issueSignInLink` asks for
+ * @returns The effects `mintAccountLink` asks for
  */
 export function linkMinter(admin: SupabaseClient): LinkMinter {
   return {

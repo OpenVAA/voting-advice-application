@@ -340,8 +340,9 @@ Four functions under `supabase/functions/`:
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
   makes the `service_role` client, and serves only the project `PUBLIC_PROJECT_ID` names. Seven
   operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
-  `notify`. Reads `PUBLIC_PROJECT_ID`, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
-  optional `IDENTITY_MATCH_MASK`.
+  `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
+  that fails either takes no slot and is answered 500 `internal`. Reads `PUBLIC_PROJECT_ID`,
+  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `IDENTITY_MATCH_MASK`.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those

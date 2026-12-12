@@ -469,6 +469,38 @@ describe('trackingService (pure-rune producer)', () => {
     });
   });
 
+  it('records no pageview and no event while an administrator acts as an entity', async () => {
+    const { trackingService } = await importTracking(true);
+    const cleanup = $effect.root(() => {
+      const svc = trackingService({ ...inputs({ consent: 'granted' }), actingAs: () => true });
+      svc.startPageview(ROUTE.ContestantAppEntityHome, { entityType: 'candidate', entityId: 'candidate-1' });
+      svc.track('contestantAnswer_saved', { from: 'list' });
+      svc.submitAllEvents();
+      expect(sentBodies).toHaveLength(0);
+    });
+    cleanup();
+  });
+
+  it('sends nothing recorded while acting as an entity at a flush made after acting ends, and counts the next view', async () => {
+    const { trackingService } = await importTracking(true);
+    const cleanup = $effect.root(() => {
+      let actingAs = true;
+      const svc = trackingService({ ...inputs({ consent: 'granted' }), actingAs: () => actingAs });
+      svc.startPageview(ROUTE.ContestantAppEntityHome, { entityType: 'candidate', entityId: 'candidate-1' });
+      svc.track('contestantAnswer_saved', { from: 'question' });
+      actingAs = false;
+      svc.submitAllEvents();
+      expect(sentBodies).toHaveLength(0);
+
+      svc.startPageview(HOME, {});
+      svc.track('menu_open');
+      svc.submitAllEvents();
+      expect(bodies().map((body) => body.routeId)).toEqual([HOME]);
+      expect(namesPerBody()).toEqual([['pageview', 'menu_open']]);
+    });
+    cleanup();
+  });
+
   // The members `appContext` takes from this producer travel on through the three downstream `{ ...appContext }` spreads, and the forward itself is an `Object.assign`, which, like spread, copies OWN-ENUMERABLE properties only. Svelte 5 compiles bare `$state`/`$derived` CLASS fields to PROTOTYPE accessors that are not own-enumerable and would be dropped by both.
   it('reactive members and methods survive `{ ...svc }` spread', async () => {
     const { trackingService, getVisitId } = await importTracking(true);
