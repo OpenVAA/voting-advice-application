@@ -33,7 +33,9 @@ CREATE TABLE public.question_categories (
   -- JSON array of the `entity_type` values whose entities answer the category's questions; null or empty means all.
   entity_type jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- An editorial state: a draft category, and every question in it, is hidden from everyone who may not edit the project's questions (302-rls.sql), and get_questions excludes them for every caller.
+  draft boolean NOT NULL DEFAULT false
 );
 
 CREATE TRIGGER set_updated_at
@@ -86,7 +88,9 @@ CREATE TABLE public.questions (
   -- Whether an answer is required; the database does not enforce it.
   required boolean DEFAULT true,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
-  external_id text
+  external_id text,
+  -- An editorial state: a draft question is hidden from everyone who may not edit the project's questions (302-rls.sql), get_questions excludes it for every caller, and it takes no answers (105-answers.sql).
+  draft boolean NOT NULL DEFAULT false
 );
 
 CREATE TRIGGER set_updated_at

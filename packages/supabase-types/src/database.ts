@@ -1150,6 +1150,7 @@ export type Database = {
           constituency_ids: Json | null;
           created_at: string;
           custom_data: Json | null;
+          draft: boolean;
           election_ids: Json | null;
           election_rounds: Json | null;
           entity_type: Json | null;
@@ -1171,6 +1172,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1191,6 +1193,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1224,6 +1227,7 @@ export type Database = {
           constituency_ids: Json | null;
           created_at: string;
           custom_data: Json | null;
+          draft: boolean;
           election_ids: Json | null;
           election_rounds: Json | null;
           entity_type: Json | null;
@@ -1250,6 +1254,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1275,6 +1280,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;

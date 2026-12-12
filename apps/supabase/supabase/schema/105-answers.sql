@@ -15,6 +15,7 @@
 -- - On INSERT: validates every key.
 -- - On UPDATE: validates only new or modified keys.
 -- - Returns early when the answers column is unchanged or empty.
+-- - Refuses an answer to a draft question, or to a question of a draft category, with OV011 for every writer (private.question_is_draft, asked before the lookup, which runs under the writer's row-level security); an unchanged stored answer to one is skipped and kept.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answers_jsonb () RETURNS trigger
 SET
@@ -45,6 +46,11 @@ BEGIN
        AND p_old_answers ? p_question_id
        AND p_old_answers -> p_question_id IS NOT DISTINCT FROM p_answer_value THEN
       CONTINUE;
+    END IF;
+
+    IF private.question_is_draft (p_question_id::uuid, NEW.project_id) THEN
+      RAISE EXCEPTION 'Question % is a draft and takes no answers', p_question_id
+        USING ERRCODE = 'OV011';
     END IF;
 
     SELECT q.type, q.choices, q.custom_data
