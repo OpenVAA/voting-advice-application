@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Kontrollpanel fir d’Administratioun",
+    "title": "Iwwerwaachung vun den Aufgaben",
     "emergencyCleanup": "Noutfall-Opraumen",
     "features": {
       "ArgumentCondensation": {

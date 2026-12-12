@@ -38,13 +38,6 @@ Main landing page for admin section showing available tools
       iconPos="left" />
 
     <Button
-      href={getRoute.current('AdminAppFactorAnalysis')}
-      text={t('adminApp.factorAnalysis.title')}
-      icon="create"
-      iconPos="left"
-      disabled />
-
-    <Button
       href={getRoute.current('AdminAppQuestionInfo')}
       text={t('adminApp.questionInfo.title')}
       icon="create"

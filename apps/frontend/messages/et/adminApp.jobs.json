@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Juhtpaneel",
+    "title": "Tööde jälgimine",
     "emergencyCleanup": "Lõpeta kõik protsessid",
     "features": {
       "ArgumentCondensation": {

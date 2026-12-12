@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Kontrollipaneeli",
+    "title": "Tehtävien seuranta",
     "emergencyCleanup": "Lopeta kaikki prosessit",
     "features": {
       "ArgumentCondensation": {

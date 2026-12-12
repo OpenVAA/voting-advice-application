@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Admin Control Panel",
+    "title": "Jobs Monitoring",
     "emergencyCleanup": "Emergency cleanup",
     "features": {
       "ArgumentCondensation": {

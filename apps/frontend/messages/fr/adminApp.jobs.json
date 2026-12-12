@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Panneau de contrôle d’administration",
+    "title": "Suivi des tâches",
     "emergencyCleanup": "Nettoyage d’urgence",
     "features": {
       "ArgumentCondensation": {
