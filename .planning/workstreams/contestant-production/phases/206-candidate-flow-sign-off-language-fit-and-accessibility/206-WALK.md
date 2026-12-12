@@ -128,9 +128,9 @@ rm apps/supabase/supabase/functions/.env                  # only if it was made 
 |---|---|---|---|---|---|---|---|---|
 | 5.1 | The gate opens after the confirm page | Focus on the gate's heading; the account's address is announced with its label | pass | pass | pass | pass | | 178 UAT 3 |
 | 5.2 | Type a password that breaks a rule (e.g. eight lower-case letters); save | The error is announced and focus moves to it or the field; the rule checklist says which rules fail | pass | pass | pass | pass | | 178 UAT 3 |
-| 5.3 | Let the browser or the password manager suggest a password; save | Record the suggestion's **shape** in the browser-suggested password form below; the save succeeds or its refusal is recorded there | pass | pass | pass | pass | | 178 UAT 1 |
+| 5.3 | Let the browser or the password manager suggest a password; save | Record the suggestion's **shape** in the browser-suggested password form below; the save succeeds or its refusal is recorded there | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | re-marked 2026-12-12: the operator confirmed the password part was skipped | 178 UAT 1 |
 | 5.4 | Save a valid password | The gate closes; the next screen (terms of use) opens with focus on its heading | pass | pass | pass | pass | | 178 UAT 3 |
-| 5.5 | The password manager offers to save the new password | It offers to save it under the account's address (not the code, not empty) | pass | pass | pass | pass | | 178 UAT 1 |
+| 5.5 | The password manager offers to save the new password | It offers to save it under the account's address (not the code, not empty) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | re-marked 2026-12-12: the operator confirmed the password part was skipped | 178 UAT 1 |
 | 5.6 | Passwordless project-scope user: open the sign-in mail of `manual-walk-passwordless@…`, Continue on the confirm page | The set-password view of the Contestant App opens and names the account; save a valid password; the gate passes | pass | pass | pass | pass | | 178 UAT 9 |
 | 5.7 | That user: reload the page, then open another protected URL | The gate is not shown again: the next load does not read `password_set` false after the save | pass | pass | pass | pass | | 178 UAT 9 |
 | 5.8 | That user: keep the tab open through the rest of the sitting, then reload | Note whether the stored link session lasted the whole sitting | pass | pass | pass | pass | | 178 UAT 9 |
@@ -190,7 +190,7 @@ rm apps/supabase/supabase/functions/.env                  # only if it was made 
 | 11.2 | Log out with unsaved changes somewhere (e.g. a dirty profile field) | The logout modal states the unsaved changes; focus is trapped in it; Escape and Cancel return focus to the opener | pass | pass | pass | pass | | 178 UAT 3 |
 | 11.3 | Log out with nothing unsaved | The modal (or direct logout) leads to the login screen, focus on its heading | pass | pass | pass | pass | | 178 UAT 3 |
 | 11.4 | Sign in again: the sign-in screen's tab order | Address, password, sign in, forgot password, register, in a visual order; nothing skipped or repeated | pass | pass | pass | pass | | 178 UAT 3 |
-| 11.5 | The password manager fills the sign-in screen from the saved account | The address and password fields are filled; nothing is offered on a code field | pass | pass | pass | pass | | 178 UAT 1 |
+| 11.5 | The password manager fills the sign-in screen from the saved account | The address and password fields are filled; nothing is offered on a code field | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | skipped (OD-206-10-1: password part) | re-marked 2026-12-12: the operator confirmed the password part was skipped | 178 UAT 1 |
 
 ## Carried rows not in the flow
 
