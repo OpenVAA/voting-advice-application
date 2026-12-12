@@ -78,7 +78,7 @@ Plans:
 **Requirements**: BRAND-01, BRAND-02, BRAND-03, BRAND-04, BRAND-07
 **Success Criteria** (what must be TRUE):
   1. With JavaScript disabled, a project's colours appear on the first paint in both colour schemes, the header and the `theme-color` meta follow them, and an E2E proves the default theme never flashes
-  2. A project's uploaded woff2 fonts are served with `@font-face`, a preload and a size-matched fallback, and the browser makes no request to any third-party font host
+  2. A project's uploaded woff2 fonts are served with `@font-face`, a preload and a size-matched fallback, and with uploaded fonts the browser makes no request to any third-party font host; a project may instead give an https stylesheet URL, an explicit opt-in documented as loading from that host (amended at discuss, 2026-12-12)
   3. A project's light and dark logos, favicon and poster images appear in the matching colour scheme, chosen in CSS or `<picture>` rather than from JavaScript dark-mode state
   4. Branding that is invalid or missing is refused on write and ignored on read, and the app then renders in the static theme, never broken or unstyled
   5. On a branded E2E dataset with a non-default brand, axe finds no violation on the voter pages in light or dark scheme, and the default-brand screenshot baselines are unchanged
