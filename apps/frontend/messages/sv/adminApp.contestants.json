@@ -156,7 +156,8 @@
       "states": {
         "claimed": "Använd",
         "expired": "Utgången",
-        "open": "Öppen"
+        "open": "Öppen",
+        "suspended": "Vilande tills detta sätt att registrera sig slås på och kandidatappen är öppen"
       }
     },
     "loadFailed": "Kandidaterna kunde inte laddas. Försök igen.",
@@ -271,12 +272,13 @@
       "duplicate": "Den här adressen har redan en öppen inbjudan.",
       "failure": "Något gick fel. Försök igen.",
       "forbidden": "Du har inte rätt att göra det här.",
+      "inUse": "Adressen hör till ett annat konto.",
       "invalid": "Värdet godkändes inte.",
       "noAddress": "Det finns ingen adress som länken kunde skickas till.",
       "notFound": "Kandidaten, kontot eller inbjudan hittades inte i det här valet.",
       "placeholder": "Adressen är en platshållare och kan inte ta emot e-post.",
       "privileged": "Det här kontot eller den här adressen har, eller är inbjuden till, mer åtkomst än en kandidat och kan inte ändras här.",
-      "taken": "Adressen hör till ett annat konto.",
+      "suspended": "Inbjudan är vilande tills detta sätt att registrera sig slås på och kandidatappen är öppen, så ingen länk kan skickas för den.",
       "throttled": "En länk skickades till den här adressen under den senaste minuten. Vänta en stund och försök igen."
     },
     "search": {
@@ -285,10 +287,10 @@
       "submit": "Sök"
     },
     "states": {
+      "email": "Loggar in med e-post",
       "identityProvider": "Stark identifiering",
       "invited": "Inbjuden",
-      "none": "Inget konto",
-      "signedIn": "Loggar in med e-post"
+      "none": "Inget konto"
     },
     "summary": {
       "accounts": "Konton",

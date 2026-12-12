@@ -101,6 +101,8 @@ Everything that differs between entity types is a text whose key the page builds
 
   /** The ids of the checked elections, as the checkboxes hold them. */
   let selected = $state<Array<Id>>(electionsOfAddress());
+  /** The element around the election list, in which the disabled Continue looks for the first control to focus. */
+  let electionList = $state<HTMLElement>();
 
   /** The checked elections that are listed, in the order of the list. */
   const chosen = $derived(
@@ -148,12 +150,15 @@ Everything that differs between entity types is a text whose key the page builds
   </div>
 
   {#if ready}
-    <ElectionSelector
-      {elections}
-      bind:selected
-      role="group"
-      aria-label={t(`contestantApp.nominations.elections.title.${textType}`)}
-      data-testid="contestant-nomination-elections-list" />
+    <!-- bind: keep — electionList is $state(); the disabled Continue moves focus into it -->
+    <div bind:this={electionList} class="contents">
+      <ElectionSelector
+        {elections}
+        bind:selected
+        role="group"
+        aria-label={t(`contestantApp.nominations.elections.title.${textType}`)}
+        data-testid="contestant-nomination-elections-list" />
+    </div>
     {#if !chosen.length}
       <p class="small-info mt-sm text-center" id={HINT_ID} data-testid="contestant-nomination-elections-hint">
         {t('contestantApp.nominations.elections.noneSelected')}
@@ -171,10 +176,7 @@ Everything that differs between entity types is a text whose key the page builds
       loading={!ready}
       disabled={!canSubmit}
       disabledReasonId={ready && !chosen.length ? HINT_ID : undefined}
-      onDisabledPress={() =>
-        document
-          .querySelector<HTMLElement>('[data-testid="contestant-nomination-elections-list"] input:not([disabled])')
-          ?.focus()}
+      onDisabledPress={() => electionList?.querySelector<HTMLElement>('input:not([disabled])')?.focus()}
       onclick={handleSubmit}
       data-testid="contestant-nomination-elections-continue" />
     <Button

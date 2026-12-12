@@ -1,4 +1,4 @@
-import type { QueueRow } from '@openvaa/app-shared';
+import type { PendingTask } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { ParentChoices, RequestGroupRow, SubmitNominationAction } from './ResolveRequestDialog.type';
 
@@ -6,7 +6,7 @@ export type RowActionsProps = SvelteHTMLElements['div'] & {
   /**
    * The queue row the actions are for.
    */
-  row: QueueRow;
+  row: PendingTask;
   /**
    * The project's parties and alliances, which a merge chooses from, or null when they could not be read.
    */

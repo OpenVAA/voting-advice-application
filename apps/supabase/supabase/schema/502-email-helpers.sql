@@ -61,13 +61,10 @@ BEGIN
   -- p_template_body and p_template_subject are part of the published four-argument signature: PostgREST resolves overloads by named argument, the send-email Edge Function passes all four by name, and the grants below name the four-argument form. They do not narrow the resolved variables: the only caller passes empty strings, so filtering by template text would return no variables for any recipient. This PERFORM reads them so plpgsql_check does not report them unused.
   PERFORM p_template_body, p_template_subject;
 
-  -- An unknown project has no recipients, since the grant test below fails for every user; the COALESCE keeps the default_locale column non-null all the same.
   SELECT pr.default_locale
   INTO v_default_locale
   FROM public.projects pr
   WHERE pr.id = p_project_id;
-
-  v_default_locale := COALESCE(v_default_locale, 'en');
 
   FOREACH uid IN ARRAY p_user_ids
   LOOP

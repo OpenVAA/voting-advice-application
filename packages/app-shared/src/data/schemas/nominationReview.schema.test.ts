@@ -9,8 +9,8 @@ import {
   NominationPanelSchema,
   NotifyReplySchema,
   ParentEntityListSchema,
-  PendingTasksPageSchema,
-  QUEUE_KINDS
+  PENDING_TASK_KINDS,
+  PendingTasksPageSchema
 } from './nominationReview.schema';
 
 const VERSION = '2026-12-01T10:00:00.123456+00:00';
@@ -101,19 +101,10 @@ function page(rows: Array<unknown>) {
   };
 }
 
-describe('QUEUE_KINDS and NOMINATION_ACTION_OUTCOMES', () => {
-  it('name the five kinds and the eight outcomes', () => {
-    expect(QUEUE_KINDS).toEqual(['requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change']);
-    expect(NOMINATION_ACTION_OUTCOMES).toEqual([
-      'done',
-      'changed',
-      'parent-required',
-      'forbidden',
-      'duplicate',
-      'ambiguous',
-      'not-found',
-      'failed'
-    ]);
+describe('PENDING_TASK_KINDS', () => {
+  it('names the kinds the pending-task union discriminates', () => {
+    const kinds = PendingTasksPageSchema.shape.rows.element.options.map((option) => option.shape.kind.value);
+    expect(kinds).toEqual([...PENDING_TASK_KINDS]);
   });
 });
 

@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 69 files planning 3110 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 69 files planning 3110 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
+- 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 69 pgTAP files: 68 declare plans summing to 3110, and `00-helpers.test.sql` runs its smoke tests
   under `no_plan()` (66,134 lines in all; measured 2026-12-02)
@@ -960,8 +960,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 
 ## Service Patterns
 
-1. **Edge Function pattern**: 3 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `identity-callback` and `send-email`. No function decides authority in
+1. **Edge Function pattern**: 4 Edge Functions in `apps/supabase/supabase/functions/`:
+   `account-access`, `contestant-admin`, `identity-callback` and `send-email`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1068,6 +1068,18 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      identity's match value, answering `signed_in`, and answers `no_account` when there is none.
    - `send-email`: gated as above; resolves per-recipient email variables in the configured
      project and sends via SMTP (nodemailer).
+   - `contestant-admin`: gated as above on `project.edit_entities` (`callerMayOnProject`), and only
+     then serves the deployment's one project, `PUBLIC_PROJECT_ID` (`isDeploymentProject`, checked
+     after the authority gate so an unauthenticated caller cannot learn which project is served).
+     The one privileged path the Admin App uses for contestant accounts, their auth users and the
+     private identity values. One `POST` endpoint with the caller's own access token; the body is
+     one of seven operations (`contract.ts`): `list`, `account`, `reveal`, `change-address`,
+     `send-link`, `copy-link` and `notify`. Every operation carries `operation` and `project_id`,
+     every one but `notify` an `entity_type`; `notify` claims the unmailed notices of the caller's
+     own resolution batch through `admin_request_notice_claim`. The actor every audited call
+     records is the verified caller; the body names none. Answers `{ ok: true, result }` or
+     `{ ok: false, refused }` with 200, or a fixed error: 400 `bad-request`, 401
+     `unauthenticated`, 403 `forbidden`, 405 `method-not-allowed`, 500 `internal`.
 
 2. **Bulk import RPC**: `bulk_import(data jsonb)` processes collections in dependency order:
    elections -> constituency_groups -> constituencies -> organizations -> alliances -> factions
@@ -1184,7 +1196,11 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      mailed. `account-access` -- `PUBLIC_PROJECT_ID` (the one project it serves; a request for
      another is refused), `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`; `send-email` -- `PUBLIC_PROJECT_ID`,
      `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` (always the sender; a request `from` is refused
-     unless it equals it -- 162-REVIEW WR-02). All three functions also require
+     unless it equals it -- 162-REVIEW WR-02); `contestant-admin` -- `PUBLIC_PROJECT_ID` (the one
+     project it serves; a request for another is refused), `SITE_URL`, and `SMTP_HOST`,
+     `SMTP_PORT` and `SMTP_FROM` to mail, plus the OPTIONAL `IDENTITY_MATCH_MASK`, read with a
+     plain environment read and never through `requireEnv`: unset, empty or malformed is the
+     default mask (`_shared/identityMask.ts`). All four functions also require
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
@@ -1353,7 +1369,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - RLS policies: `apps/supabase/supabase/schema/302-rls.sql` (main), `303-column-grants.sql` (column restrictions), `400-storage.sql` (storage policies)
 - Auth hooks: `apps/supabase/supabase/schema/301-auth-functions.sql`
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
-- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `identity-callback/`, `send-email/`
+- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `contestant-admin/`, `identity-callback/`, `send-email/`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
 - pgTAP tests: `apps/supabase/supabase/tests/database/` (69 files, `00-helpers` through `63-candidate-mail-locale`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
@@ -1737,8 +1753,8 @@ carried forward; see the ⚠ note under pgTAP Testing Conventions § 1.
 
 `resolve_email_variables` still declares `p_template_body` / `p_template_subject` (`502-email-helpers.sql:17-18`)
 and still references neither in its body -- the "Known gap" under Service Patterns § 5 stands. The
-three Edge Function directories are `account-access`, `identity-callback` and
-`send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
+four Edge Function directories are `account-access`, `contestant-admin`, `identity-callback`
+and `send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
 
 **Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `49111f997`: `519d48831`
 shortens the header comment of `apps/supabase/scripts/edgeFunctionPins.test.ts`. The test's cases are

@@ -4,13 +4,14 @@
 -- - the grant-holder test `private.email_holds_grant_in_project`, reached through `invitation_link_request` and `recovery_link_request`, probes `users_instance_id_email_idx`;
 -- - `identity_account_find` probes `private.identity_match_values` by its match-value index on one arm and `users_instance_id_email_idx` on the other, and still answers the match-value holder first and the oldest holder of either side;
 -- - `private.caller_pending_email_taken` probes `users_instance_id_email_idx` for the caller's pending address.
+-- Each of them finds an account by its address through `private.account_ids_with_email`, which matches the address case- and space-insensitively, every account holding it, and which no API role can execute.
 -- `private.identity_match_values` follows every write of `raw_app_meta_data.identity_match_value` through the trigger `sync_identity_match_value` on auth.users; only definer functions reach it. The last check drops the side table's match-value index and sees the match arm fall back to a sequential scan, which shows that the counters detect a missing index.
 --
 -- Only deltas around one call are asserted, never absolute counters. Every assertion's description begins with `ACCOUNT-LOOKUP: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
--- - 301-auth-functions.sql (private.caller_pending_email_taken, private.grant_reaches_project)
+-- - 301-auth-functions.sql (private.account_ids_with_email, private.caller_pending_email_taken, private.grant_reaches_project)
 -- - 506-invitation-rpcs.sql (invitation_link_request, recovery_link_request, private.email_holds_grant_in_project, identity_account_find, private.identity_match_values, private.sync_identity_match_value)
 -- - auth.users (Supabase Auth) and its index users_instance_id_email_idx
 BEGIN;
@@ -23,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (32);
+  plan (36);
 
 SELECT
   create_test_data ();
@@ -373,6 +374,58 @@ SELECT
     ),
     0::bigint,
     'ACCOUNT-LOOKUP: the pending-address check makes no sequential scan of auth.users'
+  );
+
+-- The address helper itself, as postgres: the two holders of one address that differ only by case, asked in a third case with surrounding spaces.
+SELECT
+  pg_temp.mark ('helper-before');
+
+SELECT
+  set_eq (
+    $$SELECT private.account_ids_with_email ('  Dup-PLACE@Load.TEST ')$$,
+    $$VALUES ('cccccccc-cccc-cccc-cccc-0000000060c1'::uuid), ('cccccccc-cccc-cccc-cccc-0000000060c2'::uuid)$$,
+    'ACCOUNT-LOOKUP: private.account_ids_with_email matches an address case- and space-insensitively, every account holding it'
+  );
+
+SELECT
+  pg_temp.mark ('helper-after');
+
+SELECT
+  is (
+    pg_temp.scan_delta (
+      'helper-before',
+      'helper-after',
+      'auth.users',
+      'seq'
+    ),
+    0::bigint,
+    'ACCOUNT-LOOKUP: private.account_ids_with_email makes no sequential scan of auth.users'
+  );
+
+SELECT
+  is_empty (
+    $$SELECT private.account_ids_with_email (NULL)$$,
+    'ACCOUNT-LOOKUP: private.account_ids_with_email matches no account for a null address'
+  );
+
+SELECT
+  ok (
+    NOT has_function_privilege(
+      'anon',
+      'private.account_ids_with_email(text)',
+      'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+      'authenticated',
+      'private.account_ids_with_email(text)',
+      'EXECUTE'
+    )
+    AND NOT has_function_privilege(
+      'service_role',
+      'private.account_ids_with_email(text)',
+      'EXECUTE'
+    ),
+    'ACCOUNT-LOOKUP: no API role can execute private.account_ids_with_email'
   );
 
 -- =====================================================================

@@ -1,5 +1,5 @@
 import { MAX_ACTION_MEMBERS } from '@openvaa/app-shared';
-import type { NominationAction, QueueRow } from '@openvaa/app-shared';
+import type { NominationAction, PendingTask } from '@openvaa/app-shared';
 
 /** The two bulk actions of the queue. */
 export type BulkIntent = 'accept' | 'reject';
@@ -45,7 +45,7 @@ export type BulkPlan = {
  * @param reason - The reason a reject gives every row; trimmed, and not sent when blank. An accept sends none.
  * @returns The plan.
  */
-export function planBulk(rows: ReadonlyArray<QueueRow>, intent: BulkIntent, reason?: string): BulkPlan {
+export function planBulk(rows: ReadonlyArray<PendingTask>, intent: BulkIntent, reason?: string): BulkPlan {
   const plan: BulkPlan = {
     actions: [],
     rowIdOfAction: [],
@@ -73,7 +73,7 @@ export function planBulk(rows: ReadonlyArray<QueueRow>, intent: BulkIntent, reas
 /** One row's actions and the count it adds to, or why it has none. */
 type Step = { actions: Array<NominationAction>; counted: keyof BulkCounts } | { why: BulkSkipReason };
 
-function acceptStep(row: QueueRow): Step {
+function acceptStep(row: PendingTask): Step {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':
@@ -100,7 +100,7 @@ function acceptStep(row: QueueRow): Step {
   }
 }
 
-function rejectStep(row: QueueRow, reasonField: { reason?: string }): Step {
+function rejectStep(row: PendingTask, reasonField: { reason?: string }): Step {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':
@@ -133,7 +133,7 @@ function rejectStep(row: QueueRow, reasonField: { reason?: string }): Step {
 }
 
 /** A group's nominations as actions name them, each with the version the queue read, in consecutive chunks of at most {@link MAX_ACTION_MEMBERS}. */
-function memberChunksOf(row: Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>) {
+function memberChunksOf(row: Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>) {
   const members = row.members.map(({ nomination_id, version }) => ({ id: nomination_id, version }));
   const chunks: Array<typeof members> = [];
   for (let start = 0; start < members.length; start += MAX_ACTION_MEMBERS)

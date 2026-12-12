@@ -1,7 +1,7 @@
 /**
  * axe accessibility smoke — the CANDIDATE half of the two-file scan family.
  *
- * Scans nineteen surfaces in both themes (38 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the eight candidate `(protected)` surfaces a user who has accepted the terms of use reaches, the logout modal in its unsaved-changes state over the profile and over a question page that hold an unsaved draft, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
+ * Scans nineteen surfaces in both themes (38 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the eight candidate `(protected)` surfaces a user who has accepted the terms of use reaches, the logout modal in its unsaved-changes state over the profile, which holds an unsaved draft, and over a question page, which holds a selection outside its limits, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
  *
  * Runs AUTHENTICATED: the `contestant-a11y-scan` project supplies the stored candidate session (`STORAGE_STATE`, written by `auth-setup`) as its `storageState`, which is what makes `(protected)` reachable at all. That is the one structural difference from the voter half, and it is why this is a separate FILE rather than more entries in the voter table: a Playwright project selects by directory and filename, so a family that needs its own `storageState` and its own dependency edges needs its own file to match on.
  *
@@ -9,9 +9,9 @@
  *
  * Two more stored sessions, both written by `data-setup-entity-selection` and both READ-ONLY for the run, are swapped in the same way, each by its own `describe`: `MULTI_ENTITY_STORAGE_STATE`, the session of a user who edits two candidates and an organization, for the profile selection screen and for the menu of the entity homes that user reaches; and `NO_ENTITY_STORAGE_STATE`, the session of a user who edits nothing, for the "nothing to edit" view. No scan under either accepts, saves, changes a grant or signs out.
  *
- * Two tests under the project's own session are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check.
+ * Three tests under the project's own session are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check. The third measures the placeholder of the questions list's compact open-answer field against its fill in both themes, which axe does not check either.
  *
- * The two unsaved-changes scans never save and never press the modal's Log out: the draft lives only in the test's browser context, the page's clock is held still so the modal's count never ends, the sign-out request is answered with a failure by a page route before the press, and the two cookies of the count are removed from the context as soon as the modal opens, so the server's request hook never finds a count whose deadline the browser has dropped, however long the scan takes. The project's stored session is never signed out.
+ * The two unsaved-changes scans never save and never press the modal's Log out: what they leave unsaved lives only in the test's browser context, the page's clock is held still so the modal's count never ends, the sign-out request is answered with a failure by a page route before the press, and the two cookies of the count are removed from the context as soon as the modal opens, so the server's request hook never finds a count whose deadline the browser has dropped, however long the scan takes. The project's stored session is never signed out.
  *
  * The confirm page belongs to neither app, so its scan is declared through `declareEntryScans` of `tests/tests/utils/entryAxeScan.ts`, whose reach proof is a marker and the page's own address, rather than through `declareScans`, whose proof requires an address inside the Contestant App. It runs under the project's own session, the base candidate's, and opens a link mailed to a user its `describe` creates under its own address prefix; the link is never confirmed, and the `describe` removes the user and the user's invitation.
  *
@@ -116,6 +116,7 @@ import {
   measureControlBoundaryContrast,
   NON_TEXT_CONTRAST_MINIMUM
 } from '../../utils/nonTextContrast';
+import { measurePlaceholderContrast, TEXT_CONTRAST_MINIMUM } from '../../utils/placeholderContrast';
 import {
   MULTI_ENTITY_STORAGE_STATE,
   NO_ENTITY_STORAGE_STATE,
@@ -132,6 +133,9 @@ import type { EntryAxeRoute } from '../../utils/entryAxeScan';
 
 /** An info question of the base candidate that is free text and can be edited, by its displayed label. */
 const PROFILE_LINK_QUESTION_LABEL = /\[qu-info-text-link\]/;
+
+/** The opinion question that takes exactly one of its checkboxes, which the base candidate has answered with one, by its displayed label. Checking a second puts the selection outside its limits, which is never stored. */
+const EXACT_ONE_CHOICE_QUESTION_LABEL = /\[qu-opin-base-8-multichoice-exact\]/;
 
 /** A value of that question other than the one the base candidate has stored. */
 const UNSAVED_PROFILE_LINK = 'https://example.com/an-unsaved-link';
@@ -249,7 +253,7 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     }
   },
   {
-    // State: the logout modal in its unsaved-changes state over a question page, after another choice than the stored one was chosen, so the page holds an unsaved draft; a changed choice is never stored on its own, so the shared candidate is not written. The base candidate has no task left, so the modal says only that the changes will be lost.
+    // State: the logout modal in its unsaved-changes state over a question page, after a second choice was checked on the multiple-choice question that takes exactly one, so the page holds a selection outside its limits; such a selection is never stored, so the shared candidate is not written. The base candidate has no task left, so the modal says only that the changes will be lost.
     // The dialog carries no test id, so the anchor is the header's Log out under it, as on `cand-profile-unsaved-logout`.
     // Marker: the save button, as on `cand-question`.
     // The modal is opened through `openUnsavedLogoutModal`, for the reasons given at `cand-profile-unsaved-logout`. Nothing is saved.
@@ -262,7 +266,7 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       await page
         .getByTestId(testIds.contestant.questions.list)
         .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
-      await createContestantQuestionsOverviewPage(page).goToQuestion(0);
+      await createContestantQuestionsOverviewPage(page).goToQuestion(EXACT_ONE_CHOICE_QUESTION_LABEL);
       await page.waitForURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
       const questionPage = createContestantQuestionPage(page);
       const headerLogout = createHeaderLogout(page);
@@ -576,6 +580,31 @@ test('a profile field has an edge of at least 3:1 contrast in the light and the 
     expect(ratio, `the edge contrast of a profile field in the ${scheme} theme`).toBeGreaterThanOrEqual(
       NON_TEXT_CONTRAST_MINIMUM
     );
+});
+
+// axe does not measure placeholder contrast, so the compact open-answer field of the questions list, whose placeholder is its only visible label, passes the scans above whatever colour the placeholder is drawn in; it is measured instead. The base candidate's opinion answers hold no open answer, so their cards show the compact field. The page is only opened and read.
+test('the placeholder of the compact open-answer field has at least 4.5:1 contrast in the light and the dark theme', async ({
+  page
+}, testInfo) => {
+  const overview = createContestantQuestionsOverviewPage(page);
+  const ratios = await measureBorderContrastInSchemes(
+    page,
+    async () => {
+      await overview.goToPage();
+      await overview.expandAllCategories();
+      const compact = page.getByTestId(testIds.contestant.questions.commentCompact).first();
+      await expect(compact).toBeVisible({ timeout: TIMEOUTS.page });
+      return compact;
+    },
+    measurePlaceholderContrast
+  );
+  for (const [scheme, ratio] of Object.entries(ratios))
+    testInfo.annotations.push({ type: 'placeholder-contrast', description: `${scheme}=${ratio.toFixed(2)}` });
+  for (const [scheme, ratio] of Object.entries(ratios))
+    expect(
+      ratio,
+      `the placeholder contrast of the compact open-answer field in the ${scheme} theme`
+    ).toBeGreaterThanOrEqual(TEXT_CONTRAST_MINIMUM);
 });
 
 // The session is scoped HERE rather than on the project. The project's session belongs to a user who has accepted the terms of use; the terms-of-use view is reached only by one who has not. The path is declared once, in `testCredentials.ts`, and imported by the setup that writes the file and by this spec, so no session path is spelled in this file.

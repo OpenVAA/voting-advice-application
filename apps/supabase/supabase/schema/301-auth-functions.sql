@@ -26,6 +26,7 @@
 -- - private.caller_entity_ids(uuid, entity_type) - the entities of one type, in one project, the caller holds an editor grant on; called by get_user_entities and get_entity_user_data
 -- - private.user_password_set(uuid) - whether an account holds a password; executable by no API role
 -- - private.caller_password_set() - whether the caller's own account holds a password; called by get_caller_account_state
+-- - private.account_ids_with_email(text) - the accounts whose address is a given address, case and surrounding space aside; executable by no API role
 -- - private.caller_pending_email_taken() - whether the address the caller's own account is changing to is another account's; called by get_caller_account_state
 -- - private.nominations_listed_under(uuid[]) - whether another nomination is listed under one of the given nominations; called by set_entity_nominations
 -- - private.registration_mode_allowed_in(jsonb, text, text) - the registration-mode rule over stored settings; reads no table
@@ -961,9 +962,33 @@ GRANT
 EXECUTE ON FUNCTION private.caller_password_set () TO authenticated;
 
 --------------------------------------------------------------------------------
+-- account_ids_with_email: the accounts whose address is this address
+--
+-- The ids of the rows of auth.users whose address, lower-cased, equals p_email trimmed and lower-cased, under the nil instance id: the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. No row for a null address; a caller that must not match a blank one passes it as null. Stated once for every lookup of an account by its address: private.caller_pending_email_taken, private.email_holds_grant_in_project, identity_account_find, admin_link_request and admin_address_change_check.
+--
+-- SECURITY DEFINER because it reads auth.users. It is called only by definer functions, as their owner, so no role holds EXECUTE. ROWS 1 tells the planner that an address names one account, so a caller's `IN` over it probes by primary key rather than scanning.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.account_ids_with_email (p_email text) RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER ROWS 1
+SET
+  search_path = '' AS $$
+  SELECT u.id
+  FROM auth.users u
+  WHERE u.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
+    AND lower(u.email) = lower(btrim(p_email));
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.account_ids_with_email (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- caller_pending_email_taken: is the address the caller's account is changing to already another account's?
 --
--- True when the caller's row of auth.users, the row `auth.uid()` names, holds a non-empty pending address (`email_change`) and another row's address equals it: the pending address trimmed and lower-cased, the other row's address lower-cased under the nil instance id, the form the auth service looks addresses up in and its index on `(instance_id, lower(email))` serves. False otherwise, for a caller with no pending address, and where no caller is signed in. get_caller_account_state in 503-entity-rpcs.sql calls it for its `pending_email_taken` key.
+-- True when the caller's row of auth.users, the row `auth.uid()` names, holds a non-empty pending address (`email_change`) and another account holds it (private.account_ids_with_email). False otherwise, for a caller with no pending address, and where no caller is signed in. get_caller_account_state in 503-entity-rpcs.sql calls it for its `pending_email_taken` key.
 --
 -- It answers for the caller alone. It takes no argument and reads one pending address, the caller's own, so each answer is about the one address the caller's account is changing to and never about an address the caller merely names: to ask about another address, a caller has to make it its own pending address first, which the application does only through the address-confirmation request that public.email_confirmation_request limits per account.
 --
@@ -980,8 +1005,7 @@ SET
         SELECT 1
         FROM auth.users other
         WHERE other.id <> me.id
-          AND other.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
-          AND lower(other.email) = lower(btrim(me.email_change))
+          AND other.id IN (SELECT private.account_ids_with_email(me.email_change))
       )
       FROM auth.users me
       WHERE me.id = (SELECT auth.uid())

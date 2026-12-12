@@ -4,6 +4,7 @@
 -- - private.audit_record(), private.audit_record_as() - write one row of public.admin_audit_log, for the signed-in caller or for a named actor
 -- - private.audit_acting_write() - write one audit row for an entity writer's call, when the caller is an administrator acting as the entity's editor
 -- - private.is_placeholder_email() - whether an address is on the placeholder domain of identity-provider accounts
+-- - private.shown_email() - an account's address as an administrator is shown it: trimmed, null for a blank or placeholder address
 -- - private.mask_identity_value() - an identifier with its middle replaced by a mask, under a display spec
 -- - admin_detach_entity_editor() - remove one user's editor grant on an entity
 -- - admin_replace_invitation() - replace an unclaimed entity-editor invitation, with a new address or the same one
@@ -152,6 +153,17 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- shown_email: an address as an administrator is shown it
+--
+-- The address trimmed; null for a null or blank address and for one on the placeholder domain (private.is_placeholder_email), which carries an identity provider's identifier.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.shown_email (p_email text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE WHEN private.is_placeholder_email(p_email) THEN NULL ELSE NULLIF(btrim(p_email), '') END;
+$$;
+
+--------------------------------------------------------------------------------
 -- mask_identity_value: an identifier shown with its middle masked
 --
 -- The spec is an object `{ "keepStart", "keepEnd", "mask" }`: the number of leading and trailing characters kept and the text shown in place of the rest. The default spec is `{ "keepStart": 7, "keepEnd": 1, "mask": "***" }`, which shows a Finnish personal identity code `010190-123X` as `010190-***X`. Each field falls back to its default on its own when the spec is not an object, or the field is absent or of another JSON type; a number is floored and clamped to 0..64, and a mask longer than 16 characters falls back to `***`.
@@ -193,9 +205,10 @@ SET
   FROM spec, val;
 $$;
 
--- Pure functions. The insert trigger of public.invitations (public.prepare_invitation, 305-invitations.sql) runs with its writer's rights and calls is_placeholder_email, so `authenticated` and `service_role` hold EXECUTE on both; PostgREST does not serve the private schema.
+-- Pure functions. The insert trigger of public.invitations (public.prepare_invitation, 305-invitations.sql) runs with its writer's rights and calls is_placeholder_email, so `authenticated` and `service_role` hold EXECUTE on all three; PostgREST does not serve the private schema.
 REVOKE
 EXECUTE ON FUNCTION private.is_placeholder_email (text),
+private.shown_email (text),
 private.mask_identity_value (text, jsonb)
 FROM
   PUBLIC,
@@ -203,6 +216,7 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION private.is_placeholder_email (text),
+private.shown_email (text),
 private.mask_identity_value (text, jsonb) TO authenticated,
 service_role;
 

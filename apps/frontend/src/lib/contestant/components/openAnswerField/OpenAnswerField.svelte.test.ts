@@ -1,9 +1,14 @@
 /**
  * `OpenAnswerField`: a single-row field named and placeholdered by its label while the open answer holds no text, which turns into the full `Input` field on the first character typed, keeping focus and the caret, and reports that character; an answer with text shows the full field from the start. Messages are their keys.
+ *
+ * The compact field's placeholder is its only visible label, and axe does not measure placeholder contrast, so the theme colour it is drawn in is measured here against both fills the field takes, in both themes.
  */
 
+import { staticSettings } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { calcContrast } from '#lib/utils/color/adjustContrast.ts';
+import { parseColorString } from '#lib/utils/color/parseColorString.ts';
 import type { OpenAnswerFieldProps } from './OpenAnswerField.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -61,6 +66,21 @@ describe('OpenAnswerField', () => {
     expect(target.querySelector(TOGGLE)).toBeNull();
     expect(target.querySelector('#oa-en')).toBeNull();
   });
+
+  it.each(['light', 'dark'] as const)(
+    'draws the compact placeholder in the secondary colour, at least 4.5:1 on either fill in the %s theme',
+    (theme) => {
+      render();
+      expect(target.querySelector(COMPACT)?.classList).toContain('placeholder:text-secondary');
+      const colors = staticSettings.colors[theme];
+      const placeholder = parseColorString(colors.secondary)!;
+      for (const fill of [colors['base-300'], colors['base-100']])
+        expect(
+          calcContrast(placeholder, parseColorString(fill)!).contrast,
+          `secondary on ${fill}`
+        ).toBeGreaterThanOrEqual(4.5);
+    }
+  );
 
   it('turns into the full multilingual field on the first character, with focus and the caret in it, and reports the character', async () => {
     const { onChange } = render();

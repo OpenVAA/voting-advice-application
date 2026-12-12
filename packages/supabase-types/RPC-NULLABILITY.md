@@ -107,29 +107,33 @@ citation in this section is by content, not by line number.
 column is non-null once the body has run, so widening any of them would describe the function
 incorrectly. Two body citations carry the whole argument, both
 in `apps/supabase/supabase/schema/502-email-helpers.sql`: `IF u_email IS NULL THEN` with its
-`CONTINUE`, and `v_default_locale := COALESCE(v_default_locale, 'en')` before the loop, which
-feeds both `u_locale` (through the `CASE` that answers the stored locale or `v_default_locale`) and
-`default_locale`.
+`CONTINUE`, and `SELECT pr.default_locale INTO v_default_locale` before the loop, which feeds both
+`u_locale` (through the `CASE` that answers the stored locale or `v_default_locale`) and
+`default_locale`. `v_default_locale` is `projects.default_locale`, which is `NOT NULL`
+(`apps/supabase/supabase/schema/100-tenancy.sql`), and a project id that names no project returns no
+rows at all, because the grant test in the loop skips every user.
 
 **Correction.** An earlier reading called `email` and `preferred_locale` semantically nullable by
 reasoning from the _source_ column `auth.users.email`. That is the wrong source: the generated type
 describes the _output_ column, and the body makes both non-null before the `RETURN NEXT` that ends
 each pass of the `FOREACH uid IN ARRAY p_user_ids` loop ever runs.
 
-**A second, independent reason an override would buy nothing here.** The only caller is
-`apps/supabase/supabase/functions/send-email/index.ts:131`, a Deno Edge Function that imports
-`createClient` from an `esm.sh` URL (`:1`) and does not import `@openvaa/supabase-types` at all. Its
-`recipient.preferred_locale` and `recipient.default_locale` reads (`:162-163`) is therefore untyped by this package's `Database`
-regardless of what the override file says. No type-level guarantee from `packages/supabase-types`
-reaches `apps/supabase/supabase/functions/**`.
+**A second, independent reason an override would buy nothing here.** The only caller is the
+`supabaseAdmin.rpc('resolve_email_variables', …)` call in
+`apps/supabase/supabase/functions/send-email/index.ts`, whose client is made by
+`apps/supabase/supabase/functions/_shared/clients.ts` from `npm:@supabase/supabase-js` without the
+`Database` type of `@openvaa/supabase-types`. Its `recipient.preferred_locale` and
+`recipient.default_locale` reads are therefore untyped by this package, whatever the override file
+says. No type-level guarantee from `packages/supabase-types` reaches
+`apps/supabase/supabase/functions/**`.
 
-| #   | Column             | SQL type | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                                                                                            | Disposition                                             |
-| --- | ------------------ | -------- | ------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 1   | `user_id`          | `uuid`   | `string`     | No                     | **SQL body** — `user_id := uid`, the `FOREACH uid IN ARRAY p_user_ids` loop variable over the non-null `p_user_ids uuid[]` parameter.                                                                                                                               | No change needed — a loop variable over non-null uuids. |
-| 2   | `email`            | `text`   | `string`     | No                     | **SQL body** — `IF u_email IS NULL THEN` and its `CONTINUE;` run before `email := u_email` and `RETURN NEXT`, so a row with a null email is never emitted. The source column is nullable; the output column is not.                                                 | No change needed — the body filters it out.             |
-| 3   | `preferred_locale` | `text`   | `string`     | No                     | **SQL body** — `u_locale := CASE WHEN u_stored_locale ~ … THEN u_stored_locale ELSE v_default_locale END`: the first arm needs a non-null match, the second is `v_default_locale`, coalesced to `'en'` before the loop; assigned by `preferred_locale := u_locale`. | No change needed — the body coalesces it.               |
-| 4   | `default_locale`   | `text`   | `string`     | No                     | **SQL body** — `v_default_locale := COALESCE(v_default_locale, 'en')` before the loop, assigned by `default_locale := v_default_locale`. A coalesce to a literal cannot be null.                                                                                    | No change needed — the body coalesces it.               |
-| 5   | `variables`        | `jsonb`  | `Json`       | n/a                    | **Type** — `src/database.ts:1` declares `Json` as already including `null`, so a `jsonb` output column needs no widening.                                                                                                                                           | No change needed — nullable by type.                    |
+| #   | Column             | SQL type | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                                                                                                                                  | Disposition                                             |
+| --- | ------------------ | -------- | ------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | `user_id`          | `uuid`   | `string`     | No                     | **SQL body** — `user_id := uid`, the `FOREACH uid IN ARRAY p_user_ids` loop variable over the non-null `p_user_ids uuid[]` parameter.                                                                                                                                                                     | No change needed — a loop variable over non-null uuids. |
+| 2   | `email`            | `text`   | `string`     | No                     | **SQL body** — `IF u_email IS NULL THEN` and its `CONTINUE;` run before `email := u_email` and `RETURN NEXT`, so a row with a null email is never emitted. The source column is nullable; the output column is not.                                                                                       | No change needed — the body filters it out.             |
+| 3   | `preferred_locale` | `text`   | `string`     | No                     | **SQL body** — `u_locale := CASE WHEN u_stored_locale ~ … THEN u_stored_locale ELSE v_default_locale END`: the first arm needs a non-null match, the second is `v_default_locale`, read from the `NOT NULL` column `projects.default_locale` before the loop; assigned by `preferred_locale := u_locale`. | No change needed — both arms are non-null.              |
+| 4   | `default_locale`   | `text`   | `string`     | No                     | **SQL body** — `SELECT pr.default_locale INTO v_default_locale` before the loop, from the `NOT NULL` column `projects.default_locale`, assigned by `default_locale := v_default_locale`. A project id that names no project returns no rows, because the grant test skips every user.                     | No change needed — read from a `NOT NULL` column.       |
+| 5   | `variables`        | `jsonb`  | `Json`       | n/a                    | **Type** — `src/database.ts:1` declares `Json` as already including `null`, so a `jsonb` output column needs no widening.                                                                                                                                                                                 | No change needed — nullable by type.                    |
 
 ## 2. `get_nominations` — 31 columns, 13 overridden, 18 no-change
 

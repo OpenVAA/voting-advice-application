@@ -156,7 +156,8 @@
       "states": {
         "claimed": "Used",
         "expired": "Expired",
-        "open": "Open"
+        "open": "Open",
+        "suspended": "On hold until this way of registering is turned on and the Contestant App is open"
       }
     },
     "loadFailed": "The contestants could not be loaded. Please try again.",
@@ -271,12 +272,13 @@
       "duplicate": "This address already has an open invitation.",
       "failure": "Something went wrong. Please try again.",
       "forbidden": "You are not allowed to do this.",
+      "inUse": "The address belongs to another account.",
       "invalid": "The value was not accepted.",
       "noAddress": "There is no address the link could be sent to.",
       "notFound": "The contestant, account or invitation was not found in this election.",
       "placeholder": "The address is a placeholder and cannot receive email.",
       "privileged": "This account or address has, or has been invited to, more access than a contestant, so it cannot be changed here.",
-      "taken": "The address belongs to another account.",
+      "suspended": "The invitation is on hold until this way of registering is turned on and the Contestant App is open, so no link can be sent for it.",
       "throttled": "A link was sent to this address within the last minute. Wait a moment and try again."
     },
     "search": {
@@ -285,10 +287,10 @@
       "submit": "Search"
     },
     "states": {
+      "email": "Signs in by email",
       "identityProvider": "Strong identification",
       "invited": "Invited",
-      "none": "No account",
-      "signedIn": "Signs in by email"
+      "none": "No account"
     },
     "summary": {
       "accounts": "Accounts",

@@ -42,7 +42,7 @@ const LIST_PAGE = {
       confirmed: true,
       external_id: null,
       updated_at: '2026-12-01T10:00:00.123456+00:00',
-      account_state: 'signed-in',
+      account_state: 'email',
       account_count: 2,
       accounts: [
         { user_id: 'u1', email: 'anna@example.test', masked_identifier: null },
@@ -78,7 +78,15 @@ const ACCOUNT_SUMMARY = {
     }
   ],
   invitations: [
-    { id: 'i1', kind: 'code', email: null, state: 'open', created_at: '2026-12-01T10:00:00Z', expires_at: null }
+    { id: 'i1', kind: 'code', email: null, state: 'open', created_at: '2026-12-01T10:00:00Z', expires_at: null },
+    {
+      id: 'i2',
+      kind: 'email',
+      email: 'invited@example.test',
+      state: 'suspended',
+      created_at: '2026-12-01T09:00:00Z',
+      expires_at: null
+    }
   ],
   history: [{ action: 'entity.update', fields: ['first_name'], created_at: '2026-12-01T10:00:00Z', actor_email: null }]
 };

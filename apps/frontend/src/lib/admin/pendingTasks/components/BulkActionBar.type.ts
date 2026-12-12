@@ -1,4 +1,4 @@
-import type { QueueRow } from '@openvaa/app-shared';
+import type { PendingTask } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { BulkPlan } from '../bulkPlan';
 import type { ResolveRights } from '../resolveRights';
@@ -7,7 +7,7 @@ export type BulkActionBarProps = SvelteHTMLElements['div'] & {
   /**
    * The rows of the page, in the order they are shown.
    */
-  rows: ReadonlyArray<QueueRow>;
+  rows: ReadonlyArray<PendingTask>;
   /**
    * The ids of the selected rows. An id of a row not on the page is ignored.
    */

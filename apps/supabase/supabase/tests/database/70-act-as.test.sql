@@ -7,7 +7,7 @@
 -- The project editor is an auth user of this transaction only, as in 12-user-can.test.sql.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role, test_entity_version)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 503-entity-rpcs.sql (the editor reads, upsert_answers, update_entity_properties, set_entity_nominations)
 -- - 507-admin-contestant-rpcs.sql (private.audit_acting_write)
@@ -78,19 +78,6 @@ CREATE FUNCTION pg_temp.as_user (p_who text) RETURNS void LANGUAGE sql AS $fn$
   );
 $fn$;
 
--- The row's version, read as the fixture owner.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-$fn$;
-
 -- The writable nominations of an entity with their versions, read as the fixture owner.
 CREATE FUNCTION pg_temp.versions_now (p_type text, p_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -141,7 +128,7 @@ CREATE FUNCTION pg_temp.write_answers (p_type text, p_id uuid, p_value integer) 
     p_type::public.entity_type,
     p_id,
     jsonb_build_object(public.test_id('question_a')::text, jsonb_build_object('value', p_value)),
-    pg_temp.version_of (p_type::public.entity_type, p_id)
+    public.test_entity_version (p_type::public.entity_type, p_id)
   );
 $fn$;
 
@@ -150,7 +137,7 @@ CREATE FUNCTION pg_temp.write_last_name (p_name text) RETURNS jsonb LANGUAGE sql
     'candidate',
     public.test_id('candidate_a'),
     jsonb_build_object('last_name', p_name),
-    pg_temp.version_of ('candidate', public.test_id('candidate_a'))
+    public.test_entity_version ('candidate', public.test_id('candidate_a'))
   );
 $fn$;
 
@@ -207,7 +194,7 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
         public.get_entity_user_data (
@@ -266,7 +253,7 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
         public.get_entity_user_data (
@@ -325,7 +312,7 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
         public.get_entity_user_data (
@@ -384,7 +371,7 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
         public.get_entity_user_data (
@@ -1117,7 +1104,7 @@ SELECT
     'candidate',
     test_id ('candidate_a'),
     '{"first_name": "Alice", "last_name": "Alphabet"}'::jsonb,
-    pg_temp.version_of ('candidate', test_id ('candidate_a'))
+    test_entity_version ('candidate', test_id ('candidate_a'))
   );
 
 SELECT
@@ -1138,7 +1125,7 @@ SELECT
     'candidate',
     test_id ('candidate_a'),
     '{"first_name": "Alice", "last_name": "Alpha"}'::jsonb,
-    pg_temp.version_of ('candidate', test_id ('candidate_a'))
+    test_entity_version ('candidate', test_id ('candidate_a'))
   );
 
 SELECT
@@ -1369,7 +1356,7 @@ SELECT
       $$SELECT public.upsert_answers ('candidate', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), %L::timestamptz)$$,
       test_id ('candidate_a'),
       test_id ('question_a'),
-      pg_temp.version_of ('candidate', test_id ('candidate_a')) - interval '1 second'
+      test_entity_version ('candidate', test_id ('candidate_a')) - interval '1 second'
     ),
     'OV007',
     NULL,
@@ -1381,7 +1368,7 @@ SELECT
     format(
       $$SELECT public.update_entity_properties ('candidate', %L, '{"last_name": "Stale"}'::jsonb, %L::timestamptz)$$,
       test_id ('candidate_a'),
-      pg_temp.version_of ('candidate', test_id ('candidate_a')) - interval '1 second'
+      test_entity_version ('candidate', test_id ('candidate_a')) - interval '1 second'
     ),
     'OV007',
     NULL,
@@ -1395,7 +1382,7 @@ SELECT
       test_id ('candidate_a'),
       jsonb_build_object(
         test_id ('nomination_cand_a'),
-        pg_temp.version_of ('candidate', test_id ('candidate_a')) - interval '1 second'
+        test_entity_version ('candidate', test_id ('candidate_a')) - interval '1 second'
       )
     ),
     'OV003',

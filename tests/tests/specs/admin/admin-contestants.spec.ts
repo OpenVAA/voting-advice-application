@@ -249,7 +249,7 @@ test.describe('the contestant list', () => {
     await expect(list.fieldCell(fullNameOf(CANDIDATE_C), 'externalId')).toHaveText(CANDIDATE_C.externalId);
 
     const fix = fullNameOf(CANDIDATE_FIX);
-    await expect(list.fieldCell(fix, 'state')).toHaveText(messageOf(MESSAGES, 'states.signedIn'));
+    await expect(list.fieldCell(fix, 'state')).toHaveText(messageOf(MESSAGES, 'states.email'));
     await expect(list.fieldCell(fix, 'email')).toHaveText(personas.candidate.email);
 
     const idp = fullNameOf(CANDIDATE_IDP);
@@ -773,7 +773,7 @@ test.describe('the contestant page', () => {
     const account = contestant.account(personas.candidate.email);
 
     await contestant.changeAddress(account, personas.admin.email);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.taken'), {
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.inUse'), {
       timeout: TIMEOUTS.slowPage
     });
     await contestant.changeAddress(account, PLACEHOLDER_DOMAIN_ADDRESS);

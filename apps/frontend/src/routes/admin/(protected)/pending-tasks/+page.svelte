@@ -16,7 +16,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 -->
 
 <script lang="ts">
-  import { QUEUE_KINDS, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+  import { PENDING_TASK_KINDS, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { MainContent } from '#layouts/main/index.ts';
@@ -46,7 +46,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     LocalizedText,
     NominationAction,
     NominationActionResult,
-    QueueRow,
+    PendingTask,
     ServedEntityType
   } from '@openvaa/app-shared';
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
@@ -66,10 +66,10 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   const uid = $props.id();
   const searchId = `${uid}-search`;
 
-  type GroupRow = Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>;
-  type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
-  type UnconfirmedRow = Extract<QueueRow, { kind: 'unconfirmed' }>;
-  type NameChangeRow = Extract<QueueRow, { kind: 'name-change' }>;
+  type GroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
+  type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
+  type UnconfirmedRow = Extract<PendingTask, { kind: 'unconfirmed' }>;
+  type NameChangeRow = Extract<PendingTask, { kind: 'name-change' }>;
 
   const queuePage = $derived(data.page);
   /** Whether the user may resolve any kind of row, which brings the selection, the bulk actions and the Actions column. */
@@ -78,8 +78,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   const narrowed = $derived(!!data.query.q || !!data.query.kind || !!data.query.election);
   const narrowedByFilter = $derived(!!data.query.kind || !!data.query.election);
 
-  const tableColumns: Array<AdminColumn<QueueRow>> = $derived([
-    ...queueColumns(data.query.kind).map(({ id, label }): AdminColumn<QueueRow> => {
+  const tableColumns: Array<AdminColumn<PendingTask>> = $derived([
+    ...queueColumns(data.query.kind).map(({ id, label }): AdminColumn<PendingTask> => {
       const header = t(label);
       switch (id) {
         case 'kind':
@@ -134,7 +134,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     untrack(() => selected.clear());
   });
 
-  const selection: AdminTableSelection<QueueRow> | undefined = $derived(
+  const selection: AdminTableSelection<PendingTask> | undefined = $derived(
     mayResolveSome
       ? {
           selected,
@@ -160,7 +160,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   /** A plan being applied, the rows it was made from, which name the rows of its report, and who waits for its results. */
   type Sending = {
     plan: BulkPlan;
-    rows: ReadonlyArray<QueueRow>;
+    rows: ReadonlyArray<PendingTask>;
     settle: (results: Array<NominationActionResult> | undefined) => void;
   };
   /** The plan being applied. */
@@ -170,7 +170,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   let report = $state<{
     key: number;
     plan: BulkPlan;
-    rows: ReadonlyArray<QueueRow>;
+    rows: ReadonlyArray<PendingTask>;
     results: Array<NominationActionResult>;
     noticeFailed: boolean;
   } | null>(null);
@@ -204,7 +204,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   }
 
   /** Send one action for one row, through the same form and report as a bulk plan. */
-  async function applyOne(row: QueueRow, action: NominationAction): Promise<NominationActionResult | undefined> {
+  async function applyOne(row: PendingTask, action: NominationAction): Promise<NominationActionResult | undefined> {
     const results = await apply({
       actions: [action],
       rowIdOfAction: [row.id],
@@ -322,14 +322,14 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   }
 </script>
 
-{#snippet kindCell(row: QueueRow)}{t(QUEUE_KIND_KEYS[row.kind])}{/snippet}
+{#snippet kindCell(row: PendingTask)}{t(QUEUE_KIND_KEYS[row.kind])}{/snippet}
 
 {#snippet contestantLink(entityType: string, entityId: string, name: string)}
   {@const href = contestantHref(entityType, entityId)}
   {#if href}<a class="link" {href}>{name}</a>{:else}{name}{/if}
 {/snippet}
 
-{#snippet subjectCell(row: QueueRow)}
+{#snippet subjectCell(row: PendingTask)}
   {#if row.kind === 'requested-party' || row.kind === 'requested-alliance'}
     {groupSummary(row)}
   {:else if row.kind === 'provisional'}
@@ -341,7 +341,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet electionCell(row: QueueRow)}{row.kind === 'name-change' ? '' : textOf(row.election.name)}{/snippet}
+{#snippet electionCell(row: PendingTask)}{row.kind === 'name-change' ? '' : textOf(row.election.name)}{/snippet}
 
 {#snippet groupDetails(row: GroupRow)}
   <ul class="ps-md list-disc">
@@ -385,7 +385,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet detailsCell(row: QueueRow)}
+{#snippet detailsCell(row: PendingTask)}
   {#if row.kind === 'requested-party' || row.kind === 'requested-alliance'}
     {@render groupDetails(row)}
   {:else if row.kind === 'provisional'}
@@ -397,7 +397,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet actionsCell(row: QueueRow)}
+{#snippet actionsCell(row: PendingTask)}
   <RowActions
     {row}
     parents={data.parents}
@@ -407,7 +407,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     onResolve={openResolve} />
 {/snippet}
 
-{#snippet requestedCell(row: QueueRow)}
+{#snippet requestedCell(row: PendingTask)}
   <time datetime={row.sort_at}>{new Date(row.sort_at).toLocaleString(ctx.locale)}</time>
 {/snippet}
 
@@ -457,7 +457,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         <span>{t('adminApp.pendingTasks.filters.kind')}</span>
         <select name="kind" class="select select-bordered" data-testid="admin-pending-tasks-filter-kind">
           <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
-          {#each QUEUE_KINDS as kind (kind)}
+          {#each PENDING_TASK_KINDS as kind (kind)}
             <option value={kind} selected={kind === data.query.kind}>{t(QUEUE_KIND_KEYS[kind])}</option>
           {/each}
         </select>

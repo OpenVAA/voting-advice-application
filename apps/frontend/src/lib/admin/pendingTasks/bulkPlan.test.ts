@@ -1,15 +1,15 @@
 import { NominationActionsSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { planBulk } from './bulkPlan';
-import type { QueueRow } from '@openvaa/app-shared';
+import type { PendingTask } from '@openvaa/app-shared';
 
 const ELECTION = { id: 'e1', name: { en: 'Election' } };
 const CONSTITUENCY = { id: 'c1', name: { en: 'Helsinki' } };
 const V1 = '2026-12-04T10:00:00.123456+00:00';
 const V2 = '2026-12-04T11:00:00.654321+00:00';
 
-type GroupRow = Extract<QueueRow, { kind: 'requested-party' }>;
-type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
+type GroupRow = Extract<PendingTask, { kind: 'requested-party' }>;
+type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
 
 function group(id: string, overrides: Partial<GroupRow> = {}): GroupRow {
   return {
@@ -62,7 +62,7 @@ function provisional(id: string, parentRequired = false): ProvisionalRow {
   };
 }
 
-function unconfirmed(id: string): QueueRow {
+function unconfirmed(id: string): PendingTask {
   return {
     kind: 'unconfirmed',
     id,
@@ -79,7 +79,7 @@ function unconfirmed(id: string): QueueRow {
   };
 }
 
-function nameChange(id: string): QueueRow {
+function nameChange(id: string): PendingTask {
   return {
     kind: 'name-change',
     id,

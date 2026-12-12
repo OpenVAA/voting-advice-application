@@ -41,8 +41,8 @@ import type {
   NominationActionResult,
   NominationPanelElement,
   ParentEntity,
+  PendingTaskKind,
   PendingTasksPage,
-  QueueKind,
   SendEmailResult,
   ServedEntityType,
   StoredImage
@@ -197,7 +197,7 @@ export const PENDING_TASKS_PAGE_SIZE = 50;
 
 /** What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue. */
 export interface PendingTasksQuery {
-  kind?: QueueKind;
+  kind?: PendingTaskKind;
   /** An election id. */
   electionId?: string;
   /** The search text. */

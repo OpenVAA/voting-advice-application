@@ -156,7 +156,8 @@
       "states": {
         "claimed": "Brugt",
         "expired": "Udløbet",
-        "open": "Åben"
+        "open": "Åben",
+        "suspended": "Afventer, indtil denne måde at registrere sig på slås til, og kandidatmodulet er åbent"
       }
     },
     "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
@@ -271,12 +272,13 @@
       "duplicate": "Denne adresse har allerede en åben invitation.",
       "failure": "Noget gik galt. Prøv igen.",
       "forbidden": "Du har ikke tilladelse til at gøre dette.",
+      "inUse": "Adressen tilhører en anden konto.",
       "invalid": "Værdien blev ikke accepteret.",
       "noAddress": "Der er ingen adresse, linket kunne sendes til.",
       "notFound": "Kandidaten, kontoen eller invitationen blev ikke fundet i dette valg.",
       "placeholder": "Adressen er en pladsholder og kan ikke modtage e-mail.",
       "privileged": "Denne konto eller adresse har, eller er inviteret til, mere adgang end en kandidat og kan ikke ændres her.",
-      "taken": "Adressen tilhører en anden konto.",
+      "suspended": "Invitationen afventer, indtil denne måde at registrere sig på slås til, og kandidatmodulet er åbent, så der kan ikke sendes et link til den.",
       "throttled": "Der blev sendt et link til denne adresse inden for det sidste minut. Vent et øjeblik, og prøv igen."
     },
     "search": {
@@ -285,10 +287,10 @@
       "submit": "Søg"
     },
     "states": {
+      "email": "Logger ind med e-mail",
       "identityProvider": "Stærk identifikation",
       "invited": "Inviteret",
-      "none": "Ingen konto",
-      "signedIn": "Logger ind med e-mail"
+      "none": "Ingen konto"
     },
     "summary": {
       "accounts": "Konti",

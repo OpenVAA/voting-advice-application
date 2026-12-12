@@ -20,7 +20,7 @@
 -- Three identities of this file's own, each an `auth.users` row and one `grants` row written as the fixture owner and rolled back with the file: a project editor of project A, and the editors of project A's faction and of its alliance. Their impersonations pass an empty grant array, so each claim is projected from the rows this file writes.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role, test_entity_version)
 -- - 301-auth-functions.sql (private.project_contestant_editing)
 -- - 302-rls.sql (the entity self-update and nomination policies)
 -- - 400-storage.sql (storage_path_can and the storage policies)
@@ -40,19 +40,6 @@ SELECT
 
 SELECT
   create_test_data ();
-
--- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-$fn$;
 
 -- =====================================================================
 -- Instruments and identities
@@ -335,7 +322,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'))$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
@@ -366,7 +353,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, pg_temp.version_of ('organization', '%s'))$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, test_entity_version ('organization', '%s'))$$,
       test_id ('org_a'),
       test_id ('org_a')
     ),
@@ -474,7 +461,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'))$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
@@ -539,7 +526,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, pg_temp.version_of ('organization', '%s'))$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, test_entity_version ('organization', '%s'))$$,
       test_id ('org_a'),
       test_id ('org_a')
     ),
@@ -577,7 +564,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'))$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
@@ -606,7 +593,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, pg_temp.version_of ('organization', '%s'))$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, test_entity_version ('organization', '%s'))$$,
       test_id ('org_a'),
       test_id ('org_a')
     ),

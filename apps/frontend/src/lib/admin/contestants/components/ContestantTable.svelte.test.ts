@@ -144,7 +144,7 @@ describe('ContestantTable', () => {
         first_name: null,
         last_name: null,
         name: { en: 'Test Party' },
-        account_state: 'signed-in',
+        account_state: 'email',
         account_count: 3,
         accounts: [
           { user_id: 'u1', email: 'first@example.org', masked_identifier: null },

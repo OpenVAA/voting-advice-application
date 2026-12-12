@@ -45,7 +45,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   const STATE_LABELS: Record<ContestantAccountState, TranslationKey> = {
     none: 'adminApp.contestants.states.none',
     invited: 'adminApp.contestants.states.invited',
-    'signed-in': 'adminApp.contestants.states.signedIn',
+    email: 'adminApp.contestants.states.email',
     'identity-provider': 'adminApp.contestants.states.identityProvider'
   };
 

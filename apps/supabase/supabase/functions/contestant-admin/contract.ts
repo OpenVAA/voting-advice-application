@@ -29,7 +29,7 @@ export const CONTESTANT_ADMIN_ENTITY_TYPES = ['candidate', 'organization'] as co
 export type ContestantAdminEntityType = (typeof CONTESTANT_ADMIN_ENTITY_TYPES)[number];
 
 /** The account states the list can be filtered by: no account and no open invitation, an open invitation, an account that signs in by email, an account an identity provider made. */
-export const ACCOUNT_STATES = ['none', 'invited', 'signed-in', 'identity-provider'] as const;
+export const ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-provider'] as const;
 
 /** An account state. */
 export type AccountState = (typeof ACCOUNT_STATES)[number];
@@ -136,11 +136,12 @@ export const BAD_REQUEST = 'bad-request';
 export type ParsedContestantAdminRequest =
   { ok: true; request: ContestantAdminRequest } | { ok: false; error: typeof BAD_REQUEST };
 
-/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account or invitation is not the project's. */
+/** The reasons an operation refuses: the address is another account's, a placeholder, or a privileged account's; the invitation is open but not honoured while its way of registering is off or the Contestant App is closed; the address had a link within the minute; the account or invitation has no address a link can go to; the entity, account or invitation is not the project's. */
 export const CONTESTANT_ADMIN_REFUSALS = [
-  'taken',
+  'in-use',
   'placeholder',
   'privileged',
+  'suspended',
   'throttled',
   'no-address',
   'not-found'
@@ -225,7 +226,7 @@ export interface ContestantInvitationDetail {
   id: string;
   kind: 'email' | 'code';
   email: string | null;
-  state: 'open' | 'claimed' | 'expired';
+  state: 'open' | 'suspended' | 'claimed' | 'expired';
   created_at: string;
   expires_at: string | null;
 }

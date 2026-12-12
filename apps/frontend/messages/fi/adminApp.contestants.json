@@ -156,7 +156,8 @@
       "states": {
         "claimed": "Käytetty",
         "expired": "Vanhentunut",
-        "open": "Avoin"
+        "open": "Avoin",
+        "suspended": "Odottaa, kunnes tämä rekisteröitymistapa otetaan käyttöön ja ehdokassovellus on avoinna"
       }
     },
     "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
@@ -271,12 +272,13 @@
       "duplicate": "Tällä osoitteella on jo avoin kutsu.",
       "failure": "Jokin meni pieleen. Yritä uudelleen.",
       "forbidden": "Sinulla ei ole oikeutta tehdä tätä.",
+      "inUse": "Osoite kuuluu toiselle tilille.",
       "invalid": "Arvoa ei hyväksytty.",
       "noAddress": "Ei ole osoitetta, johon linkin voisi lähettää.",
       "notFound": "Ehdokasta, tiliä tai kutsua ei löytynyt näistä vaaleista.",
       "placeholder": "Osoite on paikkamerkki, eikä siihen voi lähettää sähköpostia.",
       "privileged": "Tällä tilillä tai osoitteella on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, eikä sitä voi muuttaa täällä.",
-      "taken": "Osoite kuuluu toiselle tilille.",
+      "suspended": "Kutsu odottaa, kunnes tämä rekisteröitymistapa otetaan käyttöön ja ehdokassovellus on avoinna, joten sille ei voi lähettää linkkiä.",
       "throttled": "Tähän osoitteeseen lähetettiin linkki viimeisen minuutin aikana. Odota hetki ja yritä uudelleen."
     },
     "search": {
@@ -285,10 +287,10 @@
       "submit": "Hae"
     },
     "states": {
+      "email": "Kirjautuu sähköpostilla",
       "identityProvider": "Vahva tunnistautuminen",
       "invited": "Kutsuttu",
-      "none": "Ei tiliä",
-      "signedIn": "Kirjautuu sähköpostilla"
+      "none": "Ei tiliä"
     },
     "summary": {
       "accounts": "Tilit",

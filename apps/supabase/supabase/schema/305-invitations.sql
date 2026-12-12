@@ -171,6 +171,15 @@ CREATE INDEX idx_invitations_pending_email ON public.invitations (project_id, pe
 WHERE
   pending_email IS NOT NULL;
 
+-- The lookups by address alone, in any project, which private.admin_address_privileged makes as a BitmapOr of the two.
+CREATE INDEX idx_invitations_email ON public.invitations (email)
+WHERE
+  email IS NOT NULL;
+
+CREATE INDEX idx_invitations_pending_email_any ON public.invitations (pending_email)
+WHERE
+  pending_email IS NOT NULL;
+
 --------------------------------------------------------------------------------
 -- prepare_invitation: the server-side columns of a new row
 --

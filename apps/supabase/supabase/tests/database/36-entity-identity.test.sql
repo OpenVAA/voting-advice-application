@@ -6,7 +6,7 @@
 --
 -- Every impersonation passes an empty grant array, so each claim is projected from the rows this file writes and nothing else is seeded.
 --
--- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id, test_user_id, test_seed_identity_grants).
+-- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id, test_user_id, test_seed_identity_grants, test_entity_version).
 BEGIN;
 
 SET
@@ -21,19 +21,6 @@ SELECT
 
 SELECT
   create_test_data ();
-
--- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-$fn$;
 
 -- =====================================================================
 -- What anon can read
@@ -962,7 +949,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.upsert_answers('candidate', '36363636-3636-3636-3636-0000000000c3', '{}'::jsonb, pg_temp.version_of ('candidate', '36363636-3636-3636-3636-0000000000c3'))$$,
+    $$SELECT public.upsert_answers('candidate', '36363636-3636-3636-3636-0000000000c3', '{}'::jsonb, test_entity_version ('candidate', '36363636-3636-3636-3636-0000000000c3'))$$,
     'P0001',
     'Entity not found or access denied: 36363636-3636-3636-3636-0000000000c3',
     'RVK: and writing the candidate with the same token is refused'
@@ -1017,7 +1004,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers('candidate', %L, '{}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.upsert_answers('candidate', %L, '{}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),

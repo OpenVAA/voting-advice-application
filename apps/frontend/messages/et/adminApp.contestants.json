@@ -156,7 +156,8 @@
       "states": {
         "claimed": "Kasutatud",
         "expired": "Aegunud",
-        "open": "Avatud"
+        "open": "Avatud",
+        "suspended": "Ootel, kuni see registreerimisviis lülitatakse sisse ja kandidaatide rakendus on avatud"
       }
     },
     "loadFailed": "Kandidaate ei õnnestunud laadida. Proovi uuesti.",
@@ -271,12 +272,13 @@
       "duplicate": "Sellel aadressil on juba avatud kutse.",
       "failure": "Midagi läks valesti. Proovi uuesti.",
       "forbidden": "Sul pole selleks õigust.",
+      "inUse": "Aadress kuulub teisele kontole.",
       "invalid": "Väärtust ei aktsepteeritud.",
       "noAddress": "Pole aadressi, kuhu linki saata.",
       "notFound": "Kandidaati, kontot või kutset nendel valimistel ei leitud.",
       "placeholder": "Aadress on kohatäide ega saa e-kirju vastu võtta.",
       "privileged": "Sellel kontol või aadressil on kandidaadist laiem ligipääs või kutse selleks ja seda ei saa siin muuta.",
-      "taken": "Aadress kuulub teisele kontole.",
+      "suspended": "Kutse on ootel, kuni see registreerimisviis lülitatakse sisse ja kandidaatide rakendus on avatud, seega ei saa sellele linki saata.",
       "throttled": "Sellele aadressile saadeti link viimase minuti jooksul. Oota hetk ja proovi uuesti."
     },
     "search": {
@@ -285,10 +287,10 @@
       "submit": "Otsi"
     },
     "states": {
+      "email": "Logib sisse e-postiga",
       "identityProvider": "Tugev tuvastamine",
       "invited": "Kutsutud",
-      "none": "Konto puudub",
-      "signedIn": "Logib sisse e-postiga"
+      "none": "Konto puudub"
     },
     "summary": {
       "accounts": "Kontod",

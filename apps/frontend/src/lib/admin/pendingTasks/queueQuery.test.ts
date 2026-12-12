@@ -3,7 +3,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { QUEUE_KINDS } from '@openvaa/app-shared';
+import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import {
   parsePendingTasksQuery,
@@ -40,7 +40,7 @@ describe('parsePendingTasksQuery', () => {
     });
   });
 
-  it.each(QUEUE_KINDS)('keeps the kind %s', (kind) => {
+  it.each(PENDING_TASK_KINDS)('keeps the kind %s', (kind) => {
     expect(parse(`kind=${kind}`).kind).toBe(kind);
   });
 

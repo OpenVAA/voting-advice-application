@@ -9,7 +9,7 @@
  *
  * Shared: every Edge Function that gates on the caller's authority imports this one module, so the gate has a single copy.
  *
- * Reaches no remote origin, so vitest can import it -- unlike `index.ts`, whose `npm:` specifiers only Deno resolves.
+ * No Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  */
 
 /** The slice of a supabase-js client this module uses: an awaitable `rpc` call. */

@@ -156,7 +156,8 @@
       "states": {
         "claimed": "Utilisée",
         "expired": "Expirée",
-        "open": "Ouverte"
+        "open": "Ouverte",
+        "suspended": "En attente jusqu’à ce que ce mode d’inscription soit activé et que l’application des candidats soit ouverte"
       }
     },
     "loadFailed": "Les candidats n’ont pas pu être chargés. Veuillez réessayer.",
@@ -271,12 +272,13 @@
       "duplicate": "Cette adresse a déjà une invitation ouverte.",
       "failure": "Une erreur s’est produite. Veuillez réessayer.",
       "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+      "inUse": "L’adresse appartient à un autre compte.",
       "invalid": "La valeur n’a pas été acceptée.",
       "noAddress": "Il n’y a aucune adresse à laquelle envoyer le lien.",
       "notFound": "Le candidat, le compte ou l’invitation est introuvable dans cette élection.",
       "placeholder": "L’adresse est une adresse fictive et ne peut pas recevoir d’e-mails.",
       "privileged": "Ce compte ou cette adresse a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut pas être modifié ici.",
-      "taken": "L’adresse appartient à un autre compte.",
+      "suspended": "L’invitation est en attente jusqu’à ce que ce mode d’inscription soit activé et que l’application des candidats soit ouverte : aucun lien ne peut donc être envoyé pour elle.",
       "throttled": "Un lien a été envoyé à cette adresse au cours de la dernière minute. Patientez un instant et réessayez."
     },
     "search": {
@@ -285,10 +287,10 @@
       "submit": "Rechercher"
     },
     "states": {
+      "email": "Se connecte par e-mail",
       "identityProvider": "Identification forte",
       "invited": "Invité",
-      "none": "Aucun compte",
-      "signedIn": "Se connecte par e-mail"
+      "none": "Aucun compte"
     },
     "summary": {
       "accounts": "Comptes",

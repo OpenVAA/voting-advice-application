@@ -1,4 +1,4 @@
-import type { PendingTasksPage, QueueRow } from '@openvaa/app-shared';
+import type { PendingTask, PendingTasksPage } from '@openvaa/app-shared';
 
 /** Which rows of the pending-tasks queue the user may resolve: the nomination rows, which ask `nomination.confirm`, and the name changes, which ask `project.edit_entities`. */
 export interface ResolveRights {
@@ -26,7 +26,7 @@ export function resolveRightsOf(
  * @param rights - The user's rights.
  * @returns Whether the row's actions are the user's.
  */
-export function mayResolveRow(row: QueueRow, rights: ResolveRights): boolean {
+export function mayResolveRow(row: PendingTask, rights: ResolveRights): boolean {
   return row.kind === 'name-change' ? rights.names : rights.nominations;
 }
 

@@ -6,6 +6,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 
 - Each invitation shows its kind, its address, its state, when it was made and when it expires.
 - An open invitation can be reissued, an email invitation to a changed address; an open email invitation's sign-in link can be sent or copied.
+- A suspended invitation is open but not honoured while the project does not allow its way of registering or the Contestant App is closed: it can be reissued, and no link is offered for it.
 - The new-invitation form's address input carries `inviteInputId`, so the page can move focus to it, as it does after removing an account's access.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
 
@@ -43,6 +44,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 
   const STATE_KEYS: Record<ContestantInvitationDetail['state'], TranslationKey> = {
     open: 'adminApp.contestants.invitation.states.open',
+    suspended: 'adminApp.contestants.invitation.states.suspended',
     claimed: 'adminApp.contestants.invitation.states.claimed',
     expired: 'adminApp.contestants.invitation.states.expired'
   };
@@ -84,7 +86,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
               {t('adminApp.contestants.invitation.noExpiry')}
             {/if}
           </p>
-          {#if invitation.state === 'open'}
+          {#if invitation.state === 'open' || invitation.state === 'suspended'}
             <form
               method="POST"
               action="?/replaceInvitation"
@@ -107,7 +109,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                 >{t('adminApp.contestants.actions.replaceInvitation')}</button>
             </form>
             <p class="text-sm">{t('adminApp.contestants.dialogs.replaceInvitation.body')}</p>
-            {#if invitation.kind === 'email'}
+            {#if invitation.kind === 'email' && invitation.state === 'open'}
               <div class="gap-sm flex flex-wrap">
                 <form method="POST" action="?/sendLink" use:enhance={submit}>
                   <input type="hidden" name="invitationId" value={invitation.id} />

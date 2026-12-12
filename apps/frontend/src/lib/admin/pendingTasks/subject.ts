@@ -1,8 +1,8 @@
 import { translate } from '#lib/i18n/index.ts';
-import type { EntityNames, LocalizedText, QueueRow } from '@openvaa/app-shared';
+import type { EntityNames, LocalizedText, PendingTask } from '@openvaa/app-shared';
 
 /** The names an entity holds now, as a name-change row carries them. */
-type CurrentNames = Extract<QueueRow, { kind: 'name-change' }>['current'];
+type CurrentNames = Extract<PendingTask, { kind: 'name-change' }>['current'];
 
 /**
  * A localized or plain name in a locale, or `noName` when it has none.
@@ -36,7 +36,7 @@ export function namesText(names: EntityNames | CurrentNames, locale: string, noN
  * @param noName - The text for a missing name.
  * @returns The line.
  */
-export function rowSubject(row: QueueRow, locale: string, noName: string): string {
+export function rowSubject(row: PendingTask, locale: string, noName: string): string {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':

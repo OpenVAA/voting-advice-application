@@ -6,7 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow } from '#lib/admin/pendingTasks/testRows.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
-import type { PendingTasksPage, QueueRow } from '@openvaa/app-shared';
+import type { PendingTask, PendingTasksPage } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type { ResolveRights } from '#lib/admin/pendingTasks/resolveRights.ts';
 
@@ -67,7 +67,7 @@ const PROVISIONAL = provisionalRow('p1');
 const UNCONFIRMED = unconfirmedRow('u1');
 const ROWS = [groupRow('g1'), PROVISIONAL, UNCONFIRMED];
 
-function render(may: boolean | ResolveRights, rows: Array<QueueRow> = ROWS): HTMLElement {
+function render(may: boolean | ResolveRights, rows: Array<PendingTask> = ROWS): HTMLElement {
   const mayResolve = typeof may === 'boolean' ? { nominations: may, names: may } : may;
   const queuePage: PendingTasksPage = {
     rows,

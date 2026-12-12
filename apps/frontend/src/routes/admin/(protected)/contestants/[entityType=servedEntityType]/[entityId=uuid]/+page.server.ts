@@ -15,7 +15,7 @@
  * A copied link and a revealed identifier are returned in that one answer only and are never logged.
  */
 
-import { log, staticSettings } from '@openvaa/app-shared';
+import { log, staticSettings, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
@@ -43,9 +43,6 @@ const IMAGE_TYPES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'im
 
 /** The longest election symbol the database accepts. */
 const MAX_SYMBOL_LENGTH = 50;
-
-/** The most nominations one Confirm all sends, as the action RPC bounds a call. */
-const MAX_CONFIRM_ALL = 1000;
 
 /** The longest `nominations` field of a Confirm all, checked before it is parsed. */
 const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
@@ -460,27 +457,18 @@ function symbolOf(value: FormDataEntryValue | null): string | null | undefined {
  */
 function confirmAllEntriesOf(value: FormDataEntryValue | null): Array<{ id: string; version: string }> | null {
   if (typeof value !== 'string' || value.length > MAX_CONFIRM_ALL_LENGTH) return null;
-  let parsed: unknown;
+  const parsed = VersionedIdsSchema.safeParse(jsonOf(value));
+  return parsed.success && parsed.data.every(({ id, version }) => isCanonicalUuid(id) && version.trim() !== '')
+    ? parsed.data
+    : null;
+}
+
+function jsonOf(text: string): unknown {
   try {
-    parsed = JSON.parse(value);
+    return JSON.parse(text);
   } catch {
-    return null;
+    return undefined;
   }
-  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > MAX_CONFIRM_ALL) return null;
-  const entries: Array<{ id: string; version: string }> = [];
-  const seen = new Set<string>();
-  for (const entry of parsed) {
-    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return null;
-    const keys = Object.keys(entry);
-    if (keys.length !== 2 || !keys.includes('id') || !keys.includes('version')) return null;
-    const { id, version } = entry as Record<string, unknown>;
-    if (!isCanonicalUuid(id) || typeof version !== 'string' || version.trim() === '') return null;
-    const key = id.toLowerCase();
-    if (seen.has(key)) return null;
-    seen.add(key);
-    entries.push({ id, version });
-  }
-  return entries;
 }
 
 function isAcceptedImage(value: FormDataEntryValue | null): value is File {

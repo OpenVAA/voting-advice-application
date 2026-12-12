@@ -34,13 +34,13 @@ describe('parseContestantListQuery', () => {
   it('reads every known key', () => {
     expect(
       parse(
-        `tab=organization&q=Party&state=signed-in&confirmed=no&election=${ELECTION}&constituency=${CONSTITUENCY}&page=4`
+        `tab=organization&q=Party&state=email&confirmed=no&election=${ELECTION}&constituency=${CONSTITUENCY}&page=4`
       )
     ).toEqual({
       tab: 'organization',
       q: 'Party',
       page: 4,
-      filters: { state: 'signed-in', confirmed: false, election: ELECTION, constituency: CONSTITUENCY }
+      filters: { state: 'email', confirmed: false, election: ELECTION, constituency: CONSTITUENCY }
     });
     expect(parse('confirmed=yes').filters).toEqual({ confirmed: true });
   });

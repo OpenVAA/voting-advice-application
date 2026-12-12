@@ -1,4 +1,4 @@
-import type { QueueRow } from '@openvaa/app-shared';
+import type { PendingTask } from '@openvaa/app-shared';
 
 const ELECTION = { id: 'e1', name: { en: 'Election' } };
 const CONSTITUENCY = { id: 'c1', name: { en: 'Helsinki' } };
@@ -8,10 +8,10 @@ export const V1 = '2026-12-04T10:00:00.123456+00:00';
 /** A second version string. */
 export const V2 = '2026-12-04T11:00:00.654321+00:00';
 
-type GroupRow = Extract<QueueRow, { kind: 'requested-party' }>;
-type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
-type UnconfirmedRow = Extract<QueueRow, { kind: 'unconfirmed' }>;
-type NameChangeRow = Extract<QueueRow, { kind: 'name-change' }>;
+type GroupRow = Extract<PendingTask, { kind: 'requested-party' }>;
+type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
+type UnconfirmedRow = Extract<PendingTask, { kind: 'unconfirmed' }>;
+type NameChangeRow = Extract<PendingTask, { kind: 'name-change' }>;
 
 /** A requested-party group of two candidates, which accept would create. */
 export function groupRow(id: string, overrides: Partial<GroupRow> = {}): GroupRow {

@@ -942,7 +942,7 @@ FROM
 --
 -- True when a user whose address equals p_email and is confirmed holds a project-scope grant on p_project_id, an entity-scope grant on one of its entities, any global-scope grant, or an account-scope grant on the account p_project_id belongs to, whatever the grant's role. An account grant on another account, a grant in another project only and an unconfirmed address answer false. The reach of one grant is private.grant_reaches_project's, in 301-auth-functions.sql, which the frontend's app-entry gates read through get_user_project_grants.
 --
--- The stored address is compared lower-cased under the nil instance id, the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. p_email is compared as given: both callers pass it trimmed and lower-cased.
+-- The account is found by its address through private.account_ids_with_email, which the auth service's index serves.
 --
 -- It runs as its caller. The two callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -952,8 +952,7 @@ SET
   SELECT EXISTS (
     SELECT 1
     FROM auth.users u
-    WHERE u.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
-      AND lower(u.email) = p_email
+    WHERE u.id IN (SELECT private.account_ids_with_email(p_email))
       AND u.email_confirmed_at IS NOT NULL
       AND EXISTS (
         SELECT 1
@@ -1389,10 +1388,10 @@ FROM
 --
 -- Answers `{"id", "email", "raw_app_meta_data"}` of one row of auth.users, or SQL null when none matches:
 -- - the row whose app metadata `identity_match_value` equals p_match_value exactly, when there is one;
--- - otherwise the row whose address, lower-cased, equals p_placeholder_email lower-cased: the placeholder account an earlier sign-in of the identity created, whose metadata the auth service may not have written yet.
+-- - otherwise the row whose address, lower-cased, equals p_placeholder_email trimmed and lower-cased: the placeholder account an earlier sign-in of the identity created, whose metadata the auth service may not have written yet.
 -- A null argument matches nothing on its side. Where several rows match one side, the oldest is answered.
 --
--- Each side is one indexed probe: the match value through private.identity_match_values, each holder's age read from auth.users by its primary key, and the address through the auth service's own index on `(instance_id, lower(email))` under the nil instance id.
+-- Each side is one indexed probe: the match value through private.identity_match_values, each holder's age read from auth.users by its primary key, and the address through private.account_ids_with_email, which the auth service's own index serves.
 --
 -- The identity-callback Edge Function asks it before it creates an account and again after a failed invite, so a request that lost the race to create the account goes on with the one another request made. A placeholder account answered by its address may be bound to another identity; identity_entity_find_or_create refuses that account for any other match value.
 --
@@ -1416,8 +1415,7 @@ SET
       SELECT u2.id
       FROM auth.users u2
       WHERE p_placeholder_email IS NOT NULL
-        AND u2.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
-        AND lower(u2.email) = lower(p_placeholder_email)
+        AND u2.id IN (SELECT private.account_ids_with_email(p_placeholder_email))
       ORDER BY u2.created_at, u2.id
       LIMIT 1
     )

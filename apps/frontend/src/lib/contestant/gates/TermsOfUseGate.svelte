@@ -48,6 +48,8 @@ None.
 
   let status = $state<ActionStatus>('idle');
   let termsAccepted = $state(false);
+  /** The terms form, whose checkbox the disabled Continue moves focus to. */
+  let termsForm: TermsOfUseForm | undefined = $state();
   /** The id of the sentence that says why Continue is disabled. */
   const CONTINUE_REASON_ID = 'terms-of-use-continue-reason';
   /** The sentence that says why Continue is disabled, or nothing while it is not. */
@@ -89,7 +91,7 @@ None.
       <HeroEmoji emoji={t('dynamic.contestantAppPrivacy.consent.heroEmoji')} />
     </figure>
   {/snippet}
-  <TermsOfUseForm bind:termsAccepted />
+  <TermsOfUseForm bind:this={termsForm} bind:termsAccepted />
   {#if showOptOut}
     <TrackingOptOut bind:optOut />
   {/if}
@@ -110,7 +112,7 @@ None.
       variant="main"
       disabled={!termsAccepted}
       disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
-      onDisabledPress={() => document.querySelector<HTMLInputElement>('input[name="termsAccepted"]')?.focus()}
+      onDisabledPress={() => termsForm?.focus()}
       loading={status === 'loading'}
       onclick={handleSubmit}
       data-testid="terms-of-use-submit" />

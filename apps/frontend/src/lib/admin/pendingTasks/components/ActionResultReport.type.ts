@@ -1,4 +1,4 @@
-import type { NominationActionResult, QueueRow } from '@openvaa/app-shared';
+import type { NominationActionResult, PendingTask } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { BulkPlan } from '../bulkPlan';
 
@@ -18,7 +18,7 @@ export type ActionResultReportProps = Omit<SvelteHTMLElements['section'], 'resul
   /**
    * The rows as they were when the actions were sent, which name the rows of the report.
    */
-  rows: ReadonlyArray<QueueRow>;
+  rows: ReadonlyArray<PendingTask>;
   /**
    * Whether the mail of the outcomes to the contestants failed.
    */

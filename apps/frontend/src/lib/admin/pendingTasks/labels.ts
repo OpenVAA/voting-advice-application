@@ -1,9 +1,9 @@
-import type { AcceptEffect, NominationActionOutcome, QueueKind } from '@openvaa/app-shared';
+import type { AcceptEffect, NominationActionOutcome, PendingTaskKind } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 import type { BulkCounts, BulkSkipReason } from './bulkPlan';
 
 /** The name of each kind of pending task. */
-export const QUEUE_KIND_KEYS: Readonly<Record<QueueKind, TranslationKey>> = {
+export const QUEUE_KIND_KEYS: Readonly<Record<PendingTaskKind, TranslationKey>> = {
   'requested-party': 'adminApp.pendingTasks.kinds.requestedParty',
   'requested-alliance': 'adminApp.pendingTasks.kinds.requestedAlliance',
   provisional: 'adminApp.pendingTasks.kinds.provisional',

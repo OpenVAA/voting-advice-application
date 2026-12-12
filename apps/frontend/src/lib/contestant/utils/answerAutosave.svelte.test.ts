@@ -1,5 +1,5 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, and which drafts the helper covers.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, which drafts the helper covers, and whether anything else is unsaved.
  *
  * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are. Its writes, through `saveAnswers` or a saver from `answerSaver`, return promises the cases settle by hand, and each records the entity it is made to: the one loaded when `saveAnswers` is called, the one loaded when `answerSaver` was called for a saver.
  */
@@ -46,6 +46,7 @@ afterEach(() => {
 
 function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']) {
   let draft = $state<Answers>({});
+  let properties = $state<Array<string>>([]);
   /** The entity the fake store has loaded, `undefined` once it is left. */
   let loaded: string | undefined = 'A';
   const writes = new Array<ReturnType<typeof deferred<WriteResult>>>();
@@ -70,6 +71,9 @@ function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']
     get unsavedQuestionIds() {
       return Object.keys(draft);
     },
+    get unsavedProperties() {
+      return properties;
+    },
     setAnswer: vi.fn((id: string, answer: LocalizedAnswer) => {
       draft = { ...draft, [id]: answer };
     }),
@@ -93,6 +97,8 @@ function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']
     load: (entity: string | undefined) => (loaded = entity),
     /** Replace a question's draft, as another edit would. */
     setDraft: (id: string, answer: LocalizedAnswer) => (draft = { ...draft, [id]: answer }),
+    /** Replace the staged properties, as an edit of a property would. */
+    setProperties: (names: Array<string>) => (properties = names),
     /** Remove a question's draft, as a stored write does. */
     clearDraft: (id: string) => {
       const { [id]: _removed, ...rest } = draft;
@@ -176,7 +182,7 @@ describe('createAnswerAutosave', () => {
     await settle();
     expect(autosave.status('q')).toBe('failed');
     expect(userData.unsavedQuestionIds).toEqual(['q']);
-    expect(autosave.handles('q')).toBe(true);
+    expect(autosave.covers('q')).toBe(true);
     autosave.stage('q', { value: 'ab' });
     flushSync();
     expect(saveAnswers).toHaveBeenCalledTimes(2);
@@ -184,17 +190,41 @@ describe('createAnswerAutosave', () => {
 
   it('covers a draft only while it is what was last staged', async () => {
     const { autosave, setDraft, writes } = setup();
-    expect(autosave.handles('q')).toBe(false);
+    expect(autosave.covers('q')).toBe(false);
     autosave.stage('q', { value: '1', info: { en: 'why' } });
     flushSync();
-    expect(autosave.handles('q')).toBe(true);
-    expect(autosave.keptIds).toEqual(['q']);
+    expect(autosave.covers('q')).toBe(true);
+    expect(autosave.coveredIds).toEqual(['q']);
     setDraft('q', { value: '2', info: { en: 'why' } });
     flushSync();
-    expect(autosave.handles('q')).toBe(false);
-    expect(autosave.keptIds).toEqual([]);
+    expect(autosave.covers('q')).toBe(false);
+    expect(autosave.coveredIds).toEqual([]);
     writes[0].resolve({ type: 'success' });
     await settle();
+  });
+
+  it('says whether anything is unsaved that it does not cover', async () => {
+    const { autosave, setDraft, writes } = setup();
+    expect(autosave.hasOtherUnsaved).toBe(false);
+    autosave.stage('q', { value: '1' });
+    flushSync();
+    expect(autosave.hasOtherUnsaved).toBe(false);
+    setDraft('r', { value: '2' });
+    flushSync();
+    expect(autosave.hasOtherUnsaved).toBe(true);
+    setDraft('q', { value: '3' });
+    flushSync();
+    expect(autosave.covers('q')).toBe(false);
+    expect(autosave.hasOtherUnsaved).toBe(true);
+    writes[0].resolve({ type: 'success' });
+    await settle();
+  });
+
+  it('counts a staged property as unsaved that it does not cover', () => {
+    const { autosave, setProperties } = setup();
+    setProperties(['firstName']);
+    flushSync();
+    expect(autosave.hasOtherUnsaved).toBe(true);
   });
 
   it('drops its record of a question once a stored write left no draft of it', async () => {
@@ -203,8 +233,7 @@ describe('createAnswerAutosave', () => {
     clearDraft('q');
     writes[0].resolve({ type: 'success' });
     await settle();
-    expect(autosave.lastStaged('q')).toBeUndefined();
-    expect(autosave.keptIds).toEqual([]);
+    expect(autosave.coveredIds).toEqual([]);
   });
 
   it('says changed and keeps the draft when the entity changed elsewhere, and writes nothing more on its own', async () => {
@@ -216,7 +245,7 @@ describe('createAnswerAutosave', () => {
     expect(autosave.status('q')).toBe('changed');
     expect(saveAnswers).toHaveBeenCalledTimes(1);
     expect(userData.current.entity.answers).toEqual({ q: { value: 'ab' } });
-    expect(autosave.handles('q')).toBe(true);
+    expect(autosave.covers('q')).toBe(true);
   });
 
   it('saves a changed question again on saveAgain and then says saved', async () => {

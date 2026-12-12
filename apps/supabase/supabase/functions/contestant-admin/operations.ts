@@ -195,7 +195,7 @@ async function changeAddress(
   const oldEmail = typeof check.old_email === 'string' && check.old_email !== '' ? check.old_email : null;
 
   if ((await deps.updateUserEmail(request.userId, request.email)) === 'email-exists') {
-    return { ok: false, refused: 'taken' };
+    return { ok: false, refused: 'in-use' };
   }
   const auditFailed = !(await recordCompleted(deps, 'address.change', {
     p_project_id: request.projectId,

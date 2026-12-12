@@ -1,10 +1,10 @@
 -- 67-admin-contestant-reads.test.sql: the service-role reads, link requests and address checks of the admin contestant pages
 --
--- `admin_contestant_page` searches names, real addresses, masked identifiers, external ids and election symbols, never party or constituency names, placeholder addresses or unmasked identifiers, filters by account state, confirmation, election and constituency, and pages at most 50 rows. `admin_contestant_account` summarises an entity's accounts, invitations and history. `admin_identifier_reveal`, `admin_link_request` and `admin_address_change_check` refuse a privileged account, and the link request shares the contestant's own link throttle and refuses an invitation addressed to a privileged account before it takes a slot. Only the service role executes the six functions. Every assertion's description begins with `ADMIN-READS: `.
+-- `admin_contestant_page` searches names, real addresses, masked identifiers, external ids and election symbols, never party or constituency names, placeholder addresses or unmasked identifiers, filters by account state, confirmation, election and constituency, and pages at most 50 rows, ordering organizations by their name in the asked locale, else the project's default locale, else any name they hold. `admin_contestant_account` summarises an entity's accounts, invitations and history, an open invitation the project does not honour (its registration mode off, or the Contestant App closed) reading `suspended`, for which `admin_link_request` refuses a link. `admin_identifier_reveal`, `admin_link_request` and `admin_address_change_check` refuse a privileged account, and the link request shares the contestant's own link throttle and refuses an invitation addressed to a privileged account before it takes a slot. Only the service role executes the six functions. Every assertion's description begins with `ADMIN-READS: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
--- - 506-invitation-rpcs.sql (recovery_link_request, private.access_throttle, private.email_link_slot_key, private.email_hash)
+-- - 506-invitation-rpcs.sql (recovery_link_request, private.access_throttle, private.email_link_slot_key, private.email_hash, private.invitation_mode_allowed)
 -- - 507-admin-contestant-rpcs.sql (public.admin_audit_log through private.audit_record_as)
 -- - 508-admin-contestant-service-rpcs.sql (the six functions under test)
 BEGIN;
@@ -16,13 +16,20 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (103);
+  plan (110);
 
 SELECT
   create_test_data ();
 
 SELECT
   test_seed_fixture_grants ();
+
+-- Project A serves candidates and allows them to register with email and with a code, so its candidate invitations are honoured until the SUSPENDED section switches a mode off.
+UPDATE app_settings
+SET
+  settings = settings || '{"contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": ["email", "code"]}}}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
 
 CREATE TEMP TABLE ids (k text PRIMARY KEY, v uuid NOT NULL);
 
@@ -100,6 +107,30 @@ VALUES
   (
     'inv_privileged',
     '67676767-0000-0000-0000-000000000035'
+  ),
+  (
+    'cand_susp',
+    '67676767-0000-0000-0000-000000000017'
+  ),
+  (
+    'inv_susp_email',
+    '67676767-0000-0000-0000-000000000036'
+  ),
+  (
+    'inv_susp_code',
+    '67676767-0000-0000-0000-000000000037'
+  ),
+  (
+    'org_default',
+    '67676767-0000-0000-0000-000000000040'
+  ),
+  (
+    'org_third',
+    '67676767-0000-0000-0000-000000000041'
+  ),
+  (
+    'org_both',
+    '67676767-0000-0000-0000-000000000042'
   );
 
 GRANT
@@ -682,8 +713,8 @@ SELECT
       pg_temp.page ('candidate', NULL, NULL),
       pg_temp.tid ('cand_d')
     ) ->> 'account_state',
-    'signed-in',
-    'ADMIN-READS: an account made by address gives the state signed-in'
+    'email',
+    'ADMIN-READS: an account made by address gives the state email'
   );
 
 SELECT
@@ -774,14 +805,10 @@ SELECT
 SELECT
   is (
     (
-      pg_temp.page (
-        'candidate',
-        NULL,
-        '{"account_state":"signed-in"}'
-      ) ->> 'total'
+      pg_temp.page ('candidate', NULL, '{"account_state":"email"}') ->> 'total'
     )::integer,
     4,
-    'ADMIN-READS: the signed-in filter narrows the total'
+    'ADMIN-READS: the email filter narrows the total'
   );
 
 SELECT
@@ -930,6 +957,70 @@ SELECT
     pg_temp.page ('organization', NULL, NULL) -> 'rows' -> 0 -> 'name' ->> 'en',
     'Org A',
     'ADMIN-READS: organizations are ordered by their name in the locale'
+  );
+
+SELECT
+  reset_role ();
+
+-- Three organizations named after Xylophone Party in every locale, none of them in fi: one only in the default locale en, one only in sv, and one in da and en, whose da name is its first key and sorts first.
+INSERT INTO
+  organizations (id, project_id, name)
+VALUES
+  (
+    pg_temp.tid ('org_default'),
+    test_id ('project_a'),
+    '{"en":"Ypsilon Default"}'
+  ),
+  (
+    pg_temp.tid ('org_third'),
+    test_id ('project_a'),
+    '{"sv":"Yttrium Svensk"}'
+  ),
+  (
+    pg_temp.tid ('org_both'),
+    test_id ('project_a'),
+    '{"da":"Aardvark Dansk","en":"Zulu Default"}'
+  );
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    (
+      SELECT
+        string_agg(
+          CASE r ->> 'id'
+            WHEN pg_temp.tid ('org_default')::text THEN 'default'
+            WHEN pg_temp.tid ('org_third')::text THEN 'third'
+            WHEN pg_temp.tid ('org_both')::text THEN 'both'
+          END,
+          ','
+          ORDER BY
+            x.ord
+        )
+      FROM
+        jsonb_array_elements(
+          public.admin_contestant_page (
+            test_id ('project_a'),
+            'organization',
+            NULL,
+            NULL,
+            50,
+            0,
+            NULL,
+            'fi'
+          ) -> 'rows'
+        ) WITH ORDINALITY AS x (r, ord)
+      WHERE
+        r ->> 'id' IN (
+          pg_temp.tid ('org_default')::text,
+          pg_temp.tid ('org_third')::text,
+          pg_temp.tid ('org_both')::text
+        )
+    ),
+    'default,third,both',
+    'ADMIN-READS: an organization without a name in the locale sorts by its default-locale name before any other name it holds'
   );
 
 SELECT
@@ -1497,6 +1588,205 @@ SELECT
   set_config('role', 'service_role', true);
 
 -- =====================================================================
+-- SUSPENDED: an open invitation the project does not honour
+-- =====================================================================
+SELECT
+  reset_role ();
+
+-- cand_susp has no account, an email invitation and a code invitation. Email registration is switched off for candidates, code registration stays on.
+INSERT INTO
+  candidates (id, project_id, first_name, last_name)
+VALUES
+  (
+    pg_temp.tid ('cand_susp'),
+    test_id ('project_a'),
+    'Susanna',
+    'Suspended'
+  );
+
+INSERT INTO
+  public.invitations (
+    id,
+    project_id,
+    scope,
+    target_type,
+    target_id,
+    role,
+    email
+  )
+VALUES
+  (
+    pg_temp.tid ('inv_susp_email'),
+    test_id ('project_a'),
+    'entity',
+    'candidate',
+    pg_temp.tid ('cand_susp'),
+    'editor',
+    'suspended@example.org'
+  );
+
+INSERT INTO
+  public.invitations (
+    id,
+    project_id,
+    scope,
+    target_type,
+    target_id,
+    role
+  )
+VALUES
+  (
+    pg_temp.tid ('inv_susp_code'),
+    test_id ('project_a'),
+    'entity',
+    'candidate',
+    pg_temp.tid ('cand_susp'),
+    'editor'
+  );
+
+CREATE FUNCTION pg_temp.susp_states () RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(i ->> 'kind' || ':' || (i ->> 'state'), ',' ORDER BY i ->> 'id')
+  FROM jsonb_array_elements(
+    public.admin_contestant_account(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', '67676767-0000-0000-0000-000000000017', NULL, 10
+    ) -> 'invitations'
+  ) i;
+$$;
+
+GRANT
+EXECUTE ON FUNCTION pg_temp.susp_states () TO service_role;
+
+UPDATE app_settings
+SET
+  settings = jsonb_set(
+    settings,
+    '{contestantApp,servedEntityTypes,candidate,registrationModes}',
+    '["code"]'
+  )
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    pg_temp.susp_states (),
+    'email:suspended,code:open',
+    'ADMIN-READS: with email registration off the email invitation reads suspended and the code invitation open'
+  );
+
+SELECT
+  is (
+    public.admin_link_request (
+      test_id ('project_a'),
+      'candidate',
+      pg_temp.tid ('cand_susp'),
+      NULL,
+      pg_temp.tid ('inv_susp_email'),
+      'send'
+    ),
+    '{"refused":"suspended"}'::jsonb,
+    'ADMIN-READS: a link for a suspended invitation is refused suspended'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        private.access_throttle t
+      WHERE
+        t.key IN (
+          private.email_link_slot_key (test_id ('project_a'), 'suspended@example.org'),
+          'link-address:' || private.email_hash ('suspended@example.org')
+        )
+    ),
+    0,
+    'ADMIN-READS: the suspended refusal took neither throttle slot of the address'
+  );
+
+-- Email registration on again, code registration off.
+UPDATE app_settings
+SET
+  settings = jsonb_set(
+    settings,
+    '{contestantApp,servedEntityTypes,candidate,registrationModes}',
+    '["email"]'
+  )
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    pg_temp.susp_states (),
+    'email:open,code:suspended',
+    'ADMIN-READS: with code registration off the code invitation reads suspended and the email invitation open again'
+  );
+
+SELECT
+  is (
+    public.admin_link_request (
+      test_id ('project_a'),
+      'candidate',
+      pg_temp.tid ('cand_susp'),
+      NULL,
+      pg_temp.tid ('inv_susp_email'),
+      'send'
+    ),
+    '{"email":"suspended@example.org","mail":"sign-in"}'::jsonb,
+    'ADMIN-READS: once its mode is on again the invitation earns a sign-in link'
+  );
+
+SELECT
+  reset_role ();
+
+-- Both modes on, and the Contestant App closed.
+UPDATE app_settings
+SET
+  settings = jsonb_set(
+    jsonb_set(
+      settings,
+      '{contestantApp,servedEntityTypes,candidate,registrationModes}',
+      '["email", "code"]'
+    ),
+    '{access}',
+    COALESCE(settings -> 'access', '{}'::jsonb) || '{"contestantApp": false}'::jsonb
+  )
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    pg_temp.susp_states (),
+    'email:suspended,code:suspended',
+    'ADMIN-READS: with the Contestant App closed every open invitation reads suspended'
+  );
+
+SELECT
+  reset_role ();
+
+-- The Contestant App open again for the sections below.
+UPDATE app_settings
+SET
+  settings = settings #- '{access,contestantApp}'
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  set_config('role', 'service_role', true);
+
+-- =====================================================================
 -- ADDRESS CHECK
 -- =====================================================================
 SELECT
@@ -1508,8 +1798,8 @@ SELECT
       pg_temp.tid ('user_d'),
       ' Candidate_A@Test.com '
     ),
-    '{"refused":"taken"}'::jsonb,
-    'ADMIN-READS: an address another account holds is refused taken'
+    '{"refused":"in-use"}'::jsonb,
+    'ADMIN-READS: an address another account holds is refused in-use'
   );
 
 SELECT
@@ -1587,7 +1877,7 @@ SELECT
       'DZ.Support@example.org'
     ),
     '{"old_email":"dz.support@example.org","preferred_locale":"fi"}'::jsonb,
-    'ADMIN-READS: the account''s own address is not taken'
+    'ADMIN-READS: the account''s own address is not in use'
   );
 
 SELECT
@@ -1678,7 +1968,7 @@ SELECT
     (
       pg_temp.page ('candidate', NULL, NULL, 500, 0) ->> 'total'
     )::integer,
-    69,
+    70,
     'ADMIN-READS: the clamped page still reports the whole total'
   );
 

@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { NOMINATION_ACTION_OUTCOMES, QUEUE_KINDS } from '@openvaa/app-shared';
+import { NOMINATION_ACTION_OUTCOMES, PENDING_TASK_KINDS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { ACCEPT_EFFECT_KEYS, OUTCOME_KEYS, outcomeKey, QUEUE_KIND_KEYS, queueKindKey } from './labels';
 
@@ -28,7 +28,7 @@ function walk(value: unknown, prefix: string, keys: Set<string>): void {
 
 describe('the label maps', () => {
   it('label every queue kind and no other', () => {
-    expect(Object.keys(QUEUE_KIND_KEYS).sort()).toEqual([...QUEUE_KINDS].sort());
+    expect(Object.keys(QUEUE_KIND_KEYS).sort()).toEqual([...PENDING_TASK_KINDS].sort());
   });
 
   it('label every action outcome and no other', () => {

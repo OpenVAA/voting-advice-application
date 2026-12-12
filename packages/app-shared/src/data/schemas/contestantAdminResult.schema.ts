@@ -10,9 +10,10 @@ import { StoredImageSchema } from './storedImage.schema';
 
 /** The reasons a `contestant-admin` operation refuses, as the function's contract names them. */
 export const CONTESTANT_ADMIN_REFUSALS = [
-  'taken',
+  'in-use',
   'placeholder',
   'privileged',
+  'suspended',
   'throttled',
   'no-address',
   'not-found'
@@ -22,7 +23,7 @@ export const CONTESTANT_ADMIN_REFUSALS = [
 export type ContestantAdminRefusal = (typeof CONTESTANT_ADMIN_REFUSALS)[number];
 
 /** The account states a contestant is listed and filtered by: no account and no open invitation, an open invitation, an account that signs in by email, an account an identity provider made. */
-export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'signed-in', 'identity-provider'] as const;
+export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-provider'] as const;
 
 /** A contestant's account state. */
 export type ContestantAccountState = (typeof CONTESTANT_ACCOUNT_STATES)[number];
@@ -118,12 +119,15 @@ const ContestantAccountDetailSchema = z.strictObject({
   privileged: z.boolean()
 });
 
+/** The states of an invitation in the support summary. A `suspended` invitation is open but not honoured, because the project does not allow its way of registering or the Contestant App is closed. */
+export const CONTESTANT_INVITATION_STATES = ['open', 'suspended', 'claimed', 'expired'] as const;
+
 /** One invitation in the support summary. */
 const ContestantInvitationDetailSchema = z.strictObject({
   id: z.string(),
   kind: z.enum(['email', 'code']),
   email: z.string().nullable(),
-  state: z.enum(['open', 'claimed', 'expired']),
+  state: z.enum(CONTESTANT_INVITATION_STATES),
   created_at: z.string(),
   expires_at: z.string().nullable()
 });

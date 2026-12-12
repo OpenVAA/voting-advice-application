@@ -30,19 +30,18 @@ export type AnswerAutosave = {
    */
   status(questionId: Id): AutosaveState;
   /**
-   * The answer last staged for a question, until a stored write leaves no draft of it.
-   * @param questionId - The question's id.
-   */
-  lastStaged(questionId: Id): LocalizedAnswer | undefined;
-  /**
    * Whether the autosave covers a question's draft: the question is drafted and its draft is exactly the answer last staged, which the autosave is storing or failed to store. A page leaves such a draft out of its question about unsaved changes. Any other change to the answer makes the draft differ, and it is then an ordinary unsaved change.
    * @param questionId - The question's id.
    */
-  handles(questionId: Id): boolean;
+  covers(questionId: Id): boolean;
   /**
-   * The ids of the questions whose drafts the autosave covers, as `handles` decides. A page keeps exactly these through its Cancel and a confirmed leave.
+   * The ids of the questions whose drafts the autosave covers, as `covers` decides. A page keeps exactly these through its Cancel and a confirmed leave.
    */
-  readonly keptIds: Array<Id>;
+  readonly coveredIds: Array<Id>;
+  /**
+   * Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what it is storing.
+   */
+  readonly hasOtherUnsaved: boolean;
 };
 
 /**
@@ -59,7 +58,10 @@ export function createAnswerAutosave({
   userData,
   onFailed
 }: {
-  userData: Pick<EntityUserDataState, 'setAnswer' | 'answerSaver' | 'current' | 'unsavedQuestionIds'>;
+  userData: Pick<
+    EntityUserDataState,
+    'setAnswer' | 'answerSaver' | 'current' | 'unsavedProperties' | 'unsavedQuestionIds'
+  >;
   onFailed?: (questionId: Id, details: { refusedByLock: boolean }) => void;
 }): AnswerAutosave {
   const states = $state<Record<Id, AutosaveState>>({});
@@ -69,7 +71,7 @@ export function createAnswerAutosave({
   /** The saver each question's writes are made through, bound to the entity loaded when it was last staged or saved again. */
   const targets = new Map<Id, (questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>>();
 
-  function handles(questionId: Id): boolean {
+  function covers(questionId: Id): boolean {
     const last = staged[questionId];
     if (last === undefined) return false;
     if (!userData.unsavedQuestionIds.includes(questionId)) return false;
@@ -121,7 +123,7 @@ export function createAnswerAutosave({
       else write(questionId);
     },
     saveAgain(questionId) {
-      if (!handles(questionId)) return;
+      if (!covers(questionId)) return;
       targets.set(questionId, userData.answerSaver());
       if (running.has(questionId)) again.add(questionId);
       else write(questionId);
@@ -129,12 +131,12 @@ export function createAnswerAutosave({
     status(questionId) {
       return states[questionId] ?? 'idle';
     },
-    lastStaged(questionId) {
-      return staged[questionId];
+    covers,
+    get coveredIds() {
+      return Object.keys(staged).filter(covers);
     },
-    handles,
-    get keptIds() {
-      return Object.keys(staged).filter(handles);
+    get hasOtherUnsaved() {
+      return userData.unsavedProperties.length > 0 || userData.unsavedQuestionIds.some((id) => !covers(id));
     }
   };
 }

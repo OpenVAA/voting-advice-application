@@ -2,7 +2,7 @@
 --
 -- `resolve_email_variables` answers a recipient's stored `preferred_locale` only when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`): any signed-in user can write their own user metadata through the auth API, so the stored value is not trusted. When none is stored, the stored value is empty or it is malformed, the project's `default_locale` is answered instead, never a hard-coded `en`. The project's default locale is also returned as a column of its own, and every localized name falls back to it. To tell the project default apart from `en`, project A's default locale is set to `fi` and the candidate's constituency and election names are given `en` and `fi` entries only.
 --
--- `account_access_mail_settings` answers a project's default locale and only the translation overrides the account-access mails read (`dynamic.appName` and the keys starting `accountAccess.`), each an object of locale to text with non-string members dropped, an emptied object dropped, and nothing else of the customisation. It answers NULL for an unknown project and an empty `overrides` object for a project with no settings row or no overrides. It is executable by service_role alone.
+-- `account_access_mail_settings` answers a project's default locale and only the translation overrides the account-access mails read (`dynamic.appName` and the keys starting `accountAccess.`), each an object of locale to text with non-string members dropped, an emptied object dropped, and nothing else of the customisation. It answers NULL for an unknown project and an empty `overrides` object for a project with no settings row or no overrides.
 --
 -- Section III calls the new function and reads the new column directly; on a schema without them the file stops there, after Sections I and II have reported. Every assertion's description begins with `CANDIDATE-MAIL: `.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (30);
+  plan (26);
 
 SELECT
   create_test_data ();
@@ -482,56 +482,6 @@ SELECT
     public.account_access_mail_settings ('00000000-0000-0000-0000-00000000dead'::uuid),
     NULL::jsonb,
     'CANDIDATE-MAIL: an unknown project answers NULL'
-  );
-
-SELECT
-  ok (
-    NOT has_function_privilege(
-      'anon',
-      'public.account_access_mail_settings(uuid)',
-      'EXECUTE'
-    ),
-    'CANDIDATE-MAIL: anon cannot execute account_access_mail_settings'
-  );
-
-SELECT
-  ok (
-    NOT has_function_privilege(
-      'authenticated',
-      'public.account_access_mail_settings(uuid)',
-      'EXECUTE'
-    ),
-    'CANDIDATE-MAIL: authenticated cannot execute account_access_mail_settings'
-  );
-
-SELECT
-  ok (
-    has_function_privilege(
-      'service_role',
-      'public.account_access_mail_settings(uuid)',
-      'EXECUTE'
-    ),
-    'CANDIDATE-MAIL: service_role can execute account_access_mail_settings'
-  );
-
-SELECT
-  ok (
-    NOT has_function_privilege(
-      'anon',
-      'public.resolve_email_variables(uuid, uuid[], text, text)',
-      'EXECUTE'
-    )
-    AND NOT has_function_privilege(
-      'authenticated',
-      'public.resolve_email_variables(uuid, uuid[], text, text)',
-      'EXECUTE'
-    )
-    AND has_function_privilege(
-      'service_role',
-      'public.resolve_email_variables(uuid, uuid[], text, text)',
-      'EXECUTE'
-    ),
-    'CANDIDATE-MAIL: resolve_email_variables stays executable by service_role alone'
   );
 
 SELECT

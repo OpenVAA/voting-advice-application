@@ -1,4 +1,4 @@
-import type { QueueKind } from '@openvaa/app-shared';
+import type { PendingTaskKind } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -42,7 +42,7 @@ const ALL_KINDS_COLUMNS: ReadonlyArray<QueueColumn> = [
 ];
 
 /** The columns of the queue filtered to each kind. A name change belongs to no election, so it has no election column. */
-export const QUEUE_COLUMNS: Record<QueueKind, ReadonlyArray<QueueColumn>> = {
+export const QUEUE_COLUMNS: Record<PendingTaskKind, ReadonlyArray<QueueColumn>> = {
   'requested-party': GROUP_COLUMNS,
   'requested-alliance': GROUP_COLUMNS,
   provisional: [
@@ -72,6 +72,6 @@ export const QUEUE_COLUMNS: Record<QueueKind, ReadonlyArray<QueueColumn>> = {
  * @param kind - The kind the queue is filtered to, or `undefined` for every kind.
  * @returns The columns, the kind column first.
  */
-export function queueColumns(kind: QueueKind | undefined): ReadonlyArray<QueueColumn> {
+export function queueColumns(kind: PendingTaskKind | undefined): ReadonlyArray<QueueColumn> {
   return kind ? QUEUE_COLUMNS[kind] : ALL_KINDS_COLUMNS;
 }

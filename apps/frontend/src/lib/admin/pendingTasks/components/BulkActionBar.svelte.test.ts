@@ -8,7 +8,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow, V1 } from '../testRows.testUtils';
-import type { QueueRow } from '@openvaa/app-shared';
+import type { PendingTask } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type { BulkPlan } from '../bulkPlan';
 import type { ResolveRights } from '../resolveRights';
@@ -76,7 +76,7 @@ async function press(root: ParentNode, testId: string): Promise<void> {
 const BAR = 'admin-pending-tasks-bulk';
 const ALL_RIGHTS: ResolveRights = { nominations: true, names: true };
 
-function renderBar(rows: Array<QueueRow>, selectedIds: Array<string>, mayResolve: ResolveRights = ALL_RIGHTS) {
+function renderBar(rows: Array<PendingTask>, selectedIds: Array<string>, mayResolve: ResolveRights = ALL_RIGHTS) {
   const onApply = vi.fn<(plan: BulkPlan) => void>();
   const target = render(BulkActionBar, { rows, selected: new Set(selectedIds), mayResolve, onApply });
   return { target, onApply };

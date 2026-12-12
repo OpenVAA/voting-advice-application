@@ -26,7 +26,7 @@ The dev server restarts by itself when you edit the root `.env`.
 
 ## The Edge Function `.env`
 
-The local Edge runtime does not read the repo-root `.env`. The three Edge Functions read `apps/supabase/supabase/functions/.env`:
+The local Edge runtime does not read the repo-root `.env`. The four Edge Functions read `apps/supabase/supabase/functions/.env`:
 
 ```bash
 cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env

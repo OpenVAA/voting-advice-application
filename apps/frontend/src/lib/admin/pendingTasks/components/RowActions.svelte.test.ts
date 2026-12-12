@@ -6,7 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow, V1, V2 } from '../testRows.testUtils';
-import type { NominationAction, NominationActionResult, QueueRow } from '@openvaa/app-shared';
+import type { NominationAction, NominationActionResult, PendingTask } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -76,7 +76,7 @@ function type(root: ParentNode, testId: string, value: string): void {
   flushSync();
 }
 
-function renderActions(row: QueueRow, mayResolve = true) {
+function renderActions(row: PendingTask, mayResolve = true) {
   const onSubmit = vi.fn<(action: NominationAction) => Promise<NominationActionResult | undefined>>(async () => ({
     index: 0,
     outcome: 'done'

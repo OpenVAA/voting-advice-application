@@ -11,9 +11,10 @@ export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplic
 
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
-  taken: 'adminApp.contestants.refusals.taken',
+  'in-use': 'adminApp.contestants.refusals.inUse',
   placeholder: 'adminApp.contestants.refusals.placeholder',
   privileged: 'adminApp.contestants.refusals.privileged',
+  suspended: 'adminApp.contestants.refusals.suspended',
   throttled: 'adminApp.contestants.refusals.throttled',
   'no-address': 'adminApp.contestants.refusals.noAddress',
   'not-found': 'adminApp.contestants.refusals.notFound',

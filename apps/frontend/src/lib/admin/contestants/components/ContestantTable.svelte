@@ -43,7 +43,7 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   const STATE_LABELS: Record<ContestantAccountState, TranslationKey> = {
     none: 'adminApp.contestants.states.none',
     invited: 'adminApp.contestants.states.invited',
-    'signed-in': 'adminApp.contestants.states.signedIn',
+    email: 'adminApp.contestants.states.email',
     'identity-provider': 'adminApp.contestants.states.identityProvider'
   };
 

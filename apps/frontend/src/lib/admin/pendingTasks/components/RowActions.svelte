@@ -36,7 +36,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { namesText, nameText } from '../subject';
-  import type { NominationAction, QueueRow } from '@openvaa/app-shared';
+  import type { NominationAction, PendingTask } from '@openvaa/app-shared';
   import type { RowActionsProps } from './RowActions.type';
 
   let { row, parents, mayResolve, onSubmit, onResolve, pending = false, ...restProps }: RowActionsProps = $props();
@@ -51,7 +51,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
   const uid = $props.id();
 
-  type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
+  type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
 
   let mergeRef = $state<Modal | undefined>();
   let mergeChoice = $state('');

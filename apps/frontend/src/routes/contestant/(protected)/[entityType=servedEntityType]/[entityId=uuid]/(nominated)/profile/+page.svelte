@@ -70,9 +70,7 @@ Which fields a profile has, and every text that differs between the two entity t
   /** The autosave of the long-text info answers, which are stored as they are typed. */
   const autosave = createAnswerAutosave({ userData });
   /** Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what the autosave is storing. */
-  const hasUnsavedNotAutosaved = $derived(
-    userData.unsavedProperties.length > 0 || userData.unsavedQuestionIds.some((id) => !autosave.handles(id))
-  );
+  const hasUnsavedNotAutosaved = $derived(autosave.hasOtherUnsaved);
 
   ////////////////////////////////////////////////////////////////////
   // State variables
@@ -406,7 +404,7 @@ Which fields a profile has, and every text that differs between the two entity t
    */
   function handleCancel(): void {
     bypassPreventNavigation = true;
-    userData.resetUnsaved({ keep: autosave.keptIds });
+    userData.resetUnsaved({ keep: autosave.coveredIds });
     goto(getRoute.current('ContestantAppEntityHome')).then(() => (bypassPreventNavigation = false));
   }
 
@@ -414,7 +412,7 @@ Which fields a profile has, and every text that differs between the two entity t
    * Reset saved answers when leaving the page.
    */
   function handleNavigationConfirm(): void {
-    userData.resetUnsaved({ keep: autosave.keptIds });
+    userData.resetUnsaved({ keep: autosave.coveredIds });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -433,25 +431,20 @@ Which fields a profile has, and every text that differs between the two entity t
 <!-- One editable info question -->
 {#snippet infoQuestionItem(question: AnyQuestionVariant)}
   {@const answer = userData.current?.entity.answers?.[question.id]}
+  {@const longText = getCustomData(question).longText}
   <div data-testid="contestant-profile-info-item">
-    {#if getCustomData(question).longText}
-      <QuestionInput
-        {question}
-        {answer}
-        commitOn="input"
-        onChange={({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)}
-        bind:error={infoErrors[question.id]}
-        locked={contestantCtx.answersLocked}
-        onShadedBg />
+    <QuestionInput
+      {question}
+      {answer}
+      bind:error={infoErrors[question.id]}
+      locked={contestantCtx.answersLocked}
+      onShadedBg
+      commitOn={longText ? 'input' : undefined}
+      onChange={longText
+        ? ({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)
+        : handleQuestionInputChange} />
+    {#if longText}
       <AutosaveStatus status={autosave.status(question.id)} onSaveAgain={() => autosave.saveAgain(question.id)} />
-    {:else}
-      <QuestionInput
-        {question}
-        {answer}
-        onChange={handleQuestionInputChange}
-        bind:error={infoErrors[question.id]}
-        locked={contestantCtx.answersLocked}
-        onShadedBg />
     {/if}
   </div>
 {/snippet}

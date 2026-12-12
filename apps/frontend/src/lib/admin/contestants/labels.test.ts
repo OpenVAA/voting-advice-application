@@ -5,9 +5,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
+import { CONTESTANT_ADMIN_REFUSALS, CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { ALLIANCE_ACTION_KEYS, FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey } from './labels';
+import { ALLIANCE_ACTION_KEYS, FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey, refusalKey } from './labels';
 
 /** The schema file whose check constraint lists the actions the audit log records. */
 const AUDIT_LOG_SCHEMA = fileURLToPath(
@@ -75,6 +75,23 @@ describe('HISTORY_ACTION_KEYS', () => {
   it('knows no action outside the list, nor a name every object inherits', () => {
     expect(historyActionKey('entity.delete', 'organization')).toBeUndefined();
     expect(historyActionKey('toString', 'alliance')).toBeUndefined();
+  });
+});
+
+describe('refusalKey', () => {
+  it.each(CONTESTANT_ADMIN_REFUSALS)('gives the refusal %s a key of its own', (reason) => {
+    expect(refusalKey(reason)).toMatch(/^adminApp\.contestants\.refusals\./);
+    expect(refusalKey(reason)).not.toBe('adminApp.contestants.refusals.failure');
+  });
+
+  it('names an address in use and an invitation on hold', () => {
+    expect(refusalKey('in-use')).toBe('adminApp.contestants.refusals.inUse');
+    expect(refusalKey('suspended')).toBe('adminApp.contestants.refusals.suspended');
+  });
+
+  it('falls back to the generic failure for a reason it does not know', () => {
+    expect(refusalKey('taken')).toBe('adminApp.contestants.refusals.failure');
+    expect(refusalKey(undefined)).toBe('adminApp.contestants.refusals.failure');
   });
 });
 

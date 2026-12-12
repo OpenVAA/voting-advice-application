@@ -290,7 +290,7 @@ describe('reveal', () => {
 describe('change-address', () => {
   const allowed = { old_email: OLD, preferred_locale: 'sv' };
 
-  it.each(['taken', 'placeholder', 'privileged', 'not-found'] as const)(
+  it.each(['in-use', 'placeholder', 'privileged', 'not-found'] as const)(
     'passes the check refusal %s through and calls no auth API and sends nothing',
     async (refused) => {
       const { deps, calls } = fake({ rpc: { admin_address_change_check: { refused } } });
@@ -390,14 +390,14 @@ describe('change-address', () => {
     expect(mails).toHaveLength(2);
   });
 
-  it('refuses taken when the auth API says the address exists, and records nothing', async () => {
+  it('refuses in-use when the auth API says the address exists, and records nothing', async () => {
     const { deps, calls } = fake({
       rpc: { admin_address_change_check: allowed },
       updateUserEmail: 'email-exists'
     });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: false,
-      refused: 'taken'
+      refused: 'in-use'
     });
     expect(names(calls)).toEqual(['rpc:admin_address_change_check', 'updateUserEmail']);
   });

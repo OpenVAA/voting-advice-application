@@ -54,11 +54,12 @@ describe('the closed sets', () => {
     ]);
   });
 
-  it('names the six refusals', () => {
+  it('names the seven refusals', () => {
     expect([...CONTESTANT_ADMIN_REFUSALS]).toEqual([
-      'taken',
+      'in-use',
       'placeholder',
       'privileged',
+      'suspended',
       'throttled',
       'no-address',
       'not-found'
@@ -191,7 +192,7 @@ describe('parseContestantAdminRequest: list', () => {
     }
   );
 
-  it.each([['none'], ['invited'], ['signed-in'], ['identity-provider']])('accepts the account state %j', (state) => {
+  it.each([['none'], ['invited'], ['email'], ['identity-provider']])('accepts the account state %j', (state) => {
     expect(parseContestantAdminRequest({ ...LIST, filters: { account_state: state } })).toMatchObject({
       ok: true,
       request: { filters: { accountState: state } }

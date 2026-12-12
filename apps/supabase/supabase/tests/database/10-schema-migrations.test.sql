@@ -9,7 +9,7 @@
 -- - the entity display-name columns, the entity_type labels and the absence of the role vocabulary and its predicates
 -- - the nominations.election_round lower bound and the app_settings project cascade
 --
--- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.)
+-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, test_entity_version, etc.)
 --
 -- Assertions are not hand-numbered: pgTAP numbers its own output, and a hand-maintained index drifts whenever an assertion is inserted. Describe what an assertion proves; do not number it.
 BEGIN;
@@ -27,19 +27,6 @@ SELECT
 -- Create test fixture data
 SELECT
   create_test_data ();
-
--- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-$fn$;
 
 -- =====================================================================
 -- customization column on app_settings
@@ -463,7 +450,7 @@ SELECT
           'candidate',
           test_id ('candidate_a'),
           '{}'::jsonb,
-          pg_temp.version_of ('candidate', test_id ('candidate_a')),
+          test_entity_version ('candidate', test_id ('candidate_a')),
           true
         ) -> 'answers'
     ),
@@ -480,7 +467,7 @@ SELECT
           'candidate',
           test_id ('candidate_a'),
           '{}'::jsonb,
-          pg_temp.version_of ('candidate', test_id ('candidate_a')),
+          test_entity_version ('candidate', test_id ('candidate_a')),
           false
         ) -> 'answers'
     ),
@@ -492,7 +479,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'), false)$$,
+      $$SELECT upsert_answers('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'), false)$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
@@ -505,7 +492,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, pg_temp.version_of ('candidate', %L), false)$$,
+      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, test_entity_version ('candidate', %L), false)$$,
       test_id ('candidate_a2'),
       test_id ('candidate_a2')
     ),
@@ -517,7 +504,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('organization', %L, '{"x": 1}'::jsonb, pg_temp.version_of ('organization', %L), false)$$,
+      $$SELECT upsert_answers('organization', %L, '{"x": 1}'::jsonb, test_entity_version ('organization', %L), false)$$,
       test_id ('org_a'),
       test_id ('org_a')
     ),
@@ -609,7 +596,7 @@ SELECT
             'eeeeeeee-eeee-eeee-eeee-000000000301',
             '{"value": "merge answer"}'::jsonb
           ),
-          pg_temp.version_of ('candidate', test_id ('candidate_a')),
+          test_entity_version ('candidate', test_id ('candidate_a')),
           false
         ) -> 'answers'
     ) ? test_id ('question_a')::text,
@@ -628,7 +615,7 @@ SELECT
             'eeeeeeee-eeee-eeee-eeee-000000000301',
             '{"value": "only answer"}'::jsonb
           ),
-          pg_temp.version_of ('candidate', test_id ('candidate_a')),
+          test_entity_version ('candidate', test_id ('candidate_a')),
           true
         ) -> 'answers'
     ) ? test_id ('question_a')::text,
@@ -649,7 +636,7 @@ SELECT
               'eeeeeeee-eeee-eeee-eeee-000000000301',
               'null'::jsonb
             ),
-            pg_temp.version_of ('candidate', test_id ('candidate_a')),
+            test_entity_version ('candidate', test_id ('candidate_a')),
             false
           ) -> 'answers'
       ) ? 'eeeeeeee-eeee-eeee-eeee-000000000301'
@@ -677,7 +664,7 @@ SELECT
       test_id ('question_a')::text,
       '{"value": 1}'::jsonb
     ),
-    pg_temp.version_of ('organization', test_id ('org_a')),
+    test_entity_version ('organization', test_id ('org_a')),
     false
   );
 
@@ -718,7 +705,7 @@ SELECT
           'organization',
           test_id ('org_a'),
           '{}'::jsonb,
-          pg_temp.version_of ('organization', test_id ('org_a')),
+          test_entity_version ('organization', test_id ('org_a')),
           false
         ) -> 'answers'
     ),
@@ -745,7 +732,7 @@ SELECT
       'eeeeeeee-eeee-eeee-eeee-000000000301',
       '{"value": "still a candidate write"}'::jsonb
     ),
-    pg_temp.version_of ('candidate', test_id ('candidate_a')),
+    test_entity_version ('candidate', test_id ('candidate_a')),
     true
   );
 
@@ -796,7 +783,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('organization', '%s', '{"x": 1}'::jsonb, pg_temp.version_of ('organization', '%s'), false)$$,
+      $$SELECT upsert_answers('organization', '%s', '{"x": 1}'::jsonb, test_entity_version ('organization', '%s'), false)$$,
       test_id ('org_b'),
       test_id ('org_b')
     ),
@@ -833,7 +820,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, pg_temp.version_of ('candidate', %L), false)$$,
+      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, test_entity_version ('candidate', %L), false)$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),

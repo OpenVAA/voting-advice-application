@@ -1,7 +1,7 @@
-import type { NominationAction, NominationActionResult, ParentEntity, QueueRow } from '@openvaa/app-shared';
+import type { NominationAction, NominationActionResult, ParentEntity, PendingTask } from '@openvaa/app-shared';
 
 /** A requested-parent group: a party asked for by candidates, or an alliance asked for by parties. */
-export type RequestGroupRow = Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>;
+export type RequestGroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
 
 /** The project's parties and alliances a link or a merge chooses from, or null when they could not be read. */
 export type ParentChoices = {
