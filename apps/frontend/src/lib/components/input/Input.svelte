@@ -942,6 +942,7 @@ Multilingual features are only available if the `locales` store contains more th
       {/if}
       {#if multilingual && locales.length > 1}
         <Button
+          type="button"
           data-testid="multilingual-toggle"
           text={isTranslationsVisible ? t('components.input.hideTranslations') : t('components.input.showTranslations')}
           aria-label={isTranslationsVisible ? t('components.input.hideTranslationsLabel') : undefined}

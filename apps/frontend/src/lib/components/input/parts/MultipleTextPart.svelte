@@ -278,6 +278,7 @@ See `MultipleTextPart.type.ts`.
                   <!-- Reorder: `collapse`/`expand` are the up/down chevrons
                        (expand_less / expand_more); vertical stack, buttons not drag. -->
                   <Button
+                    type="button"
                     variant="icon"
                     icon="collapse"
                     text={t('components.multipleTextInput.moveUp', { position })}
@@ -287,6 +288,7 @@ See `MultipleTextPart.type.ts`.
                     disabled={isDisabled || index === 0}
                     onclick={() => moveRow(index, 'up')} />
                   <Button
+                    type="button"
                     variant="icon"
                     icon="expand"
                     text={t('components.multipleTextInput.moveDown', { position })}
@@ -296,6 +298,7 @@ See `MultipleTextPart.type.ts`.
                     disabled={isDisabled || index === rows.length - 1}
                     onclick={() => moveRow(index, 'down')} />
                   <Button
+                    type="button"
                     variant="icon"
                     icon="removeFromList"
                     color="warning"
@@ -316,6 +319,7 @@ See `MultipleTextPart.type.ts`.
   {#if !isDisabled}
     <div class="mt-4">
       <Button
+        type="button"
         variant="normal"
         icon="addToList"
         text={t('components.multipleTextInput.add')}

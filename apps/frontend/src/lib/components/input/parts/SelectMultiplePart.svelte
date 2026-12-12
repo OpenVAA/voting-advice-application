@@ -227,6 +227,7 @@ See `SelectMultiplePart.type.ts`.
       <div class="{inputAndIconContainerClass} grow-0">
         {#if canMove}
           <Button
+            type="button"
             variant="icon"
             icon="collapse"
             text={t('components.input.moveOptionUp', name)}
@@ -236,6 +237,7 @@ See `SelectMultiplePart.type.ts`.
             data-option-id={option.id}
             onclick={() => handleMove(option, index, 'up')} />
           <Button
+            type="button"
             variant="icon"
             icon="expand"
             text={t('components.input.moveOptionDown', name)}
@@ -247,6 +249,7 @@ See `SelectMultiplePart.type.ts`.
         {/if}
         {#if !locked}
           <Button
+            type="button"
             variant="icon"
             icon="close"
             text={t('components.input.removeOptionInField', name)}
