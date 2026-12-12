@@ -3,7 +3,7 @@
  *
  * 1. **The parent.** The parent loads' data, awaited before anything else. While a user-level gate is pending the load returns no facts.
  * 2. **No entity data.** When the parent's data holds no entity with its nominations, or the root load could not read the settings, the elections or the constituencies, the load returns no facts. The entity layout and the root layout show their own error views for those cases.
- * 3. **The facts.** `nominationScope` holds whether the entity's nominations may be edited, the ids of the elections that admit the entity's type, and the ids of the entity's nominations the editor manages.
+ * 3. **The facts.** `nominationScope` holds whether the entity's nominations may be edited, the ids of the elections that admit the entity's type, and the ids of the entity's nominations the editor manages. For an admin acting as the entity, whom the parent's `actAs` names, the nominations may be edited under every lock of the entity's own users.
  *
  * The facts are computed from what the parent loads read, so the load makes no request, and on the server they are part of the rendered page. The view and the editor's guard read the same answer, so the two cannot disagree on whether the editor is open.
  *
@@ -28,7 +28,8 @@ export async function load({ parent }): Promise<{ nominationScope: NominationSco
     nominationScope: nominationScopeOf({
       selectionData,
       entityType: userData.entity.type,
-      nominations: userData.nominations
+      nominations: userData.nominations,
+      actAs: !!parentData.actAs
     })
   };
 }

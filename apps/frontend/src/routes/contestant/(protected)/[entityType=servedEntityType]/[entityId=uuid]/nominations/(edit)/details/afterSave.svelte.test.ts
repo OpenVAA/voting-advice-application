@@ -100,7 +100,9 @@ const { goto, refreshAll, pageBox, writer } = vi.hoisted(() => ({
 vi.mock('$app/navigation', () => ({
   goto: (address: string) => goto(address),
   refreshAll: () => refreshAll(),
-  beforeNavigate: () => undefined
+  invalidate: async () => undefined,
+  beforeNavigate: () => undefined,
+  afterNavigate: () => undefined
 }));
 
 vi.mock('$app/state', () => ({

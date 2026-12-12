@@ -498,7 +498,7 @@ describe('signing in', () => {
     flushSync();
     const failure = one(target, FAILURE);
     expect(messageOf(failure)).toBe(sentence);
-    expect(failure.getAttribute('role')).toBe('alert');
+    expect(failure.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(failure.getAttribute('data-status')).toBe(String(status));
     expect(stateOf(target)).toBe('failed');
   });

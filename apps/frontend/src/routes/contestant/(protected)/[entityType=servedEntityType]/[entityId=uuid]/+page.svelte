@@ -11,13 +11,14 @@ Everything that differs by entity type is read from the descriptor of the select
 - A user who edits more than one entity is offered Switch profile at the top of the page, above the title: a link to the app root, where another entity is chosen, which leads with the sync icon. A user who edits one is not.
 - The title greets the user by the name of the selected entity, which is known on the server. Once every task is complete the title says the entity is ready instead, above a success emoji.
 - An explanation says what is left: what a nomination is for an entity that has none, what there is to fill in for one that has, and that nothing is left once every task is complete, followed then by a tip about the preview.
-- While the account's address awaits the link mailed to it, the list's first row is the task of confirming it: a link to the settings page, where the link can be mailed again and another address given, whose label names the address and which leads with a mail icon. It is not one of the entity's tasks: it shows no status, closes nothing and the main action does not lead to it. Whichever entity's home the user opens shows it; an account whose address is proved, or that did not register with an identity provider, sees nothing of it.
-- The entity's tasks — its nomination, its profile and its opinion questions — are the next items of that ordered list. Each row is a button that leads where the task state says the task leads — for an entity with no nomination, into the nomination editor while nominations can be edited and to the nominations view while they cannot — and says the task's status three ways: by its leading icon, by a badge on an incomplete task, and by a sentence inside the button's own name. A row whose task is blocked is shown disabled. An entity that is asked no opinion question has no questions row.
-- The preview entry is the list's last item and is not a task. It is disabled while the preview is closed.
+- While the account's address awaits the link mailed to it, the list's first row is the task of confirming it: a link to the settings page, where the link can be mailed again and another address given, whose label names the address and which leads with a mail icon. It is not one of the entity's tasks: it shows no status, closes nothing and the main action does not lead to it. Whichever entity's home the user opens shows it; an account whose address is proved, or that did not register with an identity provider, sees nothing of it, and neither does an administrator acting as the entity, whose signed-in account is their own.
+- The entity's tasks — its nomination, its profile and its opinion questions — are the next items of that ordered list. Each row is a button that leads where the task state says the task leads — for an entity with no nomination, into the nomination editor while nominations can be edited and to the nominations view while they cannot — and says the task's status three ways: by its leading icon, by a badge on an incomplete task, and by a sentence inside the button's own name. A row whose task is blocked is shown disabled, and stays in the Tab order described by the sentence that says why while one does. An entity that is asked no opinion question has no questions row.
+- The preview entry is the list's last item and is not a task. It is disabled while the preview is closed, and stays in the Tab order described by that sentence likewise.
 - Every entry that cannot be entered, a blocked row and the closed preview alike, leads with a lock in place of its own icon.
 - The list is at least as wide as the small container, or as the content where that is narrower, so that short labels do not leave it narrow.
 - One sentence under the entries says why the closed ones are closed, and is absent when none is.
 - The main action leads to the first incomplete task and carries that row's label, and leads to the preview once every task is complete.
+- Log out sits below the main action, except while an administrator acts as the entity.
 - While answers are locked a note above the title says so and, for an entity that has a nomination, that the entity is hidden from voters when it is.
 
 ### While the task state is not known
@@ -170,10 +171,12 @@ An entity with no nomination is known on the server, so its page waits for nothi
   });
 
   /**
-   * The address that awaits the link mailed to it, which the email task names, or `undefined` while there is none: the account's address is proved, or the account did not register with an identity provider.
+   * The address that awaits the link mailed to it, which the email task names, or `undefined` while there is none: the account's address is proved, the account did not register with an identity provider, or an administrator acts as the entity, when the signed-in account is the administrator's own.
    */
   const pendingEmail = $derived(
-    contestantCtx.user?.address.state === 'pending' ? contestantCtx.user.address.email : undefined
+    !contestantCtx.actAs && contestantCtx.user?.address.state === 'pending'
+      ? contestantCtx.user.address.email
+      : undefined
   );
 
   /**
@@ -278,7 +281,7 @@ An entity with no nomination is known on the server, so its page waits for nothi
           iconPos="left"
           href={getRoute.current(task.route)}
           disabled={blocked}
-          aria-describedby={blocked && closedReason ? CLOSED_REASON_ID : undefined}
+          disabledReasonId={closedReason && !pending ? CLOSED_REASON_ID : undefined}
           data-testid={TASK_TEST_ID[task.id]}>
           {#snippet badge()}
             {#if task.status === 'incomplete'}
@@ -300,7 +303,7 @@ An entity with no nomination is known on the server, so its page waits for nothi
         iconPos="left"
         href={getRoute.current('ContestantAppPreview')}
         disabled={!taskState.previewOpen}
-        aria-describedby={!taskState.previewOpen && closedReason ? CLOSED_REASON_ID : undefined}
+        disabledReasonId={closedReason && !pending ? CLOSED_REASON_ID : undefined}
         data-testid="contestant-home-preview"
         data-preview={taskState.previewOpen ? 'open' : 'closed'} />
     </li>
@@ -333,12 +336,14 @@ An entity with no nomination is known on the server, so its page waits for nothi
           data-testid="contestant-home-continue"
           data-next-step={action.kind === 'task' ? action.task : 'preview'} />
       {/if}
-      <LogoutButton
-        {logout}
-        warning={logoutWarning}
-        variant="normal"
-        icon={undefined}
-        data-testid="contestant-home-logout" />
+      {#if !contestantCtx.actAs}
+        <LogoutButton
+          {logout}
+          warning={logoutWarning}
+          variant="normal"
+          icon={undefined}
+          data-testid="contestant-home-logout" />
+      {/if}
     </div>
   {/snippet}
 </MainContent>

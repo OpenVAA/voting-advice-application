@@ -46,7 +46,7 @@ Accesses `ContestantContext`.
       <TermsOfUse />
     </div>
   </Expander>
-  <label class="label mb-md mt-sm gap-sm cursor-pointer justify-start !p-0">
+  <label class="label mb-md mt-sm gap-sm cursor-pointer justify-start self-stretch !p-0">
     <!-- bind: keep — two-way DOM checkbox; termsAccepted is $bindable(false). Bind placed AFTER type= for symmetry with QuestionChoices.svelte. -->
     <input
       type="checkbox"

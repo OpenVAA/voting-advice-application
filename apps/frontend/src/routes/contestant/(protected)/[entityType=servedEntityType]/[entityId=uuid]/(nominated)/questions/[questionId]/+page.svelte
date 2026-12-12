@@ -4,9 +4,11 @@
 
 Display a question for answering, or for display while answers are locked.
 
-The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and the sentence beside it that says so is its description.
+The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
 
-The Save button stores the answer and leads on: to the first opinion question that is still unanswered while one remains; once the save has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which before the save. A save that fails stays on the page, with the draft, and says so. When the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited in place of the failure. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
+The open answer of a question whose answer is stored, while its choice is not changed, is stored as it is typed, once typing pauses and when the field is left, with a status line under the field. A choice changed after that is an ordinary unsaved change: leaving asks first and Cancel drops it, while an open answer already stored stays stored. Text still pending when the page moves to another question is saved for the question it was typed for. Any other open answer goes into the draft and is stored by Save.
+
+The Save button stores the answer and leads on: to the first opinion question that is still unanswered while one remains; once the save has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which before the save. A save that fails stays on the page, with the draft, and says so. A save refused because the entity was changed elsewhere since it was read stays too and says that instead: the store has read the entity again and kept the draft, and the next press of Save stores it; an autosaved open answer refused the same way says so in its status line, which offers a button that saves it again. When the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited in place of the failure. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
 
 ## Params
 
@@ -20,13 +22,14 @@ The Save button stores the answer and leads on: to the first opinion question th
 
 ## Accessibility
 
-- The message of a failed save is an alert, and its region is always rendered.
+- The message of a save that was not stored, a failure or a refusal because the entity was changed elsewhere, is an alert, and its region is always rendered.
 -->
 
 <script lang="ts">
   import { getCustomData, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
+  import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
@@ -38,6 +41,7 @@ The Save button stores the answer and leads on: to the first opinion question th
   import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
   import { OpinionQuestionInput, QuestionBasicInfo } from '#lib/components/questions/index.ts';
   import { hasNomination, questionSaveTarget, taskStateOf } from '#lib/contestant/tasks/index.ts';
+  import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -46,7 +50,9 @@ The Save button stores the answer and leads on: to the first opinion question th
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
+  import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
+  import type { TranslationKey } from '#types/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -65,6 +71,28 @@ The Save button stores the answer and leads on: to the first opinion question th
   const questionBlocks = $derived(contestantCtx.questionBlocks);
   const { pageStyles, video } = getLayoutContext();
 
+  /** The autosave of the open answers of answered questions, which are stored as they are typed. */
+  const autosave = createAnswerAutosave({ userData });
+
+  /**
+   * Whether answers are locked for a question: for every question while the project's answers are locked, and for the question whose save the database refused for the lock.
+   */
+  function lockedFor(questionId: Id): boolean {
+    return contestantCtx.answersLocked || saveRefusedByLockFor === questionId;
+  }
+
+  /**
+   * Whether the open answer of a question is stored as it is typed: while answers are not locked for it, its answer value is stored, and the draft holds that same value.
+   */
+  function openAnswerAutosavesFor(questionId: Id): boolean {
+    const stored = userData.savedEntityData?.answers?.[questionId]?.value;
+    return (
+      !lockedFor(questionId) &&
+      !isEmptyValue(stored) &&
+      JSON.stringify(stored) === JSON.stringify(userData.current?.entity.answers?.[questionId]?.value)
+    );
+  }
+
   ////////////////////////////////////////////////////////////////////
   // State variables
   ////////////////////////////////////////////////////////////////////
@@ -72,6 +100,8 @@ The Save button stores the answer and leads on: to the first opinion question th
   let bypassPreventNavigation = $state(false);
   let errorMessage = $state<string | undefined>(undefined);
   let status = $state<ActionStatus>('loading');
+  /** Whether the last save was refused because the entity was changed elsewhere since it was read. */
+  let changedElsewhere = $state(false);
   // Validity surfaced by `OpinionQuestionInput`. The `{#key question.id}` remount around the input resets it per question; only the multi-choice branch ever sets it false (selection outside min/max). ANDed into `canSubmit` so Save is gated while a multi-choice selection is out of range.
   let answerValid = $state(true);
 
@@ -92,11 +122,11 @@ The Save button stores the answer and leads on: to the first opinion question th
   });
 
   let question = $derived(questionData!.question);
-  let customData = $derived(questionData!.customData);
 
   $effect(() => {
     const cd = questionData!.customData;
     status = 'idle';
+    changedElsewhere = false;
     if (!appSettings.contestantApp.questions.hideVideo && cd?.video) {
       video.load(cd.video);
     }
@@ -125,6 +155,7 @@ The Save button stores the answer and leads on: to the first opinion question th
         // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
         entityKnown: true,
         hasNomination: hasNomination(contestantCtx.nominations),
+        nominationEntryOffered: contestantCtx.nominationEntryOffered,
         questionsReady: true,
         unansweredRequiredInfoCount,
         requiredNameMissing: profileIncomplete && unansweredRequiredInfoCount === 0,
@@ -145,21 +176,45 @@ The Save button stores the answer and leads on: to the first opinion question th
 
   let canSubmit = $derived(status !== 'loading' && !answerMissing && answerValid);
 
+  /** Whether the open answer of the question shown is stored as it is typed. */
+  const openAnswerAutosaves = $derived(openAnswerAutosavesFor(question.id));
+
   /** An open answer written while the question has no answer, with the id of its question. The page holds it until an answer is chosen and never stages it on its own. */
   let heldOpenAnswer = $state<{ questionId: string; info: LocalizedString } | undefined>();
   /** The open answer the page holds for this question, or `null`. It reads the route rather than the question because the page's guard reads it across a route change, and the question throws on a route that names none. */
   const heldInfo = $derived(
     heldOpenAnswer?.questionId === parseParams(page).questionId ? (heldOpenAnswer?.info ?? null) : null
   );
-  /** Whether leaving would lose something: an unsaved draft, or an open answer the page holds. */
-  const hasUnsaved = $derived(userData.hasUnsaved || heldInfo != null);
+  /** Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what the autosave is storing. */
+  const hasUnsavedDraft = $derived(
+    userData.unsavedProperties.length > 0 || userData.unsavedQuestionIds.some((id) => !autosave.handles(id))
+  );
+  /** Whether leaving would lose something: an unsaved draft the autosave does not cover, or an open answer the page holds. */
+  const hasUnsaved = $derived(hasUnsavedDraft || heldInfo != null);
 
   /** The id of the sentence beside the Save button that says why it is disabled. */
   const SAVE_REASON_ID = 'contestant-questions-save-reason';
 
+  /** Why Save cannot store the answer, as the key of the sentence that says so, or nothing while it can. */
+  const saveBlockedReason = $derived.by((): TranslationKey | undefined => {
+    if (answerMissing) return 'contestantApp.questions.answerQuestionFirst';
+    if (!answerValid) return 'contestantApp.questions.selectionOutOfLimits';
+    return undefined;
+  });
+
+  /**
+   * Move focus to the answer: its chosen option, or its first.
+   */
+  function focusAnswer(): void {
+    const inputs = document.querySelectorAll<HTMLInputElement>(
+      '[data-testid="contestant-questions-answer"] input:not([disabled])'
+    );
+    ([...inputs].find((input) => input.checked) ?? inputs[0])?.focus();
+  }
+
   let submitLabel = $derived.by(() => {
     if (prospectiveTarget.continues) return t('common.saveAndContinue');
-    return userData.hasUnsaved ? t('common.saveAndReturn') : t('common.return');
+    return hasUnsavedDraft ? t('common.saveAndReturn') : t('common.return');
   });
 
   // The label is return when loading, bc saving isn't cancellable anymore
@@ -189,18 +244,41 @@ The Save button stores the answer and leads on: to the first opinion question th
   }
 
   /**
-   * Handle the open-answer `Input` value changes.
+   * The handler of the open-answer `Input` of a question. The id is fixed when `Input` reads the prop, at the keystroke, so a report flushed after the page moved on still names the question it was typed for.
+   * @param questionId - The question the open answer is typed for.
    */
-  function handleInfoChange(info: unknown): void {
-    // We can be sure of the value type but it cannot be properly typed in `Input.type`
-    setAnswer({ info: info as LocalizedString });
+  function infoChangeFor(questionId: Id): (info: unknown) => void {
+    return (info) => handleInfoChange(info, questionId);
   }
 
   /**
-   * Merge info or value with the existing answer.
+   * Handle an open answer typed for a question: stored as typed while the question's open answer autosaves, drafted otherwise.
    */
-  function setAnswer({ value, info }: { value?: unknown; info?: LocalizedString }): void {
-    if (answersLocked) {
+  function handleInfoChange(info: unknown, questionId: Id): void {
+    // We can be sure of the value type but it cannot be properly typed in `Input.type`
+    if (openAnswerAutosavesFor(questionId)) {
+      autosave.stage(questionId, {
+        ...userData.current?.entity.answers?.[questionId],
+        info: info as LocalizedString
+      } as LocalizedAnswer);
+      return;
+    }
+    setAnswer({ info: info as LocalizedString, questionId });
+  }
+
+  /**
+   * Merge info or value with the existing answer of a question, the question shown unless another is named.
+   */
+  function setAnswer({
+    value,
+    info,
+    questionId = question.id
+  }: {
+    value?: unknown;
+    info?: LocalizedString;
+    questionId?: Id;
+  }): void {
+    if (lockedFor(questionId)) {
       status = 'error';
       errorMessage = t('contestantApp.common.editingNotAllowed');
       log.debug('[Contestant app question page]: setAnswer called when answersLocked');
@@ -213,12 +291,15 @@ The Save button stores the answer and leads on: to the first opinion question th
       log.debug('[Contestant app question page]: setAnswer called with no value nor info');
       return;
     }
-    const answer: Partial<LocalizedAnswer> = { ...userData.current?.entity.answers?.[question.id] };
+    const answer: Partial<LocalizedAnswer> = { ...userData.current?.entity.answers?.[questionId] };
     if (value != null) answer.value = value as LocalizedAnswer['value'];
-    const openAnswer = customData.allowOpen ? (info ?? heldInfo) : undefined;
+    const held = heldOpenAnswer?.questionId === questionId ? heldOpenAnswer.info : undefined;
+    const openAnswer = getCustomData(contestantCtx.dataRoot.getQuestion(questionId)).allowOpen
+      ? (info ?? held)
+      : undefined;
     if (isEmptyValue(answer.value)) {
       // An open answer with no answer is held here: staged, it would be stored with no answer by the next save of any question.
-      heldOpenAnswer = openAnswer ? { questionId: question.id, info: openAnswer } : undefined;
+      heldOpenAnswer = openAnswer ? { questionId, info: openAnswer } : undefined;
       delete answer.info;
       status = 'idle';
       if (value == null) return;
@@ -226,7 +307,7 @@ The Save button stores the answer and leads on: to the first opinion question th
       heldOpenAnswer = undefined;
       if (openAnswer) answer.info = openAnswer;
     }
-    userData.setAnswer(question.id, answer as LocalizedAnswer);
+    userData.setAnswer(questionId, answer as LocalizedAnswer);
     status = 'idle';
   }
 
@@ -241,6 +322,7 @@ The Save button stores the answer and leads on: to the first opinion question th
       return;
     }
     status = 'loading';
+    changedElsewhere = false;
     // Read before the save: the save takes this question out of the unanswered ones, so the state read after it cannot tell.
     const wasUnanswered = unanswered;
     let refusedByLock = false;
@@ -249,6 +331,12 @@ The Save button stores the answer and leads on: to the first opinion question th
       log.error(`Error saving userData: ${e?.message}`);
       return undefined;
     });
+    if (result?.type === 'changed') {
+      // The store has read the entity again and kept the draft; the next save is made over the version it read.
+      changedElsewhere = true;
+      status = 'idle';
+      return;
+    }
     if (result?.type !== 'success') {
       // The page's data is read again only for the lock, so that every view shows it.
       const locked = await lockedAfterRefusedSave({
@@ -278,7 +366,7 @@ The Save button stores the answer and leads on: to the first opinion question th
   function handleCancel(): void {
     bypassPreventNavigation = true;
     heldOpenAnswer = undefined;
-    userData.resetUnsaved();
+    userData.resetUnsaved({ keep: autosave.keptIds });
     goto(getRoute.current('ContestantAppQuestions')).then(() => (bypassPreventNavigation = false));
   }
 
@@ -287,7 +375,7 @@ The Save button stores the answer and leads on: to the first opinion question th
    */
   function handleNavigationConfirm(): void {
     heldOpenAnswer = undefined;
-    userData.resetUnsaved();
+    userData.resetUnsaved({ keep: autosave.keptIds });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -346,6 +434,7 @@ The Save button stores the answer and leads on: to the first opinion question th
             {answer}
             mode={answersLocked ? 'display' : 'answer'}
             onShadedBg
+            warnUnmetConstraint
             bind:valid={answerValid}
             onChange={handleValueChange}
             data-testid="contestant-questions-answer" />
@@ -363,9 +452,16 @@ The Save button stores the answer and leads on: to the first opinion question th
               disabled={status === 'loading'}
               locked={answersLocked}
               onShadedBg
-              onChange={handleInfoChange}
+              commitOn={openAnswerAutosaves ? 'input' : undefined}
+              onChange={infoChangeFor(question.id)}
               data-testid="contestant-questions-comment"
               class="w-full" />
+            {#if openAnswerAutosaves}
+              <AutosaveStatus
+                status={autosave.status(question.id)}
+                onSaveAgain={() => autosave.saveAgain(question.id)}
+                class="self-start" />
+            {/if}
           {/if}
 
           <!-- Error message. The region is always rendered, so that a message put into it is announced. -->
@@ -373,6 +469,12 @@ The Save button stores the answer and leads on: to the first opinion question th
           <div role="alert" data-testid="contestant-questions-save-message">
             {#if status === 'error'}
               <ErrorMessage inline message={errorMessage} class="mb-lg mt-md" />
+            {:else if changedElsewhere}
+              <ErrorMessage
+                inline
+                message={t('contestantApp.common.changedElsewhere')}
+                class="mb-lg mt-md"
+                data-testid="contestant-save-changed" />
             {/if}
           </div>
 
@@ -380,16 +482,17 @@ The Save button stores the answer and leads on: to the first opinion question th
 
           <div class="grid w-full justify-items-center">
             {#if !answersLocked}
-              {#if answerMissing}
+              {#if saveBlockedReason}
                 <p id={SAVE_REASON_ID} class="mb-md text-center" data-testid="contestant-questions-save-reason">
-                  {t('contestantApp.questions.answerQuestionFirst')}
+                  {t(saveBlockedReason)}
                 </p>
               {/if}
               <Button
                 text={submitLabel}
                 onclick={handleSubmit}
                 disabled={!canSubmit}
-                aria-describedby={answerMissing ? SAVE_REASON_ID : undefined}
+                disabledReasonId={saveBlockedReason ? SAVE_REASON_ID : undefined}
+                onDisabledPress={focusAnswer}
                 loading={status === 'loading'}
                 loadingText={t('common.saving')}
                 type="submit"

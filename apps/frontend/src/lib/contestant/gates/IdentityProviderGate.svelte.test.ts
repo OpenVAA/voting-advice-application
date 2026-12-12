@@ -441,7 +441,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
 
     expect(register).not.toHaveBeenCalled();
     const nameError = one(target, SEL.nameError);
-    expect(nameError.getAttribute('role')).toBe('alert');
+    expect(nameError.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(nameError.textContent).toContain(KEY.nameRequired);
     expect(nameError.textContent).toContain(`lang.${DEFAULT_LOCALE}`);
     const control = nameControl(target, DEFAULT_LOCALE);
@@ -581,7 +581,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
       await press(target, SEL.submit);
 
       const error = one(target, SEL.error);
-      expect(error.getAttribute('role')).toBe('alert');
+      expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(error.textContent).toContain(KEY.saveFailed);
       expect(attributes(target).gateState).toBe('failed');
       expect(one<HTMLInputElement>(target, SEL.email).value).toBe(TYPED);
