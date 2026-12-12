@@ -10,6 +10,7 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
+- `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
 ### Usage
@@ -49,6 +50,7 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
     otherLabel = undefined,
     // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
     valid = $bindable(true),
+    warnUnmetConstraint = false,
     onChange,
     ...restProps
   }: OpinionQuestionInputProps = $props();
@@ -179,6 +181,7 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
       {selectedIds}
       {otherSelectedIds}
       {otherLabel}
+      {warnUnmetConstraint}
       onChange={(d) => {
         if (Array.isArray(d.value)) {
           currentMultiSelection = d.value;

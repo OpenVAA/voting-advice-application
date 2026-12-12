@@ -27,7 +27,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
 
 - Each of the two fields is the input library's `Input` of the `password` kind: its label is visible, in the control's row and tied to the control by `for`, and it has no placeholder.
 - Each control is `aria-required`, without the native `required` attribute and without the badge an empty required `Input` shows.
-- A field's error has `role="alert"`; while it is shown the control is `aria-invalid` and described by it. An error goes when its field is edited, and the mismatch also when the password is.
+- A field's error is announced from an assertive live region that is always rendered; while it is shown the control is `aria-invalid` and described by it. An error goes when its field is edited, and the mismatch also when the password is.
 - The first field states the rule list's rules to browsers that suggest passwords, through `passwordrules`.
 
 ### Usage
@@ -53,16 +53,6 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   import { concatClass, getUUID } from '#lib/utils/components.ts';
   import { minPasswordLength, validatePasswordDetails } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { PasswordSetterProps } from './PasswordSetter.type';
-
-  /**
-   * The `passwordrules` token of each character class, by the key of the rule that requires it in `validatePasswordDetails`.
-   */
-  const CHARACTER_CLASS_TOKENS: Record<string, string> = {
-    uppercase: 'upper',
-    lowercase: 'lower',
-    number: 'digit',
-    symbol: 'special'
-  };
 
   let {
     password = $bindable(''),
@@ -108,14 +98,8 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   const passwordId = `password-${uid}`;
   const confirmationId = `confirmation-${uid}`;
 
-  // What the rule list requires, stated in the form browsers that suggest passwords read. The length and the required character classes are read from the rules themselves, so the string follows them.
-  const passwordrules =
-    [
-      `minlength: ${minPasswordLength}`,
-      ...Object.keys(validatePasswordDetails('').details)
-        .filter((rule) => Object.hasOwn(CHARACTER_CLASS_TOKENS, rule))
-        .map((rule) => `required: ${CHARACTER_CLASS_TOKENS[rule]}`)
-    ].join('; ') + ';';
+  // What the rule list requires, stated in the form browsers that suggest passwords read. The rule list requires no character class, so only the length is stated.
+  const passwordrules = `minlength: ${minPasswordLength};`;
 
   let passwordField: Input | undefined = $state();
   let confirmationField: Input | undefined = $state();

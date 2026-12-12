@@ -11,7 +11,7 @@
 
 Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color.
 
-The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive.
+The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive. A button with `href` is a link to assistive technology; a caller whose `href` button performs an action rather than navigating passes `role="button"`.
 
 ### Properties
 
@@ -21,6 +21,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `icon`: The name of the icon to use in the button or `null` if no icon should be used. Default: `'next'` if `variant='main'`, otherwise `null`
 - `color`: The color of the button or text. Default: `'primary'`
 - `disabled`: Whether the button is disabled. This can also be used with buttons rendered as `<a>` elements.
+- `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
@@ -28,9 +29,17 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `href`: The URL to navigate to. If this is not supplied be sure to provide an `onclick` event handler or other way of making the item interactive.
 - Any valid attributes of either an `<a>` or `<button>` element depending whether `href` was defined or not, respectively.
 
+### Callbacks
+
+- `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId`, e.g. to move focus to the field that needs attention.
+
 ### Snippet Props
 
 - `badge`: A snippet for adding a badge to the button.
+
+### Accessibility
+
+A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button. Keep the plain `disabled` for a button that waits for something in progress.
 
 ### Reactivity
 
@@ -45,6 +54,9 @@ text="Continue"/>
 text="Skip this question"/>
 <Button onclick={resend} aria-disabled="true"
 text="Send again" suffix="(in 12s)"/>
+<p id="save-reason">Fill in your name to save.</p>
+<Button onclick={save} disabled={!name} disabledReasonId="save-reason"
+onDisabledPress={() => nameField.focus()} text="Save"/>
 <Button onclick={addToList} variant="icon" icon="addToList"
 text="Add to list">
  {#snippet badge()}<InfoBadge text="5" />{/snippet}
@@ -69,6 +81,9 @@ text="Add to list">
     color = 'primary',
     href = undefined,
     disabled = undefined,
+    disabledReasonId = undefined,
+    onDisabledPress = undefined,
+    onclick = undefined,
     loading = undefined,
     loadingText = undefined,
     badge,
@@ -86,6 +101,22 @@ text="Add to list">
   ////////////////////////////////////////////////////////////////////
 
   let effectiveText = $derived(loading ? loadingText || t('common.loading') : text);
+
+  ////////////////////////////////////////////////////////////////////
+  // Disabled state
+  ////////////////////////////////////////////////////////////////////
+
+  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`. `loading` also disables.
+  const isDisabled = $derived(disabled || loading);
+
+  /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
+  const disabledWithReason = $derived(!!disabled && !loading && !!disabledReasonId);
+
+  /** Whether the element is a `<button>` rather than an `<a>`. */
+  const isButtonElement = $derived(href == null || disabledWithReason);
+
+  /** The role per element: a `<button>`'s own, none on a link, whose role is implicit, and `link` on a disabled `<a>`, which has no `href` and so no implicit role. */
+  const elementRole = $derived(isButtonElement ? 'button' : isDisabled ? 'link' : undefined);
 
   ////////////////////////////////////////////////////////////////////
   // Styling
@@ -148,11 +179,29 @@ text="Add to list">
     // 6. Apply bg color for the `floating-icon` variants
     if (variant === 'floating-icon') c += ' bg-primary';
 
+    // 7. A button disabled with a reason takes pointer presses, which DaisyUI's disabled style turns away.
+    if (disabledWithReason) c += ' !pointer-events-auto';
+
     return c;
   });
 
-  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`. `loading` also disables.
-  const isDisabled = $derived(disabled || loading);
+  /** The ids the button is described by: the caller's, then the reason while it is disabled with one. */
+  const describedBy = $derived(
+    [disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby']].filter(Boolean).join(' ') ||
+      undefined
+  );
+
+  /**
+   * A press of a button disabled with a reason does nothing it would otherwise do, a form's submission included, and calls `onDisabledPress`; any other press calls `onclick`.
+   */
+  function handleClick(event: MouseEvent): void {
+    if (disabledWithReason) {
+      event.preventDefault();
+      onDisabledPress?.(event);
+      return;
+    }
+    onclick?.(event);
+  }
 
   // The icon and the label are siblings under the root, whose text colour the icon's `fill-current` would otherwise follow, so each takes the disabled colour itself.
   const DISABLED_TEXT_CLASS =
@@ -161,7 +210,7 @@ text="Add to list">
   let labelClass = $derived.by(() => {
     let lc = cn('first-letter:uppercase', DISABLED_TEXT_CLASS);
 
-    // 7. Finally, define the class for the text label
+    // Finally, define the class for the text label
     switch (variant) {
       case 'main':
       case 'prominent':
@@ -184,20 +233,21 @@ text="Add to list">
 </script>
 
 <!--
-  a11y note: the element is `<button>` or `<a>` — both interactive — but `<svelte:element>` resolves `this` at runtime, so the compiler cannot see that and reports the tag as static. The explicit `role="button"`, `tabindex`, `disabled` / `aria-disabled` and `aria-label` below carry the semantics on both branches.
+  a11y note: the element is `<button>` or `<a>` — both interactive — but `<svelte:element>` resolves `this` at runtime, so the compiler cannot see that and reports the tag as static. A `<button>` carries the `button` role and an `<a href>` none, so it is announced as the link it is. A disabled `<a>` has its `href` dropped, which leaves it with no implicit role, so it names `link` itself and stays a disabled link with `aria-disabled`. A caller's own `role` wins.
   `NavItem.svelte` uses the same construct for the same reason.
 -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <svelte:element
-  this={href == null ? 'button' : 'a'}
-  role="button"
-  tabindex={isDisabled ? -1 : 0}
+  this={isButtonElement ? 'button' : 'a'}
+  role={elementRole}
+  tabindex={isDisabled && !disabledWithReason ? -1 : 0}
   href={isDisabled ? undefined : href}
   aria-label={variant === 'icon' || variant === 'floating-icon' ? effectiveText : undefined}
   title={variant === 'icon' || variant === 'responsive-icon' ? effectiveText : undefined}
-  disabled={href == null && isDisabled ? true : undefined}
-  aria-disabled={href != null && isDisabled ? 'true' : undefined}
-  {...concatClass(restProps, classes)}>
+  disabled={href == null && isDisabled && !disabledWithReason ? true : undefined}
+  aria-disabled={(href != null && isDisabled) || disabledWithReason ? 'true' : undefined}
+  onclick={handleClick}
+  {...concatClass({ ...restProps, 'aria-describedby': describedBy }, classes)}>
   {#if loading || icon}
     <div class="relative">
       {#if loading}

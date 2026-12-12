@@ -29,6 +29,10 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
    */
   valid?: boolean;
   /**
+   * Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default false
+   */
+  warnUnmetConstraint?: boolean;
+  /**
    * Event handler triggered when the value changes.
    * @param value - The new value of the input. NB. The type of `value` is guaranteed to be correct for the question type or a `LocalizedString` in case localizable questions but we cannot type it.
    * @param question - The `Question` to which the answer is.

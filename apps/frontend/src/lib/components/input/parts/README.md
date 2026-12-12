@@ -2,7 +2,7 @@
 
 The four components here are the extracted complex markup branches of `Input.svelte`, one per branch:
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
-dropdown plus the selected-chips region), `ImagePart` (the file input with its preview) and
+combobox plus the selected-chips region), `ImagePart` (the file input with its preview) and
 `MultipleTextPart` (the row list, absorbed from the former standalone `MultipleTextInput` component).
 `Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
 stay inline: extracting them would add indirection without removing size.
@@ -19,10 +19,11 @@ from `Input.svelte`, matching `questions/OpinionQuestionInput.svelte`'s treatmen
 siblings.
 
 **A part owns its element references.** `Input` returns focus to its first field after the
-translations toggle is pressed and after a selected option is deleted. The three parts that render
-such a field — `MultilingualTextPart`, `SelectMultiplePart` and `MultipleTextPart` — each keep their
-own `bind:this` references and export `focus()`; `Input` holds the rendered part through `bind:this`
-and calls that method. No element reference is passed to a part as a prop: a part that writes into a
+translations toggle reveals the translations. The three parts that render such a field —
+`MultilingualTextPart`, `SelectMultiplePart` and `MultipleTextPart` — each keep their own element
+references and export `focus()`; `Input` holds the rendered part through `bind:this` and calls that
+method. Where focus goes after an action inside a part — a move, a deletion, a removal — the part
+decides itself, as only it knows its rows. No element reference is passed to a part as a prop: a part that writes into a
 `$state` object its parent owns is reported by a dev build of Svelte as `ownership_invalid_mutation`.
 `Input.focusReturn.svelte.test.ts` holds both the focus return and the absence of that warning.
 
@@ -30,3 +31,10 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+
+**A part announces what its own actions did.** A part whose controls add, move or remove a row
+renders an assertive live region from the start and writes the result of each action into it, in full,
+through `createLiveAnnouncer` (`../liveAnnouncer.svelte.ts`). The announcer writes it
+`ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the newly focused
+control: VoiceOver drops an announcement written while focus is still moving. Rows are rendered by
+position, so that a move or a removal moves no focused element out of the document.

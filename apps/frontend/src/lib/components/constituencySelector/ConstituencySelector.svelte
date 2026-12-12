@@ -28,6 +28,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
 <script lang="ts">
   import { isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
+  import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { SingleGroupConstituencySelector } from '.';
@@ -83,9 +84,12 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
   function update(): void {
     // If useSingleGroup is set, we combine all elections into one section
     if (useSingleGroup) {
-      // Try to find a pre-existing selection, which is a bit tricky
+      // Try to find a pre-existing selection, which is a bit tricky. A constituency that implies none of the elections leaves no trace in `selected`, so the picker's own choice is kept when `selected` holds none of the group.
       const applicableIds = useSingleGroup.constituencies.map((c) => c.id);
-      const selectedId = Object.values(selected).find((id) => applicableIds.includes(id));
+      const ownId = untrack(() => sections[0]?.selectedId);
+      const selectedId =
+        Object.values(selected).find((id) => applicableIds.includes(id)) ??
+        (ownId && applicableIds.includes(ownId) ? ownId : undefined);
       sections = [
         {
           applicableElections: elections,
