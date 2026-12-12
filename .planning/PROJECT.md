@@ -16,6 +16,22 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
 
+## Current Milestone (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing
+
+**Goal:** An admin edits a project's questions and question categories in the Admin App, and moves them in and out in bulk as a table or JSON keyed by external ids, on Admin App components that share one consistent, accessible kit.
+
+**Branch and base:** `feat/admin-content-editing`, cut from the v2.19 tip (`feat/preference-order-question`, `146c14b1d`). It runs beside v2.20 (workstream `voter-production`, `feat/voter-production-readiness`, phases from 217) on the same base, and both expect rebases onto a moving base. Phases 240 and up are reserved for this workstream so the numbers stay clear of v2.20's.
+
+**Target features:**
+- An audit of the Admin App's components (`apps/frontend/src/routes/admin`, `apps/frontend/src/lib/admin`) and their harmonisation into one kit, with a decision, made on evidence, on whether to bring in an external component library beside Tailwind and DaisyUI under Svelte 5 runes
+- Question and question-category editing in the Admin App: list, create, edit, reorder and delete, for every question type, in every project locale
+- Export and import of questions and categories as a generic table (CSV or spreadsheet) or JSON, keyed by external id where it can be, a question naming its category by the category's external id
+- A question import may name a category external id that does not exist yet; such a category is created as a draft. Where the draft state lives (categories only, or questions too) is settled in research
+
+**Constraints:** WCAG 2.1 AA throughout; every user-facing string localised; writes go through the existing project-scoped admin authority and the bulk import RPC's validation, never around them.
+
+**Out of this milestone:** the rest of the "Admin UI, first update" todo (app-settings editor, translation overrides, contestant-user fixes) stays pending.
+
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
 **Goal:** The Contestant App is ready for its first real deployment — Nuorten vaalikone 2027 (`OpenVAA/deploy-nuortenvaalikone`, `https://nuortenvaalikone.openvaa.org`) — where candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination, and fill in their profile and answers in Finnish, Swedish or English.
@@ -415,6 +431,8 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 
 ### Active
 
+**Active milestone (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing** (started 2026-12-12; see its Current Milestone section above). Requirements in `.planning/workstreams/admin-content/REQUIREMENTS.md`; phases start at 240. Pending todo it takes in part: `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features` (its questions-and-categories item).
+
 **Carried from v2.19 (workstream `preference-order`, shipped 2026-12-11):**
 - [ ] INPUT-05 remainder — the ranking input's VoiceOver (macOS, iOS) and touch walk, to be automated (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`); the axe and seven-locale halves are met
 
@@ -699,3 +717,5 @@ _Last updated: 2026-12-11 after Phase 215 (Ranking questions in the Voter App; w
 _Last updated: 2026-12-11 after Phase 216 (Ranking questions end to end; workstream `preference-order`, milestone v2.19) — DEV-01..03 complete: base E2E info ranking, demo-template rankings, voter score proof, contestant profile and preview rankings, docs site, matching README and skills; INPUT-05 partial (axe scans +8, 7-locale inventory complete; the VoiceOver walk deferred by operator ruling to a follow-up that automates it). 4 plans, code review 1 warning / 5 info fixed, full E2E 1027/1027. Only additions._
 
 _Last updated: 2026-12-11 after the v2.19 milestone (Preference-Order Question Type; workstream `preference-order`) — milestone completed and archived: a Last Shipped section added, DATA-01..03, MATCH-01..05, DB-01..03, INPUT-01..04, CAND-01..02, VOTER-01..04 and DEV-01..03 moved to Validated, INPUT-05's deferred walk carried in Active, the Future Requirements and five v2.19 Key Decisions added, a Context line on question types. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-12 at the start of milestone v2.21 (Admin App — Component Harmonisation & Question Editing; workstream `admin-content`) — a Current Milestone section and an Active entry added. Other workstreams' sections untouched._
