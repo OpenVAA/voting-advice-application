@@ -30,7 +30,7 @@ Every part is optional. Add only the files and keys you change.
 {
   "admin": { "email": "admin@example.org" },
   "colors": {
-    "light": { "primary": "#123456", "primary-content": "#ffffff" }
+    "light": { "primary": "#123456", "overrides": { "primary-content": "#ffffff" } }
   },
   "font": { "name": "My Font", "url": "/fonts/my-font.css" },
   "publisherLogo": { "url": "/images/logo.svg", "urlDark": "/images/logo-dark.svg" },
@@ -42,10 +42,12 @@ Every part is optional. Add only the files and keys you change.
 ```
 
 The file is deep-merged over the shipped `staticSettings.ts`: objects are merged key by key, arrays
-(such as `supportedLocales`) replace the shipped array whole. The colours are written into the
-frontend's DaisyUI light and dark themes at build time: `primary` also sets `success`, `accent` also
-sets `info` and `warning` also sets `error`, and each of the optional `*-content` keys sets the text
-colour drawn on its colour. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
+(such as `supportedLocales`) replace the shipped array whole. A scheme's colours are brand inputs
+(`primary`, `secondary`, `accent`, `neutral`, `base-100`, `warning` and an optional `tint`), from
+which `deriveTheme` derives the full palette written into the frontend's DaisyUI light and dark
+themes at build time; `success`, `info` and `error` follow `primary`, `accent` and `warning`. A
+derived colour, such as `base-300` or a `*-content` text colour, can only be pinned under
+`overrides`. The palette must pass the WCAG AA contrast pairs, or the build fails naming the pair. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
 the static fallback for the publisher logo.
 
 The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
