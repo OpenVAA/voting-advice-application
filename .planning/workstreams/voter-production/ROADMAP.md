@@ -14,7 +14,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 
 **Milestone Goal:** Any OpenVAA deployment can brand itself per project and ship a production-quality Voter App, including the field-proven voter features of the Luxembourg and DUF deployments, reimplemented on the current stack.
 
-- [ ] **Phase 217: Theme Derivation Foundation** - One pure `deriveTheme` in app-shared turns brand colours into an AA-safe light and dark palette for build and runtime
+- [x] **Phase 217: Theme Derivation Foundation** - One pure `deriveTheme` in app-shared turns brand colours into an AA-safe light and dark palette for build and runtime (completed 2026-12-12)
 - [ ] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions and a static header in one chosen base colour, with no header image
 - [ ] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
 - [ ] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
@@ -57,7 +57,7 @@ Plans:
 - [x] 217-05-PLAN.md — Frontend and E2E helpers switched to app-shared's contrast maths, frontend copies deleted; two targeted runs
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 217-06-PLAN.md — Before/after palette table, docs, container re-baseline, the phase's full E2E run
+- [x] 217-06-PLAN.md — Before/after palette table, docs, container re-baseline, the phase's full E2E run
 
 **UI hint**: yes
 
@@ -211,7 +211,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 217. Theme Derivation Foundation | v2.20 | 5/6 | In Progress|  |
+| 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
