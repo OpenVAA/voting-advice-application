@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "Det finns ännu inga kandidater av den här typen.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Fyll i namnen som är markerade som obligatoriska för att spara.",
       "noImage": "Ingen bild"
     },
     "filters": {

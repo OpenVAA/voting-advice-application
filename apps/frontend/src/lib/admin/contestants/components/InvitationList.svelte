@@ -37,7 +37,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
   import type { ContestantInvitationDetail } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
-  import type { InvitationListProps } from './ContestantPage.type';
+  import type { InvitationListProps } from './InvitationList.type';
 
   let {
     invitations,

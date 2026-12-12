@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "Il n’y a pas encore de candidats de ce type.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Renseignez les noms marqués comme obligatoires pour enregistrer.",
       "noImage": "Aucune image"
     },
     "filters": {

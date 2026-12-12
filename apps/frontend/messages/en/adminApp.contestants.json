@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "There are no contestants of this type yet.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Fill in the names marked as required to save.",
       "noImage": "No image"
     },
     "filters": {

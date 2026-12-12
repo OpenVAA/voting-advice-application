@@ -1,11 +1,17 @@
 export { default as AccountSummary } from './AccountSummary.svelte';
+export * from './AccountSummary.type';
 export { default as ContestantHistory } from './ContestantHistory.svelte';
+export * from './ContestantHistory.type';
 export * from './ContestantPage.type';
 export { default as ContestantTable } from './ContestantTable.svelte';
 export * from './ContestantTable.type';
 export { default as CopyLinkDialog } from './CopyLinkDialog.svelte';
+export * from './CopyLinkDialog.type';
 export { default as EntityFieldsForm } from './EntityFieldsForm.svelte';
+export * from './EntityFieldsForm.type';
 export { default as InvitationList } from './InvitationList.svelte';
+export * from './InvitationList.type';
 export { default as NominationCell } from './NominationCell.svelte';
+export * from './NominationCell.type';
 export { default as NominationsPanel } from './NominationsPanel.svelte';
 export * from './NominationsPanel.type';

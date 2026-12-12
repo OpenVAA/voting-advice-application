@@ -217,12 +217,12 @@ App, so neither app grows a second copy:
   profile passes none (`profile-first-name`), the name-change dialog `name-request-` and the Admin
   App's create-party dialog `admin-create-party-`.
 - **`NameChangeRequest`** (`#contestant/components/nameChangeRequest`): the profile's name-change
-  request. Props `type`, `currentNames`, `nameState`, `editingLocked`, `actAs`, `notices`,
-  `requestNameChange` and `onStale`. The open button shows only under `nameState ===
-  'locked-confirmed'`, editing not locked and outside act-as; the dialog is a `Modal` holding
-  `EntityProfileFields`, whose fields exist only while it is open. It shows the pending request
-  (`role="status"`) and each decided notice with its reason as text in a `<dl>`, and Dismiss only
-  outside act-as.
+  request. Props `type`, `currentNames`, `nameState`, `editingLocked`, `notices`,
+  `requestNameChange` and `onStale`; act-as is read from `nameState` (`'locked-act-as'`). The open
+  button shows only under `nameState === 'locked-confirmed'` with editing not locked; the dialog is
+  a `Modal` holding `EntityProfileFields`, whose fields exist only while it is open. It shows the
+  pending request in an always-rendered `role="status"` region and each decided notice through
+  `DecidedNotice`, which offers Dismiss unless `nameState` is `'locked-act-as'`.
 - **`NominationsPanel`** (`apps/frontend/src/lib/admin/contestants/components`, outside the targets):
   the Admin App contestant page's nominations, read from `admin_get_nomination_panel`. Per row a
   `<dl>` of election, constituency, party, status, symbol and confirmed; for a `mayConfirm` caller an

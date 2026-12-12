@@ -37,7 +37,6 @@ Which fields a profile has, and every text that differs between the two entity t
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { createEntityNotices } from '#lib/contestant/utils/entityNotices.svelte.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
-  import { infoQuestionGroups } from '#lib/contestant/utils/infoQuestionGroups.ts';
   import { isNameEditable, isRequiredNameMissing, nameState } from '#lib/contestant/utils/nameRule.ts';
   import { opinionQuestionsStateOf } from '#lib/contestant/utils/opinionQuestionsState.ts';
   import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
@@ -132,7 +131,12 @@ Which fields a profile has, and every text that differs between the two entity t
   /** The editable info questions under their categories, or none while the context offers fewer than two categories: the headings are shown only for two or more. */
   const editableInfoGroups = $derived(
     contestantCtx.infoQuestionCategories.length > 1
-      ? infoQuestionGroups({ categories: contestantCtx.infoQuestionCategories, questions: editableInfoQuestions })
+      ? contestantCtx.infoQuestionCategories
+          .map((category) => ({
+            category,
+            questions: editableInfoQuestions.filter((q) => q.category.id === category.id)
+          }))
+          .filter((g) => g.questions.length > 0)
       : []
   );
 
@@ -463,7 +467,6 @@ Which fields a profile has, and every text that differs between the two entity t
       currentNames={nameValues}
       nameState={currentNameState}
       editingLocked={contestantCtx.answersLocked}
-      actAs={!!contestantCtx.actAs}
       {notices}
       requestNameChange={contestantCtx.requestNameChange}
       onStale={() => rereadPageData(LOG_LABEL)}

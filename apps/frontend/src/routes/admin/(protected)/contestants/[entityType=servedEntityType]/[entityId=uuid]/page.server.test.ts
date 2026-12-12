@@ -1,5 +1,5 @@
 /**
- * The contestant page's nominations: the load's panel and `mayConfirm`, and the three nomination actions. Each action runs the admin gate before the form is read, refuses malformed input with 400 before any write, sends the posted versions as received, and answers `done`, `partial`, `changed` (409, with the nominations read again) or a refusal.
+ * The contestant page's nominations: the load's panel and `mayConfirm`, and the three nomination actions; and the fields save's named refusal of an empty required name. Each action runs the admin gate before the form is read, refuses malformed input with 400 before any write, sends the posted versions as received, and answers `done`, `partial`, `changed` (409, with the nominations read again) or a refusal.
  *
  * @vitest-environment node
  */
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
   const requireAdminAction = vi.fn();
+  const updateEntity = vi.fn();
   return {
     getContestantEntity,
     getContestantAccount,
@@ -21,13 +22,15 @@ const mocks = vi.hoisted(() => {
     nominationActions,
     notifyOutcome,
     requireAdminAction,
+    updateEntity,
     createAdminWriter: vi.fn(() => ({
       getContestantEntity,
       getContestantAccount,
       getNominationPanel,
       callerMayOnProject,
       nominationActions,
-      notifyOutcome
+      notifyOutcome,
+      updateEntity
     }))
   };
 });
@@ -56,16 +59,21 @@ function runLoad(admitted = true) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
-type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations';
+type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations' | 'saveFields';
 
-/** Post one of the nomination actions with the given fields, recording when the form is read. */
-async function post(name: ActionName, fields: Record<string, string>, order: Array<string> = []) {
+/** Post one of the actions with the given fields, recording when the form is read. */
+async function post(
+  name: ActionName,
+  fields: Record<string, string>,
+  order: Array<string> = [],
+  eventParams: Record<string, string> = params
+) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
   const event = {
     fetch,
     locals: {},
-    params,
+    params: eventParams,
     request: {
       formData: async () => {
         order.push('formData');
@@ -84,7 +92,8 @@ beforeEach(() => {
     mocks.callerMayOnProject,
     mocks.nominationActions,
     mocks.notifyOutcome,
-    mocks.requireAdminAction
+    mocks.requireAdminAction,
+    mocks.updateEntity
   ])
     mock.mockReset();
   mocks.createAdminWriter.mockClear();
@@ -121,6 +130,52 @@ describe('the contestant page load', () => {
   it('makes no call for a user the layout does not admit', async () => {
     expect(await runLoad(false)).toEqual({ contestant: null });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+});
+
+describe('the fields save', () => {
+  const CANDIDATE = {
+    entityType: 'candidate',
+    id: ENTITY_ID,
+    version: VERSION,
+    firstName: 'Anna',
+    lastName: 'Aalto',
+    shortName: null
+  };
+  const ORGANIZATION = {
+    entityType: 'organization',
+    id: ENTITY_ID,
+    version: VERSION,
+    name: { en: 'Party' },
+    shortName: null
+  };
+  const NAME_MISSING = { status: 422, data: { type: 'refused', reason: 'name-missing' } };
+
+  it.each([
+    ['a blank first name', { first_name: '  ', last_name: 'Aalto' }],
+    ['a blank last name', { first_name: 'Anna', last_name: '' }]
+  ])("refuses a candidate's %s as name-missing and makes no write", async (_, names) => {
+    mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: CANDIDATE });
+    expect(await post('saveFields', { expectedVersion: VERSION, ...names })).toMatchObject(NAME_MISSING);
+    expect(mocks.updateEntity).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 for a candidate's absent name, which is malformed rather than empty", async () => {
+    mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: CANDIDATE });
+    expect(await post('saveFields', { expectedVersion: VERSION, first_name: 'Anna' })).toMatchObject({
+      status: 400,
+      data: { type: 'error' }
+    });
+  });
+
+  it("refuses an organization's name left with no text in any locale as name-missing and makes no write", async () => {
+    mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ORGANIZATION });
+    const answer = await post('saveFields', { expectedVersion: VERSION, 'name.en': ' ' }, [], {
+      entityType: 'organization',
+      entityId: ENTITY_ID
+    });
+    expect(answer).toMatchObject(NAME_MISSING);
+    expect(mocks.updateEntity).not.toHaveBeenCalled();
   });
 });
 

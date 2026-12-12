@@ -105,7 +105,7 @@ export type TranslationKey =
   | 'adminApp.contestants.dialogs.unconfirm.title'
   | 'adminApp.contestants.emailMore'
   | 'adminApp.contestants.empty'
-  | 'adminApp.contestants.fields.localized'
+  | 'adminApp.contestants.fields.nameMissing'
   | 'adminApp.contestants.fields.noImage'
   | 'adminApp.contestants.filters.any'
   | 'adminApp.contestants.filters.apply'

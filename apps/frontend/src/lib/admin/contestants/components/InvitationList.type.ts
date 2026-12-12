@@ -1,0 +1,16 @@
+import type { ContestantInvitationDetail } from '@openvaa/app-shared';
+import type { SvelteHTMLElements } from 'svelte/elements';
+import type { SubmitFunction } from '$app/forms';
+
+export type InvitationListProps = SvelteHTMLElements['div'] & {
+  /** The invitations of the contestant. */
+  invitations: ReadonlyArray<ContestantInvitationDetail>;
+  /** The registration code a reissue just made, shown until it is dismissed, or `null`. Bindable: dismissing it sets it to `null`. */
+  issuedCode?: string | null;
+  /** The contestant's name, which the copy-link warning names. */
+  contestantName: string;
+  /** The id of the address input of the new-invitation form, so the page can move focus to it. */
+  inviteInputId: string;
+  /** The enhance callback of every form of the list. */
+  submit: SubmitFunction;
+};

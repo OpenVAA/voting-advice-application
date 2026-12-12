@@ -7,8 +7,8 @@ import type { TranslationKey } from '#types/index.ts';
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
  */
 
-/** Why a write on the contestant page was refused: a refusal of the Edge Function or of an admin write RPC. */
-export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate';
+/** Why a write on the contestant page was refused: a refusal of the Edge Function or of an admin write RPC, or a fields save that would leave a required name empty. */
+export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate' | 'name-missing';
 
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
@@ -20,7 +20,8 @@ export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey
   'no-address': 'adminApp.contestants.refusals.noAddress',
   'not-found': 'adminApp.contestants.refusals.notFound',
   invalid: 'adminApp.contestants.refusals.invalid',
-  duplicate: 'adminApp.contestants.refusals.duplicate'
+  duplicate: 'adminApp.contestants.refusals.duplicate',
+  'name-missing': 'adminApp.contestants.fields.nameMissing'
 };
 
 /** The label of each account state. */

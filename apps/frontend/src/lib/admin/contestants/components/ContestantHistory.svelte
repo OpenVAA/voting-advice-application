@@ -21,7 +21,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { FIELD_KEYS, historyActionKey } from '../labels';
-  import type { ContestantHistoryProps } from './ContestantPage.type';
+  import type { ContestantHistoryProps } from './ContestantHistory.type';
 
   let { history, entityType = 'organization', ...restProps }: ContestantHistoryProps = $props();
 

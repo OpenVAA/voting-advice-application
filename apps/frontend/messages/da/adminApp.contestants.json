@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "Der er endnu ingen kandidater af denne type.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Udfyld de navne, der er markeret som påkrævede, for at gemme.",
       "noImage": "Intet billede"
     },
     "filters": {

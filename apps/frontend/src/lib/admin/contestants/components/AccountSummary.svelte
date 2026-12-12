@@ -25,6 +25,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
+  import { staticSettings } from '@openvaa/app-shared';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -32,7 +33,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   import { enhance } from '$app/forms';
   import CopyLinkDialog from './CopyLinkDialog.svelte';
   import { preventImplicitSubmit, submitIfValid } from '../confirmedForm';
-  import type { AccountSummaryProps } from './ContestantPage.type';
+  import type { AccountSummaryProps } from './AccountSummary.type';
 
   let { account, contestantName, revealed, submit, ...restProps }: AccountSummaryProps = $props();
 
@@ -54,6 +55,12 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     account.last_sign_in_at
       ? new Date(account.last_sign_in_at).toLocaleString(ctx.locale)
       : t('adminApp.contestants.account.neverSignedIn')
+  );
+  /** The name of the account's language in that language, or its code when it is not a supported locale. */
+  const languageName = $derived(
+    staticSettings.supportedLocales.find(({ code }) => code === account.preferred_locale)?.name ??
+      account.preferred_locale ??
+      '–'
   );
 </script>
 
@@ -94,7 +101,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     <dd data-testid="admin-contestant-account-last-sign-in">{lastSignIn}</dd>
 
     <dt class="font-bold">{t('adminApp.contestants.account.locale')}</dt>
-    <dd data-testid="admin-contestant-account-locale">{account.preferred_locale ?? '–'}</dd>
+    <dd data-testid="admin-contestant-account-locale">{languageName}</dd>
 
     {#if identifier !== null}
       <dt class="font-bold">{t('adminApp.contestants.account.identifier')}</dt>

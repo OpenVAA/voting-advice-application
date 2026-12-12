@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "Tämän tyyppisiä ehdokkaita ei vielä ole.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Täytä pakollisiksi merkityt nimet tallentaaksesi.",
       "noImage": "Ei kuvaa"
     },
     "filters": {

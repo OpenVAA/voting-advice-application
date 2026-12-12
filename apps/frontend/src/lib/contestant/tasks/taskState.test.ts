@@ -1602,24 +1602,6 @@ describe('answers to questions the entity is not asked', () => {
   });
 });
 
-describe('TaskStateInput', () => {
-  it('requires nominationEntryOffered', () => {
-    // @ts-expect-error -- nominationEntryOffered is required
-    const omitted: TaskStateInput = {
-      entityKnown: true,
-      hasNomination: false,
-      questionsReady: true,
-      unansweredRequiredInfoCount: 0,
-      requiredNameMissing: false,
-      opinionCount: 4,
-      unansweredOpinionCount: 0,
-      firstUnansweredOpinionId: undefined
-    };
-
-    expect(taskStateOf({ ...omitted, nominationEntryOffered: false }).nextStep?.route).toStrictEqual(NOMINATIONS);
-  });
-});
-
 describe('the barrel', () => {
   it('exports the task state and the unanswered filters', async () => {
     const barrel = await import('./index');

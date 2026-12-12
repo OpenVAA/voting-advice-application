@@ -30,7 +30,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   import { refreshAll } from '$app/navigation';
   import { refusalKey } from '../labels';
   import type { TranslationKey } from '#types/index.ts';
-  import type { CopyLinkDialogProps } from './ContestantPage.type';
+  import type { CopyLinkDialogProps } from './CopyLinkDialog.type';
 
   let { target, contestantName, 'data-testid': testId }: CopyLinkDialogProps = $props();
 

@@ -569,7 +569,7 @@ test.describe('the contestant page', () => {
 
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
-    await contestant.field('first_name').fill(renamed);
+    await contestant.fillField('first_name', renamed);
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(renamed);
@@ -594,7 +594,8 @@ test.describe('the contestant page', () => {
     // A party's short name: one locale saved, every other stored locale kept.
     await contestant.open('organization', await entityIdOf(ORGANIZATION.externalId));
     await expect(contestant.field('short_name', 'en')).toHaveValue(ORGANIZATION.shortName);
-    await contestant.field('short_name', 'fi').fill('ACP-fi');
+    await contestant.openFieldTranslations('short_name');
+    await contestant.fillField('short_name', 'ACP-fi', 'fi');
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     const organization = await adminContestants.readEntity(ORGANIZATION.externalId);
@@ -678,7 +679,7 @@ test.describe('the contestant page', () => {
     // Another writer changes the last name after the page was read.
     await adminContestants.writeEntityNames(CANDIDATE_FIX.externalId, { last_name: elsewhere });
 
-    await contestant.field('first_name').fill(draft);
+    await contestant.fillField('first_name', draft);
     await contestant.saveFields();
     await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), {
       timeout: TIMEOUTS.slowPage
@@ -691,7 +692,7 @@ test.describe('the contestant page', () => {
     );
 
     // Saving again writes the admin's edit over the current row and keeps the other writer's change.
-    await contestant.field('first_name').fill(draft);
+    await contestant.fillField('first_name', draft);
     const saveReloaded = nextPageDataReload(page);
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });

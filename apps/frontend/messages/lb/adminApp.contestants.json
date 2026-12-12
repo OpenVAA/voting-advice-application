@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "Et gëtt nach keng Kandidaten vun dësem Typ.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Fëllt d’Nimm aus, déi als obligatoresch markéiert sinn, fir ze späicheren.",
       "noImage": "Kee Bild"
     },
     "filters": {

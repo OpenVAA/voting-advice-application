@@ -254,11 +254,6 @@ export function accountFieldTestId(field: AccountField): string {
   return `admin-contestant-account-${field}`;
 }
 
-/** The test id of an input of the fields form: a person name, or one locale of a localized name. */
-export function fieldInputTestId(column: 'first_name' | 'last_name' | 'name' | 'short_name', locale?: string): string {
-  return locale ? `admin-contestant-field-${column}-${locale}` : `admin-contestant-field-${column}`;
-}
-
 /** An address at the placeholder domain no mail reaches, which no account may be changed to. */
 export const PLACEHOLDER_DOMAIN_ADDRESS = 'someone@bank-auth.placeholder';
 

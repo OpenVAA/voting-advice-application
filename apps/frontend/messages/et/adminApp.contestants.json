@@ -89,7 +89,7 @@
     "emailMore": "+{count}",
     "empty": "Seda tüüpi kandidaate veel pole.",
     "fields": {
-      "localized": "{field} ({language})",
+      "nameMissing": "Salvestamiseks täida kohustuslikuks märgitud nimed.",
       "noImage": "Pilt puudub"
     },
     "filters": {

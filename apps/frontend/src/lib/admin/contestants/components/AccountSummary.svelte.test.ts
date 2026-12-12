@@ -79,7 +79,7 @@ describe('AccountSummary', () => {
     expect(field(target, 'method')).toBe('adminApp.contestants.account.methods.email');
     expect(field(target, 'last-sign-in')).not.toBe('');
     expect(field(target, 'last-sign-in')).not.toBe('adminApp.contestants.account.neverSignedIn');
-    expect(field(target, 'locale')).toBe('fi');
+    expect(field(target, 'locale')).toBe('Suomi');
   });
 
   it('says so for no address, no password, no sign-in and an unconfirmed address', () => {
@@ -96,6 +96,7 @@ describe('AccountSummary', () => {
     expect(field(target, 'email-confirmed')).toBe('adminApp.contestants.account.emailUnconfirmed');
     expect(field(target, 'password')).toBe('adminApp.contestants.account.passwordNotSet');
     expect(field(target, 'last-sign-in')).toBe('adminApp.contestants.account.neverSignedIn');
+    expect(field(target, 'locale')).toBe('–');
   });
 
   it('shows the masked identifier of an identity-provider account, and the full one once revealed', () => {

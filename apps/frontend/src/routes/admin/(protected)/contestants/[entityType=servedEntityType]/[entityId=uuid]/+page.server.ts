@@ -9,7 +9,7 @@
  * - for a nomination write, `{ type: 'done', notice, nominations }` or, for a Confirm all of which only some landed, `{ type: 'partial', results, nominations }`, with the nominations read afresh;
  * - `fail(409, { type: 'changed', current })` when the entity was written since the page read it, with the entity as it now is, and `fail(409, { type: 'changed', nominations })` when a nomination was;
  * - `fail(422, { type: 'nominationRefused', outcome, nominations })` for a nomination write the database refused for another reason;
- * - `fail(422, { type: 'refused', reason })` for a refusal the page explains;
+ * - `fail(422, { type: 'refused', reason })` for a refusal the page explains, `name-missing` among them for a fields save that would leave a required name empty;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  *
  * A copied link and a revealed identifier are returned in that one answer only and are never logged.
@@ -25,6 +25,13 @@ import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { ContestantAdminRefusal, NominationAction, ServedEntityType } from '@openvaa/app-shared';
 import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
+import type {
+  AdminContestantEntity,
+  AdminEntityChanges,
+  AdminEntityUpdateOutcome,
+  ContestantLinkTarget,
+  NominationActionsOutcome
+} from '#lib/api/adminWriter.ts';
 import type { Actions, RequestEvent } from './$types';
 
 /** The prefix of every record this page logs. */
@@ -51,16 +58,8 @@ const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
 /** The locales a localized name is edited in. */
 const LOCALES: ReadonlyArray<string> = staticSettings.supportedLocales.map(({ code }) => code);
 
-/** The admin writer, its entity and its outcomes, as the writer declares them. */
+/** The admin writer the helpers below take. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
-type AdminContestantEntity = Extract<
-  Awaited<ReturnType<AdminWriter['getContestantEntity']>>,
-  { type: 'success' }
->['entity'];
-type AdminEntityChanges = Parameters<AdminWriter['updateEntity']>[2];
-type AdminEntityUpdateOutcome = Awaited<ReturnType<AdminWriter['updateEntity']>>;
-type ContestantLinkTarget = Parameters<AdminWriter['sendSignInLink']>[2];
-type AdminNominationsOutcome = Awaited<ReturnType<AdminWriter['nominationActions']>>;
 type FunctionRefusal = { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
 
 export async function load({ fetch, locals, params, parent }) {
@@ -106,6 +105,7 @@ export const actions = {
 
     const changes = fieldChanges(stored.entity, form);
     if (changes === null) return badInput();
+    if (changes === 'name-missing') return refused('name-missing');
     if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.entity.version };
     return entityWriteAnswer(await writer.updateEntity(type, id, changes, expectedVersion), writer, type, id);
   },
@@ -329,7 +329,7 @@ async function readNominations(writer: AdminWriter, type: ServedEntityType, id: 
  * A call that recorded notices has them mailed; whether the mail goes out does not change the answer.
  */
 async function nominationWriteAnswer(
-  outcome: AdminNominationsOutcome,
+  outcome: NominationActionsOutcome,
   writer: AdminWriter,
   type: ServedEntityType,
   id: string,
@@ -476,6 +476,11 @@ function isAcceptedImage(value: FormDataEntryValue | null): value is File {
   return value instanceof File && IMAGE_TYPES.has(value.type) && value.size > 0 && value.size <= MAX_IMAGE_BYTES;
 }
 
+/** Whether a submitted person name is blank: a text that is empty after trimming. An absent field is not blank but malformed. */
+function isBlankName(value: FormDataEntryValue | null): boolean {
+  return typeof value === 'string' && value.trim() === '';
+}
+
 /** A required, bounded person name, trimmed, or null. */
 function nameOf(value: FormDataEntryValue | null): string | null {
   if (typeof value !== 'string') return null;
@@ -500,9 +505,9 @@ function localizedInputs(form: FormData, column: string): Record<string, string>
 
 /**
  * The columns a fields form changes, merged over the stored entity: only a column whose value differs from the stored one is included.
- * @returns The changes, or null for input the page does not accept, an organization's name included that would be left with no text.
+ * @returns The changes; `'name-missing'` when a candidate's first or last name is blank or an organization's name would be left with no text; null for other input the page does not accept.
  */
-function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntityChanges | null {
+function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntityChanges | 'name-missing' | null {
   const changes: AdminEntityChanges = {};
 
   const shortNameInputs = localizedInputs(form, 'short_name');
@@ -511,8 +516,11 @@ function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntit
   if (!sameLocalizedName(shortName, stored.shortName)) changes.shortName = shortName;
 
   if (stored.entityType === 'candidate') {
-    const firstName = nameOf(form.get('first_name'));
-    const lastName = nameOf(form.get('last_name'));
+    const rawFirstName = form.get('first_name');
+    const rawLastName = form.get('last_name');
+    if (isBlankName(rawFirstName) || isBlankName(rawLastName)) return 'name-missing';
+    const firstName = nameOf(rawFirstName);
+    const lastName = nameOf(rawLastName);
     if (!firstName || !lastName) return null;
     if (firstName !== stored.firstName) changes.firstName = firstName;
     if (lastName !== stored.lastName) changes.lastName = lastName;
@@ -522,7 +530,7 @@ function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntit
   const nameInputs = localizedInputs(form, 'name');
   if (!nameInputs) return null;
   const name = mergeLocalizedField(stored.name, nameInputs, LOCALES);
-  if (name === null) return null;
+  if (name === null) return 'name-missing';
   if (!sameLocalizedName(name, stored.name)) changes.name = name;
   return changes;
 }

@@ -15,17 +15,13 @@ export type NameChangeRequestProps = SvelteHTMLElements['div'] & {
    */
   currentNames: EntityProfileFieldValues;
   /**
-   * The state of the entity's name fields. A request is offered only in `locked-confirmed`.
+   * The state of the entity's name fields. A request is offered only in `locked-confirmed`; in `locked-act-as` the pending request and the notices are shown, and nothing is offered or dismissed.
    */
   nameState: NameState;
   /**
    * Whether contestant editing is locked, under which the backend refuses a request, so none is offered.
    */
   editingLocked: boolean;
-  /**
-   * Whether an administrator acts as the entity: the pending request and the notices are shown, and nothing is offered.
-   */
-  actAs: boolean;
   /**
    * The entity's pending request and decided notices, from `createEntityNotices`. The component reads them again after a request and dismisses through them.
    */

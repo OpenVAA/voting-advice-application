@@ -129,7 +129,6 @@ function render(props: Partial<NameChangeRequestProps> & { notices: EntityNotice
       currentNames: CANDIDATE_NAMES,
       nameState: 'locked-confirmed',
       editingLocked: false,
-      actAs: false,
       requestNameChange,
       onStale,
       ...props
@@ -462,7 +461,6 @@ describe('NameChangeRequest — an administrator acting as the entity', () => {
   it('shows the pending request and the notices with no request and no dismissal', () => {
     const { target } = render({
       nameState: 'locked-act-as',
-      actAs: true,
       notices: fakeNotices({
         pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'King' } },
         notices: [REJECTED]

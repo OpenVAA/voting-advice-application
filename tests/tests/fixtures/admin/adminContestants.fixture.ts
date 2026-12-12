@@ -54,7 +54,6 @@ import {
   CANDIDATE_FIX,
   CANDIDATE_IDP,
   fieldCellTestId,
-  fieldInputTestId,
   IDENTITY_MATCH_PROP,
   IDENTITY_MATCH_VALUE,
   IDENTITY_PLACEHOLDER_EMAIL,
@@ -78,6 +77,7 @@ import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminCl
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { createEmailBucket } from '../shared/emailBucket.fixture';
+import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import type { AccountField, ContestantFieldColumn } from '../../utils/adminContestantsData';
 import type { Row } from '../../utils/permStateSteps';
@@ -600,6 +600,17 @@ export function contestantListAddress(params: Record<string, string> = {}): stri
   return search ? `${path}?${search}` : path;
 }
 
+/** A field of the contestant page's fields form, by the column it is saved to. */
+type FieldColumn = 'first_name' | 'last_name' | 'name' | 'short_name';
+
+/** The test id of each field of the fields form: on a person name's input, on the container of a localized name's inputs. */
+const FIELD_TEST_IDS: Readonly<Record<FieldColumn, string>> = {
+  first_name: 'admin-contestant-profile-first-name',
+  last_name: 'admin-contestant-profile-last-name',
+  name: 'admin-contestant-profile-name',
+  short_name: 'admin-contestant-profile-short-name'
+};
+
 /**
  * The page object of one contestant's page in the Admin App. Every step waits for what it caused; none asserts the page's content beyond what it needs to go on.
  *
@@ -607,6 +618,12 @@ export function contestantListAddress(params: Record<string, string> = {}): stri
  */
 export function createAdminContestantPage(page: Page) {
   const status = page.getByTestId(PAGE_TEST_IDS.status);
+  const multilingual = createMultilingualTextField(page);
+
+  /** The fields of the fields form: a person name's input, or the container of a localized name's fields. */
+  function fieldOf(column: FieldColumn): Locator {
+    return page.getByTestId(FIELD_TEST_IDS[column]);
+  }
 
   return {
     /** Open a contestant's page by its address and wait until its details are shown. */
@@ -635,9 +652,21 @@ export function createAdminContestantPage(page: Page) {
       return status;
     },
 
-    /** An input of the fields form: a person name, or one locale of a localized name. */
-    field(column: 'first_name' | 'last_name' | 'name' | 'short_name', locale?: string): Locator {
-      return page.getByTestId(fieldInputTestId(column, locale));
+    /** An input of the fields form: a person name, or one locale of a localized name. Another locale's input than the displayed one exists only once its translations are open. */
+    field(column: FieldColumn, locale?: string): Locator {
+      return locale ? multilingual.localeField(fieldOf(column), locale) : fieldOf(column);
+    },
+
+    /** Show every locale's input of a localized name. */
+    async openFieldTranslations(column: 'name' | 'short_name'): Promise<void> {
+      await multilingual.openTranslations(fieldOf(column));
+    },
+
+    /** Enter a text into an input of the fields form and leave it, which hands the text to the form. */
+    async fillField(column: FieldColumn, value: string, locale?: string): Promise<void> {
+      const field = this.field(column, locale);
+      await field.fill(value);
+      await field.blur();
     },
 
     /** Press the fields form's save button. */
