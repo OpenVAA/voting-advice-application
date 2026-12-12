@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 64 files planning 2940 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 69 files planning 3110 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -10,8 +10,11 @@ targets:
 
 ## Backend Overview
 
-Supabase backend with a PostgreSQL schema of 21 tables in `public` and 4 in `private`, multi-tenant
-via accounts and projects.
+Supabase backend with a PostgreSQL schema of 21 tables in `public` and 5 in `private`, multi-tenant
+via accounts and projects. `auth.users` carries one trigger of the project's, `sync_identity_match_value`,
+which keeps `private.identity_match_values` (the `identity_match_value` of each account's app metadata,
+indexed for `identity_account_find`); the project adds no index to an `auth` table, which hosted
+Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
 Every count in this section was measured on 2026-11-20; § _Freshness Record_ names the command behind
@@ -31,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 64 pgTAP files: 63 declare plans summing to 2940, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (62,480 lines in all)
+- 69 pgTAP files: 68 declare plans summing to 3110, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (66,134 lines in all; measured 2026-12-02)
 - Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -274,7 +277,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `user_can` takes a permission. The `accounts` read asks this. It reads the caller's rows of
      `public.grants`, as `user_can` does.
    - `project_open_for_voters(project_id)` and `entity_has_confirmed_nomination(type, id, project_id)`:
-     the two anon visibility sub-rules.
+     the two anon visibility sub-rules. Beside the first, `project_default_locale(project_id)` answers the
+     project's `default_locale` to anon and authenticated (NULL for a missing project, whether or not the
+     project is open): the frontend's one source of the project's default locale, since anon cannot read
+     `public.projects`. No policy calls it.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
@@ -295,9 +301,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     six that `anon` can execute (`get_public_app_settings`, `project_open_for_voters`,
-     `storage_path_can`, `storage_path_is_public`, `user_can`, `user_has_account_grant`); for
-     `authenticated`, eleven: the same six plus `claim_invitations`, `get_entity_basic_data`,
+     seven that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
+     `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
+     `user_has_account_grant`); for `authenticated`, twelve: the same seven plus `claim_invitations`, `get_entity_basic_data`,
      `get_entity_nominations`, `get_nomination_parent_options` and `get_user_project_grants`; and sixteen that `service_role` can
      execute and neither API role can (`delete_storage_object`, `email_confirmation_release`,
      `email_confirmation_request`, `email_invitation_hold`, `identity_account_find`,
@@ -464,7 +470,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      of exactly two keys: `password_set`, whether the caller's own account holds a password, answered by
      `private.caller_password_set()`, and `pending_email_taken`, whether the address the caller's own
      account is changing to (`auth.users.email_change`, non-empty) is already another account's address,
-     compared trimmed and lower-cased, answered by `private.caller_pending_email_taken()` (false with no
+     the pending address trimmed and lower-cased, the other account's address as `lower(email)` under
+     the nil instance id (the auth service's indexed form), answered by `private.caller_pending_email_taken()` (false with no
      pending address and with no caller). It is SECURITY INVOKER and `authenticated` alone may execute
      it; the two helpers are in `301-auth-functions.sql`, SECURITY DEFINER with an empty search_path,
      executable by `authenticated` alone, and take no argument, so neither says anything about an
@@ -530,7 +537,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        name, an id it names that is no writable nomination, and a differing `updated_at` refuse the call
        with `OV003` and `set_entity_nominations: the nominations have changed since they were read`, so
        a set computed from an older read deletes nothing created since and writes back nothing changed
-       since.
+       since. More than 1000 keys are refused with `22023` before any key is read
+       (`private.nomination_versions_checked`). The comparison reads without a lock, so every DELETE and
+       UPDATE the call makes is also conditional on the `updated_at` it read: a shortfall on a row the
+       caller still reads with another `updated_at` is the same `OV003`
+       (`private.nomination_change_raised`), any other shortfall `42501`
+       (`61-nomination-write-integrity.test.sql`, WINDOW, with planted interleaving triggers).
      - An entity may hold several nominations of one election, at different constituencies or under
        different parents, whatever its type. What bounds them is the uniqueness key
        `nominations_entity_parent_contest_key` (a second nomination of the entity under the same parent
@@ -545,14 +557,24 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        writable nominations as stored are not the ones read) and `OV005` (a removed or moved nomination
        has nominations listed under it, asked of the SECURITY DEFINER
        `private.nominations_listed_under(uuid[])` before the delete, so the parent foreign key never
-       fires). The guards' refusals pass through: `OV004` beginning `A caller may originate at most `
-       for the cap, `23514` for the two nomination-shape rules and the constituency rule.
-     - **The refusal codes.** The six refusals the frontend tells apart carry SQLSTATEs of class `OV`,
+       fires). An election of another project, a new or moved object at a constituency that is not its
+       election's in the entity's project, and an `entity` parent of another project are refused with
+       `22023` while the set is validated, before any write (file 61, EARLY). The guards' refusals pass
+       through: `OV004` beginning `A caller may originate at most ` for the cap, `23514` for the two
+       nomination-shape rules (and the constituency rule for every other writer).
+     - **The refusal codes.** The refusals the frontend tells apart carry SQLSTATEs of class `OV`,
        which no PostgreSQL error uses: `OV001` the frozen name (`enforce_entity_immutability`), `OV002`
-       contestant editing `'locked'` (`upsert_answers`, `set_entity_nominations`), `OV003` the changed
-       writable nominations, `OV004` the pending-parent cap (`enforce_nomination_confirmation`), `OV005`
-       listed-under and `OV006` contestant editing `'nominationsLocked'` (`set_entity_nominations`). The
-       data writer exports them as `REFUSAL_CODES` and matches on the code alone, never on the message;
+       contestant editing `'locked'` (`upsert_answers`, `update_entity_properties`,
+       `set_entity_nominations`), `OV003` the changed writable nominations, `OV004` the pending-parent
+       cap (`enforce_nomination_confirmation`), `OV005` listed-under, `OV006` contestant editing
+       `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the entity row changed since it was
+       read (`admin_update_entity`, `upsert_answers`, `update_entity_properties`: raised only when the
+       row the caller sees has another `updated_at`; the lock `OV002` is asked first, and any other
+       refused write is `42501`), and from the nomination review functions (item 12) `OV008` a request
+       rejected or a placeholder deleted where the election requires a parent, `OV009` a name-change
+       request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
+       several parties match (`admin_nomination_actions`, answered per action as `ambiguous`). The
+       data writer exports them as `REFUSAL_CODES` (`OV007` as `REFUSAL_CODES.entityChanged`) and matches on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
@@ -569,15 +591,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        object is read (`set_entity_nominations: p_nominations holds more than 1000 nominations`), and a
        parent that is no entity of the entity's project, an id that names no entity included, is
        refused with `22023` (`set_entity_nominations: p_nominations[<i>] names a parent that is no
-       entity of the nomination's project`) for every caller, a project admin included.
-     - Not enforced: the named parent is not held to the options of `get_nomination_parent_options`,
+       entity of the nomination's project`) for every caller, a project admin included, while the set is
+       validated and before any write.
+     - Not enforced: the named parent is not held to the options of `get_nomination_parent_options` (an
+       unconfirmed organization of the project is a valid parent, by the operator's ruling of 2026-12-01),
        two calls that create the same parent's nomination at once are not reconciled (the second is
        refused whole on `nominations_entity_parent_contest_key` and succeeds when made again; no test
        runs two calls in parallel), and a move leaves behind the parent's nomination an earlier call
        created at the old contest.
      - `43-set-entity-nominations.test.sql` pins it; the frontend's one caller is the data writer's
        `setEntityNominations`, which maps `OV003`, `OV005`, `OV004`, `OV002` and `OV006` to the named
-       refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. The call is listed as scoped by identity in
+       refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. Its answer and property writes (`setAnswers` over `upsert_answers`, the property write over `update_entity_properties`), and the admin writer's `updateEntity` over `admin_update_entity`, map `OV007` to `changed`. The call is listed as scoped by identity in
        `scripts/assert-project-scoped-queries.mjs`: the function takes no project.
    - The first two are SECURITY INVOKER, `LANGUAGE sql`, with no parameter default, refused to `anon` by
      privilege. Both resolve the caller's entities through
@@ -801,22 +825,135 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `07-rpc-security.test.sql` § 8c and
       `25-matrix-conformance.test.sql` hold the censuses the model moved.
 
+11. **An administrator acting as a contestant: admin reads beside the editor reads, and the writers
+    audit themselves.** The Contestant App serves an entity's pages to an admin who holds an admin
+    grant reaching the project and no editor grant on that entity (`isActAs` in
+    `apps/frontend/src/lib/auth/actAs.ts`; decided per request, nothing stored). The database side is
+    migration `00020_admin_act_as.sql`, in `503-entity-rpcs.sql` and `110-admin-audit-log.sql`:
+    - **The three admin reads** answer what the editor reads answer, under an admin gate instead of
+      `private.caller_entity_ids`. `admin_get_entity_user_data(p_project_id, p_entity_type,
+      p_entity_id)` is `LANGUAGE sql` SECURITY INVOKER and returns `get_entity_user_data`'s row plus
+      `confirmed`, when `user_can('project', p_project_id, 'project.edit_entities')` and the row lies in
+      `p_project_id` (no row, never a raise, otherwise; the entity's own editor gets no row).
+      `admin_get_entity_nominations(p_project_id, p_entity_type, p_entity_id)` and
+      `admin_get_nomination_parent_options(p_project_id, p_entity_type, p_entity_id, p_contests)` are
+      plpgsql SECURITY DEFINER, gated by `project.edit_nominations` on the project and
+      `private.entity_project_id(type, id) = p_project_id`, and answer `NULL` otherwise. EXECUTE:
+      `authenticated` only. The options are the contestant's, not every entity an admin could name.
+    - **The private projections.** `private.entity_nominations_projection` and
+      `private.nomination_parent_options_projection` (the latter also checks `p_contests`) hold the one
+      projection both gates return; they ask no authority question, so EXECUTE is revoked from every
+      API role and only the four public readers call them, after their own gate.
+    - **The audit inside the writers.** `upsert_answers`, `update_entity_properties` and
+      `set_entity_nominations` call `PERFORM private.audit_record(...)` after the landed write when the
+      changed list is not empty, the caller is not in `private.caller_entity_ids` (not the entity's own
+      editor), and the caller holds `project.edit_entities` (answers, profile) or both
+      `project.edit_nominations` and `project.edit_entities` (nominations). Actions: `answers.write`
+      (the question ids whose value changed, read under the version guard), `profile.write` (the
+      changed columns, in the writer's allowed-column order) and `nominations.write` (the deleted,
+      inserted and updated ids, both ids of a move, never a parent nomination the call created). No
+      client flag: a direct API call is recorded as the app's call is. An unchanged write adds no row,
+      one changing save adds one, so each autosave that changes something is its own row. A caller
+      without an admin grant never reaches a writer for an entity it does not edit (entity-scope reach
+      is equality), so the audit never refuses a write that would otherwise land.
+    - **`profile.write`** is the one action the CHECK `admin_audit_log_action_check` gained; it is
+      distinct from the admin page's `entity.update` / `entity.image`.
+    - **The locks.** The writers already let a holder of the project's admin permission through
+      `'locked'`, `'nominationsLocked'` and a closed Contestant App, for all four admin roles.
+    - **Confirmation.** No SQL of its own: `enforce_nomination_confirmation` keys on
+      `nomination.confirm`, so a global, account or project admin's edit keeps a nomination confirmed
+      and a project editor's unconfirms it, as the contestant's own does.
+    - **`70-act-as.test.sql`** pins the reads and their refusals, the lock bypass for the four admin
+      roles, one audit row per changing save and none for the editor or an unchanged save, the editor
+      of an organization refused on a member candidate (`P0001` from `upsert_answers`, `42501` from
+      `set_entity_nominations`), an admin with its own editor grant writing unaudited, and the
+      confirmation rule. `07-rpc-security.test.sql` lists the two DEFINER readers in its census.
+
+12. **Admin nomination review: requests and notices in one table, one admin write RPC, one queue
+    read.** Migrations `00021_contestant_requests.sql`, `00022_admin_nomination_actions.sql`,
+    `00023_admin_pending_tasks.sql`, `00024_own_nomination_not_placeholder.sql` and
+    `00025_name_request_clear_short_name.sql`; the schema in `111-contestant-requests.sql`, the policies in
+    `302-rls.sql`, the functions in `509-admin-nomination-review-rpcs.sql` and the claim in `508`:
+    - **`public.contestant_requests`** holds a contestant's pending name-change request (`kind 'name'`,
+      `status 'pending'`) and the decided notices (`approved`, `rejected`, and for a parent `removed`),
+      one entity FK set (`entity_type` generated from it), `nomination_id` on a parent row only,
+      `details` jsonb, the admin's `reason` (at most 1000 characters, never audited), `batch_id`,
+      `decided_by`/`decided_at`, `dismissed_at`, `mailed_at`. One pending name request per entity
+      (unique partial index `contestant_requests_one_pending_name`). No API role writes it: no
+      INSERT/UPDATE/DELETE policy or grant; SELECT for the project's `project.edit_entities` holders
+      and for the entity's own editors (`private.caller_entity_ids`), no `anon` policy. Three
+      AFTER UPDATE triggers over `private.contestant_notice_field_changed` (DEFINER) end a notice when
+      its field changes: `cleanup_contestant_parent_notice` on `nominations` (parent or requested
+      parent), `cleanup_contestant_name_notice` on `candidates` (first or last name) and on
+      `organizations` (name or short name). A decider writes the field first and the notice after, so
+      its own notice survives.
+    - **`private.requested_name_key(text)`** is the one comparison of requested names: NFKC, trimmed,
+      inner white space collapsed, lower-cased, blank → NULL. The queue's grouping, its accept effect
+      and `accept` all use it, so they agree.
+    - **The contestant's side.** `request_entity_name_change(p_project_id, p_entity_type,
+      p_entity_id, p_names)` (DEFINER; 42501 without an editor grant on the entity, `OV002` under
+      `'locked'`, `OV009` for an unconfirmed entity, 22023 on the shape, an organization's
+      `short_name` null asking for it to be cleared; replaces the pending request
+      and dismisses decided name notices; writes no entity row). `dismiss_contestant_notice(p_project_id,
+      p_request_id)` (DEFINER; 42501 outside the entity's editors, 22023 for a pending row; no lock).
+      `get_entity_notices` (own editor grant, not `user_can`, so a parent organization's editor does not
+      read its candidates' reasons) and `admin_get_entity_notices` (`project.edit_entities`) return
+      `private.entity_notices_projection`: `{ pending, notices }`, NULL rather than a raise.
+    - **`admin_get_nomination_panel(p_project_id, p_entity_type, p_entity_id)`** (DEFINER,
+      `project.edit_nominations`, NULL otherwise): the act-as nominations projection plus
+      `parent_status` (`requested` / `placeholder` / `linked` / `none`), `parent_nomination_id`,
+      `parent_confirmed` and `parent_required`. A placeholder is `private.nomination_is_placeholder`:
+      an unconfirmed organization or alliance nomination whose `created_by` holds no privileged grant
+      on the project and no editor grant on the nominated entity itself (an organization's own
+      nomination its editor made is not one, `00024`); it reads `grants`, so no API role executes it
+      directly.
+    - **`admin_nomination_actions(p_project_id, p_actions)`** is the one admin write: SECURITY
+      INVOKER, gate `nomination.confirm` first (42501, so a project editor is refused), whole-argument
+      shape check next (22023: 1 to 1000 actions, members, a reason over 1000, a symbol over 50).
+      Actions `link`, `create`, `accept`, `reject`, `confirm`, `unconfirm`, `symbol`, `merge`,
+      `delete`, `approve-name` and `reject-name`, each in its own `BEGIN … EXCEPTION` block, guarded by
+      the versions it carries, and ended with `SET CONSTRAINTS validate_nomination_parent_required
+      IMMEDIATE` then `DEFERRED` so the parent rule fires inside its own action. Per-action outcomes:
+      `done`, `changed` (OV007), `parent-required` (OV008 or the parent rule), `forbidden`,
+      `duplicate` (23505), `ambiguous` (OV010), `not-found` (P0002), `failed`. Only `confirm`
+      confirms; a created party is confirmed. The notices and the placeholder test go through three
+      private DEFINER helpers that ask `nomination.confirm` themselves: `contestant_notice_record`,
+      `name_request_decided` (OV007 on a stale request) and `nomination_placeholder_checked`.
+      Answers `{ batch_id, results }`; the notices of one call share `batch_id`.
+    - **The audit actions** the CHECK gained: `nomination.confirm`, `nomination.unconfirm`,
+      `nomination.symbol`, `nomination.parent`, `nomination.merge`, `nomination.delete`, <!-- skill-link-allow: nomination.merge -->
+      `entity.create` and `name.reject` (an approval records `entity.update` through
+      `admin_update_entity`). Ids and column names only.
+    - **`admin_pending_tasks(p_project_id, p_kind, p_election_id, p_query, p_offset, p_limit)`**
+      (DEFINER, STABLE, `project.edit_entities`, NULL otherwise, asked before the kind's 22023): one
+      page of at most 50 rows, oldest first, of `requested-party` / `requested-alliance` groups (by
+      election and name key, with members, `parent_required` and `accept_effect`), `placeholder`,
+      `unconfirmed` and `name-change`; plus `total`, `may_resolve` (`nomination.confirm`),
+      `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
+    - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id)`** (508, service role only):
+      sets `mailed_at` on the batch's unmailed notices `p_actor` decided and returns them per entity
+      with the editors' addresses (placeholder and blank addresses left out) and well-formed
+      `preferred_locale`. The `contestant-admin` Edge Function's `notify` operation calls it and mails
+      one notice per recipient; the claim is not undone when a send fails.
+    - **pgTAP** `71-contestant-requests`, `72-admin-nomination-actions` and `73-admin-pending-tasks`;
+      `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
+
 ## Service Patterns
 
 1. **Edge Function pattern**: 3 Edge Functions in `apps/supabase/supabase/functions/`:
    `account-access`, `identity-callback` and `send-email`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
-     token**, via `apps/supabase/supabase/functions/send-email/callerAuthority.ts`
+     token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
      (`callerMayOnProject(callerClient, projectId, 'project.edit_entities')`, which fails closed on
      anything but a literal `true`), and refuses
      with 403 BEFORE the `service_role` client is created. An entity-scope question goes through the
      same file's `callerMayOnEntity(callerClient, entityType, entityId, permission)`, which makes the
      type mandatory: `user_can`'s `p_target_type` is optional, so an untyped entity-scope call
      compiles and is silently denied. Only after that gate does the function make its `service_role`
-     client, `secretClient()` from `functions/_shared/clients.ts`, for privileged operations. `send-email` is the one such function, so the
-     module lives in `send-email/`; a second function that needs the gate moves it to
-     `functions/_shared/` and imports it from there.
+     client, `secretClient()` from `functions/_shared/clients.ts`, for privileged operations. The
+     module lives in `functions/_shared/`, so every function that gates on the caller imports the one
+     copy.
    - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
      key and no user token); the fifth, `confirm-address`, takes the caller's OWN access token and
      acts for that account alone. It decides no authority in TypeScript either: it asks the
@@ -832,7 +969,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `recovery_link_request`: for `recovery` it mints a `recovery` token for the existing account
      (`generateLink({ type: 'recovery' })`) and mails the recovery mail, which names the control
      that asks for a new link by the frontend catalogue's `common.account.forgotPassword` label
-     (`RECOVERY_MAIL_TEMPLATES`, `apps/supabase/supabase/functions/account-access/mailTemplates.ts`; its test reads the label from
+     (`RECOVERY_MAIL_TEMPLATES`, `apps/supabase/supabase/functions/_shared/mailTemplates.ts`; its test reads the label from
      `apps/frontend/messages/<locale>/common.json`); for `sign-in` it does what
      `request-link` does; for null it stops. `code-sign-in` asks `invitation_code_claimant_email` and
      the auth service's password grant; it does not ask the registration-mode matrix. All of these
@@ -1072,16 +1209,16 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **64** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `59`, with `00z` and the five `39a` to `39e`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **81** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `73`, two files each numbered `59`, `60` and `61`, with `00z` and the five `39a` to `39e`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **63** declare plans summing to
-   **2940**, `00z` included. A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **80** declare plans summing to
+   **3765**, `00z` included (measured 2026-12-05). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
-   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (44)`.
+   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (50)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
      records it opens, so the rows an E2E run leaves there (no teardown removes them) do not redden
      it. For the per-file plans, read them from the files:
@@ -1198,8 +1335,8 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `identity-callback/`, `send-email/`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (64 files, `00-helpers` through `59-identity-provider-entry`)
-- Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the four private write rules `nomination_list_checked`, `nomination_object_checked`, `parent_nomination_resolved` and `nomination_parent_target`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (69 files, `00-helpers` through `63-candidate-mail-locale`)
+- Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
 - Column/property maps: `packages/supabase-types/src/column-map.ts` (COLUMN_MAP, PROPERTY_MAP)
@@ -1522,6 +1659,43 @@ its test's catalogue read); `7034cab9` moved the frontend's call of `identity-ca
 and `flowConformance.test.ts` now reads both. Service Patterns § 1 names the label and § 7 the two
 frontend files. No schema, policy, function or pgTAP file changed, so no count was re-measured and
 `schema-reference.md` and `rls-policy-map.md` are unchanged.
+
+**Updated 2026-11-28** (Phase 198, plan 198-01): the account lookups use indexes. Migration
+`00009_account_lookup_indexes.sql` adds `private.identity_match_values` (one row per account holding an
+`identity_match_value`, indexed on it, RLS with no policy, every API role revoked), the definer trigger
+function `private.sync_identity_match_value` and the trigger `sync_identity_match_value` on `auth.users`
+(after insert and after an update of `raw_app_meta_data`), and backfills the table. `identity_account_find`
+probes that table and the auth service's `users_instance_id_email_idx`; `private.email_holds_grant_in_project`
+and `private.caller_pending_email_taken` compare `lower(email)` under the nil instance id so that index
+serves them. `60-account-lookup-indexes.test.sql` proves it over 5000 accounts with
+`pg_stat_xact_all_tables` deltas; `39c`'s private-table listing names the new table. Backend Overview,
+§ 9's `get_caller_account_state` paragraph and the pgTAP counts are updated; `schema-reference.md` carries
+the table and the three rows. Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 66, 65 of them with a plan | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
+| planned pgTAP assertions | 3042 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| lines of the pgTAP files | 64,414 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+| tables the schema creates in `public` and `private` | 21 and 5 (`access_throttle`, `deployment_settings`, `feedback_rate_limits`, `identity_match_values`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
+| functions the schema creates in `private` | 44 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
+| schema files, migration files | 30, 6 | `git ls-files apps/supabase/supabase/schema \| wc -l`; the same over `migrations` |
+
+**Updated 2026-12-01** (Phase 202, plan 202-01): the project's default locale is readable by the
+frontend. Migration `00011_project_default_locale.sql` adds `public.project_default_locale(uuid)`, a
+STABLE SECURITY DEFINER SQL function with an empty search_path that answers `projects.default_locale`
+(NULL for a missing project, whether or not the project is open), EXECUTE to anon and authenticated.
+`62-project-default-locale.test.sql` proves its properties, rights and answers; `07-rpc-security.test.sql`
+§ 8c's anon and authenticated censuses name it (seven and twelve). Backend Overview, RLS and Auth
+Patterns § 1's helper list and census, the pgTAP counts and `schema-reference.md`'s function table are
+updated. Measured on this date (the new file counted on disk before it was staged):
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 67, 66 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
 
 ### What changed under the targets, and what it did to this skill
 

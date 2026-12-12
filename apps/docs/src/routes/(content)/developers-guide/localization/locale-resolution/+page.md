@@ -8,7 +8,7 @@ strategy: ['url', 'cookie', 'baseLocale'];
 
 Paraglide tries the strategies in this order:
 
-1. **`url`**: the locale prefix of the URL. The base locale, `en`, has no prefix; the other locales do, for example `/fi/results`. A deployment whose default locale is another one serves that locale without a prefix instead; see [Supported locales](/developers-guide/localization/supported-locales).
+1. **`url`**: the locale prefix of the URL. The base locale, `en`, has no prefix; the other locales do, for example `/fi/results`. A deployment whose default locale is another one serves that locale without a prefix instead; see [Supported locales](/developers-guide/localization/supported-locales). A request for the base locale's own prefix, `/en/results` here or `/fi/results` on a Finnish-default build, is redirected (307) to the unprefixed address, so each page has one address per locale.
 2. **`cookie`**: the locale stored in Paraglide's locale cookie.
 3. **`baseLocale`**: the base locale, the default locale of `staticSettings.supportedLocales`. It is `en` in `project.inlang/settings.json`, and a deployment with another default gets a generated project with that one; see [Supported locales](/developers-guide/localization/supported-locales).
 
@@ -16,9 +16,10 @@ The browser's `Accept-Language` header is not one of the strategies, so it does 
 
 ## No locale route segment
 
-The locale is not part of any route. Two hooks handle the prefix:
+The locale is not part of any route. Three hooks handle the prefix:
 
 - `reroute` in [`src/hooks.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.ts) removes the prefix with Paraglide's `deLocalizeUrl` before SvelteKit matches the route, so `/fi/results` is served by the same route as `/results`.
+- `basePrefixRedirectHandle` in [`src/lib/server/i18n/basePrefixRedirect.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/i18n/basePrefixRedirect.ts), early in the `sequence` of `src/hooks.server.ts`, answers a GET or HEAD request for `/<base locale>` or `/<base locale>/…` with a 307 to the same path without that segment, the query kept. The base locale is read from Paraglide's runtime, so the rule is the same for every build. Other requests pass on.
 - `paraglideHandle` in [`src/hooks.server.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.server.ts) runs Paraglide's `paraglideMiddleware` on every request. It resolves the locale, stores it in `event.locals.currentLocale`, and writes it into the `lang` attribute of the `<html>` element through the `%lang%` placeholder in `app.html`.
 
 After that, code reads the locale with `getLocale()` from `#lib/paraglide/runtime.js`, or from the `locale` member of the contexts. The root `+layout.ts` passes it to the data provider, so the data is read in the same locale.

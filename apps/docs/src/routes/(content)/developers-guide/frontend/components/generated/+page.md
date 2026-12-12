@@ -468,6 +468,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ### Contestant App Components
 
+- [AutosaveStatus](/developers-guide/frontend/components/generated/contestant/components/autosaveStatus/AutosaveStatus)
+
+  `import { AutosaveStatus } from '$contestant/components/autosaveStatus/index.ts';`
+
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
 
   `import { NominationCard } from '#contestant/components/nominationCard/index.ts';`
@@ -514,4 +518,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 125 components
+Total: 126 components

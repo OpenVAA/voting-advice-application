@@ -75,6 +75,10 @@ A template's app settings are checked against `StoredSettingsSchema`, the schema
 
 `yarn db:seed:teardown` deletes every record whose `external_id` starts with a prefix, `seed_` by default, from the content tables, and removes the seeded candidates' portraits from the `public-assets` bucket. It keeps the accounts, projects, app settings and storage settings, and it reopens the default project to voters. Pass `--prefix <str>` (at least two characters) to remove the records of a template that uses another prefix. The prefix is the only check: anything else that shares it is deleted too.
 
+### Election-scale datasets
+
+A seed or teardown of at most 1,000 rows, which covers the demo and every end-to-end dataset, is one database transaction: it writes or deletes everything or nothing. A larger dataset, such as the `load` template's 5,000 candidates, is written and deleted in several calls of at most 1,000 rows, so that no call outlasts a hosted project's statement timeout. Each call is then its own transaction: a failure leaves the earlier calls' rows in place, and running the same command again completes it. The package README describes the split: [Writes at election scale](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/dev-seed/README.md#writes-at-election-scale).
+
 ### Test users
 
 dev-seed creates no users. Sign in with the two `seed.sql` users above; the E2E suite creates the users it needs through its own test harness.

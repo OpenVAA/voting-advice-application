@@ -4,7 +4,7 @@
 
 Displays a select input with optional autocomplete support.
 
-If there's only one option available, the selected value will be set automatically and a non-interactive 'input' will be displayed.
+If there's only one option available, the selected value will be set automatically and a non-interactive 'input' will be displayed, unless `autoSelectSingle` is `false`.
 
 ### Properties
 
@@ -14,7 +14,14 @@ If there's only one option available, the selected value will be set automatical
 - `onChange`: A callback function triggered when the selection changes.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
 - `autocomplete`: Controls autocomplete behavior; supported values: `on` or `off`. @default `off`
-- Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element).
+- `autoSelectSingle`: Whether a single option is chosen automatically and shown as text instead of a control. With `false`, a single option is offered like any number of options. @default `true`
+- `disabled`: Whether the control is disabled. A disabled combobox cannot be focused and opens no list. @default `false`
+- `aria-labelledby`: Names the control by the elements it lists instead of by `label`, which is then only the placeholder.
+- Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element), such as `id`, `aria-describedby`, `aria-invalid` and `aria-required`.
+
+### Functions
+
+- `focus()`: Move focus to the control, which opens the list of the combobox.
 
 ### Accessiblity
 
@@ -23,7 +30,8 @@ In the `autocomplete` mode, the input can be controlled using the keyboard:
 - Move between options using the `Up` and `Down` arrow keys. If `Shift` is pressed, the focus moves by 10. The focused option is scrolled into view and outlined.
 - Select an option using the `Enter` key
 - The focused option is automatically selected when defocusing the input by `Tab`
-- Defocus without selecting with `Esc`
+- Close the list without selecting with `Esc`, keeping focus on the input
+- The highlighted option is the input's `aria-activedescendant`, and each option reports whether it is the chosen one with `aria-selected`
 
 The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/).
 
