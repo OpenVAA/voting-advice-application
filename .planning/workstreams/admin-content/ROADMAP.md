@@ -74,7 +74,10 @@ A wave's phases have no dependency on each other and can run at the same time. A
   2. The `bits-ui` decision (adopt for named controls, or none) is written with the evidence behind it and a CSS and voter-bundle budget; if adopted, the ESLint boundary limiting it to `lib/admin/components/**` is decided and its Dialog/AlertDialog is excluded.
   3. An admin sees the "Jobs Monitoring" navigation label in their own locale, in all seven locales, and the navigation no longer offers a link to the missing factor-analysis page.
   4. The v2.20 boundary (front page, top bar, `adminApp.common.json`, migration numbers) is recorded in STATE.md with a single owner per shared file, and the phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 240-01-PLAN.md — AdminNav jobs label from `adminApp.jobs.title` (7 locales), factor-analysis links removed from nav and front page, `menu:` E2E test red then green (wave 1)
+- [ ] 240-02-PLAN.md — 240-AUDIT.md inventory by pattern, measured app.css/voter-chunk baseline, bits-ui verdict, components skill note (wave 2)
+- [ ] 240-03-PLAN.md — v2.20 ownership table in STATE.md, phase full E2E run (wave 3)
 **UI hint**: yes
 
 ### Phase 241: Admin Kit and Existing Pages Migrated

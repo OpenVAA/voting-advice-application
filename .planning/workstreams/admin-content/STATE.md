@@ -25,8 +25,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 240 of 240–248 (Admin Component Audit and Library Decision), 1st of 9
-Plan: — (context gathered; ready to plan)
-Status: Ready to plan
+Plan: 0 of 3 (planned; ready to execute)
+Status: Ready to execute
 Last activity: 2026-12-12 — Phase 240 context gathered (`240-CONTEXT.md`); Phase 242 planned (3 plans, `242-01..03-PLAN.md`), ready to execute
 
 Progress: [░░░░░░░░░░] 0%
