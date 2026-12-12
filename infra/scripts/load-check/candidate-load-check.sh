@@ -5,13 +5,13 @@
 # What it does. It checks the target, the Supabase origin, the accounts file, the password, the key and the steps, then runs k6 from the image pinned in `common.sh` with `candidate-journey.js` beside it. One k6 iteration is one synthetic candidate session: the sign-in through the frontend's form, the protected home, the profile with its autosaved long text and its Save, then --questions question moves of the shape measured in `candidate-journey-shape.json`, with --think-seconds between them. Each step is one arrival rate in sessions (sign-ins) per minute, held for --step-seconds; the steps run one after the other. k6 writes its summary to <out>/summary.json, and the script then prints:
 #   ```text
 #   k6_exit=<n>
-#   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no   (one per step)
+#   step=<i> rate_per_min=<r> signed_in_sessions=<n> sign_in_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> sign_in_success=<s> sign_in_attempts=<n> sign_in_failed=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no   (one per step)
 #   figure_sessions_per_minute=<rate of the highest step that met every threshold with every step below it, or 0>
 #   figure_step=<i or none>
 #   figure_meets_assumed_peak=yes|no
 #   assumed_... and session_... lines: the launch-day assumptions and the session parameters of the run
 #   ```
-# signin_refused is k6's count of the step's sign-ins that were not answered with a session, the count of record for refused sign-ins. The k6 container is named openvaa-k6-candidate-<pid of this script>, so a monitor can find it in `docker stats`.
+# sign_in_failed is k6's count of the step's sign-ins that were not answered with a session, whatever the cause, the count of record for failed sign-ins. The k6 container is named openvaa-k6-candidate-<pid of this script>, so a monitor can find it in `docker stats`.
 # k6 exits 99 when a threshold was crossed, which is expected at a step above the capacity, and also when the run was aborted at page or save errors above 5 % for a minute. The method is written in `README.md` beside this script.
 #
 # What it refuses, each with exit 2 before anything is run:
@@ -119,6 +119,53 @@ try {
   process.exit(1);
 }
 '
+
+main() {
+  case "${1:-}" in
+    --self-test)
+      [ "$#" -eq 1 ] || { usage_line; exit 2; }
+      self_test || exit 1
+      exit 0
+      ;;
+    -h | --help)
+      print_header
+      exit 0
+      ;;
+  esac
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --base-url | --confirm-target | --supabase-url | --accounts | --steps | --step-seconds | --max-rate | --questions | --think-seconds | --autosaves | --out)
+        require_value "$1" "$#"
+        case "$1" in
+          --base-url) BASE_URL="$2" ;;
+          --confirm-target) CONFIRM_TARGET="$2" ;;
+          --supabase-url) SUPABASE_URL="$2" ;;
+          --accounts) ACCOUNTS="$2" ;;
+          --steps) STEPS="$2" ;;
+          --step-seconds) STEP_SECONDS="$2" ;;
+          --max-rate) MAX_RATE="$2" ;;
+          --questions) QUESTIONS="$2" ;;
+          --think-seconds) THINK_SECONDS="$2" ;;
+          --autosaves) AUTOSAVES="$2" ;;
+          --out) OUT="$2" ;;
+        esac
+        shift 2
+        ;;
+      --first-sign-in)
+        FIRST_SIGN_IN="1"
+        shift
+        ;;
+      *)
+        usage_error "unknown argument: $1"
+        ;;
+    esac
+  done
+
+  check_arguments
+  run_check || exit 1
+  exit 0
+}
 
 # The sessions the steps start, as the k6 script counts them: each step its rate times its length in minutes, rounded up, and one more.
 planned_sessions() {
@@ -370,55 +417,6 @@ STUB
   st_check "step-line-counts-failed-journeys" grep -qE '^step=1 .* save_changed=0 journey_failed=0 dropped=0 met=no$' "$ST/run.out"
 
   st_finish
-}
-
-# ---------------------------------------------------------------------------------------------------
-
-main() {
-  case "${1:-}" in
-    --self-test)
-      [ "$#" -eq 1 ] || { usage_line; exit 2; }
-      self_test || exit 1
-      exit 0
-      ;;
-    -h | --help)
-      print_header
-      exit 0
-      ;;
-  esac
-
-  while [ "$#" -gt 0 ]; do
-    case "$1" in
-      --base-url | --confirm-target | --supabase-url | --accounts | --steps | --step-seconds | --max-rate | --questions | --think-seconds | --autosaves | --out)
-        require_value "$1" "$#"
-        case "$1" in
-          --base-url) BASE_URL="$2" ;;
-          --confirm-target) CONFIRM_TARGET="$2" ;;
-          --supabase-url) SUPABASE_URL="$2" ;;
-          --accounts) ACCOUNTS="$2" ;;
-          --steps) STEPS="$2" ;;
-          --step-seconds) STEP_SECONDS="$2" ;;
-          --max-rate) MAX_RATE="$2" ;;
-          --questions) QUESTIONS="$2" ;;
-          --think-seconds) THINK_SECONDS="$2" ;;
-          --autosaves) AUTOSAVES="$2" ;;
-          --out) OUT="$2" ;;
-        esac
-        shift 2
-        ;;
-      --first-sign-in)
-        FIRST_SIGN_IN="1"
-        shift
-        ;;
-      *)
-        usage_error "unknown argument: $1"
-        ;;
-    esac
-  done
-
-  check_arguments
-  run_check || exit 1
-  exit 0
 }
 
 main "$@"

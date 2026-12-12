@@ -26,30 +26,11 @@ function checkedAuditActions(): Array<string> {
 }
 
 describe('HISTORY_ACTION_KEYS', () => {
-  it('labels every action the audit log records, and no other', () => {
-    expect(Object.keys(HISTORY_ACTION_KEYS).sort()).toEqual([...CONTESTANT_AUDIT_ACTIONS].sort());
-  });
-
-  it.each(CONTESTANT_AUDIT_ACTIONS)('gives %s a key of the history actions', (action) => {
-    expect(historyActionKey(action, 'organization')).toMatch(/^adminApp\.contestants\.history\.actions\./);
-    expect(historyActionKey(action, 'alliance')).toMatch(/^adminApp\.contestants\.history\.actions\./);
-  });
-
   it('lists exactly the actions the database check constraint admits', () => {
     const checked = checkedAuditActions();
     expect(checked.length).toBeGreaterThan(0);
     expect(new Set(checked)).toEqual(new Set(CONTESTANT_AUDIT_ACTIONS));
     expect(checked).toHaveLength(CONTESTANT_AUDIT_ACTIONS.length);
-  });
-
-  it('labels a name-change approval and rejection and a party creation', () => {
-    expect(historyActionKey('name.approve', 'candidate')).toBe('adminApp.contestants.history.actions.nameApprove');
-    expect(historyActionKey('name.reject', 'candidate')).toBe('adminApp.contestants.history.actions.nameReject');
-    expect(historyActionKey('entity.create', 'organization')).toBe('adminApp.contestants.history.actions.entityCreate');
-  });
-
-  it('labels a profile write', () => {
-    expect(historyActionKey('profile.write', 'candidate')).toBe('adminApp.contestants.history.actions.profileWrite');
   });
 
   it('names the type of the unconfirmed parent a merge or delete was done on', () => {

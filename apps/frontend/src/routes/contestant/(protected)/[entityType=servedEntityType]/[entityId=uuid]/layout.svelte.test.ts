@@ -1,7 +1,7 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity invalidates the entity load's key; the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity to another section of it invalidates the entity load's key; a navigation within a section, the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -228,7 +228,11 @@ function entityPage(routeId: string, params: Record<string, string> = {}, entity
 
 const HOME_ROUTE = '/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]';
 const NOMINATIONS_ROUTE = `${HOME_ROUTE}/nominations`;
-const QUESTION_ROUTE = `${HOME_ROUTE}/(nominated)/questions/[questionId]`;
+const QUESTIONS_ROUTE = `${HOME_ROUTE}/(nominated)/questions`;
+const QUESTION_ROUTE = `${QUESTIONS_ROUTE}/[questionId]`;
+const PROFILE_ROUTE = `${HOME_ROUTE}/(nominated)/profile`;
+const ELECTIONS_STEP_ROUTE = `${NOMINATIONS_ROUTE}/(edit)/elections`;
+const CONSTITUENCIES_STEP_ROUTE = `${NOMINATIONS_ROUTE}/(edit)/constituencies`;
 
 /** Call every captured `afterNavigate` callback with the navigation. */
 function navigate(type: string, from: NavTarget | null, to: NavTarget | null): void {
@@ -242,20 +246,15 @@ async function settle(): Promise<void> {
   await tick();
 }
 
-describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte — a refresh on every navigation inside the entity', () => {
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte — a refresh on a move to another section of the entity', () => {
   it.each([
     ['from the home to the nominations view', 'link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE)],
+    ['from the profile to the questions', 'goto', entityPage(PROFILE_ROUTE), entityPage(QUESTIONS_ROUTE)],
     [
-      'from one question to the next',
-      'goto',
-      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
-      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
-    ],
-    [
-      'to the same page with the same params',
+      'from a question to an editor step',
       'link',
       entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
-      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+      entityPage(ELECTIONS_STEP_ROUTE)
     ]
   ] as const)('invalidates the entity key on a navigation %s', async (_, type, from, to) => {
     renderReactive(resolvedData());
@@ -275,6 +274,36 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte �
       'link',
       entityPage(HOME_ROUTE),
       { params: {}, route: { id: '/contestant/(protected)/settings' } }
+    ],
+    [
+      'a navigation from one question to the next',
+      'goto',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
+    ],
+    [
+      'a navigation from the question list to a question',
+      'link',
+      entityPage(QUESTIONS_ROUTE),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+    ],
+    [
+      'a navigation to the same page with the same params',
+      'link',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+    ],
+    [
+      'a navigation from one editor step to the next',
+      'goto',
+      entityPage(ELECTIONS_STEP_ROUTE),
+      entityPage(CONSTITUENCIES_STEP_ROUTE)
+    ],
+    [
+      'a navigation from the nominations view to an editor step',
+      'link',
+      entityPage(NOMINATIONS_ROUTE),
+      entityPage(ELECTIONS_STEP_ROUTE)
     ]
   ] as const)('does not invalidate on %s', async (_, type, from, to) => {
     renderReactive(resolvedData());

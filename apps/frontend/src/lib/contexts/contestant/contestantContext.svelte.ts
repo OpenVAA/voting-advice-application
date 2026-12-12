@@ -196,7 +196,7 @@ export class ContestantContextProvider implements ContestantContext {
   // The nominations the entity-level load read for the entity on the page. `undefined` on a page whose data holds no entity.
   #nominations = $derived<ReadonlyArray<EntityNomination> | undefined>(page.data.contestantUserData?.nominations);
 
-  // Type and id are matched together: the entity tables have independent primary keys, so one id can name an entity of each type. The names are the entity-level load's, which reruns on every navigation inside the entity, where the user-level list does not.
+  // Type and id are matched together: the entity tables have independent primary keys, so one id can name an entity of each type. The names are the entity-level load's, which reruns on a move to another section of the entity, where the user-level list does not.
   #selectedEntity = $derived.by(() => {
     if (this.#actAs) return this.#actAsEntity;
     // Both are `undefined` on a route that carries neither.

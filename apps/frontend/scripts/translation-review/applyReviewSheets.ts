@@ -13,13 +13,11 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { FRONTEND_DIR, runMain } from './cli.ts';
 import { readCsv, ReviewInputError } from './csv.ts';
 import { getHtmlTags, getPlaceholders, isVariantMessage } from '../i18n/messageCatalog.ts';
 import type { ReviewRow } from './exportReviewSheets.ts';
-
-/** `apps/frontend`. */
-const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Options for {@link applyReviewSheets}. */
 export interface ApplyReviewSheetsOptions {
@@ -248,30 +246,25 @@ function findLeaf(tree: Record<string, unknown>, key: string): Leaf | undefined 
   return typeof (container as Record<string, unknown>)[property] === 'string' ? { container, property } : undefined;
 }
 
-/**
- * Whether this module is the program `node` or `tsx` was started with.
- */
-function isMainModule(): boolean {
-  const entry = process.argv[1];
-  return !!entry && fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url));
-}
-
 async function main(): Promise<number> {
-  const flags = new Map<string, string>();
-  const argv = process.argv.slice(2);
-  for (let i = 0; i < argv.length; i += 2) {
-    if (!argv[i].startsWith('--') || argv[i + 1] === undefined)
-      throw new ReviewInputError(`Unexpected argument "${argv[i]}": every flag takes a value.`);
-    flags.set(argv[i].slice(2), argv[i + 1]);
+  let values: { sheet?: string; twin?: string; 'same-as-en'?: string };
+  try {
+    ({ values } = parseArgs({
+      args: process.argv.slice(2),
+      options: { sheet: { type: 'string' }, twin: { type: 'string' }, 'same-as-en': { type: 'string' } },
+      strict: true
+    }));
+  } catch (error) {
+    throw new ReviewInputError(error instanceof Error ? error.message : String(error));
   }
-  const sheet = flags.get('sheet');
+  const sheet = values.sheet;
   if (!sheet) throw new ReviewInputError('Usage: --sheet <locale.csv> [--twin <locale.json>] [--same-as-en <id,…>]');
   const sheetPath = path.resolve(sheet);
   const result = await applyReviewSheets({
     sheetPath,
-    twinPath: path.resolve(flags.get('twin') ?? sheetPath.replace(/\.csv$/i, '.json')),
+    twinPath: path.resolve(values.twin ?? sheetPath.replace(/\.csv$/i, '.json')),
     messagesDir: path.join(FRONTEND_DIR, 'messages'),
-    sameAsEnConfirmed: (flags.get('same-as-en') ?? '')
+    sameAsEnConfirmed: (values['same-as-en'] ?? '')
       .split(',')
       .map((id) => id.trim())
       .filter(Boolean)
@@ -292,11 +285,4 @@ async function main(): Promise<number> {
   return 0;
 }
 
-if (isMainModule()) {
-  main()
-    .then((code) => process.exit(code))
-    .catch((error: unknown) => {
-      console.error(error instanceof Error ? error.message : error);
-      process.exit(error instanceof ReviewInputError ? 2 : 1);
-    });
-}
+runMain(import.meta.url, main);

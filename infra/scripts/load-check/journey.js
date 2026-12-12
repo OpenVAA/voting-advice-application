@@ -78,10 +78,11 @@ export function journeyProblem(journey, baseUrl, keyPresent, admittedOrigin = nu
     if (!KINDS.includes(entry.kind)) return `request ${index} has kind ${entry.kind}, not page, asset or data`;
     const onBase = url.origin === base.origin;
     const onSupabase =
-      (url.scheme === 'https' && url.port === '' && SUPABASE_HOST.test(url.host)) ||
-      url.origin === LOCAL_SUPABASE_ORIGIN;
+      admittedOrigin !== null
+        ? url.origin === admittedOrigin
+        : url.scheme === 'https' && url.port === '' && SUPABASE_HOST.test(url.host);
     if (!onBase && !onSupabase)
-      return `request ${index} is to a host that is neither the base host nor a Supabase host`;
+      return `request ${index} is to a host that is neither the base host nor the Supabase host admitted for this base`;
     if (onSupabase) {
       if (supabaseOrigin !== null && supabaseOrigin !== url.origin)
         return 'the journey holds requests to more than one Supabase host';
@@ -92,10 +93,5 @@ export function journeyProblem(journey, baseUrl, keyPresent, admittedOrigin = nu
     if (entry.kind === 'data' && !keyPresent)
       return 'the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty';
   }
-  if (supabaseOrigin === null) return null;
-  if (admittedOrigin !== null && supabaseOrigin !== admittedOrigin)
-    return `the journey asks ${supabaseOrigin}, and ${admittedOrigin} is the only Supabase host admitted for this base`;
-  if (admittedOrigin === null && supabaseOrigin === LOCAL_SUPABASE_ORIGIN)
-    return `the journey asks ${supabaseOrigin}, and only a <ref>.supabase.co host is admitted for this base`;
   return null;
 }

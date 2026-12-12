@@ -81,17 +81,6 @@ export function serializeContestantListQuery({ tab, q, page, filters }: Contesta
   return `?${params.toString()}`;
 }
 
-/** The value when it is one of `values`, else undefined. */
-function oneOf<TValue extends string>(values: ReadonlyArray<TValue>, value: string | null): TValue | undefined {
-  return values.find((candidate) => candidate === value);
-}
-
-/** A uuid in lower case, or undefined when the value is not one. */
-function uuidOf(value: string | null): string | undefined {
-  const lowered = value?.toLowerCase();
-  return isCanonicalUuid(lowered) ? lowered : undefined;
-}
-
 /** The rows on one page of the list: the `contestant-admin` Edge Function's page size, which an agreement test pins. */
 export const CONTESTANT_LIST_PAGE_SIZE = 50;
 
@@ -102,4 +91,15 @@ export const CONTESTANT_LIST_PAGE_SIZE = 50;
  */
 export function contestantListPageCount(total: number): number {
   return pageCount(total, CONTESTANT_LIST_PAGE_SIZE);
+}
+
+/** The value when it is one of `values`, else undefined. */
+function oneOf<TValue extends string>(values: ReadonlyArray<TValue>, value: string | null): TValue | undefined {
+  return values.find((candidate) => candidate === value);
+}
+
+/** A uuid in lower case, or undefined when the value is not one. */
+function uuidOf(value: string | null): string | undefined {
+  const lowered = value?.toLowerCase();
+  return isCanonicalUuid(lowered) ? lowered : undefined;
 }

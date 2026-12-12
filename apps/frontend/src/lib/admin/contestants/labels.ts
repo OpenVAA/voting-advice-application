@@ -1,4 +1,5 @@
-import type { ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
+import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
+import type { ContestantAccountState, ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -20,6 +21,14 @@ export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey
   'not-found': 'adminApp.contestants.refusals.notFound',
   invalid: 'adminApp.contestants.refusals.invalid',
   duplicate: 'adminApp.contestants.refusals.duplicate'
+};
+
+/** The label of each account state. */
+export const ACCOUNT_STATE_KEYS: Readonly<Record<ContestantAccountState, TranslationKey>> = {
+  none: 'adminApp.contestants.states.none',
+  invited: 'adminApp.contestants.states.invited',
+  email: 'adminApp.contestants.states.email',
+  'identity-provider': 'adminApp.contestants.states.identityProvider'
 };
 
 /** The label of each audit action. A nomination merge or delete is labelled here as done on a party; `ALLIANCE_ACTION_KEYS` labels it on an alliance. */
@@ -86,9 +95,4 @@ export function refusalKey(reason: unknown): TranslationKey {
 export function historyActionKey(action: string, entityType: EntityType): TranslationKey | undefined {
   if (!isKeyOf(HISTORY_ACTION_KEYS, action)) return undefined;
   return (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ?? HISTORY_ACTION_KEYS[action];
-}
-
-/** Whether `key` is an own key of `record`, so a name every object inherits is none. */
-function isKeyOf<TRecord extends object>(record: TRecord, key: string): key is Extract<keyof TRecord, string> {
-  return Object.hasOwn(record, key);
 }

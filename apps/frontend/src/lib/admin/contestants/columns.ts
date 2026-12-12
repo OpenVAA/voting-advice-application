@@ -29,39 +29,6 @@ export type ContestantColumn = ContestantFieldColumn | ContestantNominationColum
 /** An election as the list page delivers it. */
 export type ContestantListElection = ContestantListPage['elections'][number];
 
-/** The fixed columns every served entity type shows, before the external id and the nominations. */
-const FIELD_COLUMNS: ReadonlyArray<ContestantFieldColumn> = [
-  { kind: 'name', label: 'adminApp.contestants.columns.name' },
-  { kind: 'state', label: 'adminApp.contestants.columns.state' },
-  { kind: 'confirmed', label: 'adminApp.contestants.columns.confirmed' },
-  { kind: 'email', label: 'adminApp.contestants.columns.email' },
-  { kind: 'identifier', label: 'adminApp.contestants.columns.identifier' }
-];
-
-/** The external id column, shown only when a row of the page has one. */
-const EXTERNAL_ID_COLUMN: ContestantFieldColumn = {
-  kind: 'externalId',
-  label: 'adminApp.contestants.columns.externalId'
-};
-
-/**
- * The fixed columns of each entity type.
- *
- * Alliances and factions are typed with no column: the admin pages do not serve them, and serving one later fills its entry without changing this map's shape.
- */
-export const CONTESTANT_COLUMNS: Record<EntityType, ReadonlyArray<ContestantFieldColumn>> = {
-  candidate: FIELD_COLUMNS,
-  organization: FIELD_COLUMNS,
-  alliance: [],
-  faction: []
-};
-
-/** What the parent of a nomination is called, by the nominated entity's type. */
-const NOMINATION_PARENT_LABEL: Record<ServedEntityType, TranslationKey> = {
-  candidate: 'adminApp.contestants.columns.party',
-  organization: 'adminApp.contestants.columns.alliance'
-};
-
 /**
  * The columns of one page of the contestant list.
  * @param type - The entity type listed.
@@ -95,6 +62,39 @@ export function contestantColumns(
     }));
   return [...CONTESTANT_COLUMNS[type], ...(anyExternalId ? [EXTERNAL_ID_COLUMN] : []), ...nominationColumns];
 }
+
+/** The fixed columns every served entity type shows, before the external id and the nominations. */
+const FIELD_COLUMNS: ReadonlyArray<ContestantFieldColumn> = [
+  { kind: 'name', label: 'adminApp.contestants.columns.name' },
+  { kind: 'state', label: 'adminApp.contestants.columns.state' },
+  { kind: 'confirmed', label: 'adminApp.contestants.columns.confirmed' },
+  { kind: 'email', label: 'adminApp.contestants.columns.email' },
+  { kind: 'identifier', label: 'adminApp.contestants.columns.identifier' }
+];
+
+/** The external id column, shown only when a row of the page has one. */
+const EXTERNAL_ID_COLUMN: ContestantFieldColumn = {
+  kind: 'externalId',
+  label: 'adminApp.contestants.columns.externalId'
+};
+
+/**
+ * The fixed columns of each entity type.
+ *
+ * Alliances and factions are typed with no column: the admin pages do not serve them, and serving one later fills its entry without changing this map's shape.
+ */
+export const CONTESTANT_COLUMNS: Record<EntityType, ReadonlyArray<ContestantFieldColumn>> = {
+  candidate: FIELD_COLUMNS,
+  organization: FIELD_COLUMNS,
+  alliance: [],
+  faction: []
+};
+
+/** What the parent of a nomination is called, by the nominated entity's type. */
+export const NOMINATION_PARENT_LABEL: Readonly<Record<ServedEntityType, TranslationKey>> = {
+  candidate: 'adminApp.contestants.columns.party',
+  organization: 'adminApp.contestants.columns.alliance'
+};
 
 /** Order elections by sort order, one without a sort order last, ties by id. */
 function bySortOrder(a: ContestantListElection, b: ContestantListElection): number {

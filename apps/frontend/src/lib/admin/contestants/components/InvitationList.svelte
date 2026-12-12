@@ -18,7 +18,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 - `contestantName`: the contestant's name, which the copy-link warning names.
 - `inviteInputId`: the id of the new-invitation address input.
 - `submit`: the enhance callback of every form.
-- Any valid attributes of a `<section>` element.
+- Any valid attributes of a `<div>` element.
 
 ### Usage
 

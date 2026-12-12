@@ -16,6 +16,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { MainContent } from '#layouts/main/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantTable } from '#lib/admin/contestants/components/index.ts';
+  import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import {
     contestantListPageCount,
     parseContestantListQuery,
@@ -28,9 +29,8 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { translate } from '#lib/i18n/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { ContestantAccountState, ServedEntityType } from '@openvaa/app-shared';
+  import type { ServedEntityType } from '@openvaa/app-shared';
   import type { ContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -42,13 +42,6 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   const uid = $props.id();
   const tabsId = `${uid}-tabs`;
   const searchId = `${uid}-search`;
-
-  const STATE_LABELS: Record<ContestantAccountState, TranslationKey> = {
-    none: 'adminApp.contestants.states.none',
-    invited: 'adminApp.contestants.states.invited',
-    email: 'adminApp.contestants.states.email',
-    'identity-provider': 'adminApp.contestants.states.identityProvider'
-  };
 
   type TypeTab = { id: ServedEntityType; label: string };
   const tabs = $derived<Array<TypeTab>>([
@@ -152,7 +145,8 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             <select name="state" class="select select-bordered" data-testid="admin-contestants-filter-state">
               <option value="">{t('adminApp.contestants.filters.any')}</option>
               {#each CONTESTANT_ACCOUNT_STATES as state (state)}
-                <option value={state} selected={state === data.query.filters.state}>{t(STATE_LABELS[state])}</option>
+                <option value={state} selected={state === data.query.filters.state}
+                  >{t(ACCOUNT_STATE_KEYS[state])}</option>
               {/each}
             </select>
           </label>

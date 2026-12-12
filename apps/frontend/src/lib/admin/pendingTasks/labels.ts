@@ -1,3 +1,4 @@
+import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
 import type { AcceptEffect, NominationActionOutcome, PendingTaskKind } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 import type { BulkCounts, BulkSkipReason } from './bulkPlan';
@@ -46,11 +47,6 @@ export function outcomeKey(outcome: unknown): TranslationKey {
  */
 export function queueKindKey(kind: string): TranslationKey | undefined {
   return isKeyOf(QUEUE_KIND_KEYS, kind) ? QUEUE_KIND_KEYS[kind] : undefined;
-}
-
-/** Whether `key` is an own key of `record`, so a name every object inherits is none. */
-function isKeyOf<TRecord extends object>(record: TRecord, key: string): key is Extract<keyof TRecord, string> {
-  return Object.hasOwn(record, key);
 }
 
 /** Why a bulk action leaves a selected row out. */

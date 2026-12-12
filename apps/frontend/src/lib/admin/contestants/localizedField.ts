@@ -1,3 +1,4 @@
+import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import type { LocalizedText } from '@openvaa/app-shared';
 
 /**
@@ -19,12 +20,10 @@ export function mergeLocalizedField(
   submitted: Readonly<Record<string, string>>,
   locales: ReadonlyArray<string>
 ): LocalizedText | null {
-  const merged = new Map<string, string>(stored ? Object.entries(stored) : []);
-  for (const locale of locales) {
-    if (!Object.hasOwn(submitted, locale)) continue;
-    const text = submitted[locale].trim();
-    if (text === '') merged.delete(locale);
-    else merged.set(locale, text);
-  }
-  return merged.size === 0 ? null : Object.fromEntries(merged);
+  return normalizeLocalizedName({
+    ...stored,
+    ...Object.fromEntries(
+      locales.filter((locale) => Object.hasOwn(submitted, locale)).map((locale) => [locale, submitted[locale]])
+    )
+  });
 }

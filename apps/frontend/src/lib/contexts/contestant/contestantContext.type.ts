@@ -168,7 +168,7 @@ export type ContestantContext = AppContext &
      */
     entities: ReadonlyArray<UserEntity>;
     /**
-     * The entry of `entities` that the route's `entityType` and `entityId` params name together, or `undefined` when the route names no entity or names one that is not in the list. While an administrator acts as an entity, it is built from the entity-level read of the entity the params name, with its confirmation. Its names are those of the entity the entity-level load read, when the page data holds that entity: the load reruns on every navigation inside the entity, so a name changed elsewhere is shown on the next one.
+     * The entry of `entities` that the route's `entityType` and `entityId` params name together, or `undefined` when the route names no entity or names one that is not in the list. While an administrator acts as an entity, it is built from the entity-level read of the entity the params name, with its confirmation. Its names are those of the entity the entity-level load read, when the page data holds that entity: the load reruns on a move to another section of the entity, so a name changed elsewhere is shown on the next such move.
      *
      * A reactive accessor derived from page data and the route params: read it as `contestantCtx.selectedEntity` inside the tracking scope and never destructure it.
      */

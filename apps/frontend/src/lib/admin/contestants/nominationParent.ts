@@ -1,3 +1,4 @@
+import { requestedParentName } from '@openvaa/app-shared';
 import { translate } from '#lib/i18n/index.ts';
 import type { NominationPanelElement } from '@openvaa/app-shared';
 
@@ -9,9 +10,5 @@ import type { NominationPanelElement } from '@openvaa/app-shared';
  */
 export function parentName(nomination: NominationPanelElement, locale: string | null | undefined): string {
   if (nomination.parent) return translate(nomination.parent.name, locale);
-  if (nomination.parent_status !== 'requested') return '';
-  const data = nomination.custom_data;
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return '';
-  const requested = data.requestedParentOrganization;
-  return typeof requested === 'string' ? requested : '';
+  return nomination.parent_status === 'requested' ? requestedParentName(nomination.custom_data) : '';
 }

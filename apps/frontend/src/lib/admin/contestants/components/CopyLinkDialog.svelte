@@ -13,7 +13,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 
 - `target`: the account (`{ userId }`) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
-- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-link`, `-copy` and `-error`.
+- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-link`, `-copy`, `-status` and `-close`.
 
 ### Usage
 

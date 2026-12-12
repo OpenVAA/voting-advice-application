@@ -101,7 +101,7 @@ function summary(
     state: {},
     root_group: {},
     metrics,
-    load_check: { steps: steps.map((step) => step.rate), step_seconds: 300 }
+    load_check: { kind: 'voter', steps: steps.map((step) => step.rate), step_seconds: 300 }
   });
 }
 
@@ -383,8 +383,34 @@ describe('figure.mjs', () => {
     expect(stdout).toMatch(/^storage_bytes_per_journey=none$/m);
   });
 
+  it('gives no figure for a run that posted no relay batch, and the egress as for any run', () => {
+    const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+    content.load_check.relay = false;
+    content.metrics.data_received = { type: 'counter', contains: 'data', values: { count: 500000, rate: 1 } };
+    content.metrics.iterations = { type: 'counter', contains: 'default', values: { count: 100, rate: 1 } };
+    content.metrics.storage_bytes = { type: 'counter', contains: 'default', values: { count: 340000, rate: 1 } };
+    const { status, stdout } = figure('no-relay', JSON.stringify(content));
+    expect(status).toBe(0);
+    expect(stdout.trim().split('\n').slice(-4)).toEqual([
+      'figure_journeys_per_minute=none',
+      'figure_step=none',
+      'bytes_received_per_journey=5000',
+      'storage_bytes_per_journey=3400'
+    ]);
+  });
+
   it('exits 1 on a summary without load_check', () => {
     expect(figure('no-steps', JSON.stringify({ metrics: {} })).status).toBe(1);
+  });
+
+  it('refuses a summary whose load_check.kind is neither voter nor candidate', () => {
+    for (const kind of [undefined, 'voters', 'party']) {
+      const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+      content.load_check.kind = kind;
+      const { status, stderr } = figure(`kind-${String(kind)}`, JSON.stringify(content));
+      expect(status, String(kind)).toBe(1);
+      expect(stderr, String(kind)).toMatch(/^figure\.mjs: load_check\.kind is not voter or candidate$/m);
+    }
   });
 });
 
@@ -502,7 +528,7 @@ describe('journey.js', () => {
     [
       'a foreign host',
       { method: 'GET', url: 'https://example.org/', kind: 'page' },
-      'neither the base host nor a Supabase host'
+      'neither the base host nor the Supabase host admitted for this base'
     ],
     [
       'user info',
@@ -533,7 +559,7 @@ describe('journey.js', () => {
         true,
         pinned
       )
-    ).toBe(`the journey asks ${supabase}, and ${pinned} is the only Supabase host admitted for this base`);
+    ).toBe('request 0 is to a host that is neither the base host nor the Supabase host admitted for this base');
     const local = 'http://host.docker.internal:5275';
     const localJourney = {
       base: local,
@@ -547,7 +573,7 @@ describe('journey.js', () => {
   it('refuses the local Supabase API when no Supabase origin is given', () => {
     const journey = journeyOf({ method: 'GET', url: `${LOCAL_SUPABASE_ORIGIN}/rest/v1/elections`, kind: 'data' });
     expect(journeyProblem(journey, base, true)).toBe(
-      `the journey asks ${LOCAL_SUPABASE_ORIGIN}, and only a <ref>.supabase.co host is admitted for this base`
+      'request 0 is to a host that is neither the base host nor the Supabase host admitted for this base'
     );
   });
 
@@ -857,7 +883,7 @@ function candidateSummary(
   steps: Array<{
     rate: number;
     sessions: number;
-    signin: number;
+    signIn: number;
     save: number;
     page: number;
     success: number;
@@ -871,10 +897,10 @@ function candidateSummary(
   steps.forEach((step, index) => {
     const i = index + 1;
     metrics[`signed_in_sessions{step:${i}}`] = counter(step.sessions);
-    metrics[`http_req_duration{kind:signin,step:${i}}`] = trend(step.signin);
+    metrics[`http_req_duration{kind:sign_in,step:${i}}`] = trend(step.signIn);
     metrics[`http_req_duration{kind:save,step:${i}}`] = trend(step.save);
     metrics[`http_req_duration{kind:page,step:${i}}`] = trend(step.page);
-    metrics[`signin_success{step:${i}}`] = {
+    metrics[`sign_in_success{step:${i}}`] = {
       type: 'rate',
       contains: 'default',
       values: { passes: step.success * 100, fails: 100 - step.success * 100, rate: step.success }
@@ -905,17 +931,17 @@ describe('figure.mjs on a candidate summary', () => {
       'candidate-three-steps',
       JSON.stringify(
         candidateSummary([
-          { rate: 5, sessions: 25, signin: 800, save: 120, page: 300, success: 1, failed: 0 },
-          { rate: 10, sessions: 50, signin: 1500, save: 300, page: 600, success: 1, failed: 2, dropped: 0 },
-          { rate: 25, sessions: 90, signin: 1900, save: 400, page: 700, success: 0.72, failed: 80 }
+          { rate: 5, sessions: 25, signIn: 800, save: 120, page: 300, success: 1, failed: 0 },
+          { rate: 10, sessions: 50, signIn: 1500, save: 300, page: 600, success: 1, failed: 2, dropped: 0 },
+          { rate: 25, sessions: 90, signIn: 1900, save: 400, page: 700, success: 0.72, failed: 80 }
         ])
       )
     );
     expect(status).toBe(0);
     expect(stdout.trim().split('\n')).toEqual([
-      'step=1 rate_per_min=5 signed_in_sessions=25 signin_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0000 save_changed=0 journey_failed=0 dropped=0 met=yes',
-      'step=2 rate_per_min=10 signed_in_sessions=50 signin_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0020 save_changed=0 journey_failed=0 dropped=0 met=yes',
-      'step=3 rate_per_min=25 signed_in_sessions=90 signin_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 signin_success=0.7200 signin_attempts=100 signin_refused=28 error_rate=0.0800 save_changed=0 journey_failed=0 dropped=0 met=no',
+      'step=1 rate_per_min=5 signed_in_sessions=25 sign_in_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 sign_in_success=1.0000 sign_in_attempts=100 sign_in_failed=0 error_rate=0.0000 save_changed=0 journey_failed=0 dropped=0 met=yes',
+      'step=2 rate_per_min=10 signed_in_sessions=50 sign_in_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 sign_in_success=1.0000 sign_in_attempts=100 sign_in_failed=0 error_rate=0.0020 save_changed=0 journey_failed=0 dropped=0 met=yes',
+      'step=3 rate_per_min=25 signed_in_sessions=90 sign_in_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 sign_in_success=0.7200 sign_in_attempts=100 sign_in_failed=28 error_rate=0.0800 save_changed=0 journey_failed=0 dropped=0 met=no',
       'figure_sessions_per_minute=10',
       'figure_step=2',
       'figure_meets_assumed_peak=no',
@@ -930,27 +956,27 @@ describe('figure.mjs on a candidate summary', () => {
     ]);
   });
 
-  it("counts a step's sign-in attempts and refusals from k6's own passes and fails of signin_success", () => {
+  it("counts a step's sign-in attempts and failures from k6's own passes and fails of sign_in_success", () => {
     const content = candidateSummary([
-      { rate: 50, sessions: 149, signin: 400, save: 110, page: 490, success: 1, failed: 0 }
+      { rate: 50, sessions: 149, signIn: 400, save: 110, page: 490, success: 1, failed: 0 }
     ]);
-    (content.metrics as Record<string, unknown>)['signin_success{step:1}'] = {
+    (content.metrics as Record<string, unknown>)['sign_in_success{step:1}'] = {
       type: 'rate',
       contains: 'default',
       values: { passes: 149, fails: 102, rate: 149 / 251 }
     };
     const { status, stdout } = figure('candidate-refusals', JSON.stringify(content));
     expect(status).toBe(0);
-    expect(stdout).toMatch(/^step=1 .* signin_success=0\.5936 signin_attempts=251 signin_refused=102 error_rate=/m);
+    expect(stdout).toMatch(/^step=1 .* sign_in_success=0\.5936 sign_in_attempts=251 sign_in_failed=102 error_rate=/m);
     expect(stdout).toMatch(/ met=no$/m);
   });
 
   it('fails a step on each candidate threshold', () => {
-    const base = { rate: 5, sessions: 10, signin: 800, save: 120, page: 300, success: 1, failed: 0 };
+    const base = { rate: 5, sessions: 10, signIn: 800, save: 120, page: 300, success: 1, failed: 0 };
     const cases: Array<
       [string, Partial<typeof base> & { dropped?: number; changed?: number; journeyFailed?: number }]
     > = [
-      ['signin', { signin: 2000 }],
+      ['sign_in', { signIn: 2000 }],
       ['save', { save: 1000 }],
       ['page', { page: 1000 }],
       ['success', { success: 0.98 }],
@@ -973,8 +999,8 @@ describe('figure.mjs on a candidate summary', () => {
       'candidate-peak',
       JSON.stringify(
         candidateSummary([
-          { rate: 25, sessions: 100, signin: 800, save: 120, page: 300, success: 1, failed: 0 },
-          { rate: 50, sessions: 200, signin: 900, save: 130, page: 320, success: 1, failed: 0 }
+          { rate: 25, sessions: 100, signIn: 800, save: 120, page: 300, success: 1, failed: 0 },
+          { rate: 50, sessions: 200, signIn: 900, save: 130, page: 320, success: 1, failed: 0 }
         ])
       )
     );
@@ -984,12 +1010,12 @@ describe('figure.mjs on a candidate summary', () => {
 
   it('prints none for a step the summary holds no values for, and does not meet it', () => {
     const content = candidateSummary([
-      { rate: 5, sessions: 10, signin: 800, save: 120, page: 300, success: 1, failed: 0 }
+      { rate: 5, sessions: 10, signIn: 800, save: 120, page: 300, success: 1, failed: 0 }
     ]);
     (content.load_check as { steps: Array<number> }).steps.push(10);
     const { stdout } = figure('candidate-aborted', JSON.stringify(content));
     expect(stdout).toContain(
-      'step=2 rate_per_min=10 signed_in_sessions=0 signin_p95_ms=none save_p95_ms=none page_p95_ms=none signin_success=none signin_attempts=0 signin_refused=0 error_rate=none save_changed=0 journey_failed=0 dropped=0 met=no'
+      'step=2 rate_per_min=10 signed_in_sessions=0 sign_in_p95_ms=none save_p95_ms=none page_p95_ms=none sign_in_success=none sign_in_attempts=0 sign_in_failed=0 error_rate=none save_changed=0 journey_failed=0 dropped=0 met=no'
     );
     expect(stdout).toMatch(/^figure_sessions_per_minute=5$/m);
   });

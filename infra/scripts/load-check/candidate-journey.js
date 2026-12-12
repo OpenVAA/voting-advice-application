@@ -40,7 +40,7 @@ import exec from 'k6/execution';
 import http from 'k6/http';
 import { Counter, Rate } from 'k6/metrics';
 import { LOCAL_SUPABASE_ORIGIN, parseSteps } from './journey.js';
-import { PAGE_P95_MS, SAVE_P95_MS, SIGNIN_P95_MS, SIGNIN_SUCCESS_RATE, STEP_ERROR_RATE } from './thresholds.js';
+import { PAGE_P95_MS, SAVE_P95_MS, SIGN_IN_P95_MS, SIGN_IN_SUCCESS_RATE, STEP_ERROR_RATE } from './thresholds.js';
 
 /** The error rate of pages and saves over the whole run that aborts it, once it has held for `ABORT_DELAY`. A refused sign-in does not count toward it. */
 const ABORT_ERROR_RATE = 0.05;
@@ -64,6 +64,8 @@ const WRITE_RPCS = ['upsert_answers'];
 const READ_RPCS = ['get_entity_user_data', 'get_entity_notices'];
 const LOCAL_BASE = /^http:\/\/host\.docker\.internal:[1-9][0-9]{0,4}$/;
 const AUTH_COOKIE = /^sb-[a-z0-9]+-auth-token(?:\.([0-9]+))?$/;
+/** SvelteKit's reply to a `__data.json` request whose load redirected, as its first node. */
+const REDIRECT_NODE = /^\s*\{\s*"type"\s*:\s*"redirect"/;
 
 function fail(message) {
   throw new Error(`candidate-journey: ${message}`);
@@ -135,7 +137,7 @@ function checked(entry, where) {
       if (rpc === undefined || !READ_RPCS.includes(rpc)) fail(`${where} posts to Supabase off the read RPC list`);
     }
   }
-  if (!['page', 'read', 'signin'].includes(entry.kind)) fail(`${where} has kind ${entry.kind}`);
+  if (!['page', 'read', 'sign_in'].includes(entry.kind)) fail(`${where} has kind ${entry.kind}`);
   if (entry.kind === 'page' && origin !== BASE_URL) fail(`${where} is a page off the base origin`);
   return entry;
 }
@@ -151,7 +153,7 @@ const PROFILE = checkedList('profile', SHAPE.profile);
 const QUESTIONS_LIST = checkedList('questionsList', SHAPE.questionsList);
 const PER_MOVE = checkedList('perMove.requests', SHAPE.perMove.requests);
 const PROFILE_SAVES = wholeNumber('profileSaves', SHAPE.profileSaves, 1);
-if (SIGN_IN.filter((entry) => entry.kind === 'signin').length !== 1)
+if (SIGN_IN.filter((entry) => entry.kind === 'sign_in').length !== 1)
   fail('the shape signIn list holds no single sign-in');
 
 /** Seconds one session takes at the least: its pauses, and a second for each request. */
@@ -172,7 +174,7 @@ const ACCOUNT_OFFSETS = STEPS.map((_, index) =>
   STEPS.slice(0, index).reduce((sum, rate) => sum + Math.ceil((rate * STEP_SECONDS) / 60) + 1, 0)
 );
 
-const signinSuccess = new Rate('signin_success');
+const signInSuccess = new Rate('sign_in_success');
 const signedInSessions = new Counter('signed_in_sessions');
 const saveChanged = new Counter('save_changed');
 const journeyFailed = new Counter('journey_failed');
@@ -206,11 +208,11 @@ STEPS.forEach((rate, index) => {
     tags: { step: String(step) },
     ...vusFor(rate)
   };
-  thresholds[`http_req_duration{kind:signin,step:${step}}`] = [`p(95)<${SIGNIN_P95_MS}`];
+  thresholds[`http_req_duration{kind:sign_in,step:${step}}`] = [`p(95)<${SIGN_IN_P95_MS}`];
   thresholds[`http_req_duration{kind:save,step:${step}}`] = [`p(95)<${SAVE_P95_MS}`];
   thresholds[`http_req_duration{kind:page,step:${step}}`] = [`p(95)<${PAGE_P95_MS}`];
   thresholds[`http_req_failed{step:${step}}`] = [`rate<${STEP_ERROR_RATE}`];
-  thresholds[`signin_success{step:${step}}`] = [`rate>=${SIGNIN_SUCCESS_RATE}`];
+  thresholds[`sign_in_success{step:${step}}`] = [`rate>=${SIGN_IN_SUCCESS_RATE}`];
   thresholds[`save_changed{step:${step}}`] = ['count<1'];
   thresholds[`journey_failed{step:${step}}`] = ['count<1'];
   thresholds[`signed_in_sessions{step:${step}}`] = ['count>=0'];
@@ -229,173 +231,7 @@ export const options = {
   thresholds
 };
 
-/** The session's account: a distinct one for every session the run starts, while the file holds enough. */
-function account() {
-  const step = Number(exec.scenario.name.replace('step_', ''));
-  const index = ACCOUNT_OFFSETS[step - 1] + exec.scenario.iterationInTest;
-  return ACCOUNT_LIST[index % ACCOUNT_LIST.length];
-}
-
-function fill(text, ids) {
-  return text
-    .replace(/\{entityType\}/g, 'candidate')
-    .replace(/\{entityId\}/g, ids.entityId)
-    .replace(/\{projectId\}/g, ACCOUNTS_META.projectId)
-    .replace(/\{questionId\}/g, ids.questionId ?? '');
-}
-
-function supabaseHeaders(token, json) {
-  const headers = { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${token ?? PUBLISHABLE_KEY}` };
-  if (json) headers['Content-Type'] = 'application/json';
-  return headers;
-}
-
-/** SvelteKit's reply to a `__data.json` request whose load redirected, as its first node. */
-const REDIRECT_NODE = /^\s*\{\s*"type"\s*:\s*"redirect"/;
-
-/**
- * Sends one shape entry other than the sign-in. Returns false when the session cannot go on: a protected `__data.json`, sent with a session, answered 200 with a redirect node, which counts once in `journey_failed`.
- */
-function send(entry, ids, token) {
-  const tags = { kind: entry.kind, name: `${entry.path}${entry.search}` };
-  if (entry.origin === 'base') {
-    const protectedData = token !== null && entry.path.endsWith('/__data.json');
-    const response = http.request(entry.method, `${BASE_URL}${fill(entry.path, ids)}${entry.search}`, null, {
-      tags,
-      ...(protectedData ? { responseType: 'text' } : {})
-    });
-    if (protectedData && response.status === 200 && REDIRECT_NODE.test(String(response.body ?? ''))) {
-      journeyFailed.add(1);
-      return false;
-    }
-    return true;
-  }
-  const body = entry.body === undefined ? null : fill(JSON.stringify(entry.body), ids);
-  http.request(entry.method, `${SUPABASE_URL}${fill(entry.path, ids)}${fill(entry.search, ids)}`, body, {
-    headers: supabaseHeaders(entry.auth === 'user' ? token : null, body !== null),
-    tags
-  });
-  return true;
-}
-
-/** Sends a list of shape entries in order; false as soon as one says the session cannot go on. */
-function sendAll(entries, ids, token) {
-  for (const entry of entries) if (!send(entry, ids, token)) return false;
-  return true;
-}
-
-/** The version of a reply, or null; a 200 without one counts once in `journey_failed`, since no request failed. */
-function versionOrFailure(response) {
-  const version = versionOf(response);
-  if (version === null && response.status === 200) journeyFailed.add(1);
-  return version;
-}
-
-/** The access token of the session cookie the frontend set: its chunks joined in order, the `base64-` prefix removed, decoded. */
-function accessToken() {
-  const cookies = http.cookieJar().cookiesForURL(BASE_URL);
-  const chunks = [];
-  for (const [name, values] of Object.entries(cookies)) {
-    const match = AUTH_COOKIE.exec(name);
-    if (match === null || values.length === 0) continue;
-    chunks.push({ order: match[1] === undefined ? -1 : Number(match[1]), value: values[0] });
-  }
-  if (chunks.length === 0) return null;
-  chunks.sort((a, b) => a.order - b.order);
-  let value = chunks.map((chunk) => chunk.value).join('');
-  if (value.startsWith('base64-')) value = encoding.b64decode(value.slice('base64-'.length), 'rawurl', 's');
-  try {
-    const token = JSON.parse(value).access_token;
-    return typeof token === 'string' && token !== '' ? token : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Signs in through the frontend as a form post of a browser without script: `Accept: text/html`, which SvelteKit answers with the action's 303 rather than the JSON an enhanced form receives. True when it answered 303; the caller then reads the session cookie.
- */
-function signIn(entry, candidate) {
-  const params = {
-    headers: { Origin: BASE_URL, Accept: 'text/html' },
-    redirects: 0,
-    tags: { kind: 'signin', name: entry.path }
-  };
-  const response = FIRST_SIGN_IN
-    ? http.post(
-        `${BASE_URL}/auth/confirm`,
-        { token_hash: candidate.tokenHash, type: candidate.linkType },
-        {
-          ...params,
-          tags: { kind: 'signin', name: '/auth/confirm' }
-        }
-      )
-    : http.post(`${BASE_URL}${entry.path}`, { email: candidate.email, password: PASSWORD }, params);
-  return response.status === 303;
-}
-
-/** The version a reply holds, or null. */
-function versionOf(response) {
-  if (response.status !== 200 || typeof response.body !== 'string') return null;
-  try {
-    const reply = JSON.parse(response.body);
-    const row = Array.isArray(reply) ? reply[0] : reply;
-    return typeof row?.updated_at === 'string' && row.updated_at !== '' ? row.updated_at : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The PostgREST error code of a refused request, or null. */
-function errorCode(response) {
-  try {
-    return typeof response.body === 'string' ? (JSON.parse(response.body).code ?? null) : null;
-  } catch {
-    return null;
-  }
-}
-
-function readVersion(ids, token) {
-  const response = http.post(
-    `${SUPABASE_URL}/rest/v1/rpc/get_entity_user_data`,
-    JSON.stringify({ p_project_id: ACCOUNTS_META.projectId, p_entity_type: 'candidate', p_entity_id: ids.entityId }),
-    {
-      headers: supabaseHeaders(token, true),
-      responseType: 'text',
-      tags: { kind: 'read', name: '/rest/v1/rpc/get_entity_user_data' }
-    }
-  );
-  return versionOrFailure(response);
-}
-
-/** Writes answers with the version the previous reply returned; returns the new version, or null when the write was refused or its reply holds no version. */
-function save(ids, token, version, answers) {
-  const response = http.post(
-    `${SUPABASE_URL}/rest/v1/rpc/${WRITE_RPCS[0]}`,
-    JSON.stringify({
-      p_entity_type: 'candidate',
-      p_entity_id: ids.entityId,
-      p_answers: answers,
-      p_expected_version: version,
-      p_overwrite: false
-    }),
-    {
-      headers: supabaseHeaders(token, true),
-      responseType: 'text',
-      tags: { kind: 'save', name: '/rest/v1/rpc/upsert_answers' }
-    }
-  );
-  if (response.status !== 200) {
-    if (errorCode(response) === 'OV007') saveChanged.add(1);
-    return null;
-  }
-  return versionOrFailure(response);
-}
-
-function pause(minimum, maximum) {
-  sleep(minimum + Math.random() * (maximum - minimum));
-}
-
+/** One synthetic candidate session: the sign-in, the home, the profile with its saves, then the question moves. */
 export default function () {
   const candidate = account();
   const ids = { entityId: candidate.entityId, questionId: null };
@@ -403,13 +239,13 @@ export default function () {
 
   let token = null;
   for (const entry of SIGN_IN) {
-    if (entry.kind !== 'signin') {
+    if (entry.kind !== 'sign_in') {
       send(entry.kind === 'page' ? { ...entry, kind: 'entry' } : entry, ids, null);
       continue;
     }
     token = signIn(entry, candidate) ? accessToken() : null;
   }
-  signinSuccess.add(token !== null);
+  signInSuccess.add(token !== null);
   if (token === null) return;
   signedInSessions.add(1);
 
@@ -440,6 +276,7 @@ export default function () {
   }
 }
 
+/** Writes k6's summary with the `load_check` member `figure.mjs` reads. */
 export function handleSummary(data) {
   const summary = {
     ...data,
@@ -466,4 +303,168 @@ export function handleSummary(data) {
     }
   };
   return { '/out/summary.json': JSON.stringify(summary, null, 2) };
+}
+
+/** The session's account: a distinct one for every session the run starts, while the file holds enough. */
+function account() {
+  const step = Number(exec.scenario.name.replace('step_', ''));
+  const index = ACCOUNT_OFFSETS[step - 1] + exec.scenario.iterationInTest;
+  return ACCOUNT_LIST[index % ACCOUNT_LIST.length];
+}
+
+/**
+ * Sends one shape entry other than the sign-in. Returns false when the session cannot go on: a protected `__data.json`, sent with a session, answered 200 with a redirect node, which counts once in `journey_failed`.
+ */
+function send(entry, ids, token) {
+  const tags = { kind: entry.kind, name: `${entry.path}${entry.search}` };
+  if (entry.origin === 'base') {
+    const protectedData = token !== null && entry.path.endsWith('/__data.json');
+    const response = http.request(entry.method, `${BASE_URL}${fill(entry.path, ids)}${entry.search}`, null, {
+      tags,
+      ...(protectedData ? { responseType: 'text' } : {})
+    });
+    if (protectedData && response.status === 200 && REDIRECT_NODE.test(String(response.body ?? ''))) {
+      journeyFailed.add(1);
+      return false;
+    }
+    return true;
+  }
+  const body = entry.body === undefined ? null : fill(JSON.stringify(entry.body), ids);
+  http.request(entry.method, `${SUPABASE_URL}${fill(entry.path, ids)}${fill(entry.search, ids)}`, body, {
+    headers: supabaseHeaders(entry.auth === 'user' ? token : null, body !== null),
+    tags
+  });
+  return true;
+}
+
+function fill(text, ids) {
+  return text
+    .replace(/\{entityType\}/g, 'candidate')
+    .replace(/\{entityId\}/g, ids.entityId)
+    .replace(/\{projectId\}/g, ACCOUNTS_META.projectId)
+    .replace(/\{questionId\}/g, ids.questionId ?? '');
+}
+
+function supabaseHeaders(token, json) {
+  const headers = { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${token ?? PUBLISHABLE_KEY}` };
+  if (json) headers['Content-Type'] = 'application/json';
+  return headers;
+}
+
+/**
+ * Signs in through the frontend as a form post of a browser without script: `Accept: text/html`, which SvelteKit answers with the action's 303 rather than the JSON an enhanced form receives. True when it answered 303; the caller then reads the session cookie.
+ */
+function signIn(entry, candidate) {
+  const params = {
+    headers: { Origin: BASE_URL, Accept: 'text/html' },
+    redirects: 0,
+    tags: { kind: 'sign_in', name: entry.path }
+  };
+  const response = FIRST_SIGN_IN
+    ? http.post(
+        `${BASE_URL}/auth/confirm`,
+        { token_hash: candidate.tokenHash, type: candidate.linkType },
+        {
+          ...params,
+          tags: { kind: 'sign_in', name: '/auth/confirm' }
+        }
+      )
+    : http.post(`${BASE_URL}${entry.path}`, { email: candidate.email, password: PASSWORD }, params);
+  return response.status === 303;
+}
+
+/** The access token of the session cookie the frontend set: its chunks joined in order, the `base64-` prefix removed, decoded. */
+function accessToken() {
+  const cookies = http.cookieJar().cookiesForURL(BASE_URL);
+  const chunks = [];
+  for (const [name, values] of Object.entries(cookies)) {
+    const match = AUTH_COOKIE.exec(name);
+    if (match === null || values.length === 0) continue;
+    chunks.push({ order: match[1] === undefined ? -1 : Number(match[1]), value: values[0] });
+  }
+  if (chunks.length === 0) return null;
+  chunks.sort((a, b) => a.order - b.order);
+  let value = chunks.map((chunk) => chunk.value).join('');
+  if (value.startsWith('base64-')) value = encoding.b64decode(value.slice('base64-'.length), 'rawurl', 's');
+  try {
+    const token = JSON.parse(value).access_token;
+    return typeof token === 'string' && token !== '' ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sends a list of shape entries in order; false as soon as one says the session cannot go on. */
+function sendAll(entries, ids, token) {
+  for (const entry of entries) if (!send(entry, ids, token)) return false;
+  return true;
+}
+
+function readVersion(ids, token) {
+  const response = http.post(
+    `${SUPABASE_URL}/rest/v1/rpc/get_entity_user_data`,
+    JSON.stringify({ p_project_id: ACCOUNTS_META.projectId, p_entity_type: 'candidate', p_entity_id: ids.entityId }),
+    {
+      headers: supabaseHeaders(token, true),
+      responseType: 'text',
+      tags: { kind: 'read', name: '/rest/v1/rpc/get_entity_user_data' }
+    }
+  );
+  return versionOrFailure(response);
+}
+
+function pause(minimum, maximum) {
+  sleep(minimum + Math.random() * (maximum - minimum));
+}
+
+/** Writes answers with the version the previous reply returned; returns the new version, or null when the write was refused or its reply holds no version. */
+function save(ids, token, version, answers) {
+  const response = http.post(
+    `${SUPABASE_URL}/rest/v1/rpc/${WRITE_RPCS[0]}`,
+    JSON.stringify({
+      p_entity_type: 'candidate',
+      p_entity_id: ids.entityId,
+      p_answers: answers,
+      p_expected_version: version,
+      p_overwrite: false
+    }),
+    {
+      headers: supabaseHeaders(token, true),
+      responseType: 'text',
+      tags: { kind: 'save', name: '/rest/v1/rpc/upsert_answers' }
+    }
+  );
+  if (response.status !== 200) {
+    if (errorCode(response) === 'OV007') saveChanged.add(1);
+    return null;
+  }
+  return versionOrFailure(response);
+}
+
+/** The version of a reply, or null; a 200 without one counts once in `journey_failed`, since no request failed. */
+function versionOrFailure(response) {
+  const version = versionOf(response);
+  if (version === null && response.status === 200) journeyFailed.add(1);
+  return version;
+}
+
+/** The version a reply holds, or null. */
+function versionOf(response) {
+  if (response.status !== 200 || typeof response.body !== 'string') return null;
+  try {
+    const reply = JSON.parse(response.body);
+    const row = Array.isArray(reply) ? reply[0] : reply;
+    return typeof row?.updated_at === 'string' && row.updated_at !== '' ? row.updated_at : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The PostgREST error code of a refused request, or null. */
+function errorCode(response) {
+  try {
+    return typeof response.body === 'string' ? (JSON.parse(response.body).code ?? null) : null;
+  } catch {
+    return null;
+  }
 }

@@ -278,8 +278,9 @@ test.describe('the contestant list', () => {
     );
 
     await page.reload();
+    await list.expectLoaded();
     await list.expectUrl({ tab: 'organization' });
-    await expect(list.row(ORGANIZATION.name)).toBeVisible({ timeout: 30_000 });
+    await expect(list.row(ORGANIZATION.name)).toBeVisible();
     await expect(
       page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.organization}`)
     ).toHaveAttribute('aria-selected', 'true');
@@ -361,7 +362,8 @@ test.describe('the contestant list', () => {
 
     // The page is in the address: a page past the last shows nothing, and its previous-page link keeps the search and the filters.
     await list.open({ q: CANDIDATE_A.lastName, state: 'none', page: '2' });
-    await expect(page.getByTestId(LIST_TEST_IDS.noResult)).toBeVisible({ timeout: 30_000 });
+    await list.expectLoaded();
+    await expect(page.getByTestId(LIST_TEST_IDS.noResult)).toBeVisible();
     await expect(page.getByTestId(LIST_TEST_IDS.pager)).toBeVisible();
     await list.previousPage();
     await list.expectUrl({ q: CANDIDATE_A.lastName, state: 'none', page: null });
@@ -372,8 +374,10 @@ test.describe('the contestant list', () => {
   test("refusal: a candidate and another project's admin are refused the list page", async ({ browser, page }) => {
     // The control: the project's admin is shown the list at the same address.
     await signInToAdminApp(page, personas.admin);
-    await createAdminContestantsList(page).open();
-    await expect(page.getByTestId(LIST_TEST_IDS.table)).toBeVisible({ timeout: 30_000 });
+    const list = createAdminContestantsList(page);
+    await list.open();
+    await list.expectLoaded();
+    await expect(page.getByTestId(LIST_TEST_IDS.table)).toBeVisible();
 
     const contestantContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const contestantPage = await contestantContext.newPage();

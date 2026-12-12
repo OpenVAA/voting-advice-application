@@ -11,7 +11,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { FRONTEND_DIR, runMain } from './cli.ts';
 import { ReviewInputError, writeCsv } from './csv.ts';
 import { buildKeyUsage, WIDTH_KINDS } from './keyUsage.ts';
 import {
@@ -40,8 +41,67 @@ import { collectStrings } from '../i18n/messageCatalog.ts';
 import type { KeyUsage, WidthKind } from './keyUsage.ts';
 import type { ReviewLocale, Section } from './reviewScope.ts';
 
-/** `apps/frontend`. */
-const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+/** Options for {@link exportReviewSheets}. */
+export interface ExportReviewSheetsOptions {
+  locale: ReviewLocale;
+  /** The directory `<locale>.csv` and `<locale>.json` are written to. */
+  outDir: string;
+  messagesDir?: string;
+  srcDir?: string;
+  mailTemplates?: MailTemplates;
+  /** The git revision the Admin App drafts are read against with {@link readDraftKeys}; without it and without `draftKeys` there are none. */
+  since?: string;
+  /** The Admin App drafts, given instead of `since`. */
+  draftKeys?: ReadonlySet<string>;
+  shortened?: ReadonlyArray<ShortenedEntry>;
+  widths?: Widths;
+}
+
+/**
+ * Write a locale's sheet and its JSON twin.
+ * @param options - See {@link ExportReviewSheetsOptions}.
+ * @returns The number of rows in each section.
+ */
+export async function exportReviewSheets({
+  locale,
+  outDir,
+  messagesDir = path.join(FRONTEND_DIR, 'messages'),
+  srcDir = path.join(FRONTEND_DIR, 'src'),
+  mailTemplates = MAIL_TEMPLATES,
+  since,
+  draftKeys,
+  shortened,
+  widths
+}: ExportReviewSheetsOptions): Promise<Record<Section, number>> {
+  assertReviewLocale(locale);
+  const rows = buildReviewRows({
+    locale,
+    messagesDir,
+    mailTemplates,
+    keyUsage: buildKeyUsage({ srcDir, messagesDir }),
+    draftKeys: draftKeys ?? (since ? readDraftKeys(locale, messagesDir, since) : new Set()),
+    shortened,
+    widths
+  });
+  await fs.promises.mkdir(outDir, { recursive: true });
+  const cells = rows.map((row) => [
+    `${row.section} ${SECTIONS[row.section]}`,
+    row.id,
+    row.key,
+    row.en,
+    row.current,
+    row.whereShown,
+    row.widthLimit,
+    row.note,
+    row.corrected,
+    row.reviewerComment
+  ]);
+  await fs.promises.writeFile(path.join(outDir, `${locale}.csv`), writeCsv([[...COLUMNS], ...cells]));
+  await fs.promises.writeFile(path.join(outDir, `${locale}.json`), JSON.stringify({ locale, rows }, null, 2) + '\n');
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as Record<Section, number>;
+  for (const row of rows) counts[row.section]++;
+  return counts;
+}
 
 /** The mails' sentences by the name of their constant, then by locale and part. */
 export type MailTemplates = Readonly<
@@ -86,22 +146,6 @@ export interface ReviewRow {
   corrected: string;
   reviewerComment: string;
   section: Section;
-}
-
-/** One string shortened to fit a phone width. */
-export interface ShortenedEntry {
-  key: string;
-  locale: 'en' | 'fi' | 'sv';
-  old: string;
-  new: string;
-  why: string;
-}
-
-/** Measured label boxes at a phone width. */
-export interface Widths {
-  viewportWidth: number;
-  measuredAt: string;
-  kinds: Partial<Record<WidthKind, { boxPx: number; avgGlyphPx: number }>>;
 }
 
 /** Options for {@link buildReviewRows}. */
@@ -306,6 +350,15 @@ function isMissingAtRevision(error: unknown): boolean {
   return stderr.includes('does not exist in') || stderr.includes('exists on disk, but not in');
 }
 
+/** One string shortened to fit a phone width. */
+export interface ShortenedEntry {
+  key: string;
+  locale: 'en' | 'fi' | 'sv';
+  old: string;
+  new: string;
+  why: string;
+}
+
 /** The header row of a `--shortened` table. */
 const SHORTENED_HEADER = '| key | locale | old | new | why |';
 
@@ -334,6 +387,13 @@ export function parseShortened(text: string): Array<ShortenedEntry> {
       throw new ReviewInputError(`Row ${index + 1} of the shortened-strings table names the locale "${locale}".`);
     return { key, locale, old, new: now, why };
   });
+}
+
+/** Measured label boxes at a phone width. */
+export interface Widths {
+  viewportWidth: number;
+  measuredAt: string;
+  kinds: Partial<Record<WidthKind, { boxPx: number; avgGlyphPx: number }>>;
 }
 
 /**
@@ -371,106 +431,35 @@ export function parseWidths(text: string): Widths {
   return record as Widths;
 }
 
-/** Options for {@link exportReviewSheets}. */
-export interface ExportReviewSheetsOptions {
-  locale: ReviewLocale;
-  /** The directory `<locale>.csv` and `<locale>.json` are written to. */
-  outDir: string;
-  messagesDir?: string;
-  srcDir?: string;
-  mailTemplates?: MailTemplates;
-  /** The git revision the Admin App drafts are read against with {@link readDraftKeys}; without it and without `draftKeys` there are none. */
-  since?: string;
-  /** The Admin App drafts, given instead of `since`. */
-  draftKeys?: ReadonlySet<string>;
-  shortened?: ReadonlyArray<ShortenedEntry>;
-  widths?: Widths;
-}
-
-/**
- * Write a locale's sheet and its JSON twin.
- * @param options - See {@link ExportReviewSheetsOptions}.
- * @returns The number of rows in each section.
- */
-export async function exportReviewSheets({
-  locale,
-  outDir,
-  messagesDir = path.join(FRONTEND_DIR, 'messages'),
-  srcDir = path.join(FRONTEND_DIR, 'src'),
-  mailTemplates = MAIL_TEMPLATES,
-  since,
-  draftKeys,
-  shortened,
-  widths
-}: ExportReviewSheetsOptions): Promise<Record<Section, number>> {
-  assertReviewLocale(locale);
-  const rows = buildReviewRows({
-    locale,
-    messagesDir,
-    mailTemplates,
-    keyUsage: buildKeyUsage({ srcDir, messagesDir }),
-    draftKeys: draftKeys ?? (since ? readDraftKeys(locale, messagesDir, since) : new Set()),
-    shortened,
-    widths
-  });
-  await fs.promises.mkdir(outDir, { recursive: true });
-  const cells = rows.map((row) => [
-    `${row.section} ${SECTIONS[row.section]}`,
-    row.id,
-    row.key,
-    row.en,
-    row.current,
-    row.whereShown,
-    row.widthLimit,
-    row.note,
-    row.corrected,
-    row.reviewerComment
-  ]);
-  await fs.promises.writeFile(path.join(outDir, `${locale}.csv`), writeCsv([[...COLUMNS], ...cells]));
-  await fs.promises.writeFile(path.join(outDir, `${locale}.json`), JSON.stringify({ locale, rows }, null, 2) + '\n');
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as Record<Section, number>;
-  for (const row of rows) counts[row.section]++;
-  return counts;
-}
-
-/**
- * Whether this module is the program `node` or `tsx` was started with.
- */
-function isMainModule(): boolean {
-  const entry = process.argv[1];
-  return !!entry && fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url));
-}
-
-/**
- * The value of each `--name value` pair of the command line.
- */
-function readFlags(argv: ReadonlyArray<string>): Map<string, string> {
-  const flags = new Map<string, string>();
-  for (let i = 0; i < argv.length; i += 2) {
-    if (!argv[i].startsWith('--') || argv[i + 1] === undefined)
-      throw new ReviewInputError(`Unexpected argument "${argv[i]}": every flag takes a value.`);
-    flags.set(argv[i].slice(2), argv[i + 1]);
-  }
-  return flags;
-}
-
 async function main(): Promise<void> {
-  const flags = readFlags(process.argv.slice(2));
-  const locale = flags.get('locale') ?? '';
-  const out = flags.get('out');
-  if (!out)
+  let values: { locale?: string; out?: string; since?: string; shortened?: string; widths?: string };
+  try {
+    ({ values } = parseArgs({
+      args: process.argv.slice(2),
+      options: {
+        locale: { type: 'string' },
+        out: { type: 'string' },
+        since: { type: 'string' },
+        shortened: { type: 'string' },
+        widths: { type: 'string' }
+      },
+      strict: true
+    }));
+  } catch (error) {
+    throw new ReviewInputError(error instanceof Error ? error.message : String(error));
+  }
+  const locale = values.locale ?? '';
+  if (!values.out)
     throw new ReviewInputError(
       'Usage: --locale fi|sv --out <dir> [--since <rev>] [--shortened <file.md>] [--widths <file.json>]'
     );
   assertReviewLocale(locale);
-  const shortenedFile = flags.get('shortened');
-  const widthsFile = flags.get('widths');
   const counts = await exportReviewSheets({
     locale,
-    outDir: path.resolve(out),
-    since: flags.get('since'),
-    shortened: shortenedFile ? parseShortened(fs.readFileSync(path.resolve(shortenedFile), 'utf8')) : [],
-    widths: widthsFile ? parseWidths(fs.readFileSync(path.resolve(widthsFile), 'utf8')) : undefined
+    outDir: path.resolve(values.out),
+    since: values.since,
+    shortened: values.shortened ? parseShortened(fs.readFileSync(path.resolve(values.shortened), 'utf8')) : [],
+    widths: values.widths ? parseWidths(fs.readFileSync(path.resolve(values.widths), 'utf8')) : undefined
   });
   for (const [section, count] of Object.entries(counts))
     console.info(`${String(count).padStart(5)}  ${section} ${SECTIONS[Number(section) as Section]}`);
@@ -479,9 +468,4 @@ async function main(): Promise<void> {
   );
 }
 
-if (isMainModule()) {
-  main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(error instanceof ReviewInputError ? 2 : 1);
-  });
-}
+runMain(import.meta.url, main);

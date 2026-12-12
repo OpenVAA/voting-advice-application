@@ -9,8 +9,8 @@ export const RELAY_P95_MS = 300;
 /** The error rate a step must stay under. */
 export const STEP_ERROR_RATE = 0.01;
 /** The sign-in p95, in milliseconds, a candidate step must stay under. */
-export const SIGNIN_P95_MS = 2000;
+export const SIGN_IN_P95_MS = 2000;
 /** The save p95, in milliseconds, a candidate step must stay under. */
 export const SAVE_P95_MS = 1000;
 /** The share of sign-ins a candidate step must complete. */
-export const SIGNIN_SUCCESS_RATE = 0.99;
+export const SIGN_IN_SUCCESS_RATE = 0.99;

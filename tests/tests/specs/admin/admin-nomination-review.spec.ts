@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import {
   createAdminContestantPage,
+  NOMINATIONS_PANEL_COPY as PANEL_COPY,
   rpcAs,
   sessionContextOf,
   sessionCookieNameOf,
@@ -10,18 +11,25 @@ import {
 import {
   assertNothingLeft,
   assertRowsRestored,
+  chosenEditorParent,
+  createAdminPendingTasksQueue,
   createdParties,
+  createNameChangeRequest,
+  createReviewedNominationsPage,
   createReviewPersonas,
   entityIdOf,
   insertProvisional,
+  NAME_REQUEST_COPY,
   nominationOf,
   openNominationsAs,
-  openQueue,
+  openPanelOf,
+  PARENT_NOTICE_COPY,
+  PENDING_TASKS_COPY,
   removeReviewPersonas,
   restoreReviewRows,
   reviewRows,
   signInAs
-} from '../../fixtures/admin/adminPendingTasks.fixture';
+} from '../../fixtures/admin/adminNominationReview.fixture';
 import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantNominationEditor } from '../../fixtures/contestant/contestantNominationEditor.fixture';
@@ -48,10 +56,10 @@ import {
 import { ok, svc } from '../../utils/adminNominationReviewRows';
 import { buildRoute } from '../../utils/buildRoute';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
-import type { Browser, Locator, Page } from '@playwright/test';
-import type { ReviewPersona, ReviewPersonas } from '../../fixtures/admin/adminPendingTasks.fixture';
+import type { Browser, Page } from '@playwright/test';
+import type { NominationPlace } from '../../fixtures/admin/adminContestants.fixture';
+import type { ReviewPersona, ReviewPersonas } from '../../fixtures/admin/adminNominationReview.fixture';
 import type { ContestantNominationEditorFixture } from '../../fixtures/contestant/contestantNominationEditor.fixture';
 import type { ReviewCandidateKey } from '../../utils/adminNominationReviewData';
 
@@ -97,39 +105,6 @@ const RENAMED_PARTY = `${REVIEW_NEW_PARTY_NAME} Renamed`;
 const REASON = 'Not a registered party <b>yet</b>.';
 const REQUESTED_PARTY = { kind: 'requested-party', q: REVIEW_PARTY_NAME };
 
-/** The queue's row whose subject cell holds `subject`. */
-function rowOf(page: Page, subject: string): Locator {
-  return page.getByTestId(T.row).filter({ has: page.getByTestId(T.subject).filter({ hasText: subject }) });
-}
-
-/** The selection checkbox of a row, named after its subject. */
-function checkboxOf(page: Page, subject: string): Locator {
-  return page.getByRole('checkbox', { name: `Select ${subject}`, exact: true });
-}
-
-/** Wait for the result report to list `count` rows, each done, with focus on its heading. */
-async function expectAllDone(page: Page, count: number): Promise<void> {
-  await expect(page.getByTestId(T.resultHeading)).toBeFocused({ timeout: TIMEOUTS.slowPage });
-  await expect(page.getByTestId(T.resultRow)).toHaveCount(count);
-  for (const row of await page.getByTestId(T.resultRow).all()) await expect(row).toContainText('Done.');
-}
-
-/** Open the resolve dialog of a group row. */
-async function openResolve(page: Page, subject: string): Promise<Locator> {
-  await rowOf(page, subject).getByTestId(T.resolve).click();
-  const dialog = page.getByTestId(T.resolveDialog);
-  await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-  return dialog;
-}
-
-/** The checkbox of one member in the resolve dialog. */
-function memberOf(dialog: Locator, key: ReviewCandidateKey): Locator {
-  return dialog
-    .getByTestId(T.resolveMember)
-    .filter({ hasText: fullNameOf(key) })
-    .getByRole('checkbox');
-}
-
 /** The subjects of the mail an address holds now. */
 function mailsTo(persona: ReviewPersona): Promise<Array<string>> {
   return createEmailBucket(null, persona.email).listSubjects();
@@ -149,13 +124,6 @@ async function nominationsPageOf(browser: Browser, editor: ReviewPersona, key: R
   return page;
 }
 
-/** The one nomination card of a reserved candidate on its nominations page. */
-async function cardOf(page: Page): Promise<Locator> {
-  const card = page.getByTestId(T.nomination);
-  await expect(card).toHaveCount(1, { timeout: TIMEOUTS.slowPage });
-  return card;
-}
-
 const NAME_CHANGE = { kind: 'name-change', q: fullNameOf('name') };
 const ADMIN_SYMBOL = '9814';
 const EDITOR_SYMBOL = '7714';
@@ -167,79 +135,17 @@ const REJECTED_NAMES = `${REJECTED_NAME.firstName} ${REJECTED_NAME.lastName}`;
 const LINK_QUESTION = /\[qu-info-text-link\]/;
 const LINK_DRAFT = 'https://example.org/renamed';
 const NAME_ENTITY = { entityType: 'candidate' as const, externalId: REVIEW_CANDIDATES.name.externalId };
-const STATUS = {
-  requested: 'Requested, awaiting review',
-  provisional: 'Created by the contestant, not yet confirmed',
-  linked: 'Linked',
-  none: 'No parent'
-};
-const HISTORY = {
-  symbol: "Changed a nomination's symbol",
-  confirm: 'Confirmed a nomination',
-  unconfirm: 'Unconfirmed a nomination'
+/** Where D's nomination stands, as the panel's confirm prompts name it. */
+const PLACE_OF_D: NominationPlace = {
+  contestant: fullNameOf('d'),
+  election: REGIONAL_ELECTION_NAME,
+  constituency: REVIEW_CANDIDATES.d.nomination.constituency
 };
 /** The constituency of the nomination each editor opens in the nomination editor. */
 const EDITED_CONSTITUENCY: Partial<Record<ReviewCandidateKey, string>> = {
   a: CONSTITUENCY_EXTERNAL_IDS.regionNorth,
   d: CONSTITUENCY_EXTERNAL_IDS.regionSouth
 };
-
-/** Open a reserved candidate's page in the Admin App and answer the one row of its Nominations panel. */
-async function openPanelOf(page: Page, key: ReviewCandidateKey): Promise<Locator> {
-  await createAdminContestantPage(page).open('candidate', await entityIdOf(REVIEW_CANDIDATES[key].externalId));
-  const row = page.getByTestId(P.panel).getByTestId(P.row);
-  await expect(row).toHaveCount(1, { timeout: TIMEOUTS.slowPage });
-  return row;
-}
-
-/** Wait for the contestant page's status line to announce `text`. */
-async function expectStatus(page: Page, text: string): Promise<void> {
-  await expect(page.getByTestId(P.pageStatus)).toHaveText(text, { timeout: TIMEOUTS.slowPage });
-}
-
-/** The property a step sets on the Nominations panel to see, after a write, that the page has drawn it afresh. */
-const PANEL_MARK = 'e2eBeforeWrite';
-
-/**
- * Make a write in the Nominations panel and wait until the page has drawn the panel afresh from the nominations as they now are, which it does whenever a nomination's version changes. A control pressed before that is gone with the panel it was in.
- */
-async function writeInPanel(page: Page, write: () => Promise<void>, notice: string): Promise<void> {
-  const panel = page.getByTestId(P.panel);
-  await panel.evaluate((element, mark) => Reflect.set(element, mark, true), PANEL_MARK);
-  await write();
-  await expectStatus(page, notice);
-  await expect
-    .poll(() => panel.evaluate((element, mark) => Reflect.get(element, mark) === true, PANEL_MARK), {
-      message: 'the panel is drawn afresh',
-      timeout: TIMEOUTS.slowPage
-    })
-    .toBe(false);
-}
-
-/** Save a symbol in a row of the Nominations panel. */
-async function saveSymbol(page: Page, row: Locator, symbol: string): Promise<void> {
-  await writeInPanel(
-    page,
-    async () => {
-      await row.getByTestId(P.symbolInput).fill(symbol);
-      await row.getByTestId(P.symbolSave).click();
-    },
-    'The number was saved.'
-  );
-}
-
-/** Confirm a row of the Nominations panel, or remove its confirmation, through the prompt beside it, which says `prompt`. */
-async function toggleConfirmed(page: Page, row: Locator, prompt: string, notice: string): Promise<void> {
-  await writeInPanel(
-    page,
-    async () => {
-      await row.getByTestId(P.confirm).click();
-      await expect(row.getByTestId(P.confirmPrompt)).toContainText(prompt);
-      await row.getByTestId(P.confirmConfirm).click();
-    },
-    notice
-  );
-}
 
 /** Link a reserved candidate's nomination to the reserved party as the admin, through the queue's database function. */
 async function linkToReviewParty(admin: ReviewPersona, key: ReviewCandidateKey): Promise<void> {
@@ -285,37 +191,11 @@ async function profileOf(browser: Browser, editor: ReviewPersona, key: ReviewCan
   return page;
 }
 
-/**
- * Open the profile's name change dialog and type the requested names. The dialog moves focus to its first field a moment after it opens, so the names are typed only once it has: text typed into another field before then can land in the first field.
- */
-async function fillNameRequest(page: Page): Promise<void> {
-  await page.getByTestId(N.open).click();
-  await expect(page.getByTestId(N.dialog)).toBeVisible({ timeout: TIMEOUTS.page });
-  await expect(page.getByTestId(N.firstName)).toBeFocused({ timeout: TIMEOUTS.page });
-  await page.getByTestId(N.firstName).fill(REQUESTED_NAME.firstName);
-  await page.getByTestId(N.lastName).fill(REQUESTED_NAME.lastName);
-}
-
-/** Send the requested names from the profile and wait for the request to show as pending. */
-async function requestThroughProfile(page: Page): Promise<void> {
-  await fillNameRequest(page);
-  await page.getByTestId(N.submit).click();
-  await expect(page.getByTestId(N.pending)).toHaveText(
-    `Requested: ${REQUESTED_NAMES}. Waiting for the administrators.`,
-    {
-      timeout: TIMEOUTS.slowPage
-    }
-  );
-}
-
 /** Approve the confirmed candidate's pending name change in Pending tasks. */
 async function approveInQueue(page: Page): Promise<void> {
-  await openQueue(page, NAME_CHANGE);
-  const row = rowOf(page, fullNameOf('name'));
-  await row.getByTestId(N.approve).click();
-  await expect(row.getByTestId(N.approvePrompt)).toContainText(REQUESTED_NAMES);
-  await row.getByTestId(N.approveConfirm).click();
-  await expectAllDone(page, 1);
+  const queue = createAdminPendingTasksQueue(page);
+  await queue.open(NAME_CHANGE);
+  await queue.approveName(fullNameOf('name'), REQUESTED_NAMES);
 }
 
 test.describe('the reserved review rows', () => {
@@ -365,23 +245,19 @@ test.describe("the Admin App's Pending tasks queue", () => {
   test('queue: the kind filter and a search by the requested name find the group, its candidates and constituencies and what accepting does, and the address holds both', async ({
     page
   }) => {
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
-    await openQueue(page);
-    await page.getByTestId(T.filterKind).selectOption('requested-party');
-    await page.getByTestId(T.searchInput).fill(REVIEW_PARTY_NAME);
-    await page.getByTestId(T.apply).click();
-    await expect(page).toHaveURL(
-      (url) => url.searchParams.get('kind') === 'requested-party' && url.searchParams.get('q') === REVIEW_PARTY_NAME,
-      { timeout: TIMEOUTS.slowPage }
+    await queue.open();
+    await queue.filter('requested-party', REVIEW_PARTY_NAME);
+    await expect(queue.rows()).toHaveCount(1);
+    await expect(queue.subjectCell(GROUP)).toHaveText(
+      PENDING_TASKS_COPY.groupSubject(REVIEW_PARTY_NAME, REGIONAL_ELECTION_NAME, 2)
     );
-    await expect(page.getByTestId(T.row)).toHaveCount(1);
-    const row = rowOf(page, GROUP);
-    await expect(row.getByTestId(T.subject)).toHaveText(`${GROUP} · 2 candidates`);
     for (const key of ['a', 'b'] as const)
-      await expect(row.getByTestId(T.details)).toContainText(
+      await expect(queue.details(GROUP)).toContainText(
         `${fullNameOf(key)}, ${REVIEW_CANDIDATES[key].nomination.constituency}`
       );
-    await expect(row.getByTestId(T.acceptEffect)).toHaveText(`Accept links these nominations to ${REVIEW_PARTY_NAME}.`);
+    await expect(queue.acceptEffect(GROUP)).toHaveText(PENDING_TASKS_COPY.acceptLinks(REVIEW_PARTY_NAME));
   });
 
   test('queue: linking the group with one member deselected links the other, which is mailed in its language and sees the notice until dismissed, and the deselected one still waits', async ({
@@ -390,13 +266,13 @@ test.describe("the Admin App's Pending tasks queue", () => {
   }) => {
     const mailsOfA = (await mailsTo(personas.editors.a)).length;
     const mailsOfB = (await mailsTo(personas.editors.b)).length;
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
-    await openQueue(page, REQUESTED_PARTY);
-    const dialog = await openResolve(page, GROUP);
-    await memberOf(dialog, 'b').uncheck();
-    await dialog.getByTestId(T.resolveParent).selectOption({ label: REVIEW_PARTY_NAME });
-    await dialog.getByTestId(T.resolveLink).click();
-    await expectAllDone(page, 1);
+    await queue.open(REQUESTED_PARTY);
+    const dialog = await queue.openResolve(GROUP);
+    await queue.member(dialog, 'b').uncheck();
+    await queue.link(dialog, REVIEW_PARTY_NAME);
+    await queue.expectAllDone(1);
 
     const [partyNomination] = await reviewRows('nominations', 'organization_id', [
       await entityIdOf(REVIEW_PARTY.externalId)
@@ -409,17 +285,16 @@ test.describe("the Admin App's Pending tasks queue", () => {
     expect(await mailsTo(personas.editors.b)).toHaveLength(mailsOfB);
 
     const pageOfA = await nominationsPageOf(browser, personas.editors.a, 'a');
-    const notice = (await cardOf(pageOfA)).getByTestId(T.notice);
-    await expect(notice).toContainText(`Your requested party was linked to ${REVIEW_PARTY_NAME}.`, {
-      timeout: TIMEOUTS.slowPage
-    });
-    await notice.getByTestId(T.noticeDismiss).click();
-    await expect(pageOfA.getByTestId(T.notice)).toHaveCount(0, { timeout: TIMEOUTS.slowPage });
+    const nominationsOfA = createReviewedNominationsPage(pageOfA);
+    const notice = await nominationsOfA.notice();
+    await expect(notice).toContainText(PARENT_NOTICE_COPY.linked(REVIEW_PARTY_NAME), { timeout: TIMEOUTS.slowPage });
+    await nominationsOfA.dismiss(notice);
     await pageOfA.context().close();
 
     const pageOfB = await nominationsPageOf(browser, personas.editors.b, 'b');
-    await expect((await cardOf(pageOfB)).getByTestId(T.requestedParent)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await expect(pageOfB.getByTestId(T.notice)).toHaveCount(0);
+    const nominationsOfB = createReviewedNominationsPage(pageOfB);
+    await expect(await nominationsOfB.requestedParent()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await expect(nominationsOfB.notices()).toHaveCount(0);
     await pageOfB.context().close();
   });
 
@@ -427,20 +302,16 @@ test.describe("the Admin App's Pending tasks queue", () => {
     browser,
     page
   }) => {
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
-    await openQueue(page, { kind: 'requested-party', q: REVIEW_NEW_PARTY_NAME });
-    const dialog = await openResolve(page, NEW_GROUP);
-    await dialog.getByTestId(T.resolveCreate).click();
-    const create = page.getByTestId(T.createParty);
-    await expect(create).toBeVisible({ timeout: TIMEOUTS.page });
-    const name = create.getByTestId(T.createPartyName).getByRole('textbox').first();
+    await queue.open({ kind: 'requested-party', q: REVIEW_NEW_PARTY_NAME });
+    const create = await queue.openCreateParty(await queue.openResolve(NEW_GROUP));
+    const name = queue.createPartyName(create);
     await expect(name).toHaveValue(REVIEW_NEW_PARTY_NAME);
     await name.fill(RENAMED_PARTY);
-    const chooser = page.waitForEvent('filechooser');
-    await create.getByTestId(T.createPartyImage).getByTestId(testIds.shared.inputImageUpload).click();
-    await (await chooser).setFiles(LOGO);
-    await create.getByTestId(T.createPartySubmit).click();
-    await expectAllDone(page, 1);
+    await queue.chooseCreatePartyLogo(create, LOGO);
+    await queue.submitCreateParty(create);
+    await queue.expectAllDone(1);
 
     await expect
       .poll(
@@ -456,14 +327,14 @@ test.describe("the Admin App's Pending tasks queue", () => {
     );
 
     const pageOfC = await nominationsPageOf(browser, personas.editors.c, 'c');
-    await expect((await cardOf(pageOfC)).getByTestId(T.notice)).toContainText(
-      `Your requested party was added as ${RENAMED_PARTY}.`,
+    await expect(await createReviewedNominationsPage(pageOfC).notice()).toContainText(
+      PARENT_NOTICE_COPY.added(RENAMED_PARTY),
       { timeout: TIMEOUTS.slowPage }
     );
     await pageOfC.context().close();
 
-    await openQueue(page, { kind: 'unconfirmed', q: RENAMED_PARTY });
-    await expect(rowOf(page, RENAMED_PARTY)).toHaveCount(1);
+    await queue.open({ kind: 'unconfirmed', q: RENAMED_PARTY });
+    await expect(queue.row(RENAMED_PARTY)).toHaveCount(1);
     const [nomination] = await reviewRows('nominations', 'organization_id', [created.id]);
     expect(nomination.confirmed).toBe(false);
 
@@ -476,13 +347,13 @@ test.describe("the Admin App's Pending tasks queue", () => {
     page
   }) => {
     const mailsOfA = (await mailsTo(personas.editors.a)).length;
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
-    await openQueue(page, REQUESTED_PARTY);
-    const dialog = await openResolve(page, GROUP);
-    await memberOf(dialog, 'b').uncheck();
-    await dialog.getByTestId(T.resolveReason).fill(REASON);
-    await dialog.getByTestId(T.resolveReject).click();
-    await expectAllDone(page, 1);
+    await queue.open(REQUESTED_PARTY);
+    const dialog = await queue.openResolve(GROUP);
+    await queue.member(dialog, 'b').uncheck();
+    await queue.reject(dialog, REASON);
+    await queue.expectAllDone(1);
 
     const rejected = await nominationOf('a');
     expect(rejected).toMatchObject({ parent_nomination_id: null, confirmed: false });
@@ -493,32 +364,30 @@ test.describe("the Admin App's Pending tasks queue", () => {
     expect(mail).toContain(`Perustelu: ${REASON}`);
 
     const pageOfA = await nominationsPageOf(browser, personas.editors.a, 'a');
-    const notice = (await cardOf(pageOfA)).getByTestId(T.notice);
-    await expect(notice).toContainText(`Your requested party ${REVIEW_PARTY_NAME} was not accepted.`, {
+    const nominationsOfA = createReviewedNominationsPage(pageOfA);
+    const notice = await nominationsOfA.notice();
+    await expect(notice).toContainText(PARENT_NOTICE_COPY.rejected(REVIEW_PARTY_NAME), {
       timeout: TIMEOUTS.slowPage
     });
-    await expect(notice.getByTestId(T.noticeReason)).toHaveText(REASON);
+    await expect(nominationsOfA.noticeReason(notice)).toHaveText(REASON);
     await pageOfA.context().close();
   });
 
   test('queue: a bulk Accept over two groups says it links one and creates one, then reports both, and a bulk Reject with one reason reports each', async ({
     page
   }) => {
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
     const both = { kind: 'requested-party', q: REVIEW_NAME_PREFIX };
-    await openQueue(page, both);
-    const byKeyboard = checkboxOf(page, GROUP);
-    await byKeyboard.focus();
-    await page.keyboard.press('Space');
-    await expect(byKeyboard).toBeChecked();
-    await checkboxOf(page, NEW_GROUP).check();
-    await expect(page.getByTestId(T.bulkCount)).toHaveText('2 tasks selected');
-    await page.getByTestId(T.bulkAccept).click();
-    const counts = page.getByTestId(T.bulkDialog).getByTestId(T.bulkCounts);
-    await expect(counts).toContainText('Link to an existing party or alliance: 1');
-    await expect(counts).toContainText('Create the requested party or alliance: 1');
-    await page.getByTestId(T.bulkConfirm).click();
-    await expectAllDone(page, 2);
+    await queue.open(both);
+    await queue.selectByKeyboard(GROUP);
+    await queue.checkbox(NEW_GROUP).check();
+    await queue.expectBulkCount(2);
+    await queue.bulkAccept();
+    await expect(queue.bulkCounts()).toContainText(PENDING_TASKS_COPY.bulkCount('link', 1));
+    await expect(queue.bulkCounts()).toContainText(PENDING_TASKS_COPY.bulkCount('create', 1));
+    await queue.confirmBulk();
+    await queue.expectAllDone(2);
     const partyId = await entityIdOf(REVIEW_PARTY.externalId);
     expect(await reviewRows('nominations', 'organization_id', [partyId])).toHaveLength(2);
     expect((await createdParties()).map(({ name, confirmed }) => ({ name, confirmed }))).toEqual([
@@ -526,13 +395,12 @@ test.describe("the Admin App's Pending tasks queue", () => {
     ]);
 
     await restoreReviewRows(personas);
-    await openQueue(page, both);
-    await checkboxOf(page, GROUP).check();
-    await checkboxOf(page, NEW_GROUP).check();
-    await page.getByTestId(T.bulkReject).click();
-    await page.getByTestId(T.bulkReason).fill(REASON);
-    await page.getByTestId(T.bulkConfirm).click();
-    await expectAllDone(page, 2);
+    await queue.open(both);
+    await queue.checkbox(GROUP).check();
+    await queue.checkbox(NEW_GROUP).check();
+    await queue.bulkReject(REASON);
+    await queue.confirmBulk();
+    await queue.expectAllDone(2);
     for (const key of ['a', 'b', 'c'] as const) {
       const custom = (await nominationOf(key)).custom_data as Record<string, unknown> | null;
       expect(custom?.requestedParentOrganization, key).toBeUndefined();
@@ -545,22 +413,19 @@ test.describe("the Admin App's Pending tasks queue", () => {
   }) => {
     const nominationOfA = String((await nominationOf('a')).id);
     const mailsOfA = (await mailsTo(personas.editors.a)).length;
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
 
     const confirmed = await insertProvisional('organization', nominationOfA, personas.editors.a);
-    await openQueue(page, { kind: 'provisional', q: confirmed.name });
-    await rowOf(page, confirmed.name).getByTestId(T.rowConfirm).click();
-    await page.getByTestId(`${T.rowConfirm}-confirm`).click();
-    await expectAllDone(page, 1);
+    await queue.open({ kind: 'provisional', q: confirmed.name });
+    await queue.confirmRow(confirmed.name);
+    await queue.expectAllDone(1);
     expect((await reviewRows('nominations', 'id', [confirmed.nominationId]))[0].confirmed).toBe(true);
 
     const merged = await insertProvisional('organization', nominationOfA, personas.editors.a);
-    await openQueue(page, { kind: 'provisional', q: merged.name });
-    await rowOf(page, merged.name).getByTestId(T.rowMerge).click();
-    const mergeDialog = page.getByTestId(T.mergeDialog);
-    await mergeDialog.getByTestId(T.mergeParent).selectOption({ label: REVIEW_PARTY_NAME });
-    await mergeDialog.getByTestId(T.mergeConfirm).click();
-    await expectAllDone(page, 1);
+    await queue.open({ kind: 'provisional', q: merged.name });
+    await queue.merge(await queue.openMerge(merged.name), REVIEW_PARTY_NAME);
+    await queue.expectAllDone(1);
     const [partyNomination] = await reviewRows('nominations', 'organization_id', [
       await entityIdOf(REVIEW_PARTY.externalId)
     ]);
@@ -568,35 +433,33 @@ test.describe("the Admin App's Pending tasks queue", () => {
     expect(await mailsTo(personas.editors.a)).toHaveLength(mailsOfA);
 
     const removed = await insertProvisional('organization', nominationOfA, personas.editors.a);
-    await openQueue(page, { kind: 'provisional', q: removed.name });
-    await rowOf(page, removed.name).getByTestId(T.rowDelete).click();
-    await page.getByTestId(T.deleteReason).fill(REASON);
-    await page.getByTestId(`${T.rowDelete}-confirm`).click();
-    await expectAllDone(page, 1);
+    await queue.open({ kind: 'provisional', q: removed.name });
+    await queue.deleteRow(removed.name, REASON);
+    await queue.expectAllDone(1);
     expect(await reviewRows('nominations', 'id', [removed.nominationId])).toEqual([]);
 
     const mail = await newestMail(personas.editors.a, mailsOfA + 1, OUTCOME_MAIL_SUBJECT.fi);
     expect(mail).toContain(`Perustelu: ${REASON}`);
     const pageOfA = await nominationsPageOf(browser, personas.editors.a, 'a');
-    await expect((await cardOf(pageOfA)).getByTestId(T.notice)).toContainText(
-      'The party this nomination stood under was removed. This nomination has no party now.',
-      { timeout: TIMEOUTS.slowPage }
-    );
+    await expect(await createReviewedNominationsPage(pageOfA).notice()).toContainText(PARENT_NOTICE_COPY.removed, {
+      timeout: TIMEOUTS.slowPage
+    });
     await pageOfA.context().close();
   });
 
   test('queue: a bulk Accept over two unconfirmed nominations confirms both and leaves their candidates unconfirmed', async ({
     page
   }) => {
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
-    await openQueue(page, { kind: 'unconfirmed', q: REVIEW_NOMINEE_SEARCH });
-    await expect(page.getByTestId(T.row)).toHaveCount(2);
-    await checkboxOf(page, fullNameOf('d')).check();
-    await checkboxOf(page, fullNameOf('e')).check();
-    await page.getByTestId(T.bulkAccept).click();
-    await expect(page.getByTestId(T.bulkCounts)).toHaveText('Confirm: 2');
-    await page.getByTestId(T.bulkConfirm).click();
-    await expectAllDone(page, 2);
+    await queue.open({ kind: 'unconfirmed', q: REVIEW_NOMINEE_SEARCH });
+    await expect(queue.rows()).toHaveCount(2);
+    await queue.checkbox(fullNameOf('d')).check();
+    await queue.checkbox(fullNameOf('e')).check();
+    await queue.bulkAccept();
+    await expect(queue.bulkCounts()).toHaveText(PENDING_TASKS_COPY.bulkCount('confirm', 2));
+    await queue.confirmBulk();
+    await queue.expectAllDone(2);
     for (const key of ['d', 'e'] as const) {
       expect((await nominationOf(key)).confirmed, key).toBe(true);
       const [candidate] = await reviewRows('candidates', 'external_id', [REVIEW_CANDIDATES[key].externalId]);
@@ -613,11 +476,12 @@ test.describe("the Admin App's Pending tasks queue", () => {
     const call = { p_project_id: E2E_PROJECT_ID, p_actions: [unknownRow] };
 
     // The controls: the project's admin is shown the bar and the row actions, and its call is answered row by row.
+    const queue = createAdminPendingTasksQueue(page);
     await signInToAdminApp(page, personas.admin);
-    await openQueue(page, REQUESTED_PARTY);
-    await expect(page.getByTestId(T.bulk)).toBeVisible();
-    await expect(checkboxOf(page, GROUP)).toBeVisible();
-    await expect(rowOf(page, GROUP).getByTestId(T.resolve)).toBeVisible();
+    await queue.open(REQUESTED_PARTY);
+    await expect(queue.bulkBar()).toBeVisible();
+    await expect(queue.checkbox(GROUP)).toBeVisible();
+    await expect(queue.resolveButton(GROUP)).toBeVisible();
     const answered = await rpcAs(personas.admin, 'admin_nomination_actions', call);
     expect(answered.status).toBe(200);
     expect(answered.body).toMatchObject({ results: [{ index: 0, outcome: 'not-found' }] });
@@ -625,13 +489,14 @@ test.describe("the Admin App's Pending tasks queue", () => {
 
     const editorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const editorPage = await editorContext.newPage();
+    const editorQueue = createAdminPendingTasksQueue(editorPage);
     await signInToAdminApp(editorPage, personas.projectEditor);
-    await openQueue(editorPage, REQUESTED_PARTY);
-    await expect(rowOf(editorPage, GROUP)).toHaveCount(1);
-    await expect(editorPage.getByTestId(T.readOnly)).toBeVisible();
-    await expect(editorPage.getByRole('checkbox')).toHaveCount(0);
-    await expect(editorPage.getByTestId(T.bulk)).toHaveCount(0);
-    await expect(editorPage.getByTestId(T.resolve)).toHaveCount(0);
+    await editorQueue.open(REQUESTED_PARTY);
+    await expect(editorQueue.row(GROUP)).toHaveCount(1);
+    await expect(editorQueue.readOnly()).toBeVisible();
+    await expect(editorQueue.checkboxes()).toHaveCount(0);
+    await expect(editorQueue.bulkBar()).toHaveCount(0);
+    await expect(editorQueue.resolveButton()).toHaveCount(0);
     expect((await rpcAs(personas.projectEditor, 'admin_nomination_actions', call)).code).toBe('42501');
     await editorContext.close();
 
@@ -640,7 +505,7 @@ test.describe("the Admin App's Pending tasks queue", () => {
       const outsider = await context.newPage();
       await outsider.goto(`${queuePath}?kind=requested-party`, { waitUntil: 'domcontentloaded' });
       await expect(outsider).not.toHaveURL(new RegExp(`${queuePath}(\\?|$)`), { timeout: TIMEOUTS.slowPage });
-      await expect(outsider.getByTestId(T.table)).toHaveCount(0);
+      await expect(createAdminPendingTasksQueue(outsider).table()).toHaveCount(0);
       expect((await rpcAs(persona, 'admin_nomination_actions', call)).code, persona.email).toBe('42501');
       await context.close();
     }
@@ -653,12 +518,11 @@ test.describe("the Admin App's Pending tasks queue", () => {
       contentTestId: T.bulk,
       open: (page) => signInToAdminApp(page, personas.admin),
       reach: async (page) => {
-        await openQueue(page, REQUESTED_PARTY);
-        await checkboxOf(page, GROUP).check();
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open(REQUESTED_PARTY);
+        await queue.checkbox(GROUP).check();
       },
-      proveReach: async (page) => {
-        await expect(page.getByTestId(T.bulkCount)).toHaveText('1 task selected');
-      }
+      proveReach: (page) => createAdminPendingTasksQueue(page).expectBulkCount(1)
     },
     test
   );
@@ -669,12 +533,11 @@ test.describe("the Admin App's Pending tasks queue", () => {
       routeId: 'AdminAppPendingTasks',
       contentTestId: T.noResult,
       open: (page) => signInToAdminApp(page, personas.admin),
-      reach: async (page) => {
-        await page.goto(`${buildRoute({ route: 'AdminAppPendingTasks', locale: 'en' })}?q=${NO_TASK_SEARCH}`);
-      },
+      reach: (page) => createAdminPendingTasksQueue(page).visit({ q: NO_TASK_SEARCH }),
       proveReach: async (page) => {
-        await expect(page.getByTestId(T.noResult)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-        await expect(page.getByTestId(T.table)).toHaveCount(0);
+        const queue = createAdminPendingTasksQueue(page);
+        await expect(queue.noResult()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+        await expect(queue.table()).toHaveCount(0);
       }
     },
     test
@@ -687,13 +550,14 @@ test.describe("the Admin App's Pending tasks queue", () => {
       contentTestId: T.resolveDialog,
       open: (page) => signInToAdminApp(page, personas.admin),
       reach: async (page) => {
-        await openQueue(page, REQUESTED_PARTY);
-        await memberOf(await openResolve(page, GROUP), 'b').uncheck();
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open(REQUESTED_PARTY);
+        await queue.member(await queue.openResolve(GROUP), 'b').uncheck();
       },
       proveReach: async (page) => {
-        const dialog = page.getByTestId(T.resolveDialog);
-        await expect(memberOf(dialog, 'b')).not.toBeChecked();
-        await expect(memberOf(dialog, 'a')).toBeChecked();
+        const queue = createAdminPendingTasksQueue(page);
+        await expect(queue.member(queue.resolveDialog(), 'b')).not.toBeChecked();
+        await expect(queue.member(queue.resolveDialog(), 'a')).toBeChecked();
       }
     },
     test
@@ -706,15 +570,13 @@ test.describe("the Admin App's Pending tasks queue", () => {
       contentTestId: T.createParty,
       open: (page) => signInToAdminApp(page, personas.admin),
       reach: async (page) => {
-        await openQueue(page, { kind: 'requested-party', q: REVIEW_NEW_PARTY_NAME });
-        await (await openResolve(page, NEW_GROUP)).getByTestId(T.resolveCreate).click();
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open({ kind: 'requested-party', q: REVIEW_NEW_PARTY_NAME });
+        await queue.openCreateParty(await queue.openResolve(NEW_GROUP));
       },
       proveReach: async (page) => {
-        const create = page.getByTestId(T.createParty);
-        await expect(create).toBeVisible({ timeout: TIMEOUTS.page });
-        await expect(create.getByTestId(T.createPartyName).getByRole('textbox').first()).toHaveValue(
-          REVIEW_NEW_PARTY_NAME
-        );
+        const queue = createAdminPendingTasksQueue(page);
+        await expect(queue.createPartyName(await queue.openedCreateParty())).toHaveValue(REVIEW_NEW_PARTY_NAME);
       }
     },
     test
@@ -736,13 +598,12 @@ test.describe("the Admin App's Pending tasks queue", () => {
         await signInToAdminApp(page, personas.admin);
       },
       reach: async (page) => {
-        await openQueue(page, { kind: 'provisional', q: mergedName });
-        await rowOf(page, mergedName).getByTestId(T.rowMerge).click();
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open({ kind: 'provisional', q: mergedName });
+        await queue.openMerge(mergedName);
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(T.mergeDialog).getByTestId(T.mergeParent)).toBeVisible({
-          timeout: TIMEOUTS.page
-        });
+        await createAdminPendingTasksQueue(page).openedMerge();
       }
     },
     test
@@ -755,14 +616,15 @@ test.describe("the Admin App's Pending tasks queue", () => {
       contentTestId: T.bulkDialog,
       open: (page) => signInToAdminApp(page, personas.admin),
       reach: async (page) => {
-        await openQueue(page, REQUESTED_PARTY);
-        await checkboxOf(page, GROUP).check();
-        await page.getByTestId(T.bulkReject).click();
-        await page.getByTestId(T.bulkReason).fill(REASON);
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open(REQUESTED_PARTY);
+        await queue.checkbox(GROUP).check();
+        await queue.bulkReject(REASON);
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(T.bulkReason)).toHaveValue(REASON);
-        await expect(page.getByTestId(T.bulkCounts)).toHaveText('Reject: 1');
+        const queue = createAdminPendingTasksQueue(page);
+        await expect(queue.bulkReason()).toHaveValue(REASON);
+        await expect(queue.bulkCounts()).toHaveText(PENDING_TASKS_COPY.bulkCount('reject', 1));
       }
     },
     test
@@ -775,12 +637,13 @@ test.describe("the Admin App's Pending tasks queue", () => {
       contentTestId: T.result,
       open: (page) => signInToAdminApp(page, personas.admin),
       reach: async (page) => {
-        await openQueue(page, REQUESTED_PARTY);
-        await checkboxOf(page, GROUP).check();
-        await page.getByTestId(T.bulkReject).click();
-        await page.getByTestId(T.bulkConfirm).click();
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open(REQUESTED_PARTY);
+        await queue.checkbox(GROUP).check();
+        await queue.bulkReject();
+        await queue.confirmBulk();
       },
-      proveReach: (page) => expectAllDone(page, 1)
+      proveReach: (page) => createAdminPendingTasksQueue(page).expectAllDone(1)
     },
     test
   );
@@ -790,23 +653,11 @@ test.describe("the Admin App's Pending tasks queue", () => {
       name: 'contestant-nominations-parent-notice',
       routeId: 'ContestantAppNominations',
       contentTestId: T.notice,
-      open: async () => {
-        const nomination = await nominationOf('a');
-        const link = {
-          action: 'link',
-          members: [{ id: nomination.id, version: nomination.updated_at }],
-          parent_entity_id: await entityIdOf(REVIEW_PARTY.externalId)
-        };
-        const answer = await rpcAs(personas.admin, 'admin_nomination_actions', {
-          p_project_id: E2E_PROJECT_ID,
-          p_actions: [link]
-        });
-        expect(answer.body).toMatchObject({ results: [{ index: 0, outcome: 'done' }] });
-      },
+      open: () => linkToReviewParty(personas.admin, 'a'),
       reach: (page) => openNominationsAs(page, personas.editors.a, 'a'),
       proveReach: async (page) => {
-        await expect((await cardOf(page)).getByTestId(T.notice)).toContainText(
-          `Your requested party was linked to ${REVIEW_PARTY_NAME}.`,
+        await expect(await createReviewedNominationsPage(page).notice()).toContainText(
+          PARENT_NOTICE_COPY.linked(REVIEW_PARTY_NAME),
           { timeout: TIMEOUTS.slowPage }
         );
       }
@@ -841,85 +692,66 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
         String((await nominationOf('b')).id),
         personas.editors.b
       );
+      const panel = createAdminContestantPage(page).nominationsPanel();
       await signInToAdminApp(page, personas.admin);
       const expected: Array<[ReviewCandidateKey, string, string]> = [
-        ['a', STATUS.requested, REVIEW_PARTY_NAME],
-        ['b', STATUS.provisional, provisional.name],
-        ['d', STATUS.none, 'None']
+        ['a', PANEL_COPY.status.requested, REVIEW_PARTY_NAME],
+        ['b', PANEL_COPY.status.provisional, provisional.name],
+        ['d', PANEL_COPY.status.none, PANEL_COPY.noParent]
       ];
       for (const [key, status, parent] of expected) {
         const row = await openPanelOf(page, key);
-        await expect(row.getByTestId(P.status), key).toHaveText(status);
+        await expect(panel.status(row), key).toHaveText(status);
         await expect(row, key).toContainText(parent);
-        await expect(row.getByTestId(P.symbolInput), key).toHaveValue(REVIEW_CANDIDATES[key].nomination.electionSymbol);
-        await expect(row.getByTestId(P.confirmed), key).toHaveText('Not confirmed');
+        await expect(panel.symbolInput(row), key).toHaveValue(REVIEW_CANDIDATES[key].nomination.electionSymbol);
+        await expect(panel.confirmed(row), key).toHaveText(PANEL_COPY.confirmed.no);
       }
 
       await linkToReviewParty(personas.admin, 'a');
       const linked = await openPanelOf(page, 'a');
-      await expect(linked.getByTestId(P.status)).toHaveText(STATUS.linked);
+      await expect(panel.status(linked)).toHaveText(PANEL_COPY.status.linked);
       await expect(linked).toContainText(REVIEW_PARTY_NAME);
 
-      await page.getByTestId(P.editNominations).click();
+      await panel.editNominations();
       const entityId = await entityIdOf(REVIEW_CANDIDATES.a.externalId);
       await expect(page).toHaveURL(new RegExp(`/contestant/candidate/${entityId}/nominations(\\?|$)`), {
         timeout: TIMEOUTS.slowPage
       });
       await createContestantActAsBanner(page).expectBanner(new RegExp(REVIEW_CANDIDATES.a.lastName));
-      await expect(page.getByTestId(T.nominations)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await createReviewedNominationsPage(page).expectLoaded();
     });
 
     test('panel: an admin saves a symbol, confirms and unconfirms a nomination after a prompt that says what voters will see, and confirms all, and the history names the admin', async ({
       page
     }) => {
+      const contestantPage = createAdminContestantPage(page);
+      const panel = contestantPage.nominationsPanel();
       await signInToAdminApp(page, personas.admin);
       const requested = await openPanelOf(page, 'a');
-      await expect(requested.getByTestId(P.requested)).toBeVisible();
-      await expect(requested.getByTestId(P.confirm)).toHaveCount(0);
+      await expect(panel.requested(requested)).toBeVisible();
+      await expect(panel.confirmButton(requested)).toHaveCount(0);
 
       const row = await openPanelOf(page, 'd');
-      await saveSymbol(page, row, ADMIN_SYMBOL);
+      await panel.saveSymbol(row, ADMIN_SYMBOL);
       expect((await nominationOf('d')).election_symbol).toBe(ADMIN_SYMBOL);
 
-      await toggleConfirmed(
-        page,
-        row,
-        `Voters will see ${fullNameOf('d')} in ${REGIONAL_ELECTION_NAME}, ${REVIEW_CANDIDATES.d.nomination.constituency}, once the contestant is confirmed too.`,
-        'The nomination was confirmed.'
-      );
-      await expect(row.getByTestId(P.confirmed)).toHaveText('Confirmed');
+      await panel.confirm(row, PANEL_COPY.confirmBody(PLACE_OF_D));
+      await expect(panel.confirmed(row)).toHaveText(PANEL_COPY.confirmed.yes);
       expect((await nominationOf('d')).confirmed).toBe(true);
 
-      await toggleConfirmed(
-        page,
-        row,
-        `Voters will no longer see ${fullNameOf('d')}`,
-        'The confirmation of the nomination was removed.'
-      );
-      await expect(row.getByTestId(P.confirmed)).toHaveText('Not confirmed');
+      await panel.unconfirm(row, PANEL_COPY.unconfirmBody(PLACE_OF_D));
+      await expect(panel.confirmed(row)).toHaveText(PANEL_COPY.confirmed.no);
       expect((await nominationOf('d')).confirmed).toBe(false);
 
-      await writeInPanel(
-        page,
-        async () => {
-          await page.getByTestId(P.confirmAll).click();
-          const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(P.confirmAllBody) });
-          await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
-          await expect(dialog.getByTestId(P.confirmAllBody)).toContainText('Nominations to confirm: 1.');
-          await dialog.getByRole('button', { name: 'Confirm all nominations' }).click();
-        },
-        'The nominations were confirmed.'
-      );
+      await panel.confirmAll(PANEL_COPY.confirmAllBody(fullNameOf('d'), 1));
       expect((await nominationOf('d')).confirmed).toBe(true);
       const [candidate] = await reviewRows('candidates', 'external_id', [REVIEW_CANDIDATES.d.externalId]);
       expect(candidate.confirmed).toBe(false);
 
-      const history = createAdminContestantPage(page).historyEntries().filter({ hasText: personas.admin.email });
-      const entries = (label: string) =>
-        history.filter({ has: page.getByTestId(P.historyAction).filter({ hasText: new RegExp(`^${label}$`) }) });
-      await expect(entries(HISTORY.symbol)).toHaveCount(1);
-      await expect(entries(HISTORY.confirm)).toHaveCount(2);
-      await expect(entries(HISTORY.unconfirm)).toHaveCount(1);
+      const entries = (action: string) => contestantPage.historyEntriesOf(personas.admin.email, action);
+      await expect(entries(PANEL_COPY.history.symbol)).toHaveCount(1);
+      await expect(entries(PANEL_COPY.history.confirm)).toHaveCount(2);
+      await expect(entries(PANEL_COPY.history.unconfirm)).toHaveCount(1);
     });
 
     test('panel: a project editor sees the nominations with no symbol field, no confirm and no Confirm all, beside the admin who is shown them', async ({
@@ -927,22 +759,24 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       page
     }) => {
       // The control: the project's admin is shown the symbol field, the confirm and Confirm all.
+      const panel = createAdminContestantPage(page).nominationsPanel();
       await signInToAdminApp(page, personas.admin);
       const control = await openPanelOf(page, 'd');
-      await expect(control.getByTestId(P.symbolInput)).toBeVisible();
-      await expect(control.getByTestId(P.confirm)).toBeVisible();
-      await expect(page.getByTestId(P.confirmAll)).toBeVisible();
+      await expect(panel.symbolInput(control)).toBeVisible();
+      await expect(panel.confirmButton(control)).toBeVisible();
+      await expect(panel.confirmAllButton()).toBeVisible();
 
       const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
       const editorPage = await context.newPage();
+      const editorPanel = createAdminContestantPage(editorPage).nominationsPanel();
       await signInToAdminApp(editorPage, personas.projectEditor);
       const row = await openPanelOf(editorPage, 'd');
-      await expect(row.getByTestId(P.status)).toHaveText(STATUS.none);
+      await expect(editorPanel.status(row)).toHaveText(PANEL_COPY.status.none);
       await expect(row).toContainText(REVIEW_CANDIDATES.d.nomination.electionSymbol);
-      await expect(editorPage.getByTestId(P.readOnly)).toBeVisible();
-      await expect(editorPage.getByTestId(P.symbolInput)).toHaveCount(0);
-      await expect(editorPage.getByTestId(P.confirm)).toHaveCount(0);
-      await expect(editorPage.getByTestId(P.confirmAll)).toHaveCount(0);
+      await expect(editorPanel.readOnly()).toBeVisible();
+      await expect(editorPanel.symbolInput()).toHaveCount(0);
+      await expect(editorPanel.confirmButton()).toHaveCount(0);
+      await expect(editorPanel.confirmAllButton()).toHaveCount(0);
       await context.close();
     });
   });
@@ -954,7 +788,9 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     }) => {
       const own = await nominationEditorOf(browser, personas.editors.d, 'd');
       await signInToAdminApp(page, personas.admin);
-      await saveSymbol(page, await openPanelOf(page, 'd'), ADMIN_SYMBOL);
+      await createAdminContestantPage(page)
+        .nominationsPanel()
+        .saveSymbol(await openPanelOf(page, 'd'), ADMIN_SYMBOL);
 
       await own.editor.submit();
       await own.editor.expectSaveMessage('changed');
@@ -969,7 +805,9 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     }) => {
       const own = await nominationEditorOf(browser, personas.editors.d, 'd');
       await signInToAdminApp(page, personas.admin);
-      await toggleConfirmed(page, await openPanelOf(page, 'd'), 'Voters will see', 'The nomination was confirmed.');
+      await createAdminContestantPage(page)
+        .nominationsPanel()
+        .confirm(await openPanelOf(page, 'd'), PANEL_COPY.confirmBody(PLACE_OF_D));
 
       await own.editor.submit();
       await own.editor.expectSaveMessage('changed');
@@ -986,21 +824,17 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       page
     }) => {
       const own = await nominationEditorOf(browser, personas.editors.a, 'a');
+      const queue = createAdminPendingTasksQueue(page);
       await signInToAdminApp(page, personas.admin);
-      await openQueue(page, REQUESTED_PARTY);
-      const dialog = await openResolve(page, GROUP);
-      await memberOf(dialog, 'b').uncheck();
-      await dialog.getByTestId(T.resolveParent).selectOption({ label: REVIEW_PARTY_NAME });
-      await dialog.getByTestId(T.resolveLink).click();
-      await expectAllDone(page, 1);
+      await queue.open(REQUESTED_PARTY);
+      const dialog = await queue.openResolve(GROUP);
+      await queue.member(dialog, 'b').uncheck();
+      await queue.link(dialog, REVIEW_PARTY_NAME);
+      await queue.expectAllDone(1);
 
       await own.editor.submit();
       await own.editor.expectSaveMessage('changed');
-      await expect(
-        own.page
-          .getByTestId(testIds.contestant.nominationEditor.card)
-          .getByRole('radio', { name: REVIEW_PARTY_NAME, checked: true })
-      ).toHaveCount(1, { timeout: TIMEOUTS.page });
+      await expect(chosenEditorParent(own.page, REVIEW_PARTY_NAME)).toHaveCount(1, { timeout: TIMEOUTS.page });
       const [partyNomination] = await reviewRows('nominations', 'organization_id', [
         await entityIdOf(REVIEW_PARTY.externalId)
       ]);
@@ -1019,12 +853,13 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     }) => {
       const mails = (await mailsTo(personas.editors.name)).length;
       const own = await profileOf(browser, personas.editors.name, 'name');
+      const request = createNameChangeRequest(own);
       await createContestantProfilePage(own).expectIdentity({ entityType: 'candidate', nameState: 'locked-confirmed' });
-      await requestThroughProfile(own);
-      const [request] = await reviewRows('contestant_requests', 'candidate_id', [
+      await request.send(REQUESTED_NAME);
+      const [stored] = await reviewRows('contestant_requests', 'candidate_id', [
         await entityIdOf(REVIEW_CANDIDATES.name.externalId)
       ]);
-      expect(request).toMatchObject({
+      expect(stored).toMatchObject({
         kind: 'name',
         status: 'pending',
         details: { first_name: REQUESTED_NAME.firstName, last_name: REQUESTED_NAME.lastName }
@@ -1038,8 +873,8 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       const profile = createContestantProfilePage(own);
       await profile.reload();
       await profile.expectPersonNames(REQUESTED_NAME.firstName, REQUESTED_NAME.lastName);
-      await expect(own.getByTestId(N.notice)).toContainText(`The name change to ${REQUESTED_NAMES} was approved.`);
-      await expect(own.getByTestId(N.pending)).toHaveCount(0);
+      await expect(request.notice()).toContainText(NAME_REQUEST_COPY.approved(REQUESTED_NAMES));
+      await expect(request.pending()).toHaveCount(0);
 
       const mail = await newestMail(personas.editors.name, mails + 1, OUTCOME_MAIL_SUBJECT.en);
       expect(mail).toContain('The election administrators approved the name change you requested.');
@@ -1052,15 +887,15 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     }) => {
       const mails = (await mailsTo(personas.editors.name)).length;
       const own = await profileOf(browser, personas.editors.name, 'name');
-      await requestThroughProfile(own);
+      const request = createNameChangeRequest(own);
+      await request.send(REQUESTED_NAME);
 
+      const queue = createAdminPendingTasksQueue(page);
       await signInToAdminApp(page, personas.admin);
-      await openQueue(page, NAME_CHANGE);
-      const row = rowOf(page, fullNameOf('name'));
-      await row.getByTestId(N.reject).click();
-      await row.getByTestId(N.rejectReason).fill(NAME_REASON);
-      await row.getByTestId(N.rejectConfirm).click();
-      await expectAllDone(page, 1);
+      await queue.open(NAME_CHANGE);
+      await queue.openRejectName(fullNameOf('name'), NAME_REASON);
+      await queue.confirmRejectName(fullNameOf('name'));
+      await queue.expectAllDone(1);
       const [candidate] = await reviewRows('candidates', 'external_id', [REVIEW_CANDIDATES.name.externalId]);
       expect(candidate).toMatchObject({
         first_name: REVIEW_CANDIDATES.name.firstName,
@@ -1068,11 +903,9 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       });
 
       await createContestantProfilePage(own).reload();
-      const notice = own.getByTestId(N.notice);
-      await expect(notice).toContainText(`The name change to ${REQUESTED_NAMES} was not accepted.`);
-      await expect(notice.getByTestId(N.reason)).toHaveText(NAME_REASON);
-      await notice.getByTestId(N.dismiss).click();
-      await expect(own.getByTestId(N.notice)).toHaveCount(0, { timeout: TIMEOUTS.slowPage });
+      await expect(request.notice()).toContainText(NAME_REQUEST_COPY.rejected(REQUESTED_NAMES));
+      await expect(request.reason()).toHaveText(NAME_REASON);
+      await request.dismiss();
       const [decided] = await reviewRows('contestant_requests', 'candidate_id', [String(candidate.id)]);
       expect(decided).toMatchObject({ status: 'rejected' });
       expect(decided.dismissed_at).not.toBeNull();
@@ -1089,7 +922,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     }) => {
       const own = await profileOf(browser, personas.editors.name, 'name');
       const profile = createContestantProfilePage(own);
-      await requestThroughProfile(own);
+      await createNameChangeRequest(own).send(REQUESTED_NAME);
       const [before] = await reviewRows('candidates', 'external_id', [REVIEW_CANDIDATES.name.externalId]);
       await profile.commitQuestion(LINK_QUESTION, LINK_DRAFT);
 
@@ -1110,11 +943,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       page
     }) => {
       const own = await profileOf(browser, personas.editors.d, 'd');
-      await expect(own.getByTestId(testIds.contestant.profile.identity)).not.toHaveAttribute(
-        'data-name-state',
-        'locked-confirmed'
-      );
-      await expect(own.getByTestId(N.open)).toHaveCount(0);
+      await createNameChangeRequest(own).expectNoRequestOffered();
       await own.context().close();
 
       await decidedAndPendingRequest();
@@ -1122,10 +951,11 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       await createContestantEntityPages(page, new SupabaseAdminClient()).request(NAME_ENTITY, 'profile');
       await createContestantProfilePage(page).expectLoaded();
       await createContestantActAsBanner(page).expectBanner(new RegExp(REVIEW_CANDIDATES.name.lastName));
-      await expect(page.getByTestId(N.pending)).toContainText(REQUESTED_NAMES, { timeout: TIMEOUTS.slowPage });
-      await expect(page.getByTestId(N.notice)).toContainText(REJECTED_NAMES);
-      await expect(page.getByTestId(N.open)).toHaveCount(0);
-      await expect(page.getByTestId(N.dismiss)).toHaveCount(0);
+      const request = createNameChangeRequest(page);
+      await expect(request.pending()).toContainText(REQUESTED_NAMES, { timeout: TIMEOUTS.slowPage });
+      await expect(request.notice()).toContainText(REJECTED_NAMES);
+      await expect(request.openButton()).toHaveCount(0);
+      await expect(request.dismissButton()).toHaveCount(0);
     });
   });
 
@@ -1138,8 +968,10 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       reach: async (page) =>
         createAdminContestantPage(page).open('candidate', await entityIdOf(REVIEW_CANDIDATES.a.externalId)),
       proveReach: async (page) => {
-        await expect(page.getByTestId(P.status)).toHaveText(STATUS.requested, { timeout: TIMEOUTS.page });
-        await expect(page.getByTestId(P.requested)).toBeVisible();
+        const panel = createAdminContestantPage(page).nominationsPanel();
+        const row = await panel.onlyRow();
+        await expect(panel.status(row)).toHaveText(PANEL_COPY.status.requested, { timeout: TIMEOUTS.page });
+        await expect(panel.requested(row)).toBeVisible();
       }
     },
     test
@@ -1152,10 +984,14 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       contentTestId: P.confirmPrompt,
       open: (page) => signInToAdminApp(page, personas.admin),
       reach: async (page) => {
-        await (await openPanelOf(page, 'd')).getByTestId(P.confirm).click();
+        await createAdminContestantPage(page)
+          .nominationsPanel()
+          .openConfirmPrompt(await openPanelOf(page, 'd'));
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(P.confirmPrompt)).toContainText('Voters will see');
+        await expect(createAdminContestantPage(page).nominationsPanel().confirmPrompt()).toContainText(
+          PANEL_COPY.confirmBody(PLACE_OF_D)
+        );
       }
     },
     test
@@ -1171,10 +1007,10 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       },
       reach: async (page) => {
         await createContestantProfilePage(page).open();
-        await fillNameRequest(page);
+        await createNameChangeRequest(page).fill(REQUESTED_NAME);
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(N.submit)).toBeEnabled();
+        await expect(createNameChangeRequest(page).submitButton()).toBeEnabled();
       }
     },
     test
@@ -1191,8 +1027,9 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       },
       reach: (page) => createContestantProfilePage(page).open(),
       proveReach: async (page) => {
-        await expect(page.getByTestId(N.pending)).toContainText(REQUESTED_NAMES, { timeout: TIMEOUTS.slowPage });
-        await expect(page.getByTestId(N.reason)).toHaveText(NAME_REASON);
+        const request = createNameChangeRequest(page);
+        await expect(request.pending()).toContainText(REQUESTED_NAMES, { timeout: TIMEOUTS.slowPage });
+        await expect(request.reason()).toHaveText(NAME_REASON);
       }
     },
     test
@@ -1208,11 +1045,12 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
         await signInToAdminApp(page, personas.admin);
       },
       reach: async (page) => {
-        await openQueue(page, NAME_CHANGE);
-        await rowOf(page, fullNameOf('name')).getByTestId(N.approve).click();
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open(NAME_CHANGE);
+        await queue.openApproveName(fullNameOf('name'));
       },
       proveReach: async (page) => {
-        const prompt = page.getByTestId(N.approvePrompt);
+        const prompt = createAdminPendingTasksQueue(page).approveNamePrompt();
         await expect(prompt).toContainText(fullNameOf('name'));
         await expect(prompt).toContainText(REQUESTED_NAMES);
       }
@@ -1230,12 +1068,12 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
         await signInToAdminApp(page, personas.admin);
       },
       reach: async (page) => {
-        await openQueue(page, NAME_CHANGE);
-        await rowOf(page, fullNameOf('name')).getByTestId(N.reject).click();
-        await page.getByTestId(N.rejectReason).fill(NAME_REASON);
+        const queue = createAdminPendingTasksQueue(page);
+        await queue.open(NAME_CHANGE);
+        await queue.openRejectName(fullNameOf('name'), NAME_REASON);
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(N.rejectReason)).toHaveValue(NAME_REASON);
+        await expect(createAdminPendingTasksQueue(page).rejectNameReason()).toHaveValue(NAME_REASON);
       }
     },
     test

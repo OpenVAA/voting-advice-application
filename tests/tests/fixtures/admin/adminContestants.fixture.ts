@@ -27,7 +27,8 @@
  *   - `signInToAdminApp(page, persona)` — sign a persona in through the Admin App's login and wait for the Admin home.
  *   - `accessTokenOf(persona)` — a persona's access token from a password sign-in, for a call made outside the browser.
  *   - `listThroughFunction(accessToken?)` — the status the `contestant-admin` Edge Function answers a valid `list` request with, as the token's holder or with no token.
- *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}.
+ *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}; its `nominationsPanel()` answers the steps of the page's Nominations panel, {@link createNominationsPanel}.
+ *   - `NOMINATIONS_PANEL_COPY` — the Nominations panel's statuses, confirmation texts, history actions and prompts, read from the catalogue.
  *   - `contestantPageAddress(type, id)` — the address of a contestant's page.
  *   - `contestantAppEntityAddress(type, id)` — the address of an entity's home in the Contestant App, which an admin opens to act as the entity.
  *   - `actionPost(page, path, action, form)` — post a form to one of a page's actions as the page's browser session, as an enhanced form does, and answer what SvelteKit answered.
@@ -45,6 +46,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS } from '../../helpers';
 import {
   accountFieldTestId,
@@ -65,10 +67,12 @@ import {
   RESERVED_CANDIDATES,
   RESERVED_NOMINATIONS
 } from '../../utils/adminContestantsData';
+import { PANEL_TEST_IDS } from '../../utils/adminNominationReviewData';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { runOriginFromEnv } from '../../utils/mailedLink';
+import { fillMessage, messageOf } from '../../utils/messages';
 import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -106,76 +110,25 @@ export interface AdminContestantsPersonas {
 /** A reserved entity row as the database holds it. */
 export type EntityRow = Record<string, unknown> & { id: string; updated_at: string; confirmed: boolean };
 
-/** The columns of a nomination that its entity's own editor can change, which the hooks put back. */
-const NOMINATION_DETAILS = ['election_symbol', 'parent_nomination_id', 'confirmed'] as const;
-
-/** The reserved rows' answers by row id, and their nominations' editable details by nomination id. */
-interface SeededState {
-  readonly answers: ReadonlyMap<string, unknown>;
-  readonly nominations: ReadonlyMap<string, Record<(typeof NOMINATION_DETAILS)[number], unknown>>;
-}
-
-/** The service-role client of the spec, with the reads and the one delete the shared client has no step for. */
-class AdminContestantsClient extends SupabaseAdminClient {
-  /**
-   * The auth user holding an address, with its `app_metadata`, read over every page of users.
-   *
-   * @throws Error if a page cannot be read.
-   */
-  async identityAccountOf(email: string): Promise<{ id: string; app_metadata: Record<string, unknown> } | undefined> {
-    const user = await this.getAuthUserByEmail(email);
-    return user ? { id: user.id, app_metadata: (user.app_metadata ?? {}) as Record<string, unknown> } : undefined;
+export const test = base.extend<
+  { adminContestantsList: AdminContestantsListFixture; adminContestantPage: AdminContestantPageFixture },
+  { adminContestants: AdminContestantsFixture }
+>({
+  adminContestants: [
+    async ({}, use) => {
+      await use(createAdminContestants());
+    },
+    { scope: 'worker' }
+  ],
+  adminContestantsList: async ({ page }, use) => {
+    await use(createAdminContestantsList(page));
+  },
+  adminContestantPage: async ({ page }, use) => {
+    await use(createAdminContestantPage(page));
   }
+});
 
-  /**
-   * Delete one nomination of the suite's project.
-   *
-   * @throws Error if the delete fails.
-   */
-  async deleteNomination(id: string): Promise<void> {
-    const { error } = await this.client.from('nominations').delete().eq('id', id).eq('project_id', this.projectId);
-    if (error) throw new Error(`deleteNomination: ${error.message}`);
-  }
-
-  /**
-   * When the auth service last issued a session to the user, or `null` when it never has. Every sign-in, by password, by a mailed link or by an identity provider, sets it.
-   *
-   * @throws Error if the user cannot be read.
-   */
-  async lastSignInAt(userId: string): Promise<string | null> {
-    const { data, error } = await this.client.auth.admin.getUserById(userId);
-    if (error) throw new Error(`lastSignInAt: getUserById failed: ${error.message}`);
-    return data.user.last_sign_in_at ?? null;
-  }
-
-  /**
-   * The number of the user's terms-of-use acceptances in this client's project.
-   *
-   * @throws Error if the read fails.
-   */
-  async termsAcceptanceCount(userId: string): Promise<number> {
-    const { count, error } = await this.client
-      .from('terms_of_use_acceptances')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('project_id', this.projectId);
-    if (error) throw new Error(`termsAcceptanceCount: ${error.message}`);
-    return count ?? 0;
-  }
-}
-
-/** The name the spec's service-role steps throw under. */
-const STEP = 'adminContestants';
-
-/** A reserved row as the grant target the shared client takes. */
-function reservedTarget(externalId: string): EntityGrantTarget {
-  return { entityType: externalId === ORGANIZATION.externalId ? 'organization' : 'candidate', externalId };
-}
-
-/** The table of a reserved row. */
-function reservedTable(externalId: string): 'candidates' | 'organizations' {
-  return externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
-}
+export { expect };
 
 /**
  * The spec's service-role steps.
@@ -443,26 +396,75 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
 
 export type AdminContestantsFixture = ReturnType<typeof createAdminContestants>;
 
-/** A filter of the contestant list, by the name of its control. */
-export type ContestantListFilter = 'state' | 'confirmed' | 'election' | 'constituency';
+/** The columns of a nomination that its entity's own editor can change, which the hooks put back. */
+const NOMINATION_DETAILS = ['election_symbol', 'parent_nomination_id', 'confirmed'] as const;
 
-/** The test id of each filter's control. */
-const FILTER_TEST_IDS: Record<ContestantListFilter, string> = {
-  state: LIST_TEST_IDS.filterState,
-  confirmed: LIST_TEST_IDS.filterConfirmed,
-  election: LIST_TEST_IDS.filterElection,
-  constituency: LIST_TEST_IDS.filterConstituency
-};
+/** The reserved rows' answers by row id, and their nominations' editable details by nomination id. */
+interface SeededState {
+  readonly answers: ReadonlyMap<string, unknown>;
+  readonly nominations: ReadonlyMap<string, Record<(typeof NOMINATION_DETAILS)[number], unknown>>;
+}
 
-/**
- * The address of the contestant list with the given search parameters.
- *
- * @param params - The search parameters, written as the list writes them.
- */
-export function contestantListAddress(params: Record<string, string> = {}): string {
-  const search = new URLSearchParams(params).toString();
-  const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
-  return search ? `${path}?${search}` : path;
+/** The service-role client of the spec, with the reads and the one delete the shared client has no step for. */
+class AdminContestantsClient extends SupabaseAdminClient {
+  /**
+   * The auth user holding an address, with its `app_metadata`, read over every page of users.
+   *
+   * @throws Error if a page cannot be read.
+   */
+  async identityAccountOf(email: string): Promise<{ id: string; app_metadata: Record<string, unknown> } | undefined> {
+    const user = await this.getAuthUserByEmail(email);
+    return user ? { id: user.id, app_metadata: (user.app_metadata ?? {}) as Record<string, unknown> } : undefined;
+  }
+
+  /**
+   * Delete one nomination of the suite's project.
+   *
+   * @throws Error if the delete fails.
+   */
+  async deleteNomination(id: string): Promise<void> {
+    const { error } = await this.client.from('nominations').delete().eq('id', id).eq('project_id', this.projectId);
+    if (error) throw new Error(`deleteNomination: ${error.message}`);
+  }
+
+  /**
+   * When the auth service last issued a session to the user, or `null` when it never has. Every sign-in, by password, by a mailed link or by an identity provider, sets it.
+   *
+   * @throws Error if the user cannot be read.
+   */
+  async lastSignInAt(userId: string): Promise<string | null> {
+    const { data, error } = await this.client.auth.admin.getUserById(userId);
+    if (error) throw new Error(`lastSignInAt: getUserById failed: ${error.message}`);
+    return data.user.last_sign_in_at ?? null;
+  }
+
+  /**
+   * The number of the user's terms-of-use acceptances in this client's project.
+   *
+   * @throws Error if the read fails.
+   */
+  async termsAcceptanceCount(userId: string): Promise<number> {
+    const { count, error } = await this.client
+      .from('terms_of_use_acceptances')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('project_id', this.projectId);
+    if (error) throw new Error(`termsAcceptanceCount: ${error.message}`);
+    return count ?? 0;
+  }
+}
+
+/** The name the spec's service-role steps throw under. */
+const STEP = 'adminContestants';
+
+/** A reserved row as the grant target the shared client takes. */
+function reservedTarget(externalId: string): EntityGrantTarget {
+  return { entityType: externalId === ORGANIZATION.externalId ? 'organization' : 'candidate', externalId };
+}
+
+/** The table of a reserved row. */
+function reservedTable(externalId: string): 'candidates' | 'organizations' {
+  return externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
 }
 
 /**
@@ -576,69 +578,26 @@ export function createAdminContestantsList(page: Page) {
 
 export type AdminContestantsListFixture = ReturnType<typeof createAdminContestantsList>;
 
-/**
- * Sign a persona in through the Admin App's login and wait for the Admin home.
- *
- * @param page - A page with no session.
- * @param persona - An admin of the suite's project.
- */
-export async function signInToAdminApp(page: Page, persona: Persona): Promise<void> {
-  const login = createAdminLoginPage(page);
-  await login.goToPage();
-  await login.login(persona.email, persona.password);
-  await login.expectAdminHome();
-}
+/** A filter of the contestant list, by the name of its control. */
+export type ContestantListFilter = 'state' | 'confirmed' | 'election' | 'constituency';
+
+/** The test id of each filter's control. */
+const FILTER_TEST_IDS: Record<ContestantListFilter, string> = {
+  state: LIST_TEST_IDS.filterState,
+  confirmed: LIST_TEST_IDS.filterConfirmed,
+  election: LIST_TEST_IDS.filterElection,
+  constituency: LIST_TEST_IDS.filterConstituency
+};
 
 /**
- * A persona's access token from a password sign-in. The token is a credential: it goes into no log, title or assertion.
+ * The address of the contestant list with the given search parameters.
  *
- * @param persona - The persona.
+ * @param params - The search parameters, written as the list writes them.
  */
-export async function accessTokenOf(persona: Persona): Promise<string> {
-  return (await signInWithPassword({ email: persona.email, password: persona.password })).accessToken;
-}
-
-/**
- * Send the `contestant-admin` Edge Function a valid `list` request for the suite's project and answer the status it responds with.
- *
- * @param accessToken - The caller's access token; absent, the request carries the publishable key alone.
- */
-export async function listThroughFunction(accessToken?: string): Promise<number> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: supabasePublishableKey() };
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  const response = await fetch(`${supabaseUrl()}/functions/v1/contestant-admin`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      operation: 'list',
-      project_id: E2E_PROJECT_ID,
-      entity_type: 'candidate',
-      page: 1,
-      filters: {}
-    })
-  });
-  await response.body?.cancel();
-  return response.status;
-}
-
-/**
- * The address of a contestant's page in the Admin App.
- *
- * @param type - The entity type.
- * @param id - The entity's id.
- */
-export function contestantPageAddress(type: 'candidate' | 'organization', id: string): string {
-  return `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${type}/${id}`;
-}
-
-/**
- * The address of an entity's home in the Contestant App, which an admin of the project opens to act as the entity.
- *
- * @param type - The entity type.
- * @param id - The entity's id.
- */
-export function contestantAppEntityAddress(type: 'candidate' | 'organization', id: string): string {
-  return buildRoute({ route: 'ContestantAppEntityHome', locale: 'en', params: { entityType: type, entityId: id } });
+export function contestantListAddress(params: Record<string, string> = {}): string {
+  const search = new URLSearchParams(params).toString();
+  const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+  return search ? `${path}?${search}` : path;
 }
 
 /**
@@ -808,11 +767,270 @@ export function createAdminContestantPage(page: Page) {
     /** Every history entry the page shows, newest first. */
     historyEntries(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.historyEntry);
+    },
+
+    /** The history entries an actor recorded with exactly this action. */
+    historyEntriesOf(actorEmail: string, action: string): Locator {
+      const exactly = new RegExp(`^${escapeRegExp(action)}$`);
+      return this.historyEntries()
+        .filter({ hasText: actorEmail })
+        .filter({ has: page.getByTestId(PANEL_TEST_IDS.historyAction).filter({ hasText: exactly }) });
+    },
+
+    /** The steps of the page's Nominations panel, {@link createNominationsPanel}. */
+    nominationsPanel() {
+      return createNominationsPanel(page);
     }
   };
 }
 
 export type AdminContestantPageFixture = ReturnType<typeof createAdminContestantPage>;
+
+/** Where a nomination stands, as the Nominations panel's confirm prompts name it. */
+export interface NominationPlace {
+  readonly contestant: string;
+  readonly election: string;
+  readonly constituency: string;
+}
+
+/** The copy of the Nominations panel that a spec asserts, read from the catalogue. */
+export const NOMINATIONS_PANEL_COPY = Object.freeze({
+  status: Object.freeze({
+    requested: contestantsMessage('nominations.status.requested'),
+    provisional: contestantsMessage('nominations.status.provisional'),
+    linked: contestantsMessage('nominations.status.linked'),
+    none: contestantsMessage('nominations.status.none')
+  }),
+  noParent: contestantsMessage('nominations.noParent'),
+  confirmed: Object.freeze({
+    yes: contestantsMessage('confirmed.yes'),
+    no: contestantsMessage('confirmed.no')
+  }),
+  history: Object.freeze({
+    symbol: contestantsMessage('history.actions.nominationSymbol'),
+    confirm: contestantsMessage('history.actions.nominationConfirm'),
+    unconfirm: contestantsMessage('history.actions.nominationUnconfirm')
+  }),
+  /** The confirm prompt of a nomination whose contestant is not confirmed. */
+  confirmBody: (place: NominationPlace) =>
+    fillMessage(contestantsMessage('nominations.dialogs.confirm.bodyHidden'), { ...place }),
+  /** The prompt that removes a nomination's confirmation. */
+  unconfirmBody: (place: NominationPlace) =>
+    fillMessage(contestantsMessage('nominations.dialogs.unconfirm.body'), { ...place }),
+  /** The Confirm all prompt of a contestant who is not confirmed. */
+  confirmAllBody: (contestant: string, count: number) =>
+    fillMessage(contestantsMessage('nominations.dialogs.confirmAll.bodyHidden'), { contestant, count })
+});
+
+/** A message of the Admin App's contestant pages. */
+function contestantsMessage(key: string): string {
+  return messageOf('adminApp.contestants', key);
+}
+
+/**
+ * The steps of the Nominations panel on a contestant's page. A write waits until the page has drawn the panel afresh, so a control a later step presses is the new panel's.
+ *
+ * @param page - The page, on a contestant's page.
+ */
+export function createNominationsPanel(page: Page) {
+  const panel = page.getByTestId(PANEL_TEST_IDS.panel);
+
+  /** Wait for the page's status line to announce `text`. */
+  async function expectStatus(text: string): Promise<void> {
+    await expect(page.getByTestId(PANEL_TEST_IDS.pageStatus)).toHaveText(text, { timeout: TIMEOUTS.slowPage });
+  }
+
+  /**
+   * Make a write in the panel and wait until the page has drawn the panel afresh from the nominations as they now are, which it does whenever a nomination's version changes. A control pressed before that is gone with the panel it was in.
+   */
+  async function write(action: () => Promise<void>, notice: string): Promise<void> {
+    await panel.evaluate((element, mark) => Reflect.set(element, mark, true), PANEL_MARK);
+    await action();
+    await expectStatus(notice);
+    await expect
+      .poll(() => panel.evaluate((element, mark) => Reflect.get(element, mark) === true, PANEL_MARK), {
+        message: 'the panel is drawn afresh',
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(false);
+  }
+
+  /** Press a row's confirm button, check that its prompt says `prompt`, and confirm. */
+  async function answerConfirmPrompt(row: Locator, prompt: string): Promise<void> {
+    await row.getByTestId(PANEL_TEST_IDS.confirm).click();
+    await expect(row.getByTestId(PANEL_TEST_IDS.confirmPrompt)).toContainText(prompt);
+    await row.getByTestId(PANEL_TEST_IDS.confirmConfirm).click();
+  }
+
+  return {
+    /** The panel. */
+    panel(): Locator {
+      return panel;
+    },
+
+    /** Wait until the panel lists exactly one nomination, and answer its row. */
+    async onlyRow(): Promise<Locator> {
+      const row = panel.getByTestId(PANEL_TEST_IDS.row);
+      await expect(row).toHaveCount(1, { timeout: TIMEOUTS.slowPage });
+      return row;
+    },
+
+    /** The parent status of a row. */
+    status(row: Locator): Locator {
+      return row.getByTestId(PANEL_TEST_IDS.status);
+    },
+
+    /** The text that says whether a row's nomination is confirmed. */
+    confirmed(row: Locator): Locator {
+      return row.getByTestId(PANEL_TEST_IDS.confirmed);
+    },
+
+    /** The symbol field of a row, or of every row when none is named. */
+    symbolInput(row?: Locator): Locator {
+      return (row ?? page).getByTestId(PANEL_TEST_IDS.symbolInput);
+    },
+
+    /** The confirm button of a row, or of every row when none is named. */
+    confirmButton(row?: Locator): Locator {
+      return (row ?? page).getByTestId(PANEL_TEST_IDS.confirm);
+    },
+
+    /** The line of a row that says its party request waits for a review, or of every row when none is named. */
+    requested(row?: Locator): Locator {
+      return (row ?? page).getByTestId(PANEL_TEST_IDS.requested);
+    },
+
+    /** The panel's Confirm all button. */
+    confirmAllButton(): Locator {
+      return page.getByTestId(PANEL_TEST_IDS.confirmAll);
+    },
+
+    /** The note that the viewer may only read the nominations. */
+    readOnly(): Locator {
+      return page.getByTestId(PANEL_TEST_IDS.readOnly);
+    },
+
+    /** The confirm prompt a row's confirm button opened. */
+    confirmPrompt(): Locator {
+      return page.getByTestId(PANEL_TEST_IDS.confirmPrompt);
+    },
+
+    /** Press a row's confirm button, which shows its prompt. */
+    async openConfirmPrompt(row: Locator): Promise<void> {
+      await row.getByTestId(PANEL_TEST_IDS.confirm).click();
+    },
+
+    /** Save a symbol in a row and wait for the panel to be drawn afresh. */
+    async saveSymbol(row: Locator, symbol: string): Promise<void> {
+      await write(async () => {
+        await row.getByTestId(PANEL_TEST_IDS.symbolInput).fill(symbol);
+        await row.getByTestId(PANEL_TEST_IDS.symbolSave).click();
+      }, contestantsMessage('nominations.notices.symbolSaved'));
+    },
+
+    /** Confirm a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
+    async confirm(row: Locator, prompt: string): Promise<void> {
+      await write(
+        () => answerConfirmPrompt(row, prompt),
+        contestantsMessage('nominations.notices.nominationConfirmed')
+      );
+    },
+
+    /** Remove the confirmation of a row's nomination through its prompt, which says `prompt`, and wait for the panel to be drawn afresh. */
+    async unconfirm(row: Locator, prompt: string): Promise<void> {
+      await write(
+        () => answerConfirmPrompt(row, prompt),
+        contestantsMessage('nominations.notices.nominationUnconfirmed')
+      );
+    },
+
+    /** Press Confirm all, check that its dialog says `body`, confirm, and wait for the panel to be drawn afresh. */
+    async confirmAll(body: string): Promise<void> {
+      await write(async () => {
+        await page.getByTestId(PANEL_TEST_IDS.confirmAll).click();
+        const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PANEL_TEST_IDS.confirmAllBody) });
+        await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+        await expect(dialog.getByTestId(PANEL_TEST_IDS.confirmAllBody)).toContainText(body);
+        await dialog.getByRole('button', { name: contestantsMessage('nominations.actions.confirmAll') }).click();
+      }, contestantsMessage('nominations.notices.nominationsConfirmed'));
+    },
+
+    /** Press Edit nominations, which opens the contestant's nominations in the Contestant App. */
+    async editNominations(): Promise<void> {
+      await page.getByTestId(PANEL_TEST_IDS.editNominations).click();
+    }
+  };
+}
+
+export type NominationsPanelFixture = ReturnType<typeof createNominationsPanel>;
+
+/** The property {@link createNominationsPanel} sets on the panel before a write, to see afterwards that the page has drawn it afresh. */
+const PANEL_MARK = 'e2eBeforeWrite';
+
+/**
+ * The address of a contestant's page in the Admin App.
+ *
+ * @param type - The entity type.
+ * @param id - The entity's id.
+ */
+export function contestantPageAddress(type: 'candidate' | 'organization', id: string): string {
+  return `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${type}/${id}`;
+}
+
+/**
+ * The address of an entity's home in the Contestant App, which an admin of the project opens to act as the entity.
+ *
+ * @param type - The entity type.
+ * @param id - The entity's id.
+ */
+export function contestantAppEntityAddress(type: 'candidate' | 'organization', id: string): string {
+  return buildRoute({ route: 'ContestantAppEntityHome', locale: 'en', params: { entityType: type, entityId: id } });
+}
+
+/**
+ * Sign a persona in through the Admin App's login and wait for the Admin home.
+ *
+ * @param page - A page with no session.
+ * @param persona - An admin of the suite's project.
+ */
+export async function signInToAdminApp(page: Page, persona: Persona): Promise<void> {
+  const login = createAdminLoginPage(page);
+  await login.goToPage();
+  await login.login(persona.email, persona.password);
+  await login.expectAdminHome();
+}
+
+/**
+ * A persona's access token from a password sign-in. The token is a credential: it goes into no log, title or assertion.
+ *
+ * @param persona - The persona.
+ */
+export async function accessTokenOf(persona: Persona): Promise<string> {
+  return (await signInWithPassword({ email: persona.email, password: persona.password })).accessToken;
+}
+
+/**
+ * Send the `contestant-admin` Edge Function a valid `list` request for the suite's project and answer the status it responds with.
+ *
+ * @param accessToken - The caller's access token; absent, the request carries the publishable key alone.
+ */
+export async function listThroughFunction(accessToken?: string): Promise<number> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: supabasePublishableKey() };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const response = await fetch(`${supabaseUrl()}/functions/v1/contestant-admin`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      operation: 'list',
+      project_id: E2E_PROJECT_ID,
+      entity_type: 'candidate',
+      page: 1,
+      filters: {}
+    })
+  });
+  await response.body?.cancel();
+  return response.status;
+}
 
 /** What SvelteKit answered a form action posted as an enhanced form posts it. */
 export interface ActionAnswer {
@@ -945,23 +1163,3 @@ export async function sessionContextOf(
   );
   return context;
 }
-
-export const test = base.extend<
-  { adminContestantsList: AdminContestantsListFixture; adminContestantPage: AdminContestantPageFixture },
-  { adminContestants: AdminContestantsFixture }
->({
-  adminContestants: [
-    async ({}, use) => {
-      await use(createAdminContestants());
-    },
-    { scope: 'worker' }
-  ],
-  adminContestantsList: async ({ page }, use) => {
-    await use(createAdminContestantsList(page));
-  },
-  adminContestantPage: async ({ page }, use) => {
-    await use(createAdminContestantPage(page));
-  }
-});
-
-export { expect };

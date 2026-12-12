@@ -95,10 +95,10 @@ export const ADMIN_ENTRY_SCAN_ADDRESS_PREFIX = 'admin-entry-scan-';
 export const CANDIDATE_MAIL_ADDRESS_PREFIX = 'candidate-mail-';
 
 /** The local-part prefix of every address the Admin App's contestant-management spec invents: its admins and the editors of its reserved contestants. */
-export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'e2e-admin-contestants-';
+export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'admin-contestants-';
 
 /** The local-part prefix of every address the Admin App's nomination-review spec invents: its admins, its project editor and the editors of its reserved candidates. */
-export const ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX = 'e2e-admin-nomination-review-';
+export const ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX = 'admin-nomination-review-';
 
 /** The local-part prefix of every address the opt-in screenshots of the translation review invent: the user its used code registers. */
 export const REVIEW_SHOTS_ADDRESS_PREFIX = 'review-shots-';

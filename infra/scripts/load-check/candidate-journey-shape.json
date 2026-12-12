@@ -51,7 +51,7 @@
       "auth": "anon"
     },
     {
-      "kind": "signin",
+      "kind": "sign_in",
       "origin": "base",
       "method": "POST",
       "path": "/contestant/login/email",

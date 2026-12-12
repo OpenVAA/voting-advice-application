@@ -44,6 +44,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   import { Modal } from '#lib/components/modal/index.ts';
   import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
   import { outcomeKey } from '../labels';
   import type { NominationAction } from '@openvaa/app-shared';
   import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
@@ -123,20 +124,13 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
     values.byLocale[property] = isLocalizedString(plain) ? plain : undefined;
   }
 
-  /** The non-blank texts of a localized field, trimmed, or undefined when it has none. */
-  function textsOf(value: LocalizedString | undefined): Record<string, string> | undefined {
-    const texts: Record<string, string> = {};
-    for (const [locale, text] of Object.entries(value ?? {})) if (text.trim()) texts[locale] = text.trim();
-    return Object.keys(texts).length > 0 ? texts : undefined;
-  }
-
   function createAction(): NominationAction {
-    const shortName = textsOf(values.byLocale.shortName);
+    const shortName = normalizeLocalizedName(values.byLocale.shortName) ?? undefined;
     return {
       action: 'create',
       members: members.map(({ id, version }) => ({ id, version })),
       entity: {
-        name: textsOf(values.byLocale.name) ?? {},
+        name: normalizeLocalizedName(values.byLocale.name) ?? {},
         ...(shortName ? { short_name: shortName } : {}),
         ...(color ? { color: { normal: color } } : {})
       }

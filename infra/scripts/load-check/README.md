@@ -58,7 +58,7 @@ whose visit id is stamped with the current time, under the journey's route id an
 discarded.
 
 With `--no-relay` the iteration posts no relay batch, and the relay threshold is not set. Such a run reads egress, not
-capacity: its relay p95 prints as `none`, so no step is met and its figure is `0`. It needs no `log` provider, and no
+capacity: its relay p95 prints as `none`, so no step is met, and its figure and figure step print as `none`. It needs no `log` provider, and no
 synthetic `question_next` event reaches PostHog.
 
 The Supabase host of a journey is fixed by its base. For the staging base it is the staging project,
@@ -105,7 +105,9 @@ the capacity. The steps after an abort have no values and are not met.
 
 ## The figure
 
-`figure.mjs` reads `summary.json` and prints, per step,
+`figure.mjs` reads `summary.json`, whose `load_check.kind` names the script that wrote it, `voter` here and
+`candidate` for the candidate load test below; it refuses a summary of any other kind, or of none. For a voter summary
+it prints, per step,
 
 ```
 step=<i> rate_per_min=<r> page_p95_ms=<x> relay_p95_ms=<y> error_rate=<e> dropped=<n> met=yes|no
@@ -113,7 +115,7 @@ step=<i> rate_per_min=<r> page_p95_ms=<x> relay_p95_ms=<y> error_rate=<e> droppe
 
 then `figure_journeys_per_minute=<r>` and `figure_step=<i>`: the rate of the highest step that met every threshold
 with every step below it, so the first step that did not meet them ends the figure, or `0` and `none` when the first
-step did not. The values are read from `metrics["<sub-metric>"].values["p(95)"]` and
+step did not, or `none` and `none` for a `--no-relay` run. The values are read from `metrics["<sub-metric>"].values["p(95)"]` and
 `metrics["http_req_failed{step:<i>}"].values.rate`, and the step rates from the `load_check` member the script adds to
 k6's summary. The figure is recorded with the date, the commit the stack served (`build` of `/api/health`), the task
 count and the task CPU during that step, and the resource that bound the next step: the task's CPU or memory, the
@@ -300,16 +302,16 @@ prints them beside the result. To change an assumption, change the arguments; no
 
 Per step, each a k6 threshold on that step's sub-metric:
 
-| Threshold             | Sub-metric                                |
-| --------------------- | ----------------------------------------- |
-| sign-in p95 < 2000 ms | `http_req_duration{kind:signin,step:<i>}` |
-| save p95 < 1000 ms    | `http_req_duration{kind:save,step:<i>}`   |
-| page p95 < 1000 ms    | `http_req_duration{kind:page,step:<i>}`   |
-| sign-ins ≥ 99 %       | `signin_success{step:<i>}`                |
-| errors < 1 %          | `http_req_failed{step:<i>}`               |
-| no changed save       | `save_changed{step:<i>}`                  |
-| no failed journey     | `journey_failed{step:<i>}`                |
-| no dropped session    | `dropped_iterations{scenario:step_<i>}`   |
+| Threshold             | Sub-metric                                 |
+| --------------------- | ------------------------------------------ |
+| sign-in p95 < 2000 ms | `http_req_duration{kind:sign_in,step:<i>}` |
+| save p95 < 1000 ms    | `http_req_duration{kind:save,step:<i>}`    |
+| page p95 < 1000 ms    | `http_req_duration{kind:page,step:<i>}`    |
+| sign-ins ≥ 99 %       | `sign_in_success{step:<i>}`                |
+| errors < 1 %          | `http_req_failed{step:<i>}`                |
+| no changed save       | `save_changed{step:<i>}`                   |
+| no failed journey     | `journey_failed{step:<i>}`                 |
+| no dropped session    | `dropped_iterations{scenario:step_<i>}`    |
 
 `page` is every `__data.json` after the sign-in; the sign-in page itself is `entry` and the Supabase reads `read`,
 both kept in the summary and thresholded on nothing. A session whose sign-in failed sends nothing after it, so the
@@ -321,16 +323,17 @@ measures the sessions that got in.
 `figure.mjs` reads a summary whose `load_check.kind` is `candidate` and prints, per step,
 
 ```
-step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no
+step=<i> rate_per_min=<r> signed_in_sessions=<n> sign_in_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> sign_in_success=<s> sign_in_attempts=<n> sign_in_failed=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no
 ```
 
 then `figure_sessions_per_minute=<r>` and `figure_step=<i>` (the highest step that met every threshold with every
 step below it), `figure_meets_assumed_peak=yes|no`, and the `assumed_…` and `session_…` lines.
 
-`signin_attempts` and `signin_refused` are k6's own counts of the step's sign-ins and of those not answered with a
-session, the passes plus the fails, and the fails, of `signin_success{step:<i>}`. A refused sign-in answers 400 from the
-form action whatever Auth's reason, so k6's `signin_refused` is the count of refused sign-ins per step, the count of
-record. The frontend's `Contestant sign-in failed:` lines name the reason and are a lower bound: the task's log driver
+`sign_in_attempts` and `sign_in_failed` are k6's own counts of the step's sign-ins and of those not answered with a
+session, the passes plus the fails, and the fails, of `sign_in_success{step:<i>}`. `sign_in_failed` counts every sign-in
+that yielded no session, whatever the cause: a refusal, which answers 400 from the form action whatever Auth's reason, a
+5xx, a timeout or a reply without the session cookie. It is the count of record of failed sign-ins per step. The
+frontend's `Contestant sign-in failed:` lines name the reason of a refusal and are a lower bound: the task's log driver
 runs non-blocking and can drop lines when its buffer is full, and Logs Insights indexes lines after a delay. The local
 stack enforces no Auth rate limit, so a local run proves the script and says nothing about the hosted Auth budget.
 

@@ -59,21 +59,6 @@ interface UseSite {
   widthKind?: WidthKind;
 }
 
-/** The subpath imports of `apps/frontend/package.json` and SvelteKit's `$lib`, by the directory under `src` they name. */
-const ALIASES: ReadonlyArray<[string, string]> = [
-  ['#lib/', 'lib/'],
-  ['$lib/', 'lib/'],
-  ['#types/', 'lib/types/'],
-  ['#contestant/', 'lib/contestant/'],
-  ['#layouts/', 'lib/layouts/']
-];
-
-/** The route files that wrap every page; each starts the Contestant App's graph. */
-const ROOT_FILES = ['routes/+layout.svelte', 'routes/+layout.ts', 'routes/+layout.server.ts', 'routes/+error.svelte'];
-
-/** The directories every file of which starts the Contestant App's graph: the two contestant directories, and the confirm page every mailed link opens. */
-const ROOT_DIRS = ['routes/contestant/', 'lib/contestant/', 'routes/auth/confirm/'];
-
 /**
  * Build the key-usage map of a source tree.
  * @param options - See {@link BuildKeyUsageOptions}.
@@ -122,6 +107,12 @@ export function buildKeyUsage({ srcDir, messagesDir }: BuildKeyUsageOptions): Ke
   };
 }
 
+/** The route files that wrap every page; each starts the Contestant App's graph. */
+const ROOT_FILES = ['routes/+layout.svelte', 'routes/+layout.ts', 'routes/+layout.server.ts', 'routes/+error.svelte'];
+
+/** The directories every file of which starts the Contestant App's graph: the two contestant directories, and the confirm page every mailed link opens. */
+const ROOT_DIRS = ['routes/contestant/', 'lib/contestant/', 'routes/auth/confirm/'];
+
 /**
  * The namespaces of the catalogue: the top-level names of every file of one locale.
  */
@@ -133,9 +124,6 @@ function readNamespaces(localeDir: string): Array<string> {
     .sort((a, b) => b.length - a.length);
 }
 
-/** Directories holding generated output or test helpers: the Paraglide output and the generated `TranslationKey` union, which names every key. */
-const SKIPPED_DIRS = ['paraglide', 'generated', '__tests__', 'node_modules'];
-
 /**
  * Every `.svelte`, `.ts` and `.js` source file under `dir`, without generated output and test files.
  */
@@ -146,6 +134,9 @@ function sourceFiles(dir: string): Array<string> {
     return /\.(svelte|ts|js)$/.test(entry.name) && !/\.(test|spec|testUtils)\.|\.d\.ts$/.test(entry.name) ? [full] : [];
   });
 }
+
+/** Directories holding generated output or test helpers: the Paraglide output and the generated `TranslationKey` union, which names every key. */
+const SKIPPED_DIRS = ['paraglide', 'generated', '__tests__', 'node_modules'];
 
 function toPosix(file: string): string {
   return file.split(path.sep).join('/');
@@ -192,6 +183,15 @@ function resolveSpecifier(specifier: string, file: string, srcDir: string): stri
   }
   return undefined;
 }
+
+/** The subpath imports of `apps/frontend/package.json` and SvelteKit's `$lib`, by the directory under `src` they name. */
+const ALIASES: ReadonlyArray<[string, string]> = [
+  ['#lib/', 'lib/'],
+  ['$lib/', 'lib/'],
+  ['#types/', 'lib/types/'],
+  ['#contestant/', 'lib/contestant/'],
+  ['#layouts/', 'lib/layouts/']
+];
 
 /**
  * Every key a file names: string literals that start with a namespace and a dot, and template literals that do, resolved by their static parts.

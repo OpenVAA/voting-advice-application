@@ -28,6 +28,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 -->
 
 <script lang="ts">
+  import { NOMINATION_PARENT_LABEL } from '#lib/admin/contestants/columns.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
@@ -63,10 +64,6 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
     linked: 'adminApp.contestants.nominations.status.linked',
     none: 'adminApp.contestants.nominations.status.none'
   } as const satisfies Record<NominationPanelElement['parent_status'], TranslationKey>;
-
-  const parentLabel = $derived<TranslationKey>(
-    entityType === 'candidate' ? 'adminApp.contestants.columns.party' : 'adminApp.contestants.columns.alliance'
-  );
 
   /** The unconfirmed rows a confirm can be sent for: those without a pending parent request. */
   const confirmable = $derived(
@@ -121,7 +118,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
             <dd>{translate(nomination.election_name, ctx.locale)}</dd>
             <dt class="font-bold">{t('adminApp.contestants.nominations.fields.constituency')}</dt>
             <dd>{translate(nomination.constituency_name, ctx.locale)}</dd>
-            <dt class="font-bold">{t(parentLabel)}</dt>
+            <dt class="font-bold">{t(NOMINATION_PARENT_LABEL[entityType])}</dt>
             <dd>{parent || t('adminApp.contestants.nominations.noParent')}</dd>
             <dt class="font-bold">{t('adminApp.contestants.nominations.fields.status')}</dt>
             <dd data-testid="admin-contestant-nomination-status">{t(STATUS_KEYS[nomination.parent_status])}</dd>

@@ -16,7 +16,7 @@
  *
  * Every response whose path starts with `/storage/v1/` adds its `Content-Length` to the `storage_bytes` counter; no header and no body is kept or logged.
  *
- * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds the step rates, the step length the figure is computed with, and whether relay batches were posted.
+ * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds its kind, `voter`, the step rates, the step length the figure is computed with, and whether relay batches were posted.
  */
 
 import http from 'k6/http';
@@ -165,6 +165,6 @@ export default function () {
 }
 
 export function handleSummary(data) {
-  const summary = { ...data, load_check: { steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY } };
+  const summary = { ...data, load_check: { kind: 'voter', steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY } };
   return { '/out/summary.json': JSON.stringify(summary, null, 2) };
 }

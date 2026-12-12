@@ -22,8 +22,10 @@ import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
+import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import type { ContestantAdminRefusal, LocalizedText, NominationAction, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantAdminRefusal, NominationAction, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantPageRefusal } from '#lib/admin/contestants/labels.ts';
 import type { Actions, RequestEvent } from './$types';
 
 /** The prefix of every record this page logs. */
@@ -61,9 +63,6 @@ type AdminEntityUpdateOutcome = Awaited<ReturnType<AdminWriter['updateEntity']>>
 type ContestantLinkTarget = Parameters<AdminWriter['sendSignInLink']>[2];
 type AdminNominationsOutcome = Awaited<ReturnType<AdminWriter['nominationActions']>>;
 type FunctionRefusal = { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
-
-/** Why a write was refused, as the page explains it: a refusal of the Edge Function or of an admin write RPC. */
-type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate';
 
 export async function load({ fetch, locals, params, parent }) {
   const { admitted } = await parent();
@@ -510,7 +509,7 @@ function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntit
   const shortNameInputs = localizedInputs(form, 'short_name');
   if (!shortNameInputs) return null;
   const shortName = mergeLocalizedField(stored.shortName, shortNameInputs, LOCALES);
-  if (!sameLocalized(shortName, stored.shortName)) changes.shortName = shortName;
+  if (!sameLocalizedName(shortName, stored.shortName)) changes.shortName = shortName;
 
   if (stored.entityType === 'candidate') {
     const firstName = nameOf(form.get('first_name'));
@@ -525,13 +524,6 @@ function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntit
   if (!nameInputs) return null;
   const name = mergeLocalizedField(stored.name, nameInputs, LOCALES);
   if (name === null) return null;
-  if (!sameLocalized(name, stored.name)) changes.name = name;
+  if (!sameLocalizedName(name, stored.name)) changes.name = name;
   return changes;
-}
-
-/** Whether two localized values hold the same texts. */
-function sameLocalized(a: LocalizedText | null, b: LocalizedText | null): boolean {
-  if (a === null || b === null) return a === b;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && a[key] === b[key]);
 }

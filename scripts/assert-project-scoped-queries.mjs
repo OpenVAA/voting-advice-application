@@ -258,10 +258,18 @@ const NON_PROJECT_SCOPED_TABLES = {
  * read the name-change request and the outcome notices of one entity the caller edits in one
  * project: each takes the project as a required argument and asks the caller's editor grant on an
  * entity of that project, so each is held to check 4; `get_entity_notices` also answers a holder of
- * `project.edit_entities` on the project, through the table's row-level security. The admin
- * nomination panel reads the nominations of one candidate or organization with their parent
- * status, to a holder of the project's admin permission when the entity lies in that project, so it
- * is held to check 4.
+ * `project.edit_entities` on the project, through the table's row-level security.
+ * `admin_get_nomination_panel` answers the nominations of one candidate or organization with their
+ * parent status to a caller who holds `project.edit_nominations` on that project, only when the
+ * entity lies in that project, so it is held to check 4.
+ *
+ * `admin_nomination_actions` applies a batch of nomination and name-change decisions in one project.
+ * It refuses with 42501 a caller who does not hold `project.edit_entities` on it, and answers
+ * `forbidden` for each nomination action of a caller who does not also hold `nomination.confirm`
+ * there. `admin_pending_tasks` lists that project's pending review tasks and answers NULL to a
+ * caller who does not hold `project.edit_entities` on it. Each takes the project as its first
+ * required argument (`509-admin-nomination-review-rpcs.sql` L676 and L1295), so both are held to
+ * check 4.
  *
  * `get_caller_account_state` returns, to the signed-in caller alone, two facts about the caller's
  * own account: whether it holds a password, and whether the address it is changing to is another
@@ -283,8 +291,9 @@ const NON_PROJECT_SCOPED_TABLES = {
  * and id. It runs with owner rights and asks `user_can` for `project.edit_entities` on that entity's
  * own project before it deletes, so it is dispositioned by identity.
  *
- * `admin_replace_invitation` replaces the one invitation named by its id, read and written under the
- * caller's row-level security, in the invitation's own project. It is dispositioned by identity.
+ * `admin_replace_invitation` replaces one unclaimed editor invitation of one entity. It takes the
+ * project as a required argument beside the entity's type and id and the invitation id, and refuses
+ * an invitation of another project, so it is held to check 4.
  *
  * `update_entity_properties` writes the names, image, colour and confirmation of the one candidate
  * or organization named by its type and id. It takes no project: it runs with the caller's own
@@ -295,7 +304,7 @@ const NON_PROJECT_SCOPED_TABLES = {
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
   admin_detach_entity_editor: "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
-  admin_replace_invitation: 'scoped-by-identity: invitation id + RLS',
+  admin_replace_invitation: 'requires p_project_id',
   get_nominations: 'requires p_project_id',
   get_questions: 'requires p_project_id',
   get_user_entities: 'requires p_project_id',
@@ -318,7 +327,6 @@ const PROJECT_SCOPED_RPCS = {
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
-  get_caller_account_state: 'scoped-by-identity: the caller account alone, no project read',
   user_can:
     'scoped-by-identity: the caller JWT grants claim, asked of the target the call names (the adapter passes its own project id)'
 };

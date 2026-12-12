@@ -1,5 +1,5 @@
 /**
- * @file Service-role reads and writes of the rows the Admin App's nomination-review spec works on, for `fixtures/admin/adminPendingTasks.fixture.ts` and the spec. Every read throws on a failure; none answers it as "nothing there".
+ * @file Service-role reads and writes of the rows the Admin App's nomination-review spec works on, for `fixtures/admin/adminNominationReview.fixture.ts` and the spec. Every read throws on a failure; none answers it as "nothing there".
  */
 
 import { expect } from '@playwright/test';

@@ -25,12 +25,12 @@ One page of the Admin App's contestant list as a table: a caption, a column head
 
 <script lang="ts">
   import { AdminTable } from '#lib/admin/components/table/index.ts';
+  import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import NominationCell from './NominationCell.svelte';
-  import type { ContestantAccountState, ContestantListRow } from '@openvaa/app-shared';
+  import type { ContestantListRow } from '@openvaa/app-shared';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { ContestantColumn } from '../columns';
   import type { ContestantTableProps } from './ContestantTable.type';
 
@@ -39,13 +39,6 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t, getRoute } = ctx;
-
-  const STATE_LABELS: Record<ContestantAccountState, TranslationKey> = {
-    none: 'adminApp.contestants.states.none',
-    invited: 'adminApp.contestants.states.invited',
-    email: 'adminApp.contestants.states.email',
-    'identity-provider': 'adminApp.contestants.states.identityProvider'
-  };
 
   function nameOf(row: ContestantListRow): string {
     if (type === 'candidate') return [row.first_name, row.last_name].filter(Boolean).join(' ');
@@ -124,7 +117,7 @@ One page of the Admin App's contestant list as a table: a caption, a column head
     >{nameOf(row)}</a>
 {/snippet}
 
-{#snippet stateCell(row: ContestantListRow)}{t(STATE_LABELS[row.account_state])}{/snippet}
+{#snippet stateCell(row: ContestantListRow)}{t(ACCOUNT_STATE_KEYS[row.account_state])}{/snippet}
 
 {#snippet confirmedCell(row: ContestantListRow)}{t(
     row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no'

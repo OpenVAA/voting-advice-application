@@ -26,7 +26,7 @@
 #   - a SUPABASE_PUBLISHABLE_KEY that is a secret key (`sb_secret_`), a JWT whose role is `service_role` or a JWT whose payload cannot be read, since the load check never takes a key that bypasses row-level security;
 #   - an --out that already exists.
 #
-# k6 runs with the host name host.docker.internal mapped to the Docker host's gateway, so a local run reaches the host from a Linux Docker as from Docker Desktop. With --no-relay the journey posts no relay batch: its relay p95 prints as none, no step is met and the figure is 0, and the run is read for its egress lines alone.
+# k6 runs with the host name host.docker.internal mapped to the Docker host's gateway, so a local run reaches the host from a Linux Docker as from Docker Desktop. With --no-relay the journey posts no relay batch: its relay p95 prints as none, no step is met, the figure and its step print as none, and the run is read for its egress lines alone.
 #
 # What it does not record: the publishable key, or a legacy anon JWT, reaches k6 through the environment, `-e SUPABASE_PUBLISHABLE_KEY` with no value on the command line, and is never printed or written. No response body and no header is written anywhere.
 #
@@ -206,7 +206,7 @@ for arg in "$@"; do
   esac
 done
 cat > "$out/summary.json" << 'JSON'
-{ "load_check": { "steps": [1], "step_seconds": 60 }, "metrics": {} }
+{ "load_check": { "kind": "voter", "steps": [1], "step_seconds": 60 }, "metrics": {} }
 JSON
 exit 0
 STUB
@@ -228,12 +228,12 @@ STUB
     "{ \"method\": \"POST\", \"url\": \"$supabase/auth/v1/token\", \"kind\": \"data\" }"
   st_journey "$ST/function.json" "$local_url" \
     "{ \"method\": \"POST\", \"url\": \"$supabase/functions/v1/account-access\", \"kind\": \"data\" }"
-  st_journey "$ST/two-supabase.json" "$local_url" \
+  st_journey "$ST/two-supabase.json" "$https_url" \
     "{ \"method\": \"GET\", \"url\": \"$supabase/rest/v1/elections\", \"kind\": \"data\" }" \
     '{ "method": "GET", "url": "https://qrstuvwxyzabcdef.supabase.co/rest/v1/elections", "kind": "data" }'
   st_journey "$ST/asset-off-base.json" "$local_url" \
     '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "page" }' \
-    "{ \"method\": \"GET\", \"url\": \"$supabase/storage/v1/object/public/x.png\", \"kind\": \"asset\" }"
+    "{ \"method\": \"GET\", \"url\": \"$local_supabase/storage/v1/object/public/x.png\", \"kind\": \"asset\" }"
   st_journey "$ST/unknown-kind.json" "$local_url" \
     '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "font" }'
   st_journey "$ST/data.json" "$local_url" \
@@ -261,7 +261,7 @@ STUB
     --base-url "$local_url" --journey "$ST/local.json" --steps 20,10 --max-rate 50 --out "$ST/runs/c2"
   st_refused "repeated-step-is-refused" "--steps must rise strictly" \
     --base-url "$local_url" --journey "$ST/local.json" --steps 5,10,10 --max-rate 50 --out "$ST/runs/c3"
-  st_refused "foreign-host-in-journey-is-refused" "neither the base host nor a Supabase host" \
+  st_refused "foreign-host-in-journey-is-refused" "neither the base host nor the Supabase host admitted for this base" \
     --base-url "$local_url" --journey "$ST/foreign.json" --steps 1 --max-rate 5 --out "$ST/runs/d"
   mkdir "$ST/runs/existing"
   st_refused "existing-out-is-refused" "--out already exists" \
@@ -285,7 +285,7 @@ STUB
   st_refused "unknown-kind-is-refused" "has kind font" \
     --base-url "$local_url" --journey "$ST/unknown-kind.json" --steps 1 --max-rate 5 --out "$ST/runs/m"
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "second-supabase-host-is-refused" "more than one Supabase host" \
-    --base-url "$local_url" --journey "$ST/two-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/j"
+    --base-url "$https_url" --confirm-target "$https_url" --journey "$ST/two-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/j"
   SUPABASE_PUBLISHABLE_KEY="" st_refused "data-request-without-key-is-refused" "SUPABASE_PUBLISHABLE_KEY is empty" \
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/k"
   SUPABASE_ANON_KEY=st-fake-key st_refused "retired-key-name-only-is-refused" "give the key as SUPABASE_PUBLISHABLE_KEY" \
@@ -297,12 +297,12 @@ STUB
   SUPABASE_PUBLISHABLE_KEY="$(st_jwt 'not-json')" st_refused "unreadable-jwt-is-refused" "payload cannot be read" \
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/q"
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-supabase-origin-refused-for-staging-base" \
-    "the only Supabase host admitted for this base" --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
+    "neither the base host nor the Supabase host admitted for this base" --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
     --journey "$ST/staging-local-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/r"
-  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-other-port-refused" "neither the base host nor a Supabase host" \
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-other-port-refused" "neither the base host nor the Supabase host admitted for this base" \
     --base-url "$local_url" --journey "$ST/local-other-port.json" --steps 1 --max-rate 5 --out "$ST/runs/s"
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "staging-other-supabase-ref-refused" \
-    "the only Supabase host admitted for this base" --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
+    "neither the base host nor the Supabase host admitted for this base" --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
     --journey "$ST/staging-other-ref.json" --steps 1 --max-rate 5 --out "$ST/runs/t"
 
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
@@ -380,7 +380,7 @@ STUB
     st_result "https-origin-admits-one-supabase-ref" fail
   fi
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-supabase-origin-refused-for-https-base" \
-    "only a <ref>.supabase.co host is admitted for this base" --base-url "$https_url" --confirm-target "$https_url" \
+    "neither the base host nor the Supabase host admitted for this base" --base-url "$https_url" --confirm-target "$https_url" \
     --journey "$ST/https-local-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/u"
 
   st_finish

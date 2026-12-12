@@ -17,7 +17,7 @@ export const SHARED_FILES = ['dynamic.json', 'common.json', 'components.json', '
 /** The Admin App catalogue files whose leaves added or changed since the export's `--since` revision are in scope. */
 export const ADMIN_FILE_PREFIX = 'adminApp.';
 
-/** The voters' app keys whose Swedish text was machine-translated and approved unread; in scope for `sv` only. */
+/** The Voter App keys whose Swedish text was machine-translated and approved unread; in scope for `sv` only. */
 export const VOTER_SV_KEYS = [
   'components.video.mute',
   'components.video.replay',
@@ -148,7 +148,7 @@ export const SECTIONS = {
   1: 'Contestant App',
   2: 'Mails',
   3: 'Admin App drafts',
-  4: "Voters' app strings (sv)",
+  4: 'Voter App strings (sv)',
   5: 'Also used elsewhere / not seen in the candidate flow'
 } as const;
 

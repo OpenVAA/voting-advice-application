@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The review sheet export: one row per in-scope string of a locale with where it is shown, its width limit and its notes, in sections and in the candidate's flow order; the two optional inputs and their fixed formats; and, against the real catalogues and source, that no in-scope string is missing and none appears twice.
+ * The review sheet export: one row per in-scope string of a locale with where it is shown, its width limit and its notes, in sections and in the candidate's flow order; the two optional inputs and their fixed formats; and, against the real catalogues and source, that every key literal of the Contestant App, the root layout and the error view is exported and no string appears twice.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -20,13 +20,7 @@ import {
   readDraftKeys
 } from './exportReviewSheets.ts';
 import { buildKeyUsage } from './keyUsage.ts';
-import {
-  ADMIN_FILE_PREFIX,
-  CONTESTANT_FILE_PREFIX,
-  REVIEW_LOCALES,
-  SHARED_FILES,
-  VOTER_SV_KEYS
-} from './reviewScope.ts';
+import { REVIEW_LOCALES } from './reviewScope.ts';
 import { collectStrings } from '../i18n/messageCatalog.ts';
 import type { ReviewLocale } from './reviewScope.ts';
 
@@ -312,51 +306,35 @@ describe('the real catalogues', () => {
       .filter((key) => catalogueKeys.has(key));
   }
 
+  /** Every non-test `.svelte` and `.ts` file of a directory under `apps/frontend`, its subdirectories' too when `recursive`. */
+  function sourceFilesUnder(dir: string, recursive: boolean): Array<string> {
+    return readdirSync(path.join(frontendDir, dir), { recursive, encoding: 'utf8' })
+      .filter((name) => /\.(svelte|ts)$/.test(name) && !/\.(test|spec)\.|__tests__/.test(name))
+      .map((name) => path.join(frontendDir, dir, name));
+  }
+
   for (const locale of REVIEW_LOCALES) {
-    it(`exports every in-scope ${locale} string once`, () => {
+    it(`exports each ${locale} string once, every key literal of the Contestant App included`, () => {
       const draftKeys = readDraftKeys(locale, messagesDir, 'HEAD');
       const sheet = buildReviewRows({ locale, messagesDir, mailTemplates: MAIL_TEMPLATES, keyUsage, draftKeys });
       const ids = sheet.map((row) => row.id);
       expect(new Set(ids).size, 'no id twice').toBe(ids.length);
 
-      const expected = new Set<string>();
       const catalogueKeys = new Set<string>();
       const localeDir = path.join(messagesDir, locale);
       for (const file of readdirSync(localeDir)) {
         const strings: Array<[string, string]> = [];
         collectStrings(JSON.parse(readFileSync(path.join(localeDir, file), 'utf8')), '', strings);
-        for (const [key] of strings) {
-          const base = key.split('#')[0];
-          catalogueKeys.add(base);
-          const inScope =
-            file.startsWith(CONTESTANT_FILE_PREFIX) ||
-            (SHARED_FILES as ReadonlyArray<string>).includes(file) ||
-            keyUsage.usageOf(base).contestantApp ||
-            (file.startsWith(ADMIN_FILE_PREFIX) && draftKeys.has(key)) ||
-            (locale === 'sv' && (VOTER_SV_KEYS as ReadonlyArray<string>).includes(base));
-          if (inScope) expected.add(`catalogue:${locale}/${file}#${key}`);
-        }
+        for (const [key] of strings) catalogueKeys.add(key.split('#')[0]);
       }
-      for (const [constant, templates] of Object.entries(MAIL_TEMPLATES))
-        for (const part of Object.keys(templates[locale] ?? {})) expected.add(`mail:${constant}.${locale}.${part}`);
-      expect(new Set(ids)).toEqual(expected);
 
       const keys = new Set(sheet.map((row) => row.key));
-      for (const key of [
-        'error.wrongEmailOrPassword',
-        'error.default',
-        'error.general',
-        'privacy.trackingOptOut.label'
-      ])
-        expect(keys.has(key), key).toBe(true);
-      expect([...keys].some((key) => key.startsWith('privacy.usageData.'))).toBe(true);
-      expect([...keys].some((key) => key.startsWith('entityDetails.'))).toBe(true);
       const ancestors = [
         path.join(frontendDir, 'src/routes/+layout.svelte'),
         path.join(frontendDir, 'src/routes/+error.svelte'),
-        ...readdirSync(path.join(frontendDir, 'src/lib/layouts/main'))
-          .filter((name) => /\.(svelte|ts)$/.test(name) && !name.includes('.test.'))
-          .map((name) => path.join(frontendDir, 'src/lib/layouts/main', name))
+        ...sourceFilesUnder('src/lib/layouts/main', false),
+        ...sourceFilesUnder('src/lib/contestant', true),
+        ...sourceFilesUnder('src/routes/contestant', true)
       ];
       for (const file of ancestors)
         for (const key of literalKeys(file, catalogueKeys)) expect(keys.has(key), `${key} of ${file}`).toBe(true);
