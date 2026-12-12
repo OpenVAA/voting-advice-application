@@ -49,9 +49,9 @@ export const NOMINATIONS_PANEL_COPY = Object.freeze({
   /** The prompt that removes a nomination's confirmation. */
   unconfirmBody: (place: NominationPlace) =>
     fillMessage(contestantsMessage('nominations.dialogs.unconfirm.body'), { ...place }),
-  /** The Confirm all prompt of a contestant who is not confirmed. */
-  confirmAllBody: (contestant: string, count: number) =>
-    fillMessage(contestantsMessage('nominations.dialogs.confirmAll.bodyHidden'), { contestant, count })
+  /** The Confirm all prompt of a contestant of `entityType` who is not confirmed. */
+  confirmAllBody: (entityType: 'candidate' | 'organization', contestant: string, count: number) =>
+    fillMessage(contestantsMessage(`nominations.dialogs.confirmAll.bodyHidden.${entityType}`), { contestant, count })
 });
 
 /** A message of the Admin App's contestant pages. */

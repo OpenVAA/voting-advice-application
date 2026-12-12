@@ -984,14 +984,20 @@ test.describe('the contestant page', () => {
       await outsiderSession.close();
       await context.close();
 
+      // The confirmation is the property only an administrator sets: the candidate, the entity's own editor, is refused it by enforce_entity_immutability, and another project's admin reads no row to write.
       const version = await versionOf();
       const write = await rpcAs(persona, 'update_entity_properties', {
         p_entity_type: 'candidate',
         p_entity_id: id,
-        p_properties: { first_name: 'X' },
+        p_properties: { confirmed: true },
         p_expected_version: version
       });
       expect(write.code, 'update_entity_properties').toBe('P0001');
+      expect((write.body as { message?: string }).message, 'update_entity_properties').toMatch(
+        persona === personas.candidate
+          ? /requires the entity\.confirm permission/
+          : /^Entity not found or access denied/
+      );
       expect(await versionOf(), 'the refused write left the row as it was').toBe(version);
       const calls: Array<[string, Record<string, unknown>]> = [
         ['admin_detach_entity_editor', { p_entity_type: 'candidate', p_entity_id: id, p_user_id: unknownUser }],
@@ -1396,9 +1402,12 @@ test.describe('acting as a contestant', () => {
     await pages.profile.expectLogo();
     await pages.profile.save({ expect: 'navigation' });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toBeNull();
-    const profileWrites = await byAdmin('profile.write');
-    expect(profileWrites).toHaveLength(1);
-    expect(profileWrites[0].fields).toContain('image');
+    // update_entity_properties records an image as `entity.image`, and the unchanged names and colour add no row.
+    const imageWrites = await byAdmin('entity.image');
+    expect(imageWrites).toHaveLength(1);
+    expect(imageWrites[0].fields).toEqual(['image']);
+    expect(await byAdmin('profile.write')).toHaveLength(0);
+    expect(await byAdmin('entity.update')).toHaveLength(0);
 
     await pages.nominationEditor.openStep(fix, 'details', {
       elections: [ELECTION_EXTERNAL_IDS.regional],
@@ -1414,7 +1423,7 @@ test.describe('acting as a contestant', () => {
 
     await contestant.open('candidate', await adminContestants.entityIdOf(CANDIDATE_FIX.externalId));
     // The audit rows on the reserved row stay across tests, so the entries are those of this test's admin.
-    for (const action of ['answersWrite', 'profileWrite', 'nominationsWrite']) {
+    for (const action of ['answersWrite', 'entityImage', 'nominationsWrite']) {
       const entry = contestant
         .historyEntries()
         .filter({ hasText: messageOf(MESSAGES, `history.actions.${action}`) })

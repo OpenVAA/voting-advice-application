@@ -12,6 +12,7 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
 - `id`: the field's id. Default: an id of the component's own.
 - `aria-describedby`: the ids of the elements that describe the field, besides its label.
 - `data-testid`: the prefix of the parts' test ids: `-value` on the field, `-copy` on the button, `-status` on the status.
+- Any valid attributes of a `<div>` element
 
 ### Usage
 
@@ -23,6 +24,7 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
 <script lang="ts">
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { CopyableValueProps } from './CopyableValue.type';
 
   const uid = $props.id();
@@ -33,7 +35,8 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
     copiedText,
     id = `${uid}-value`,
     'aria-describedby': describedBy,
-    'data-testid': testId
+    'data-testid': testId,
+    ...restProps
   }: CopyableValueProps = $props();
 
   const { t } = getAppContext();
@@ -56,7 +59,7 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
   }
 </script>
 
-<div class="gap-sm flex flex-col">
+<div {...concatClass(restProps, 'gap-sm flex flex-col')}>
   <label for={id} class="font-bold">{label}</label>
   <input
     {id}

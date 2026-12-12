@@ -74,8 +74,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   type NameChangeRow = Extract<PendingTask, { kind: 'name-change' }>;
 
   const queuePage = $derived(data.page);
-  /** Whether the user may resolve any kind of row, which brings the selection, the bulk actions and the Actions column. */
-  const mayResolveSome = $derived(mayResolveAny(data.mayResolve));
+  /** Whether the user may resolve a row of the kind the view shows, which brings the selection, the bulk actions and the Actions column. */
+  const mayResolveSome = $derived(mayResolveAny(data.mayResolve, data.query.kind));
   const pageCount = $derived(queuePage ? pendingTasksPageCount(queuePage.total) : 1);
   const narrowed = $derived(!!data.query.q || !!data.query.kind || !!data.query.election);
   const narrowedByFilter = $derived(!!data.query.kind || !!data.query.election);

@@ -32,7 +32,7 @@ export type TrackingServiceInputs = {
    */
   routeId?: () => string | null | undefined;
   /**
-   * Whether an administrator is acting as an entity, read at each `startPageview` and `track`. While it is, neither records anything: the administrator's visits are not counted as the entity's user's, and nothing is left buffered for a later flush to send. Default: never.
+   * Whether an administrator is acting as an entity, read at each `startPageview` and `track` and by the client error forward policy. While it is, neither records anything and no client error is forwarded: the administrator's visits are not counted as the entity's user's, and nothing is left buffered for a later flush to send. Default: never.
    */
   actingAs?: () => boolean;
 };
@@ -47,7 +47,7 @@ export type TrackingServiceInputs = {
  *   - While an administrator acts as an entity (`actingAs`), `startPageview` and `track` record nothing, so no view or event of theirs is ever sent.
  *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Events the send policy does not allow are discarded, never kept for a later flush.
  *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. Nothing is written to or read from a browser store.
- *   - In the browser it registers `maySendEvents` over the send-policy input as the client error reporter's forward policy (`setClientErrorForwardPolicy`), so a browser error is forwarded to the analytics provider only when this visitor's events may be sent on the current route.
+ *   - In the browser it registers `maySendEvents` over the send-policy input as the client error reporter's forward policy (`setClientErrorForwardPolicy`), so a browser error is forwarded to the analytics provider only when this visitor's events may be sent on the current route and no administrator is acting as an entity.
  *
  * ONE TYPE, ONE IMPLEMENTATION: this class implements `TrackingService` (`trackingService.type.ts`) directly.
  *
@@ -138,7 +138,7 @@ export class TrackingServiceImpl implements TrackingService {
       }
     };
 
-    if (browser) setClientErrorForwardPolicy(() => maySendEvents(self.#policyValue));
+    if (browser) setClientErrorForwardPolicy(() => !self.#actingAs() && maySendEvents(self.#policyValue));
   }
 
   ////////////////////////////////////////////////////////////////////

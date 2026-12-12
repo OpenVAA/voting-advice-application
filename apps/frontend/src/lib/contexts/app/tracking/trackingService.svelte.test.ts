@@ -446,6 +446,19 @@ describe('trackingService (pure-rune producer)', () => {
       cleanup();
     });
 
+    it('forwards nothing while an administrator acts as an entity', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        let actingAs = true;
+        trackingService({ ...inputs({ consent: 'granted' }), actingAs: () => actingAs });
+        const [policy] = forwardPolicies;
+        expect(policy()).toBe(false);
+        actingAs = false;
+        expect(policy()).toBe(true);
+      });
+      cleanup();
+    });
+
     it('is not registered on the server', async () => {
       const { trackingService } = await importTracking(false);
       const cleanup = $effect.root(() => {

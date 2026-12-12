@@ -1,4 +1,6 @@
-export type AdminPagerProps = {
+import type { SvelteHTMLElements } from 'svelte/elements';
+
+export type AdminPagerProps = SvelteHTMLElements['nav'] & {
   /** The current page, counted from 1. */
   page: number;
   /** The number of pages. */

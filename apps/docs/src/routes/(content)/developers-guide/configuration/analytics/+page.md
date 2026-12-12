@@ -16,7 +16,7 @@ Five settings decide what is collected. All but the last are server environment 
 
 A browser that sends Global Privacy Control sends nothing, the pageview included, and a request that carries `Sec-GPC` is dropped by the relay and answered exactly as an accepted one.
 
-While an administrator acts as an entity, nothing of the visit is sent either: the tracking service records no pageview and no event, so a later flush has nothing of it to send.
+While an administrator acts as an entity, nothing of the visit is sent either: the tracking service records no pageview and no event, so a later flush has nothing of it to send, and a client error of the visit is not forwarded to the analytics provider.
 
 ## Event catalogue
 

@@ -13,6 +13,7 @@ The pager under a paginated list of the Admin App: a Previous link, the current 
 - `pageCount`: the number of pages.
 - `href`: the address of a page of the list.
 - `testIdPrefix`: the prefix of the test ids: `-pager` on the `<nav>`, `-previous` and `-next` on the links.
+- Any valid attributes of a `<nav>` element
 
 ### Usage
 
@@ -24,9 +25,10 @@ The pager under a paginated list of the Admin App: a Previous link, the current 
 <script lang="ts">
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { AdminPagerProps } from './AdminPager.type';
 
-  let { page, pageCount, href, testIdPrefix }: AdminPagerProps = $props();
+  let { page, pageCount, href, testIdPrefix, ...restProps }: AdminPagerProps = $props();
 
   const { t } = getAppContext();
 </script>
@@ -34,7 +36,7 @@ The pager under a paginated list of the Admin App: a Previous link, the current 
 {#if pageCount > 1 || page > 1}
   <nav
     aria-label={t('adminApp.common.pager.label')}
-    class="gap-sm flex flex-wrap items-center justify-center"
+    {...concatClass(restProps, 'gap-sm flex flex-wrap items-center justify-center')}
     data-testid="{testIdPrefix}-pager">
     {#if page > 1}
       <Button href={href(page - 1)} text={t('adminApp.common.pager.previous')} data-testid="{testIdPrefix}-previous" />

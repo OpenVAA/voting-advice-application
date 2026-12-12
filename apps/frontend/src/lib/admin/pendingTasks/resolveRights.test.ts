@@ -36,4 +36,14 @@ describe('mayResolveAny', () => {
     expect(mayResolveAny({ nominations: false, names: true })).toBe(true);
     expect(mayResolveAny(NO_RESOLVE_RIGHTS)).toBe(false);
   });
+
+  it('holds in a view narrowed to a kind only with the right to resolve that kind', () => {
+    const nameDecider = { nominations: false, names: true };
+    for (const kind of ['requested-party', 'requested-alliance', 'provisional', 'unconfirmed'] as const) {
+      expect(mayResolveAny(nameDecider, kind), kind).toBe(false);
+      expect(mayResolveAny({ nominations: true, names: false }, kind), kind).toBe(true);
+    }
+    expect(mayResolveAny(nameDecider, 'name-change')).toBe(true);
+    expect(mayResolveAny({ nominations: true, names: false }, 'name-change')).toBe(false);
+  });
 });

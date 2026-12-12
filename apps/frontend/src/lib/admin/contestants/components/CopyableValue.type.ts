@@ -1,4 +1,6 @@
-export type CopyableValueProps = {
+import type { SvelteHTMLElements } from 'svelte/elements';
+
+export type CopyableValueProps = Omit<SvelteHTMLElements['div'], 'id' | 'aria-describedby' | 'data-testid'> & {
   /** The label of the read-only field that shows the value. */
   label: string;
   /** The value to show and copy. */

@@ -67,7 +67,11 @@ const PROVISIONAL = provisionalRow('p1');
 const UNCONFIRMED = unconfirmedRow('u1');
 const ROWS = [groupRow('g1'), PROVISIONAL, UNCONFIRMED];
 
-function render(may: boolean | ResolveRights, rows: Array<PendingTask> = ROWS): HTMLElement {
+function render(
+  may: boolean | ResolveRights,
+  rows: Array<PendingTask> = ROWS,
+  kind?: PendingTask['kind']
+): HTMLElement {
   const mayResolve = typeof may === 'boolean' ? { nominations: may, names: may } : may;
   const queuePage: PendingTasksPage = {
     rows,
@@ -80,7 +84,9 @@ function render(may: boolean | ResolveRights, rows: Array<PendingTask> = ROWS): 
   const target = document.body.appendChild(document.createElement('div'));
   const mounted = mount(Page as Component<never>, {
     target,
-    props: { data: { query: { page: 1 }, page: queuePage, mayResolve, parents: null, error: false } } as never
+    props: {
+      data: { query: kind ? { page: 1, kind } : { page: 1 }, page: queuePage, mayResolve, parents: null, error: false }
+    } as never
   });
   flushSync();
   teardown.push(() => {
@@ -269,6 +275,18 @@ describe('the pending-tasks page', () => {
     ];
     expect(provisionalRowElement.querySelector('[data-testid="admin-pending-tasks-row-confirm"]')).not.toBeNull();
     expect(nameChangeElement.querySelector('[data-testid="admin-pending-tasks-row-approve"]')).toBeNull();
+  });
+
+  it('shows a view narrowed to a kind the user may not resolve read-only, with no checkbox and no bar', () => {
+    const namesOnly = { nominations: false, names: true };
+    const parties = render(namesOnly, [groupRow('g1')], 'requested-party');
+    expect(byTestId(parties, 'admin-pending-tasks-read-only')).not.toBeNull();
+    expect(parties.querySelectorAll('input[type="checkbox"]').length).toBe(0);
+    expect(byTestId(parties, 'admin-pending-tasks-bulk')).toBeNull();
+
+    const names = render(namesOnly, [nameChangeRow('r1')], 'name-change');
+    expect(byTestId(names, 'admin-pending-tasks-read-only')).toBeNull();
+    expect(names.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThan(0);
   });
 
   it('says when an unconfirmed party is itself not confirmed, with a link to its page', () => {

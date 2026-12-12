@@ -5,19 +5,19 @@
  *
  * Ten groups:
  *   1. Choosing — the root lists the three entities, candidates first and in alphabetical order, under two group headings; a card leads to that entity's home and the menu names the entity.
- *   2. Never the previous one's — an unsaved answer is kept per entity through a reload, is absent on the other entity, and a save changes the selected entity's row alone.
+ *   2. Never the previous one's — an answer chosen on a question of the selected entity is stored to that entity's row at once and to no other, and leaves no draft on either entity.
  *   3. Switching — the menu's switch item returns to the selection; the organization's home names it; the second candidate's pages show the second candidate's answer; Switch profile on the home returns to the selection too.
- *   4. The prompt — switching from the editor with an unsaved edit raises the page's one native confirm; Cancel keeps the page and the edit.
+ *   4. The prompt — switching from the editor with an unsaved edit, a selection outside its limits, raises the page's one native confirm; Cancel keeps the page and the edit, and the page's own Cancel drops it unstored.
  *   5. Refusals — a URL naming an entity the user does not edit, or the user's own entity under the other type, lands on the selection with nothing added to it.
- *   6. The header's Log out — a signed-in user has it and signs out with it at once where no entity is loaded, and while a slow sign-out runs there it is disabled and shows a spinner; a Back pressed while a sign-out there runs and then fails is followed as a Back, and Forward returns to the page; the signed-out header has none; on an entity's page it opens the modal, which a navigation closes before its count can sign the user out; Back from a question with an unsaved answer, agreed at the native question, shows the list with the modal closed, and the count ends nothing; on the profile, on a question and on the nomination details with something unsaved it opens the modal, which says the changes will be lost, and no native question is raised in the whole test: Continue, and on the profile a close the platform makes, leave the session, the page and the edit as they were and stop the count, while the modal's Log out and the end of its count end signed out, with the draft gone; with tasks left the modal says both what is unsaved and what is left, with nothing to count it says the first alone, and with nothing unsaved its count ends the session too; the end of a count leaves a login screen that says why; over an unsaved edit the browser names the dialog by the sentence saying it will be lost, and computes a description for it from what else it says and the count's full length, which holds while the visible number runs; a sign-out that fails, from the modal's Log out or at its count's end, shows a message named apart from Log out, with one Close, and leaves the page, the edit and its draft as they were, and pressing again ends signed out, also after a failure whose answer has cleared the cookies; after such a failure a link that reaches the gate ends on the login screen with no message, and after a failure with the session alive the message stays across links until a later press ends signed out; with a live session Back to the entry screens ends on the home with the message still there, writes no history and goes on out of the app past them; after a failure that cleared the cookies Back to the sign-in screen shows no message and signing in again shows none; after Back to the login screen with a live session a sign-out that fails says so; a contestant who is no administrator, on a link into the Admin App, lands on the Contestant App's home still signed in, with the draft kept and no native question; and with the session ended elsewhere and no signal to the tab, a link to a page whose load makes a request reaches the login screen; and a sign-out in another tab sends a tab holding an unsaved answer at once to a login screen that says why, with its draft gone; and a count left in a tab that closes ends the session at the browser's next request, on a login screen that says why, with no draft left, and a count whose timer did not run signs out when the tab is shown again; Continue, the modal's Log out, the count's own sign-out and a failed sign-out at its end each leave no deadline, and a reload of the tab during the count removes it and keeps the session; once such a count has signed out a tab that was already open, a sign-in in that tab, with no new document, keeps its session, and no draft and no deadline are left; a Log out in another tab, made at once after the count's tab has closed, withdraws that count, so a sign-in after it keeps its session once the deadline would have passed; once the session has ended with no Log out after the count's tab has closed, a sign-in withdraws that count and keeps its session once the deadline would have passed; a sign-out the server makes with no signal to any tab, after the count's tab has closed, removes that count at once; with the page's clock five minutes behind the server's, a request made while the modal counts keeps the session; and a page opened in another tab during the count leaves it, so that tab meets the sign-out at its next request once the count's tab has closed.
+ *   6. The header's Log out — a signed-in user has it and signs out with it at once where no entity is loaded, and while a slow sign-out runs there it is disabled and shows a spinner; a Back pressed while a sign-out there runs and then fails is followed as a Back, and Forward returns to the page; the signed-out header has none; on an entity's page it opens the modal, which a navigation closes before its count can sign the user out; Back from a question with an unsaved answer, agreed at the native question, shows the list with the modal closed, and the count ends nothing; on the profile, on a question and on the nomination details with something unsaved it opens the modal, which says the changes will be lost, and no native question is raised in the whole test: Continue, and on the profile a close the platform makes, leave the session, the page and the edit as they were and stop the count, while the modal's Log out and the end of its count end signed out, with the draft gone; with tasks left the modal says both what is unsaved and what is left, with nothing to count it says the first alone, and with nothing unsaved its count ends the session too; the end of a count leaves a login screen that says why; over an unsaved edit the browser names the dialog by the sentence saying it will be lost, and computes a description for it from what else it says and the count's full length, which holds while the visible number runs; a sign-out that fails, from the modal's Log out or at its count's end, shows a message named apart from Log out, with one Close, and leaves the page and the edit as they were, and pressing again ends signed out, also after a failure whose answer has cleared the cookies; after such a failure a link that reaches the gate ends on the login screen with no message, and after a failure with the session alive the message stays across links until a later press ends signed out; with a live session Back to the entry screens ends on the home with the message still there, writes no history and goes on out of the app past them; after a failure that cleared the cookies Back to the sign-in screen shows no message and signing in again shows none; after Back to the login screen with a live session a sign-out that fails says so; a contestant who is no administrator, on a link into the Admin App, lands on the Contestant App's home still signed in, with the draft kept and no native question; and with the session ended elsewhere and no signal to the tab, a link to a page whose load makes a request reaches the login screen; and a sign-out in another tab sends a tab holding an unsaved answer at once to a login screen that says why, with its draft gone; and a count left in a tab that closes ends the session at the browser's next request, on a login screen that says why, with no draft left, and a count whose timer did not run signs out when the tab is shown again; Continue, the modal's Log out, the count's own sign-out and a failed sign-out at its end each leave no deadline, and a reload of the tab during the count removes it and keeps the session; once such a count has signed out a tab that was already open, a sign-in in that tab, with no new document, keeps its session, and no draft and no deadline are left; a Log out in another tab, made at once after the count's tab has closed, withdraws that count, so a sign-in after it keeps its session once the deadline would have passed; once the session has ended with no Log out after the count's tab has closed, a sign-in withdraws that count and keeps its session once the deadline would have passed; a sign-out the server makes with no signal to any tab, after the count's tab has closed, removes that count at once; with the page's clock five minutes behind the server's, a request made while the modal counts keeps the session; and a page opened in another tab during the count leaves it, so that tab meets the sign-out at its next request once the count's tab has closed.
  *   7. A closed entry — on the home, in both colour schemes, a closed entry's lock has the colour of its label and an open row's icon does not.
  *   8. One entity — a user who edits a single entity is redirected from the root to its home, which offers no Switch profile, and has no switch item.
  *   9. Nothing to edit — a user whose only grant is removed sees the view with their email and logs out from it without a confirmation modal.
  *  10. The settings page — a user who edits nothing reaches it from the "nothing to edit" view, and a user who edits several opens it at the app's root.
  *
- * No stored session is signed out here: the cases that log out sign in through the login form first, in a session of their own, and a sign-out ends that session alone. The spec writes to one row, the first selection candidate, which is unconfirmed and so read by no voter query.
+ * No stored session is signed out here: the cases that log out sign in through the login form first, in a session of their own, and a sign-out ends that session alone. The spec writes to one row, the first selection candidate, which is unconfirmed and so read by no voter query: group 2 stores one answer to it, after giving the row back the answer the dataset seeds. Every other unsaved edit is one the application never stores: a selection outside its limits on a question, which the page holds, or an edit of the profile or the nomination details, which only Save stores.
  *
- * State is carried between the steps of one test and never between tests: each test starts from the stored session, whose browser storage holds no draft.
+ * State is carried between the steps of one test and never between tests: each test starts from the stored session, whose browser storage holds no draft, and a test that reads a row it writes first puts the row back.
  *
  * The suite runs these cases at the desktop viewport of its project and never passes the terms-of-use view: every identity has accepted the terms at registration.
  *
@@ -51,12 +51,19 @@ const SEEDED_ANSWER_B = '5';
 const SEEDED_CHOICE_INDEX_A = 2;
 const SEEDED_CHOICE_INDEX_B = 4;
 
-/** The answer the spec saves for the first candidate: the question's first choice. */
+/** The answer the spec stores for the first candidate: the question's first choice. */
 const SAVED_CHOICE_INDEX = 0;
 const SAVED_ANSWER = '1';
 
-/** A choice neither seeded nor saved for the first candidate, so selecting it is an unsaved edit whatever ran before. */
-const UNSAVED_CHOICE_INDEX = 1;
+/** The position of the first checkbox of the question that takes exactly one, which both candidates are seeded with, and which no test changes. */
+const SEEDED_EXACT_ONE_CHOICE_INDEX = 0;
+const SEEDED_EXACT_ONE_ANSWER = ['a'];
+
+/** A second checkbox of that question: checked beside the seeded one, it puts the selection outside its limits, which the page holds unstored and asks about before leaving. */
+const OUT_OF_RANGE_CHOICE_INDEX = 1;
+
+/** A personal link typed on the profile and never saved, which the profile keeps as a draft. */
+const UNSAVED_LINK = 'https://example.com/an-unsaved-link';
 
 /** The last name the base dataset seeds for the second candidate. */
 const SEEDED_LAST_NAME_B = 'Entity Two';
@@ -125,39 +132,37 @@ test.describe('contestant entity selection', () => {
   );
 
   test(
-    "never the previous one's: a draft and a save belong to the selected entity",
+    "never the previous one's: an answer chosen on the selected entity is stored to that entity alone",
     { tag: '@entity-selection' },
     async ({ contestantEntityPages, contestantQuestionPage, nativeDialogs, selectionEntities }) => {
       const { candidateA, candidateB, differingQuestionId } = selectionEntities;
 
-      await test.step('both candidates start from their seeded answers', async () => {
+      await test.step('the first candidate is given back its seeded answer, and both candidates hold their own', async () => {
+        await selectionEntities.storeAnswerValue(candidateA, differingQuestionId, SEEDED_ANSWER_A);
         expect(await selectionEntities.savedAnswerValue(candidateA, differingQuestionId)).toBe(SEEDED_ANSWER_A);
         expect(await selectionEntities.savedAnswerValue(candidateB, differingQuestionId)).toBe(SEEDED_ANSWER_B);
       });
 
-      await test.step('an unsaved answer of the first candidate survives a reload', async () => {
+      await test.step("an answer chosen on the first candidate is stored to that candidate's row at once, and no draft is left", async () => {
         await contestantEntityPages.openQuestion(candidateA, differingQuestionId);
         await contestantQuestionPage.expectSelectedChoice(SEEDED_CHOICE_INDEX_A);
         await contestantQuestionPage.selectChoice(SAVED_CHOICE_INDEX);
         await contestantQuestionPage.expectSelectedChoice(SAVED_CHOICE_INDEX);
-        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([differingQuestionId]);
+        await contestantQuestionPage.expectInfoAutosaveStatus('saved');
 
-        await contestantEntityPages.reload();
-        await contestantEntityPages.expectOnQuestion(candidateA, differingQuestionId);
-        await contestantQuestionPage.expectSelectedChoice(SAVED_CHOICE_INDEX);
-        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([differingQuestionId]);
-        // Unsaved: the page shows the edit while the row still holds the seeded answer.
-        expect(await selectionEntities.savedAnswerValue(candidateA, differingQuestionId)).toBe(SEEDED_ANSWER_A);
+        expect(await selectionEntities.savedAnswerValue(candidateA, differingQuestionId)).toBe(SAVED_ANSWER);
+        expect(await selectionEntities.savedAnswerValue(candidateB, differingQuestionId)).toBe(SEEDED_ANSWER_B);
+        await expect.poll(() => contestantEntityPages.draftQuestionIds(candidateA)).toEqual([]);
       });
 
       await test.step('the second candidate shows its own saved answer and has no draft', async () => {
         await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
         await contestantQuestionPage.expectSelectedChoice(SEEDED_CHOICE_INDEX_B);
         expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([]);
-        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([differingQuestionId]);
+        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([]);
       });
 
-      await test.step("back on the first candidate the edit is still there, and saving it changes that candidate's row alone", async () => {
+      await test.step('back on the first candidate its stored answer is shown, Continue leads on with no prompt, and neither row has changed since', async () => {
         await contestantEntityPages.openQuestion(candidateA, differingQuestionId);
         await contestantQuestionPage.expectSelectedChoice(SAVED_CHOICE_INDEX);
         await contestantQuestionPage.expectContinueEnabled();
@@ -248,13 +253,13 @@ test.describe('contestant entity selection', () => {
     'the prompt: switching from the editor with an unsaved edit raises one native confirm, and Cancel keeps the edit',
     { tag: '@entity-selection' },
     async ({ contestantEntityPages, contestantQuestionPage, nativeDialogs, navMenu, selectionEntities }) => {
-      const { candidateA, differingQuestionId } = selectionEntities;
+      const { candidateA, exactOneQuestionId } = selectionEntities;
 
-      await test.step('an unsaved edit on the question editor', async () => {
-        await contestantEntityPages.openQuestion(candidateA, differingQuestionId);
-        await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-        await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([differingQuestionId]);
+      await test.step('an unsaved edit on the question editor: a selection outside its limits', async () => {
+        await contestantEntityPages.openQuestion(candidateA, exactOneQuestionId);
+        await contestantQuestionPage.expectSelectedChoice(SEEDED_EXACT_ONE_CHOICE_INDEX);
+        await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+        await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
       });
 
       await test.step('the switch item raises exactly one confirm; dismissed, the editor and the edit remain', async () => {
@@ -263,18 +268,20 @@ test.describe('contestant entity selection', () => {
         await navMenu.openMobileNav();
         await navMenu.switchEntity();
         await expect.poll(() => nativeDialogs.types()).toEqual(['confirm']);
-        await contestantEntityPages.expectOnQuestion(candidateA, differingQuestionId);
-        await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([differingQuestionId]);
+        await contestantEntityPages.expectOnQuestion(candidateA, exactOneQuestionId);
+        await contestantQuestionPage.expectSelectedChoice(SEEDED_EXACT_ONE_CHOICE_INDEX);
+        await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         expect(nativeDialogs.types()).toEqual(['confirm']);
       });
 
-      await test.step("the page's own Cancel discards the edit without a prompt", async () => {
+      await test.step("the page's own Cancel discards the edit without a prompt, and the row keeps its answer", async () => {
         nativeDialogs.clear();
         await contestantQuestionPage.clickCancel();
         await contestantEntityPages.expectOnQuestionsList(candidateA);
         expect(nativeDialogs.types()).toEqual([]);
-        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([]);
+        expect(await selectionEntities.savedAnswerValue(candidateA, exactOneQuestionId)).toEqual(
+          SEEDED_EXACT_ONE_ANSWER
+        );
       });
     }
   );
@@ -323,27 +330,28 @@ test.describe('contestant entity selection', () => {
       await contestantEntityPages.expectOnHome(selectionEntities.candidateB);
     }
 
-    /** The user who is no administrator signs in, leaves an unsaved answer on the organization's question and loads its home again, with the answer stored as a draft. The native question the browser asks on leaving the question is confirmed, and the record of native questions starts empty on the home. */
+    /** The user who is no administrator signs in, leaves an unsaved personal link on the organization's profile and loads its home again, with the link stored as a draft. The native question the browser asks on leaving the profile is confirmed, and the record of native questions starts empty on the home. */
     async function signInWithADraftOnTheOrganization({
       contestantEntityPages,
       contestantLoginPage,
-      contestantQuestionPage,
+      contestantProfilePage,
       nativeDialogs,
       selectionEntities
     }: Pick<
       Parameters<Parameters<typeof test>[2]>[0],
-      'contestantEntityPages' | 'contestantLoginPage' | 'contestantQuestionPage' | 'nativeDialogs' | 'selectionEntities'
+      'contestantEntityPages' | 'contestantLoginPage' | 'contestantProfilePage' | 'nativeDialogs' | 'selectionEntities'
     >): Promise<void> {
-      const { differingQuestionId, organization } = selectionEntities;
+      const { linkQuestionId, linkQuestionLabel, organization } = selectionEntities;
       await contestantLoginPage.goToPage();
       await contestantLoginPage.login(TEST_LOGOUT_ENTITY_EMAIL, TEST_PASSWORD);
       await contestantEntityPages.expectOnHome(organization);
-      await contestantEntityPages.openQuestion(organization, differingQuestionId);
-      await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-      await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-      expect(await contestantEntityPages.draftQuestionIds(organization)).toEqual([differingQuestionId]);
+      await contestantEntityPages.clickHomeProfileEntry();
+      await contestantEntityPages.expectOnProfile(organization);
+      await contestantProfilePage.commitQuestion(linkQuestionLabel, UNSAVED_LINK);
+      await contestantProfilePage.expectQuestionValue(linkQuestionLabel, UNSAVED_LINK);
+      expect(await contestantEntityPages.draftQuestionIds(organization)).toEqual([linkQuestionId]);
       await contestantEntityPages.openHome(organization);
-      expect(await contestantEntityPages.draftQuestionIds(organization)).toEqual([differingQuestionId]);
+      expect(await contestantEntityPages.draftQuestionIds(organization)).toEqual([linkQuestionId]);
       nativeDialogs.clear();
     }
 
@@ -685,30 +693,28 @@ test.describe('contestant entity selection', () => {
         nativeDialogs,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
 
-        await test.step('a user signs in, opens a question and selects another answer', async () => {
+        await test.step('a user signs in, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
-        await test.step('after Stay, nothing was ended and the answer and its draft are there', async () => {
+        await test.step('after Stay, nothing was ended and the answer is there', async () => {
           await headerLogout.pressExpectingDialog();
           await headerLogout.stay();
           await headerLogout.expectNoLogoutDeadline();
           await headerLogout.expectStillSignedIn();
           await headerLogout.expectNoSignOutRequest();
-          await contestantEntityPages.expectOnQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.expectOnQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("after the modal's Log out, the user ends signed out and the draft is gone", async () => {
@@ -719,6 +725,9 @@ test.describe('contestant entity selection', () => {
           await headerLogout.expectSignedOut();
           await headerLogout.expectNoLogoutDeadline();
           expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([]);
+          expect(await selectionEntities.savedAnswerValue(candidateB, exactOneQuestionId)).toEqual(
+            SEEDED_EXACT_ONE_ANSWER
+          );
           expect(nativeDialogs.types()).toEqual([]);
         });
       }
@@ -737,19 +746,18 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
 
-        await test.step('a user signs in, opens a question and selects another answer, which is stored as a draft', async () => {
+        await test.step('a user signs in, opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("Log out opens the modal, the count's deadline is stored, and the tab closes during the count", async () => {
@@ -770,6 +778,9 @@ test.describe('contestant entity selection', () => {
           await newTabLogin.expectHeadingDescribedByNotice('loggedOutAutomatically');
           await newTabLogout.expectSignedOut();
           await expect.poll(() => newTabPages.draftQuestionIds(candidateB), { timeout: TIMEOUTS.slowPage }).toEqual([]);
+          expect(await selectionEntities.savedAnswerValue(candidateB, exactOneQuestionId)).toEqual(
+            SEEDED_EXACT_ONE_ANSWER
+          );
         });
       }
     );
@@ -786,7 +797,7 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabQuestion = createContestantQuestionPage(otherTab);
@@ -802,10 +813,9 @@ test.describe('contestant entity selection', () => {
         });
 
         await test.step('a second tab leaves an unsaved answer, opens the modal and closes during the count, whose deadline then passes', async () => {
-          await otherTabPages.openQuestion(candidateB, differingQuestionId);
-          await otherTabQuestion.selectChoice(UNSAVED_CHOICE_INDEX);
-          await otherTabQuestion.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await otherTabPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await otherTabPages.openQuestion(candidateB, exactOneQuestionId);
+          await otherTabQuestion.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await otherTabQuestion.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
           await otherTabLogout.pressExpectingDialog();
           await otherTabLogout.expectLogoutDeadlineSet();
           await otherTab.close();
@@ -847,23 +857,22 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
 
-        await test.step('a user signs in, opens a question and selects another answer, which is stored as a draft', async () => {
+        await test.step('a user signs in, opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("Log out opens the modal, and the count's deadline is stored", async () => {
@@ -906,7 +915,7 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabQuestion = createContestantQuestionPage(otherTab);
@@ -921,11 +930,10 @@ test.describe('contestant entity selection', () => {
           });
         });
 
-        await test.step('a second tab opens a question and selects another answer, which is stored as a draft', async () => {
-          await otherTabPages.openQuestion(candidateB, differingQuestionId);
-          await otherTabQuestion.selectChoice(UNSAVED_CHOICE_INDEX);
-          await otherTabQuestion.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await otherTabPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+        await test.step('a second tab opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
+          await otherTabPages.openQuestion(candidateB, exactOneQuestionId);
+          await otherTabQuestion.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await otherTabQuestion.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("the first tab's Log out, with nothing to ask about there, ends signed out at once", async () => {
@@ -937,6 +945,9 @@ test.describe('contestant entity selection', () => {
           await otherTabLogin.expectOnEntry();
           await otherTabLogin.expectNotice('loggedOutElsewhere');
           expect(await otherTabPages.draftQuestionIds(candidateB)).toEqual([]);
+          expect(await selectionEntities.savedAnswerValue(candidateB, exactOneQuestionId)).toEqual(
+            SEEDED_EXACT_ONE_ANSWER
+          );
         });
       }
     );
@@ -955,9 +966,9 @@ test.describe('contestant entity selection', () => {
         nativeDialogs,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId, differingQuestionLabel } = selectionEntities;
+        const { candidateB, exactOneQuestionId, exactOneQuestionLabel } = selectionEntities;
 
-        await test.step('a user signs in, goes by links to a question and selects another answer', async () => {
+        await test.step('a user signs in, goes by links to a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
@@ -967,10 +978,10 @@ test.describe('contestant entity selection', () => {
           await headerLogout.installClock();
           await contestantHomePage.clickTask('opinions');
           await contestantEntityPages.expectOnQuestionsList(candidateB);
-          await contestantQuestionsOverviewPage.goToQuestion(differingQuestionLabel);
-          await contestantEntityPages.expectOnQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
+          await contestantQuestionsOverviewPage.goToQuestion(exactOneQuestionLabel);
+          await contestantEntityPages.expectOnQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step('Log out opens the modal, and Back, agreed at the native question, shows the list with the modal closed', async () => {
@@ -1099,9 +1110,9 @@ test.describe('contestant entity selection', () => {
         nativeDialogs,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
 
-        await test.step('a user with nothing to count signs in, opens a question and selects another answer', async () => {
+        await test.step('a user with nothing to count signs in, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
@@ -1109,10 +1120,9 @@ test.describe('contestant entity selection', () => {
             selectionEntities
           });
           await headerLogout.installClock();
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step('Log out opens the modal, which speaks of the answer alone', async () => {
@@ -1127,6 +1137,9 @@ test.describe('contestant entity selection', () => {
           await headerLogout.expectAbsent();
           await headerLogout.expectSignedOut();
           expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([]);
+          expect(await selectionEntities.savedAnswerValue(candidateB, exactOneQuestionId)).toEqual(
+            SEEDED_EXACT_ONE_ANSWER
+          );
           expect(nativeDialogs.types()).toEqual([]);
         });
       }
@@ -1145,7 +1158,7 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
@@ -1153,17 +1166,16 @@ test.describe('contestant entity selection', () => {
         const otherTabSelection = createContestantEntitySelectionPage(otherTab);
         const otherTabSettings = createContestantSettingsPage(otherTab);
 
-        await test.step('a user with nothing to count signs in, opens a question and selects another answer', async () => {
+        await test.step('a user with nothing to count signs in, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("Log out opens the modal, which speaks of the answer alone, and the count's deadline is stored", async () => {
@@ -1215,7 +1227,7 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
@@ -1223,17 +1235,16 @@ test.describe('contestant entity selection', () => {
         const otherTabSelection = createContestantEntitySelectionPage(otherTab);
         const otherTabSettings = createContestantSettingsPage(otherTab);
 
-        await test.step('a user with nothing to count signs in, opens a question and selects another answer', async () => {
+        await test.step('a user with nothing to count signs in, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("Log out opens the modal, which speaks of the answer alone, and the count's deadline is stored", async () => {
@@ -1288,22 +1299,21 @@ test.describe('contestant entity selection', () => {
         page,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogout = createHeaderLogout(otherTab);
 
-        await test.step('a user with nothing to count signs in, opens a question and selects another answer', async () => {
+        await test.step('a user with nothing to count signs in, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step("Log out opens the modal, which speaks of the answer alone, and the count's deadline is stored", async () => {
@@ -1420,7 +1430,7 @@ test.describe('contestant entity selection', () => {
     );
 
     test(
-      "the header's Log out when the sign-out fails at the count's end: the message is shown, and the answer and its draft stay",
+      "the header's Log out when the sign-out fails at the count's end: the message is shown, and the answer stays",
       { tag: '@entity-selection' },
       async ({
         contestantEntityPages,
@@ -1431,9 +1441,9 @@ test.describe('contestant entity selection', () => {
         nativeDialogs,
         selectionEntities
       }) => {
-        const { candidateB, differingQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId } = selectionEntities;
 
-        await test.step('a user signs in, opens a question and selects another answer', async () => {
+        await test.step('a user signs in, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
@@ -1441,10 +1451,9 @@ test.describe('contestant entity selection', () => {
             selectionEntities
           });
           await headerLogout.installClock();
-          await contestantEntityPages.openQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+          await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
         await test.step('with the sign-out failing, past the count the message is shown and the modal has closed', async () => {
@@ -1455,10 +1464,12 @@ test.describe('contestant entity selection', () => {
           await headerLogout.expectDialogClosed();
         });
 
-        await test.step('the page has not moved, the answer and its draft are there, no deadline is left and the session is alive', async () => {
-          await contestantEntityPages.expectOnQuestion(candidateB, differingQuestionId);
-          await contestantQuestionPage.expectSelectedChoice(UNSAVED_CHOICE_INDEX);
-          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([differingQuestionId]);
+        await test.step('the page has not moved, the answer is there and not stored, no deadline is left and the session is alive', async () => {
+          await contestantEntityPages.expectOnQuestion(candidateB, exactOneQuestionId);
+          await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          expect(await selectionEntities.savedAnswerValue(candidateB, exactOneQuestionId)).toEqual(
+            SEEDED_EXACT_ONE_ANSWER
+          );
           await headerLogout.expectNoLogoutDeadline();
           await headerLogout.expectStillSignedIn();
           expect(nativeDialogs.types()).toEqual([]);
@@ -1905,28 +1916,28 @@ test.describe('contestant entity selection', () => {
       async ({
         contestantEntityPages,
         contestantLoginPage,
-        contestantQuestionPage,
+        contestantProfilePage,
         nativeDialogs,
         page,
         selectionEntities
       }) => {
         const adminLoginPage = createAdminLoginPage(page);
 
-        await test.step('the user signs in and leaves an unsaved answer, stored as a draft', async () => {
+        await test.step('the user signs in and leaves an unsaved link on the profile, stored as a draft', async () => {
           await signInWithADraftOnTheOrganization({
             contestantEntityPages,
             contestantLoginPage,
-            contestantQuestionPage,
+            contestantProfilePage,
             nativeDialogs,
             selectionEntities
           });
         });
 
         await test.step("a link into the Admin App ends on the Contestant App's home, with the draft kept and no native question", async () => {
-          const { differingQuestionId, organization } = selectionEntities;
+          const { linkQuestionId, organization } = selectionEntities;
           await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
           await contestantEntityPages.expectOnHome(organization);
-          expect(await contestantEntityPages.draftQuestionIds(organization)).toEqual([differingQuestionId]);
+          expect(await contestantEntityPages.draftQuestionIds(organization)).toEqual([linkQuestionId]);
           expect(nativeDialogs.types()).toEqual([]);
         });
       }
