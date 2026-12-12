@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/routes/(voters)/(located)/questions/+layout.svelte
   - apps/frontend/src/routes/(voters)/(located)/questions/+page.svelte
   - apps/frontend/src/routes/(voters)/(located)/questions/category/[categoryId]/+page.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Centralise next-route logic of the voter question flow

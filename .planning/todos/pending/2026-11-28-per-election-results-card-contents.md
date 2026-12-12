@@ -11,6 +11,9 @@ files:
   - packages/app-shared/src/data/schemas/storedSettings.schema.ts
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
   - apps/frontend/src/lib/dynamic-components/entityCard
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Allow per-election results.cardContents settings

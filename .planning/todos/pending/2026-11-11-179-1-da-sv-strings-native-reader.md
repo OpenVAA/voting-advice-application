@@ -13,6 +13,10 @@ files:
   - apps/frontend/messages/sv/results.json
 tags: [voter, frontend, translations, improvement]
 keywords: [native-speaker-review, danish, swedish, i18n, machine-translation]
+resolves_phase: 206
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem
@@ -84,3 +88,8 @@ File: `apps/frontend/messages/sv/results.json`.
 |---|---|---|
 | `results.alliance.numShown` (`numShown=1`) | 1 alliance | 1 allians |
 | `results.alliance.numShown` (`numShown=*`) | {numShown} alliances | {numShown} allianser |
+
+## Resolved parts
+
+- **sv:** reviewed by a native speaker on 2026-12-08 in phase 206; no corrections returned, so none applied (OD-206-10-2). Evidence: `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/206-FINDINGS.md`, `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-11-apply.md`.
+- **da stays open:** out of phase 206's scope (D-71). This todo stays pending for it.

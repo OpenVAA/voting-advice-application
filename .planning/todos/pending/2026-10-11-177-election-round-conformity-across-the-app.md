@@ -14,6 +14,9 @@ files:
   - packages/dev-seed/src/templates/
 tags: [voter, contestant, admin, supabase, data, dev-seed, tests, improvement]
 keywords: [election-round, current-round, nominations, coverage, dev-seed]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

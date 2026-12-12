@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/contexts/layout/VideoController.svelte.ts
   - apps/frontend/src/lib/components/hero
   - apps/frontend/src/routes/(voters)/intro/+page.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Design a combined rich-content model for pages

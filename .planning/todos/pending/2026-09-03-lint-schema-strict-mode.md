@@ -7,6 +7,9 @@ severity: medium
 area: infra
 tags: [supabase, ci, improvement]
 keywords: [lint-schema, strict-mode, fk-index, sql-lint]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The hazard

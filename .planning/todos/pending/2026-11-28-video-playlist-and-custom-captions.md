@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/components/video/Video.type.ts
   - apps/frontend/src/lib/contexts/layout/VideoController.svelte.ts
   - packages/app-shared/src/data/customData.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add playlist support and custom captions to Video

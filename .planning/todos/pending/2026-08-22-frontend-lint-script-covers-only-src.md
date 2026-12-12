@@ -8,6 +8,9 @@ files:
 source: Phase 143 (D-08)
 tags: [frontend, dev-seed, tooling, improvement]
 keywords: [eslint, lint-scope, config-files, lint-script, coverage, dev-seed, tests-dir]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

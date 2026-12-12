@@ -11,6 +11,9 @@ files:
   - packages/matching/src/missingValue/impute.ts
   - packages/matching/src/distance/
   - packages/matching/README.md
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add Mendez agreement-score option to matching

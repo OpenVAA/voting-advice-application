@@ -7,6 +7,9 @@ files:
 filed_by: Phase 144 (144-07), as residue RES-16 — found by that plan's own gate 4
 tags: [ci, tooling, improvement]
 keywords: [turbo, cache, build-gate, turbo-force, measurement]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Measurement (taken at HEAD `47ee50054`, 2026-08-23)

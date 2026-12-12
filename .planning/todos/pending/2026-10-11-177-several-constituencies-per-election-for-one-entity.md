@@ -14,6 +14,9 @@ files:
   - apps/docs/src/routes/(content)/publishers-guide/preparing/candidates-and-parties-data-be/+page.md
 tags: [contestant, frontend, supabase, feat]
 keywords: [nominations, constituencies, multiple-constituencies, nomination-editor, setting]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What is built

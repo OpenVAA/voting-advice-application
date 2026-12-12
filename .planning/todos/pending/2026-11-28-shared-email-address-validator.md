@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/components/input/Input.svelte
   - apps/supabase/supabase/functions/account-access/contract.ts
   - packages/app-shared/src/utils
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Share one email address validator across apps and functions

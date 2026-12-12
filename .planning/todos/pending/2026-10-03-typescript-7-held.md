@@ -9,6 +9,9 @@ re_check_trigger: "the first of typescript-eslint (8.74.0: >=4.8.4 <6.1.0), svel
 re_checked: 2026-11-30
 tags: [tooling, improvement]
 keywords: [typescript-7, typescript-eslint, svelte-check, sveltekit-3, peer-dependencies, hold, D-16, D-06, dependency-bump]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # TypeScript 7 held (D-16)

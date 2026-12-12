@@ -8,6 +8,9 @@ priority: low
 suggested_phase: future-build-tooling
 tags: [frontend, supabase, docs, tooling, improvement]
 keywords: [tsbuildinfo, tsBuildInfoFile, composite, typescript, incremental-build, canonical-paradigm, gitignore, REVIEW-CFG-06, D-B2, prevention, tsconfig, build-artifacts]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Ignoring the artefact is the fix; pointing it into `dist/` is the prevention

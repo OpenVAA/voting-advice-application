@@ -14,6 +14,9 @@ files:
   - apps/supabase/supabase/schema/011-validation-functions.sql
 tags: [frontend, bug]
 keywords: [color-parser, ensurecolors, stored-css, validation, security]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Background

@@ -9,6 +9,9 @@ files:
   - apps/frontend/src/lib/contestant/components/
   - apps/frontend/src/routes/contestant/
   - apps/frontend/src/lib/layouts/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

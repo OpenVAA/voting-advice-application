@@ -9,6 +9,9 @@ github_issues: [563]
 files:
   - packages/shared-config/eslint.config.mjs
   - .github/workflows
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Flag TODO comments in lint or CI

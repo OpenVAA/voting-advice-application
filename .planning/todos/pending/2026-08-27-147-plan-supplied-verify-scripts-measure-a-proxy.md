@@ -10,6 +10,9 @@ files:
   - .planning/phases/147-candidate-app-scan-reach-authenticated-fixture-raw-key-gate/147-05-SUMMARY.md
 tags: [docs, tooling, improvement]
 keywords: [planning, verify-scripts, negative-control, gsd, process]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The defect class

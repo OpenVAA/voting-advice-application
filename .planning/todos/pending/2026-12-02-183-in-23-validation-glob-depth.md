@@ -10,6 +10,9 @@ files:
   - infra/scripts/terraform-checks.sh
 tags: [ci, terraform, guard]
 keywords: [infra-validate, glob, required-roots, terraform-checks]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

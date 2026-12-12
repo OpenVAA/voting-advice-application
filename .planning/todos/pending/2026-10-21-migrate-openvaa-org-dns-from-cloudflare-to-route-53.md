@@ -10,6 +10,9 @@ files:
   - .planning/workstreams/deployment/phases/183-terraform-foundation-and-supabase-as-code/183-18-PLAN.md
 tags: [infra, improvement]
 keywords: [dns, route53, cloudflare, terraform, ses]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

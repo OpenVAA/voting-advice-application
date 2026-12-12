@@ -1,6 +1,9 @@
 ---
 tags: [tooling, improvement]
 keywords: [fixtures, typecheck, prettier, scripts, guard]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # The project-scoped query fixtures are read by no typechecker, linter or formatter

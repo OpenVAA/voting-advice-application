@@ -11,6 +11,9 @@ files:
 related_phase: 159
 tags: [voter, frontend, app-shared, ui, improvement]
 keywords: [header-style, settings, header, refactor, dark-mode]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Header style settings: refactor the derivation

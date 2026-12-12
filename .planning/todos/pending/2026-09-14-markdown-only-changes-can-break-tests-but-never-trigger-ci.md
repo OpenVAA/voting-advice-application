@@ -8,6 +8,9 @@ priority: medium
 suggested_phase: future-ci-hygiene
 tags: [tests, ci, improvement]
 keywords: [main.yaml, paths-ignore, ci, dev-seed, e2eDocPreconditionGate, doc-guard, markdown, doc-guards, ci-trigger]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # `paths-ignore: "**.md"` and doc-reading guards are mutually exclusive, and the repo has both

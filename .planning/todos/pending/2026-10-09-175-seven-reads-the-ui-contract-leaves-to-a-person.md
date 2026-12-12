@@ -13,6 +13,9 @@ files:
   - tests/tests/specs/perm/perm-organization-editing.spec.ts
 tags: [contestant, frontend, tests, ui, improvement]
 keywords: [manual-verification, phone-width, locales, color-picker, focus-ring]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

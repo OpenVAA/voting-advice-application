@@ -9,6 +9,9 @@ files:
   - apps/frontend/src/lib/components/questions/OpinionQuestionInput.svelte (the only caller; gates on `question.isMatchable`)
 tags: [voter, frontend, ui, improvement]
 keywords: [number-question, range-slider, layout, opinion-input]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem
