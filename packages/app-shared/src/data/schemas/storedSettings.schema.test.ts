@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, and the discarded `headerStyle` member older rows hold.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -388,5 +388,30 @@ describe('StoredSettingsSchema — the served entity types', () => {
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.code).toBe('invalid_type');
     expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+});
+
+describe('StoredSettingsSchema — header.background and the discarded headerStyle', () => {
+  it('accepts each base shade as `header.background`', () => {
+    for (const background of ['base-100', 'base-200', 'base-300'] as const) {
+      const result = StoredSettingsSchema.safeParse({ header: { background } });
+      expect(result.success && result.data.header?.background).toBe(background);
+    }
+  });
+
+  it('parses a shade it does not know as absent, keeping the rest of `header`', () => {
+    const result = StoredSettingsSchema.safeParse({ header: { showHelp: false, background: 'primary' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.header).toEqual({ showHelp: false, background: undefined });
+  });
+
+  it('accepts a row that still holds `headerStyle`, discards it, and keeps its other settings', () => {
+    const result = StoredSettingsSchema.safeParse({
+      headerStyle: { dark: { bgColor: 'black' }, imgSize: 'cover' },
+      matching: { minimumAnswers: 3 }
+    });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.headerStyle).toBeUndefined();
+    expect(result.data?.matching).toEqual({ minimumAnswers: 3 });
   });
 });

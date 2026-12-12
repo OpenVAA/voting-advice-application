@@ -10,6 +10,7 @@ import {
   RESULTS_SECTIONS,
   SURVEY_PLACEMENTS
 } from '../../settings/dynamicSettings.type';
+import { HEADER_BACKGROUNDS } from '../../settings/headerSettings';
 
 /**
  * The stored form of `NotificationData`.
@@ -97,17 +98,17 @@ export const StoredSettingsSchema = z.strictObject({
   header: z
     .strictObject({
       showFeedback: z.boolean().optional(),
-      showHelp: z.boolean().optional()
+      showHelp: z.boolean().optional(),
+      background: z.enum(HEADER_BACKGROUNDS).optional().catch(undefined)
     })
     .optional(),
+  /**
+   * A member older rows may still hold. It is accepted and discarded, so that those rows' other settings still load.
+   */
   headerStyle: z
-    .strictObject({
-      dark: z.strictObject({ bgColor: z.string().optional(), overImgBgColor: z.string().optional() }).optional(),
-      light: z.strictObject({ bgColor: z.string().optional(), overImgBgColor: z.string().optional() }).optional(),
-      imgSize: z.string().optional(),
-      imgPosition: z.string().optional()
-    })
-    .optional(),
+    .unknown()
+    .optional()
+    .transform(() => undefined),
   entities: z
     .strictObject({
       hideIfMissingAnswers: z
