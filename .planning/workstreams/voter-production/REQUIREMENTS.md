@@ -134,4 +134,60 @@
 
 | Requirement | Phase | Status |
 |---|---|---|
-| (filled by the roadmapper) | | |
+| THEME-01 | Phase 217 | Pending |
+| THEME-02 | Phase 217 | Pending |
+| THEME-03 | Phase 217 | Pending |
+| THEME-04 | Phase 217 | Pending |
+| BRAND-01 | Phase 219 | Pending |
+| BRAND-02 | Phase 219 | Pending |
+| BRAND-03 | Phase 219 | Pending |
+| BRAND-04 | Phase 219 | Pending |
+| BRAND-05 | Phase 220 | Pending |
+| BRAND-06 | Phase 220 | Pending |
+| BRAND-07 | Phase 219 | Pending |
+| BAR-01 | Phase 218 | Pending |
+| BAR-02 | Phase 218 | Pending |
+| BAR-03 | Phase 218 | Pending |
+| BAR-04 | Phase 218 | Pending |
+| BAR-05 | Phase 223 | Pending |
+| FRONT-01 | Phase 223 | Pending |
+| FRONT-02 | Phase 223 | Pending |
+| FRONT-03 | Phase 223 | Pending |
+| FRONT-04 | Phase 223 | Pending |
+| PAGES-01 | Phase 224 | Pending |
+| PAGES-02 | Phase 224 | Pending |
+| PAGES-03 | Phase 224 | Pending |
+| PAGES-04 | Phase 224 | Pending |
+| PAGES-05 | Phase 224 | Pending |
+| VIDEO-01 | Phase 221 | Pending |
+| VIDEO-02 | Phase 221 | Pending |
+| VIDEO-03 | Phase 221 | Pending |
+| VIDEO-04 | Phase 221 | Pending |
+| VIDEO-05 | Phase 221 | Pending |
+| VIDEO-06 | Phase 222 | Pending |
+| VIDEO-07 | Phase 222 | Pending |
+| VIDEO-08 | Phase 222 | Pending |
+| WEIGHT-01 | Phase 225 | Pending |
+| WEIGHT-02 | Phase 225 | Pending |
+| WEIGHT-03 | Phase 225 | Pending |
+| WEIGHT-04 | Phase 225 | Pending |
+| WEIGHT-05 | Phase 225 | Pending |
+| WEIGHT-06 | Phase 225 | Pending |
+| WEIGHT-07 | Phase 225 | Pending |
+| LIVE-01 | Phase 226 | Pending |
+| LIVE-02 | Phase 226 | Pending |
+| LIVE-03 | Phase 226 | Pending |
+| LIVE-04 | Phase 226 | Pending |
+| PORT-01 | Phase 227 | Pending |
+| PORT-02 | Phase 227 | Pending |
+| PORT-03 | Phase 227 | Pending |
+| PORT-04 | Phase 227 | Pending |
+| PORT-05 | Phase 227 | Pending |
+| ANLT-01 | Phase 228 | Pending |
+| ANLT-02 | Phase 228 | Pending |
+| ANLT-03 | Phase 228 | Pending |
+| CLOSE-01 | Phase 229 | Pending |
+| CLOSE-02 | Phase 229 | Pending |
+| CLOSE-03 | Phase 229 | Pending |
+
+**Coverage:** 55 v1 requirements, 55 mapped to a phase, 0 unmapped.

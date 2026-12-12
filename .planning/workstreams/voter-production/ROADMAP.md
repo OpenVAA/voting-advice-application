@@ -1,0 +1,208 @@
+# Roadmap: OpenVAA
+
+This file is the roadmap of the `voter-production` workstream (branch `feat/voter-production-readiness`). Phase numbers are shared across the workstreams; the highest phase before this milestone was 216 (`preference-order`), so this workstream starts at 217. The next milestone in any workstream continues from the highest phase number in any workstream.
+
+**Base:** cut from the v2.19 review stack's tip (`ship/preference-order-8-planning`, `46183e4b2`), which is still in review. Expect rebases with `--onto`; every restack is recorded in STATE.md with the old and new base tips, and each restack invalidates the comparison with the last full E2E run until a new one is made.
+
+## Milestones
+
+- 🚧 **v2.20 Voter App — Readiness for Production Release** — Phases 217-229 (in progress)
+
+## Phases
+
+### 🚧 v2.20 Voter App — Readiness for Production Release (In Progress)
+
+**Milestone Goal:** Any OpenVAA deployment can brand itself per project and ship a production-quality Voter App, including the field-proven voter features of the Luxembourg and DUF deployments, reimplemented on the current stack.
+
+- [ ] **Phase 217: Theme Derivation Foundation** - One pure `deriveTheme` in app-shared turns brand colours into an AA-safe light and dark palette for build and runtime
+- [ ] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions, server-rendered header styles, and settings to hide menu items, front-page links and the results search
+- [ ] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
+- [ ] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
+- [ ] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video's metadata, and can show a waiting loop with a usable play control
+- [ ] **Phase 222: App-Rendered Captions** - Captions from VTT or SRT per locale, drawn by the app with a remembered user style, walked with keyboard, VoiceOver and touch
+- [ ] **Phase 223: Front Pages and Sharing** - The Voter, Contestant and Admin front pages are rebuilt on the branding store, and a voter can share the app with per-project Open Graph
+- [ ] **Phase 224: Content Pages** - After a model spike, a project sets the About, Info, Privacy and results-page content per locale, including video blocks
+- [ ] **Phase 225: Question Weights** - Voters weight opinion questions 0.5/1/2, and the weights move overall and category match scores
+- [ ] **Phase 226: Live Top Results** - The question flow can show the voter's live top matches, without breaking the results-navigation invariants
+- [ ] **Phase 227: Small Ports and Settings** - Euclidean metric, few-candidates warning, single-election auto-select, n/N question number, and pros/cons in basic info
+- [ ] **Phase 228: Analytics and Research Hooks** - Privacy-reviewed weight and live-results events, test conditions, and tracking-id survey placeholders
+- [ ] **Phase 229: Milestone Close** - One full green E2E run, the accessibility sign-off of the changed voter flows, and docs and skills
+
+## Phase Details
+
+### Phase 217: Theme Derivation Foundation
+**Goal**: The theme every deployment sees is derived, from brand colour inputs, by one pure function that guarantees WCAG 2.1 AA contrast in both colour schemes, and the build-time theme already uses it
+**Depends on**: Nothing (first phase)
+**Requirements**: THEME-01, THEME-02, THEME-03, THEME-04
+**Success Criteria** (what must be TRUE):
+  1. A deployment changes only the brand colour inputs in `staticSettings`, and the built app shows a complete light and dark palette (base shades and every `*-content` colour) derived from them by `deriveTheme` in `@openvaa/app-shared`; the default deployment looks the same as before, as the unchanged screenshot baselines show
+  2. A unit-test table of colour pairs proves every derived palette meets 4.5:1 for text pairs and 3:1 for non-text pairs in both schemes, and that an unfixable input is rejected with a message naming the failing pair
+  3. Every daisyUI colour variable is set exactly once, from one shared brand-key-to-variable map used by both the Vite plugin and the runtime path; no site keeps its own mapping
+  4. The font-weight scale is one deliberate set, and no `font-*` class under `apps/frontend/src` emits nothing (todo 146)
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 218: Static Banner and Settings-Driven Top Bar
+**Goal**: The top bar is one static banner whose actions each app supplies through its layout, its header styles come from one server-rendered derivation, and a project can hide navigation items, front-page links and the results text search
+**Depends on**: Phase 217. Starts only once the v2.19 review base (`ship/preference-order-8-planning`) is stable enough: the header and banner files are the ones a restack is most likely to conflict on, so the base tip at the phase's start is recorded in STATE.md
+**Requirements**: BAR-01, BAR-02, BAR-03, BAR-04
+**Success Criteria** (what must be TRUE):
+  1. The Voter, Contestant and Admin Apps each show their own top-bar actions through their layout, on one static `Banner` component, and the existing header `data-testid` contract still holds in the E2E suite (todo `banner-static-component-arbitrary-header-content`, #765)
+  2. In dark mode the header renders its configured style on the first server-rendered paint, from CSS variables set by one derivation, with no flash on load (todo `header-style-settings-refactor`)
+  3. A project that hides chosen navigation-menu items and front-page links by setting no longer shows them to the voter, and the rest of the menu still works by keyboard (L8)
+  4. A project that hides the results text search by setting shows the results page without it, and filtering still works (L9)
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 219: Runtime Per-Project Branding
+**Goal**: Each project's own colours, fonts, logos, favicon and poster images, stored in its customization, reach the voter on the first server-rendered paint, and invalid branding never breaks the app
+**Depends on**: Phase 217, Phase 218. Opens with a spike that settles the SSR stylesheet layering (unlayered `:root` versus `:root:root`), CSS order in Vite dev and production, Supabase CORS for fonts, and the `culori` fallback decision
+**Requirements**: BRAND-01, BRAND-02, BRAND-03, BRAND-04, BRAND-07
+**Success Criteria** (what must be TRUE):
+  1. With JavaScript disabled, a project's colours appear on the first paint in both colour schemes, the header and the `theme-color` meta follow them, and an E2E proves the default theme never flashes
+  2. A project's uploaded woff2 fonts are served with `@font-face`, a preload and a size-matched fallback, and the browser makes no request to any third-party font host
+  3. A project's light and dark logos, favicon and poster images appear in the matching colour scheme, chosen in CSS or `<picture>` rather than from JavaScript dark-mode state
+  4. Branding that is invalid or missing is refused on write and ignored on read, and the app then renders in the static theme, never broken or unstyled
+  5. On a branded E2E dataset with a non-default brand, axe finds no violation on the voter pages in light or dark scheme, and the default-brand screenshot baselines are unchanged
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 220: Admin Branding Editor and Branded Account Mail
+**Goal**: An administrator can brand their project without bulk import or a developer, and the project's account-access mail looks like the project
+**Depends on**: Phase 219. The branded mail touches the `account-access` Edge Function and may need a migration (`account_access_mail_settings`); the `contestant-production` workstream's instance-branded account mails cover adjacent ground, so the phase checks that workstream's state first and builds on, rather than beside, whatever it has landed
+**Requirements**: BRAND-05, BRAND-06
+**Success Criteria** (what must be TRUE):
+  1. An administrator edits the project's colours in the Admin App and sees a live contrast check in both schemes before saving; a palette that fails is not saved
+  2. The same editor uploads and replaces fonts, light and dark logos, favicon and images, and the Voter App shows the change on its next load
+  3. A user without the project's admin grant cannot save branding, through the editor or by calling the write path directly
+  4. Sign-in and recovery mails sent by `account-access` carry the project's logo and brand colours in every supported locale, as the local Mailpit inbox shows
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 221: Video Audit and Player Rework
+**Goal**: The video player is audited and rebuilt as small tested components that size themselves from the video, can play a waiting loop before the voter presses play, and never leave the voter without a working play control
+**Depends on**: Phase 218. Can run in parallel with Phases 219 and 220. The audit itself is research (iOS Low Power Mode and fullscreen, SRT handling, captions per locale)
+**Requirements**: VIDEO-01, VIDEO-02, VIDEO-03, VIDEO-04, VIDEO-05
+**Success Criteria** (what must be TRUE):
+  1. An audit of `Video.svelte` is recorded, covering accessibility, mobile and iOS, autoplay policy, performance and the library-versus-native decision, and every finding is fixed or dispositioned
+  2. The player is split into smaller components with unit tests, and every existing consumer either keeps the public API or is migrated in this phase
+  3. A video of any aspect ratio takes its shape from its own metadata once loaded, and the page does not shift when it loads
+  4. Before the voter presses play, a muted, looping, inline waiting video can play; under reduced motion, data saving or blocked autoplay the poster shows instead, and the voter can always pause it
+  5. When the browser rejects `play()`, the voter sees a usable play control and the error is reported, not swallowed
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 222: App-Rendered Captions
+**Goal**: Voters read captions the app draws itself, in their locale and their chosen style, and the whole video experience works by keyboard, screen reader and touch
+**Depends on**: Phase 221
+**Requirements**: VIDEO-06, VIDEO-07, VIDEO-08
+**Success Criteria** (what must be TRUE):
+  1. A video with VTT or SRT caption files per locale shows the app-drawn captions of the current locale, in the file's own language, and cue HTML is never injected into the page
+  2. A viewer sets caption size, colour and background, and the choice is still applied after a reload; in iOS native fullscreen the native caption track shows instead
+  3. A recorded walk of the video and captions by keyboard, with VoiceOver on iOS and macOS, and on touch lists its findings, and every finding is fixed
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 223: Front Pages and Sharing
+**Goal**: The Voter, Contestant and Admin Apps open on front pages built from the project's branding, and a voter can share the app with links that preview as the project
+**Depends on**: Phase 219 (and Phase 218 for the top bar the share action lives in)
+**Requirements**: FRONT-01, FRONT-02, FRONT-03, FRONT-04, BAR-05
+**Success Criteria** (what must be TRUE):
+  1. The Voter App front page shows the project's hero, poster pair, title and intro text, and the existing front-page `data-testid` contract still holds
+  2. A project can show a list of steps on the front page, and with the skip setting on, Start goes straight past `/intro` (L10)
+  3. A project can show a strip of partner logos on the front page, per locale, each with its alt text (F9)
+  4. The Contestant App and Admin App front and login pages show the project's logo and poster pair, and the Admin App its own admin poster
+  5. A voter shares the app from the top bar through the Web Share API, or copies the link where it is unavailable, and the shared link previews with the project's Open Graph title, description and image
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 224: Content Pages
+**Goal**: A project tells its own story on the About, Info, Privacy and results pages in every locale, through a content model chosen by a spike, without arbitrary HTML reaching the page
+**Depends on**: Phase 219, Phase 222 (the video block needs the reworked player and captions). Opens with the content-model spike (PAGES-01); no content-page code is written before its decision is recorded
+**Requirements**: PAGES-01, PAGES-02, PAGES-03, PAGES-04, PAGES-05
+**Success Criteria** (what must be TRUE):
+  1. A spike comparing (a) translation overrides plus typed blocks with (b) a structured block model is recorded with its chosen model before any content-page code lands
+  2. A project sets the text and hero image of the About, Info and Privacy pages in every locale through the chosen model, and HTML in the content is sanitised before it reaches the page
+  3. A project can trim the About page and hide the election date on the Info page by setting (L11, F8)
+  4. A project can set a hero image and intro text for the results page (D8)
+  5. A content or intro page can carry a per-locale video block with its captions and transcript, played by the reworked player (D7)
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 225: Question Weights
+**Goal**: When a project enables weights, a voter can say which questions matter more to them, and their overall and category match scores reflect it, without touching answers saved before
+**Depends on**: Phase 218 (for a stable shell). Research flags: what #827 requires, and how weights count toward `minimumAnswers`
+**Requirements**: WEIGHT-01, WEIGHT-02, WEIGHT-03, WEIGHT-04, WEIGHT-05, WEIGHT-06, WEIGHT-07
+**Success Criteria** (what must be TRUE):
+  1. With weights enabled, a voter sets each opinion question's weight to 0.5, 1 or 2 with translated labels, changes it later, and sees the weight they gave each question on the entity page
+  2. Weights are stored apart from answers, and answers saved before this release load unchanged after an upgrade
+  3. Changing a weight changes the voter's match scores and category scores consistently (#827); a golden test proves all-default weights give exactly the unweighted result, and unit tests in `@openvaa/matching` cover the category change
+  4. Auto-advance after answering is its own setting, off by default when weights are on
+  5. With weights on, arrow keys move between answer choices without submitting them, and the choices are a radiogroup, as an E2E proves (L23)
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 226: Live Top Results
+**Goal**: When a project enables it, a voter sees their top matches update as they answer and weight questions, without slowing the flow or breaking results navigation
+**Depends on**: Phase 225. Research flag: measure matching cost on the largest E2E dataset before designing
+**Requirements**: LIVE-01, LIVE-02, LIVE-03, LIVE-04
+**Success Criteria** (what must be TRUE):
+  1. With the setting on (it is off by default), the question flow shows the voter's top N matches with ranks and percentages once they reach the minimum number of answers
+  2. Each new answer and weight change updates the live results without delaying the move to the next question, as a measurement on the largest E2E dataset shows
+  3. Each chip has an accessible name and opens the entity drawer; re-ranking is not announced on every answer and does not animate under reduced motion
+  4. Using the live results neither reruns the `(located)` load nor runs a named view transition while a modal is open, as the existing invariant guards prove
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 227: Small Ports and Settings
+**Goal**: The remaining field-proven DUF and Luxembourg behaviours are per-project settings any deployment can turn on
+**Depends on**: Phase 217. Independent of the other feature phases and can run in parallel with them
+**Requirements**: PORT-01, PORT-02, PORT-03, PORT-04, PORT-05
+**Success Criteria** (what must be TRUE):
+  1. A project that chooses the Euclidean distance metric by setting gets Euclidean match scores instead of Manhattan (L12)
+  2. A voter who picks an election with fewer candidates than the project's threshold sees a warning (D9)
+  3. When only one election has nominations, it is selected for the voter automatically (D10)
+  4. A project can always show the overall question number n/N, and can show the pros and cons in the basic question info as well (D11, F4)
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 228: Analytics and Research Hooks
+**Goal**: Research deployments can measure how voters use weights and live results, run test conditions and link surveys to sessions, with every new event privacy-reviewed
+**Depends on**: Phase 225, Phase 226 (the events describe their features). Opens with a privacy review of every new event and parameter
+**Requirements**: ANLT-01, ANLT-02, ANLT-03
+**Success Criteria** (what must be TRUE):
+  1. Weight changes and live-results views and opens are recorded as events listed in `events.schema.ts` and the relay allowlist, carry no entity names or scores, and a recorded privacy review approves them (L5)
+  2. A research deployment defines test conditions, a `?testCondition=` parameter selects one as a settings variant, and the condition is recorded in analytics (L3)
+  3. A `trackingId` URL parameter is kept for the session, and the survey link has its `{trackingId}` and `{vaaSessionId}` placeholders filled in (L4)
+**Plans**: TBD
+
+### Phase 229: Milestone Close
+**Goal**: The milestone is proven green end to end, accessible in the changed voter flows, and documented
+**Depends on**: Phases 217-228
+**Requirements**: CLOSE-01, CLOSE-02, CLOSE-03
+**Success Criteria** (what must be TRUE):
+  1. One complete full E2E run is green and judged against the last full run with the summed per-phase deltas, and screenshot baselines are regenerated only in the visual container
+  2. The front page, top bar, content pages, video, weights and live results pass an accessibility sign-off in both colour schemes and at 320 px
+  3. The docs site and the project skills describe branding, the video player, weights, live results and the new settings
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+**Execution order:** 217 → 218 → 219 → 220 → 223 → 224 → 225 → 226 → 228 → 229. Phases 221 and 222 run in parallel with 219-220 after 218 and must finish before 224. Phase 227 can run at any point after 217.
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 217. Theme Derivation Foundation | v2.20 | 0/TBD | Not started | - |
+| 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
+| 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
+| 221. Video Audit and Player Rework | v2.20 | 0/TBD | Not started | - |
+| 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
+| 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
+| 224. Content Pages | v2.20 | 0/TBD | Not started | - |
+| 225. Question Weights | v2.20 | 0/TBD | Not started | - |
+| 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
+| 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
+| 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
+| 229. Milestone Close | v2.20 | 0/TBD | Not started | - |
