@@ -16,6 +16,22 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
 
+## Current Milestone (workstream `voter-production`): v2.20 Voter App — Readiness for Production Release
+
+**Goal:** Any OpenVAA deployment can brand itself per project and ship a production-quality Voter App, including the field-proven voter features of the Luxembourg and DUF deployments, reimplemented on the current stack.
+
+**Branch and base:** `feat/voter-production-readiness`, cut from the v2.19 review stack's tip (`ship/preference-order-8-planning`, `46183e4b2`). That stack is still in review and may be restacked, so this workstream expects rebases onto a moving base. Phases continue from 216 → start at 217.
+
+**Target features:**
+- Front pages and top bar: the Voter, Contestant and Admin Apps' front pages and the shared top bar, folding in the Header/Banner review follow-ups (header style settings; a static banner with layout-supplied header content)
+- Per-project branding stored in the database, generic to any deployment: colours (with derived shades), fonts, logo and images, the front page and the voter content pages (about, info, privacy)
+- Video player: an audit first, then aspect ratios that follow the video, a looping "waiting" video before the user presses play, and app-rendered captions in place of the browser's own
+- Quick results while answering: the voter sees the live top matches during the question flow (from `deploy-luxemburg-vaa-2025`)
+- Voter-set question weights that count in matching (from `deploy-luxemburg-vaa-2025`)
+- Other generally useful features of the Luxembourg and DUF deployments (`deploy-luxemburg-vaa-2025`, `deploy-duf-vaa-2025`, `deploy-duf-vaa-2026`, `feat-improvements-from-duf-vaa-2026`), inventoried and classified port / config / skip, then scoped by the operator; those branches are on the v0.1 base, so features are reimplemented, not cherry-picked
+
+**Constraints:** WCAG 2.1 AA throughout, brand colour contrast and captions above all; every user-facing string localised.
+
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
 **Goal:** The Contestant App is ready for its first real deployment — Nuorten vaalikone 2027 (`OpenVAA/deploy-nuortenvaalikone`, `https://nuortenvaalikone.openvaa.org`) — where candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination, and fill in their profile and answers in Finnish, Swedish or English.
@@ -415,6 +431,8 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 
 ### Active
 
+**Active milestone (workstream `voter-production`): v2.20 Voter App — Readiness for Production Release** (started 2026-12-12; see its Current Milestone section above). Requirements in `.planning/workstreams/voter-production/REQUIREMENTS.md`; phases start at 217. Pending todos it takes in: `2026-08-28-header-style-settings-refactor`, `2026-08-28-banner-static-component-arbitrary-header-content`, `2026-08-09-derive-base-shades-from-opacity-instead-of-hardcoded-hex`, `2026-08-26-146-dead-font-weight-utility-classes`, `2026-10-02-voter-statement-weights-and-live-top-results-not-implemented`, `2026-05-10-incorporate-luxembourg-and-danish-vaa-changes`.
+
 **Carried from v2.19 (workstream `preference-order`, shipped 2026-12-11):**
 - [ ] INPUT-05 remainder — the ranking input's VoiceOver (macOS, iOS) and touch walk, to be automated (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`); the axe and seven-locale halves are met
 
@@ -699,3 +717,5 @@ _Last updated: 2026-12-11 after Phase 215 (Ranking questions in the Voter App; w
 _Last updated: 2026-12-11 after Phase 216 (Ranking questions end to end; workstream `preference-order`, milestone v2.19) — DEV-01..03 complete: base E2E info ranking, demo-template rankings, voter score proof, contestant profile and preview rankings, docs site, matching README and skills; INPUT-05 partial (axe scans +8, 7-locale inventory complete; the VoiceOver walk deferred by operator ruling to a follow-up that automates it). 4 plans, code review 1 warning / 5 info fixed, full E2E 1027/1027. Only additions._
 
 _Last updated: 2026-12-11 after the v2.19 milestone (Preference-Order Question Type; workstream `preference-order`) — milestone completed and archived: a Last Shipped section added, DATA-01..03, MATCH-01..05, DB-01..03, INPUT-01..04, CAND-01..02, VOTER-01..04 and DEV-01..03 moved to Validated, INPUT-05's deferred walk carried in Active, the Future Requirements and five v2.19 Key Decisions added, a Context line on question types. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-12 at the start of milestone v2.20 (Voter App — Readiness for Production Release; workstream `voter-production`) — a Current Milestone section and an Active entry added. Other workstreams' sections untouched._
