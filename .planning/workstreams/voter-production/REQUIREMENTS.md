@@ -27,7 +27,7 @@
 
 - [ ] **THEME-01**: A deployment gives brand colours as inputs. One pure function in `@openvaa/app-shared` derives the full light and dark palette from them: base shades and each `*-content` colour. The build-time theme and the runtime theme both use it.
 - [ ] **THEME-02**: Every derived palette meets WCAG 2.1 AA in both colour schemes: 4.5:1 for text pairs and 3:1 for non-text pairs. Any input the function cannot fix is rejected with a message naming the colour pair. Unit tests prove both outcomes over a table of pairs.
-- [ ] **THEME-03**: The font-weight scale is one deliberate set. No `font-*` class in `apps/frontend/src` emits nothing (todo 146).
+- [x] **THEME-03**: The font-weight scale is one deliberate set. No `font-*` class in `apps/frontend/src` emits nothing (todo 146).
 - [ ] **THEME-04**: One shared map from brand keys to CSS variables replaces the per-site mappings. No daisyUI variable is left unset or set twice by accident.
 
 ### Per-project branding (BRAND)
@@ -136,7 +136,7 @@
 |---|---|---|
 | THEME-01 | Phase 217 | Pending |
 | THEME-02 | Phase 217 | Pending |
-| THEME-03 | Phase 217 | Pending |
+| THEME-03 | Phase 217 | Complete |
 | THEME-04 | Phase 217 | Pending |
 | BRAND-01 | Phase 219 | Pending |
 | BRAND-02 | Phase 219 | Pending |
