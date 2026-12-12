@@ -54,7 +54,7 @@ Plans:
 - [x] 217-04-PLAN.md — `staticSettings.colors` as brand inputs; Vite plugin on `deriveTheme` through the map; derived `app.css` literals and the dark custom-variable block; theme-color and `ensureColors` on the derived theme; four colour-measuring targeted runs
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 217-05-PLAN.md — Frontend and E2E helpers switched to app-shared's contrast maths, frontend copies deleted; two targeted runs
+- [x] 217-05-PLAN.md — Frontend and E2E helpers switched to app-shared's contrast maths, frontend copies deleted; two targeted runs
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 217-06-PLAN.md — Before/after palette table, docs, container re-baseline, the phase's full E2E run
@@ -211,7 +211,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 217. Theme Derivation Foundation | v2.20 | 4/6 | In Progress|  |
+| 217. Theme Derivation Foundation | v2.20 | 5/6 | In Progress|  |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
