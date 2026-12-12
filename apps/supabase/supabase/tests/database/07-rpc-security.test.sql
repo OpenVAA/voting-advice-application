@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (50);
+  plan (51);
 
 -- Create test fixture data
 SELECT
@@ -488,6 +488,27 @@ SELECT
     'private.nomination_is_placeholder is SECURITY DEFINER with an empty search_path, and no API role can execute it'
   );
 
+-- private.question_is_draft is called by validate_answers_jsonb, a trigger that runs as the writer, so every API role keeps EXECUTE on it; it answers only whether a known question of a known project is a draft. Looked up by name, so the assertion fails rather than aborts where the function is absent.
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE
+        n.nspname = 'private'
+        AND p.proname = 'question_is_draft'
+        AND pg_get_function_identity_arguments(p.oid) = 'p_question_id uuid, p_project_id uuid'
+    ),
+    'private.question_is_draft is SECURITY DEFINER with an empty search_path, and the API roles keep EXECUTE for the answer trigger'
+  );
+
 SELECT
   ok (
     (
@@ -621,7 +642,7 @@ SELECT
     'send_email_hook is not executable by service_role'
   );
 
--- The ten policy-only helpers live where policies can still reach them: present in `private`, absent from `public`, and executable by both API roles (a policy runs as its caller).
+-- The eleven policy-only helpers live where policies can still reach them: present in `private`, absent from `public`, and executable by both API roles (a policy runs as its caller).
 SELECT
   is (
     (
@@ -652,11 +673,12 @@ SELECT
           'election_project_id',
           'constituency_group_project_id',
           'caller_unconfirmed_originated_count',
-          'caller_nominated_in_contest'
+          'caller_nominated_in_contest',
+          'question_category_is_draft'
         )
     ),
-    '10/0/10',
-    'the ten policy-only helpers live in private (not public) and stay executable by anon and authenticated for policy evaluation'
+    '11/0/11',
+    'the eleven policy-only helpers live in private (not public) and stay executable by anon and authenticated for policy evaluation'
   );
 
 -- =====================================================================
