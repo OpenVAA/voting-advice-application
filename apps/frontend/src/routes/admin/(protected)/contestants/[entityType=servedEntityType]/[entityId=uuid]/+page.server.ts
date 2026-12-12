@@ -3,7 +3,7 @@
  *
  * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
- * Every action opens with the admin gate, before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
+ * Every action is an `adminFormAction`, which opens with the admin gate before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
  * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes, `{ type: 'link', link }` for a copied link and `{ type: 'revealed', userId, value }` for a revealed identifier;
  * - for a nomination write, `{ type: 'done', notice, nominations }` or, for a Confirm all of which only some landed, `{ type: 'partial', results, nominations }`, with the nominations read afresh;
@@ -18,9 +18,13 @@
 import { log, staticSettings, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
+import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
-import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
+import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { versionOf } from '#lib/server/admin/formFields.ts';
+import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
+import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { ContestantAdminRefusal, NominationAction, ServedEntityType } from '@openvaa/app-shared';
@@ -42,12 +46,6 @@ const MAX_NAME_LENGTH = 200;
 
 /** The longest address the forms accept, as the Edge Function's contract bounds it. */
 const MAX_EMAIL_LENGTH = 254;
-
-/** The largest portrait the upload accepts, in bytes. */
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-/** The portrait types the upload accepts. */
-const IMAGE_TYPES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 
 /** The longest election symbol the database accepts. */
 const MAX_SYMBOL_LENGTH = 50;
@@ -89,17 +87,14 @@ export async function load({ fetch, locals, params, parent }) {
 }
 
 export const actions = {
-  saveFields: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  saveFields: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const expectedVersion = versionOf(form);
     if (!expectedVersion) return badInput();
 
     const stored = await writer.getContestantEntity(type, id);
     if (stored.type === 'not-found') return refused('not-found');
-    if (stored.type !== 'success') return internalError('saveFields.read');
+    if (stored.type !== 'success') return internalError(LOG_PREFIX, 'saveFields.read');
     if (stored.entity.version !== expectedVersion)
       return fail(409, { type: 'changed' as const, current: stored.entity });
 
@@ -108,61 +103,46 @@ export const actions = {
     if (changes === 'name-missing') return refused('name-missing');
     if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.entity.version };
     return entityWriteAnswer(await writer.updateEntity(type, id, changes, expectedVersion), writer, type, id);
-  },
+  }),
 
-  setConfirmed: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  setConfirmed: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const expectedVersion = versionOf(form);
     const confirmed = booleanOf(form.get('confirmed'));
     if (!expectedVersion || confirmed === null) return badInput();
     return entityWriteAnswer(await writer.updateEntity(type, id, { confirmed }, expectedVersion), writer, type, id);
-  },
+  }),
 
-  uploadImage: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  uploadImage: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const expectedVersion = versionOf(form);
     const file = form.get('image');
     if (!expectedVersion || !isAcceptedImage(file)) return badInput();
     return entityWriteAnswer(await writer.uploadEntityImage(type, id, file, expectedVersion), writer, type, id);
-  },
+  }),
 
-  detach: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  detach: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const userId = uuidOf(form.get('userId'));
     if (!userId) return badInput();
     const outcome = await writer.detachEditor(type, id, userId);
     if (outcome.type === 'success') return { type: 'done' as const, notice: 'detached' as const };
     if (outcome.type === 'not-found') return refused('not-found');
     return rpcRefusal(outcome.type, 'detach');
-  },
+  }),
 
-  createInvitation: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  createInvitation: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const email = emailOf(form.get('email'));
     if (!email) return badInput();
     const outcome = await writer.createInvitation(type, id, email);
     if (outcome.type === 'success') return { type: 'done' as const, notice: 'invitationCreated' as const };
     if (outcome.type === 'duplicate') return refused('duplicate');
     return rpcRefusal(outcome.type, 'createInvitation');
-  },
+  }),
 
-  replaceInvitation: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  replaceInvitation: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const invitationId = uuidOf(form.get('invitationId'));
     const rawEmail = form.get('email');
     const email = rawEmail === null || rawEmail === '' ? undefined : emailOf(rawEmail);
@@ -171,13 +151,10 @@ export const actions = {
     if (outcome.type === 'success')
       return { type: 'done' as const, notice: 'invitationReplaced' as const, code: outcome.code };
     return rpcRefusal(outcome.type, 'replaceInvitation');
-  },
+  }),
 
-  changeAddress: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  changeAddress: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const userId = uuidOf(form.get('userId'));
     const email = emailOf(form.get('email'));
     if (!userId || !email) return badInput();
@@ -191,49 +168,37 @@ export const actions = {
           ? ('addressChangedNoticeFailed' as const)
           : ('addressChanged' as const)
     };
-  },
+  }),
 
-  sendLink: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  sendLink: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const linkTarget = linkTargetOf(form);
     if (!linkTarget) return badInput();
     const outcome = await writer.sendSignInLink(type, id, linkTarget);
     if (outcome.type !== 'success') return functionRefusal(outcome, 'sendLink');
     return { type: 'done' as const, notice: 'linkSent' as const };
-  },
+  }),
 
-  copyLink: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  copyLink: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const linkTarget = linkTargetOf(form);
     if (!linkTarget) return badInput();
     const outcome = await writer.copySignInLink(type, id, linkTarget);
     if (outcome.type !== 'success') return functionRefusal(outcome, 'copyLink');
     return { type: 'link' as const, link: outcome.link };
-  },
+  }),
 
-  reveal: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  reveal: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const userId = uuidOf(form.get('userId'));
     if (!userId) return badInput();
     const outcome = await writer.revealIdentifier(type, id, userId);
     if (outcome.type !== 'success') return functionRefusal(outcome, 'reveal');
     return { type: 'revealed' as const, userId, value: outcome.value };
-  },
+  }),
 
-  setNominationConfirmed: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  setNominationConfirmed: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const nominationId = uuidOf(form.get('nominationId'));
     const version = versionOf(form, 'version');
     const confirmed = booleanOf(form.get('confirmed'));
@@ -246,13 +211,10 @@ export const actions = {
       id,
       confirmed ? 'nominationConfirmed' : 'nominationUnconfirmed'
     );
-  },
+  }),
 
-  saveNominationSymbol: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  saveNominationSymbol: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const nominationId = uuidOf(form.get('nominationId'));
     const version = versionOf(form, 'version');
     const symbol = symbolOf(form.get('symbol'));
@@ -264,31 +226,20 @@ export const actions = {
       id,
       'symbolSaved'
     );
-  },
+  }),
 
-  confirmAllNominations: async (event) => {
-    const denied = await requireAdminAction(event);
-    if (denied) return denied;
-    const form = await event.request.formData();
-    const { type, id, writer } = target(event);
+  confirmAllNominations: adminFormAction(async (event, form, writer) => {
+    const { type, id } = target(event);
     const entries = confirmAllEntriesOf(form.get('nominations'));
     if (!entries) return badInput();
     const confirms: Array<NominationAction> = entries.map((entry) => ({ action: 'confirm', ...entry }));
     return nominationWriteAnswer(await writer.nominationActions(confirms), writer, type, id, 'nominationsConfirmed');
-  }
+  })
 } satisfies Actions;
 
-/** The entity the URL names and a writer of this request's own. The params are already checked by the route's matchers. */
-function target({ fetch, locals, params }: RequestEvent): {
-  type: ServedEntityType;
-  id: string;
-  writer: AdminWriter;
-} {
-  return {
-    type: entityTypeOf(params.entityType),
-    id: params.entityId,
-    writer: createAdminWriter({ fetch, locals })
-  };
+/** The entity the URL names. The params are already checked by the route's matchers. */
+function target({ params }: RequestEvent): { type: ServedEntityType; id: string } {
+  return { type: entityTypeOf(params.entityType), id: params.entityId };
 }
 
 /**
@@ -305,13 +256,13 @@ async function entityWriteAnswer(
       return { type: 'saved' as const, version: outcome.version };
     case 'changed': {
       const current = await writer.getContestantEntity(type, id);
-      if (current.type !== 'success') return internalError('entity.reread');
+      if (current.type !== 'success') return internalError(LOG_PREFIX, 'entity.reread');
       return fail(409, { type: 'changed' as const, current: current.entity });
     }
     case 'forbidden':
       return forbidden();
     case 'failure':
-      return internalError('entity.write');
+      return internalError(LOG_PREFIX, 'entity.write');
   }
 }
 
@@ -326,7 +277,7 @@ async function readNominations(writer: AdminWriter, type: ServedEntityType, id: 
  *
  * Every row landed: `done` with the notice. Every row had changed: 409 `changed`. One row refused for another reason: 403 for `forbidden`, otherwise 422 with its outcome. Several rows, some of which landed or were refused differently: `partial` with every result.
  *
- * A call that recorded notices has them mailed; whether the mail goes out does not change the answer.
+ * A call that recorded notices has them mailed through `mailNominationOutcome`; whether the mail goes out does not change the answer.
  */
 async function nominationWriteAnswer(
   outcome: NominationActionsOutcome,
@@ -337,9 +288,9 @@ async function nominationWriteAnswer(
 ) {
   if (outcome.type === 'forbidden') return forbidden();
   if (outcome.type === 'invalid') return badInput();
-  if (outcome.type === 'failure') return internalError('nominationActions');
+  if (outcome.type === 'failure') return internalError(LOG_PREFIX, 'nominationActions');
 
-  if (outcome.batchId !== null) await mailOutcome(writer, outcome.batchId);
+  if (outcome.batchId !== null) await mailNominationOutcome(writer, outcome.batchId, LOG_PREFIX);
   const { results } = outcome;
   const nominations = await readNominations(writer, type, id);
   if (results.every(({ outcome }) => outcome === 'done')) return { type: 'done' as const, notice, nominations };
@@ -353,58 +304,28 @@ async function nominationWriteAnswer(
   return { type: 'partial' as const, results, nominations };
 }
 
-/** Mail the notices a nomination write recorded. A failed mail is logged and leaves the write standing. */
-async function mailOutcome(writer: AdminWriter, batchId: string): Promise<void> {
-  try {
-    const sent = await writer.notifyOutcome(batchId);
-    if (sent.type !== 'success' || sent.failed > 0)
-      log.error(`${LOG_PREFIX} An outcome notice was not sent.`, { batchId });
-  } catch {
-    log.error(`${LOG_PREFIX} An outcome notice was not sent.`, { batchId });
-  }
-}
-
 /** The answer to a `contestant-admin` operation that did not succeed. A 403 from the function is a refusal for the caller. */
 function functionRefusal(outcome: FunctionRefusal, call: string) {
   if (outcome.type === 'refused') return refused(outcome.reason);
   if (outcome.status === 401 || outcome.status === 403) return forbidden();
-  return internalError(call);
+  return internalError(LOG_PREFIX, call);
 }
 
 /** The answer to an admin write RPC's refusal. */
 function rpcRefusal(type: 'forbidden' | 'invalid' | 'failure', call: string) {
   if (type === 'forbidden') return forbidden();
   if (type === 'invalid') return refused('invalid');
-  return internalError(call);
+  return internalError(LOG_PREFIX, call);
 }
 
 function refused(reason: ContestantPageRefusal) {
   return fail(422, { type: 'refused' as const, reason });
 }
 
-function forbidden() {
-  return fail(403, { type: 'error' as const, error: 'Administrator access required' });
-}
-
-function badInput() {
-  return fail(400, { type: 'error' as const, error: 'Invalid input' });
-}
-
-function internalError(call: string) {
-  log.error(`${LOG_PREFIX} An action did not complete.`, { call });
-  return fail(500, { type: 'error' as const, error: 'Internal server error' });
-}
-
 /** The entity type param, which the route's matcher has already admitted. */
 function entityTypeOf(param: string): ServedEntityType {
   if (!isServedEntityType(param)) error(404, 'Not found');
   return param;
-}
-
-/** The version the form was loaded with, as received, or null when absent or blank. */
-function versionOf(form: FormData, field = 'expectedVersion'): string | null {
-  const value = form.get(field);
-  return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
 /** `true` or `false` from the literal texts, otherwise null. */
@@ -470,10 +391,6 @@ function jsonOf(text: string): unknown {
   } catch {
     return undefined;
   }
-}
-
-function isAcceptedImage(value: FormDataEntryValue | null): value is File {
-  return value instanceof File && IMAGE_TYPES.has(value.type) && value.size > 0 && value.size <= MAX_IMAGE_BYTES;
 }
 
 /** Whether a submitted person name is blank: a text that is empty after trimming. An absent field is not blank but malformed. */

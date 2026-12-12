@@ -1,11 +1,12 @@
 /**
- * `createEntityNotices` against a stubbed context: a read, a read with no entity, a failed read, a refused read, overlapping reads, a dismissal that lands and ones that do not. Which entity is read, and the act-as refusal of a dismissal, are the context's and tested in `contestantContext.svelte.test.ts`.
+ * `createEntityNotices` against a stubbed context: a read, a read with no entity, a failed read, a refused read, overlapping reads, a dismissal that lands and ones that do not, and the `notice_dismissed` event a landed dismissal sends. Which entity is read, and the act-as refusal of a dismissal, are the context's and tested in `contestantContext.svelte.test.ts`.
  */
 
 import { describe, expect, it, vi } from 'vitest';
 import { createEntityNotices } from './entityNotices.svelte';
 import type { EntityNotice, EntityNotices } from '@openvaa/app-shared';
 import type { DismissNoticeResult } from '#lib/api/base/dataWriter.type.ts';
+import type { ContestantContext } from '#lib/contexts/contestant/contestantContext.type.ts';
 
 const NAME_NOTICE: EntityNotice = {
   kind: 'name',
@@ -22,14 +23,26 @@ const NOTICES: EntityNotices = {
   notices: [NAME_NOTICE]
 };
 
+const PARENT_NOTICE: EntityNotice = {
+  kind: 'parent',
+  id: 'n2',
+  status: 'approved',
+  nomination_id: 'nom1',
+  details: { requested: 'Example Party' },
+  reason: null,
+  decided_at: '2026-12-01T11:00:00Z'
+};
+
 function sourceOf({
   read = async () => structuredClone(NOTICES),
-  dismiss = async () => ({ type: 'success' })
+  dismiss = async () => ({ type: 'success' }),
+  actAs
 }: {
   read?: () => Promise<EntityNotices | undefined>;
   dismiss?: (id: string) => Promise<DismissNoticeResult>;
+  actAs?: ContestantContext['actAs'];
 } = {}) {
-  return { getNotices: vi.fn(read), dismissNotice: vi.fn(dismiss) };
+  return { getNotices: vi.fn(read), dismissNotice: vi.fn(dismiss), track: vi.fn(), actAs };
 }
 
 describe('createEntityNotices', () => {
@@ -167,5 +180,43 @@ describe('createEntityNotices', () => {
     await first;
 
     expect(source.dismissNotice).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the notice_dismissed event', () => {
+    it.each([
+      ['name', NAME_NOTICE],
+      ['parent', PARENT_NOTICE]
+    ] as const)('is sent once with the kind %s when the dismissal lands', async (kind, notice) => {
+      const source = sourceOf({ read: async () => ({ pending: null, notices: [structuredClone(notice)] }) });
+      const notices = createEntityNotices(source);
+      await notices.load();
+
+      expect(await notices.dismiss(notice.id)).toBe(true);
+
+      expect(source.track.mock.calls).toEqual([['notice_dismissed', { kind }]]);
+    });
+
+    it('is not sent when the dismissal is refused or throws', async () => {
+      const source = sourceOf({ dismiss: async () => ({ type: 'failure' }) });
+      const notices = createEntityNotices(source);
+      await notices.load();
+      await notices.dismiss('n1');
+      source.dismissNotice.mockImplementation(async () => {
+        throw new Error('network');
+      });
+      await notices.dismiss('n1');
+
+      expect(source.track).not.toHaveBeenCalled();
+    });
+
+    it('is not sent while an administrator acts as the entity', async () => {
+      const source = sourceOf({ actAs: {} as NonNullable<ContestantContext['actAs']> });
+      const notices = createEntityNotices(source);
+      await notices.load();
+
+      expect(await notices.dismiss('n1')).toBe(true);
+
+      expect(source.track).not.toHaveBeenCalled();
+    });
   });
 });

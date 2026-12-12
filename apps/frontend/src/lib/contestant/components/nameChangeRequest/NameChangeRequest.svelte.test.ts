@@ -1,5 +1,5 @@
 /**
- * `NameChangeRequest.svelte`, mounted for real with the real `EntityProfileFields` and `Modal` below it, against a fake app context whose `t` returns its key with its parameters and whose data root formats a candidate's name as `Last, First`, and a fake notices state: which name state offers a request, what the dialog sends and shows for each answer, the pending request, the decided notices and their dismissal, and act-as.
+ * `NameChangeRequest.svelte`, mounted for real with the real `EntityProfileFields` and `Modal` below it, against a fake app context whose `t` returns its key with its parameters and whose data root formats a candidate's name as `Last, First`, and a fake notices state: which name state offers a request, what the dialog sends and shows for each answer, the pending request, the decided notices and their dismissal, act-as, and the `nameChange_requested` event.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -15,9 +15,12 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
+    track,
     get locale() {
       return 'en';
     },
@@ -59,6 +62,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  track.mockClear();
 });
 
 const CANDIDATE_NAMES: EntityProfileFieldValues = { text: { firstName: 'Ada', lastName: 'Alpha' }, byLocale: {} };
@@ -231,6 +235,7 @@ describe('NameChangeRequest — the dialog', () => {
     expect(requestNameChange).toHaveBeenCalledWith({ first_name: 'Ada', last_name: 'King' });
     expect(notices.state.load).toHaveBeenCalled();
     expect(dialog.hasAttribute('open')).toBe(false);
+    expect(track.mock.calls).toEqual([['nameChange_requested']]);
   });
 
   it('sends on Enter in a field typed in and not yet committed', async () => {
@@ -297,6 +302,7 @@ describe('NameChangeRequest — the dialog', () => {
     expect(problem.textContent?.trim().endsWith(key)).toBe(true);
     expect((one(dialog, 'name-request-profile-last-name') as HTMLInputElement).value).toBe('King');
     expect(onStale).toHaveBeenCalledTimes(stale ? 1 : 0);
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('sends an organization’s names by locale, trimmed, with its short name', async () => {

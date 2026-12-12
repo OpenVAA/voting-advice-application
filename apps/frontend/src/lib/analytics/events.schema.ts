@@ -151,6 +151,12 @@ export const EventSchema = z.discriminatedUnion('name', [
     attributes: z.strictObject({ questionId: IdSchema })
   }),
   z.strictObject({ name: z.literal('answer_resetAll'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A contestant's answer stored, on the questions list or on the question's own page. It carries no answer value. */
+  z.strictObject({
+    name: z.literal('contestantAnswer_saved'),
+    ...COMMON,
+    attributes: z.strictObject({ from: z.enum(['list', 'question']) })
+  }),
   z.strictObject({ name: z.literal('dataConsent_granted'), ...COMMON, attributes: NO_ATTRIBUTES }),
   /** A press of "Send again" that asked for another sign-in or confirmation email. */
   z.strictObject({ name: z.literal('emailSent_resend'), ...COMMON, attributes: NO_ATTRIBUTES }),
@@ -188,6 +194,14 @@ export const EventSchema = z.discriminatedUnion('name', [
   }),
   z.strictObject({ name: z.literal('maintenance_shown'), ...COMMON, attributes: NO_ATTRIBUTES }),
   z.strictObject({ name: z.literal('menu_open'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A contestant's request to change the entity's names, landed for the administrators to decide. It carries no name. */
+  z.strictObject({ name: z.literal('nameChange_requested'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A decided notice the contestant dismissed: of a name change request or of a parent nomination. */
+  z.strictObject({
+    name: z.literal('notice_dismissed'),
+    ...COMMON,
+    attributes: z.strictObject({ kind: z.enum(['name', 'parent']) })
+  }),
   z.strictObject({
     name: z.literal('question_next'),
     ...COMMON,
@@ -293,7 +307,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

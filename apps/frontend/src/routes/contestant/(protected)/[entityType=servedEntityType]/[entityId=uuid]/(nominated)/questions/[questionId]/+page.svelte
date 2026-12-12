@@ -20,6 +20,10 @@ A write refused because the entity was changed elsewhere since it was read says 
 - `contestantApp.questions.hideVideo`: Whether to hide video content for questions.
 - `contestantApp.questions.hideHero`: Whether to hide hero content for questions.
 
+## Tracking events
+
+- `contestantAnswer_saved`: Sent with `from` `question` each time a write of an answer or an open answer is stored. Nothing is sent while an administrator acts as the entity.
+
 ## Accessibility
 
 - The message of an edit the page refuses is an alert, and its region is always rendered.
@@ -42,6 +46,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { OpinionQuestionInput, QuestionBasicInfo } from '#lib/components/questions/index.ts';
   import { hasNomination, questionSaveTarget, taskStateOf } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
+  import { withAnswerSaveHook } from '#lib/contestant/utils/answerSaveHook.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -60,7 +65,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
   // Stable references (functions, stores, objects with internal getters): destructure-safe.
   const contestantCtx = getContestantContext();
-  const { getRoute, t, userData } = contestantCtx;
+  const { getRoute, t, track, userData } = contestantCtx;
   // appSettings/dataRoot are reactive accessors — read via contestantCtx.X, never destructure.
   const appSettings = $derived(contestantCtx.appSettings);
   // dataRoot is identity-stable (#version-bridge): read `contestantCtx.dataRoot.<prop>` directly in the tracking scope, never via an intermediate `$derived` alias (stale on cold entry). See CLAUDE.md "Context Destructuring Rule" and the stable-reference alias anti-pattern.
@@ -71,8 +76,18 @@ A write refused because the entity was changed elsewhere since it was read says 
   const questionBlocks = $derived(contestantCtx.questionBlocks);
   const { pageStyles, video } = getLayoutContext();
 
+  /**
+   * Report a stored write, unless an administrator acts as the entity.
+   */
+  function handleSaved(): void {
+    if (!contestantCtx.actAs) track('contestantAnswer_saved', { from: 'question' });
+  }
+
   /** The autosave every answer of the page is stored through, one question at a time. */
-  const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite });
+  const autosave = createAnswerAutosave({
+    userData: withAnswerSaveHook(userData, handleSaved),
+    onFailed: handleFailedWrite
+  });
 
   /**
    * Whether answers are locked for a question: for every question while the project's answers are locked, and for the question whose write was refused for the lock.

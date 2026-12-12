@@ -8,7 +8,8 @@
  * 3. **The open answer.** It is stored as it is reported while the question has an answer, held while it has none and stored with the answer once one is chosen. Leaving while the page holds one asks first.
  * 4. **A refused write.** One refused because the entity changed elsewhere says so in the question's status line; one that is not stored while answers turn out to be locked shows the lock and takes the inputs away.
  * 5. **Answers locked.** The answers are shown without inputs.
- * 6. **One by one or all at once.** The button that leads to the questions one by one is followed by a divider offering to answer them all on the page, and neither is shown when nothing is left to answer. A question's info is shown between its answer and its open answer.
+ * 6. **Tracking.** Each stored write sends `contestantAnswer_saved` from the list; a write not stored, and any write while an administrator acts as the entity, sends nothing.
+ * 7. **One by one or all at once.** The button that leads to the questions one by one is followed by a divider offering to answer them all on the page, and neither is shown when nothing is left to answer. A question's info is shown between its answer and its open answer.
  *
  * Messages are their keys, and a route is its name.
  */
@@ -20,6 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
+import type { ContestantContext } from '#lib/contexts/contestant/contestantContext.type.ts';
 
 type FakeCategory = { id: string; name: string };
 type FakeQuestion = {
@@ -41,6 +43,7 @@ type Box = {
   unansweredOpinionQuestions: Array<FakeQuestion>;
   /** Whether the questions task leads on to a question to answer. */
   resume?: boolean;
+  actAs?: ContestantContext['actAs'];
 };
 
 const ECONOMY: FakeCategory = { id: 'qc-a', name: 'Economy' };
@@ -77,13 +80,15 @@ const EMPTY_BOX: Box = {
   unansweredOpinionQuestions: [A1, A2, B1, B2]
 };
 
-const { writes, refreshAll, readAnswersLocked } = vi.hoisted(() => ({
+const { writes, refreshAll, readAnswersLocked, track } = vi.hoisted(() => ({
+  track: vi.fn(),
   writes: new Array<{ ids: ReadonlyArray<string>; resolve: (result: unknown) => void; reject: (e: unknown) => void }>(),
   refreshAll: vi.fn(),
   readAnswersLocked: vi.fn()
 }));
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
+  track,
   translate: (value: unknown) => (typeof value === 'string' ? value : ''),
   appSettings: {
     contestantApp: { questions: { hideVideo: false } },
@@ -348,6 +353,31 @@ describe('the questions page', () => {
     target.querySelector<HTMLButtonElement>('[data-testid="contestant-autosave-save-again"]')!.click();
     await settle();
     expect(writes.map((w) => w.ids)).toEqual([['a-1'], ['a-1']]);
+  });
+
+  it('sends contestantAnswer_saved from the list for each stored write, and nothing for a write not stored', async () => {
+    const stored = { value: '1' } as LocalizedAnswer;
+    render({ answers: { 'a-1': stored }, saved: { 'a-1': stored } });
+    inputs.get('a-1')!.onChange!({ value: '4', question: A1 });
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(track.mock.calls).toEqual([['contestantAnswer_saved', { from: 'list' }]]);
+
+    fields.get('a-1')!.onChange({ en: 'Because' });
+    writes[1].resolve({ type: 'failure' });
+    await settle();
+    inputs.get('b-1')!.onChange!({ value: '2', question: B1 });
+    writes[2].resolve({ type: 'changed' });
+    await settle();
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no contestantAnswer_saved while an administrator acts as the entity', async () => {
+    render({ actAs: { entityType: 'candidate', entityId: 'entity-1', contestantLock: 'open' } });
+    inputs.get('a-1')!.onChange!({ value: '4', question: A1 });
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('says a failed write failed while answers are not locked', async () => {

@@ -37,6 +37,12 @@ export const VALID_EVENTS = {
     attributes: { questionId: SAMPLE_ID }
   },
   answer_resetAll: { name: 'answer_resetAll', ago: 900, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  contestantAnswer_saved: {
+    name: 'contestantAnswer_saved',
+    ago: 300,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { from: 'list' }
+  },
   dataConsent_granted: { name: 'dataConsent_granted', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   emailSent_resend: { name: 'emailSent_resend', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   entityCard_expandSubcards: {
@@ -58,6 +64,8 @@ export const VALID_EVENTS = {
   logout_warned: { name: 'logout_warned', ago: 200, visitId: SAMPLE_VISIT_ID, attributes: { proceeded: true } },
   maintenance_shown: { name: 'maintenance_shown', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: {} },
   menu_open: { name: 'menu_open', ago: 2_000, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  nameChange_requested: { name: 'nameChange_requested', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  notice_dismissed: { name: 'notice_dismissed', ago: 100, visitId: SAMPLE_VISIT_ID, attributes: { kind: 'name' } },
   question_next: { name: 'question_next', ago: 400, visitId: SAMPLE_VISIT_ID, attributes: { questionIndex: 3 } },
   question_previous: {
     name: 'question_previous',

@@ -24,6 +24,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   } from '#lib/admin/contestants/components/index.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
+  import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
   import { serializePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
@@ -269,7 +270,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
                 type="file"
                 name="image"
                 required
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                accept={ACCEPTED_IMAGE_TYPES.join(',')}
                 class="file-input file-input-bordered"
                 data-testid="admin-contestant-image-input" />
             </label>

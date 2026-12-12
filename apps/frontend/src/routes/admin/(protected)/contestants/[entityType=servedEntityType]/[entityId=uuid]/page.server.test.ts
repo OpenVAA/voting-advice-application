@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => {
   const callerMayOnProject = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
-  const requireAdminAction = vi.fn();
+  const requireAdminIdentity = vi.fn();
   const updateEntity = vi.fn();
   return {
     getContestantEntity,
@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => {
     callerMayOnProject,
     nominationActions,
     notifyOutcome,
-    requireAdminAction,
+    requireAdminIdentity,
     updateEntity,
     createAdminWriter: vi.fn(() => ({
       getContestantEntity,
@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
-vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
+vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 
 const { actions, load } = await import('./+page.server');
 
@@ -92,7 +92,7 @@ beforeEach(() => {
     mocks.callerMayOnProject,
     mocks.nominationActions,
     mocks.notifyOutcome,
-    mocks.requireAdminAction,
+    mocks.requireAdminIdentity,
     mocks.updateEntity
   ])
     mock.mockReset();
@@ -101,7 +101,7 @@ beforeEach(() => {
   mocks.getContestantAccount.mockResolvedValue({ type: 'success', summary: SUMMARY });
   mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: PANEL });
   mocks.callerMayOnProject.mockResolvedValue(true);
-  mocks.requireAdminAction.mockResolvedValue(undefined);
+  mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
 });
 
 describe('the contestant page load', () => {
@@ -189,11 +189,11 @@ describe('the nomination actions', () => {
     async (name, fields) => {
       const order: Array<string> = [];
       const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
-      mocks.requireAdminAction.mockImplementation(async () => {
+      mocks.requireAdminIdentity.mockImplementation(async () => {
         order.push('gate');
-        return denial;
+        return { outcome: 'forbidden' };
       });
-      expect(await post(name, fields, order)).toBe(denial);
+      expect(await post(name, fields, order)).toMatchObject(denial);
       expect(order).toEqual(['gate']);
       expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     }

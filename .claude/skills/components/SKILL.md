@@ -230,7 +230,7 @@ App, so neither app grows a second copy:
   voters will see, and a Confirm all modal over the confirmable rows; read-only otherwise. A requested
   parent offers no confirm and links to Pending tasks. Its three form actions on the page
   (`setNominationConfirmed`, `saveNominationSymbol`, `confirmAllNominations`) each run
-  `requireAdminAction` before reading the form and send `admin_nomination_actions` with the versions
+  through `adminFormAction`, which asks `requireAdminAction` before the form is read, and send `admin_nomination_actions` with the versions
   the panel read; `changed` answers 409, a mix answers `partial`. The page wraps it in `{#key}` over
   every nomination's `id@updated_at`, so it redraws after a write.
 - **`createEntityNotices(contestantCtx)`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):

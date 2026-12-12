@@ -11,13 +11,13 @@ const mocks = vi.hoisted(() => {
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
   const uploadEntityImage = vi.fn();
-  const requireAdminAction = vi.fn();
+  const requireAdminIdentity = vi.fn();
   return {
     listPendingTasks,
     nominationActions,
     notifyOutcome,
     uploadEntityImage,
-    requireAdminAction,
+    requireAdminIdentity,
     createAdminWriter: vi.fn(() => ({
       listPendingTasks,
       nominationActions,
@@ -28,7 +28,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
-vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
+vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 
 const { actions, load } = await import('./+page.server');
 
@@ -59,7 +59,7 @@ beforeEach(() => {
   mocks.nominationActions.mockReset();
   mocks.notifyOutcome.mockReset();
   mocks.uploadEntityImage.mockReset();
-  mocks.requireAdminAction.mockReset();
+  mocks.requireAdminIdentity.mockReset();
   mocks.createAdminWriter.mockClear();
 });
 
@@ -140,17 +140,17 @@ async function apply(field: string | null, order: Array<string> = []) {
 
 describe('the apply action', () => {
   beforeEach(() => {
-    mocks.requireAdminAction.mockResolvedValue(undefined);
+    mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
   });
 
   it('runs the admin gate before the form is read, and answers its refusal without reading it', async () => {
     const order: Array<string> = [];
     const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
-    mocks.requireAdminAction.mockImplementation(async () => {
+    mocks.requireAdminIdentity.mockImplementation(async () => {
       order.push('gate');
-      return denial;
+      return { outcome: 'forbidden' };
     });
-    expect(await apply(JSON.stringify([CONFIRM]), order)).toBe(denial);
+    expect(await apply(JSON.stringify([CONFIRM]), order)).toMatchObject(denial);
     expect(order).toEqual(['gate']);
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
   });
@@ -247,17 +247,17 @@ async function upload(fields: Record<string, string | File>, order: Array<string
 
 describe('the uploadPartyImage action', () => {
   beforeEach(() => {
-    mocks.requireAdminAction.mockResolvedValue(undefined);
+    mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
   });
 
   it('runs the admin gate before the form is read, and answers its refusal without reading it', async () => {
     const order: Array<string> = [];
     const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
-    mocks.requireAdminAction.mockImplementation(async () => {
+    mocks.requireAdminIdentity.mockImplementation(async () => {
       order.push('gate');
-      return denial;
+      return { outcome: 'forbidden' };
     });
-    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() }, order)).toBe(denial);
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() }, order)).toMatchObject(denial);
     expect(order).toEqual(['gate']);
     expect(mocks.uploadEntityImage).not.toHaveBeenCalled();
   });

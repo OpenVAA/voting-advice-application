@@ -13,6 +13,10 @@ A write refused because the entity was changed elsewhere since it was read says 
 - `entities.hideIfMissingAnswers`: Affects message shown. The key read is that of the selected entity's type.
 - `elections.showElectionTags`: Whether a question shows the elections it is asked in.
 
+### Tracking events
+
+- `contestantAnswer_saved`: Sent with `from` `list` each time a write of an answer or an open answer is stored. Nothing is sent while an administrator acts as the entity.
+
 ### Accessibility
 
 - Each question's status line is a polite live region that is always rendered. While it says that the answer is being saved or is saved it takes no room: it is aligned to the end and hangs into the space below the question, so the page does not move.
@@ -37,6 +41,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { questionsResumeRoute } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
+  import { withAnswerSaveHook } from '#lib/contestant/utils/answerSaveHook.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
@@ -51,7 +56,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
   // Read the reactive context getters via contestantCtx.X.
   const contestantCtx = getContestantContext();
-  const { getRoute, t, translate, userData } = contestantCtx;
+  const { getRoute, t, track, translate, userData } = contestantCtx;
   // appSettings is a reactive accessor — read via contestantCtx.X, never destructure.
   const appSettings = $derived(contestantCtx.appSettings);
   /** Whether the entity being edited is hidden from voters while it has unanswered opinion questions. */
@@ -98,8 +103,18 @@ A write refused because the entity was changed elsewhere since it was read says 
   // Saving answers
   ////////////////////////////////////////////////////////////////////
 
+  /**
+   * Report a stored write, unless an administrator acts as the entity.
+   */
+  function handleSaved(): void {
+    if (!contestantCtx.actAs) track('contestantAnswer_saved', { from: 'list' });
+  }
+
   /** The autosave every answer of the page is stored through, one question at a time. */
-  const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite });
+  const autosave = createAnswerAutosave({
+    userData: withAnswerSaveHook(userData, handleSaved),
+    onFailed: handleFailedWrite
+  });
 
   /** The open answers written before an answer was chosen, by question id. They are stored with the answer once one is chosen. Replaced whole on every change, so a held text is handed on as it was given, never as a state proxy. */
   let heldInfo = $state.raw<Record<Id, LocalizedString | string>>({});

@@ -23,6 +23,10 @@ What the profile shows of an entity's name change requests: the button that asks
 - `onStale`: called when the backend refuses a request because the page's state is out of date. @default undefined
 - Any valid attributes of a `<div>` element.
 
+### Tracking events
+
+- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request, nor while an administrator acts as the entity.
+
 The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-reason`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
 
 ### Usage
@@ -69,9 +73,9 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     ...restProps
   }: NameChangeRequestProps = $props();
 
-  // `t` is a stable reference; `locale` and `dataRoot` are reactive accessors and are read as `ctx.locale` and `ctx.dataRoot`.
+  // `t` and `track` are stable references; `locale` and `dataRoot` are reactive accessors and are read as `ctx.locale` and `ctx.dataRoot`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
 
   const TEST_ID = 'profile-name-request';
   const introId = $props.id();
@@ -211,6 +215,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     try {
       const result = await requestNameChange(namesOf(values)).catch(() => ({ type: 'failure' }) as const);
       if (result.type === 'success') {
+        if (nameState !== 'locked-act-as') track('nameChange_requested');
         close();
         await notices.load();
         return;
