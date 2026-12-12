@@ -15,7 +15,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 **Milestone Goal:** Any OpenVAA deployment can brand itself per project and ship a production-quality Voter App, including the field-proven voter features of the Luxembourg and DUF deployments, reimplemented on the current stack.
 
 - [ ] **Phase 217: Theme Derivation Foundation** - One pure `deriveTheme` in app-shared turns brand colours into an AA-safe light and dark palette for build and runtime
-- [ ] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions, server-rendered header styles, and settings to hide menu items, front-page links and the results search
+- [ ] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions and a static header in one chosen base colour, with no header image
 - [ ] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
 - [ ] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
 - [ ] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video's metadata, and can show a waiting loop with a usable play control
@@ -43,14 +43,13 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 **UI hint**: yes
 
 ### Phase 218: Static Banner and Settings-Driven Top Bar
-**Goal**: The top bar is one static banner whose actions each app supplies through its layout, its header styles come from one server-rendered derivation, and a project can hide navigation items, front-page links and the results text search
+**Goal**: The top bar is one static banner whose actions each app supplies through its layout, in a static header whose background is one named base colour of the theme, with no header image
 **Depends on**: Phase 217. Starts only once the v2.19 review base (`ship/preference-order-8-planning`) is stable enough: the header and banner files are the ones a restack is most likely to conflict on, so the base tip at the phase's start is recorded in STATE.md
-**Requirements**: BAR-01, BAR-02, BAR-03, BAR-04
+**Requirements**: BAR-01, BAR-02 (BAR-03 and BAR-04 deferred at discuss, 2026-12-12)
 **Success Criteria** (what must be TRUE):
   1. The Voter, Contestant and Admin Apps each show their own top-bar actions through their layout, on one static `Banner` component, and the existing header `data-testid` contract still holds in the E2E suite (todo `banner-static-component-arbitrary-header-content`, #765)
-  2. In dark mode the header renders its configured style on the first server-rendered paint, from CSS variables set by one derivation, with no flash on load (todo `header-style-settings-refactor`)
-  3. A project that hides chosen navigation-menu items and front-page links by setting no longer shows them to the voter, and the rest of the menu still works by keyboard (L8)
-  4. A project that hides the results text search by setting shows the results page without it, and filtering still works (L9)
+  2. The header background is one base shade of the theme (base-100, base-200 or base-300, default base-300) chosen by setting, the same in both colour schemes through the theme's CSS variables, so it renders correctly on the first server-rendered paint with no dark-mode flash; the over-image colour setting and the `darkMode` branch are gone (todo `header-style-settings-refactor`)
+  3. The header never carries an image: the pages that set one (the voter front page and the Admin App login) show their image in their own content, and the header-image settings are removed
 **Plans**: TBD
 **UI hint**: yes
 

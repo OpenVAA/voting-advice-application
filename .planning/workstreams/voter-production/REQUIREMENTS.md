@@ -44,8 +44,6 @@
 
 - [ ] **BAR-01**: The banner is a static component. Each app (Voter, Contestant, Admin) supplies its own top-bar actions through the layout (todo `banner-static-component-arbitrary-header-content`, #765).
 - [ ] **BAR-02**: Header style settings come from one derivation, rendered on the server through CSS variables with no flash in dark mode (todo `header-style-settings-refactor`).
-- [ ] **BAR-03**: A project can hide individual navigation-menu items and front-page links by setting (L8).
-- [ ] **BAR-04**: A project can hide the text search on the results page by setting (L9).
 - [ ] **BAR-05**: A voter can share the app from the top bar, using the Web Share API with a copy-link fallback. Shared links show a per-project Open Graph title, description and image.
 
 ### Front pages (FRONT)
@@ -117,6 +115,8 @@
 - Inventory of the other `deploy-*` branches (jyy, vyy, tampere-nuva, nuortenvaalikone and others).
 - D12: a Contestant App note when the questions' election changes. Routed to the `contestant-production` workstream.
 - F7: Admin App candidate tools of the DUF kind. Admin App backlog.
+- BAR-03 / L8: hide navigation-menu items and front-page links by setting. Deferred at the Phase 218 discussion (2026-12-12).
+- BAR-04 / L9: hide the results text search by setting. Deferred at the Phase 218 discussion (2026-12-12).
 
 ## Out of Scope
 
@@ -147,8 +147,6 @@
 | BRAND-07 | Phase 219 | Pending |
 | BAR-01 | Phase 218 | Pending |
 | BAR-02 | Phase 218 | Pending |
-| BAR-03 | Phase 218 | Pending |
-| BAR-04 | Phase 218 | Pending |
 | BAR-05 | Phase 223 | Pending |
 | FRONT-01 | Phase 223 | Pending |
 | FRONT-02 | Phase 223 | Pending |
@@ -190,4 +188,4 @@
 | CLOSE-02 | Phase 229 | Pending |
 | CLOSE-03 | Phase 229 | Pending |
 
-**Coverage:** 55 v1 requirements, 55 mapped to a phase, 0 unmapped.
+**Coverage:** 53 v1 requirements, 53 mapped to a phase, 0 unmapped.
