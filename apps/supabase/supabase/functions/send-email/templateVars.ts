@@ -6,6 +6,8 @@
  * Used by one function only, so it lives in that function's directory rather than in `functions/_shared/`.
  */
 
+import { escapeHtml } from '../_shared/mailTemplates.ts';
+
 /**
  * The placeholder pattern.
  *
@@ -33,21 +35,6 @@ export function renderTemplate(text: string, vars: Record<string, string>): stri
 }
 
 /**
- * Escape the five characters HTML gives meaning to, so a value is inserted into markup as text.
- *
- * @param value - Any string, normally a variable value that originated in the database
- * @returns The value with `&`, `<`, `>`, `"` and `'` replaced by their character references
- */
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-/**
  * Render `text` for the HTML part of a message: identical to {@link renderTemplate}, except every substituted VALUE is HTML-escaped first.
  *
  * The template is the operator's own markup and is left as written; the values are not the operator's. Entity names reach `resolve_email_variables` from rows an entity editor writes, so an unescaped name such as `<a href=...>` would be injected into every message sent under the deployment's SMTP identity (162-REVIEW WR-02). The plain-text part keeps {@link renderTemplate}, where escaping would only corrupt the text.
@@ -60,4 +47,28 @@ export function renderTemplateHtml(text: string, vars: Record<string, string>): 
   return text.replace(PLACEHOLDER_PATTERN, (matched, key: string) =>
     typeof vars[key] === 'string' ? escapeHtml(vars[key]) : matched
   );
+}
+
+/**
+ * Choose the locale of the template a recipient is sent.
+ *
+ * The recipient's own locale when the caller sent a template for it, else the project's default locale when the caller sent a template for that, else the first template the caller sent. A value counts only when it is a string that is literally one of `available`, so a prototype member name such as `constructor` is never picked unless the caller sent a template under that key.
+ *
+ * @param opts.preferred - The recipient's locale, as `resolve_email_variables` answers it in `preferred_locale`
+ * @param opts.projectDefault - The project's default locale, as `resolve_email_variables` answers it in `default_locale`
+ * @param opts.available - The locales the caller sent templates for, in the order sent; never empty
+ * @returns The locale whose template the recipient is sent
+ */
+export function pickTemplateLocale({
+  preferred,
+  projectDefault,
+  available
+}: {
+  preferred: unknown;
+  projectDefault: unknown;
+  available: ReadonlyArray<string>;
+}): string {
+  if (typeof preferred === 'string' && available.includes(preferred)) return preferred;
+  if (typeof projectDefault === 'string' && available.includes(projectDefault)) return projectDefault;
+  return available[0];
 }

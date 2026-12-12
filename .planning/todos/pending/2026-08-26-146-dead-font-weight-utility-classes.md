@@ -8,6 +8,9 @@ files:
   - apps/frontend/src/app.css
 tags: [frontend, ui, improvement]
 keywords: [font-weight, tailwind, type-scale, dead-classes, typography]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

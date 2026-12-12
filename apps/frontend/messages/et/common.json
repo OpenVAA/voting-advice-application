@@ -76,6 +76,7 @@
     "confirmed": "Kinnitatud",
     "constituency": "Valimisringkond",
     "continue": "Jätka",
+    "dismiss": "Peida",
     "election": "Valimised",
     "electionList": "Valimiste nimekiri",
     "electionSymbol": {
@@ -119,6 +120,7 @@
     "nomination": "Kandideerimine",
     "openCloseMenu": "Ava või sulge menüü",
     "openMenu": "Ava menüü",
+    "menu": "Menüü",
     "openVAA": "OpenVAA",
     "or": "Või",
     "organization": {

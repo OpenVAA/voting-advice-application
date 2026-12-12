@@ -30,7 +30,7 @@ export function createVoterIntroPage(page: Page) {
      * Navigate to the voter intro page (locale-aware) and assert it loaded.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'Intro', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'Intro', locale }) || '/');
       await expectPageVisible(true);
     },
 

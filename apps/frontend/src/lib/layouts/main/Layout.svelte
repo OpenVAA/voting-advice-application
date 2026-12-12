@@ -13,9 +13,15 @@ Defines the outer layout for the application, including the header and menu.
 
 - `menuId`: the id of the navigation menu in the `menu` slot.
 - `isDrawerOpen`: a bindable boolean indicating whether the drawer is open or not. NB. To close the drawer, use the method in `LayoutContext.navigation`.
+
+### Accessibility
+
+- The menu is a modal dialog, a `ModalContainer` shown as a sheet at the start edge of the page. Opening it moves focus to the menu's close button (`#drawerCloseButton`), and the page behind it cannot be reached while it is open.
+- Escape, a click on the backdrop and `LayoutContext.navigation.close()` close the menu and return focus to the menu button. Escape closes only the topmost dialog, so a modal opened above the menu takes it first.
 -->
 
 <script lang="ts">
+  import { ModalContainer } from '#lib/components/modal/index.ts';
   import { Video } from '#lib/components/video/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -29,7 +35,6 @@ Defines the outer layout for the application, including the header and menu.
   ////////////////////////////////////////////////////////////////////
 
   const mainContentId = 'mainContent';
-  const drawerToggleId = 'pageDrawerToggle';
 
   ////////////////////////////////////////////////////////////////////
   // Layout and navigation menu management
@@ -39,25 +44,26 @@ Defines the outer layout for the application, including the header and menu.
   const { pageStyles, navigation, navigationSettings, video } = getLayoutContext();
   navigation.close = closeDrawer;
 
-  /** The menu button in `Header` that opens the drawer. Bound from `Header` so that `closeDrawer()` can return focus to it. */
+  /** The menu button in `Header` that opens the drawer. Bound from `Header` so that focus returns to it when the drawer closes. */
   let drawerOpenElement = $state<HTMLButtonElement>();
 
-  /**
-   * Open the drawer. We also focus on the relevant element to make it easy to toggle it back when using keyboard navigation.
-   */
+  /** The dialog that holds the menu. */
+  let drawer: ModalContainer | undefined = $state();
+
+  /** Open the drawer. The dialog moves focus to its close button. */
   function openDrawer() {
     if (navigationSettings.current.hide) return;
-    isDrawerOpen = true;
-    // We need a small timeout for drawerCloseButton to be focusable
-    setTimeout(() => document.getElementById('drawerCloseButton')?.focus(), 50);
+    drawer?.openModal();
     track('menu_open');
   }
 
-  /**
-   * Close the drawer and return focus to the menu button that opened it, so keyboard navigation continues from there (WCAG 2.4.3).
-   */
+  /** Close the drawer. Its `onClose` returns focus to the menu button. */
   function closeDrawer() {
-    isDrawerOpen = false;
+    if (isDrawerOpen) drawer?.closeModal();
+  }
+
+  /** Return focus to the menu button that opened the drawer, so keyboard navigation continues from there (WCAG 2.4.3). */
+  function handleDrawerClose() {
     drawerOpenElement?.focus();
   }
 </script>
@@ -66,45 +72,36 @@ Defines the outer layout for the application, including the header and menu.
 <!-- svelte-ignore a11y_positive_tabindex -->
 <a href="#{mainContentId}" tabindex="1" class="sr-only focus:not-sr-only">{t('common.skipToMain')}</a>
 
-<!-- Drawer container -->
-<div class="drawer {pageStyles.current.drawer.background}">
-  <!-- NB. The Wave ARIA checker will show an error for this, but the use of both the
-    non-hidden labels in aria-labelledby should be okay for screen readers. -->
-  <input
-    id={drawerToggleId}
-    bind:checked={isDrawerOpen}
-    type="checkbox"
-    class="drawer-toggle"
-    disabled={navigationSettings.current.hide}
-    tabindex="-1"
-    aria-hidden="true"
-    aria-label={t('common.openCloseMenu')} />
+<div class="flex min-h-dvh flex-col {pageStyles.current.drawer.background}">
+  <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
+  <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
+    <!-- Video -->
+    <div
+      class="flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
+      class:!max-h-[0]={!video.show}
+      inert={!video.show}>
+      <Video
+        bind:this={video.player}
+        bind:mode={video.mode}
+        onTrack={({ data }) => track('video', data)}
+        hideControls={['transcript']}
+        class="transition-opacity {video.show ? '' : 'opacity-0'}" />
+    </div>
 
-  <!-- Drawer content -->
-  <div class="drawer-content flex flex-col">
-    <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
-    <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
-      <!-- Video -->
-      <div
-        class="flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
-        class:!max-h-[0]={!video.show}
-        inert={!video.show}>
-        <Video
-          bind:this={video.player}
-          bind:mode={video.mode}
-          onTrack={({ data }) => track('video', data)}
-          hideControls={['transcript']}
-          class="transition-opacity {video.show ? '' : 'opacity-0'}" />
-      </div>
+    <!-- Default slot -->
+    {@render children?.()}
+  </main>
+</div>
 
-      <!-- Default slot -->
-      {@render children?.()}
-    </main>
-  </div>
-
-  <!-- Drawer side menu -->
-  <div class="drawer-side z-10">
-    <div onclick={closeDrawer} aria-hidden="true" class="drawer-overlay cursor-pointer"></div>
+<!-- The navigation menu -->
+<ModalContainer
+  bind:this={drawer}
+  bind:isOpen={isDrawerOpen}
+  title={t('common.menu')}
+  autofocusId="drawerCloseButton"
+  onClose={handleDrawerClose}
+  class="modal-start">
+  <div class="modal-box bg-base-100 h-dvh w-4/5 max-w-sm rounded-none p-0 *:w-full *:max-w-none">
     {@render menu?.()}
   </div>
-</div>
+</ModalContainer>

@@ -1,6 +1,9 @@
 ---
 tags: [tooling, improvement]
 keywords: [project-scoped-queries, guard, client-binding, false-positive]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Declare a `CLIENT_SUB_OBJECTS` disposition map, so a bound scalar member is not reported as an alias

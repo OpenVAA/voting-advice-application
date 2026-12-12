@@ -17,7 +17,7 @@ The frontend's type for such a value is `LocalizedString` from [`@openvaa/app-sh
 The data adapters pick the translation. The Supabase data provider reads the localized columns and resolves each one with `getLocalized` from `@openvaa/app-shared`, in the adapter's `locale`. `getLocalized` falls back in this order:
 
 1. the requested locale;
-2. the default locale, `en` unless the adapter is given another `defaultLocale`;
+2. the default locale: the project's `projects.default_locale`, which the adapter reads from `getDefaultLocale()` in `#lib/i18n` unless it is given another `defaultLocale` (see [Supported locales](/developers-guide/localization/supported-locales));
 3. the first key that holds a string;
 4. `null`.
 

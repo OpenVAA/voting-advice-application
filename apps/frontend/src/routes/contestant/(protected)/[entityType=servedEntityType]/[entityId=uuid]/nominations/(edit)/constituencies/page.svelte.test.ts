@@ -16,7 +16,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot, NOMINATION_SHAPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { admissibleElectionsOf } from '#lib/contestant/nominations/index.ts';
+import { admissibleElectionsOf, forwardedOutcome } from '#lib/contestant/nominations/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { load } from './+page';
 import type { ElectionData } from '@openvaa/data';
@@ -226,6 +226,11 @@ async function render(world: World, selection: NominationSelection): Promise<HTM
 }
 
 /** The one element a selector names under `root`. */
+/** Whether a button refuses a press: natively disabled, or disabled with a reason, which keeps it focusable. */
+function blocked(button: HTMLElement): boolean {
+  return (button as HTMLButtonElement).disabled || button.getAttribute('aria-disabled') === 'true';
+}
+
 function one<TElement extends HTMLElement = HTMLElement>(root: ParentNode, selector: string): TElement {
   const found = root.querySelectorAll<TElement>(selector);
   expect(found, `elements matching ${selector}`).toHaveLength(1);
@@ -269,8 +274,10 @@ describe('while a constituency group is chosen first', () => {
       { electionIds: ['regional'], constituencyIds: [] }
     );
     expect(count(root, SENTENCE)).toBe(0);
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(true);
-    expect(one(root, CONTINUE).hasAttribute('aria-describedby')).toBe(false);
+    expect(blocked(one(root, CONTINUE))).toBe(true);
+    expect(one(root, CONTINUE).getAttribute('aria-describedby')).toBe(
+      'contestant-nomination-constituencies-select-first'
+    );
 
     await choose(root, 'Municipality X');
 
@@ -280,12 +287,30 @@ describe('while a constituency group is chosen first', () => {
     expect(sentence.id).not.toBe('');
     expect(sentence.getAttribute('role')).toBe('status');
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(true);
+    expect(blocked(button)).toBe(true);
     expect(button.getAttribute('aria-describedby')).toBe(sentence.id);
 
     button.click();
     flushSync();
     expect(goto).not.toHaveBeenCalled();
+  });
+
+  it('keeps the selected constituency and says that no election is held in it when none of several admissible elections is', async () => {
+    const root = await render(
+      {
+        municipalShape: NOMINATION_SHAPE.OrganizationOnly,
+        withCounty: true,
+        startFromConstituencyGroup: 'municipalities'
+      },
+      NOTHING_CHOSEN
+    );
+    await choose(root, 'Municipality X');
+
+    expect(one<HTMLInputElement>(root, PICKER).value).toMatch(/Municipality X\s*$/);
+    expect(textOf(one(root, SENTENCE))).toBe(NO_ELECTION);
+    const button = one<HTMLButtonElement>(root, CONTINUE);
+    expect(blocked(button)).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe(one(root, SENTENCE).id);
   });
 
   it('holds no sentence for a constituency that lies in one where the one admissible election is held, and goes on to the details step with both', async () => {
@@ -297,7 +322,7 @@ describe('while a constituency group is chosen first', () => {
 
     expect(count(root, SENTENCE)).toBe(0);
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(false);
+    expect(blocked(button)).toBe(false);
     expect(button.hasAttribute('aria-describedby')).toBe(false);
 
     button.click();
@@ -319,7 +344,7 @@ describe('while a constituency group is chosen first', () => {
 
     await choose(root, 'Municipality 2a');
     expect(count(root, SENTENCE)).toBe(0);
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(false);
+    expect(blocked(one(root, CONTINUE))).toBe(false);
   });
 
   it('holds no sentence when one of several admissible elections is held in the selected constituency', async () => {
@@ -334,7 +359,7 @@ describe('while a constituency group is chosen first', () => {
 
     expect(count(root, SENTENCE)).toBe(0);
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(false);
+    expect(blocked(button)).toBe(false);
 
     button.click();
     flushSync();
@@ -354,14 +379,42 @@ describe('without a constituency group chosen first', () => {
     );
     expect(count(root, LIST)).toBe(1);
     expect(count(root, SENTENCE)).toBe(0);
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(true);
+    expect(blocked(one(root, CONTINUE))).toBe(true);
 
     await choose(root, 'Region 1');
 
     expect(count(root, SENTENCE)).toBe(0);
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(false);
+    expect(blocked(button)).toBe(false);
     expect(button.hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('after a save the details step forwarded here', () => {
+  const MESSAGE = '[data-testid="contestant-nomination-forwarded-message"]';
+
+  it('says once, in a status region, that the nominations have changed', async () => {
+    forwardedOutcome.hold(CANDIDATE, 'changed');
+    const root = await render(
+      { municipalShape: NOMINATION_SHAPE.OrganizationOnly },
+      { electionIds: ['regional'], constituencyIds: [] }
+    );
+
+    const region = one(root, MESSAGE);
+    expect(region.getAttribute('role')).toBe('status');
+    expect(textOf(region)).toContain('contestantApp.nominations.error.changed');
+    expect(forwardedOutcome.take(CANDIDATE)).toBeUndefined();
+  });
+
+  it('holds an empty status region when no outcome was held for the entity', async () => {
+    forwardedOutcome.hold({ type: 'organization', id: 'another-entity' }, 'changed');
+    const root = await render(
+      { municipalShape: NOMINATION_SHAPE.OrganizationOnly },
+      { electionIds: ['regional'], constituencyIds: [] }
+    );
+
+    expect(textOf(one(root, MESSAGE))).toBe('');
+    forwardedOutcome.take({ type: 'organization', id: 'another-entity' });
   });
 });
 
@@ -381,7 +434,7 @@ describe('while the data root holds no constituency', () => {
     expect(count(root, SENTENCE)).toBe(0);
     expect(root.querySelectorAll(`${STEP} ${LOADING}`).length).toBeGreaterThan(0);
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(true);
+    expect(blocked(button)).toBe(true);
     expect(button.hasAttribute('aria-describedby')).toBe(false);
   });
 });
@@ -401,7 +454,7 @@ describe('for an entity that has nominations', () => {
     expect(one<HTMLInputElement>(root, PICKER).value).toContain('Municipality 2a');
     expect(count(root, KEPT)).toBe(0);
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(false);
+    expect(blocked(button)).toBe(false);
 
     button.click();
     flushSync();
@@ -445,12 +498,12 @@ describe('for an entity that has nominations', () => {
     // One selector, for the election left to choose: a single selector has no heading of its own.
     expect(count(root, PICKER)).toBe(1);
     expect(count(root, `${LIST} h3`)).toBe(0);
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(true);
+    expect(blocked(one(root, CONTINUE))).toBe(true);
 
     await choose(root, 'Municipality 1a');
 
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(false);
+    expect(blocked(button)).toBe(false);
     button.click();
     flushSync();
     expect(wentOnWith()).toEqual({
@@ -500,7 +553,7 @@ describe('for an entity that has nominations', () => {
     flushSync();
     expect(one<HTMLInputElement>(outsideGroup, PICKER).value).toBe('');
     expect(count(outsideGroup, KEPT)).toBe(0);
-    expect(one<HTMLButtonElement>(outsideGroup, CONTINUE).disabled).toBe(true);
+    expect(blocked(one(outsideGroup, CONTINUE))).toBe(true);
   });
 });
 
@@ -546,7 +599,7 @@ describe('for an organization, which chooses several constituencies in one elect
     expect(count(root, PICKER)).toBe(0);
     expect(count(root, `${LIST} fieldset`)).toBe(2);
     expect(checkedNames(root)).toEqual(['Region 1', 'Region 2', 'Municipality 1a']);
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(false);
+    expect(blocked(one(root, CONTINUE))).toBe(false);
 
     await toggle(root, 'Municipality X');
     await toggle(root, 'Region 1');
@@ -647,12 +700,12 @@ describe('for an organization, which chooses several constituencies in one elect
     flushSync();
 
     expect(checkedNames(root)).toEqual(['Region 1']);
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(true);
+    expect(blocked(one(root, CONTINUE))).toBe(true);
 
     await toggle(root, 'Municipality 2a');
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(false);
+    expect(blocked(one(root, CONTINUE))).toBe(false);
 
     await toggle(root, 'Region 1');
-    expect(one<HTMLButtonElement>(root, CONTINUE).disabled).toBe(true);
+    expect(blocked(one(root, CONTINUE))).toBe(true);
   });
 });

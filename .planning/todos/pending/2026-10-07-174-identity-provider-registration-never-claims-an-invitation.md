@@ -12,6 +12,9 @@ files:
   - 'apps/supabase/supabase/schema/506-invitation-rpcs.sql (`claim_invitations`: `raw_app_meta_data ->> ''identity_provider'' IS NULL`)'
 tags: [contestant, supabase, feat]
 keywords: [identity-provider, invitations, duplicate-entity, bank-auth, account-linking]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

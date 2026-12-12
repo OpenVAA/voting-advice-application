@@ -98,6 +98,7 @@ const SEL = {
   change: '[data-testid="settings-email-pending-change"]',
   save: '[data-testid="settings-email-save"]',
   error: '[data-testid="settings-email-error"]',
+  mailLanguage: '[data-testid="settings-mail-language"]',
   entryEmail: '[data-testid="email-entry-email"]',
   entryConfirmation: '[data-testid="email-entry-confirmation"]',
   entryEmailError: '[data-testid="email-entry-email-error"]',
@@ -108,6 +109,7 @@ const SEL = {
 const KEY = {
   emailDescription: 'contestantApp.settings.emailDescription',
   emailPendingInfo: 'contestantApp.settings.emailPendingInfo',
+  mailLanguage: 'contestantApp.settings.mailLanguage',
   saveEmail: 'contestantApp.settings.saveEmail',
   changeAddress: 'common.account.emailSent.changeAddress',
   resend: 'common.account.emailSent.resend',
@@ -181,6 +183,11 @@ function addressSection(target: HTMLElement): HTMLElement {
   return addressControl(target).closest('section')!;
 }
 
+/** The assertive live regions under `root` that hold no message yet: an error announced into one of them was put into a region that existed before it. */
+function emptyAssertiveRegions(root: HTMLElement): Array<Element> {
+  return [...root.querySelectorAll('[aria-live="assertive"]')].filter((region) => region.childElementCount === 0);
+}
+
 /** Let the awaited calls of a handler settle, then apply the state they wrote. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
@@ -216,6 +223,12 @@ describe('the settings page — a proved address', () => {
     expect(target.textContent).not.toContain(KEY.emailPendingInfo);
     for (const selector of [SEL.resend, SEL.status, SEL.change, SEL.save, SEL.entryEmail])
       expect(target.querySelector(selector), selector).toBeNull();
+  });
+
+  it('says which language mail to the user is sent in, under the address', () => {
+    const target = render(PROVED_USER);
+
+    expect(addressSection(target).querySelector(SEL.mailLanguage)?.textContent?.trim()).toBe(KEY.mailLanguage);
   });
 
   it('gives the change-password form the account’s address as its user name', () => {
@@ -400,10 +413,11 @@ describe('the settings page — another address', () => {
 
     type(one<HTMLInputElement>(target, SEL.entryEmail), TYPED);
     type(one<HTMLInputElement>(target, SEL.entryConfirmation), TYPED);
+    const regions = emptyAssertiveRegions(addressSection(target));
     await press(target, SEL.save);
 
     const error = one(target, SEL.error);
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(regions).toContain(error.parentElement);
     expect(error.textContent).toContain(KEY.saveFailed);
     expect(one<HTMLInputElement>(target, SEL.entryEmail).value).toBe(TYPED);
     expect(refreshAll).not.toHaveBeenCalled();

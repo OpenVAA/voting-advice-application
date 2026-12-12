@@ -201,6 +201,13 @@ function messageOf(message: HTMLElement): string | undefined {
   return message.textContent?.replace('dynamic.error.heroEmoji', '').trim();
 }
 
+/** The page's one assertive live region, which holds the notice and is rendered whether or not there is one. */
+function noticeRegion(target: ParentNode): HTMLElement {
+  const region = one(target, '[aria-live="assertive"]');
+  expect(region.getAttribute('aria-atomic')).toBe('true');
+  return region;
+}
+
 /** Whether `first` stands before `second` in the document. */
 function precedes(first: Node, second: Node): boolean {
   return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -449,6 +456,7 @@ describe('the notice', () => {
     const target = render();
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(noticeRegion(target).textContent?.trim()).toBe('');
   });
 
   it.each([
@@ -456,12 +464,12 @@ describe('the notice', () => {
     ['authError', 'contestantApp.login.linkFailed'],
     ['loggedOutAutomatically', 'common.loggedOutAutomatically'],
     ['loggedOutElsewhere', 'common.loggedOutElsewhere']
-  ])('says why for the reason %s, as an alert under the title', (reason, key) => {
+  ])('says why for the reason %s, in the assertive live region under the title', (reason, key) => {
     setAddress(`${LOGIN_ADDRESS}?errorMessage=${reason}`);
     const target = render();
     const notice = one(target, NOTICE);
     expect(notice.getAttribute('data-reason')).toBe(reason);
-    expect(notice.getAttribute('role')).toBe('alert');
+    expect(notice.parentElement).toBe(noticeRegion(target));
     expect(messageOf(notice)).toBe(key);
     expect(precedes(one(target, 'h1'), notice), 'the notice follows the title').toBe(true);
     expect(precedes(notice, one(target, SIGN_IN)), 'the notice comes before the entries').toBe(true);
@@ -471,7 +479,7 @@ describe('the notice', () => {
     const target = render({ signedOutReason: 'loggedOutAutomatically' });
     const notice = one(target, NOTICE);
     expect(notice.getAttribute('data-reason')).toBe('loggedOutAutomatically');
-    expect(notice.getAttribute('role')).toBe('alert');
+    expect(notice.parentElement).toBe(noticeRegion(target));
     expect(messageOf(notice)).toBe('common.loggedOutAutomatically');
     expect(precedes(one(target, 'h1'), notice), 'the notice follows the title').toBe(true);
   });
@@ -494,6 +502,7 @@ describe('the notice', () => {
     const target = render({ signedOutReason: 'constructor' });
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(noticeRegion(target).textContent?.trim()).toBe('');
   });
 
   it.each<[string, string, LoadData]>([
@@ -534,6 +543,7 @@ describe('the notice', () => {
     const target = render();
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(noticeRegion(target).textContent?.trim()).toBe('');
     expect(target.querySelector('img')).toBeNull();
     expect(target.textContent).not.toContain('example.test');
     expect(target.textContent).not.toContain('onerror');

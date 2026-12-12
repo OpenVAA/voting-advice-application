@@ -12,6 +12,9 @@ files:
   - apps/supabase/supabase/schema/502-email-helpers.sql
 tags: [admin, supabase, translations, feat]
 keywords: [invitations, email, announcement, account-access, admin-app]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

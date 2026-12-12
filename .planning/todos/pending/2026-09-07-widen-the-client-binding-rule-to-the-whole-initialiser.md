@@ -1,6 +1,9 @@
 ---
 tags: [tooling, bug]
 keywords: [project-scoped-queries, guard, client-binding, alias]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # The binding rule reads only an initialiser that begins with the receiver — in both directions

@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/layouts/main/MaintenancePage.svelte
   - apps/frontend/src/routes/+layout.svelte
   - apps/frontend/src/routes/api/health
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Auto-reload the maintenance page when the app is back

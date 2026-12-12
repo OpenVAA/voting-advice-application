@@ -7,7 +7,7 @@
 
 ### What the menu shows
 
-- Signed in: the home item, and the group of the user's own settings, Help and Privacy, on every page. The items of the entity being edited are shown only on a page whose URL names an entity the user edits, because their links are built from the entity in the URL. They are, in this order: nominations, profile, questions and preview. The settings page is the user's, not an entity's, so its item is outside the entity's group and is reached alike by a user with no entity, with one and with several.
+- Signed in: the home item, and the group of the user's own settings, Help and Privacy, on every page but those of an administrator acting as an entity, where that group is left out: its pages name no entity, so they would lead out of act-as, and the banner's Exit is the way out. The items of the entity being edited are shown only on a page whose URL names an entity the user edits, because their links are built from the entity in the URL. They are, in this order: nominations, profile, questions and preview. The settings page is the user's, not an entity's, so its item is outside the entity's group and is reached alike by a user with no entity, with one and with several.
 - The menu keeps one shape: an item whose page the entity cannot open is disabled, not removed, and no icon changes with the entity's state. What is closed is read from the context's task state. The profile and the questions items are closed while the entity has no nomination, and the preview item is closed until the state says the preview is open. The nominations and the settings items are never closed.
 - A closed item has no link target and is dimmed. While the reason it is closed is known, it is a button announced as unavailable, which shows the reason under it when it is clicked and hides it when it is clicked again, through `NavItem`'s `disabledReason`. The reason is one sentence, the same as on the entity's home. The menu shows no reason by itself, and no item is described by one.
 - Until the entity's question data is loaded the profile and the questions items are open and the preview item is closed with no reason: it is then not a tab stop and is announced as an unavailable link.
@@ -167,18 +167,21 @@
         {/if}
       {/if}
     </NavGroup>
-    <NavGroup>
-      <NavItem
-        href={getRoute.current('ContestantAppSettings')}
-        icon="settings"
-        text={t('contestantApp.settings.title')}
-        data-testid="contestant-nav-settings" />
-      <NavItem href={getRoute.current('ContestantAppHelp')} icon="help" text={t('contestantApp.help.title')} />
-      <NavItem
-        href={getRoute.current('ContestantAppPrivacy')}
-        icon="privacy"
-        text={t('contestantApp.privacy.shortTitle')} />
-    </NavGroup>
+    <!-- In act-as the entity's group and the banner's Exit are the only ways on: these pages name no entity, so they lead out of act-as. -->
+    {#if !contestantCtx.actAs}
+      <NavGroup>
+        <NavItem
+          href={getRoute.current('ContestantAppSettings')}
+          icon="settings"
+          text={t('contestantApp.settings.title')}
+          data-testid="contestant-nav-settings" />
+        <NavItem href={getRoute.current('ContestantAppHelp')} icon="help" text={t('contestantApp.help.title')} />
+        <NavItem
+          href={getRoute.current('ContestantAppPrivacy')}
+          icon="privacy"
+          text={t('contestantApp.privacy.shortTitle')} />
+      </NavGroup>
+    {/if}
   {:else}
     <NavGroup>
       <NavItem href={getRoute.current('ContestantAppLogin')} icon="login" text={t('common.login')} />

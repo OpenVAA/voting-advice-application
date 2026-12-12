@@ -8,6 +8,9 @@ files:
   - apps/frontend/src/lib/components/questions/QuestionChoices.svelte:112
 tags: [frontend, app-shared, ui, improvement]
 keywords: [customdata, vertical, question-settings, display, cleanup]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

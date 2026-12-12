@@ -75,7 +75,7 @@ export function readScreenShape(root: Locator, masked: ReadonlyArray<string>): P
         .filter((line) => line !== '');
 
       const controls = Array.from(
-        element.querySelectorAll('a[href], button, input, select, textarea, [role="button"]')
+        element.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [role="link"]')
       ).map((control) => ({
         testId: attribute(control, 'data-testid'),
         tag: control.tagName.toLowerCase(),

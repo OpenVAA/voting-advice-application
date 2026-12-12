@@ -159,3 +159,139 @@ describe('Button — without a suffix', () => {
     expect(button.querySelectorAll('span')).toHaveLength(1);
   });
 });
+
+describe('Button — disabled with a reason', () => {
+  it('stays focusable, is announced as unavailable and is described by the reason before the caller’s description', () => {
+    const button = render({
+      text: 'Save',
+      disabled: true,
+      disabledReasonId: 'the-reason',
+      'aria-describedby': 'the-note'
+    });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('tabindex')).toBe('0');
+    expect(button.getAttribute('aria-describedby')).toBe('the-reason the-note');
+    button.focus();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('calls onDisabledPress and neither onclick nor a form’s submission when pressed', () => {
+    const onclick = vi.fn();
+    const onDisabledPress = vi.fn();
+    const onsubmit = vi.fn((event: Event) => event.preventDefault());
+    const form = document.createElement('form');
+    form.addEventListener('submit', onsubmit);
+    document.body.appendChild(form);
+    teardown.push(() => form.remove());
+    const target = document.createElement('div');
+    form.appendChild(target);
+    const mounted = mount(Button as Component<never>, {
+      target,
+      props: {
+        text: 'Save',
+        type: 'submit',
+        disabled: true,
+        disabledReasonId: 'the-reason',
+        onclick,
+        onDisabledPress
+      } as never
+    });
+    flushSync();
+    teardown.push(() => unmount(mounted));
+
+    target.querySelector('button')!.click();
+
+    expect(onDisabledPress).toHaveBeenCalledTimes(1);
+    expect(onclick).not.toHaveBeenCalled();
+    expect(onsubmit).not.toHaveBeenCalled();
+  });
+
+  it('is rendered as a button with no link target where it would be a link', () => {
+    const button = render({ text: 'Preview', href: '/preview', disabled: true, disabledReasonId: 'the-reason' });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.hasAttribute('href')).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('is natively disabled, with no reason, while loading', () => {
+    const button = render({ text: 'Save', disabled: true, loading: true, disabledReasonId: 'the-reason' });
+
+    expect(button.hasAttribute('disabled')).toBe(true);
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('calls onclick and is not described by the reason once enabled', () => {
+    const onclick = vi.fn();
+    const onDisabledPress = vi.fn();
+    const button = render({ text: 'Save', disabled: false, disabledReasonId: 'the-reason', onclick, onDisabledPress });
+
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+    button.click();
+    expect(onclick).toHaveBeenCalledTimes(1);
+    expect(onDisabledPress).not.toHaveBeenCalled();
+  });
+
+  it('keeps a plain disabled button out of the Tab order', () => {
+    const button = render({ text: 'Save', disabled: true });
+
+    expect(button.hasAttribute('disabled')).toBe(true);
+    expect(button.getAttribute('tabindex')).toBe('-1');
+  });
+});
+
+describe('Button — its role per element', () => {
+  it('is a link with no role attribute when it has an href', () => {
+    const button = render({ text: 'Open', href: '/somewhere' });
+
+    expect(button.tagName).toBe('A');
+    expect(button.getAttribute('href')).toBe('/somewhere');
+    expect(button.hasAttribute('role')).toBe(false);
+  });
+
+  it('is a button with the button role when it has no href', () => {
+    const button = render({ text: 'Save' });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('role')).toBe('button');
+  });
+
+  it('is a disabled link, out of the Tab order and with no target, when it has an href and is disabled', () => {
+    const button = render({ text: 'Open', href: '/somewhere', disabled: true });
+
+    expect(button.tagName).toBe('A');
+    expect(button.hasAttribute('href')).toBe(false);
+    expect(button.getAttribute('role')).toBe('link');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('is a disabled link with no target when it has an href and is loading', () => {
+    const button = render({ text: 'Open', href: '/somewhere', loading: true });
+
+    expect(button.tagName).toBe('A');
+    expect(button.hasAttribute('href')).toBe(false);
+    expect(button.getAttribute('role')).toBe('link');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('is a button marked unavailable when it has an href and is disabled with a reason', () => {
+    const button = render({ text: 'Open', href: '/somewhere', disabled: true, disabledReasonId: 'the-reason' });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('role')).toBe('button');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps the role its caller gives it', () => {
+    const button = render({ text: 'Open', href: '/somewhere', role: 'button' });
+
+    expect(button.tagName).toBe('A');
+    expect(button.getAttribute('role')).toBe('button');
+  });
+});

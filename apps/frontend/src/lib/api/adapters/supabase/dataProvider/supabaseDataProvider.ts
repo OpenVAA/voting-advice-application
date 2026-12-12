@@ -1,5 +1,6 @@
 import {
   dynamicSettings,
+  fetchAllRows,
   getLocalized,
   isPlainObject,
   staticSettings,
@@ -12,7 +13,6 @@ import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { bySortOrderThenId } from '../utils/bySortOrderThenId';
 import { convertFilterValue } from '../utils/convertFilterValue';
-import { fetchAllRows } from '../utils/fetchAllRows';
 import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';
@@ -86,6 +86,17 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
    */
   constructor(config: SupabaseAdapterConfig) {
     super(config);
+  }
+
+  /**
+   * The project's default locale, from `projects.default_locale`, or `null` when the database holds no value for the project.
+   * A method of the Supabase provider alone, not of the shared data provider: the value is one locale code read by the server's memo, not a data collection.
+   * @throws When the RPC fails.
+   */
+  async getProjectDefaultLocale(): Promise<string | null> {
+    const { data, error } = await this.supabase.rpc('project_default_locale', { p_project_id: this.projectId });
+    if (error) throw new Error(`getProjectDefaultLocale: ${error.message}`);
+    return typeof data === 'string' ? data : null;
   }
 
   /**

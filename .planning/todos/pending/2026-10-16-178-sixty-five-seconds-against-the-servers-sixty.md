@@ -9,6 +9,9 @@ files:
   - apps/supabase/supabase/schema/506-invitation-rpcs.sql
 tags: [contestant, frontend, supabase, improvement]
 keywords: [resend, rate-limit, timing, account-access, email-sent]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

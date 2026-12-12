@@ -6,7 +6,7 @@
 --
 -- Every impersonation passes an empty grant array, so each claim is projected from the rows this file writes and nothing else is seeded.
 --
--- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id, test_user_id, test_seed_identity_grants).
+-- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id, test_user_id, test_seed_identity_grants, test_entity_version).
 BEGIN;
 
 SET
@@ -949,7 +949,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.upsert_answers('candidate', '36363636-3636-3636-3636-0000000000c3', '{}'::jsonb)$$,
+    $$SELECT public.upsert_answers('candidate', '36363636-3636-3636-3636-0000000000c3', '{}'::jsonb, test_entity_version ('candidate', '36363636-3636-3636-3636-0000000000c3'))$$,
     'P0001',
     'Entity not found or access denied: 36363636-3636-3636-3636-0000000000c3',
     'RVK: and writing the candidate with the same token is refused'
@@ -1004,7 +1004,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers('candidate', %L, '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers('candidate', %L, '{}'::jsonb, test_entity_version ('candidate', %L))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'RVK: and writing it with the token that predates the grant lives'

@@ -27,10 +27,10 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 ### Accessibility
 
 - The group is a `<fieldset>` named by its `<legend>`, with native radios and no added role.
-- The radios share one `name`, so the group is one tab stop, and the arrow keys move and choose.
+- The radios share one `name`, so the group is one tab stop. The group handles the keys itself (`radioGroupKeys.ts`), so they work the same in every browser, whatever content is open under the chosen option: the arrow keys move to the next or previous option and choose it, wrapping at either end, Home and End move to the first and last option, and Space chooses the focused option. Enter chooses it too when the radios belong to no form; in a form, Enter is left to submit it.
 - Content under the chosen option follows its radio in the document, so its first field is the next tab stop. Choosing an option moves no focus.
 - Each radio is named by its option's text, through a label that covers the whole row.
-- The error has `role="alert"` and is named as the fieldset's description, after whatever the caller named in `aria-describedby`.
+- The error is put into an always-rendered assertive live region, so that it is announced, and is named as the fieldset's description, after whatever the caller named in `aria-describedby`.
 
 ### Usage
 

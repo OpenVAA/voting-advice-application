@@ -6,6 +6,9 @@ resolves_phase: null
 timing: end of milestone v2.15
 tags: [voter, frontend, ui, improvement]
 keywords: [spike, streaming, root-load, ssr, focus-reset, a11y]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Why this exists

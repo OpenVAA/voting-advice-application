@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/routes/(voters)/(located)/questions/+page.svelte
   - apps/frontend/src/routes/(voters)/(located)/questions/category/[categoryId]/+page.svelte
   - apps/frontend/src/lib/contexts/app/tracking
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Track category selection and category skipping

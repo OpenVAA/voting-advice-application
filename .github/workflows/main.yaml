@@ -311,8 +311,8 @@ jobs:
   sql-lint:
     runs-on: ubuntu-latest
     # Slowest observed CI run 3 min 49 s.
-    # Plus 10 for the bootstrap check.
-    timeout-minutes: 20
+    # Plus 10 for each of the bootstrap and contestant-access checks.
+    timeout-minutes: 30
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
@@ -346,6 +346,12 @@ jobs:
       # stack starts.
       - name: "Run the bootstrap check (bootstrap.sql writes its rows and a second run keeps them)"
         run: bash infra/scripts/check-bootstrap.sh
+
+      # Runs infra/scripts/contestant-access.sql against a row bootstrap.sql wrote, in an isolated instance of its own,
+      # and asserts what it reads, sets, refuses and reads back. It stops that instance before it exits, so it runs
+      # before the shared stack starts.
+      - name: "Run the contestant-access check (the settings command sets, refuses and reads back on a bootstrap-shaped row)"
+        run: bash infra/scripts/check-contestant-access.sh
 
       - name: "Assert psql is available (lint-schema.mjs shells out to it)"
         run: command -v psql || { echo "::error::psql not found on the runner - lint-schema.mjs cannot reach the database without it"; exit 1; }

@@ -9,8 +9,14 @@ files:
   - apps/docs/src/routes/(content)/developers-guide/backend/authentication/+page.md
   - apps/supabase/supabase/functions/account-access/index.ts
   - apps/supabase/supabase/functions/identity-callback/index.ts
-tags: [contestant, supabase, infra, improvement]
+tags: [queued-v2.19, contestant, supabase, infra, improvement]
 keywords: [pre-launch, identity-callback, rate-limit, hosted-supabase, auth, sign-in, password-sign-in]
+resolves_phase: 210
+updated: "2026-12-11, phase 210 (evidence/210-session.md): checks 1 to 4 have dated results; open: both halves of the shared sign-in budget (not run), the rate_limit_verify sizing for the launch's bank sign-in peak, and the Sb-Forwarded-For check"
+milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem
@@ -88,3 +94,60 @@ The merged todo is kept at `.planning/todos/completed/2026-10-26-179.1-deploymen
 On staging, over the network, the password sign-in still answers an address with no account about 50 ms faster at the median
 than one with an account (phase 190.1.1 plan 23). Decide before launch whether that is accepted or mitigated. The measurement
 and the open questions are in `2026-10-15-178-check-whether-password-sign-in-timing-can-be-exploited.md`.
+
+## Measured in phase 207 (2026-12-09)
+
+Nothing above is closed by this section; it corrects the key the check names and routes two findings to phase 210.
+
+- **The limit that counts password sign-ins is the token limit**, `rate_limit_token_refresh` on a hosted project and
+  `[auth.rate_limit] token_refresh` locally (150 per five minutes, bursts of 30), not the sign-up and sign-in limit the
+  check above names. The auth service applies its token limiter to the password, refresh-token, ID-token and PKCE
+  grants. The check's remedy is therefore a higher `rate_limit_token_refresh`, not a higher
+  `Rate limit for sign-ups and sign-ins`. Evidence: `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-10-auth-key.md`.
+- **The email-sign-in half is settled for staging:** one budget per frontend task address. Every candidate's sign-in
+  counted against the one frontend task's address, and the refusals were the auth service's
+  `Request rate limit reached`. Session 1's evidence:
+  `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md`.
+  The code-sign-in half (from the edge runtime's address) is not measured.
+- **After session 2 the staging value is 600** per five minutes (`infra/envs/staging/supabase/terraform.tfvars`), but
+  the burst stays 30, fixed in the auth service. The check's 31 quick wrong sign-ins from one client still reach the
+  limit, so the procedure above stands as written.
+- **The bank callback and the mailed links verify from the frontend's address and spend `rate_limit_verify`:** 30 per
+  five minutes, about 6 a minute after a burst of 30. A launch-day rush of bank sign-ins can meet that. It is not raised
+  in phase 207 (operator decision 207-10-C in
+  `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/207-OPERATOR-DECISIONS.md`):
+  a higher verify limit widens the guessing room of six-digit codes. Phase 210 sizes it against the launch's expected
+  bank sign-in peak.
+- **The platform's rate-limit page now documents an `Sb-Forwarded-For` header** (`https://supabase.com/docs/guides/auth/rate-limits`).
+  It is honoured only on a request made with a secret API key, and only when IP-address forwarding is enabled for the
+  project; publishable and legacy keys are not supported, and the frontend server's sign-in client
+  (`apps/frontend/src/lib/supabase/server.ts`) uses the publishable key today. Read 2026-12-09 from the page's markdown
+  copy. The authentication page's sentence about `GOTRUE_RATE_LIMIT_HEADER` (§ Known residuals) does not yet reflect
+  this. Phase 210 checks it before deciding on per-client keying of the token and verify budgets.
+
+## Phase 210 sitting (2026-12-11)
+
+Recorded in `.planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md`.
+
+- **Check 1:** done on the production project, 2026-12-11: `CHECK1_STATUS=401`, `CHECK1_RESULT=refused`.
+- **Check 2:** not observable on the local stack (its edge runtime carries the secret: `CHECK2_STATUS=401`,
+  2026-12-08); established by `serverCredential.test.ts` and the function's step 0 (`CHECK2_UNIT=pass`, operator
+  decision 210-04-A).
+- **Check 3:** superseded by the start-up rule (`CHECK3=superseded-by-start-up-rule`, `CHECK3_UNIT=pass`,
+  2026-12-08; operator decision 210-Q2).
+- **Check 4:** done on staging, 2026-12-11: `CHECK4_BANK_SIGN_IN=completed`, with a real bank identity.
+- **The budget:** not run, 2026-12-11: `BUDGET_EMAIL=not-run reason=no-smoke-contestant-email`,
+  `BUDGET_CODE=not-run reason=no-codes-file`. Neither half was settled by phase 207 either.
+
+What remains before this todo closes:
+
+1. Both halves of the budget check, on staging (`210-session.sh --part staging-auth --from 5 --budget both`, with
+   `SMOKE_CONTESTANT_EMAIL` in the shell and the codes file), then the authentication page's residual updated with
+   the verdict.
+2. The `rate_limit_verify` sizing against the launch's expected bank sign-in peak (routed here by phase 207).
+3. The `Sb-Forwarded-For` header of the platform's rate-limit page, checked before deciding on per-client keying,
+   and the residual's `GOTRUE_RATE_LIMIT_HEADER` sentence brought up to date with it.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

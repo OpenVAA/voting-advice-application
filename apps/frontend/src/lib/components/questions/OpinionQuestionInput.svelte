@@ -10,6 +10,7 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
+- `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
 ### Usage
@@ -29,11 +30,10 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 -->
 
 <script lang="ts">
-  import { getCustomData, log } from '@openvaa/app-shared';
+  import { isMultiChoiceCountValid, log } from '@openvaa/app-shared';
   import { isBooleanQuestion, isMultipleChoiceQuestion, isNumberQuestion, isSingleChoiceQuestion } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import NumberScaleInput from './NumberScaleInput.svelte';
   import QuestionChoices from './QuestionChoices.svelte';
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';
@@ -49,6 +49,7 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
     otherLabel = undefined,
     // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
     valid = $bindable(true),
+    warnUnmetConstraint = false,
     onChange,
     ...restProps
   }: OpinionQuestionInputProps = $props();
@@ -68,16 +69,9 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
     });
   });
 
-  // validity for the current multi-choice selection count, delegating to the shared `isMultiChoiceCountValid` helper (single source of truth) so the formula stays in lockstep with its unit test. Reads the authored min/max via `getCustomData` and the choice count off the question.
+  // Validity for the current multi-choice selection count, read from the shared `isMultiChoiceCountValid` gate.
   function computeMultiChoiceValid(count: number): boolean {
-    if (!isMultipleChoiceQuestion(question)) return true;
-    const { minSelections, maxSelections } = getCustomData(question);
-    return isMultiChoiceCountValid({
-      count,
-      minSelections,
-      maxSelections,
-      choiceCount: question.choices.length
-    });
+    return isMultipleChoiceQuestion(question) ? isMultiChoiceCountValid(question, count) : true;
   }
 
   // Push validity to the bound `valid` prop. Only multi-choice constrains it; every other question type leaves it `true` (the component never disables anything — callers gate on this value). This $effect handles the mount seed, question-identity changes, and the non-multi-choice reset; the multi-choice onChange wrapper additionally assigns `valid` SYNCHRONOUSLY (see below) because this $effect flushes too late for the same-stack read in the voter layout's handleAnswer.
@@ -179,6 +173,7 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
       {selectedIds}
       {otherSelectedIds}
       {otherLabel}
+      {warnUnmetConstraint}
       onChange={(d) => {
         if (Array.isArray(d.value)) {
           currentMultiSelection = d.value;

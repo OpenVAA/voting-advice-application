@@ -4,7 +4,7 @@
  * Run: yarn vitest run --config tests/vitest.config.ts invitationConstants
  */
 import { describe, expect, it } from 'vitest';
-import { freshInvitationAddress, INVITATION_ADDRESS_PREFIXES } from './invitationConstants';
+import { freshInvitationAddress, freshPassword, INVITATION_ADDRESS_PREFIXES } from './invitationConstants';
 
 describe('INVITATION_ADDRESS_PREFIXES', () => {
   it('is a frozen list in which no prefix is the beginning of another, so a cleanup by prefix removes one spec’s addresses only', () => {
@@ -26,6 +26,19 @@ describe('freshInvitationAddress', () => {
     for (const { prefix, address } of built) {
       expect(address.startsWith(prefix)).toBe(true);
       expect(address).toBe(address.toLowerCase());
+    }
+  });
+});
+
+describe('freshPassword', () => {
+  it('builds a different password on every call, with a lower-case and an upper-case letter, a digit and a symbol', () => {
+    const passwords = [freshPassword(), freshPassword()];
+    expect(new Set(passwords).size).toBe(2);
+    for (const password of passwords) {
+      expect(password).toMatch(/[a-z]/);
+      expect(password).toMatch(/[A-Z]/);
+      expect(password).toMatch(/[0-9]/);
+      expect(password).toMatch(/[^A-Za-z0-9]/);
     }
   });
 });

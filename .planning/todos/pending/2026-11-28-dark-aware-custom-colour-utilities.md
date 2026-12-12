@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/components/icon/Icon.svelte
   - apps/frontend/src/lib/components/entityTag/EntityTag.svelte
   - apps/frontend/src/lib/components/electionTag/ElectionTag.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add reusable dark-aware custom colour utilities

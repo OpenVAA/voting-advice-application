@@ -5,6 +5,9 @@ created: 2026-11-30
 context: Reported by the "Deploy-nuva setup" peer session on 2026-11-30, after downstream's first green pipeline deploy (nuortenvaalikone run 46415325881, deploy commit a14862d77).
 tags: [deployment, infra, docs]
 keywords: [source-only-commit, GIT_INDEX_FILE, rm-cached, planning, deploy-evidence, build-push-image]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Source-only commit recipe silently keeps `.planning`

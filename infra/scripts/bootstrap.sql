@@ -25,6 +25,7 @@
 --     BOOTSTRAP_ACCOUNT_NAME:      Default Account
 --     BOOTSTRAP_PROJECT_NAME:      Default Project
 --     BOOTSTRAP_DEFAULT_LOCALE:    en
+--                                  The project's default locale. It must equal the instance's default locale, the default of `supportedLocales` in instance/staticSettings.json: a frontend server whose project names another locale refuses to start. It is written only when the project is created.
 --     BOOTSTRAP_OPEN_FOR_VOTERS:   false
 --     BOOTSTRAP_CANDIDATE_REGISTRATION_MODES:  none
 --                                  A comma-separated list of the modes by which a candidate may claim an invitation: any of `identity_provider`, `email` and `code`. With none, no candidate invitation can be claimed until an administrator allows a mode. It is written into the settings row, as `contestantApp.servedEntityTypes.candidate.registrationModes`, only when that row is created.

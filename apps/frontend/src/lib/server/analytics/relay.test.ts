@@ -9,7 +9,6 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  MAX_BODY_BYTES,
   MAX_PAGEVIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
   PAGEVIEW_DURATION_ROUNDING_MS,
@@ -305,79 +304,10 @@ describe('relay: Sec-GPC', () => {
   });
 });
 
-describe('relay: same origin', () => {
-  it.each([
-    ['Sec-Fetch-Site same-origin', { 'sec-fetch-site': 'same-origin' }, 204],
-    [
-      'Sec-Fetch-Site same-origin with another Origin',
-      { 'sec-fetch-site': 'same-origin', origin: 'https://evil.example' },
-      204
-    ],
-    ['Sec-Fetch-Site cross-site', { 'sec-fetch-site': 'cross-site' }, 403],
-    ['Sec-Fetch-Site same-site', { 'sec-fetch-site': 'same-site' }, 403],
-    ['Sec-Fetch-Site none', { 'sec-fetch-site': 'none' }, 403],
-    ['Sec-Fetch-Site cross-site with the own Origin', { 'sec-fetch-site': 'cross-site', origin: ORIGIN }, 403],
-    ['no Sec-Fetch-Site and the own Origin', { 'sec-fetch-site': undefined, origin: ORIGIN }, 204],
-    ['no Sec-Fetch-Site and another Origin', { 'sec-fetch-site': undefined, origin: 'https://evil.example' }, 403],
-    ['no Sec-Fetch-Site and Origin null', { 'sec-fetch-site': undefined, origin: 'null' }, 403],
-    ['neither header', { 'sec-fetch-site': undefined }, 403]
-  ] as const)('%s answers %i', async (_, headers, expected) => {
-    const { status, calls } = await call(validRequest(headers));
-    expect(status).toBe(expected);
-    expect(calls.length > 0).toBe(expected === 204);
-  });
-});
-
 describe('relay: the body', () => {
-  it('answers 415 for a body that is not JSON by its content type', async () => {
-    const { status, calls } = await call(validRequest({ 'content-type': 'text/plain' }));
-    expect(status).toBe(415);
-    expect(calls).toEqual([]);
-  });
-
-  it('answers 415 when the content type is missing', async () => {
-    const request = new Request(`${ORIGIN}${RELAY_PATH}`, {
-      method: 'POST',
-      headers: { 'sec-fetch-site': 'same-origin' },
-      body: new TextEncoder().encode(JSON.stringify(batch([VALID_EVENTS.pageview])))
-    });
-    expect(request.headers.get('content-type')).toBeNull();
-    expect((await call(request)).status).toBe(415);
-  });
-
-  it('accepts the JSON media type with parameters and in another case', async () => {
-    expect((await call(validRequest({ 'content-type': 'application/json; charset=utf-8' }))).status).toBe(204);
-    expect((await call(validRequest({ 'content-type': 'Application/JSON' }))).status).toBe(204);
-  });
-
-  it('answers 413 for a declared length above the cap, without reading the body', async () => {
-    const request = validRequest({ 'content-length': String(MAX_BODY_BYTES + 1) });
-    expect(request.headers.get('content-length')).toBe(String(MAX_BODY_BYTES + 1));
-    const { status, calls } = await call(request);
-    expect(status).toBe(413);
-    expect(calls).toEqual([]);
-    expect(request.bodyUsed).toBe(false);
-  });
-
-  it('answers 413 for a body longer than the cap that declares no length', async () => {
-    const padding = 'a'.repeat(MAX_BODY_BYTES);
-    const request = post(JSON.stringify({ ...batch([VALID_EVENTS.pageview]), padding }));
-    expect(request.headers.get('content-length')).toBeNull();
-    const { status, calls } = await call(request);
-    expect(status).toBe(413);
-    expect(calls).toEqual([]);
-  });
-
-  it('counts the cap in bytes, not characters', async () => {
-    const characters = Math.ceil(MAX_BODY_BYTES / 2);
-    const request = post(JSON.stringify({ padding: 'ä'.repeat(characters) }));
-    expect(characters).toBeLessThan(MAX_BODY_BYTES);
-    expect((await call(request)).status).toBe(413);
-  });
-
-  it('answers 400 for a body that is not JSON', async () => {
-    const { status, calls } = await call(post('{"routeId": '));
-    expect(status).toBe(400);
+  it('answers the status of the same-origin JSON preamble, 403 for a cross-site request, and queues nothing', async () => {
+    const { status, calls } = await call(validRequest({ 'sec-fetch-site': 'cross-site' }));
+    expect(status).toBe(403);
     expect(calls).toEqual([]);
   });
 

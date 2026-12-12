@@ -11,6 +11,9 @@ files:
   - packages/data/src/root/dataRoot.ts
   - packages/data/src/objects/
   - packages/data/package.json
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Define @openvaa/data input types with zod schemas

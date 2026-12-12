@@ -1,10 +1,9 @@
 {
   "contestantApp.questions": {
-    "answerQuestion": "Answer this question",
+    "answerOneByOne": "Answer questions one by one",
     "answerQuestionFirst": "Please answer the question first",
     "answerSaveError": "Saving answer failed",
-    "editAnswer": "Edit Your Answer",
-    "enterMissingAnswers": "Enter Missing Answers",
+    "enterMissingAnswers": "Enter missing answers one by one",
     "error": {
       "answerNotFound": "Answer not found for question {questionId}",
       "invalidAnswer": "Answer is invalid for question {questionId}",
@@ -21,8 +20,10 @@
     },
     "notAnswered": "You didn't answer this question.",
     "openAnswerPrompt": "Arguments",
+    "orAnswerAllInOneGo": "or answer all in one go",
+    "selectionOutOfLimits": "Choose as many options as the question allows to save your answer.",
     "start": "Enter your opinions",
-    "tip": "You can see all your anwers on this page when you come back to it later.",
+    "tip": "You can see all your answers on this page when you come back to it later.",
     "title": "Your Opinions",
     "unansweredWarning": [
       {
@@ -33,7 +34,6 @@
           "numUnansweredQuestions=*": "You still have {numUnansweredQuestions} unanswered questions."
         }
       }
-    ],
-    "viewAnswer": "View Your Answer"
+    ]
   }
 }

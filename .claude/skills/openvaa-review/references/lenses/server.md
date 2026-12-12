@@ -17,7 +17,7 @@ Each server entry point added or changed: _function or endpoint_ → _method and
 
 ## Where to look
 
-`apps/supabase/supabase/functions/send-email/callerAuthority.ts`, `apps/supabase/supabase/functions/_shared/`, `apps/supabase/supabase/functions/deno.json`, `apps/frontend/src/hooks.server.ts`, `apps/frontend/src/routes/api/`, `scripts/` (the `assert-*` guards named above).
+`apps/supabase/supabase/functions/_shared/` (with `callerAuthority.ts`), `apps/supabase/supabase/functions/deno.json`, `apps/frontend/src/hooks.server.ts`, `apps/frontend/src/routes/api/`, `scripts/` (the `assert-*` guards named above).
 
 ## Promote to
 

@@ -13,6 +13,9 @@ files:
   - packages/dev-seed/src/templates/default.ts
 tags: [voter, frontend, app-shared, bug]
 keywords: [app-settings, merge, route-loaders, dynamic-settings, defaults]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

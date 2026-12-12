@@ -1,16 +1,21 @@
+import type { EntityNames, EntityNotices } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, QuestionCategory } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   BasicUserData,
   DataWriter,
   DesiredNomination,
+  DismissNoticeResult,
   EntityNomination,
   NominationContest,
   NominationParentOption,
+  RequestNameChangeResult,
   SetEntityNominationsResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 import type { TaskState } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { AppContext } from '../app';
@@ -122,6 +127,23 @@ export type ContestantContext = AppContext &
     getNominationParentOptions: (
       contests: ReadonlyArray<NominationContest>
     ) => Promise<Array<NominationParentOption> | undefined>;
+    /**
+     * Ask an administrator to change the names of the entity the route names. A stable function, safe to destructure, which reads the selected entity when it is called.
+     * @param names - The names asked for, as `DataWriter.requestNameChange` takes them.
+     * @returns A `Promise` resolving to the request's outcome, and rejecting when the route names no entity the user is listed with or the request fails.
+     */
+    requestNameChange: (names: EntityNames) => Promise<RequestNameChangeResult>;
+    /**
+     * Read the pending name request and the undismissed decided notices of the entity the route names, by its editor or by an administrator acting as it. A stable function, safe to destructure, which reads the selected entity synchronously when it is called, so a tracking scope that calls it reads again when the entity changes.
+     * @returns A `Promise` resolving to the notices, or to `undefined` when the route names no entity, and rejecting when the read fails.
+     */
+    getNotices: () => Promise<EntityNotices | undefined>;
+    /**
+     * Dismiss one decided notice of the entity the route names. An administrator acting as the entity dismisses nothing: the notice is its own users'. A stable function, safe to destructure.
+     * @param id - The notice's id.
+     * @returns A `Promise` resolving to `success`, or to `failure` for a refused or failed write and while acting as the entity.
+     */
+    dismissNotice: (id: Id) => Promise<DismissNoticeResult>;
 
     ////////////////////////////////////////////////////////////////////
     // Other properties specific to ContestantContext
@@ -140,13 +162,13 @@ export type ContestantContext = AppContext &
      */
     user: BasicUserData | undefined;
     /**
-     * The entities the signed-in user edits, of the types the project serves. Empty when the page data holds no list: on a page outside the protected tree, and while the user must pass a gate.
+     * The entities the signed-in user edits, of the types the project serves. Empty when the page data holds no list: on a page outside the protected tree, and while the user must pass a gate. While an administrator acts as an entity, that entity alone, or empty while its read is not in the page data.
      *
      * A reactive accessor derived from page data: read it as `contestantCtx.entities` inside the tracking scope and never destructure it.
      */
     entities: ReadonlyArray<UserEntity>;
     /**
-     * The entry of `entities` that the route's `entityType` and `entityId` params name together, or `undefined` when the route names no entity or names one that is not in the list.
+     * The entry of `entities` that the route's `entityType` and `entityId` params name together, or `undefined` when the route names no entity or names one that is not in the list. While an administrator acts as an entity, it is built from the entity-level read of the entity the params name, with its confirmation. Its names are those of the entity the entity-level load read, when the page data holds that entity: the load reruns on a move to another section of the entity, so a name changed elsewhere is shown on the next such move.
      *
      * A reactive accessor derived from page data and the route params: read it as `contestantCtx.selectedEntity` inside the tracking scope and never destructure it.
      */
@@ -192,13 +214,23 @@ export type ContestantContext = AppContext &
     clearEntryFlow: () => void;
 
     /**
-     * Whether an entity's own users are barred from changing anything of it: the app setting `access.contestantEditing` is `locked`, which the database enforces. A reactive accessor: read `ctx.answersLocked`, never destructure.
+     * The entity an administrator edits as its own users would, and the lock that holds for those users, or `undefined` when the signed-in user edits under their own grant. Set by the server load alone.
+     *
+     * A reactive accessor derived from page data: read it as `contestantCtx.actAs` inside the tracking scope and never destructure it.
+     */
+    actAs: ActAsState | undefined;
+    /**
+     * Whether the signed-in user is barred from changing anything of the entity: the app setting `access.contestantEditing` is `locked`, which the database enforces for the entity's own users. The lock is effective: it is false while an administrator acts as the entity, and the lock that holds for the entity's own users is then `actAs.contestantLock`. A reactive accessor: read `ctx.answersLocked`, never destructure.
      */
     answersLocked: boolean;
     /**
-     * Whether an entity's own users are barred from adding or changing its nominations: the app setting `access.contestantEditing` is `nominationsLocked` or `locked`, which the database enforces. A reactive accessor: read `ctx.nominationsLocked`, never destructure.
+     * Whether the signed-in user is barred from adding or changing the entity's nominations: the app setting `access.contestantEditing` is `nominationsLocked` or `locked`, which the database enforces for the entity's own users. The lock is effective: it is false while an administrator acts as the entity, and the lock that holds for the entity's own users is then `actAs.contestantLock`. A reactive accessor: read `ctx.nominationsLocked`, never destructure.
      */
     nominationsLocked: boolean;
+    /**
+     * Whether the nomination editor lets the selected entity in, as `nominationEntryOfferedOf` answers over the two locks, the elections' nomination shapes and the entity's type; false while no entity is selected. A reactive accessor: read `ctx.nominationEntryOffered`, never destructure.
+     */
+    nominationEntryOffered: boolean;
     /**
      * Required info `Question`s.
      */

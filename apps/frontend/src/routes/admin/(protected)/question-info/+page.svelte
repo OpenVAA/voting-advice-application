@@ -151,7 +151,10 @@ Page for controlling the question info generation feature.
           <span class="">{t('adminApp.questionInfo.selectElection')}</span>
         </label>
         <select id="electionId" name="electionId" class="select w-full" bind:value={selectedElectionId}>
-          <option value="" disabled selected>{t('adminApp.questionInfo.selectElection')}</option>
+          <!-- An enabled prompt, so that a screen reader does not open the menu on a dimmed item -->
+          {#if !selectedElectionId}
+            <option value="">{t('adminApp.questionInfo.selectElection')}</option>
+          {/if}
           {#each ctx.dataRoot.elections as election}
             <option value={election.id}>{election.name}</option>
           {/each}

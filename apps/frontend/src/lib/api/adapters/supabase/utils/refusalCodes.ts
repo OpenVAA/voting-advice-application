@@ -1,0 +1,39 @@
+/**
+ * The SQLSTATE of each database refusal the writers tell apart. Each is raised for that refusal alone, so a refusal is recognised by its code and never by its text:
+ * - `nameImmutable`: a changed name or short name of a confirmed entity, raised by `public.enforce_entity_immutability` in `apps/supabase/supabase/schema/011-validation-functions.sql`.
+ * - `answersLocked`: a write while the project's contestant editing is `locked`, raised by `public.upsert_answers`, `public.update_entity_properties` and `public.set_entity_nominations` in `apps/supabase/supabase/schema/503-entity-rpcs.sql`.
+ * - `nominationsChanged`: a set of nominations computed from nominations that have changed since they were read, raised by `public.set_entity_nominations`.
+ * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
+ * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
+ * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
+ * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too.
+ * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
+ * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
+ * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
+ * - `duplicate`: an open invitation of the same address to the same entity, raised by the unique index on `public.invitations` through `public.admin_create_invitation`.
+ * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
+ */
+export const REFUSAL_CODES = {
+  nameImmutable: 'OV001',
+  answersLocked: 'OV002',
+  nominationsChanged: 'OV003',
+  pendingParentCap: 'OV004',
+  listedUnder: 'OV005',
+  nominationsLocked: 'OV006',
+  entityChanged: 'OV007',
+  nameRequestNotConfirmed: 'OV009',
+  forbidden: '42501',
+  invalid: '22023',
+  duplicate: '23505',
+  notFound: 'P0002'
+} as const;
+
+/**
+ * Whether a failed call was refused for the given reason, told by its SQLSTATE alone.
+ * @param error - The error the call answered with.
+ * @param reason - The refusal, a key of {@link REFUSAL_CODES}.
+ * @returns `true` when the error carries that refusal's code.
+ */
+export function isRefusal(error: { code?: string }, reason: keyof typeof REFUSAL_CODES): boolean {
+  return error.code === REFUSAL_CODES[reason];
+}

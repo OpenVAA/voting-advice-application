@@ -9,6 +9,9 @@ suggested_phase: future-i18n-stage-b
 tags: [voter, contestant, frontend, app-shared, tests, translations, feat]
 keywords: [e2e, e2e-01, staticSettings, supportedLocales, paraglide, single-locale, translation-surface, i18n, dynamic-settings, applyDynamicOverride, baselocale, divergence, stage-b, perm-localisation-negative, supported-locales, runtime-override, static-settings]
 github_issues: [609]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # E2E-01 single-locale variant — runtime-override mechanism

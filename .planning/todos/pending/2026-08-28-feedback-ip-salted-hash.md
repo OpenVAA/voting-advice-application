@@ -10,6 +10,9 @@ files:
 related_phase: 162
 tags: [voter, supabase, improvement]
 keywords: [feedback, rate-limit, ip-address, pii, salted-hash, privacy]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

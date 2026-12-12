@@ -8,6 +8,9 @@ priority: medium
 suggested_phase: 160-agent-docs-skills-refresh
 tags: [docs, ci, tooling, improvement]
 keywords: [skill-drift, audit-skill-drift, gate-design, advisory-vs-blocking, OQ-1, D9, D-B1, targets, ci-gate, phase-160, phase-163, phase-164, advisory, blocking, skills]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Is a permanently-blocking skill-drift gate the intent?

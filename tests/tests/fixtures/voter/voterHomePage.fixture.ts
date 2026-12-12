@@ -32,7 +32,7 @@ export function createVoterHomePage(page: Page) {
      */
     async goToPage(locale = 'en'): Promise<void> {
       // `buildRoute` returns '' for the route-group-only Home route.
-      await page.goto(localePath(locale, buildRoute({ route: 'Home', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'Home', locale }) || '/');
       await expectPageVisible(true);
     },
 

@@ -45,6 +45,8 @@
  * - `openForVoters: boolean` — when present, the writer sets the target project's `open_for_voters` to this value after every other pass. Default undefined, which leaves the project's openness untouched.
  *   `false` makes the project's public data unreadable to anon; `perm-closed-project` uses it to reach the closed-project state (162.1 D-21). `yarn db:seed:teardown` reopens the project (D-19). dev-seed never creates a project row.
  *
+ * - `portraits: boolean` — when false, the writer uploads no candidate portrait. Absent means true. A template seeding thousands of candidates turns it off so seeding uploads nothing to Storage.
+ *
  * - `latent: LatentConfig` — latent-factor answer model
  *   configuration (per-organization centroids, question loadings, noise). See {@link LatentHooks} for the swappable per-sub-step seam. Its shape is read off {@link TemplateSchema} so it cannot drift.
  *
@@ -124,6 +126,7 @@ export type Template = {
   projectId?: string;
   generateTranslationsForAllLocales?: boolean;
   openForVoters?: boolean;
+  portraits?: boolean;
   elections?: Fragment<ElectionsFixedRow>;
   constituency_groups?: Fragment<ConstituencyGroupsFixedRow>;
   constituencies?: Fragment<ConstituenciesFixedRow>;

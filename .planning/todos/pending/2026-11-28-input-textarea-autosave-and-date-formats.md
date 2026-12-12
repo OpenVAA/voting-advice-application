@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/components/input/Input.svelte
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
   - packages/data/src/objects/questions/variants/dateQuestion.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Autosave textarea Input and support DateQuestion formats
@@ -20,8 +23,10 @@ Converted from GitHub issue [#744 feat: extend `Input` component](https://github
 
 ## Problem
 
+**Status (2026-12-01):** half (1), the textarea autosave, is done by Phase 205 (plans 205-04, 205-05, 205-06): `commitOn: 'input'` on the two textarea kinds reports the text after a one-second pause, on change and on destroy; the answer store serialises its writes and stores single answers; the profile's long-text answers and an answered question's open answer are stored as typed. Half (2), the `DateQuestion` formats, is still open and is what this todo now tracks; no later phase is assigned.
+
 Two features of the shared `Input` component remain from an older wish list (the rest - single-locale hiding, password/email types, compact labels, select - exist): (1) long textarea entries, e.g. a candidate's open answer, are committed only on change/blur; `Input.svelte` has a commented-out TODO to call `handleChange` periodically while a textarea is focused, so text can be lost on navigation or session loss. (2) `QuestionInput` ignores `DateQuestion.format` (it logs 'Date formats are not supported yet by QuestionInput') and always renders a full date input, although formats like year-only or month-year have dedicated HTML input types (`month`, `number`).
 
 ## Solution
 
-(1) Implement interval or debounced autosave for `textarea`/`textarea-multilingual` kinds, firing `onchange` while focused, and clear on destroy; check interaction with the contestant answer store and unsaved-changes guards. (2) Map `Intl.DateTimeFormatOptions` of `DateQuestion.format` to an HTML input type (`date`, `month`, `time`, `number` for year) in QuestionInput, converting values to/from the stored ISO string.
+(1) Done (see the status above). The original idea: implement interval or debounced autosave for `textarea`/`textarea-multilingual` kinds, firing `onchange` while focused, and clear on destroy; check interaction with the contestant answer store and unsaved-changes guards. (2) Map `Intl.DateTimeFormatOptions` of `DateQuestion.format` to an HTML input type (`date`, `month`, `time`, `number` for year) in QuestionInput, converting values to/from the stored ISO string.

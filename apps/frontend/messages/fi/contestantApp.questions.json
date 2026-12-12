@@ -1,10 +1,9 @@
 {
   "contestantApp.questions": {
-    "answerQuestion": "Vastaa tähän kysymykseen",
+    "answerOneByOne": "Vastaa kysymyksiin yksitellen",
     "answerQuestionFirst": "Vastaa ensin kysymykseen",
     "answerSaveError": "Vastauksen tallentaminen epäonnistui",
-    "editAnswer": "Muokkaa vastaustasi",
-    "enterMissingAnswers": "Vastaa puuttuviiin kysymyksiin",
+    "enterMissingAnswers": "Vastaa puuttuviin kysymyksiin yksitellen",
     "error": {
       "answerNotFound": "Vastausta kysymykselle {questionId} ei löytynyt",
       "invalidAnswer": "Tallennettu vastaus kysymykseen {questionId} on virheellinen",
@@ -21,6 +20,8 @@
     },
     "notAnswered": "Et vastannut tähän kysymykseen",
     "openAnswerPrompt": "Perustelut",
+    "orAnswerAllInOneGo": "tai vastaa kaikkiin kerralla",
+    "selectionOutOfLimits": "Valitse niin monta vaihtoehtoa kuin kysymys sallii, jotta voit tallentaa vastauksesi.",
     "start": "Kerro mielipiteesi",
     "tip": "Näet kaikki vastauksesi tällä sivulla, kun palaat siihen myöhemmin.",
     "title": "Mielipiteesi",
@@ -33,7 +34,6 @@
           "numUnansweredQuestions=*": "Sinulla on vielä {numUnansweredQuestions} vastaamatonta kysymystä."
         }
       }
-    ],
-    "viewAnswer": "Tarkastele vastaustasi"
+    ]
   }
 }

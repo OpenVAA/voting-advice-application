@@ -11,6 +11,9 @@ files:
   - 'apps/docs/scripts/validate-links.ts (`--check`, `--only`, `--scope`; seven finding classes)'
 tags: [docs, ci, improvement]
 keywords: [docs, link-check, validate-links, pull-request]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -6,7 +6,7 @@
  * The screen is shared: the Admin App renders it on its own forgot-password page, under its own root test id, and leads to its own "email sent" page. `createContestantForgotPasswordPage(page, { route, container, emailSentContainer })` drives that page; every option defaults to the Contestant App's.
  *
  * Surface:
- *  - open()                        — open the page by its address and wait for its email field.
+ *  - open(locale?)                 — open the page by its address, in English or in the locale given, and wait for its email field.
  *  - submit(address)               — type an address and press the main button. The caller asserts what follows.
  *  - pressSubmit()                 — press the main button with what the field holds. The caller asserts what follows.
  *  - expectLedToEmailSent(address) — the visitor is on the screen that says an email was sent, in its recovery wording, with the address.
@@ -20,6 +20,8 @@
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
@@ -44,10 +46,13 @@ export function createContestantForgotPasswordPage(
   return {
     /**
      * Open the forgot-password page by its address, as a visitor does from the menu or by a typed address, and wait for its email field.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async open(): Promise<void> {
-      await page.goto(buildRoute({ route, locale: 'en' }));
+    async open(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route, locale }));
       await expect(page.getByTestId(ids.email)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expectDocumentLocale(page, locale);
     },
 
     /**

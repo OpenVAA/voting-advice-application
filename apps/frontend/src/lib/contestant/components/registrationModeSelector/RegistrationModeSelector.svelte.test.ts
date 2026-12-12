@@ -8,7 +8,7 @@
  * 1. **No mode and one mode** — nothing, and the one panel with no group around it.
  * 2. **Several modes** — the group, its name, its radios, drawn by the input library's `RadioGroup`, and their order, and no panel on arrival.
  * 3. **Choosing** — the chosen mode's panel is the only panel in the document, and focus stays where it was.
- * 4. **The group's error** — an alert under the options that describes the group, cleared by a choice.
+ * 4. **The group's error** — announced from a live region under the options, describing the group, cleared by a choice.
  * 5. **What the group does not add** — no role, no `tabindex`, no form.
  * 6. **The export and the ids** — `focusFirst()`, and ids that two instances never share.
  * 7. **Tracking** — `registration_modeChosen` with the mode, once per choice, and nothing without a choice.
@@ -310,23 +310,23 @@ describe('RegistrationModeSelector — choosing', () => {
 });
 
 describe('RegistrationModeSelector — the group’s error', () => {
-  it('renders no alert and describes the group by nothing without an error', () => {
+  it('renders no error and describes the group by nothing without an error', () => {
     const { target } = render();
 
-    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     expect(target.querySelector('fieldset')?.hasAttribute('aria-describedby')).toBe(false);
   });
 
-  it('renders the error as an alert under the options and names it as the fieldset’s description', () => {
+  it('renders the error in a live region under the options and names it as the fieldset’s description', () => {
     const { target } = render({ error: ERROR });
 
     const alert = target.querySelector<HTMLElement>(GROUP_ERROR);
-    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(alert?.textContent).toContain(ERROR);
     const fieldset = target.querySelector('fieldset');
     expect(alert?.id).toBeTruthy();
     expect(fieldset?.getAttribute('aria-describedby')).toBe(alert?.id);
-    expect(fieldset?.lastElementChild).toBe(alert);
+    expect(fieldset?.lastElementChild).toBe(alert?.parentElement);
   });
 
   it('clears a bound error when a mode is chosen', () => {
@@ -341,11 +341,11 @@ describe('RegistrationModeSelector — the group’s error', () => {
 });
 
 describe('RegistrationModeSelector — what the group does not add', () => {
-  it('gives no element a role but the alert’s', () => {
+  it('gives no element a role', () => {
     const { target } = render({ error: ERROR, selected: 'email' });
 
     const roles = [...target.querySelectorAll('[role]')].map((element) => element.getAttribute('role'));
-    expect(roles).toEqual(['alert']);
+    expect(roles).toEqual([]);
   });
 
   it('sets no `tabindex` on a radio, so the group is one tab stop', () => {

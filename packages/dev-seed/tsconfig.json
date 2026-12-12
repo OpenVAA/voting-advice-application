@@ -3,6 +3,7 @@
   "extends": "@openvaa/shared-config/ts",
   "compilerOptions": {
     "lib": ["es2022"],
+    "rootDir": "../..",
     "outDir": "./dist",
     "noEmit": true,
     "composite": false,

@@ -52,6 +52,7 @@
  *   - `Fragment<TRow>` — per-entity template-fragment shape.
  *   - `Overrides` — override map shape.
  *   - `FindDataResult` — admin-client query result (consumed by the tests/subclass).
+ *   - `AuthUserRow` — an Auth user as `SupabaseAdminClient.listAuthUsers` returns it (consumed by the tests/subclass).
  *   - `InvitationSeedItem`, `InvitationNominationSeed`, `SeededInvitation` — the argument and return shapes of `SupabaseAdminClient.createInvitations`.
  *   - `TableName` — union of the 14 table names in TOPO_ORDER.
  *   - `LatentHooks` — swappable seam on `ctx.latent`.
@@ -120,6 +121,7 @@ export type { LatentHooks } from './emitters/latent/latentTypes';
 export type { LocaleCode } from './locales';
 export type { TableName } from './pipeline';
 export type {
+  AuthUserRow,
   FindDataResult,
   InvitationNominationSeed,
   InvitationSeedItem,

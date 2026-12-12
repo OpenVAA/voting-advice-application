@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/routes/route.ts
   - apps/frontend/src/routes/admin/(protected)/
   - apps/frontend/src/routes/(voters)/(located)/results/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add data-driven political map of voter and entities

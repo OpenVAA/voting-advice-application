@@ -8,6 +8,9 @@ files:
   - apps/docs/src/routes/(content)/publishers-guide
 tags: [contestant, docs, translations, improvement]
 keywords: [publishers-guide, naming, contestant-app, docs-sweep, terminology]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

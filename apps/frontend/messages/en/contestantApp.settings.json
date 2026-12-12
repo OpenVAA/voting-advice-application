@@ -3,6 +3,7 @@
     "emailDescription": "We use this email to connect to you and for password reset. It will not be shown on your public profile.",
     "emailPendingInfo": "This address has not been confirmed yet. Until you open the link we sent to it, sign in with Bank ID.",
     "ingress": "These settings only affect the way you use this app. Any information you enter here will not be shown to the public.",
+    "mailLanguage": "Emails to you are sent in the language you last used this app in.",
     "password": {
       "update": "Update Password",
       "updated": "The password has been updated!"

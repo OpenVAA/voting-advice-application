@@ -19,8 +19,8 @@
  *     - Question categories: test-e2e-base-qg-info, test-e2e-base-qg-opin-base, test-e2e-base-qg-opin-opt-a, test-e2e-base-qg-opin-opt-b, test-e2e-base-qg-opin-el-reg, test-e2e-base-qg-opin-co-mun-se-sw, test-e2e-base-qg-opin-filt-a, test-e2e-base-qg-opin-filt-b
  *     - Questions:           test-e2e-base-qu-info-{type}, test-e2e-base-qu-opin-base-{i}-{type}, test-e2e-base-qu-opin-opt-a-1, test-e2e-base-qu-opin-opt-b-1, test-e2e-base-qu-opin-el-reg-1, test-e2e-base-qu-opin-co-mun-se-sw-1, test-e2e-base-qu-open-filt-mun-ne, test-e2e-base-qu-open-filt-mun-se
  *     - Alliances:           test-e2e-base-al-a, test-e2e-base-al-b
- *     - Organisations:       test-e2e-base-or-aa, test-e2e-base-or-ab, test-e2e-base-or-ba, test-e2e-base-or-bb, test-e2e-base-or-c, and the unconfirmed test-e2e-base-or-sel, test-e2e-base-or-invitation and test-e2e-base-or-registration
- *     - Candidates:          test-e2e-base-ca-{org}-{name} or test-e2e-base-ca-{org}-{n}-gen; the two unconfirmed selection rows are test-e2e-base-ca-sel-{a|b}, the unconfirmed invitation row is test-e2e-base-ca-invitation, the four unconfirmed rows reserved for the registration, recovery and scan tests are test-e2e-base-ca-registration, test-e2e-base-ca-recovery and test-e2e-base-ca-scan-{open|used}, and the unconfirmed row reserved for the Admin App's account-flow tests is test-e2e-base-ca-admin-flows
+ *     - Organisations:       test-e2e-base-or-aa, test-e2e-base-or-ab, test-e2e-base-or-ba, test-e2e-base-or-bb, test-e2e-base-or-c, and the unconfirmed test-e2e-base-or-sel, test-e2e-base-or-invitation, test-e2e-base-or-registration, test-e2e-base-or-admin-contestants and test-e2e-base-or-admin-review
+ *     - Candidates:          test-e2e-base-ca-{org}-{name} or test-e2e-base-ca-{org}-{n}-gen; the two unconfirmed selection rows are test-e2e-base-ca-sel-{a|b}, the unconfirmed invitation row is test-e2e-base-ca-invitation, the four unconfirmed rows reserved for the registration, recovery and scan tests are test-e2e-base-ca-registration, test-e2e-base-ca-recovery and test-e2e-base-ca-scan-{open|used}, and the unconfirmed row reserved for the Admin App's account-flow tests is test-e2e-base-ca-admin-flows, and the five unconfirmed rows reserved for the Admin App's contestant-management tests are test-e2e-base-ca-admin-contestants-{a|b|c|fix|idp}, and the six reserved for the Admin App's nomination-review tests are test-e2e-base-ca-admin-review-{a|b|c|d|e|name}
  *     - Nominations:         test-e2e-base-nom-{constituency-stub}-{entity-type}-{entity-name}
  * - `generateTranslationsForAllLocales: false` (single-locale E2E).
  * - `seed: 42` for deterministic generation.
@@ -501,6 +501,21 @@ export const baseTemplate: Template = {
         color: { normal: '#0f6b6b', dark: '#6bcfcf' },
         confirmed: false,
         sort_order: 7
+      },
+      // OR-Admin-Contestants is the organization the Admin App's contestant-management tests list and edit. It has one unconfirmed nomination, in EL-Reg / CO-Reg-N under AL-A's nomination there, and is itself unconfirmed, so it can never be public. The dataset gives it no answer and no editor.
+      {
+        external_id: 'test-e2e-base-or-admin-contestants',
+        name: { en: 'Admin Contestants Party' },
+        short_name: { en: 'ACP' },
+        confirmed: false,
+        sort_order: 8
+      },
+      // OR-Admin-Review is the party the Admin App's nomination-review tests link requested parties to and merge placeholders into. It is named as CA-Admin-Review-A and -B request it, so it is the one party their request matches. It has no nomination in the dataset, is itself unconfirmed and has no answer or editor, so it can never be public.
+      {
+        external_id: 'test-e2e-base-or-admin-review',
+        name: { en: 'E2E Review Party' },
+        confirmed: false,
+        sort_order: 9
       }
     ]
   },
@@ -1124,6 +1139,88 @@ export const baseTemplate: Template = {
         last_name: 'Entity Eight',
         confirmed: false,
         sort_order: 26
+      },
+      // CA-Admin-Contestants-A, -B and -C are the candidates the Admin App's contestant-management tests list, filter and edit. A has an unconfirmed nomination in each election, the one in EL-Reg under OR-AA's nomination; B has two unconfirmed nominations in EL-Mun; C has an external id and no nomination. Each is unconfirmed, with no organization, answer or editor, and its nominations are unconfirmed, so none of them can ever be public. Their sort orders are the next three no candidate holds.
+      {
+        external_id: 'test-e2e-base-ca-admin-contestants-a',
+        first_name: 'Listed',
+        last_name: 'Contestant Alpha',
+        confirmed: false,
+        sort_order: 27
+      },
+      {
+        external_id: 'test-e2e-base-ca-admin-contestants-b',
+        first_name: 'Listed',
+        last_name: 'Contestant Bravo',
+        confirmed: false,
+        sort_order: 28
+      },
+      {
+        external_id: 'test-e2e-base-ca-admin-contestants-c',
+        first_name: 'Listed',
+        last_name: 'Contestant Charlie',
+        confirmed: false,
+        sort_order: 29
+      },
+      // CA-Admin-Contestants-Fix is the candidate whose account the Admin App's contestant-management tests fix, and whose editor then answers questions in the Contestant App, so it has one unconfirmed nomination in EL-Reg. Unconfirmed, with no organization, answer or editor in the dataset, so it can never be public. Its sort order is the next no candidate holds.
+      {
+        external_id: 'test-e2e-base-ca-admin-contestants-fix',
+        first_name: 'Fixable',
+        last_name: 'Contestant Delta',
+        confirmed: false,
+        sort_order: 35
+      },
+      // CA-Admin-Contestants-Idp is the candidate the Admin App's contestant-management tests give an identity-provider account as its editor. Unconfirmed, with no nomination, organization, answer or editor in the dataset, so it can never be public. Its sort order is the next no candidate holds.
+      {
+        external_id: 'test-e2e-base-ca-admin-contestants-idp',
+        first_name: 'Banked',
+        last_name: 'Contestant Echo',
+        confirmed: false,
+        sort_order: 36
+      },
+      // CA-Admin-Review-A, -B and -C are the candidates the Admin App's nomination-review tests resolve requested parties for: A and B request 'E2E Review Party' in two constituencies of EL-Reg, C requests 'E2E Review Newparty', which no party is named. CA-Admin-Review-D and -E each have a plain unconfirmed nomination the tests confirm. Each is unconfirmed, with no organization, answer or editor, so none of them can ever be public, even with a confirmed nomination. Their sort orders are the next five no candidate holds.
+      {
+        external_id: 'test-e2e-base-ca-admin-review-a',
+        first_name: 'Reviewed',
+        last_name: 'Requester Alpha',
+        confirmed: false,
+        sort_order: 37
+      },
+      {
+        external_id: 'test-e2e-base-ca-admin-review-b',
+        first_name: 'Reviewed',
+        last_name: 'Requester Bravo',
+        confirmed: false,
+        sort_order: 38
+      },
+      {
+        external_id: 'test-e2e-base-ca-admin-review-c',
+        first_name: 'Reviewed',
+        last_name: 'Requester Charlie',
+        confirmed: false,
+        sort_order: 39
+      },
+      {
+        external_id: 'test-e2e-base-ca-admin-review-d',
+        first_name: 'Reviewed',
+        last_name: 'Nominee Delta',
+        confirmed: false,
+        sort_order: 44
+      },
+      {
+        external_id: 'test-e2e-base-ca-admin-review-e',
+        first_name: 'Reviewed',
+        last_name: 'Nominee Echo',
+        confirmed: false,
+        sort_order: 45
+      },
+      // CA-Admin-Review-Name is the candidate whose name change the nomination-review tests decide. A name change is asked only for a confirmed entity, so it is seeded confirmed; its one nomination is unconfirmed and no test confirms it, so it can never be public. It has no organization, answer or editor. Its sort order is the next no candidate holds.
+      {
+        external_id: 'test-e2e-base-ca-admin-review-name',
+        first_name: 'Reviewed',
+        last_name: 'Renamed Foxtrot',
+        confirmed: true,
+        sort_order: 46
       },
 
       // ---- CO-Reg-S — 4 candidates ("not always allied" foil) ----
@@ -1821,6 +1918,127 @@ export const baseTemplate: Template = {
         election: { external_id: 'test-e2e-base-el-mun' },
         constituency: { external_id: 'test-e2e-base-co-mun-sw' },
         election_round: 1
+      },
+
+      // ================== Admin contestant-management rows ==================
+
+      // The nominations of the rows reserved for the Admin App's contestant-management tests, each stated unconfirmed, so no voter reads them even under a confirmed parent. Their election symbols, 801 to 806, are held by no other nomination.
+      {
+        external_id: 'test-e2e-base-nom-reg-n-ca-admin-contestants-a',
+        election_symbol: '801',
+        candidate: { external_id: 'test-e2e-base-ca-admin-contestants-a' },
+        parent_nomination: { external_id: 'test-e2e-base-nom-reg-n-or-aa' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-n' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-mun-ne-ca-admin-contestants-a',
+        election_symbol: '802',
+        candidate: { external_id: 'test-e2e-base-ca-admin-contestants-a' },
+        election: { external_id: 'test-e2e-base-el-mun' },
+        constituency: { external_id: 'test-e2e-base-co-mun-ne' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-mun-ne-ca-admin-contestants-b',
+        election_symbol: '803',
+        candidate: { external_id: 'test-e2e-base-ca-admin-contestants-b' },
+        election: { external_id: 'test-e2e-base-el-mun' },
+        constituency: { external_id: 'test-e2e-base-co-mun-ne' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-mun-nw-ca-admin-contestants-b',
+        election_symbol: '804',
+        candidate: { external_id: 'test-e2e-base-ca-admin-contestants-b' },
+        election: { external_id: 'test-e2e-base-el-mun' },
+        constituency: { external_id: 'test-e2e-base-co-mun-nw' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-reg-s-ca-admin-contestants-fix',
+        election_symbol: '805',
+        candidate: { external_id: 'test-e2e-base-ca-admin-contestants-fix' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-s' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-reg-n-or-admin-contestants',
+        election_symbol: '806',
+        organization: { external_id: 'test-e2e-base-or-admin-contestants' },
+        parent_nomination: { external_id: 'test-e2e-base-nom-reg-n-al-a' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-n' },
+        election_round: 1,
+        confirmed: false
+      },
+
+      // ================== Admin nomination-review rows ==================
+
+      // The nominations of the rows reserved for the Admin App's nomination-review tests, each stated unconfirmed and with no parent: A, B and C ask for a party in `custom_data`, which a confirmation refuses until the request is resolved. A confirmed nomination of D or E is still not public, since D and E stay unconfirmed, and no test confirms Name's. Their election symbols, 811 to 816, are held by no other nomination.
+      {
+        external_id: 'test-e2e-base-nom-reg-n-ca-admin-review-a',
+        election_symbol: '811',
+        candidate: { external_id: 'test-e2e-base-ca-admin-review-a' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-n' },
+        election_round: 1,
+        custom_data: { requestedParentOrganization: 'E2E Review Party' },
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-reg-s-ca-admin-review-b',
+        election_symbol: '812',
+        candidate: { external_id: 'test-e2e-base-ca-admin-review-b' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-s' },
+        election_round: 1,
+        custom_data: { requestedParentOrganization: 'E2E Review Party' },
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-reg-n-ca-admin-review-c',
+        election_symbol: '813',
+        candidate: { external_id: 'test-e2e-base-ca-admin-review-c' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-n' },
+        election_round: 1,
+        custom_data: { requestedParentOrganization: 'E2E Review Newparty' },
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-reg-s-ca-admin-review-d',
+        election_symbol: '814',
+        candidate: { external_id: 'test-e2e-base-ca-admin-review-d' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-s' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-mun-ne-ca-admin-review-e',
+        election_symbol: '815',
+        candidate: { external_id: 'test-e2e-base-ca-admin-review-e' },
+        election: { external_id: 'test-e2e-base-el-mun' },
+        constituency: { external_id: 'test-e2e-base-co-mun-ne' },
+        election_round: 1,
+        confirmed: false
+      },
+      {
+        external_id: 'test-e2e-base-nom-reg-n-ca-admin-review-name',
+        election_symbol: '816',
+        candidate: { external_id: 'test-e2e-base-ca-admin-review-name' },
+        election: { external_id: 'test-e2e-base-el-reg' },
+        constituency: { external_id: 'test-e2e-base-co-reg-n' },
+        election_round: 1,
+        confirmed: false
       }
     ]
   },

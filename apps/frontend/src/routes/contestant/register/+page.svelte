@@ -236,6 +236,18 @@ Lists the ways the project lets a visitor register, and leads each where it must
     if (event.persisted) leaving = false;
   }
 
+  /**
+   * Submit the open panel's form on Enter in its field, as Enter in a field inside that form would.
+   * @param event - A keydown bubbled from the field.
+   */
+  function submitOnEnter(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' || event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+    const form = openFormId ? document.getElementById(openFormId) : null;
+    if (!(form instanceof HTMLFormElement)) return;
+    event.preventDefault();
+    form.requestSubmit();
+  }
+
   async function handleEmailSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (requesting || checking) return;
@@ -354,11 +366,7 @@ Lists the ways the project lets a visitor register, and leads each where it must
   <RegistrationModeSelector modes={listed} bind:selected bind:error={modesError} bind:this={selector}>
     {#snippet panel(panelMode)}
       {#if panelMode === 'identity_provider'}
-        <form
-          id={providerFormId}
-          method="POST"
-          novalidate
-          onsubmit={handleProviderSubmit}
+        <div
           class="gap-md flex w-full flex-col"
           data-testid="register-identity-provider-form"
           data-entity-types={providerEntityTypes.join(' ')}>
@@ -380,37 +388,48 @@ Lists the ways the project lets a visitor register, and leads each where it must
               data-testid="register-entity-types" />
           {/if}
           <p class="small-info {alignClass}">{t('contestantApp.register.identityProvider.redirectInfo')}</p>
-        </form>
+        </div>
       {:else if panelMode === 'email'}
-        <form
-          id={emailFormId}
-          method="POST"
-          novalidate
-          onsubmit={handleEmailSubmit}
-          class="gap-md flex w-full flex-col">
+        <div class="gap-md flex w-full flex-col">
           <p class={alignClass}>{t('contestantApp.register.emailInfo')}</p>
           <EmailField
             bind:this={emailField}
             bind:value={email}
             bind:error={emailError}
+            onkeydown={submitOnEnter}
             autocomplete="email"
             data-testid="register-email"
             errorTestId="register-email-error" />
-        </form>
+        </div>
       {:else}
-        <form id={codeFormId} method="POST" novalidate onsubmit={handleCodeSubmit} class="gap-md flex w-full flex-col">
+        <div class="gap-md flex w-full flex-col">
           <p class={alignClass}>{t('contestantApp.register.enterCode')}</p>
           <RegistrationCodeField
             bind:this={codeField}
             bind:value={code}
             bind:error={codeError}
             errorReason={codeErrorReason}
+            onkeydown={submitOnEnter}
             data-testid="register-code"
             errorTestId="register-code-error" />
-        </form>
+        </div>
       {/if}
     {/snippet}
   </RegistrationModeSelector>
+
+  <!-- The open panel's form stands after the modes and holds nothing: Continue names it, and Enter in the panel's field submits it. Safari's own arrow-key movement among the radios, the one VoiceOver uses, ends at a form element or at a control of another form than the radios', so the radios and the fields belong to none. -->
+  {#if openFormId}
+    <form
+      id={openFormId}
+      method="POST"
+      novalidate
+      onsubmit={mode === 'identity_provider'
+        ? handleProviderSubmit
+        : mode === 'email'
+          ? handleEmailSubmit
+          : handleCodeSubmit}>
+    </form>
+  {/if}
 
   {#snippet primaryActions()}
     {#if openFormId}

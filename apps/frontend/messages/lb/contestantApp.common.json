@@ -1,5 +1,13 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "changed": "Net gespäichert, well Är Informatiounen an der Tëschenzäit anerwäerts geännert goufen. Ären Text bleift erhalen: dréckt op Nach eng Kéier späicheren, fir en ze späicheren.",
+      "failed": "Nach net gespäichert. Ären Text bleift erhalen a gëtt bei Ärer nächster Ännerung gespäichert oder wann Dir op Späicheren dréckt.",
+      "saveAgain": "Nach eng Kéier späicheren",
+      "saved": "Gespäichert",
+      "saving": "Gëtt gespäichert…"
+    },
+    "changedElsewhere": "Är Informatiounen goufen anerwäerts geännert, während Dir se beaarbecht hutt, dofir gouf näischt gespäichert. Är Ännerunge bleiwen erhalen, an de Rescht vun der Säit weist elo déi aktuell Informatiounen. Dréckt nach eng Kéier op de Späicherknäppchen, fir Är Ännerungen ze späicheren.",
     "closedReason": {
       "noNomination": {
         "candidate": "Är Basisinformatiounen, Är Meenungen an d’Virukuck ginn op, soubal Dir eng Nominatioun hutt.",

@@ -12,6 +12,9 @@ files:
   - apps/docs/src/routes/(content)/developers-guide/deployment/+page.md
 tags: [supabase, infra, bug]
 keywords: [claim-invitations, signup, hosted-settings, account-takeover, auth]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -17,6 +17,9 @@ related:
   - .planning/todos/pending/2026-08-23-test-unit-leaves-seeded-dataset-in-live-db.md
 tags: [supabase, tests, improvement]
 keywords: [e2e, isolation, project-id, teardown, census]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -76,6 +76,7 @@
     "confirmed": "Confirméiert",
     "constituency": "Walbezierk",
     "continue": "Weider",
+    "dismiss": "Verstoppen",
     "election": "Wahl",
     "electionList": "Lëscht",
     "electionSymbol": {
@@ -119,6 +120,7 @@
     "nomination": "Nominatioun",
     "openCloseMenu": "Menü op/zoumaachen",
     "openMenu": "Menü opmaachen",
+    "menu": "Menü",
     "openVAA": "OpenVAA",
     "or": "Oder",
     "organization": {

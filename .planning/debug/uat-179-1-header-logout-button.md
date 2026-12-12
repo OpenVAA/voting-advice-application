@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "Test 6 in 179.1 UAT: the app header doesn't show the logout button, it should."
 created: 2026-10-31T17:30:00Z
 updated: 2026-10-31T18:15:00Z
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

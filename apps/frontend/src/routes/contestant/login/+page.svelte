@@ -37,9 +37,10 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { identityProviderSignInOffered, listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
@@ -153,16 +154,12 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
     </HeadingGroup>
   {/snippet}
 
-  {#if notice}
-    <ErrorMessage
-      id={noticeId}
-      inline
-      role="alert"
-      class="my-md"
-      message={notice.message}
-      data-testid="login-notice"
-      data-reason={notice.reason} />
-  {/if}
+  <LiveErrorMessage
+    id={noticeId}
+    class="my-md"
+    message={notice?.message}
+    data-testid="login-notice"
+    data-reason={notice?.reason} />
 
   {#if contestantCtx.answersLocked}
     <p class="text-center" data-testid="login-answers-locked-info">
@@ -179,7 +176,6 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
     {#if providerSignInOffered}
       <Button
         type="button"
-        variant="main"
         text={t('contestantApp.login.signInWithIdentityProvider')}
         disabled={!mounted}
         loading={leaving}
@@ -187,7 +183,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         data-testid="login-identity-provider-sign-in" />
     {/if}
     {#if registerOffered}
-      <div class="divider">{t('common.or')}</div>
+      <TextDivider text={t('common.or')} />
       <Button
         variant="main"
         href={getRoute.current('ContestantAppRegister')}

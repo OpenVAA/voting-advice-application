@@ -30,7 +30,7 @@
  *   - `signInLinkToOpen`: the link of the sign-in mail an address was sent, as a browser opens it.
  *   - `recoveryLinkToOpen`: the link of the recovery mail an address was sent, as a browser opens it.
  *   - `expectAtAppRoot`: the page is at the Contestant App's root, where a link without a page of its own lands.
- *   - `registerWithIdentityProvider`: a fresh identity registers a candidate through the provider; given an address, it gives it and goes on through the terms of use to the candidate's home, and given none it stops at the view that asks for one.
+ *   - `registerWithIdentityProvider`: a fresh identity registers a candidate through the provider, in English or in a locale given; given an address, it gives it and goes on through the terms of use to the candidate's home, and given none it stops at the view that asks for one.
  *   - `proveAddress`: open the link of the mail that confirms a typed address, as received.
  *   - `signOut`: log out from the home of a candidate the provider registered.
  *   - `removeGrant`: remove the account's editor grant on the entity of a type the identity registered, as an administrator does.
@@ -57,6 +57,7 @@ import {
 } from '../../support/mockOidcIssuer';
 import { buildRoute } from '../../utils/buildRoute';
 import { contestantHomeUrlRe, contestantSettingsUrlRe } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
 import { RECOVERY_LINK_EMAIL_SUBJECT, SIGN_IN_LINK_EMAIL_SUBJECT } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -91,11 +92,11 @@ const ENTITY_TYPE_COOKIE = 'oidc_entity_type';
 const MOCK_AUTHORIZE_PATH = '/oauth2/authorize';
 
 /**
- * The subject of the mail that confirms a typed address, in English, as the `account-access` Edge Function ships it.
+ * The subject of the mail that confirms a typed address, in English, as the `account-access` Edge Function ships it for a project with no overrides.
  *
  * A literal, not an import of the function's templates: a test states the subject it expects, so a changed template fails here instead of being followed silently.
  */
-export const ADDRESS_CONFIRMATION_EMAIL_SUBJECT = 'Confirm your email address for the voting advice application';
+export const ADDRESS_CONFIRMATION_EMAIL_SUBJECT = 'Election Compass: Confirm your email address';
 
 /** How a test starts the provider's flow. */
 export interface StartIdentityProviderFlowOptions {
@@ -136,6 +137,8 @@ const CANDIDATE_MODES_WITHOUT_PROVIDER: ReadonlyArray<RegistrationMode> = ['emai
 export interface RegisterWithIdentityProviderOptions {
   /** The address the user gives on the view that asks for one; without it, the registration stops at that view. */
   address?: string;
+  /** The locale to start the flow in; English when absent. */
+  locale?: string;
 }
 
 /** What a test chooses about a minted identity. Every field has a default. */
@@ -184,7 +187,7 @@ export function createIdentityProviderFlow() {
     },
 
     /**
-     * Start the identity provider's flow as a visitor does: open the registration screen, choose the provider's mode where several modes are listed, choose the entity type where the panel asks which, and press Continue. The browser leaves for the provider, which answers as {@link mintIdentity} chose, and the step returns once the browser is back in the application; the caller asserts the screen the flow ends on.
+     * Start the identity provider's flow as a visitor does: open the registration screen, at the locale's address, choose the provider's mode where several modes are listed, choose the entity type where the panel asks which, and press Continue. The browser leaves for the provider, which answers as {@link mintIdentity} chose, and the step returns once the browser is back in the application, for a locale other than English once the page is served in it; the caller asserts the screen the flow ends on.
      *
      * With `atProvider`, the browser's request to the provider is held until that step is done and is then let through unchanged, so the step runs after the application's answer to Continue has set its cookies and before the provider's redirect back reads them.
      *
@@ -220,6 +223,7 @@ export function createIdentityProviderFlow() {
           { times: 1 }
         );
       await registerPage.continueToIdentityProvider();
+      await expectDocumentLocale(page, options.locale ?? 'en');
     },
 
     /**
@@ -551,15 +555,15 @@ export function createIdentityProviderFlow() {
      * A fresh identity registers a candidate through the provider, as {@link mintIdentity} and {@link startIdentityProviderFlow} do, and arrives at the view that asks for an address. Given an address, the user gives it, presses Continue, accepts the terms of use and reaches the candidate's home; given none, the step ends on that view.
      *
      * @param page - The test's page.
-     * @param options - The address to give; see {@link RegisterWithIdentityProviderOptions}.
+     * @param options - The address to give and the locale to start in; see {@link RegisterWithIdentityProviderOptions}.
      * @returns The minted `sub`.
      */
     async registerWithIdentityProvider(
       page: Page,
-      { address }: RegisterWithIdentityProviderOptions = {}
+      { address, locale }: RegisterWithIdentityProviderOptions = {}
     ): Promise<string> {
       const sub = await this.mintIdentity(page.context(), { outcome: 'success' });
-      await this.startIdentityProviderFlow(page, { entityType: 'candidate' });
+      await this.startIdentityProviderFlow(page, { entityType: 'candidate', locale });
       const gate = createContestantIdentityProviderGate(page);
       await gate.expectShown({ variant: 'new', addressState: 'none', asks: 'email' });
       if (address === undefined) return sub;

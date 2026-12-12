@@ -51,6 +51,9 @@ the static fallback for the publisher logo.
 The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
 without a prefix, at `/`; every other locale, `en` included when it is not the default, is served
 under its prefix, such as `/en/`. With the example above, `/` serves Finnish and `/sv/` Swedish.
+A request for the default locale's own prefix, such as `/fi/` or `/fi/results`, lands on the
+unprefixed address through a 307 redirect. The project's `default_locale` in the database, set by
+`BOOTSTRAP_DEFAULT_LOCALE` at bootstrap, must be the same locale; the server logs an error when it is not.
 
 ### `static/`
 
@@ -78,6 +81,8 @@ themselves.
 | The logo         | the publisher logo of the backend's app customization | `publisherLogo` in `instance/staticSettings.json` | the OpenVAA logo       |
 | A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                               |                        |
 | A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`                     |                        |
+
+The mails of the `account-access` Edge Function do not read `instance/messages`: an Edge Function is deployed on its own and sees only the database. They take the app name in their subjects, and any rewording, from the backend's stored `translationOverrides` alone, so a deployment that renames its app sets `translationOverrides['dynamic.appName']` there, and the `accountAccess.*` keys to reword a mail.
 
 ## Validation
 
@@ -110,7 +115,7 @@ theme: a colour and its `*-content` colour, or `base-content` and one of the thr
   data adapter from `staticSettings.ts` itself.
 - **Dynamic settings.** These are the database's `app_settings`, edited in the Admin App, not files.
 - **The texts of the mails the Edge Functions send.** They live in
-  `apps/supabase/supabase/functions/account-access/mailTemplates.ts` and are deployed with the
+  `apps/supabase/supabase/functions/_shared/mailTemplates.ts` and are deployed with the
   functions, not with the frontend. The recovery mail names the login pages'
   `common.account.forgotPassword` label as the frontend catalogue spells it, so overriding that key, in
   `instance/messages/<locale>.json` or in the backend's `translationOverrides`, makes the mail name a

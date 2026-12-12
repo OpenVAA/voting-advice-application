@@ -8,6 +8,9 @@ suggested_phase: any docs-tooling slot
 re_check_trigger: "any time; or before the next TypeScript major"
 tags: [docs, tooling, improvement]
 keywords: [docs, typescript, tsconfig, scripts, typecheck, deferred-item, docs-scripts, mdsvex, gate]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Ungated docs-scripts tsconfig (169-02 deferred item)

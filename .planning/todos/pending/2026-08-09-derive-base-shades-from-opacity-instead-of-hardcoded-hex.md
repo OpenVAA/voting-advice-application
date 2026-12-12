@@ -10,6 +10,9 @@ files:
   - apps/frontend/tailwind.config.* + DaisyUI theme wiring (consumers of the colors object)
 tags: [frontend, app-shared, ui, improvement]
 keywords: [theme, colors, base-shades, oklch, color-mix]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -9,6 +9,7 @@ Accesses `ContestantContext`.
 ### Properties
 
 - `termsAccepted`: Bindable: Whether the terms are accepted. Default: `false`
+- `focus`: Function to set focus to the checkbox that accepts the terms, called through `bind:this`.
 - Any valid attributes of a `<section>` element
 
 ### Usage

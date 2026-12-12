@@ -87,6 +87,15 @@ describe('validateTemplate', () => {
     );
   });
 
+  it('accepts portraits: false and portraits: true', () => {
+    expect(validateTemplate({ portraits: false }).portraits).toBe(false);
+    expect(validateTemplate({ portraits: true }).portraits).toBe(true);
+  });
+
+  it('rejects a non-boolean portraits with field-path error', () => {
+    expect(() => validateTemplate({ portraits: 'no' as unknown as boolean })).toThrow(/template\.portraits/);
+  });
+
   it('TMPL-07: {} still passes (field remains optional per TMPL-02)', () => {
     expect(() => validateTemplate({})).not.toThrow();
   });

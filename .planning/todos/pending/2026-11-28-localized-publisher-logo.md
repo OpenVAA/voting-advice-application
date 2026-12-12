@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/contexts/app/appCustomization.type.ts
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
   - apps/frontend/src/lib/dynamic-components/appLogo/AppLogo.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Support localized publisher logos

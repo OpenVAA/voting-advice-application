@@ -69,8 +69,8 @@ export type TaskStateInput = {
   entityKnown: boolean;
   /** Whether the entity has at least one nomination, as `hasNomination` answers. */
   hasNomination: boolean;
-  /** Whether the nomination editor would let the entity in: its nominations may be edited, by both locks, and an election admits its type. The caller asks the one predicate that states the rule. Read for an entity with no nomination alone. A caller that leaves it out is answered as for an editor that would turn the entity away. */
-  nominationEntryOffered?: boolean;
+  /** Whether the nomination editor would let the entity in: its nominations may be edited, by both locks, and an election admits its type. The caller asks the one predicate that states the rule. Read for an entity with no nomination alone; every caller states it. */
+  nominationEntryOffered: boolean;
   /** Whether the entity's question lists are loaded. They never are for an entity with no nomination, so that case is decided before this is read. */
   questionsReady: boolean;
   /** How many required info questions have no saved answer. */
@@ -144,9 +144,9 @@ export type NominationsViewTarget = ContinueTarget & {
   action: 'continue' | 'return' | 'define';
 };
 
-/** What a question page read before it saved an answer. */
-export type QuestionSaveFacts = {
-  /** Whether the question had no saved answer before the save. The save takes the question out of the unanswered ones, so the state read after it cannot tell. */
+/** What a question page read before its answer was stored. */
+export type QuestionContinueFacts = {
+  /** Whether the question had no stored answer before it was answered on the page. Storing the answer takes the question out of the unanswered ones, so the state read after it cannot tell. */
   wasUnanswered: boolean;
 };
 
@@ -325,22 +325,22 @@ export function questionsResumeRoute(state: TaskState): TaskRoute | undefined {
 }
 
 /**
- * Where a question page's save button leads.
+ * Where a question page's main button leads, once the question's answer is chosen and stored.
  *
- * While a question is unanswered it leads to the first unanswered one. When none is left it depends on the question that was saved: if that question had no answer before, the save finished the questions and the button leads to the first incomplete task or, with none, to the entity's home; if it had one, the save was an edit and the button leads back to the questions list.
- * @param state - The entity's task state.
- * @param facts - What the page read before the save.
+ * While a question is unanswered it leads to the first unanswered one. When none is left it depends on the question answered on the page: if that question had no answer before, its answer finished the questions and the button leads to the first incomplete task or, with none, to the entity's home; if it had one, the answer was an edit and the button leads back to the questions list.
+ * @param state - The entity's task state, as it is once the answer is stored.
+ * @param facts - What the page read before the answer was stored.
  * @returns The target and whether it continues.
  */
-export function questionSaveTarget(state: TaskState, facts: QuestionSaveFacts): ContinueTarget {
-  // While a question is unanswered the user keeps answering: the button leads to the first unanswered question, whatever else is incomplete and whether or not the question just saved had an answer before.
+export function questionContinueTarget(state: TaskState, facts: QuestionContinueFacts): ContinueTarget {
+  // While a question is unanswered the user keeps answering: the button leads to the first unanswered question, whatever else is incomplete and whether or not the question on the page had an answer before.
   const resume = questionsResumeRoute(state);
   if (resume) return { route: resume, continues: true };
 
-  // No question is left. An edit of a question that already had an answer leads back to the questions list, and so does a save in a state that is not known, from which nothing is decided.
+  // No question is left. An edit of a question that already had an answer leads back to the questions list, and so does any answer in a state that is not known, from which nothing is decided.
   if (!facts.wasUnanswered || !state.known) return { route: { route: 'ContestantAppQuestions' }, continues: false };
 
-  // The save answered the last unanswered question: on to the first incomplete task, or to the entity's home when there is none.
+  // The answer was the last unanswered question's: on to the first incomplete task, or to the entity's home when there is none.
   if (state.nextStep) return { route: copyOf(state.nextStep.route), continues: true };
   return { route: { route: 'ContestantAppEntityHome' }, continues: true };
 }

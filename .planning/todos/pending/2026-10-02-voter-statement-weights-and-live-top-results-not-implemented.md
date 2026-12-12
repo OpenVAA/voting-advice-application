@@ -13,6 +13,9 @@ files:
 tags: [voter, frontend, matching, docs, feat]
 keywords: [question-weights, live-results, matching, features, docs, submatches, subspace, category-matches]
 github_issues: [827]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

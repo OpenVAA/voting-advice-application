@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/settings/+page.svelte
 tags: [contestant, frontend, ui, improvement]
 keywords: [multi-entity, entity-name, ux, questions-page, residual-risk]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The limitation

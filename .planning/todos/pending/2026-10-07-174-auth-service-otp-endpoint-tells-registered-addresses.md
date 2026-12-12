@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts
 tags: [supabase, infra, improvement]
 keywords: [auth, otp, account-enumeration, gotrue, gateway]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

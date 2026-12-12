@@ -206,15 +206,15 @@ describe('RegistrationCodeField', () => {
   });
 
   describe('the error', () => {
-    it('renders no alert and is not in error without one', () => {
+    it('renders no error and is not in error without one', () => {
       const { target } = render();
 
       const input = controlOf(target);
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
       expect(input.hasAttribute('aria-invalid')).toBe(false);
     });
 
-    it('renders an error as an alert with the id `<id>-error`, the test id and the reason it was given', () => {
+    it('renders an error in a live region with the id `<id>-error`, the test id and the reason it was given', () => {
       const { target } = render({
         id: 'code',
         error: ERROR,
@@ -223,7 +223,7 @@ describe('RegistrationCodeField', () => {
       });
 
       const input = controlOf(target);
-      const alerts = target.querySelectorAll('[role="alert"]');
+      const alerts = target.querySelectorAll('[aria-live="assertive"] > *');
       expect(alerts).toHaveLength(1);
       expect(alerts[0].id).toBe('code-error');
       expect(alerts[0].getAttribute('data-testid')).toBe('register-code-error');
@@ -237,12 +237,12 @@ describe('RegistrationCodeField', () => {
       const { target, parent } = render({ id: 'code', error: ERROR });
 
       const input = controlOf(target);
-      expect(target.querySelector('[role="alert"]')).not.toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).not.toBeNull();
 
       type(input, 'a');
 
       expect(parent.error).toBeUndefined();
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
       expect(input.hasAttribute('aria-invalid')).toBe(false);
       expect(input.getAttribute('aria-describedby')).toBe('code-info');
     });
@@ -265,7 +265,7 @@ describe('RegistrationCodeField', () => {
 
       expect(input.value).toBe(' abcd efgh-JKMN ');
       expect(parent.value).toBe(' abcd efgh-JKMN ');
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     });
 
     it('changes nothing but what was typed', () => {

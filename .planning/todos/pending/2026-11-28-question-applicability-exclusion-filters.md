@@ -12,6 +12,9 @@ files:
   - packages/data/src/core/filter.type.ts
   - apps/supabase/supabase/schema
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Support exclusion filters on question applicability

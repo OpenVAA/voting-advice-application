@@ -400,7 +400,7 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
 
     // Reload — forces the app to re-read userPreferences THROUGH the version check.
     await page.reload();
-    await expect(page).toHaveURL(/\/en\/privacy/, { timeout: TIMEOUTS.slowPage });
+    await expect(page).toHaveURL((url) => url.pathname === '/privacy', { timeout: TIMEOUTS.slowPage });
 
     // Re-read every persisted field after the reload and assert each round-trips.
     const prefs = await readPersistedPrefs(page);

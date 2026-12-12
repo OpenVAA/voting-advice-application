@@ -82,7 +82,7 @@ describe('QuestionExtendedInfo — info sections and arguments', () => {
     expect(expander).not.toBeNull();
     expect(sectionCount()).toBe(0);
 
-    expander!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    expander!.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
     flushSync();
     expect(byTestId('voter-questions-argument-group-likertPros')).not.toBeNull();
   });

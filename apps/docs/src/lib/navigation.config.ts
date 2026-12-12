@@ -265,6 +265,10 @@ export const navigation: Navigation = [
           {
             title: 'Operations',
             route: '/developers-guide/deployment/operations'
+          },
+          {
+            title: 'Contestant App launch',
+            route: '/developers-guide/deployment/contestant-app-launch'
           }
         ]
       },

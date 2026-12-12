@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/routes/(voters)/
   - apps/frontend/src/routes/contestant/+layout.server.ts
   - apps/frontend/src/lib/routes/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add access code to preview locked apps

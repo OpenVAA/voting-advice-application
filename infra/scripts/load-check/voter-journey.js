@@ -11,19 +11,19 @@
  *   JOURNEY            The path of the journey file inside the container.
  *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
  *                             Required only when the journey holds a data request.
+ *   SUPABASE_ORIGIN    The one Supabase origin a data request may have, set by `load-check.sh` for the base: https://<staging ref>.supabase.co for the staging base, http://host.docker.internal:54321 for a local base. Empty admits any one `<ref>.supabase.co` host.
+ *   RELAY              `off` sends no relay post; anything else, or nothing, sends one after every page request.
  *
- * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds the step rates and the step length the figure is computed with.
+ * Every response whose path starts with `/storage/v1/` adds its `Content-Length` to the `storage_bytes` counter; no header and no body is kept or logged.
+ *
+ * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds its kind, `voter`, the step rates, the step length the figure is computed with, and whether relay batches were posted.
  */
 
 import http from 'k6/http';
+import { Counter } from 'k6/metrics';
 import { journeyProblem, parseSteps } from './journey.js';
+import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './thresholds.js';
 
-/** The page p95, in milliseconds, a step must stay under. */
-const PAGE_P95_MS = 1000;
-/** The relay p95, in milliseconds, a step must stay under. */
-const RELAY_P95_MS = 300;
-/** The error rate a step must stay under. */
-const STEP_ERROR_RATE = 0.01;
 /** The error rate over the whole run that aborts it, once it has held for `ABORT_DELAY`. */
 const ABORT_ERROR_RATE = 0.05;
 const ABORT_DELAY = '1m';
@@ -36,6 +36,11 @@ const RELAY_PATH = '/api/usage';
 
 function fail(message) {
   throw new Error(`voter-journey: ${message}`);
+}
+
+/** The path of an absolute URL journeyProblem has accepted. */
+function pathOf(url) {
+  return /^https?:\/\/[^/?#]+([^?#]*)/.exec(url)[1] || '/';
 }
 
 function stepsOf(text) {
@@ -51,16 +56,20 @@ const STEP_SECONDS = Number(__ENV.STEP_SECONDS);
 if (!Number.isInteger(STEP_SECONDS) || STEP_SECONDS < 1) fail('STEP_SECONDS is not a positive whole number');
 const BASE_URL = String(__ENV.BASE_URL ?? '').replace(/\/$/, '');
 const PUBLISHABLE_KEY = __ENV.SUPABASE_PUBLISHABLE_KEY ?? '';
+const RELAY = __ENV.RELAY !== 'off';
+const SUPABASE_ORIGIN = String(__ENV.SUPABASE_ORIGIN ?? '') || null;
+const storageBytes = new Counter('storage_bytes');
 
 const JOURNEY = JSON.parse(open(__ENV.JOURNEY));
-const problem = journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '');
+const problem = journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '', SUPABASE_ORIGIN);
 if (problem !== null) fail(problem);
 
 const REQUESTS = JOURNEY.requests.map((entry) => ({
   method: entry.method,
   url: entry.url,
   kind: entry.kind,
-  body: entry.body ?? null
+  body: entry.body ?? null,
+  storage: pathOf(entry.url).startsWith('/storage/v1/')
 }));
 const PAGE_COUNT = REQUESTS.filter((entry) => entry.kind === 'page').length;
 
@@ -90,7 +99,7 @@ STEPS.forEach((rate, index) => {
     ...vusFor(rate)
   };
   thresholds[`http_req_duration{kind:page,step:${step}}`] = [`p(95)<${PAGE_P95_MS}`];
-  thresholds[`http_req_duration{kind:relay,step:${step}}`] = [`p(95)<${RELAY_P95_MS}`];
+  if (RELAY) thresholds[`http_req_duration{kind:relay,step:${step}}`] = [`p(95)<${RELAY_P95_MS}`];
   thresholds[`http_req_failed{step:${step}}`] = [`rate<${STEP_ERROR_RATE}`];
   // k6 tags a dropped iteration with its scenario, not with the scenario's own tags.
   thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];
@@ -135,14 +144,18 @@ function send(entry) {
     headers.Authorization = `Bearer ${PUBLISHABLE_KEY}`;
     if (entry.body !== null) headers['Content-Type'] = 'application/json';
   }
-  http.request(entry.method, entry.url, entry.body, { headers, tags: { kind: entry.kind } });
+  const response = http.request(entry.method, entry.url, entry.body, { headers, tags: { kind: entry.kind } });
+  if (entry.storage) {
+    const length = Number(response.headers['Content-Length']);
+    if (Number.isFinite(length) && length > 0) storageBytes.add(length);
+  }
 }
 
 export default function () {
   const id = visitId();
   for (const entry of REQUESTS) {
     send(entry);
-    if (entry.kind === 'page') {
+    if (RELAY && entry.kind === 'page') {
       http.post(`${BASE_URL}${RELAY_PATH}`, relayBody(id), {
         headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' },
         tags: { kind: 'relay' }
@@ -152,6 +165,6 @@ export default function () {
 }
 
 export function handleSummary(data) {
-  const summary = { ...data, load_check: { steps: STEPS, step_seconds: STEP_SECONDS } };
+  const summary = { ...data, load_check: { kind: 'voter', steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY } };
   return { '/out/summary.json': JSON.stringify(summary, null, 2) };
 }

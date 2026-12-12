@@ -4,6 +4,7 @@
     "appTitle": "Valgkompas",
     "appSubtitle": "Administration",
     "instructions": "Indtast dine loginoplysninger.",
+    "fillInFirst": "Indtast din e-mailadresse og din adgangskode for at logge ind.",
     "email": "E-mail",
     "password": "Adgangskode",
     "button": "Log ind",

@@ -6,6 +6,9 @@ severity: low
 area: packages/dev-seed templates
 tags: [data, dev-seed, improvement]
 keywords: [election-date, templates, stale-date, fixed-rows]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Hand-authored dev-seed templates hardcode an election date that is already in the past

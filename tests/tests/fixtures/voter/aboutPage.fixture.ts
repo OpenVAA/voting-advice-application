@@ -65,7 +65,7 @@ export function createAboutPage(page: Page) {
      * Navigate to the voter About page (locale-aware) and assert it loaded.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'About', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'About', locale }) || '/');
       await expectPageVisible(true);
     },
 

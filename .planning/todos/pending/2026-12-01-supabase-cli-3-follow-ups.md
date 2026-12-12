@@ -11,6 +11,9 @@ files:
   - apps/supabase/README.md
 tags: [supabase, tooling, security]
 keywords: [supabase-cli-3, enable_signup, local_smtp, infra-worktree, shared-stack, deprecation]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

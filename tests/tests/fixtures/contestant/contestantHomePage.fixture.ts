@@ -346,7 +346,7 @@ export function createContestantHomePage(page: Page) {
      * Follow the email task and assert that the settings page, at the app's root, is reached.
      */
     async followEmailTask(): Promise<void> {
-      await page.getByTestId(ids.emailPending).getByRole('button').click();
+      await page.getByTestId(ids.emailPending).getByRole('link').click();
       await expect(page).toHaveURL(contestantSettingsUrlRe(), { timeout: TIMEOUTS.slowPage });
     },
 

@@ -7,7 +7,7 @@ import {
   nominationsViewTarget,
   previewOpenOf,
   profileSaveTarget,
-  questionSaveTarget,
+  questionContinueTarget,
   questionsResumeRoute,
   taskLabelKey,
   taskStateOf
@@ -43,7 +43,7 @@ import type { SavedAnswers } from './unanswered';
  * - The questions task is never blocked by an incomplete profile. It is left out only when the lists are loaded and hold no opinion question, and the preview then opens on the required info alone.
  * - A missing required name leaves the profile incomplete and does not close the preview.
  * - The next step is the first incomplete task in the order nomination, profile, questions. The questions task leads to the questions list and carries the first unanswered question beside it.
- * - Each button that continues from a page has one function over the state. The question page's also takes what the page read before the save, because the state read after the save no longer tells whether the saved question had been unanswered. The nominations view's also takes whether the view offers an entry to the editor, because the state does not tell whether any election admits the entity: with no nomination it leads into the editor only where an entry is offered, and never back to itself.
+ * - Each button that continues from a page has one function over the state. The question page's main button's also takes what the page read before the answer was stored, because the state read after it no longer tells whether the question had been unanswered. The nominations view's also takes whether the view offers an entry to the editor, because the state does not tell whether any election admits the entity: with no nomination it leads into the editor only where an entry is offered, and never back to itself.
  * - The nomination editor's button has a second function, for what it says before the press: it reads the state as it stands and three facts of the draft, and says "continue" exactly where the press leads on. Every card removed returns whatever the state holds; with a card kept or new, an entity that had no nomination and a state that is not known both continue.
  * - Every function returns fresh objects and changes nothing it was handed.
  */
@@ -722,12 +722,12 @@ const PROFILE_SAVE_CASES: Array<ContinueCase> = [
   }
 ];
 
-type QuestionSaveCase = ContinueCase & {
+type QuestionContinueCase = ContinueCase & {
   /** Whether the saved question had no answer before the save. */
   wasUnanswered: boolean;
 };
 
-const QUESTION_SAVE_CASES: Array<QuestionSaveCase> = [
+const QUESTION_CONTINUE_CASES: Array<QuestionContinueCase> = [
   // A question is still unanswered after the save: on to the first unanswered one.
   {
     title: 'a question is unanswered and the profile is complete',
@@ -1392,17 +1392,17 @@ describe('questionsResumeRoute', () => {
   });
 });
 
-describe('questionSaveTarget', () => {
-  it.each(QUESTION_SAVE_CASES)('$title', ({ input: caseInput, wasUnanswered, expected }) => {
-    expect(questionSaveTarget(taskStateOf(caseInput), { wasUnanswered })).toStrictEqual(expected);
+describe('questionContinueTarget', () => {
+  it.each(QUESTION_CONTINUE_CASES)('$title', ({ input: caseInput, wasUnanswered, expected }) => {
+    expect(questionContinueTarget(taskStateOf(caseInput), { wasUnanswered })).toStrictEqual(expected);
   });
 
   it('leads to two places from one state read after the save, by what was read before it', () => {
     // The state after the save holds no unanswered question in both readings: it cannot tell a save that answered the last question from an edit of an answered one.
     const state = taskStateOf(input());
     expect(questionsResumeRoute(state)).toBeUndefined();
-    expect(questionSaveTarget(state, { wasUnanswered: true })).toStrictEqual({ route: HOME, continues: true });
-    expect(questionSaveTarget(state, { wasUnanswered: false })).toStrictEqual({
+    expect(questionContinueTarget(state, { wasUnanswered: true })).toStrictEqual({ route: HOME, continues: true });
+    expect(questionContinueTarget(state, { wasUnanswered: false })).toStrictEqual({
       route: QUESTIONS_LIST,
       continues: false
     });
@@ -1417,7 +1417,7 @@ describe('questionSaveTarget', () => {
     const afterTheSave = taskStateOf(input({ unansweredOpinionCount: 0, firstUnansweredOpinionId: undefined }));
     expect(questionsResumeRoute(afterTheSave)).toBeUndefined();
     expect(afterTheSave.tasks.find((task) => task.id === 'questions')).not.toHaveProperty('count');
-    expect(questionSaveTarget(afterTheSave, { wasUnanswered })).toStrictEqual({ route: HOME, continues: true });
+    expect(questionContinueTarget(afterTheSave, { wasUnanswered })).toStrictEqual({ route: HOME, continues: true });
   });
 });
 
@@ -1501,12 +1501,12 @@ describe('fresh results', () => {
     { name: 'profileSaveTarget', call: profileSaveTarget },
     { name: 'questionsResumeRoute', call: questionsResumeRoute },
     {
-      name: 'questionSaveTarget for a question that was unanswered',
-      call: (state) => questionSaveTarget(state, { wasUnanswered: true })
+      name: 'questionContinueTarget for a question that was unanswered',
+      call: (state) => questionContinueTarget(state, { wasUnanswered: true })
     },
     {
-      name: 'questionSaveTarget for a question that was answered',
-      call: (state) => questionSaveTarget(state, { wasUnanswered: false })
+      name: 'questionContinueTarget for a question that was answered',
+      call: (state) => questionContinueTarget(state, { wasUnanswered: false })
     },
     {
       name: 'nominationsViewTarget where an entry to the editor is offered',
@@ -1606,7 +1606,7 @@ describe('the barrel', () => {
   it('exports the task state and the unanswered filters', async () => {
     const barrel = await import('./index');
     expect(barrel.taskStateOf).toBe(taskStateOf);
-    expect(barrel.questionSaveTarget).toBe(questionSaveTarget);
+    expect(barrel.questionContinueTarget).toBe(questionContinueTarget);
     expect(typeof barrel.requiredInfoQuestionsOf).toBe('function');
     expect(typeof barrel.unansweredQuestionsOf).toBe('function');
   });

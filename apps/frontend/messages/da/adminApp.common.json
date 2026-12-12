@@ -2,9 +2,25 @@
   "adminApp.common": {
     "home": "Hjem",
     "description": "Brug værktøjerne nedenfor til at administrere valgkompasset.",
+    "mailLanguage": "E-mails til dig sendes på det sprog, du sidst brugte admin-appen eller kandidatmodulet på.",
     "notAccessible": {
       "content": "Admin-appen er i øjeblikket konfigureret som utilgængelig.",
       "title": "Beklager, admin-appen er ikke tilgængelig"
+    },
+    "pager": {
+      "label": "Sider",
+      "next": "Næste side",
+      "previous": "Forrige side",
+      "pageOf": "Side {page} af {pages}"
+    },
+    "search": {
+      "label": "Søg",
+      "submit": "Søg"
+    },
+    "filters": {
+      "label": "Filtre",
+      "clear": "Ryd filtre",
+      "election": "Valg"
     }
   }
 }

@@ -6,10 +6,10 @@
  * Tested in `layout.test.ts`, through the load that calls it, and whether another nomination can be added in `nominationScope.test.ts`.
  */
 
-import { CONTESTANT_EDITING, getContestantEditing } from '@openvaa/app-shared';
 import {
   admissibleElectionsOf,
   choosesSeveralConstituenciesOf,
+  effectiveLocksOf,
   nominationsEditableOf,
   writableNominationsOf
 } from '#lib/contestant/nominations/index.ts';
@@ -20,7 +20,7 @@ import type { SelectionData } from '#lib/routes/index.ts';
 
 /** What is known of an entity's nominations before any page of the nominations tree renders. */
 export type NominationScope = {
-  /** Whether the entity's nominations may be edited: neither the nominations lock nor the answers lock is on. */
+  /** Whether the entity's nominations may be edited: neither the nominations lock nor the answers lock is on, or an admin acts as the entity, whom neither lock stops. */
   editable: boolean;
   /** The ids of the elections that admit the entity's type, in the order the application lists elections. */
   admissibleElectionIds: Array<Id>;
@@ -37,22 +37,22 @@ export type NominationScope = {
  * @param selectionData - The settings and the data root that holds the elections.
  * @param entityType - The type of the entity.
  * @param nominations - The entity's nominations, as the entity-level load read them.
+ * @param actAs - Whether an admin acts as the entity. The locks hold for the entity's own users and not for the admin, whom the database lets through.
  * @returns A fresh object.
  */
 export function nominationScopeOf({
   selectionData: { appSettings, dataRoot },
   entityType,
-  nominations
+  nominations,
+  actAs
 }: {
   selectionData: SelectionData;
   entityType: EntityType;
   nominations: ReadonlyArray<EntityNomination>;
+  actAs: boolean;
 }): NominationScope {
   const elections = dataRoot.elections;
-  const editable = nominationsEditableOf({
-    nominationsLocked: getContestantEditing(appSettings) !== CONTESTANT_EDITING.Open,
-    answersLocked: getContestantEditing(appSettings) === CONTESTANT_EDITING.Locked
-  });
+  const editable = nominationsEditableOf(effectiveLocksOf(appSettings, actAs));
   const admissible = admissibleElectionsOf(elections, entityType);
   const writable = writableNominationsOf(nominations);
   const severalConstituencies = choosesSeveralConstituenciesOf(entityType);

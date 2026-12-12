@@ -45,6 +45,46 @@ export function messageOf(file: string, key: string, locale = 'en'): string {
   return value;
 }
 
+/**
+ * A message with its placeholders filled, as the application fills them.
+ *
+ * @param message - The message, as {@link messageOf} answers it.
+ * @param values - The value of each placeholder, by its name.
+ * @throws Error if a placeholder of the message is left without a value.
+ */
+export function fillMessage(message: string, values: Record<string, string | number>): string {
+  const filled = message.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    name in values ? String(values[name]) : placeholder
+  );
+  const unfilled = /\{\w+\}/.exec(filled);
+  if (unfilled) throw new Error(`fillMessage: no value for ${unfilled[0]} in "${message}"`);
+  return filled;
+}
+
+/**
+ * One message of a catalogue file that varies with a count, filled for that count: the variant written for exactly `count` when there is one, else the general one.
+ *
+ * @param file - The file's name under `apps/frontend/messages/<locale>`, without `.json`.
+ * @param key - The message's key inside the file's namespace; dots walk into nested groups.
+ * @param count - The count the message is for.
+ * @param values - The values of the message's other placeholders.
+ * @param locale - The locale whose folder holds the file.
+ */
+export function pluralMessageOf(
+  file: string,
+  key: string,
+  count: number,
+  values: Record<string, string | number> = {},
+  locale = 'en'
+): string {
+  let value: unknown = messagesOf(file, locale);
+  for (const part of key.split('.')) value = isRecord(value) ? value[part] : undefined;
+  const match = Array.isArray(value) && isRecord(value[0]) ? value[0].match : undefined;
+  const variant = isRecord(match) ? (match[`count=${count}`] ?? match['count=*']) : undefined;
+  if (typeof variant !== 'string') throw new Error(`${locale}/${file}.json holds no count-varying message ${key}`);
+  return fillMessage(variant, { ...values, count });
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

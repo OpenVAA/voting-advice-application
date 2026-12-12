@@ -102,7 +102,7 @@ describe('send-email flow conformance', () => {
 
   it('takes its gate from the callerAuthority module and declares none of its own', () => {
     // Guards a LOCAL SHADOW of the helper (162-REVIEW WR-09): a same-named function declared in index.ts would satisfy every call-shape assertion here while answering whatever it likes.
-    expect(INDEX_SOURCE).toContain("import { callerMayOnProject } from './callerAuthority.ts';");
+    expect(INDEX_SOURCE).toContain("import { callerMayOnProject } from '../_shared/callerAuthority.ts';");
     expect(INDEX_SOURCE).not.toMatch(/\bfunction\s*\*?\s*callerMayOnProject\b/);
     expect(INDEX_SOURCE).not.toMatch(/\b(?:const|let|var)\s+callerMayOnProject\b/);
   });

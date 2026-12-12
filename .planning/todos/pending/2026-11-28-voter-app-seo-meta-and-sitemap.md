@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/layouts/main/MainContent.svelte
   - apps/frontend/static/
   - apps/frontend/src/routes/(voters)/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Make voter pages discoverable by search engines

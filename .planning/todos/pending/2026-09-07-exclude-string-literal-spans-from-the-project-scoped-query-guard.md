@@ -1,6 +1,9 @@
 ---
 tags: [tooling, improvement]
 keywords: [project-scoped-queries, guard, string-literal, comment-spans]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Exclude string and template literal spans from the project-scoped query guard

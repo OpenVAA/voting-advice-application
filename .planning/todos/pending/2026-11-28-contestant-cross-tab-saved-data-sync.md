@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/contexts/contestant/entityUserDataState.svelte.ts
   - apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts
   - apps/frontend/src/lib/contexts/utils/persistedState.svelte.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Sync saved contestant data across open tabs

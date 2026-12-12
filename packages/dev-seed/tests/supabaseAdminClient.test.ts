@@ -204,7 +204,7 @@ describe('SupabaseAdminClient portrait surface', () => {
   // -------------------------------------------------------------------------
 
   describe('uploadPortrait', () => {
-    it('uploads to public-assets bucket with 3-segment RLS-compliant path + jpeg contentType + upsert=true', async () => {
+    it('uploads to public-assets bucket with 3-segment RLS-compliant path + jpeg contentType + upsert=true + immutable cacheControl', async () => {
       mockState.uploadResult = { error: null };
       const client = new SupabaseAdminClient('http://localhost', 'key', 'proj-abc');
       const bytes = new Uint8Array([0xff, 0xd8, 0xff]);
@@ -224,6 +224,7 @@ describe('SupabaseAdminClient portrait surface', () => {
       expect(uploadedBytes).toBe(bytes);
       expect(uploadedOpts.contentType).toBe('image/jpeg');
       expect(uploadedOpts.upsert).toBe(true);
+      expect(uploadedOpts.cacheControl).toBe('31536000, immutable');
     });
 
     it('throws candidate-scoped error when storage upload fails', async () => {

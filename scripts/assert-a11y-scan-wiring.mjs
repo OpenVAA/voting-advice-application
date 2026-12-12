@@ -99,6 +99,10 @@ const GATED_FILES = [
   },
   { file: 'tests/tests/specs/admin/admin-account-flows.spec.ts', ...fromSpec('entryAxeScan', 'declareEntryScans') },
   {
+    file: 'tests/tests/specs/admin/admin-contestants.spec.ts',
+    ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
+  },
+  {
     file: 'tests/tests/specs/contestant/contestant-identity-provider.spec.ts',
     ...fromSpec('contestantAxeScan', 'declareScans')
   }

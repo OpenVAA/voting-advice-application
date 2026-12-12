@@ -1,14 +1,20 @@
 import { getLocalized } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
-import { EDITED_ANSWERS_KEY_STEM, editedAnswersKey, entityUserDataState } from './entityUserDataState.svelte';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
+import {
+  compareVersions,
+  EDITED_ANSWERS_KEY_STEM,
+  editedAnswersKey,
+  entityUserDataState
+} from './entityUserDataState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type {
   CandidateEditableProps,
   EntityUserData,
   LocalizedAnswers,
   LocalizedCandidateData,
+  LocalizedEntityData,
   LocalizedEntityNames,
   LocalizedOrganizationData,
   OrganizationEditableProps,
@@ -40,9 +46,11 @@ function makeUserData(overrides?: Partial<LocalizedCandidateData>): EntityUserDa
       firstName: 'A',
       lastName: 'B',
       answers: {},
+      confirmed: false,
       ...overrides
-    } as LocalizedCandidateData,
-    nominations: []
+    } as LocalizedEntityData,
+    nominations: [],
+    version: 'v0'
   };
 }
 
@@ -58,7 +66,7 @@ function makeOrganizationUserData(
 ): EntityUserData<true> {
   return {
     ...makeUserData(),
-    entity: { type: 'organization', id: 'org-1', name: 'Org', answers: {}, ...overrides },
+    entity: { type: 'organization', id: 'org-1', name: 'Org', answers: {}, confirmed: false, ...overrides },
     localizedNames
   };
 }
@@ -99,9 +107,9 @@ function makeImage(): ImageWithFile {
 /**
  * A minimal fake `UniversalDataWriter` exposing only the methods the store calls.
  * Both fakes MUST mimic the real adapter return SHAPES, because those shapes are what the store has to reconcile:
- * - `updateAnswers` returns the bare merged answers map (the `upsert_answers` RPC
- *   `RETURNS jsonb` of just the answers — NOT a candidate), or `UNVERIFIED_ANSWERS`, which the real adapter returns when the write succeeded but its read-back could not be validated; the fake's declared return is widened to match, so a case cannot inject a shape the adapter cannot produce.
- * - `updateEntityProperties` returns the saved result holding ONLY the properties it was given — NOT a full entity. A fake that returned a full entity (with `id`) would hide a store that drops `id` by replacing the entity wholesale with this partial object.
+ * - `updateAnswers` returns the saved result holding the bare merged answers map (the `upsert_answers` RPC answers just the answers — NOT a candidate) and the row's new version, or `unverified` with the version alone when the write succeeded but its read-back could not be validated, or `changed`; the fake's declared return is widened to match, so a case cannot inject a shape the adapter cannot produce.
+ * - `updateEntityProperties` returns the saved result holding ONLY the properties it was given — NOT a full entity — and the row's new version. A fake that returned a full entity (with `id`) would hide a store that drops `id` by replacing the entity wholesale with this partial object.
+ * - Each stored write answers the next version of a counter, `v1`, `v2`, …, so a case can follow which version each write carried.
  */
 type FakeTarget = { target: { type: string; id?: string } };
 
@@ -113,7 +121,7 @@ type AnyEditableProps = CandidateEditableProps & OrganizationEditableProps;
 /**
  * What the real property writer resolves to for a write the backend stores: each given property in the form an entity read gives it, and each given name as stored by locale. A name is translated as the real writer translates it: to the locale asked for, else the default one, else the first one stored.
  */
-function savedResultOf(properties: AnyEditableProps, locale = 'en'): UpdateEntityPropertiesResult {
+function savedResultOf(properties: AnyEditableProps, locale = 'en', version = 'v-saved'): UpdateEntityPropertiesResult {
   const saved: SavedCandidateProps & SavedOrganizationProps = {};
   const localizedNames: Partial<LocalizedEntityNames> = {};
   if (properties.image !== undefined) saved.image = properties.image;
@@ -128,12 +136,33 @@ function savedResultOf(properties: AnyEditableProps, locale = 'en'): UpdateEntit
   if (properties.color !== undefined) saved.color = properties.color;
   if (properties.firstName !== undefined) saved.firstName = properties.firstName;
   if (properties.lastName !== undefined) saved.lastName = properties.lastName;
-  return { type: 'saved', properties: saved, localizedNames };
+  return { type: 'saved', properties: saved, localizedNames, version };
+}
+
+/**
+ * What the real answer writer resolves to for a write the backend stores and verifies.
+ * @param answers - The answers as stored.
+ * @param version - The row's new version.
+ */
+function savedAnswers(answers: LocalizedAnswers, version = 'v-saved'): SetAnswersResult {
+  return { type: 'saved', answers, version };
+}
+
+/**
+ * What the real answer writer resolves to for a write the backend stores but whose read-back could not be validated.
+ * @param version - The row's new version.
+ */
+function unverifiedAnswers(version = 'v-saved'): SetAnswersResult {
+  return { type: 'unverified', version };
 }
 
 function makeFakeWriter() {
+  let versions = 0;
   const updateAnswers = vi.fn(
-    async ({ answers }: FakeTarget & { answers: LocalizedAnswers }): Promise<SetAnswersResult> => ({ ...answers })
+    async ({
+      answers
+    }: FakeTarget & { answers: LocalizedAnswers; expectedVersion: string }): Promise<SetAnswersResult> =>
+      savedAnswers({ ...answers }, `v${++versions}`)
   );
   const updateEntityProperties = vi.fn(
     async ({
@@ -142,9 +171,10 @@ function makeFakeWriter() {
     }: FakeTarget & {
       properties: AnyEditableProps;
       locale?: string;
+      expectedVersion: string;
     }): Promise<UpdateEntityPropertiesResult> =>
       // Mirror the real `_updateEntityProperties`: returns ONLY what was written, with no `id` / static fields.
-      savedResultOf(properties, locale)
+      savedResultOf(properties, locale, `v${++versions}`)
   );
   const getEntityUserData = vi.fn();
   const writer = {
@@ -281,7 +311,7 @@ describe('entityUserDataState.save()', () => {
   describe('unverified answers read-back', () => {
     it('Test 5: resolves a failure and preserves BOTH edit buffers when the writer reports an unverified write', async () => {
       const { store, updateAnswers, updateEntityProperties } = setup(makeUserData());
-      updateAnswers.mockResolvedValue(UNVERIFIED_ANSWERS);
+      updateAnswers.mockResolvedValue(unverifiedAnswers());
 
       store.setAnswer('q1', { value: 3 });
       store.setProperty('candidate', 'image', makeImage());
@@ -333,7 +363,7 @@ describe('entityUserDataState.save()', () => {
     it('Test 8: a save that does not touch answers is unaffected by the unverified path', async () => {
       const { store, updateAnswers } = setup(makeUserData());
       // Even with the writer primed to report an unverified answers write, a properties-only save never calls it.
-      updateAnswers.mockResolvedValue(UNVERIFIED_ANSWERS);
+      updateAnswers.mockResolvedValue(unverifiedAnswers());
 
       store.setProperty('candidate', 'image', makeImage());
       flushSync();
@@ -445,6 +475,30 @@ describe('entityUserDataState, an entity of either served type', () => {
     expect(store.savedEntityData).toMatchObject({ firstName: 'Reloaded' });
     expect(runs).toBe(1);
     expect(getEntityUserData).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reload reads the entity without its nominations, in the current locale', async () => {
+    const fake = makeFakeWriter();
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        dataWriter: () => fake.writer,
+        locale: () => 'fi'
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    fake.getEntityUserData.mockResolvedValue(makeUserData());
+
+    await store.reloadEntityData();
+
+    expect(fake.getEntityUserData).toHaveBeenCalledWith({
+      type: 'candidate',
+      id: 'cand-1',
+      loadNominations: false,
+      locale: 'fi'
+    });
   });
 
   it('a reload rejects when the backend holds no such entity for the user', async () => {
@@ -836,7 +890,7 @@ describe('entityUserDataState, a draft for each entity', () => {
     store.setAnswer('q2', { value: 'for B' });
     store.setProperty('organization', 'image', makeImage());
     flushSync();
-    answersCall.resolve({ q1: { value: 3 } });
+    answersCall.resolve(savedAnswers({ q1: { value: 3 } }));
     const result = await pending;
     flushSync();
 
@@ -844,7 +898,13 @@ describe('entityUserDataState, a draft for each entity', () => {
     expect(updateAnswers.mock.calls[0][0].target).toEqual(CANDIDATE_A);
     expect(updateEntityProperties.mock.calls[0][0].target).toEqual(CANDIDATE_A);
     expect(storedDraft(KEY_A)).toEqual({});
-    expect(store.savedEntityData).toEqual({ type: 'organization', id: 'org-1', name: 'Org', answers: {} });
+    expect(store.savedEntityData).toEqual({
+      type: 'organization',
+      id: 'org-1',
+      name: 'Org',
+      answers: {},
+      confirmed: false
+    });
     expect(store.unsavedQuestionIds).toEqual(['q2']);
     expect(store.unsavedProperties).toEqual(['image']);
     expect(storedDraft(KEY_B)).toEqual({ q2: { value: 'for B' } });
@@ -861,7 +921,7 @@ describe('entityUserDataState, a draft for each entity', () => {
     const pending = store.save();
 
     store.leaveEntity();
-    answersCall.resolve({ q1: { value: 3 } });
+    answersCall.resolve(savedAnswers({ q1: { value: 3 } }));
 
     await expect(pending).resolves.toEqual({ type: 'success', listedPropertySaved: false });
     expect(store.current).toBeUndefined();
@@ -884,7 +944,13 @@ describe('entityUserDataState, a draft for each entity', () => {
     flushSync();
 
     expect(reloaded).toMatchObject({ type: 'candidate', id: 'cand-1', firstName: 'Reloaded' });
-    expect(store.savedEntityData).toEqual({ type: 'organization', id: 'org-1', name: 'Org', answers: {} });
+    expect(store.savedEntityData).toEqual({
+      type: 'organization',
+      id: 'org-1',
+      name: 'Org',
+      answers: {},
+      confirmed: false
+    });
   });
 });
 
@@ -1324,7 +1390,8 @@ describe('entityUserDataState, staged properties', () => {
       expect(updateEntityProperties.mock.calls[0][0]).toEqual({
         target: { type: 'organization', id: 'org-1' },
         properties: { name: { en: 'New', fi: 'Uusi' } },
-        locale: 'fi'
+        locale: 'fi',
+        expectedVersion: 'v0'
       });
       // The entity holds the name in the store's locale, and the names by locale hold the stored object.
       expect(store.savedEntityData).toMatchObject({ type: 'organization', id: 'org-1', name: 'Uusi' });
@@ -1534,7 +1601,7 @@ describe('entityUserDataState, staged properties', () => {
     it('resolves a failure before any property write when the answers write is unverified, and keeps everything', async () => {
       const { store, updateAnswers, updateEntityProperties } = setup({ userData: makeOrganizationUserData() });
       stageEverything(store);
-      updateAnswers.mockResolvedValue(UNVERIFIED_ANSWERS);
+      updateAnswers.mockResolvedValue(unverifiedAnswers());
 
       const result = await store.save();
       flushSync();
@@ -1568,10 +1635,435 @@ describe('entityUserDataState, staged properties', () => {
         id: 'cand-1',
         firstName: 'A',
         lastName: 'B',
-        answers: {}
+        answers: {},
+        confirmed: false
       });
       expect(store.current?.localizedNames).toBeUndefined();
       expect(store.unsavedProperties).toEqual(['firstName']);
     });
+  });
+});
+
+describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved({ keep })', () => {
+  let cleanup: (() => void) | undefined;
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  function setup(userData: EntityUserData<true> = makeUserData()) {
+    const fake = makeFakeWriter();
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        dataWriter: () => fake.writer,
+        locale: () => 'en'
+      });
+    });
+    store.init(userData, USER_A);
+    flushSync();
+    return { store, ...fake };
+  }
+
+  /** Let pending promise callbacks run. */
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    flushSync();
+  }
+
+  it('starts a write only after the one before it settled, and ends with the later write', async () => {
+    const { store, updateAnswers } = setup();
+    const first = deferred<SetAnswersResult>();
+    updateAnswers.mockImplementationOnce(() => first.promise);
+    store.setAnswer('q1', { value: 'old' });
+    flushSync();
+    const autosave = store.saveAnswers(['q1']);
+    await settle();
+    store.setAnswer('q1', { value: 'new' });
+    flushSync();
+    const saved = store.save();
+    await settle();
+    expect(updateAnswers).toHaveBeenCalledTimes(1);
+    first.resolve(savedAnswers({ q1: { value: 'old' } }));
+    await autosave;
+    await saved;
+    flushSync();
+    expect(updateAnswers).toHaveBeenCalledTimes(2);
+    expect(updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 'new' } });
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 'new' });
+    expect(store.unsavedQuestionIds).toEqual([]);
+  });
+
+  it('saveAnswers writes only the named answers and keeps the other drafts', async () => {
+    const { store, updateAnswers } = setup();
+    store.setAnswer('q1', { value: 1 });
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'success' });
+    flushSync();
+    expect(updateAnswers).toHaveBeenCalledTimes(1);
+    expect(updateAnswers.mock.calls[0][0].answers).toEqual({ q1: { value: 1 } });
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 1 });
+    expect(store.unsavedQuestionIds).toEqual(['q2']);
+  });
+
+  it('keeps an answer drafted while its saveAnswers write was in flight', async () => {
+    const { store, updateAnswers } = setup();
+    const write = deferred<SetAnswersResult>();
+    updateAnswers.mockImplementationOnce(() => write.promise);
+    store.setAnswer('q1', { value: 'typed' });
+    flushSync();
+    const autosave = store.saveAnswers(['q1']);
+    await settle();
+    store.setAnswer('q1', { value: 'typed more' });
+    flushSync();
+    write.resolve(savedAnswers({ q1: { value: 'typed' } }));
+    await autosave;
+    flushSync();
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 'typed' });
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(store.current?.entity.answers?.q1).toEqual({ value: 'typed more' });
+  });
+
+  it('keeps the draft and resolves a failure on an unverified reply', async () => {
+    const { store, updateAnswers } = setup();
+    updateAnswers.mockResolvedValueOnce(unverifiedAnswers());
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'failure' });
+    flushSync();
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+  });
+
+  it('lets the next write run after one that rejected, and passes the rejection to its caller', async () => {
+    const { store, updateAnswers } = setup();
+    updateAnswers.mockRejectedValueOnce(new Error('refused'));
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    await expect(store.saveAnswers(['q1'])).rejects.toThrow('refused');
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'success' });
+    flushSync();
+    expect(store.unsavedQuestionIds).toEqual([]);
+  });
+
+  it('save removes only the answers it sent that are unchanged since', async () => {
+    const { store, updateAnswers } = setup();
+    const write = deferred<SetAnswersResult>();
+    updateAnswers.mockImplementationOnce(() => write.promise);
+    store.setAnswer('q1', { value: 1 });
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    const saved = store.save();
+    await settle();
+    store.setAnswer('q2', { value: 22 });
+    store.setAnswer('q3', { value: 3 });
+    flushSync();
+    write.resolve(savedAnswers({ q1: { value: 1 }, q2: { value: 2 } }));
+    await saved;
+    flushSync();
+    expect(store.unsavedQuestionIds.sort()).toEqual(['q2', 'q3']);
+    expect(store.current?.entity.answers?.q2).toEqual({ value: 22 });
+  });
+
+  it('keeps the answers it wrote over a refresh of the same entity, and drops them once the entity is left', async () => {
+    const { store } = setup(makeUserData({ answers: { q1: { value: 'old' } } }));
+    store.setAnswer('q1', { value: 'new' });
+    flushSync();
+    await store.saveAnswers(['q1']);
+    flushSync();
+    store.init(makeUserData({ answers: { q1: { value: 'old' } } }), USER_A);
+    flushSync();
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 'new' });
+    expect(store.current?.entity.answers?.q1).toEqual({ value: 'new' });
+    store.leaveEntity();
+    store.init(makeUserData({ answers: { q1: { value: 'old' } } }), USER_A);
+    flushSync();
+    expect(store.current?.entity.answers?.q1).toEqual({ value: 'old' });
+  });
+
+  it('chains versions: a write queued behind another carries the version the first one answered', async () => {
+    const { store, updateAnswers } = setup();
+    store.setAnswer('q1', { value: 1 });
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    const firstWrite = store.saveAnswers(['q1']);
+    const secondWrite = store.saveAnswers(['q2']);
+    expect(await firstWrite).toEqual({ type: 'success' });
+    expect(await secondWrite).toEqual({ type: 'success' });
+    expect(updateAnswers.mock.calls.map(([options]) => options.expectedVersion)).toEqual(['v0', 'v1']);
+  });
+
+  it('chains versions through save(): the property write carries the version the answers write answered', async () => {
+    const { store, updateAnswers, updateEntityProperties } = setup();
+    store.setAnswer('q1', { value: 1 });
+    store.setProperty('candidate', 'image', makeImage());
+    store.setProperty('candidate', 'firstName', 'Ada');
+    flushSync();
+    expect((await store.save()).type).toBe('success');
+    expect(updateAnswers.mock.calls[0][0].expectedVersion).toBe('v0');
+    expect(updateEntityProperties.mock.calls.map(([options]) => options.expectedVersion)).toEqual(['v1', 'v2']);
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    await store.saveAnswers(['q2']);
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('v3');
+  });
+
+  it('on a changed answer write keeps the draft, reloads the entity and resolves changed', async () => {
+    const { store, updateAnswers, getEntityUserData } = setup(makeUserData({ answers: { q1: { value: 'old' } } }));
+    updateAnswers.mockResolvedValueOnce({ type: 'changed' });
+    getEntityUserData.mockResolvedValue({
+      ...makeUserData({ firstName: 'Renamed', answers: { q1: { value: 'old' } } }),
+      version: 'v-admin'
+    });
+    store.setAnswer('q1', { value: 'mine' });
+    flushSync();
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'changed' });
+    flushSync();
+    expect(getEntityUserData).toHaveBeenCalledTimes(1);
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(store.current?.entity.answers?.q1).toEqual({ value: 'mine' });
+    expect(store.savedEntityData).toMatchObject({ firstName: 'Renamed' });
+    // One action saves the kept draft again, over the reloaded version.
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'success' });
+    flushSync();
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('v-admin');
+    expect(store.unsavedQuestionIds).toEqual([]);
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 'mine' });
+  });
+
+  it('on a changed answer write whose reload fails keeps the last good data and still resolves changed', async () => {
+    const { store, updateAnswers, getEntityUserData } = setup();
+    updateAnswers.mockResolvedValueOnce({ type: 'changed' });
+    getEntityUserData.mockRejectedValue(new Error('offline'));
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'changed' });
+    flushSync();
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(store.savedEntityData).toMatchObject({ type: 'candidate', id: 'cand-1', firstName: 'A' });
+  });
+
+  it('on a changed property write in save() keeps the staged properties, keeps the stored answers stored and resolves changed', async () => {
+    const { store, updateAnswers, updateEntityProperties, getEntityUserData } = setup();
+    updateEntityProperties.mockResolvedValueOnce({ type: 'changed' });
+    getEntityUserData.mockResolvedValue({ ...makeUserData({ answers: { q1: { value: 1 } } }), version: 'v-admin' });
+    store.setAnswer('q1', { value: 1 });
+    store.setProperty('candidate', 'firstName', 'Ada');
+    flushSync();
+    expect(await store.save()).toEqual({ type: 'changed' });
+    flushSync();
+    expect(updateAnswers).toHaveBeenCalledTimes(1);
+    expect(getEntityUserData).toHaveBeenCalledTimes(1);
+    expect(store.unsavedQuestionIds).toEqual([]);
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 1 });
+    expect(store.unsavedProperties).toEqual(['firstName']);
+    expect(await store.save()).toEqual({ type: 'success', listedPropertySaved: true });
+    expect(updateEntityProperties.mock.calls[1][0].expectedVersion).toBe('v-admin');
+  });
+
+  it('on a changed answer write in save() writes no property, keeps everything and resolves changed', async () => {
+    const { store, updateAnswers, updateEntityProperties, getEntityUserData } = setup();
+    updateAnswers.mockResolvedValueOnce({ type: 'changed' });
+    getEntityUserData.mockResolvedValue(makeUserData());
+    store.setAnswer('q1', { value: 1 });
+    store.setProperty('candidate', 'firstName', 'Ada');
+    flushSync();
+    expect(await store.save()).toEqual({ type: 'changed' });
+    flushSync();
+    expect(updateEntityProperties).not.toHaveBeenCalled();
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(store.unsavedProperties).toEqual(['firstName']);
+  });
+
+  it('throws the lock and keeps the staged properties when the property write meets it', async () => {
+    const { store, updateEntityProperties } = setup();
+    updateEntityProperties.mockRejectedValueOnce(new AnswersLockedError());
+    store.setProperty('candidate', 'firstName', 'Ada');
+    flushSync();
+    await expect(store.save()).rejects.toBeInstanceOf(AnswersLockedError);
+    flushSync();
+    expect(store.unsavedProperties).toEqual(['firstName']);
+  });
+
+  it('keeps the version it wrote over a refresh of the same entity read before the write', async () => {
+    const { store, updateAnswers } = setup();
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    await store.saveAnswers(['q1']);
+    store.init(makeUserData(), USER_A);
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    await store.saveAnswers(['q2']);
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('v1');
+  });
+
+  it('takes the version of a refresh read after its own write, so the next write carries the newer version', async () => {
+    const read = { ...makeUserData(), version: '2026-12-03T10:00:00.000001+00:00' };
+    const { store, updateAnswers } = setup(read);
+    updateAnswers.mockResolvedValueOnce(savedAnswers({ q1: { value: 1 } }, '2026-12-03T10:00:01.5+00:00'));
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    await store.saveAnswers(['q1']);
+    // An admin wrote the row after the contestant; the refresh reads that.
+    store.init(
+      {
+        ...makeUserData({ firstName: 'Renamed', answers: { q1: { value: 1 } } }),
+        version: '2026-12-03T10:00:02.25+00:00'
+      },
+      USER_A
+    );
+    flushSync();
+    expect(store.savedEntityData).toMatchObject({ firstName: 'Renamed' });
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    await store.saveAnswers(['q2']);
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('2026-12-03T10:00:02.25+00:00');
+  });
+
+  it('keeps the version it wrote over a refresh read a microsecond before the write', async () => {
+    const { store, updateAnswers } = setup({ ...makeUserData(), version: '2026-12-03T10:00:00+00:00' });
+    updateAnswers.mockResolvedValueOnce(savedAnswers({ q1: { value: 1 } }, '2026-12-03T10:00:01.000002+00:00'));
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    await store.saveAnswers(['q1']);
+    store.init({ ...makeUserData(), version: '2026-12-03T10:00:01.000001+00:00' }, USER_A);
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    await store.saveAnswers(['q2']);
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('2026-12-03T10:00:01.000002+00:00');
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 1 });
+  });
+
+  describe('answerSaver, a saver bound to the entity loaded when it is taken', () => {
+    const KEY_A = editedAnswersKey({ type: 'candidate', id: 'cand-1' }, USER_A);
+
+    /** Hold a write of `q1` on the loaded candidate, draft more text meanwhile and take a saver for it, as the autosave does on a stage during a write. */
+    async function typeDuringAHeldWrite(
+      store: EntityUserDataState,
+      updateAnswers: ReturnType<typeof makeFakeWriter>['updateAnswers']
+    ) {
+      const first = deferred<SetAnswersResult>();
+      updateAnswers.mockImplementationOnce(() => first.promise);
+      store.setAnswer('q1', { value: 'typed' });
+      flushSync();
+      const running = store.saveAnswers(['q1']);
+      await settle();
+      store.setAnswer('q1', { value: 'typed more' });
+      flushSync();
+      const saver = store.answerSaver();
+      return { first, running, saver };
+    }
+
+    it('writes the entity it was taken on after that entity is left, and clears the sent answer from its draft', async () => {
+      const { store, updateAnswers } = setup();
+      const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
+      store.leaveEntity();
+      flushSync();
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, 'v-first'));
+      await running;
+
+      expect(await saver(['q1'])).toEqual({ type: 'success' });
+      expect(updateAnswers).toHaveBeenCalledTimes(2);
+      expect(updateAnswers.mock.calls[1][0].target).toEqual({ type: 'candidate', id: 'cand-1' });
+      expect(updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 'typed more' } });
+      expect(storedDraft(KEY_A)?.q1).toBeUndefined();
+    });
+
+    it('carries the version the write before it answered, though the entity was left before that write ended', async () => {
+      const { store, updateAnswers } = setup({ ...makeUserData(), version: '2026-12-03T10:00:00+00:00' });
+      const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
+      store.leaveEntity();
+      flushSync();
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, '2026-12-03T10:00:01.5+00:00'));
+      await running;
+      await saver(['q1']);
+
+      expect(updateAnswers.mock.calls.map(([options]) => options.expectedVersion)).toEqual([
+        '2026-12-03T10:00:00+00:00',
+        '2026-12-03T10:00:01.5+00:00'
+      ]);
+    });
+
+    it('carries the version it was taken with when a read after its own last write holds a later one', async () => {
+      const { store, updateAnswers } = setup({ ...makeUserData(), version: '2026-12-03T10:00:00+00:00' });
+      updateAnswers.mockResolvedValueOnce(savedAnswers({ q1: { value: 1 } }, '2026-12-03T10:00:01+00:00'));
+      store.setAnswer('q1', { value: 1 });
+      flushSync();
+      await store.saveAnswers(['q1']);
+      // An admin wrote the row after the contestant; the refresh reads that.
+      store.init({ ...makeUserData({ answers: { q1: { value: 1 } } }), version: '2026-12-03T10:00:02+00:00' }, USER_A);
+      store.setAnswer('q2', { value: 2 });
+      flushSync();
+      const saver = store.answerSaver();
+      store.leaveEntity();
+      flushSync();
+      await saver(['q2']);
+
+      expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('2026-12-03T10:00:02+00:00');
+    });
+
+    it('writes the entity it was taken on after another entity is loaded, and merges nothing into that one', async () => {
+      const { store, updateAnswers } = setup();
+      const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
+      store.init(makeOrganizationUserData(), USER_A);
+      flushSync();
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, 'v-first'));
+      await running;
+
+      expect(await saver(['q1'])).toEqual({ type: 'success' });
+      flushSync();
+      expect(updateAnswers.mock.calls[1][0].target).toEqual({ type: 'candidate', id: 'cand-1' });
+      expect(updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 'typed more' } });
+      expect(storedDraft(KEY_A)?.q1).toBeUndefined();
+      expect(store.savedEntityData).toMatchObject({ type: 'organization', id: 'org-1', answers: {} });
+      expect(store.unsavedQuestionIds).toEqual([]);
+    });
+
+    it('rejects, as saveAnswers does, when it was taken with no entity loaded', async () => {
+      const { store } = setup();
+      store.leaveEntity();
+      flushSync();
+      const saver = store.answerSaver();
+      await expect(saver(['q1'])).rejects.toThrow('saveAnswers called before user data loaded');
+      await expect(store.saveAnswers(['q1'])).rejects.toThrow('saveAnswers called before user data loaded');
+    });
+  });
+
+  it('resetUnsaved({ keep }) keeps the named drafts and drops every other draft and staged property', () => {
+    const { store } = setup();
+    store.setAnswer('q1', { value: 1 });
+    store.setAnswer('q2', { value: 2 });
+    store.setProperty('candidate', 'firstName', 'Changed');
+    flushSync();
+    store.resetUnsaved({ keep: ['q1'] });
+    flushSync();
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(store.unsavedProperties).toEqual([]);
+    store.resetUnsaved();
+    flushSync();
+    expect(store.unsavedQuestionIds).toEqual([]);
+  });
+});
+
+describe('compareVersions', () => {
+  it('orders versions to the microsecond, whatever trailing zeros Postgres dropped', () => {
+    expect(compareVersions('2026-12-03T10:00:01.000001+00:00', '2026-12-03T10:00:01.000002+00:00')).toBeLessThan(0);
+    expect(compareVersions('2026-12-03T10:00:01.5+00:00', '2026-12-03T10:00:01.500000+00:00')).toBe(0);
+    expect(compareVersions('2026-12-03T10:00:02+00:00', '2026-12-03T10:00:01.999999+00:00')).toBeGreaterThan(0);
+    expect(compareVersions('2026-12-03T12:00:00+02:00', '2026-12-03T10:00:00.000001+00:00')).toBeLessThan(0);
+  });
+
+  it('answers null for a version that is not a timestamp', () => {
+    expect(compareVersions('v1', '2026-12-03T10:00:00+00:00')).toBeNull();
+    expect(compareVersions('2026-12-03T10:00:00+00:00', '')).toBeNull();
   });
 });

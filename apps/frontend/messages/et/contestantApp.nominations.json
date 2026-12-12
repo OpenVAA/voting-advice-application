@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Lisa kandidatuur",
+    "add": "Muuda kandidatuure",
     "constituencies": {
       "ingress": {
         "candidate": "Vali valimisringkond, kus sa kandideerid.",
@@ -10,6 +10,7 @@
         "candidate": "Selles valimisringkonnas ei toimu valimisi, kus sa saaksid kandideerida.",
         "organization": "Selles valimisringkonnas ei toimu valimisi, kus sinu erakond saaks kandideerida."
       },
+      "selectionRequired": "Jätkamiseks vali igaks valimiseks valimisringkond.",
       "severalKept": "Sul on nendel valimistel mitu kandidatuuri. Need jäävad nii, nagu on; nende andmeid saad muuta järgmises sammus.",
       "title": {
         "candidate": "Milline on sinu valimisringkond?",
@@ -91,10 +92,6 @@
         "candidate": "Ühtegi erakonda ei ole veel võimalik valida.",
         "organization": "Ühtegi valimisliitu ei ole veel võimalik valida."
       },
-      "notNominatedHint": {
-        "candidate": "Siin veel kandidatuuri ei ole. Selle valimisel lisatakse ka erakonna kandidatuur, mille peab kinnitama administraator.",
-        "organization": "Siin veel kandidatuuri ei ole. Selle valimisel lisatakse ka valimisliidu kandidatuur, mille peab kinnitama administraator."
-      },
       "other": {
         "candidate": "Muu",
         "organization": "Muu"
@@ -108,6 +105,31 @@
         "organization": "Valimisliidu nimi"
       },
       "unlisted": "Ei ole enam valitav. Saad selle alles jätta või valida teise."
+    },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Sinu soovitud erakond {requested} kiideti heaks.",
+        "organization": "Sinu soovitud valimisliit {requested} kiideti heaks."
+      },
+      "created": {
+        "candidate": "Sinu soovitud erakond lisati nimega {party}.",
+        "organization": "Sinu soovitud valimisliit lisati nimega {party}."
+      },
+      "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",
+      "linked": {
+        "candidate": "Sinu soovitud erakond seoti erakonnaga {party}.",
+        "organization": "Sinu soovitud valimisliit seoti valimisliiduga {party}."
+      },
+      "loadFailed": "Sinu soovitud erakondade ja valimisliitude otsuseid ei õnnestunud laadida.",
+      "reasonLabel": "Põhjendus",
+      "rejected": {
+        "candidate": "Sinu soovitud erakonda {requested} ei kiidetud heaks.",
+        "organization": "Sinu soovitud valimisliitu {requested} ei kiidetud heaks."
+      },
+      "removed": {
+        "candidate": "Erakond, mille all see kandidatuur oli, eemaldati. Sellel kandidatuuril ei ole nüüd erakonda.",
+        "organization": "Valimisliit, mille all see kandidatuur oli, eemaldati. Sellel kandidatuuril ei ole nüüd valimisliitu."
+      }
     },
     "requestedParent": "Sinu soovitud. Seda ei ole veel rakenduses; administraator kontrollib selle üle.",
     "state": {

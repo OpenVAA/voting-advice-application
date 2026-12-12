@@ -10,6 +10,9 @@ files:
   - packages/filters/src/filter/enumerated
   - apps/frontend/src/lib/contexts/voter/filters/buildQuestionFilter.ts
   - apps/frontend/src/lib/components/entityFilters/enumerated
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add a filter for boolean questions in voter results

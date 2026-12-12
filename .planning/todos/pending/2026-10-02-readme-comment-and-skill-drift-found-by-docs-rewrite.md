@@ -15,6 +15,9 @@ files:
   - apps/docs/scripts/tsconfig.json
 tags: [supabase, docs, improvement]
 keywords: [readme, drift, docs-rewrite, skills, comments]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Why this exists

@@ -2,6 +2,9 @@
 tags: [voter, frontend, data, matching, app-shared, contexts, improvement]
 keywords: [imputation, parent-matching, alliance, cascade, strategy-pattern, organizations, nominations, refactor]
 github_issues: [716]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Rewrite parent answer imputation logic — broader refactor

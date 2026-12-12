@@ -26,6 +26,7 @@ import { taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { userEntityDisplayName } from '#lib/contestant/utils/userEntityDisplayName.ts';
 import { buildRoute, contestantHomeRoute } from '#lib/routes/index.ts';
 import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/taskState.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
@@ -49,6 +50,7 @@ const dataRoot = new DataRoot();
 const COMPLETE_FACTS: TaskStateInput = {
   entityKnown: true,
   hasNomination: true,
+  nominationEntryOffered: false,
   questionsReady: true,
   unansweredRequiredInfoCount: 0,
   requiredNameMissing: false,
@@ -88,12 +90,14 @@ const state = $state<{
   selectedEntity: UserEntity | undefined;
   entities: Array<UserEntity>;
   taskState: TaskState;
+  actAs: ActAsState | undefined;
 }>({
   isAuthenticated: false,
   params: {},
   selectedEntity: undefined,
   entities: [],
-  taskState: COMPLETE
+  taskState: COMPLETE,
+  actAs: undefined
 });
 
 /** Build a route from the route params of the current page, as the context's `getRoute` does. */
@@ -130,6 +134,9 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({
     },
     get taskState() {
       return state.taskState;
+    },
+    get actAs() {
+      return state.actAs;
     },
     get dataRoot() {
       return dataRoot;
@@ -189,6 +196,7 @@ afterEach(() => {
  * @param selectedEntity - The entity of the user's list the URL names, if any.
  * @param entities - The entities the user edits. Default: the selected entity alone, or none.
  * @param taskState - The state of the selected entity's tasks. Default: every task complete.
+ * @param actAs - The act-as state of an administrator acting as the entity. Default: none.
  * @returns The element the menu is mounted in.
  */
 function render({
@@ -196,15 +204,17 @@ function render({
   params = {},
   selectedEntity,
   entities = selectedEntity ? [selectedEntity] : [],
-  taskState = COMPLETE
+  taskState = COMPLETE,
+  actAs
 }: {
   isAuthenticated: boolean;
   params?: Record<string, string>;
   selectedEntity?: UserEntity;
   entities?: Array<UserEntity>;
   taskState?: TaskState;
+  actAs?: ActAsState;
 }): HTMLElement {
-  Object.assign(state, { isAuthenticated, params, selectedEntity, entities, taskState });
+  Object.assign(state, { isAuthenticated, params, selectedEntity, entities, taskState, actAs });
   const target = document.createElement('div');
   document.body.appendChild(target);
   const component = mount(ContestantNav, { target, props: {} });
@@ -664,6 +674,27 @@ describe('ContestantNav — the switch item', () => {
     });
 
     expect(target.querySelector(`[data-testid="${SWITCH}"]`)).toBeNull();
+  });
+});
+
+describe('ContestantNav — an administrator acting as an entity', () => {
+  it('renders the entity group and none of the settings, Help and Privacy items, which lead out of act-as', () => {
+    const target = render({
+      isAuthenticated: true,
+      params: { entityType: 'candidate', entityId: CANDIDATE_ID },
+      selectedEntity: CANDIDATE,
+      actAs: { entityType: 'candidate', entityId: CANDIDATE_ID, contestantLock: 'open' }
+    });
+
+    expect(signedInItemsOf(target)).toEqual([
+      [HOME, ENTITY_HOME],
+      [NOMINATIONS, `${ENTITY_HOME}/nominations`],
+      [PROFILE, `${ENTITY_HOME}/profile`],
+      [QUESTIONS, `${ENTITY_HOME}/questions`],
+      [PREVIEW, `${ENTITY_HOME}/preview`]
+    ]);
+    for (const link of [SETTINGS_PAGE, '/contestant/help', '/contestant/privacy'])
+      expect(linksOf(target)).not.toContain(link);
   });
 });
 
