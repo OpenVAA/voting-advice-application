@@ -28,7 +28,8 @@ const FIXTURES: Partial<Record<ReadPath, unknown>> = {
       { id: 'catC1', name: 'C1', constituencyIds: ['c1'] },
       { id: 'catC2', name: 'C2', constituencyIds: ['c2'] },
       { id: 'catR2', name: 'R2', electionRounds: [2] },
-      { id: 'catE2', name: 'E2', electionIds: ['e2'] }
+      { id: 'catE2', name: 'E2', electionIds: ['e2'] },
+      { id: 'catDraft', name: 'Draft', draft: true }
     ],
     questions: [
       { id: 'qAll', name: 'All', type: 'text', categoryId: 'catAll' },
@@ -47,13 +48,40 @@ const FIXTURES: Partial<Record<ReadPath, unknown>> = {
         categoryId: 'catAll',
         constituencyIds: [],
         electionRounds: []
-      }
+      },
+      { id: 'qDraft', name: 'Draft', type: 'text', categoryId: 'catAll', draft: true },
+      { id: 'qDraftFalse', name: 'Draft false', type: 'text', categoryId: 'catAll', draft: false },
+      { id: 'qDraftString', name: 'Draft string', type: 'text', categoryId: 'catAll', draft: 'true' },
+      {
+        id: 'qInDraftCat',
+        name: 'In draft category',
+        type: 'text',
+        categoryId: 'catDraft',
+        draft: false,
+        constituencyIds: ['c1']
+      },
+      { id: 'qOrphan', name: 'Orphan', type: 'text', categoryId: 'catMissing' }
     ]
   }
 };
 
 const ALL_CATEGORIES = ['catAll', 'catEmpty', 'catC1', 'catC2', 'catR2', 'catE2'];
-const ALL_QUESTIONS = ['qAll', 'qEmpty', 'qC1', 'qC2', 'qR2', 'qE2', 'qOwnC2', 'qOwnR1', 'qOwnE2', 'qOwnEmpty'];
+// The rows a load returns with no scope option. `catDraft`, `qDraft`, `qInDraftCat` and `qOrphan` are never returned; `qDraftFalse` and `qDraftString` are, because only the boolean `true` marks a draft.
+const ALL_QUESTIONS = [
+  'qAll',
+  'qEmpty',
+  'qC1',
+  'qC2',
+  'qR2',
+  'qE2',
+  'qOwnC2',
+  'qOwnR1',
+  'qOwnE2',
+  'qOwnEmpty',
+  'qDraftFalse',
+  'qDraftString'
+];
+const HIDDEN = ['catDraft', 'qDraft', 'qInDraftCat', 'qOrphan'];
 
 /**
  * The ids of `rows`, sorted so an assertion does not depend on the order the provider returns them in.
@@ -164,6 +192,21 @@ describe('LocalServerDataProvider', () => {
 
     it('accepts an array of constituency ids, keeping a row that lists any of them', async () => {
       expect((await load({ constituencyId: ['c2', 'c3'] })).categories).toEqual(without(ALL_CATEGORIES, 'catC1'));
+    });
+
+    it('hides draft categories, draft questions, questions of a draft category and orphaned questions without a filter', async () => {
+      const { categories, questions } = await load();
+      expect([...categories, ...questions].filter((id) => HIDDEN.includes(id))).toEqual([]);
+      expect(questions).toEqual(expect.arrayContaining(['qDraftFalse', 'qDraftString']));
+    });
+
+    it('hides the same rows when a scope filter keeps every row by scope', async () => {
+      const { categories, questions } = await load({ electionId: 'e1' });
+      expect([...categories, ...questions].filter((id) => HIDDEN.includes(id))).toEqual([]);
+    });
+
+    it('hides a question of a draft category even when its own scope keeps it', async () => {
+      expect((await load({ constituencyId: 'c1' })).questions).not.toContain('qInDraftCat');
     });
 
     it('rejects an empty id array, which requests nothing, as the Supabase adapter does', async () => {

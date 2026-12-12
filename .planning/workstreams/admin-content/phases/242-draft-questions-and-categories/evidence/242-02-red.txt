@@ -1,0 +1,316 @@
+npm warn config ignoring workspace config at /home/user/voting-advice-application/apps/frontend/.npmrc
+10:26:32 PM [vite-plugin-svelte] no Svelte config found at /home/user/voting-advice-application/apps/frontend - using default configuration.
+
+ RUN  v5.1.1 /home/user/voting-advice-application/apps/frontend
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts (15 tests | 9 failed) 34ms
+   ❯ LocalServerDataProvider (15)
+     ❯ getQuestionData (10)
+       × returns everything without a filter 8ms
+       × filters by `electionId`, keeping rows whose list is missing or empty 2ms
+       × filters by `constituencyId` on categories and on questions independently 4ms
+       × filters by `electionRound` on categories and on questions, comparing numbers 1ms
+       × applies all three filters as a conjunction 2ms
+       × accepts an array of constituency ids, keeping a row that lists any of them 1ms
+       × hides draft categories, draft questions, questions of a draft category and orphaned questions without a filter 1ms
+       × hides the same rows when a scope filter keeps every row by scope 1ms
+       × hides a question of a draft category even when its own scope keeps it 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > returns everything without a filter
+AssertionError: expected { Object (categories, questions) } to deeply equal { Object (categories, questions) }
+
+- Expected
++ Received
+
+@@ -1,22 +1,26 @@
+  {
+    "categories": [
+      "catAll",
+      "catC1",
+      "catC2",
++     "catDraft",
+      "catE2",
+      "catEmpty",
+      "catR2",
+    ],
+    "questions": [
+      "qAll",
+      "qC1",
+      "qC2",
++     "qDraft",
+      "qDraftFalse",
+      "qDraftString",
+      "qE2",
+      "qEmpty",
++     "qInDraftCat",
++     "qOrphan",
+      "qOwnC2",
+      "qOwnE2",
+      "qOwnEmpty",
+      "qOwnR1",
+      "qR2",
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:158:28
+    156|
+    157|     it('returns everything without a filter', async () => {
+    158|       expect(await load()).toEqual({ categories: [...ALL_CATEGORIES].s…
+       |                            ^
+    159|     });
+    160|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > filters by `electionId`, keeping rows whose list is missing or empty
+AssertionError: expected { Object (categories, questions) } to deeply equal { Object (categories, questions) }
+
+- Expected
++ Received
+
+@@ -1,20 +1,23 @@
+  {
+    "categories": [
+      "catAll",
+      "catC1",
+      "catC2",
++     "catDraft",
+      "catEmpty",
+      "catR2",
+    ],
+    "questions": [
+      "qAll",
+      "qC1",
+      "qC2",
++     "qDraft",
+      "qDraftFalse",
+      "qDraftString",
+      "qEmpty",
++     "qInDraftCat",
+      "qOwnC2",
+      "qOwnEmpty",
+      "qOwnR1",
+      "qR2",
+    ],
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:162:48
+    160|
+    161|     it('filters by `electionId`, keeping rows whose list is missing or…
+    162|       expect(await load({ electionId: 'e1' })).toEqual({
+       |                                                ^
+    163|         categories: without(ALL_CATEGORIES, 'catE2'),
+    164|         questions: without(ALL_QUESTIONS, 'qE2', 'qOwnE2')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > filters by `constituencyId` on categories and on questions independently
+AssertionError: expected { Object (categories, questions) } to deeply equal { Object (categories, questions) }
+
+- Expected
++ Received
+
+@@ -1,20 +1,23 @@
+  {
+    "categories": [
+      "catAll",
+      "catC1",
++     "catDraft",
+      "catE2",
+      "catEmpty",
+      "catR2",
+    ],
+    "questions": [
+      "qAll",
+      "qC1",
++     "qDraft",
+      "qDraftFalse",
+      "qDraftString",
+      "qE2",
+      "qEmpty",
++     "qInDraftCat",
+      "qOwnE2",
+      "qOwnEmpty",
+      "qOwnR1",
+      "qR2",
+    ],
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:169:52
+    167|
+    168|     it('filters by `constituencyId` on categories and on questions ind…
+    169|       expect(await load({ constituencyId: 'c1' })).toEqual({
+       |                                                    ^
+    170|         categories: without(ALL_CATEGORIES, 'catC2'),
+    171|         questions: without(ALL_QUESTIONS, 'qC2', 'qOwnC2')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > filters by `electionRound` on categories and on questions, comparing numbers
+AssertionError: expected { Object (categories, questions) } to deeply equal { Object (categories, questions) }
+
+- Expected
++ Received
+
+@@ -1,22 +1,25 @@
+  {
+    "categories": [
+      "catAll",
+      "catC1",
+      "catC2",
++     "catDraft",
+      "catE2",
+      "catEmpty",
+      "catR2",
+    ],
+    "questions": [
+      "qAll",
+      "qC1",
+      "qC2",
++     "qDraft",
+      "qDraftFalse",
+      "qDraftString",
+      "qE2",
+      "qEmpty",
++     "qInDraftCat",
+      "qOwnC2",
+      "qOwnE2",
+      "qOwnEmpty",
+      "qR2",
+    ],
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:176:48
+    174|
+    175|     it('filters by `electionRound` on categories and on questions, com…
+    176|       expect(await load({ electionRound: 2 })).toEqual({
+       |                                                ^
+    177|         categories: [...ALL_CATEGORIES].sort(),
+    178|         questions: without(ALL_QUESTIONS, 'qOwnR1')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > applies all three filters as a conjunction
+AssertionError: expected { Object (categories, questions) } to deeply equal { Object (categories, questions) }
+
+- Expected
++ Received
+
+  {
+    "categories": [
+      "catAll",
+      "catC1",
++     "catDraft",
+      "catEmpty",
+      "catR2",
+    ],
+    "questions": [
+      "qAll",
+      "qC1",
++     "qDraft",
+      "qDraftFalse",
+      "qDraftString",
+      "qEmpty",
++     "qInDraftCat",
+      "qOwnEmpty",
+      "qR2",
+    ],
+  }
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:187:88
+    185|
+    186|     it('applies all three filters as a conjunction', async () => {
+    187|       expect(await load({ electionId: 'e1', constituencyId: 'c1', elec…
+       |                                                                                        ^
+    188|         categories: without(ALL_CATEGORIES, 'catE2', 'catC2'),
+    189|         questions: without(ALL_QUESTIONS, 'qE2', 'qOwnE2', 'qC2', 'qOw…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > accepts an array of constituency ids, keeping a row that lists any of them
+AssertionError: expected [ 'catAll', 'catC2', 'catDraft', …(3) ] to deeply equal [ 'catAll', 'catC2', 'catE2', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "catAll",
+    "catC2",
++   "catDraft",
+    "catE2",
+    "catEmpty",
+    "catR2",
+  ]
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:194:73
+    192|
+    193|     it('accepts an array of constituency ids, keeping a row that lists…
+    194|       expect((await load({ constituencyId: ['c2', 'c3'] })).categories…
+       |                                                                         ^
+    195|     });
+    196|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > hides draft categories, draft questions, questions of a draft category and orphaned questions without a filter
+AssertionError: expected [ 'catDraft', 'qDraft', …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "catDraft",
++   "qDraft",
++   "qInDraftCat",
++   "qOrphan",
++ ]
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:199:81
+    197|     it('hides draft categories, draft questions, questions of a draft …
+    198|       const { categories, questions } = await load();
+    199|       expect([...categories, ...questions].filter((id) => HIDDEN.inclu…
+       |                                                                                 ^
+    200|       expect(questions).toEqual(expect.arrayContaining(['qDraftFalse',…
+    201|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > hides the same rows when a scope filter keeps every row by scope
+AssertionError: expected [ 'catDraft', 'qDraft', 'qInDraftCat' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "catDraft",
++   "qDraft",
++   "qInDraftCat",
++ ]
+
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:205:81
+    203|     it('hides the same rows when a scope filter keeps every row by sco…
+    204|       const { categories, questions } = await load({ electionId: 'e1' …
+    205|       expect([...categories, ...questions].filter((id) => HIDDEN.inclu…
+       |                                                                                 ^
+    206|     });
+    207|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts > LocalServerDataProvider > getQuestionData > hides a question of a draft category even when its own scope keeps it
+AssertionError: expected [ 'qAll', 'qC1', 'qDraft', …(9) ] to not include 'qInDraftCat'
+ ❯ src/lib/server/api/adapters/local/dataProvider/localServerDataProvider.test.ts:209:68
+    207|
+    208|     it('hides a question of a draft category even when its own scope k…
+    209|       expect((await load({ constituencyId: 'c1' })).questions).not.toC…
+       |                                                                    ^
+    210|     });
+    211|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 6 passed (15)
+   Start at  22:26:33
+   Duration  1.35s (environment 51%, transform 35%, import 11%, tests 3%, worker 1%)
+

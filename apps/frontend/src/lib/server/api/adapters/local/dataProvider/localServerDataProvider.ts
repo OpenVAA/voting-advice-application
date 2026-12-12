@@ -110,29 +110,26 @@ export class LocalServerDataProvider extends LocalServerAdapter implements DataP
     warnIfUnsupported(options);
     const { constituencyId, electionId, electionRound, locale } = options;
     assertNonEmpty({ constituencyId, electionId });
-    const filter =
-      electionId || constituencyId || electionRound != null
-        ? ({
-            categories,
-            questions
-          }: {
-            categories: Array<QuestionCategoryData>;
-            questions: Array<AnyQuestionVariantData>;
-          }) => {
-            // Categories and questions are filtered independently, as `get_questions` does, and a question is also dropped with its category.
-            function inScope(row: QuestionCategoryData | AnyQuestionVariantData): boolean {
-              return (
-                appliesTo(row.electionIds, electionId) &&
-                appliesTo(row.constituencyIds, constituencyId) &&
-                appliesTo(row.electionRounds, electionRound)
-              );
-            }
-            categories = categories.filter(inScope);
-            const categoryId = categories.map((c) => c.id);
-            questions = filterData({ data: questions.filter(inScope), filters: { categoryId } });
-            return { categories, questions };
-          }
-        : undefined;
+    const scoped = electionId || constituencyId || electionRound != null;
+    // Drafts and orphaned questions are dropped on every load, before the scope filter, so a question of a draft category goes even when its own scope keeps it. With a scope option, categories and questions are then filtered independently, as `get_questions` does, and a question is also dropped with its category.
+    function filter(data: { categories: Array<QuestionCategoryData>; questions: Array<AnyQuestionVariantData> }): {
+      categories: Array<QuestionCategoryData>;
+      questions: Array<AnyQuestionVariantData>;
+    } {
+      let { categories, questions } = withoutDrafts(data);
+      if (!scoped) return { categories, questions };
+      function inScope(row: QuestionCategoryData | AnyQuestionVariantData): boolean {
+        return (
+          appliesTo(row.electionIds, electionId) &&
+          appliesTo(row.constituencyIds, constituencyId) &&
+          appliesTo(row.electionRounds, electionRound)
+        );
+      }
+      categories = categories.filter(inScope);
+      const categoryId = categories.map((c) => c.id);
+      questions = filterData({ data: questions.filter(inScope), filters: { categoryId } });
+      return { categories, questions };
+    }
     return this.readAndFilter('questions', { filter, locale });
   }
 
@@ -158,6 +155,35 @@ export class LocalServerDataProvider extends LocalServerAdapter implements DataP
     if (locale) value = translate({ value, locale });
     return json(filter ? filter(value) : value);
   }
+}
+
+/**
+ * Whether a stored question or category row is a draft. Only the boolean `true` marks one, as in the database, where the column is boolean, so a string `"true"` in hand-written data leaves the row visible.
+ * @param row - The stored row.
+ * @returns Whether the row is a draft.
+ */
+function isDraft(row: object): boolean {
+  return 'draft' in row && row.draft === true;
+}
+
+/**
+ * Drop what `get_questions` excludes for every caller: draft categories, draft questions and the questions of a draft category (see phase 242). A question whose category is not among the kept categories is dropped too, because `DataRoot` cannot resolve its category.
+ * @param data - The stored categories and questions.
+ * @returns The categories and questions a reader may see.
+ */
+function withoutDrafts({
+  categories,
+  questions
+}: {
+  categories: Array<QuestionCategoryData>;
+  questions: Array<AnyQuestionVariantData>;
+}): { categories: Array<QuestionCategoryData>; questions: Array<AnyQuestionVariantData> } {
+  const kept = categories.filter((category) => !isDraft(category));
+  const keptIds = new Set(kept.map(({ id }) => id));
+  return {
+    categories: kept,
+    questions: questions.filter((question) => !isDraft(question) && keptIds.has(question.categoryId))
+  };
 }
 
 /**
