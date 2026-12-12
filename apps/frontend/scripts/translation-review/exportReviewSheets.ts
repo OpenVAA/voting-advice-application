@@ -35,7 +35,7 @@ import {
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,
   SIGN_IN_MAIL_TEMPLATES
 } from '../../../supabase/supabase/functions/_shared/mailTemplates.ts';
-import { collectStrings } from '../../src/lib/i18n/utils/messageCatalog.ts';
+import { collectStrings } from '../i18n/messageCatalog.ts';
 import type { KeyUsage, WidthKind } from './keyUsage.ts';
 import type { ReviewLocale, Section } from './reviewScope.ts';
 

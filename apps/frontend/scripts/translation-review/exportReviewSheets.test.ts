@@ -26,7 +26,7 @@ import {
   SHARED_FILES,
   VOTER_SV_KEYS
 } from './reviewScope.ts';
-import { collectStrings } from '../../src/lib/i18n/utils/messageCatalog.ts';
+import { collectStrings } from '../i18n/messageCatalog.ts';
 import type { ReviewLocale } from './reviewScope.ts';
 
 let root: string;

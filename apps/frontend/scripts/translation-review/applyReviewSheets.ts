@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CannotDecideError, readCsv } from './csv.ts';
-import { getHtmlTags, getPlaceholders, isVariantMessage } from '../../src/lib/i18n/utils/messageCatalog.ts';
+import { getHtmlTags, getPlaceholders, isVariantMessage } from '../i18n/messageCatalog.ts';
 import type { ReviewRow } from './exportReviewSheets.ts';
 
 /** `apps/frontend`. */
