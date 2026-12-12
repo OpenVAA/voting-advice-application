@@ -17,5 +17,6 @@ export * from './settings/dynamicSettings';
 export * from './settings/dynamicSettings.type';
 export * from './settings/staticSettings';
 export * from './settings/staticSettings.type';
+export * from './settings/theme';
 export * from './utils/color';
 export * from './utils/mergeSettings';
