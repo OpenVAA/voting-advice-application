@@ -1547,3 +1547,48 @@ CREATE POLICY "admin_delete_admin_jobs" ON public.admin_jobs FOR DELETE TO authe
       user_can ('project', project_id, 'project.edit_questions')
   )
 );
+
+-- =====================================================================
+-- admin_audit_log (project_id, read-only for the project's administrators)
+-- =====================================================================
+ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
+
+-- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record and private.audit_record_as, and never changed or removed but with their project.
+CREATE POLICY "admin_select_admin_audit_log" ON public.admin_audit_log FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        user_can ('project', project_id, 'project.edit_entities')
+    )
+  );
+
+-- =====================================================================
+-- contestant_requests (project_id, read-only: the project's administrators and the entity's own editors)
+-- =====================================================================
+ALTER TABLE public.contestant_requests ENABLE ROW LEVEL SECURITY;
+
+-- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy and no anon policy: rows are written only through the definer functions of 509-admin-nomination-review-rpcs.sql and the trigger of 111-contestant-requests.sql, and a reason is never public.
+CREATE POLICY "admin_select_contestant_requests" ON public.contestant_requests FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        user_can ('project', project_id, 'project.edit_entities')
+    )
+  );
+
+-- Read by the editors of the row's entity, through their own editor grant. `user_can` is not asked: through the child-nominee hop it would let a parent organization's editor read its candidates' requests and reasons.
+CREATE POLICY "entity_select_contestant_requests" ON public.contestant_requests FOR
+SELECT
+  TO authenticated USING (
+    COALESCE(
+      candidate_id,
+      organization_id,
+      faction_id,
+      alliance_id
+    ) IN (
+      SELECT
+        private.caller_entity_ids (project_id, entity_type)
+    )
+  );

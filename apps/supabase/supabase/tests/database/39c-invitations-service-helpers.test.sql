@@ -1604,12 +1604,13 @@ SELECT
       WHERE
         c.oid IN (
           'private.access_throttle'::regclass,
+          'private.identity_match_values'::regclass,
           'private.identity_registrations'::regclass,
           'private.invitation_link_witness'::regclass
         )
     ),
-    'access_throttle true 0, identity_registrations true 0, invitation_link_witness true 0',
-    'the three private tables have row-level security enabled, and neither anon, authenticated nor service_role holds any privilege on any of them'
+    'access_throttle true 0, identity_match_values true 0, identity_registrations true 0, invitation_link_witness true 0',
+    'the four private tables have row-level security enabled, and neither anon, authenticated nor service_role holds any privilege on any of them'
   );
 
 SELECT
