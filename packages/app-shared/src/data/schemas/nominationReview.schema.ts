@@ -1,5 +1,6 @@
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import { SERVED_ENTITY_TYPES } from '../../settings/contestantAppSettings';
 
 /**
@@ -38,25 +39,22 @@ export type NominationActionOutcome = (typeof NOMINATION_ACTION_OUTCOMES)[number
 /** The entity types the database names. */
 const EntityTypeSchema = z.enum(ENTITY_TYPE);
 
-/** Text by locale, as the database stores a localized name. */
-const LocalizedTextSchema = z.record(z.string(), z.string());
-
 /** A version: an `updated_at` string as PostgREST delivered it. */
 const VersionSchema = z.string().min(1);
 
 /** An election or a constituency by id and localized name. */
-const NamedSchema = z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable() });
+const NamedSchema = z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() });
 
 /** A contestant's name: a candidate's first and last name as one string, another entity's localized name. */
-const ContestantNameSchema = z.union([z.string(), LocalizedTextSchema]).nullable();
+const ContestantNameSchema = z.union([z.string(), LocalizedStringSchema]).nullable();
 
 /** The names a candidate asks for or holds. */
 const CandidateNamesSchema = z.strictObject({ first_name: z.string(), last_name: z.string() });
 
 /** The names an organization asks for or holds. `short_name` is absent when it holds none or a request leaves it as it is, and null in a request that asks for it to be cleared. */
 const OrganizationNamesSchema = z.strictObject({
-  name: LocalizedTextSchema,
-  short_name: LocalizedTextSchema.nullable().optional()
+  name: LocalizedStringSchema,
+  short_name: LocalizedStringSchema.nullable().optional()
 });
 
 /** An entity's names, of a candidate or of an organization. */
@@ -65,14 +63,14 @@ const EntityNamesSchema = z.union([CandidateNamesSchema, OrganizationNamesSchema
 /** The names an entity holds now. An organization's stored name may be null. */
 const CurrentNamesSchema = z.union([
   CandidateNamesSchema,
-  z.strictObject({ name: LocalizedTextSchema.nullable(), short_name: LocalizedTextSchema.optional() })
+  z.strictObject({ name: LocalizedStringSchema.nullable(), short_name: LocalizedStringSchema.optional() })
 ]);
 
 /** What accepting a requested-party group does: link to the one party with the name, refuse because several have it, or create the party. */
 const AcceptEffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('create') }),
   z.strictObject({ type: z.literal('ambiguous') }),
-  z.strictObject({ type: z.literal('link'), entity_id: z.string(), name: LocalizedTextSchema.nullable() })
+  z.strictObject({ type: z.literal('link'), entity_id: z.string(), name: LocalizedStringSchema.nullable() })
 ]);
 
 /** One member of a requested-party group, oldest first. */
@@ -117,7 +115,7 @@ const PendingTaskSchema = z.discriminatedUnion('kind', [
     kind: z.literal('provisional'),
     ...PendingTaskBase,
     ...PendingTaskNominationFields,
-    name: LocalizedTextSchema.nullable(),
+    name: LocalizedStringSchema.nullable(),
     entity_confirmed: z.boolean(),
     children_count: z.number().int().nonnegative(),
     parent_required: z.boolean(),
@@ -182,8 +180,8 @@ export const NominationActionSchema = z.discriminatedUnion('action', [
     action: z.literal('create'),
     members: VersionedIdsSchema,
     entity: z.strictObject({
-      name: LocalizedTextSchema,
-      short_name: LocalizedTextSchema.nullable().optional(),
+      name: LocalizedStringSchema,
+      short_name: LocalizedStringSchema.nullable().optional(),
       color: ColorSchema.nullable().optional()
     })
   }),
@@ -275,17 +273,17 @@ export const EntityNoticesSchema = z.strictObject({
 const PanelParentSchema = z.strictObject({
   entity_type: EntityTypeSchema,
   entity_id: z.string(),
-  name: LocalizedTextSchema.nullable(),
-  short_name: LocalizedTextSchema.nullable()
+  name: LocalizedStringSchema.nullable(),
+  short_name: LocalizedStringSchema.nullable()
 });
 
 /** One nomination of the admin panel: the `get_entity_nominations` element with its parent's status. */
 const NominationPanelElementSchema = z.strictObject({
   id: z.string(),
   election_id: z.string(),
-  election_name: LocalizedTextSchema.nullable(),
+  election_name: LocalizedStringSchema.nullable(),
   constituency_id: z.string(),
-  constituency_name: LocalizedTextSchema.nullable(),
+  constituency_name: LocalizedStringSchema.nullable(),
   election_round: z.number().int().nullable(),
   election_symbol: z.string().nullable(),
   confirmed: z.boolean(),

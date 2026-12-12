@@ -28,7 +28,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import type { LocalizedText } from '@openvaa/app-shared';
+  import type { LocalizedString } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { EditedLocale, EntityFieldsFormProps } from './ContestantPage.type';
 
@@ -43,12 +43,12 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
     return t('adminApp.contestants.fields.localized', { field: t(field), language: locale.name });
   }
 
-  function textIn(value: LocalizedText | null, code: string): string {
+  function textIn(value: LocalizedString | null, code: string): string {
     return value && Object.hasOwn(value, code) ? value[code] : '';
   }
 </script>
 
-{#snippet localizedInputs(column: string, field: TranslationKey, value: LocalizedText | null)}
+{#snippet localizedInputs(column: string, field: TranslationKey, value: LocalizedString | null)}
   <fieldset class="gap-sm flex flex-col">
     <legend class="font-bold">{t(field)}</legend>
     {#each locales as locale (locale.code)}

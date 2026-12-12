@@ -112,7 +112,7 @@ import { contestantHomeUrlRe, contestantUrlRe } from '../../utils/contestantEnti
 import { declareEntryScans } from '../../utils/entryAxeScan';
 import { CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX } from '../../utils/invitationConstants';
 import {
-  measureBorderContrastInSchemes,
+  measureContrastInSchemes,
   measureControlBoundaryContrast,
   NON_TEXT_CONTRAST_MINIMUM
 } from '../../utils/nonTextContrast';
@@ -566,7 +566,7 @@ test('a profile field has an edge of at least 3:1 contrast in the light and the 
   page
 }, testInfo) => {
   const profilePage = createContestantProfilePage(page);
-  const ratios = await measureBorderContrastInSchemes(
+  const ratios = await measureContrastInSchemes(
     page,
     async () => {
       await profilePage.open();
@@ -587,7 +587,7 @@ test('the placeholder of the compact open-answer field has at least 4.5:1 contra
   page
 }, testInfo) => {
   const overview = createContestantQuestionsOverviewPage(page);
-  const ratios = await measureBorderContrastInSchemes(
+  const ratios = await measureContrastInSchemes(
     page,
     async () => {
       await overview.goToPage();
@@ -620,7 +620,7 @@ test.describe(() => {
     page
   }, testInfo) => {
     const termsPage = createContestantTermsOfUsePage(page);
-    const ratios = await measureBorderContrastInSchemes(page, async () => {
+    const ratios = await measureContrastInSchemes(page, async () => {
       await termsPage.open();
       await expect(termsPage.getCheckbox()).not.toBeChecked();
       return termsPage.getCheckbox();

@@ -1,6 +1,6 @@
 # Contestant App launch
 
-This page is the procedure for opening, running and closing the Contestant App of the deployment `nuorten-2027`, which serves `https://nuortenvaalikone.openvaa.org` and deploys from the branch `deploy/nuorten-2027`. It is written for the deployment's operator. The deployment's own roots are in the repository `OpenVAA/deploy-nuortenvaalikone`, and this page names its production Supabase project only by its root there, `infra/envs/nuorten-2027/supabase`: the project's ref, its keys and its address are kept in that repository and in the operator's shell, never here.
+This page is the procedure for opening, running and closing the Contestant App of a deployment, written for any deployment's operator. It names the deployment's values by placeholders: `<deployment>` is the deployment's name, `<domain>` the address it serves, `deploy/<deployment>` the branch it deploys from and `<downstream repository>` the repository that holds its own roots. That repository's README names the concrete values. This page names the production Supabase project only by its root there, `infra/envs/<deployment>/supabase`: the project's ref, its keys and its address are kept in that repository and in the operator's shell, never here.
 
 Each section below says when the procedure is used, gives its command and the result to expect, and names where it was carried out or which tests prove its effect. The commands run from a checkout of this repository, with the connection and the credentials each one needs in the operator's own shell. Scaling, restoring and tearing a deployment down are on [Operations](/developers-guide/deployment/operations).
 
@@ -70,7 +70,7 @@ PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantApp=false \
   psql -X -f infra/scripts/contestant-access.sql
 ```
 
-Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`, or `changed=no` when the app was already closed. A new load of `https://nuortenvaalikone.openvaa.org/contestant` shows the maintenance page instead of the sign-in page.
+Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`, or `changed=no` when the app was already closed. A new load of `https://<domain>/contestant` shows the maintenance page instead of the sign-in page.
 
 ### Checks on the production project
 
@@ -86,7 +86,7 @@ export PUBLIC_PROJECT_ID=<project id>
 
    ```bash
    node infra/scripts/probe-hosted.mjs \
-     --root <downstream clone>/infra/envs/nuorten-2027/supabase
+     --root <downstream clone>/infra/envs/<deployment>/supabase
    ```
 
    Expected: a `PASS` line for every check and exit 0. The probe compares the project with the configuration, the functions and the migrations of the checkout it runs from, so a function or migration finding from a checkout at another version is version skew, not a defect: run it again from the right commit before reading it as one. See [Hosted Supabase settings § How to verify](/developers-guide/deployment/hosted-settings#how-to-verify).
@@ -123,7 +123,7 @@ export PUBLIC_PROJECT_ID=<project id>
    SQL
    ```
 
-   Expected: `fi`. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
+   Expected: the deployment's default locale, the base locale its build is made with. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
 
 5. **The app name's translation override:**
 
@@ -140,7 +140,7 @@ export PUBLIC_PROJECT_ID=<project id>
 
    Expected: `t`. The key holds a dot, so the path is written as an array.
 
-6. **The frontend's start-up log.** In CloudWatch Logs Insights, on the deployment's log group (`terraform output -raw log_group_name` of its AWS root, `/openvaa/nuorten-2027/frontend`), over the time since the running task started:
+6. **The frontend's start-up log.** In CloudWatch Logs Insights, on the deployment's log group (`terraform output -raw log_group_name` of its AWS root, `/openvaa/<deployment>/frontend`), over the time since the running task started:
 
    ```
    filter @message like "but this build's base locale is"
@@ -157,7 +157,7 @@ export PUBLIC_PROJECT_ID=<project id>
 
    Expected: exit 0, `contestant_app=false source=stored` once the closing step has run, and the other four lines as the launch is planned. The five lines are recorded as the launch state.
 
-On the production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
+On a deployment's production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
 
 ### Checks made off production
 
@@ -182,11 +182,11 @@ CONTESTANT_ACCESS_SET=contestantApp=true \
   psql -X -f infra/scripts/contestant-access.sql
 ```
 
-Expected: each run exits 0, and the three runs print `after_candidate_registration_modes=identity_provider source=stored`, `after_contestant_editing=open source=stored` and `after_contestant_app=true source=stored`. The app opens last, so it opens with its registration and editing already as launched. A new load of `https://nuortenvaalikone.openvaa.org/contestant` shows the sign-in page, with registration through the identity provider. The effect of `contestantApp` is proven by [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts), and the sign-in and registration pages a candidate is offered while the project is still closed to voters by [`perm-closed-project.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-closed-project.spec.ts).
+Expected: each run exits 0, and the three runs print `after_candidate_registration_modes=identity_provider source=stored`, `after_contestant_editing=open source=stored` and `after_contestant_app=true source=stored`. The app opens last, so it opens with its registration and editing already as launched. A new load of `https://<domain>/contestant` shows the sign-in page, with registration through the identity provider. The effect of `contestantApp` is proven by [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts), and the sign-in and registration pages a candidate is offered while the project is still closed to voters by [`perm-closed-project.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-closed-project.spec.ts).
 
-## Locking answers
+## Locking contestant editing
 
-**When:** the candidates' editing period ends. When nominations are to be frozen before the answers, lock the nominations first and the answers later.
+**When:** the candidates' editing period ends. When nominations are to be frozen before the answers, lock the nominations first and everything else later.
 
 ```bash
 PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantEditing=nominationsLocked \
@@ -199,7 +199,7 @@ Expected: `after_contestant_editing=nominationsLocked source=stored`, then `afte
 
 ## Re-opening
 
-**When:** answers were locked and candidates must edit again, for instance after a deadline is extended.
+**When:** contestant editing was locked and candidates must edit again, for instance after a deadline is extended.
 
 ```bash
 PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantEditing=open \
@@ -217,7 +217,7 @@ PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantApp=false \
   psql -X -f infra/scripts/contestant-access.sql
 ```
 
-Expected: `after_contestant_app=false source=stored`. The Contestant App shows the maintenance page to every contestant, and the database honours no entity invitation and registers nobody through the identity provider. It does not refuse a signed-in candidate's write by itself, so lock editing first (`contestantEditing=locked`, [Locking answers](#locking-answers)) when the answers are final. The Voter App and the Admin App are not affected, and administrators can still act as a contestant.
+Expected: `after_contestant_app=false source=stored`. The Contestant App shows the maintenance page to every contestant, and the database honours no entity invitation and registers nobody through the identity provider. It does not refuse a signed-in candidate's write by itself, so lock editing first (`contestantEditing=locked`, [Locking contestant editing](#locking-contestant-editing)) when the answers are final. The Voter App and the Admin App are not affected, and administrators can still act as a contestant.
 
 ## Incident: the maintenance page
 
@@ -250,8 +250,8 @@ Its limits:
 There are three layers, and nothing in them is built for this page:
 
 1. **A release whose tasks fail to start** is rolled back by the ECS deployment circuit breaker without anyone acting, and the old task serves meanwhile. It was rehearsed on staging; see [Operations § Rollback](/developers-guide/deployment/operations#rollback).
-2. **A release that starts but misbehaves** is returned to the image of the last good commit by a hand plan and apply of the deployment's AWS root with that image's digest. It changes the task definition's image and nothing else, so it reverts the frontend only. It is made from a clone of `OpenVAA/deploy-nuortenvaalikone`, with a shell signed in to the AWS account, and never while a deploy run waits or runs, because a saved plan is refused once the state changes under it. The registry keeps the newest 50 images (`max_images`), so the image must still be among them.
-3. **Functions and migrations go forward only.** A fixing or reverting commit is pushed to `deploy/nuorten-2027` and goes through the gated pipeline. The deploy branch is never force-pushed.
+2. **A release that starts but misbehaves** is returned to the image of the last good commit by a hand plan and apply of the deployment's AWS root with that image's digest. It changes the task definition's image and nothing else, so it reverts the frontend only. It is made from a clone of `<downstream repository>`, with a shell signed in to the AWS account, and never while a deploy run waits or runs, because a saved plan is refused once the state changes under it. The registry keeps the newest 50 images (`max_images`), so the image must still be among them.
+3. **Functions and migrations go forward only.** A fixing or reverting commit is pushed to `deploy/<deployment>` and goes through the gated pipeline. The deploy branch is never force-pushed.
 
 The second layer, step by step, in three blocks pasted into one shell.
 
@@ -259,11 +259,11 @@ Block 1 reads the running digest and the earlier image's digest. It changes noth
 
 ```bash
 # No deploy run may wait or run: none of these may be queued, waiting, pending or in progress
-gh run list --repo OpenVAA/deploy-nuortenvaalikone --workflow deploy.yml --limit 5
+gh run list --repo <downstream repository> --workflow deploy.yml --limit 5
 
-T=infra/envs/nuorten-2027/aws
-CLUSTER=$(terraform -chdir="$T" output -raw cluster_name)    # openvaa-nuorten-2027
-SERVICE=$(terraform -chdir="$T" output -raw service_name)    # openvaa-nuorten-2027-frontend
+T=infra/envs/<deployment>/aws
+CLUSTER=$(terraform -chdir="$T" output -raw cluster_name)    # openvaa-<deployment>
+SERVICE=$(terraform -chdir="$T" output -raw service_name)    # openvaa-<deployment>-frontend
 
 # Record the digest that runs now, for the restore. The block tests the status
 # of the read itself, taken on the next line, never through a pipe. Without a
@@ -320,7 +320,7 @@ case "$R" in
     if [ -s "$T/tfplan" ]; then
       terraform -chdir="$T" apply -input=false tfplan
       aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
-      curl -sS https://nuortenvaalikone.openvaa.org/api/health
+      curl -sS https://<domain>/api/health
     else
       echo "STOP: no saved plan from block 2; nothing was applied"
     fi
@@ -331,7 +331,7 @@ case "$R" in
 esac
 ```
 
-`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected after block 1: it prints `status=0`, `R=sha256:…` and `P=sha256:…`, `R` and `P` differ, and `~/running-image.txt` holds the `running_task_definition=` and `running_image_digest=` lines. Any other status prints a line beginning `STOP:` and leaves `R` empty, and blocks 2 and 3 then refuse, because the restore would have no recorded digest. `~/running-image.txt` is kept as the written record of `R` until the restore is made. Expected after block 2: the plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`. Any other plan ends the rollback there, and block 3 is not pasted; this stop is the operator's reading of the plan, not a test the blocks make. Expected after block 3: the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, set `P=$R` in the same shell and paste blocks 2 and 3 again, reading the plan between them. Block 1 is not pasted again before the restore, because it would write the rolled-back digest over the record in `~/running-image.txt`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
+`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected after block 1: it prints `status=0`, `R=sha256:…` and `P=sha256:…`, `R` and `P` differ, and `~/running-image.txt` holds the `running_task_definition=` and `running_image_digest=` lines. Any other status prints a line beginning `STOP:` and leaves `R` empty, and blocks 2 and 3 then refuse, because the restore would have no recorded digest. `~/running-image.txt` is kept as the written record of `R` until the restore is made. Expected after block 2: the plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`. Any other plan ends the rollback there, and block 3 is not pasted; this stop is the operator's reading of the plan, not a test the blocks make. Expected after block 3: the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, set `P=$R` in the same shell and paste blocks 2 and 3 again, reading the plan between them. Block 1 is not pasted again before the restore, because it would write the rolled-back digest over the record in `~/running-image.txt`. The Terraform state names `P` until the next deploy, whose push to `deploy/<deployment>` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
 
 On staging, on 2026-12-11, the second layer was rehearsed with the newest image in the registry other than the running one. The plan made exactly the two expected changes, and 182 seconds after the apply began the service was stable and `/api/health` served the earlier build; a request loop through the public name counted 189 requests over the change, none answered other than 2xx. The restore with the recorded digest served the running build again, with 131 requests and none other than 2xx, and a plan with that digest afterwards showed no changes. On an Apple silicon workstation the hand plans need a native arm64 `terraform`: there, an Intel build did not start the AWS provider within terraform's 60-second plugin start limit.
 
@@ -342,7 +342,7 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 - **Accounts and contestants.** The Admin App's contestant list, `/admin/contestants`, finds a candidate by name, address or external id, and the contestant page fixes the account: it changes an address, mails or copies a sign-in link, and invites a new address. See [Admin app § Contestants](/developers-guide/admin-app#contestants).
 - **Editing for a candidate.** The contestant page's **Open in Contestant App** acts as the candidate, and the administrator edits the profile, the answers and the nominations, also while editing is locked. See [Admin app § Acting as a contestant](/developers-guide/admin-app#acting-as-a-contestant).
 - **What waits for an administrator.** The pending-tasks queue, `/admin/pending-tasks`, lists what waits for review, oldest first. See [Admin app § Pending tasks](/developers-guide/admin-app#pending-tasks).
-- **Errors in the browser.** The client error records are read with the Logs Insights query of [Operations § Client errors](/developers-guide/deployment/operations#reading-them), on the deployment's log group `/openvaa/nuorten-2027/frontend`. Where the deployment forwards to PostHog, the same records are `$exception` events, counted for one build with:
+- **Errors in the browser.** The client error records are read with the Logs Insights query of [Operations § Client errors](/developers-guide/deployment/operations#reading-them), on the deployment's log group `/openvaa/<deployment>/frontend`. Where the deployment forwards to PostHog, the same records are `$exception` events, counted for one build with:
 
   ```bash
   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project <digits> \

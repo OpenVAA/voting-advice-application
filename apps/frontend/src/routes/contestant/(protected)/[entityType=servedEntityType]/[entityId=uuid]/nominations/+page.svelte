@@ -65,12 +65,13 @@ Return follows it and leads to the entity's home wherever the main button leads 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
+  import { DecidedNotice } from '#contestant/components/decidedNotice/index.ts';
   import { NominationCard } from '#contestant/components/nominationCard/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import {
     NOMINATION_REFUSAL_MESSAGE,
     parentNoticeOf,
@@ -405,34 +406,21 @@ Return follows it and leads to the entity's home wherever the main button leads 
             tabindex={-1}>
             {#if parentNotice}
               {@const sentence = parentNoticeSentence(parentNotice, nomination, textType)}
-              <div
-                class="bg-base-200 p-md mt-md gap-sm flex flex-col rounded-md"
-                data-testid="nomination-parent-notice">
-                <p>{t(sentence.key, sentence.values)}</p>
-                {#if parentNotice.reason}
-                  <dl>
-                    <dt class="font-bold">{t('contestantApp.nominations.parentNotice.reasonLabel')}</dt>
-                    <dd class="wrap-anywhere whitespace-pre-line" data-testid="nomination-parent-notice-reason">
-                      {parentNotice.reason}
-                    </dd>
-                  </dl>
-                {/if}
-                {#if !contestantCtx.actAs}
-                  <Button
-                    type="button"
-                    text={t('contestantApp.nominations.parentNotice.dismiss')}
-                    disabled={!!notices.dismissing}
-                    loading={notices.dismissing === parentNotice.id}
-                    onclick={() => dismissNotice(nomination.id, parentNotice)}
-                    class="self-end"
-                    data-testid="nomination-parent-notice-dismiss" />
-                {/if}
-                <LiveErrorMessage
-                  message={dismissFailedId === parentNotice.id
-                    ? t('contestantApp.nominations.parentNotice.dismissFailed')
-                    : undefined}
-                  data-testid="nomination-parent-notice-dismiss-failed" />
-              </div>
+              <DecidedNotice
+                message={t(sentence.key, sentence.values)}
+                reason={parentNotice.reason}
+                reasonLabel={t('contestantApp.nominations.parentNotice.reasonLabel')}
+                dismissText={t('contestantApp.nominations.parentNotice.dismiss')}
+                canDismiss={!contestantCtx.actAs}
+                dismissing={!!notices.dismissing}
+                loading={notices.dismissing === parentNotice.id}
+                onDismiss={() => dismissNotice(nomination.id, parentNotice)}
+                failure={dismissFailedId === parentNotice.id
+                  ? t('contestantApp.nominations.parentNotice.dismissFailed')
+                  : undefined}
+                testIdPrefix="nomination-parent-notice"
+                class="bg-base-200 mt-md"
+                data-testid="nomination-parent-notice" />
             {/if}
             {#if !nomination.confirmed}
               <p class="small-info mt-md" data-testid="nomination-pending-note">

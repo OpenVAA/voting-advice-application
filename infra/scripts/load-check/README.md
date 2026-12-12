@@ -331,7 +331,7 @@ step below it), `figure_meets_assumed_peak=yes|no`, and the `assumed_…` and `s
 
 `sign_in_attempts` and `sign_in_failed` are k6's own counts of the step's sign-ins and of those not answered with a
 session, the passes plus the fails, and the fails, of `sign_in_success{step:<i>}`. `sign_in_failed` counts every sign-in
-that yielded no session, whatever the cause: a refusal, which answers 400 from the form action whatever Auth's reason, a
+that yielded no session, whatever the cause: a refusal, which answers 400 from the form action, or 429 when Auth refused the sign-in at its rate limit, a
 5xx, a timeout or a reply without the session cookie. It is the count of record of failed sign-ins per step. The
 frontend's `Contestant sign-in failed:` lines name the reason of a refusal and are a lower bound: the task's log driver
 runs non-blocking and can drop lines when its buffer is full, and Logs Insights indexes lines after a delay. The local

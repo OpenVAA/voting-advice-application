@@ -11,6 +11,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { disclosureToggle, expandDisclosure } from '../../utils/disclosure';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
@@ -180,16 +181,9 @@ export function createEntityFilters(page: Page) {
         } else {
           row = rows.filter({ hasText: target as RegExp | string }).first();
         }
-        // Auto-expand if collapsed. The row holds option checkboxes and other buttons, so the disclosure button is selected by its `aria-expanded` attribute.
-        // reason: the disclosure contract is the `aria-expanded` attribute, which is locale-stable; getByRole cannot select on the attribute's presence regardless of its value.
         // Hard-assert toggle visibility (per fixture rigidity contract) before reading state — no `.catch(() => true)` swallowing a frontend regression that would surface as zero-options downstream.
-        // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-        const toggle = row.locator('button[aria-expanded]').first();
-        await expect(toggle).toBeVisible({ timeout: 2_000 });
-        const isExpanded = (await toggle.getAttribute('aria-expanded')) === 'true';
-        if (!isExpanded) {
-          await toggle.click();
-        }
+        await expect(disclosureToggle(row)).toBeVisible({ timeout: 2_000 });
+        await expandDisclosure(row);
         return createFilter(row);
       },
 

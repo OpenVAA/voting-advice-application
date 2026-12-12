@@ -75,13 +75,17 @@ Signs a user in with an email address and a password, and leads a user who has n
   const failureStatus = $derived(outcome.state === 'failed' ? outcome.status : undefined);
   const failure = $derived(failureStatus === undefined ? undefined : failureSentence(failureStatus));
 
+  /** The window of the backend's sign-in rate limit, which a refusal with 429 asks the user to wait out. */
+  const AUTH_RATE_LIMIT_MINUTES = 5;
+
   /**
-   * The sentence for a refused sign-in. A wrong address, a wrong password and an account with no password are all refused with 400, and share one sentence.
+   * The sentence for a refused sign-in. A wrong address, a wrong password and an account with no password are all refused with 400, and share one sentence; a sign-in refused at the backend's rate limit is refused with 429 and asks the user to wait.
    * @param status - The status of the refusal.
    */
   function failureSentence(status: number): string {
     if (status === 400) return t('error.wrongEmailOrPassword');
     if (status === 403) return t('contestantApp.login.noProfile');
+    if (status === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('contestantApp.login.unknownError');
   }
 

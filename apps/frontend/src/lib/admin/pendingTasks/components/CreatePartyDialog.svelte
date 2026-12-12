@@ -42,13 +42,13 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   import { isLocalizedString } from '@openvaa/app-shared';
   import { Button } from '#lib/components/button/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
-  import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
   import { outcomeKey } from '../labels';
   import type { NominationAction } from '@openvaa/app-shared';
-  import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
+  import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { CreatePartyDialogProps } from './CreatePartyDialog.type';
 

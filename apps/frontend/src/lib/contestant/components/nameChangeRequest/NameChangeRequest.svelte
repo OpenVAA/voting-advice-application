@@ -45,17 +45,18 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
-  import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
+  import { DecidedNotice } from '#lib/contestant/components/decidedNotice/index.ts';
   import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { normalizeLocalizedName, sameLocalizedName } from '#lib/utils/localizedText.ts';
   import type { EntityNames, EntityNotice } from '@openvaa/app-shared';
   import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
-  import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
+  import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { NameChangeRequestProps } from './NameChangeRequest.type';
 
@@ -71,7 +72,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     ...restProps
   }: NameChangeRequestProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` is a stable reference; `locale` and `dataRoot` are reactive accessors and are read as `ctx.locale` and `ctx.dataRoot`.
   const ctx = getAppContext();
   const { t } = ctx;
 
@@ -153,12 +154,13 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     };
   }
 
-  /** Names as one line of text: a candidate's first and last name, an organization's name in the UI locale with its short name. */
+  /** Names as one line of text: a candidate's name as the data root formats it, an organization's name in the UI locale with its short name. */
   function namesText(names: EntityNames): string {
-    if ('first_name' in names) return `${names.first_name} ${names.last_name}`.trim();
+    if ('first_name' in names)
+      return ctx.dataRoot.formatCandidateName({ object: { firstName: names.first_name, lastName: names.last_name } });
     const name = translate(names.name, ctx.locale);
     const shortName = names.short_name ? translate(names.short_name, ctx.locale) : '';
-    return shortName ? `${name} (${shortName})` : name;
+    return shortName ? t('contestantApp.basicInfo.nameRequest.nameWithShortName', { name, shortName }) : name;
   }
 
   function open(): void {
@@ -232,39 +234,32 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
       </p>
     {/if}
 
-    {#if pending}
-      <p role="status" data-testid="{TEST_ID}-pending">
-        {t('contestantApp.basicInfo.nameRequest.pending', { names: namesText(pending.requested) })}
-      </p>
-    {/if}
+    <div role="status" class={pending ? undefined : '-mt-sm'}>
+      {#if pending}
+        <p data-testid="{TEST_ID}-pending">
+          {t('contestantApp.basicInfo.nameRequest.pending', { names: namesText(pending.requested) })}
+        </p>
+      {/if}
+    </div>
 
     {#each nameNotices as notice (notice.id)}
-      <div class="bg-base-100 p-md gap-sm flex w-full flex-col rounded-md" data-testid="{TEST_ID}-notice">
-        <p>
-          {t(
-            notice.status === 'approved'
-              ? 'contestantApp.basicInfo.nameRequest.approved'
-              : 'contestantApp.basicInfo.nameRequest.rejected',
-            { names: namesText(notice.details) }
-          )}
-        </p>
-        {#if notice.reason}
-          <dl>
-            <dt class="font-bold">{t('contestantApp.basicInfo.nameRequest.reasonLabel')}</dt>
-            <dd class="whitespace-pre-line" data-testid="{TEST_ID}-reason">{notice.reason}</dd>
-          </dl>
-        {/if}
-        {#if !actAs}
-          <Button
-            type="button"
-            text={t('contestantApp.basicInfo.nameRequest.dismiss')}
-            disabled={!!notices.dismissing}
-            loading={notices.dismissing === notice.id}
-            onclick={() => notices.dismiss(notice.id)}
-            class="self-end"
-            data-testid="{TEST_ID}-dismiss" />
-        {/if}
-      </div>
+      <DecidedNotice
+        message={t(
+          notice.status === 'approved'
+            ? 'contestantApp.basicInfo.nameRequest.approved'
+            : 'contestantApp.basicInfo.nameRequest.rejected',
+          { names: namesText(notice.details) }
+        )}
+        reason={notice.reason}
+        reasonLabel={t('contestantApp.basicInfo.nameRequest.reasonLabel')}
+        dismissText={t('contestantApp.basicInfo.nameRequest.dismiss')}
+        canDismiss={!actAs}
+        dismissing={!!notices.dismissing}
+        loading={notices.dismissing === notice.id}
+        onDismiss={() => notices.dismiss(notice.id)}
+        testIdPrefix={TEST_ID}
+        class="bg-base-100"
+        data-testid="{TEST_ID}-notice" />
     {/each}
     <LiveErrorMessage
       message={notices.failed === 'dismiss' ? t('contestantApp.basicInfo.nameRequest.dismissFailed') : undefined}

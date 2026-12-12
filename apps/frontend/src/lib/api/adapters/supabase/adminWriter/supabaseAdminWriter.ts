@@ -36,7 +36,7 @@ import type {
   ContestantAdminResults,
   ContestantLinkMail,
   ContestantListPage,
-  LocalizedText,
+  LocalizedString,
   NominationAction,
   NominationActionResult,
   NominationPanelElement,
@@ -133,8 +133,8 @@ export type ContestantLinkTarget = { userId: string } | { invitationId: string }
 export type AdminEntityChanges = {
   firstName?: string;
   lastName?: string;
-  name?: LocalizedText;
-  shortName?: LocalizedText | null;
+  name?: LocalizedString;
+  shortName?: LocalizedString | null;
   image?: StoredImage | null;
   confirmed?: boolean;
 };
@@ -146,12 +146,12 @@ export type AdminEntityUpdateOutcome =
 /** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
 export type AdminContestantEntity =
   | ({ entityType: 'candidate' } & AdminEntityFields & { firstName: string; lastName: string })
-  | ({ entityType: 'organization' } & AdminEntityFields & { name: LocalizedText | null });
+  | ({ entityType: 'organization' } & AdminEntityFields & { name: LocalizedString | null });
 
 /** The fields every entity the admin page edits has. */
 interface AdminEntityFields {
   id: string;
-  shortName: LocalizedText | null;
+  shortName: LocalizedString | null;
   image: StoredImage | null;
   /** The public address of `image`, or null when the entity has none. */
   imageUrl: string | null;

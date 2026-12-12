@@ -12,7 +12,7 @@
       "candidate": "Täida oma põhiandmed ja soovi korral laadi üles foto.",
       "organization": "Täida oma erakonna põhiandmed ja soovi korral laadi üles logo."
     },
-    "invalidField": "Välja „{field}” sisu ei saa salvestada. Salvestamiseks paranda see või tühjenda väli.",
+    "invalidField": "Välja „{field}“ sisu ei saa salvestada. Salvestamiseks paranda see või tühjenda väli.",
     "logoInfo": "Kõige paremini sobib ruudukujuline pilt: logo kuvatakse väikeses ruudus ja sellest välja jääv osa lõigatakse ära.",
     "nameRequest": {
       "approved": "Nimemuutus {names} kiideti heaks.",
@@ -28,6 +28,7 @@
         "organization": "Sinu erakonna nime ei saa siin enam muuta, sest erakond on kinnitatud. Kirjuta soovitud nimi ja lühend igas keeles ning administraatorid vaatavad sinu taotluse läbi."
       },
       "loadFailed": "Nimemuutuse taotlusi ei õnnestunud laadida.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Taotle nimemuutust",
       "openReplace": "Muuda taotlust",
       "pending": "Taotletud: {names}. Ootab administraatorite otsust.",

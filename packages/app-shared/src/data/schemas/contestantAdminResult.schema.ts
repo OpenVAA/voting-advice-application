@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import { NotifyReplySchema } from './nominationReview.schema';
 import { StoredImageSchema } from './storedImage.schema';
 
@@ -61,9 +62,6 @@ export const CONTESTANT_AUDIT_ACTIONS = [
 /** An action of the administrator audit log. */
 export type ContestantAuditAction = (typeof CONTESTANT_AUDIT_ACTIONS)[number];
 
-/** Text by locale, as the database stores a localized name. */
-const LocalizedTextSchema = z.record(z.string(), z.string());
-
 /** One account of a list row. `email` is null for a placeholder address, `masked_identifier` when the account has no identifier. */
 const ContestantListAccountSchema = z.strictObject({
   user_id: z.string(),
@@ -75,8 +73,8 @@ const ContestantListAccountSchema = z.strictObject({
 const ContestantListNominationSchema = z.strictObject({
   election_id: z.string(),
   election_symbol: z.string().nullable(),
-  parent_name: LocalizedTextSchema.nullable(),
-  constituency_name: LocalizedTextSchema.nullable(),
+  parent_name: LocalizedStringSchema.nullable(),
+  constituency_name: LocalizedStringSchema.nullable(),
   confirmed: z.boolean()
 });
 
@@ -85,8 +83,8 @@ const ContestantListRowSchema = z.strictObject({
   id: z.string(),
   first_name: z.string().nullable(),
   last_name: z.string().nullable(),
-  name: LocalizedTextSchema.nullable(),
-  short_name: LocalizedTextSchema.nullable(),
+  name: LocalizedStringSchema.nullable(),
+  short_name: LocalizedStringSchema.nullable(),
   confirmed: z.boolean(),
   external_id: z.string().nullable(),
   updated_at: z.string(),
@@ -101,10 +99,10 @@ export const ContestantListPageSchema = z.strictObject({
   total: z.number().int().nonnegative(),
   rows: z.array(ContestantListRowSchema),
   elections: z.array(
-    z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable(), sort_order: z.number().nullable() })
+    z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), sort_order: z.number().nullable() })
   ),
   constituencies: z.array(
-    z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable(), election_ids: z.array(z.string()) })
+    z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), election_ids: z.array(z.string()) })
   )
 });
 
@@ -197,8 +195,8 @@ export const AdminEntityUpdateReplySchema = z.strictObject({
   updated_at: z.string().min(1),
   first_name: z.string().optional(),
   last_name: z.string().optional(),
-  name: LocalizedTextSchema.nullable().optional(),
-  short_name: LocalizedTextSchema.nullable().optional(),
+  name: LocalizedStringSchema.nullable().optional(),
+  short_name: LocalizedStringSchema.nullable().optional(),
   image: z.json().optional(),
   color: z.json().optional(),
   confirmed: z.boolean().optional()
@@ -213,7 +211,7 @@ export const AdminInvitationReplySchema = z.strictObject({
 /** The columns the admin page reads of every entity it edits. `updated_at` is the version every write of the row carries. */
 const AdminEntityRowBase = {
   id: z.string(),
-  short_name: LocalizedTextSchema.nullable(),
+  short_name: LocalizedStringSchema.nullable(),
   image: StoredImageSchema.nullable(),
   confirmed: z.boolean(),
   external_id: z.string().nullable(),
@@ -230,11 +228,9 @@ export const AdminCandidateRowSchema = z.strictObject({
 /** An organization row as the admin page reads it. */
 export const AdminOrganizationRowSchema = z.strictObject({
   ...AdminEntityRowBase,
-  name: LocalizedTextSchema.nullable()
+  name: LocalizedStringSchema.nullable()
 });
 
-/** Text by locale. */
-export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 /** The answer of `list`. */
 export type ContestantListPage = z.infer<typeof ContestantListPageSchema>;
 /** One row of the contestant list. */

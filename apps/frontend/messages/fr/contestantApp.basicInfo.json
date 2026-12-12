@@ -28,6 +28,7 @@
         "organization": "Le nom de votre parti ne peut plus être modifié ici, car le parti a été confirmé. Saisissez le nom et le sigle souhaités dans chaque langue et les administrateurs examineront votre demande."
       },
       "loadFailed": "Les demandes de changement de nom n’ont pas pu être chargées.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Demander un changement de nom",
       "openReplace": "Modifier la demande",
       "pending": "Demandé : {names}. En attente des administrateurs.",

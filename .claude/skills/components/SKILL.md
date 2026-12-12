@@ -208,7 +208,7 @@ App, so neither app grows a second copy:
   rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
   empty page, and `onChange(nextSet)`. The contestant list (`ContestantTable`) and the Pending tasks
   queue both render through it; a new admin list does too, rather than writing `<table>`.
-- **`EntityProfileFields`** (`#contestant/components/entityProfileFields`): a candidate's or
+- **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or
   organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
   `getContestantContext` to throw). `type`, `values`, `nameEditable`, `requiredLocale`, `nameNoteId`,
   `onNameChange(property, value)`, optional `color` and `image` (with the caller's `action` snippet),

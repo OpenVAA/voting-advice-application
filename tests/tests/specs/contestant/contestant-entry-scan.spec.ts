@@ -42,7 +42,7 @@ import {
 } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import {
-  measureBorderContrastInSchemes,
+  measureContrastInSchemes,
   measureControlBoundaryContrast,
   NON_TEXT_CONTRAST_MINIMUM
 } from '../../utils/nonTextContrast';
@@ -421,12 +421,12 @@ test("sign-in screen: the typed text and the button are at the body's size", asy
 test('sign-in screen: the email and password fields have an edge of at least 3:1 in the light and the dark theme', async ({
   page
 }, testInfo) => {
-  const email = await measureBorderContrastInSchemes(
+  const email = await measureContrastInSchemes(
     page,
     async () => (await openSignIn(page)).getEmailField(),
     measureControlBoundaryContrast
   );
-  const password = await measureBorderContrastInSchemes(
+  const password = await measureContrastInSchemes(
     page,
     async () => (await openSignIn(page)).getPasswordField(),
     measureControlBoundaryContrast
@@ -447,7 +447,7 @@ test('sign-in screen: the email and password fields have an edge of at least 3:1
 test('registration screen: the code field has an edge of at least 3:1 in the light and the dark theme', async ({
   page
 }, testInfo) => {
-  const ratios = await measureBorderContrastInSchemes(
+  const ratios = await measureContrastInSchemes(
     page,
     async () => {
       const registerPage = createContestantRegisterPage(page);
@@ -467,7 +467,7 @@ test('registration screen: the code field has an edge of at least 3:1 in the lig
 test('registration screen: the option radios have an edge of at least 3:1 in the light and the dark theme', async ({
   page
 }, testInfo) => {
-  const ratios = await measureBorderContrastInSchemes(
+  const ratios = await measureContrastInSchemes(
     page,
     async () => {
       const registerPage = createContestantRegisterPage(page);

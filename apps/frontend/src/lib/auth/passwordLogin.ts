@@ -43,7 +43,8 @@ export async function passwordLogin({
 }): Promise<PasswordLoginOutcome> {
   const signInError = await signIn({ context, email, password });
   if (signInError) {
-    log.error(`${logLabel} failed: ${signInError}`);
+    log.error(`${logLabel} failed: ${signInError.message}`);
+    if (signInError.status === 429) return { ok: false, status: 429, reason: 'rateLimited' };
     return { ok: false, status: 400, reason: 'invalidCredentials' };
   }
 
@@ -63,26 +64,29 @@ export type PasswordLoginContext = SessionAdmissionContext & {
      * @returns The backend's error, or an object carrying `null`.
      */
     signInWithPassword(credentials: { email: string; password: string }): Promise<{
-      error: { message: string } | null;
+      error: { message: string; status?: number } | null;
     }>;
   };
 };
 
 /**
- * What a login attempt came to: refused credentials, or what the admission of the session came to.
+ * What a login attempt came to: refused credentials, a sign-in refused at the backend's rate limit, or what the admission of the session came to.
  *
- * Statuses are the ones the callers return for these cases, so translating an outcome into a form-action failure stays a one-liner. `reason` is for the caller and the logs; it is never surfaced to the browser as a message, because the three failures are deliberately indistinguishable to an unauthenticated caller beyond their status.
+ * Statuses are the ones the callers return for these cases, so translating an outcome into a form-action failure stays a one-liner. `reason` is for the caller and the logs; it is never surfaced to the browser as a message, because the failures are deliberately indistinguishable to an unauthenticated caller beyond their status. A rate-limit refusal keeps its own status 429 so the page can say to wait rather than that the credentials are wrong.
  */
-export type PasswordLoginOutcome = SessionAdmissionOutcome | { ok: false; status: 400; reason: 'invalidCredentials' };
+export type PasswordLoginOutcome =
+  | SessionAdmissionOutcome
+  | { ok: false; status: 400; reason: 'invalidCredentials' }
+  | { ok: false; status: 429; reason: 'rateLimited' };
 
 /**
  * The ONE place a backend sign-in is issued.
  *
- * Isolated so its body can be swapped — for a call through the data-writer interface, say — without touching this module's contract or any caller. Returns the error MESSAGE rather than the error object, so nothing vendor-shaped escapes into the outcome, and returns nothing at all on success so the credentials cannot ride along.
+ * Isolated so its body can be swapped — for a call through the data-writer interface, say — without touching this module's contract or any caller. Returns only the error's message and HTTP status rather than the error object, so nothing vendor-shaped escapes into the outcome, and returns nothing at all on success so the credentials cannot ride along.
  * @param options.context - This request's own auth surface.
  * @param options.email - The submitted e-mail.
  * @param options.password - The submitted password.
- * @returns The backend's error message, or `undefined` when the sign-in succeeded.
+ * @returns The backend's error message and status, or `undefined` when the sign-in succeeded.
  */
 async function signIn({
   context,
@@ -92,7 +96,7 @@ async function signIn({
   context: PasswordLoginContext;
   email: string;
   password: string;
-}): Promise<string | undefined> {
+}): Promise<{ message: string; status?: number } | undefined> {
   const { error } = await context.auth.signInWithPassword({ email, password });
-  return error?.message;
+  return error ? { message: error.message, status: error.status } : undefined;
 }

@@ -1,11 +1,7 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import { defaultLocaleCode } from '../../settings/defaultLocaleCode';
 import { staticSettings } from '../../settings/staticSettings';
-
-/**
- * A localised string as it is stored: an object keyed by locale. Mirrors `LocalizedString` in `../localized.type`.
- */
-const LocalizedStringSchema = z.record(z.string(), z.string());
 
 /**
  * The locale key a plain-string `info` is filed under when it is normalised into a locale object below.

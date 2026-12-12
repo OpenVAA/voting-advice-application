@@ -28,6 +28,7 @@
         "organization": "Puolueesi nimeä ei voi enää muuttaa täällä, koska puolue on vahvistettu. Kirjoita haluamasi nimi ja lyhenne kullakin kielellä, niin ylläpitäjät käsittelevät pyyntösi."
       },
       "loadFailed": "Nimenmuutospyyntöjä ei voitu ladata.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Pyydä nimenmuutosta",
       "openReplace": "Muuta pyyntöä",
       "pending": "Pyydetty: {names}. Odottaa ylläpitäjien käsittelyä.",

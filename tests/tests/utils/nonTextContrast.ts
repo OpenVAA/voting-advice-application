@@ -138,13 +138,13 @@ export async function measureControlBoundaryContrast(locator: Locator): Promise<
 }
 
 /**
- * Measure an element's border contrast in each of {@link COLOR_SCHEMES}: emulate the scheme, open the view afresh and measure the element `open` returns.
+ * Measure an element's non-text contrast in each of {@link COLOR_SCHEMES}: emulate the scheme, open the view afresh and measure the element `open` returns.
  * @param page - The page, whose colour scheme is left at the last one measured.
  * @param open - Opens the view under the current scheme and returns the element to measure.
  * @param measure - How the element is measured: {@link measureBorderContrast} by default, or {@link measureControlBoundaryContrast} for a control whose boundary is drawn by an ancestor.
  * @returns The contrast ratio in each scheme.
  */
-export async function measureBorderContrastInSchemes(
+export async function measureContrastInSchemes(
   page: Page,
   open: () => Promise<Locator>,
   measure: (locator: Locator) => Promise<number> = measureBorderContrast

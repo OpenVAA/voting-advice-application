@@ -101,7 +101,7 @@ export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'admin-contestants-';
 export const ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX = 'admin-nomination-review-';
 
 /** The local-part prefix of every address the opt-in screenshots of the translation review invent: the user its used code registers. */
-export const REVIEW_SHOTS_ADDRESS_PREFIX = 'review-shots-';
+export const TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX = 'translation-review-shots-';
 
 /**
  * Every address prefix of this module, one per spec or setup.
@@ -122,7 +122,7 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   CANDIDATE_MAIL_ADDRESS_PREFIX,
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX,
-  REVIEW_SHOTS_ADDRESS_PREFIX
+  TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX
 ]);
 
 /**

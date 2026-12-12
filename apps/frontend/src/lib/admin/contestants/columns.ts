@@ -1,4 +1,4 @@
-import type { ContestantListPage, LocalizedText, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantListPage, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -18,7 +18,7 @@ export interface ContestantNominationColumn {
   kind: 'nomination';
   electionId: string;
   /** The election's name by locale, its header. */
-  electionName: LocalizedText | null;
+  electionName: LocalizedString | null;
   /** What the nomination's parent is to this entity type: a candidate's party, an organization's alliance. */
   parentLabel: TranslationKey;
 }

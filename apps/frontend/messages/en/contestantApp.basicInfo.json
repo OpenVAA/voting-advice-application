@@ -28,6 +28,7 @@
         "organization": "Your party’s name can no longer be changed here because the party has been confirmed. Type the name and short name you want in each language, and the administrators will review your request."
       },
       "loadFailed": "Your name change requests could not be loaded.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Request a name change",
       "openReplace": "Change your request",
       "pending": "Requested: {names}. Waiting for the administrators.",

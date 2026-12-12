@@ -1,5 +1,5 @@
 import { translate } from '#lib/i18n/index.ts';
-import type { EntityNames, LocalizedText, PendingTask } from '@openvaa/app-shared';
+import type { EntityNames, LocalizedString, PendingTask } from '@openvaa/app-shared';
 
 /** The names an entity holds now, as a name-change row carries them. */
 type CurrentNames = Extract<PendingTask, { kind: 'name-change' }>['current'];
@@ -11,7 +11,7 @@ type CurrentNames = Extract<PendingTask, { kind: 'name-change' }>['current'];
  * @param noName - The text for a missing name.
  * @returns The text.
  */
-export function nameText(value: string | LocalizedText | null | undefined, locale: string, noName: string): string {
+export function nameText(value: string | LocalizedString | null | undefined, locale: string, noName: string): string {
   return translate(value, locale) || noName;
 }
 

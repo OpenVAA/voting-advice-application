@@ -26,6 +26,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { disclosureToggle, expandDisclosure } from '../../utils/disclosure';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
@@ -86,7 +87,7 @@ export function createQuestionInfo(page: Page): QuestionInfoFixture {
         await nthOrFirst(popupButton, question).click();
         await expect(nthOrFirst(popupModal, question)).toBeVisible();
       } else {
-        await nthOrFirst(expanderButton, question).getByRole('button').first().click();
+        await disclosureToggle(nthOrFirst(expanderButton, question)).click();
         // Expander reveals the inline body — assert NO modal appears. The popup modal is never mounted in expander mode (count=0); `toBeHidden()` passes for both the not-attached and hidden states and is the lint-preferred form (playwright/no-useless-not).
         // The count is 0 while the popup body is served by the drawer host: the testid sits on the info BODY inside the host's payload, not on the host's persistent `<dialog>`, so in expander mode nothing carrying this testid is ever mounted. Had the testid moved onto the dialog, this assertion would measure a dialog that exists but is closed — a different claim wearing the same code.
         await expect(popupModal).toBeHidden();
@@ -102,11 +103,10 @@ export function createQuestionInfo(page: Page): QuestionInfoFixture {
     },
 
     async expectArguments(question: QuestionRef, type: 'ordinal' | 'boolean' | 'categorical'): Promise<void> {
-      // The arguments live in a collapsible Expander (QuestionExtendedInfo.svelte) whose content mounts ONLY when expanded (`{#if expanded}` in Expander.svelte). Expand it first by clicking its disclosure button (the Expander starts collapsed; expectArguments is called against a freshly opened modal, so a single click reveals it deterministically).
+      // The arguments live in a collapsible Expander (QuestionExtendedInfo.svelte) whose content mounts ONLY when expanded (`{#if expanded}` in Expander.svelte). Expand it first through its disclosure button (the Expander starts collapsed; expectArguments is called against a freshly opened modal).
       const argumentsExpander = page.getByTestId(testIds.voter.questions.argumentsExpander);
       await expect(argumentsExpander).toBeVisible();
-      await argumentsExpander.getByRole('button').first().click();
-      await expect(argumentsExpander.getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');
+      await expandDisclosure(argumentsExpander);
 
       // The type-appropriate layout renders a grouped argument block keyed by choiceId (categorical) or the ARGUMENT_TYPE string (ordinal/boolean).
       // `QuestionArguments.svelte:64` bakes the suffix into the testid, so the reader targets `voter-questions-argument-group-{suffix}` (an exact-match distinct testid) — NOT the bare base, which never resolves.

@@ -111,7 +111,7 @@ export function createAdminLoginPage(page: Page) {
      * @param locale - The locale of the page.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'AdminAppLogin', locale }) || '/'), {
+      await page.goto(localePath(locale) + buildRoute({ route: 'AdminAppLogin', locale }) || '/', {
         waitUntil: 'domcontentloaded'
       });
       await expect(emailInput).toBeVisible({ timeout: TIMEOUTS.slowPage });

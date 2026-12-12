@@ -698,6 +698,7 @@ export type TranslationKey =
   | 'contestantApp.basicInfo.nameRequest.intro.candidate'
   | 'contestantApp.basicInfo.nameRequest.intro.organization'
   | 'contestantApp.basicInfo.nameRequest.loadFailed'
+  | 'contestantApp.basicInfo.nameRequest.nameWithShortName'
   | 'contestantApp.basicInfo.nameRequest.open'
   | 'contestantApp.basicInfo.nameRequest.openReplace'
   | 'contestantApp.basicInfo.nameRequest.pending'

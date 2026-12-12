@@ -17,7 +17,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { readReport, repoRoot, ReportError, resolveFromRepo, TITLE_SEPARATOR } from './e2e-report.mjs';
+import { readReport, repoRoot, ReportError, resolveFromRepo, TITLE_SEPARATOR, VOID_MARKER } from './e2e-report.mjs';
 
 const args = process.argv.slice(2);
 let runDir = '';
@@ -53,8 +53,6 @@ function readOr(name, fallback) {
   }
 }
 
-/** The marker `e2e-run.sh` writes when it ends a run as void; its `key=value` lines record the gap the heartbeat measured. */
-const VOID_MARKER = 'VOID-host-suspend.txt';
 const voidText = readOr(VOID_MARKER, '');
 const voidFields = Object.fromEntries(
   voidText

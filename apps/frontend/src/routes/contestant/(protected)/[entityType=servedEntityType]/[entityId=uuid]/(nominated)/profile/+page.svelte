@@ -23,7 +23,6 @@ Which fields a profile has, and every text that differs between the two entity t
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
-  import { EntityProfileFields } from '#contestant/components/entityProfileFields/index.ts';
   import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
@@ -45,6 +44,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { goto } from '$app/navigation';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';

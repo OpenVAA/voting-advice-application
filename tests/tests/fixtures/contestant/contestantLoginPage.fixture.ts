@@ -379,7 +379,7 @@ export function createContestantLoginPage(page: Page) {
      */
     async expectLedToSettings(locale = 'en'): Promise<void> {
       const route = buildRoute({ route: 'ContestantAppSettings', locale });
-      const addresses = [localePath(locale, route), `/${locale}${route}`];
+      const addresses = [localePath(locale) + route, `/${locale}${route}`];
       // A sign-in that carries the settings as its redirect target reaches them after the form's post and the settings' data: two answers.
       await expect(page).toHaveURL((url) => addresses.includes(url.pathname), {
         timeout: SIGN_IN_TO_TARGET_TIMEOUT

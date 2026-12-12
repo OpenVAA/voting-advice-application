@@ -45,7 +45,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { page } from '$app/state';
   import type {
     EntityNames,
-    LocalizedText,
+    LocalizedString,
     NominationAction,
     NominationActionResult,
     PendingTask
@@ -114,7 +114,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   ]);
 
   /** A localized or plain name in the current locale, or the no-name text. */
-  function textOf(value: string | LocalizedText | null | undefined): string {
+  function textOf(value: string | LocalizedString | null | undefined): string {
     return nameText(value, ctx.locale, t('adminApp.pendingTasks.noName'));
   }
 

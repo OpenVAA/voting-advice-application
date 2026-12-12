@@ -28,6 +28,7 @@
         "organization": "Ditt partis namn kan inte längre ändras här eftersom partiet har bekräftats. Skriv det namn och den förkortning du vill ha på varje språk, så behandlar administratörerna din begäran."
       },
       "loadFailed": "Begärandena om namnbyte kunde inte läsas in.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Begär namnbyte",
       "openReplace": "Ändra begäran",
       "pending": "Begärt: {names}. Väntar på administratörerna.",

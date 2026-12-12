@@ -41,6 +41,7 @@
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { disclosureToggle, expandDisclosure } from '../../utils/disclosure';
 import { expectDocumentLocale } from '../../utils/documentLocale';
 import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
@@ -49,15 +50,6 @@ import type { Locator, Page } from '@playwright/test';
 export interface CategoryExpanderHandle {
   click(): Promise<void>;
   expectExpanded(state: boolean): Promise<void>;
-}
-
-/**
- * The disclosure button of a category expander. A card inside an open category holds buttons of its own, so the toggle is the first button carrying `aria-expanded`.
- */
-function disclosureToggle(expander: Locator): Locator {
-  // reason: the disclosure contract is the `aria-expanded` attribute, which is locale-stable; getByRole cannot select on the attribute's presence regardless of its value.
-  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  return expander.locator('button[aria-expanded]').first();
 }
 
 export function createContestantQuestionsOverviewPage(page: Page) {
@@ -92,11 +84,7 @@ export function createContestantQuestionsOverviewPage(page: Page) {
     const expanders = page.getByTestId(testIds.contestant.questions.categoryExpander);
     const expanderCount = await expanders.count();
     for (let i = 0; i < expanderCount; i++) {
-      const toggle = disclosureToggle(expanders.nth(i));
-      if ((await toggle.getAttribute('aria-expanded')) === 'false') {
-        await toggle.click();
-      }
-      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expandDisclosure(expanders.nth(i));
     }
   }
 

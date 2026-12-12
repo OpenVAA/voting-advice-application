@@ -132,7 +132,12 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     (SENTENCES[key] ?? key).replace(/\{(\w+)\}/g, (match, name: string) =>
       name in params ? String(params[name]) : match
     ),
-  dataRoot: { getElection, getConstituency },
+  dataRoot: {
+    getElection,
+    getConstituency,
+    formatCandidateName: ({ object }: { object: { firstName: string; lastName: string } }) =>
+      `${object.firstName} ${object.lastName}`
+  },
   userData: {
     get current() {
       return held.current.current;

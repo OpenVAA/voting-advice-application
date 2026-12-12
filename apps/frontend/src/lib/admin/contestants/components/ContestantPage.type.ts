@@ -2,7 +2,7 @@ import type {
   ContestantAccountDetail,
   ContestantHistoryEntry,
   ContestantInvitationDetail,
-  LocalizedText
+  LocalizedString
 } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
@@ -11,7 +11,7 @@ import type { SubmitFunction } from '$app/forms';
 /** The fields of an entity the contestant page shows and edits. `version` is the row version every write of it carries. */
 interface ContestantEntityFields {
   id: string;
-  shortName: LocalizedText | null;
+  shortName: LocalizedString | null;
   /** The public address of the portrait, or null when there is none. */
   imageUrl: string | null;
   confirmed: boolean;
@@ -22,7 +22,7 @@ interface ContestantEntityFields {
 /** An entity as the contestant page shows it: a candidate with person names, or an organization with a localized name. */
 export type ContestantEntityView =
   | ({ entityType: 'candidate'; firstName: string; lastName: string } & ContestantEntityFields)
-  | ({ entityType: 'organization'; name: LocalizedText | null } & ContestantEntityFields);
+  | ({ entityType: 'organization'; name: LocalizedString | null } & ContestantEntityFields);
 
 /** A locale a localized name is edited in, with its name in its own language. */
 export interface EditedLocale {

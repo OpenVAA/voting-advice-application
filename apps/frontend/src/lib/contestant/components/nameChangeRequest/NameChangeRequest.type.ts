@@ -1,9 +1,9 @@
 import type { EntityNames, ServedEntityType } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
-import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
 import type { EntityNoticesState } from '#lib/contestant/utils/entityNotices.svelte.ts';
 import type { NameState } from '#lib/contestant/utils/nameRule.ts';
+import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
 
 export type NameChangeRequestProps = SvelteHTMLElements['div'] & {
   /**

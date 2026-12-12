@@ -12,7 +12,7 @@
       "candidate": "Udfyld dine grundlæggende oplysninger, og upload et billede, hvis du ønsker det.",
       "organization": "Udfyld dit partis grundlæggende oplysninger, og upload et logo, hvis du ønsker det."
     },
-    "invalidField": "Indholdet i “{field}” kan ikke gemmes. Ret det, eller tøm feltet for at gemme.",
+    "invalidField": "Indholdet i »{field}« kan ikke gemmes. Ret det, eller tøm feltet for at gemme.",
     "logoInfo": "Et kvadratisk billede fungerer bedst: logoet vises i et lille kvadrat, og alt uden for det beskæres.",
     "nameRequest": {
       "approved": "Navneændringen til {names} blev godkendt.",
@@ -28,6 +28,7 @@
         "organization": "Dit partis navn kan ikke længere ændres her, fordi partiet er blevet bekræftet. Skriv det navn og den forkortelse, du ønsker, på hvert sprog, så behandler administratorerne din anmodning."
       },
       "loadFailed": "Anmodninger om navneændring kunne ikke indlæses.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Anmod om navneændring",
       "openReplace": "Ret anmodningen",
       "pending": "Anmodet: {names}. Afventer administratorerne.",

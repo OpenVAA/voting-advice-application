@@ -28,6 +28,7 @@
         "organization": "Den Numm vun Ärer Partei kann hei net méi geännert ginn, well d’Partei confirméiert gouf. Gitt den Numm an d’Ofkierzung, déi Dir wëllt, an all Sprooch an, an d’Administrateuren iwwerpréiwen Är Ufro."
       },
       "loadFailed": "D’Ufroe fir eng Nummännerung konnten net geluede ginn.",
+      "nameWithShortName": "{name} ({shortName})",
       "open": "Nummännerung ufroen",
       "openReplace": "Ufro änneren",
       "pending": "Gefrot: {names}. Waart op d’Administrateuren.",

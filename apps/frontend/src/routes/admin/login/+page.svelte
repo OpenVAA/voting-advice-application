@@ -61,6 +61,9 @@
   /** The id of the message, which the heading names as its description while it is shown. */
   const messageId = $props.id();
 
+  /** The window of the backend's sign-in rate limit, which a refusal with 429 asks the user to wait out. */
+  const AUTH_RATE_LIMIT_MINUTES = 5;
+
   /**
    * The sentence for a refused sign-in.
    * @param refusal - The status of the refusal.
@@ -68,6 +71,7 @@
   function failureSentence(refusal: number): string {
     if (refusal === 400) return t('error.wrongEmailOrPassword');
     if (refusal === 403) return t('error.403');
+    if (refusal === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('error.general');
   }
 
