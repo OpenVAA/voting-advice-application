@@ -125,6 +125,11 @@ const ENV_EXAMPLE = '.env.example';
 
 export const DENO_EXTENSIONS = ['.ts'];
 const FRONTEND_EXTENSIONS = ['.ts', '.js', '.svelte'];
+/**
+ * The Paraglide compiler's output: generated, git-ignored, reads no environment variable, and is
+ * rewritten while the frontend's own tasks run, so a scan of it can race a file away mid-read.
+ */
+const FRONTEND_GENERATED = path.join(FRONTEND_ROOT, 'lib', 'paraglide') + path.sep;
 
 /** The prefix Vite requires before it will expose a variable to the client bundle. */
 const PUBLIC_PREFIX = 'PUBLIC_';
@@ -344,8 +349,10 @@ function privateEnvReads(text, map) {
  */
 export function derivePairs() {
   const denoFiles = enumerateFiles(DENO_ROOT, DENO_EXTENSIONS);
-  const frontendFiles = enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS);
-  if (denoFiles === null || frontendFiles === null) return null;
+  const frontendFiles = enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS)?.filter(
+    (rel) => !rel.startsWith(FRONTEND_GENERATED)
+  );
+  if (denoFiles === null || !frontendFiles) return null;
 
   const deno = collectNames(denoFiles, (text, map) => codeMatches(text, DENO_READ_RE, map));
   const frontend = collectNames(frontendFiles, (text, map) => codeMatches(text, PUBLIC_TOKEN_RE, map));
