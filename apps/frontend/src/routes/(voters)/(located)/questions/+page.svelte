@@ -6,7 +6,7 @@ Display a general intro before starting answering the questions and possibly all
 
 ## Settings
 
-- `questions.questionsIntro.allowCategorySelection`: If `true` show a list of the opinion question categories, from which the user can select one or more. The questions contained in the selected categories must amount up to the minimum number of questions set by the `matching.minimumAnswers` setting for the user to be able to proceed.
+- `questions.questionsIntro.allowCategorySelection`: If `true` show a list of the opinion question categories, from which the user can select one or more. The questions contained in the selected categories must amount up to the minimum number of questions set by the `matching.minimumAnswers` setting for the user to be able to proceed. Until they do, the start button is disabled but stays in the Tab order: the sentence above it says what is needed and is its description, and a press of it moves focus to the first category.
 - `questions.questionsIntro.show`: If `false`, this page is bypassed.
 -->
 
@@ -76,6 +76,11 @@ Display a general intro before starting answering the questions and possibly all
       voterCtx.selectedQuestionBlocks.questions.length >=
         Math.min(voterCtx.opinionQuestions.length, appSettings.matching.minimumAnswers)
   );
+
+  /** The id of the sentence that says why the start button is disabled. */
+  const START_REASON_ID = 'voter-questions-start-reason';
+  /** Whether the voter can choose the categories and has not chosen enough of them, which the sentence above the start button says. */
+  const showStartReason = $derived(appSettings.questions.questionsIntro.allowCategorySelection && !canSubmit);
 
   function handleSubmit(): void {
     if (!canSubmit) return;
@@ -148,8 +153,18 @@ Display a general intro before starting answering the questions and possibly all
   {/if}
 
   {#snippet primaryActions()}
+    {#if showStartReason}
+      <p id={START_REASON_ID} class="mb-md text-center" data-testid={START_REASON_ID}>
+        {t('questions.intro.selectFirst', {
+          minQuestions: Math.min(voterCtx.opinionQuestions.length, appSettings.matching.minimumAnswers)
+        })}
+      </p>
+    {/if}
     <Button
       disabled={!canSubmit}
+      disabledReasonId={showStartReason ? START_REASON_ID : undefined}
+      onDisabledPress={() =>
+        document.querySelector<HTMLInputElement>('[data-testid="voter-questions-category-checkbox"]')?.focus()}
       onclick={handleSubmit}
       variant="main"
       icon="next"

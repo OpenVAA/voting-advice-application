@@ -5,12 +5,14 @@
     "preserveSymlinks": true,
     "types": ["$app/types", "vitest/globals"]
   },
-  "include": ["src", "tests", "vite.config.ts"],
+  "include": ["src", "tests", "scripts/translation-review", "vite.config.ts"],
   "files": [
     "vite.projectIdEnv.ts",
     "vite.projectIdEnv.test.ts",
     "vite.restartOnRootEnv.ts",
     "vite.restartOnRootEnv.test.ts",
+    "vite.ignoreUnchangedGenerated.ts",
+    "vite.ignoreUnchangedGenerated.test.ts",
     "vite.settingsTheme.ts",
     "vite.settingsTheme.test.ts",
     "kit.config.js",
@@ -19,6 +21,7 @@
     "instanceAssets.test.ts",
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
+    "../supabase/supabase/functions/_shared/mailTemplates.ts",
     "scripts/i18n/instanceMessages.ts",
     "scripts/i18n/instanceMessages.test.ts",
     "scripts/i18n/messageCatalog.ts",

@@ -1,3 +1,4 @@
+export * from './actAs';
 export * from './getUserData';
 export * from './homeApp';
 export * from './invitationCodeLogin';

@@ -1,0 +1,185 @@
+/**
+ * The voter app's constituency page, mounted for real against a fake voter context, with the real `MainContent`, `ConstituencySelector`, `Select` and `Button` below it.
+ *
+ * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held.
+ *
+ * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. A constituency is selected as a user selects it: the selector's field is focused and an option of its list is pressed. Messages are their keys, and a route is the options it was asked for.
+ */
+
+import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { DataRoot } from '@openvaa/data';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RouteOptions } from '#lib/routes/index.ts';
+
+/** Two elections held by region, and the municipalities chosen first: one in each region and one that lies in no region. */
+function dataRootOf(): DataRoot {
+  const dataRoot = new DataRoot();
+  dataRoot.provideElectionData([
+    { id: 'regional', name: 'Regional', constituencyGroupIds: ['regions'] },
+    { id: 'county', name: 'County', constituencyGroupIds: ['regions'] }
+  ]);
+  dataRoot.provideConstituencyData({
+    groups: [
+      { id: 'regions', name: 'Regions', constituencyIds: ['region-1', 'region-2'] },
+      {
+        id: 'municipalities',
+        name: 'Municipalities',
+        constituencyIds: ['municipality-1a', 'municipality-2a', 'municipality-x']
+      }
+    ],
+    constituencies: [
+      { id: 'region-1', name: 'Region 1' },
+      { id: 'region-2', name: 'Region 2' },
+      { id: 'municipality-1a', name: 'Municipality 1a', parentId: 'region-1' },
+      { id: 'municipality-2a', name: 'Municipality 2a', parentId: 'region-2' },
+      { id: 'municipality-x', name: 'Municipality X' }
+    ]
+  });
+  return dataRoot;
+}
+
+const box = { dataRoot: new DataRoot() };
+
+const appSettings = {
+  ...staticSettings,
+  ...dynamicSettings,
+  elections: { ...dynamicSettings.elections, startFromConstituencyGroup: 'municipalities' }
+};
+
+const context = {
+  t: (key: string) => key,
+  getRoute: { current: (options: RouteOptions) => JSON.stringify(options) },
+  get appSettings() {
+    return appSettings;
+  },
+  get dataRoot() {
+    return box.dataRoot;
+  },
+  get selectedConstituencies() {
+    return [];
+  },
+  get selectedElections() {
+    return [];
+  }
+};
+
+const goto = vi.fn(async (_address: string) => undefined);
+
+vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }));
+vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/constituencies') } }));
+vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: { current: false } })
+}));
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({
+    video: { hasContent: false },
+    setRouteTitle: () => undefined,
+    pageStyles: { push: () => () => undefined, use: () => undefined },
+    topBarSettings: { use: () => undefined }
+  })
+}));
+
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
+if (typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false
+    })
+  });
+}
+
+const Page = (await import('./+page.svelte')).default;
+
+const CONTINUE = '[data-testid="voter-constituencies-continue"]';
+const PICKER = 'input[role="combobox"]';
+const OPTION = '[role="option"]';
+
+let teardown: Array<() => void> = [];
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  for (const fn of teardown.reverse()) fn();
+  teardown = [];
+  box.dataRoot = new DataRoot();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+});
+
+function render(): HTMLElement {
+  box.dataRoot = dataRootOf();
+  const target = document.createElement('div');
+  document.body.appendChild(target);
+  const component = mount(Page, { target, props: { data: {} as never } });
+  flushSync();
+  teardown.push(() => {
+    unmount(component);
+    target.remove();
+  });
+  return target;
+}
+
+function one<TElement extends HTMLElement = HTMLElement>(root: ParentNode, selector: string): TElement {
+  const found = root.querySelectorAll<TElement>(selector);
+  expect(found, `elements matching ${selector}`).toHaveLength(1);
+  return found[0];
+}
+
+function textOf(element: Element): string {
+  return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** Select the constituency of that name in the page's one picker, as a user does: focus the field, then press the option. */
+async function choose(root: ParentNode, name: string): Promise<void> {
+  one(root, PICKER).focus();
+  await tick();
+  flushSync();
+  const option = [...root.querySelectorAll<HTMLElement>(OPTION)].filter((element) => textOf(element) === name);
+  expect(option, `options named ${name}`).toHaveLength(1);
+  option[0].click();
+  await tick();
+  flushSync();
+}
+
+describe('while a constituency group is chosen first', () => {
+  it('disables Continue for a constituency in which none of the elections is held', async () => {
+    const root = render();
+    await choose(root, 'Municipality X');
+
+    expect(one<HTMLInputElement>(root, PICKER).value).toMatch(/Municipality X\s*$/);
+    const button = one<HTMLButtonElement>(root, CONTINUE);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    const reason = one<HTMLElement>(root, '[data-testid="voter-constituencies-continue-reason"]');
+    expect(reason.textContent?.trim()).toBe('constituencies.noElectionHeld');
+    expect(button.getAttribute('aria-describedby')).toBe(reason.id);
+    button.click();
+    await tick();
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it('enables Continue for a constituency that lies in one where the elections are held, and goes on with that one', async () => {
+    const root = render();
+    await choose(root, 'Municipality 1a');
+
+    const button = one<HTMLButtonElement>(root, CONTINUE);
+    expect(button.disabled).toBe(false);
+    button.click();
+    await tick();
+    expect(goto).toHaveBeenCalledTimes(1);
+    const options = JSON.parse(goto.mock.calls[0][0]) as Record<string, unknown>;
+    expect(options).toMatchObject({ route: 'Elections', constituencyId: ['region-1'] });
+  });
+});
