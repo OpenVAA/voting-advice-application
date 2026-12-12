@@ -127,7 +127,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | I18N-10 | Phase 206 | Waived (OD-206-10-2) |
 | I18N-11 | Phase 206 | Complete |
 | I18N-12 | Phase 203 | Complete |
-| A11Y-08 | Phase 206 | Complete (C.16–C.19 carried to 207-09; not walked there, environment: pending todos 2026-12-09-a11y-08-c16 to c19) |
+| A11Y-08 | Phase 206 | Complete with override (C.16–C.19 deferred to v2.19 by the operator, 2026-12-12; pending todos 2026-12-09-a11y-08-c16 to c19) |
 | A11Y-09 | Phase 200 | Complete |
 | A11Y-10 | Phase 200 | Complete (as amended 2026-11-28) |
 | A11Y-11 | Phase 200 | Complete |
