@@ -161,9 +161,9 @@ describe('the bootstrap check runs in CI', () => {
 
 describe('the contestant-access check runs in CI', () => {
   it('runs `bash infra/scripts/check-contestant-access.sh` in the sql-lint job, after the bootstrap check and before the shared stack starts', () => {
-    const bootstrapCheck = SQL_LINT_RUNS.indexOf('bash infra/scripts/check-bootstrap.sh');
-    const accessCheck = SQL_LINT_RUNS.indexOf('bash infra/scripts/check-contestant-access.sh');
-    const stackStart = SQL_LINT_RUNS.indexOf('supabase start');
+    const bootstrapCheck = sqlLintStepIndex('bash infra/scripts/check-bootstrap.sh');
+    const accessCheck = sqlLintStepIndex('bash infra/scripts/check-contestant-access.sh');
+    const stackStart = sqlLintStepIndex('supabase start');
     expect(bootstrapCheck).toBeGreaterThan(-1);
     expect(accessCheck).toBeGreaterThan(bootstrapCheck);
     expect(stackStart).toBeGreaterThan(accessCheck);
