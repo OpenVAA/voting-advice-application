@@ -58,7 +58,7 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `entityDetails.showMissingAnswers`                         | `{ candidate: true, organization: true }`  | boolean per entity type                                                                |
 | `header.showFeedback`                                      | `true`                                     | boolean                                                                                |
 | `header.showHelp`                                          | `true`                                     | boolean                                                                                |
-| `header.background` | `'base-300'` | `base-100`, `base-200` or `base-300` |
+| `header.background`                                        | `'base-300'`                               | `base-100`, `base-200` or `base-300`                                                   |
 | `entities.hideIfMissingAnswers.candidate`                  | `true`                                     | boolean                                                                                |
 | `entities.hideIfMissingAnswers.organization`               | `false`                                    | boolean                                                                                |
 | `entities.showAllNominations`                              | `true`                                     | boolean                                                                                |
