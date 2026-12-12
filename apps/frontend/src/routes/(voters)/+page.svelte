@@ -12,6 +12,7 @@ The frontpage of the app for voters.
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { PosterImage } from '#lib/components/posterImage/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
@@ -22,24 +23,25 @@ The frontpage of the app for voters.
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getAppContext();
-  const { appCustomization, darkMode, getRoute, t } = ctx;
+  const { appCustomization, getRoute, t } = ctx;
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
-  const { pageStyles, topBarSettings } = getLayoutContext();
+  const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
   // Edit layout
   ////////////////////////////////////////////////////////////////////
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
-  topBarSettings.use({
-    imageSrc: darkMode.current
-      ? (appCustomization.current.poster?.urlDark ?? appCustomization.current.poster?.url ?? '/images/hero.png')
-      : (appCustomization.current.poster?.url ?? '/images/hero.png')
-  });
 </script>
 
 <MainContent title={t('dynamic.appName')} data-testid="voter-home">
+  {#snippet hero()}
+    <PosterImage
+      src={appCustomization.current.poster?.url ?? '/images/hero.png'}
+      srcDark={appCustomization.current.poster?.urlDark} />
+  {/snippet}
+
   <Button
     variant="main"
     href={getRoute.current('Intro')}

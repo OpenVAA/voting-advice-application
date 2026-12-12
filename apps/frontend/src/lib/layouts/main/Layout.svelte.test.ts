@@ -32,14 +32,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     darkMode: { current: false },
     appType: { current: 'admin' },
     appCustomization: { current: {} },
-    appSettings: {
-      headerStyle: {
-        dark: { bgColor: '', overImgBgColor: '' },
-        light: { bgColor: '', overImgBgColor: '' },
-        imgSize: '',
-        imgPosition: ''
-      }
-    },
+    appSettings: { header: { background: 'base-200' } },
     getRoute: { current: () => '' },
     openFeedbackModal: { current: () => undefined }
   })
@@ -56,7 +49,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
     navigation,
     navigationSettings: { current: { hide: false } },
     progress: { current: { current: 0 }, max: 1 },
-    topBarSettings: { current: { imageSrc: undefined, progress: 'hide', actions: {} } },
+    topBarSettings: { current: { progress: 'hide', actions: {} } },
     video
   })
 }));
@@ -240,6 +233,15 @@ describe('Layout drawer Escape', () => {
     await tick();
     expect(menuButton.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(menuButton);
+  });
+});
+
+describe('Layout header', () => {
+  it('paints the top bar in the base shade the settings name, and carries no image', () => {
+    const header = target.querySelector('header')!;
+    const bar = target.querySelector<HTMLElement>('[data-testid="nav-menu-toggle"]')!.parentElement!;
+    expect(bar.classList.contains('bg-base-200')).toBe(true);
+    expect(header.querySelector('img')).toBeNull();
   });
 });
 

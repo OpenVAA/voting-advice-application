@@ -39,6 +39,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
+  import { PosterImage } from '#lib/components/posterImage/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -55,11 +56,11 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
   // Stable references are destructured. The settings and the answers lock are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { appCustomization, darkMode, getRoute, t } = contestantCtx;
+  const { appCustomization, getRoute, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const registerOffered = $derived(listedRegistrationModes(contestantCtx.appSettings).length > 0);
   const providerSignInOffered = $derived(identityProviderSignInOffered(contestantCtx.appSettings));
-  const { pageStyles, topBarSettings } = getLayoutContext();
+  const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
   // The notice and the entries
@@ -127,17 +128,10 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   }
 
   ////////////////////////////////////////////////////////////////////
-  // Top bar and styling
+  // Styling
   ////////////////////////////////////////////////////////////////////
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
-  topBarSettings.use({
-    imageSrc: darkMode.current
-      ? (appCustomization.current.contestantPoster?.urlDark ??
-        appCustomization.current.contestantPoster?.url ??
-        '/images/hero-contestant.png')
-      : (appCustomization.current.contestantPoster?.url ?? '/images/hero-contestant.png')
-  });
 </script>
 
 <svelte:window onpageshow={handlePageShow} />
@@ -147,6 +141,12 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   data-testid="contestant-login"
   data-register-offered={String(registerOffered)}
   data-answers-locked={String(contestantCtx.answersLocked)}>
+  {#snippet hero()}
+    <PosterImage
+      src={appCustomization.current.contestantPoster?.url ?? '/images/hero-contestant.png'}
+      srcDark={appCustomization.current.contestantPoster?.urlDark} />
+  {/snippet}
+
   {#snippet heading()}
     <HeadingGroup>
       <h1 tabindex="-1" aria-describedby={notice ? noticeId : undefined}>{contestantAppName}</h1>

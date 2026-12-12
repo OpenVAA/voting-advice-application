@@ -30,6 +30,7 @@
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
+  import { PosterImage } from '#lib/components/posterImage/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
@@ -45,12 +46,12 @@
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // `darkMode` / `getRoute` are stable rune-native `{ readonly current }` handles from AdminContext (inherited from AppContext); read `.current` directly.
+  // `getRoute` is a stable rune-native `{ readonly current }` handle from AdminContext (inherited from AppContext); read `.current` directly.
   // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
   const ctx = getAdminContext();
-  const { darkMode, getRoute, t } = ctx;
+  const { getRoute, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
-  const { pageStyles, topBarSettings } = getLayoutContext();
+  const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
   // Handle form and error messages
@@ -112,16 +113,17 @@
   }
 
   ///////////////////////////////////////////////////////////////////
-  // Top bar and styling
+  // Styling
   ////////////////////////////////////////////////////////////////////
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
-  topBarSettings.use({
-    imageSrc: darkMode.current ? '/images/hero-admin.png' : '/images/hero-admin.png'
-  });
 </script>
 
 <MainContent title={t('adminApp.login.title')}>
+  {#snippet hero()}
+    <PosterImage src="/images/hero-admin.png" />
+  {/snippet}
+
   {#snippet heading()}
     <HeadingGroup>
       <h1 class="text-primary" tabindex="-1" aria-describedby={status === 'error' ? messageId : undefined}>

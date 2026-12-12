@@ -10,7 +10,7 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
 
 ### Settings
 
-- `headerStyle`: affects the background color of the header, and the size and position of the image a page sets for it. The image is painted below the top bar, so it never lies under the logo or the menu button.
+- `header.background`: the base shade of the theme behind the header. It is a class over the theme's variables, so it follows the colour scheme in CSS and the first server-rendered paint is final.
 -->
 
 <script lang="ts">
@@ -20,6 +20,7 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
   import { AppLogo } from '#lib/dynamic-components/appLogo/index.ts';
   import { cn } from '#lib/utils/components.ts';
   import Banner from './Banner.svelte';
+  import type { HeaderBackground } from '@openvaa/app-shared';
 
   let {
     menuId,
@@ -34,46 +35,20 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
     drawerOpenElement?: HTMLButtonElement;
   } = $props();
 
-  // `darkMode` is a stable `{ readonly current }` rune handle from AppContext.
-  // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
   const ctx = getAppContext();
-  const { darkMode, t } = ctx;
-  const appSettings = $derived(ctx.appSettings);
+  const { t } = ctx;
 
   const { navigationSettings, progress, topBarSettings } = getLayoutContext();
 
-  const bgColor = $derived.by(() => {
-    const mode = darkMode.current ? appSettings.headerStyle.dark : appSettings.headerStyle.light;
-    return topBarSettings.current.imageSrc ? mode.overImgBgColor : mode.bgColor;
-  });
-
-  ////////////////////////////////////////////////////////////////////
-  // Stashed for video
-  ////////////////////////////////////////////////////////////////////
-
-  /** We use `videoHeight` and `videoWidth` as proxies to check for the presence of content in the `video` slot. Note that we cannot merely check if the slot is provided, because it might be empty. */
-  /*
-  let videoHeight = 0;
-  let videoWidth = 0;
-  let hasVideo = videoWidth > 0 && videoHeight > 0;
-
-  let screenWidth = 0;
-  */
-
-  /** The complicated condition for invertLogo ensures that when video is present behind the header, the logo is always white. Invert would otherwise render the default logo in dark mode. */
-  /* let invertLogo = hasVideo && screenWidth < Breakpoints.sm && !darkMode.current; */
+  /** The literal class of each base shade, so that Tailwind finds it. */
+  const BACKGROUND_CLASS: Record<HeaderBackground, string> = {
+    'base-100': 'bg-base-100',
+    'base-200': 'bg-base-200',
+    'base-300': 'bg-base-300'
+  };
 </script>
 
-<!-- {hasVideo ? '!absolute w-full bg-transparent z-10' : ''} -->
-<header
-  class={cn(
-    'pt-safet relative flex max-h-fit min-h-0 transition-[min-height] duration-250 ease-out',
-    topBarSettings.current.imageSrc && 'min-h-[40vh] flex-col ease-in'
-  )}
-  style:view-transition-name="persistent-header"
-  style:--image={topBarSettings.current.imageSrc && `url(${topBarSettings.current.imageSrc})`}
-  style:--background-size={topBarSettings.current.imageSrc && appSettings.headerStyle.imgSize}
-  style:--background-position={topBarSettings.current.imageSrc && appSettings.headerStyle.imgPosition}>
+<header class="pt-safet relative flex max-h-fit min-h-0" style:view-transition-name="persistent-header">
   {#if topBarSettings.current.progress === 'show'}
     <progress
       class="progress progress-primary absolute top-0 left-0 h-2 rounded-none [&::-moz-progress-bar]:rounded-none [&::-webkit-progress-bar]:rounded-none [&::-webkit-progress-value]:rounded-none"
@@ -82,9 +57,10 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
       title={t('common.progress')}></progress>
   {/if}
   <div
-    class="flex w-full items-center justify-between bg-(--background-color) pr-6 transition-colors duration-500"
-    style:--background-color={bgColor}>
-    <!-- invertLogo ? 'text-primary-content' : 'text-neutral' -->
+    class={cn(
+      'flex w-full items-center justify-between pr-6 transition-colors duration-500',
+      BACKGROUND_CLASS[ctx.appSettings.header.background]
+    )}>
     <button
       data-testid="nav-menu-toggle"
       onclick={openDrawer}
@@ -95,14 +71,8 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
       disabled={navigationSettings.current.hide}
       class="btn btn-ghost drawer-button gap-md text-neutral flex cursor-pointer items-center">
       <Icon name="menu" class={navigationSettings.current.hide ? 'hidden' : undefined} />
-      <!-- inverse={invertLogo} -->
       <AppLogo inverse={false} aria-hidden="true" />
     </button>
     <Banner />
   </div>
-  {#if topBarSettings.current.imageSrc}
-    <div
-      class="w-full grow bg-(image:--image) bg-(size:--background-size) bg-(position:--background-position) bg-no-repeat">
-    </div>
-  {/if}
 </header>

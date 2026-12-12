@@ -71,14 +71,11 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
-const { topBarUse } = vi.hoisted(() => ({ topBarUse: vi.fn() }));
-
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
-    pageStyles: { use: () => undefined },
-    topBarSettings: { use: topBarUse }
+    pageStyles: { use: () => undefined }
   })
 }));
 
@@ -235,9 +232,10 @@ describe('the frame', () => {
     expect(target.querySelector('input, textarea, select')).toBeNull();
   });
 
-  it('shows the contestant poster in the top bar', () => {
-    render();
-    expect(topBarUse).toHaveBeenCalledWith({ imageSrc: '/images/hero-contestant.png' });
+  it('shows the contestant poster in its own content', () => {
+    const target = render();
+    expect(target.querySelector('picture img')?.getAttribute('src')).toBe('/images/hero-contestant.png');
+    expect(target.querySelector('header img')).toBeNull();
   });
 });
 
@@ -534,7 +532,8 @@ describe('the notice', () => {
     const target = render();
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
-    expect(target.querySelector('img')).toBeNull();
+    // The poster is the page's one image.
+    expect([...target.querySelectorAll('img')].filter((img) => !img.closest('picture'))).toEqual([]);
     expect(target.textContent).not.toContain('example.test');
     expect(target.textContent).not.toContain('onerror');
   });
