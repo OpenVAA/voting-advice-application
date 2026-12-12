@@ -44,6 +44,9 @@ Built-in templates:
   smoke                1001 candidates + 1001 nominations in one project, no auth
                        user; for a hosted project (--allow-remote --project-id),
                        prefix smoke_.
+  load                 5000 candidates + 5000 nominations in one election, 20 opinion
+                       questions, no portraits; the load test's data, prefix load_.
+  load-served          load without a settings row, for the served project.
 
 Custom templates:
   See packages/dev-seed/README.md for a worked authoring example
