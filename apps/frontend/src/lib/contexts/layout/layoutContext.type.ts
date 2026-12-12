@@ -69,7 +69,6 @@ export type TopBarActionsSettings = {
 };
 
 export interface TopBarSettings {
-  imageSrc?: string;
   progress: 'hide' | 'show';
   actions: TopBarActionsSettings;
 }
