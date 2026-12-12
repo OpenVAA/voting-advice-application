@@ -1516,6 +1516,7 @@ SELECT
       WHERE
         n.nspname = 'private'
         AND p.proname IN (
+          'access_throttle_sweep',
           'access_throttle_take',
           'email_hash',
           'email_holds_allowed_invitation',
@@ -1526,8 +1527,8 @@ SELECT
           'user_password_set'
         )
     ),
-    'access_throttle_take false/false, email_hash false/false, email_holds_allowed_invitation false/false, email_link_slot_key false/false, email_link_slots_take false/false, invitation_is_open false/false, project_contestant_app_closed false/false, user_password_set false/false',
-    'the throttle, its key helpers, the open-invitation helpers, the Contestant App switch and the password fact are executable by neither anon nor authenticated'
+    'access_throttle_sweep false/false, access_throttle_take false/false, email_hash false/false, email_holds_allowed_invitation false/false, email_link_slot_key false/false, email_link_slots_take false/false, invitation_is_open false/false, project_contestant_app_closed false/false, user_password_set false/false',
+    'the throttle, its sweep, its key helpers, the open-invitation helpers, the Contestant App switch and the password fact are executable by neither anon nor authenticated'
   );
 
 SELECT
@@ -1556,11 +1557,15 @@ SELECT
         )
         OR (
           n.nspname = 'private'
-          AND p.proname IN ('access_throttle_take', 'user_password_set')
+          AND p.proname IN (
+            'access_throttle_sweep',
+            'access_throttle_take',
+            'user_password_set'
+          )
         )
     ),
-    '12 true',
-    'each of the twelve functions is SECURITY DEFINER with an empty pinned search_path'
+    '13 true',
+    'each of the thirteen functions is SECURITY DEFINER with an empty pinned search_path'
   );
 
 SELECT

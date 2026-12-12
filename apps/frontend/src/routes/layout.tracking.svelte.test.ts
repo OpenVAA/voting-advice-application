@@ -3,7 +3,7 @@
  *
  * The layout starts a view in `afterNavigate` and flushes it in `onNavigate` and when the page becomes hidden. The cases hand the layout's `afterNavigate` callbacks the navigation SvelteKit hands them:
  *
- * - **The enter navigation**, the one a document's hydration makes. SvelteKit 2.70.3 builds its `to` from the router's state before it has stored the state of the page, so `to.route.id` is `null` and `to.params` is `undefined`; only `to.url` is the page's. `page` from `$app/state` is already the page's own.
+ * - **The enter navigation**, the one a document's hydration makes, handed with only `to.url` set: `to.route.id` is `null` and `to.params` is `undefined`, so the cases show that the layout takes the view from `page` from `$app/state`, which is already the page's own, and never from `to`.
  * - **A client navigation**, whose `to` carries the route id and the parameters of the page it lands on.
  *
  * What this file holds:
@@ -53,7 +53,7 @@ vi.mock('#lib/contexts/auth/index.ts', () => ({ initAuthContext: () => ({}) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ initComponentContext: () => ({}) }));
 vi.mock('#lib/contexts/data/index.ts', () => ({ initDataContext: () => ({}) }));
 vi.mock('#lib/contexts/i18n/index.ts', () => ({ initI18nContext: () => ({}) }));
-vi.mock('#lib/contexts/layout', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
+vi.mock('#lib/contexts/layout/index.ts', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
 
 // The components the layout renders around its page, none of which these cases look at. Each stand-in renders nothing.
 vi.mock('#layouts/main/index.ts', () => ({ MaintenancePage: () => undefined }));
@@ -106,7 +106,7 @@ function setPage(routeId: string, params: Record<string, string>, url: string): 
   page.url = new URL(url, 'http://localhost');
 }
 
-/** Call the layout's `afterNavigate` callbacks with the enter navigation of a document, in the shape SvelteKit 2.70.3 builds it: the page's url, no route id and no parameters. */
+/** Call the layout's `afterNavigate` callbacks with the enter navigation of a document, carrying the page's url and no route id or parameters. */
 function enter(): void {
   const navigation = {
     from: null,

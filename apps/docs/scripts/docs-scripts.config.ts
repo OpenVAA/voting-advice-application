@@ -69,7 +69,7 @@ export const COMPONENT_DIRS = [
   {
     dir: join(FRONTEND_ROOT, 'src', 'lib', 'contestant', 'components'),
     name: 'Contestant App Components',
-    importPrefix: '$contestant/components'
+    importPrefix: '#contestant/components'
   }
 ] as const;
 

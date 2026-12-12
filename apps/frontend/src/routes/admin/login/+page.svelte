@@ -211,9 +211,8 @@
 
     <div class="mt-lg">
       {#if appSettings.access.voterApp}
-        <!-- We call invalidateAll when navigation to the Voter App to remove the Nominations we have added when loading User data -->
         <Button
-          onclick={() => goto(getRoute.current('Home'), { invalidateAll: true })}
+          onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')} />
       {/if}
     </div>

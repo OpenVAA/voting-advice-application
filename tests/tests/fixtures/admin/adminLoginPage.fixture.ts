@@ -43,10 +43,16 @@
 import { randomBytes } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { COOKIE } from '../../../../apps/frontend/src/lib/cookies/index';
-import { ADMIN_LOGIN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import {
+  ADMIN_LOGIN_REDIRECT_TIMEOUT,
+  followLinkInsideTheApp,
+  TIMEOUTS,
+  waitForNavigationFocusReset
+} from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
+import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
@@ -96,8 +102,7 @@ export function createAdminLoginPage(page: Page) {
      * @param locale - The locale of the page.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // The route holds no locale segment: the base locale `en` is served with no prefix, any other under `/<locale>`.
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'AdminAppLogin', locale }), {
+      await page.goto(localePath(locale, buildRoute({ route: 'AdminAppLogin', locale }) || '/'), {
         waitUntil: 'domcontentloaded'
       });
       await expect(emailInput).toBeVisible({ timeout: TIMEOUTS.slowPage });
@@ -414,13 +419,7 @@ export function createAdminLoginPage(page: Page) {
      * @param address - The address the link leads to.
      */
     async followLinkInsideTheApp(address: string): Promise<void> {
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        document.body.append(link);
-        link.click();
-        link.remove();
-      }, address);
+      await followLinkInsideTheApp(page, address);
     }
   };
 }

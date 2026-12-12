@@ -2,7 +2,7 @@
 --
 -- A migration is the same text for every deployment, and two of these rows hold a deployment's own address and key. This script writes them in one transaction:
 --   - the account `00000000-0000-0000-0000-000000000001`, the project named by PUBLIC_PROJECT_ID and that project's settings row. A row that already exists is left exactly as it is, so a second run never undoes what an administrator has changed since, `open_for_voters` included.
---   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again. The one exception is `access_caller_max`, which a run writes only when BOOTSTRAP_ACCESS_CALLER_MAX is set, and otherwise leaves at its current value, 30 on a new database. A storage_config row under the former key name `service_role_key` is deleted once public.delete_storage_object reads `secret_key`, as it does from migration 00006 on; before that the row is kept, with a warning on standard error.
+--   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again. The one exception is `access_caller_max`, which a run writes only when BOOTSTRAP_ACCESS_CALLER_MAX is set, and otherwise leaves at its current value, 30 on a new database.
 --
 -- It does not create the first administrator. That is a separate, one-off step.
 --
@@ -237,20 +237,6 @@ ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 INSERT INTO public.storage_config (key, value)
 VALUES ('secret_key', $1)
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value \bind :secret_key \g
-
--- public.delete_storage_object reads the row under the former key name, `service_role_key`, until migration 00006 replaces it with the version that reads `secret_key`. That row is deleted only once the function in place reads `secret_key`; before that it is kept, so the storage cleanup does not lose its key, and a run after the migrations are pushed deletes it.
-SELECT EXISTS (
-  SELECT 1
-  FROM pg_proc
-  WHERE oid = to_regprocedure('public.delete_storage_object(text, text)')
-    AND prosrc LIKE '%key = ''secret\_key''%'
-) AS cleanup_reads_secret_key \gset
-
-\if :cleanup_reads_secret_key
-  DELETE FROM public.storage_config WHERE key = 'service_role_key';
-\else
-  \warn 'bootstrap: public.delete_storage_object does not read secret_key yet (migration 00006 is not applied), so the service_role_key row it reads is kept; run this script again after the migrations are pushed'
-\endif
 
 INSERT INTO private.deployment_settings (singleton, behind_cloudflare)
 VALUES (true, :'behind_cloudflare'::boolean)

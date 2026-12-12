@@ -1,4 +1,4 @@
-import { isLocalizedObject, log, staticSettings } from '@openvaa/app-shared';
+import { defaultLocaleCode, isLocalizedObject, staticSettings } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
 import { getLocale, locales as paraglideLocales, setLocale } from '#lib/paraglide/runtime.js';
 import { matchLocale } from './utils';
@@ -15,29 +15,19 @@ export type ParaglideLocale = (typeof paraglideLocales)[number];
 // 1. Determine default locale and locale mappings
 /////////////////////////////////////////////////////
 
-let staticDefaultLocale = '';
-
 export const locales: Array<ParaglideLocale> = [];
 
 if (!supportedLocales?.length) error(500, 'Could not load supported locales from settings');
 
 // NB. Locale *display names* are no longer sourced from settings — they live in the Paraglide message catalog (`messages/{locale}/lang.json`, keyed `lang.<code>`) and are resolved via `t()` in `initI18nContext()`. `supportedLocales` remains the source for which locales are *offered* (the `locales` array + the default).
-for (const { code, isDefault } of supportedLocales) {
+for (const { code } of supportedLocales) {
   if (code == undefined || typeof code !== 'string' || !isParaglideLocale(code))
     error(500, `Invalid locale code in supported locales settings: ${code}`);
   locales.push(code);
-  if (isDefault) staticDefaultLocale = code;
-}
-
-if (!staticDefaultLocale) {
-  log.debug(
-    `[/lib/i18n/init] Using the first locale as default because no locale has isDefault set: ${supportedLocales[0].code}`
-  );
-  staticDefaultLocale = supportedLocales[0].code;
 }
 
 /** The fallback default: the static `isDefault` locale, else the first offered one. It is also the build's base locale. */
-const FALLBACK_DEFAULT_LOCALE = staticDefaultLocale;
+const FALLBACK_DEFAULT_LOCALE = defaultLocaleCode(supportedLocales);
 
 let defaultLocale = FALLBACK_DEFAULT_LOCALE;
 

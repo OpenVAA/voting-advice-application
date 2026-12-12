@@ -33,7 +33,7 @@ None.
   import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -73,7 +73,7 @@ None.
     }
     // Awaited so that Continue keeps its loading state until the page has its new data. Only the rerun load, reading the stored acceptance, removes this view. The acceptance is stored by now, so a failed rerun is not a failed save: it is logged, and Continue reruns the load again, since accepting again is harmless.
     try {
-      await invalidateAll();
+      await refreshAll();
     } catch (error) {
       log.error('Failed to rerun the loads after the terms-of-use acceptance was recorded', { err: error });
     }

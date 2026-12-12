@@ -13,12 +13,14 @@
 #   ```
 # k6 exits 99 when a threshold was crossed, which is expected at a step above the capacity, and also when the run was aborted at errors above 5 % for a minute. The method is written in `infra/scripts/load-check/README.md`.
 #
+# A remote target is one deployment's https origin, typed twice, in --base-url and in --confirm-target, so it is never taken from one paste. A journey's base must equal the origin, so a deployment other than staging needs a journey recorded on it.
+#
 # What it refuses, each with exit 2 before anything is run:
-#   - a base URL that is neither https://staging.openvaa.org nor http://host.docker.internal:<port>;
-#   - the staging URL without --confirm-target, or with a --confirm-target that is not the base URL;
+#   - a base URL that is neither an https origin, `https://<host>[:<port>]` with a lowercase host and no user info, path, query or fragment, one trailing `/` dropped, nor http://host.docker.internal:<port>;
+#   - an https base URL without --confirm-target, or with a --confirm-target that does not repeat --base-url character for character;
 #   - steps that do not rise strictly, or a step above --max-rate;
-#   - a journey whose base is not the base URL, or that holds a request to any host but the base host and one Supabase host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
-#   - a journey whose Supabase host is not the one admitted for its base: for the staging base only https://<STAGING_SUPABASE_REF>.supabase.co, the staging project pinned in `load-check/common.sh`; for a local base only http://host.docker.internal:54321, the local Supabase API, and no other local port;
+#   - a journey whose base is not the base URL without its trailing `/`, or that holds a request to any host but the base host and one Supabase host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
+#   - a journey whose Supabase host is not the one admitted for its base: for the staging base only https://<STAGING_SUPABASE_REF>.supabase.co, the staging project pinned in `load-check/common.sh`; for a local base only http://host.docker.internal:54321, the local Supabase API, and no other local port; for any other https origin one <ref>.supabase.co host;
 #   - a journey with a data request when SUPABASE_PUBLISHABLE_KEY is empty;
 #   - a shell that sets the retired SUPABASE_ANON_KEY and leaves SUPABASE_PUBLISHABLE_KEY empty, with a message naming the replacement;
 #   - a SUPABASE_PUBLISHABLE_KEY that is a secret key (`sb_secret_`), a JWT whose role is `service_role` or a JWT whose payload cannot be read, since the load check never takes a key that bypasses row-level security;
@@ -37,12 +39,12 @@
 #   infra/scripts/load-check.sh --self-test
 #   ```
 #
-#   --base-url <url>        REQUIRED. https://staging.openvaa.org or http://host.docker.internal:<port>.
+#   --base-url <url>        REQUIRED. An https origin `https://<host>[:<port>]`, or http://host.docker.internal:<port>.
 #   --journey <file>        REQUIRED. The journey file: { base, routeId, locale, requests: [{ method, url, kind, body? }] }, kind being page, asset or data.
 #   --steps <list>          REQUIRED. Comma-separated arrival rates in journeys per minute, e.g. 5,10,20.
 #   --step-seconds <n>      OPTIONAL. The length of each step in seconds. Default: 300.
 #   --max-rate <n>          REQUIRED. The highest rate a step may have.
-#   --confirm-target <url>  REQUIRED for staging. Must equal --base-url.
+#   --confirm-target <url>  REQUIRED for an https base URL. Must repeat --base-url character for character.
 #   --out <dir>             REQUIRED. A directory that does not exist yet; its parent must. k6 writes summary.json there.
 #   --no-relay              OPTIONAL. Post no relay batch to /api/usage after the page requests.
 #   --self-test             Run the refusal cases against a stand-in docker. Needs no Docker and no network. Each case prints `self_test <name> PASS|FAIL`.
@@ -66,6 +68,8 @@ USAGE_LINE="--base-url <url> --journey <file> --steps <list> --max-rate <n> --ou
 . "$SCRIPT_DIR/../../scripts/lib/cli.sh"
 # shellcheck source=../../scripts/lib/self-test.sh
 . "$SCRIPT_DIR/../../scripts/lib/self-test.sh"
+# shellcheck source=../../scripts/lib/https-origin.sh
+. "$SCRIPT_DIR/../../scripts/lib/https-origin.sh"
 K6_DIR="$SCRIPT_DIR/load-check"
 # shellcheck source=load-check/common.sh
 . "$SCRIPT_DIR/load-check/common.sh"
@@ -78,63 +82,61 @@ MAX_RATE=""
 CONFIRM_TARGET=""
 OUT=""
 RELAY="on"
+# Set by check_arguments: the one Supabase origin the journey may ask, or empty for any one <ref>.supabase.co host.
+SUPABASE_ORIGIN=""
 
-# Checks the journey file against the base URL. Prints nothing on success and one reason on failure, exit 1.
-# The journey reaches node as a path, never as text on the command line.
-JOURNEY_CHECK_JS='
-const fs = require("node:fs");
-const [file, baseUrl, keyPresent, baseIsLocal, stagingRef] = process.argv.slice(1);
-const refused = ["/auth/v1/", "/functions/v1/", "/api/usage", "/_app/immutable/"];
-const supabaseHost = /^[a-z0-9]+\.supabase\.co$/;
-const localSupabaseOrigin = "http://host.docker.internal:54321";
-const admittedSupabaseOrigin = baseIsLocal === "yes" ? localSupabaseOrigin : `https://${stagingRef}.supabase.co`;
+# Checks the steps and the journey file with the rules of load-check/journey.js, the module k6 applies them with again.
+# Prints nothing on success and one reason on failure, exit 1. The journey reaches node as a path, never as text on the command line.
+PLAN_CHECK_JS='
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const [rules, file, steps, maxRate, baseUrl, keyPresent, supabaseOrigin] = process.argv.slice(1);
+const { journeyProblem, parseSteps } = await import(pathToFileURL(rules).href);
 function stop(reason) { process.stderr.write(reason + "\n"); process.exit(1); }
+try { parseSteps(steps, Number(maxRate)); } catch (error) { stop(error.message); }
 let journey;
-try { journey = JSON.parse(fs.readFileSync(file, "utf8")); } catch { stop("the journey is not readable JSON"); }
-if (journey === null || typeof journey !== "object" || Array.isArray(journey)) stop("the journey is not an object");
-if (journey.base !== baseUrl) stop("the journey base is not the base URL");
-if (typeof journey.routeId !== "string" || typeof journey.locale !== "string") stop("the journey lacks routeId or locale");
-if (!Array.isArray(journey.requests) || journey.requests.length === 0) stop("the journey holds no request");
-const base = new URL(baseUrl);
-const supabaseOrigins = new Set();
-journey.requests.forEach((entry, index) => {
-  let url;
-  try { url = new URL(entry.url); } catch { stop(`request ${index} has no absolute URL`); }
-  if (refused.some((path) => url.pathname.startsWith(path))) stop(`request ${index} asks a refused path`);
-  if (!["GET", "HEAD", "POST"].includes(entry.method)) stop(`request ${index} has method ${entry.method}`);
-  const onBase = url.origin === base.origin;
-  const onSupabase =
-    (url.protocol === "https:" && url.port === "" && supabaseHost.test(url.hostname)) || url.origin === localSupabaseOrigin;
-  if (!onBase && !onSupabase) stop(`request ${index} is to a host that is neither the base host nor a Supabase host`);
-  if (onSupabase) supabaseOrigins.add(url.origin);
-  if ((entry.kind === "page" || entry.kind === "asset") && !onBase) stop(`${entry.kind} request ${index} is not on the base host`);
-  if (entry.kind === "data" && !onSupabase) stop(`data request ${index} is not on the Supabase host`);
-  if (!["page", "asset", "data"].includes(entry.kind)) stop(`request ${index} has kind ${entry.kind}`);
-  if (entry.kind === "data" && keyPresent !== "yes") stop("the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty");
-});
-if (supabaseOrigins.size > 1) stop("the journey holds requests to more than one Supabase host");
-for (const origin of supabaseOrigins)
-  if (origin !== admittedSupabaseOrigin)
-    stop(`the journey asks ${origin}, and ${admittedSupabaseOrigin} is the only Supabase host admitted for this base`);
+try { journey = JSON.parse(readFileSync(file, "utf8")); } catch { stop("journey refused: the journey is not readable JSON"); }
+const problem = journeyProblem(journey, baseUrl, keyPresent === "yes", supabaseOrigin === "" ? null : supabaseOrigin);
+if (problem !== null) stop(`journey refused: ${problem}`);
 '
 
-check_arguments() {
-  local rate_re='^[1-9][0-9]*$' step previous="" reason key_present=no base_is_local=no
+# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security, by privilegedKeyProblem of scripts/lib/privileged-key.mjs, the module the hosted probe refuses keys with. It replaces the KEY_CHECK_JS of common.sh.
+KEY_CHECK_JS='
+import { pathToFileURL } from "node:url";
+const [rules] = process.argv.slice(1);
+const { privilegedKeyProblem } = await import(pathToFileURL(rules).href);
+const problem = privilegedKeyProblem(
+  process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "the load check never takes a key that bypasses row-level security"
+);
+if (problem !== null) {
+  process.stderr.write(problem + "\n");
+  process.exit(1);
+}
+'
 
-  check_base_and_target
-  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then base_is_local=yes; fi
+# The one Supabase origin a journey may ask for the base URL: the local Supabase API for a local base, the pinned staging project for the staging base, and nothing, which admits any one <ref>.supabase.co host, for any other https origin.
+admitted_supabase_origin() {
+  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then
+    printf '%s\n' "$LOCAL_SUPABASE_ORIGIN"
+  elif [ "$BASE_URL" = "$STAGING_URL" ]; then
+    printf 'https://%s.supabase.co\n' "$STAGING_SUPABASE_REF"
+  fi
+}
+
+check_arguments() {
+  local rate_re='^[1-9][0-9]*$' reason key_present=no
+
+  [ -n "$BASE_URL" ] || usage_error "--base-url is required"
+  # The journey check and k6 receive the origin without its trailing slash.
+  BASE_URL="$(confirmed_target "$BASE_URL" "$CONFIRM_TARGET" "$LOCAL_BASE_RE" 'http://host.docker.internal:<port>')"
+  SUPABASE_ORIGIN="$(admitted_supabase_origin)"
 
   [ -n "$MAX_RATE" ] || usage_error "--max-rate is required"
   [[ "$MAX_RATE" =~ $rate_re ]] || usage_error "--max-rate must be a positive whole number"
   [[ "$STEP_SECONDS" =~ $rate_re ]] || usage_error "--step-seconds must be a positive whole number"
   [ -n "$STEPS" ] || usage_error "--steps is required"
-  [[ "$STEPS" =~ ^[0-9]+(,[0-9]+)*$ ]] || usage_error "--steps must be comma-separated whole numbers"
-  for step in ${STEPS//,/ }; do
-    [[ "$step" =~ $rate_re ]] || usage_error "--steps holds $step, not a positive whole number"
-    [ "$step" -le "$MAX_RATE" ] || usage_error "--steps holds $step, above --max-rate $MAX_RATE"
-    [ -z "$previous" ] || [ "$step" -gt "$previous" ] || usage_error "--steps must rise strictly; $step follows $previous"
-    previous="$step"
-  done
 
   [ -n "$OUT" ] || usage_error "--out is required"
   [ ! -e "$OUT" ] || usage_error "--out already exists; give a new directory"
@@ -148,9 +150,11 @@ check_arguments() {
   fi
   if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
     key_present=yes
-    reason="$(node -e "$KEY_CHECK_JS" 2>&1)" || usage_error "key refused: $reason"
+    reason="$(node --input-type=module -e "$KEY_CHECK_JS" "$SCRIPT_DIR/../../scripts/lib/privileged-key.mjs" 2>&1)" ||
+      usage_error "key refused: $reason"
   fi
-  reason="$(node -e "$JOURNEY_CHECK_JS" "$JOURNEY" "$BASE_URL" "$key_present" "$base_is_local" "$STAGING_SUPABASE_REF" 2>&1)" || usage_error "journey refused: $reason"
+  reason="$(node --input-type=module -e "$PLAN_CHECK_JS" "$K6_DIR/journey.js" "$JOURNEY" "$STEPS" "$MAX_RATE" "$BASE_URL" "$key_present" "$SUPABASE_ORIGIN" 2>&1)" ||
+    usage_error "$reason"
 }
 
 run_check() {
@@ -173,7 +177,7 @@ run_check() {
     -e BASE_URL="$BASE_URL" \
     -e JOURNEY=/journey/journey.json \
     -e RELAY="$RELAY" \
-    -e STAGING_SUPABASE_REF="$STAGING_SUPABASE_REF" \
+    -e SUPABASE_ORIGIN="$SUPABASE_ORIGIN" \
     -e SUPABASE_PUBLISHABLE_KEY \
     -e K6_NO_USAGE_REPORT=true \
     "$K6_IMAGE" run /scripts/voter-journey.js < /dev/null || k6_exit=$?
@@ -190,14 +194,6 @@ run_check() {
 # ---------------------------------------------------------------------------------------------------
 # Self-test. A stand-in docker on the PATH records whether it was called; no container runs.
 # ---------------------------------------------------------------------------------------------------
-
-ST_CASES=0
-ST_FAILED=0
-ST=""
-
-st_cleanup() {
-  [ -z "$ST" ] || rm -rf "$ST"
-}
 
 # Runs the script with the stand-in docker first on the PATH; sets ST_STATUS and ST_CALLED (yes when docker was run).
 st_run() {
@@ -240,21 +236,14 @@ st_journey() {
 }
 
 self_test() {
-  local local_url="http://host.docker.internal:5275" supabase="https://abcdefghijklmnop.supabase.co" args
+  local local_url="http://host.docker.internal:5275" https_url="https://deploy.example.org" supabase="https://abcdefghijklmnop.supabase.co" args
   local local_supabase="http://host.docker.internal:54321"
 
   # Each case sets the key variables it needs; none is taken from the calling shell.
   unset SUPABASE_PUBLISHABLE_KEY SUPABASE_ANON_KEY
 
-  ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-load-check-test.XXXXXX")"
-  trap st_cleanup EXIT
+  st_begin load-check node || return 1
   mkdir "$ST/bin" "$ST/runs"
-
-  if ! command -v node > /dev/null 2>&1; then
-    st_result "node-on-path" fail
-    echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-    return 1
-  fi
 
   # The stand-in docker records that it ran and its arguments, and writes a one-step summary where /out is mounted.
   cat > "$ST/bin/docker" << 'STUB'
@@ -274,7 +263,13 @@ exit 0
 STUB
   chmod +x "$ST/bin/docker"
 
-  st_journey "$ST/staging.json" "$STAGING_URL" '{ "method": "GET", "url": "https://staging.openvaa.org/", "kind": "page" }'
+  st_journey "$ST/https.json" "$https_url" '{ "method": "GET", "url": "https://deploy.example.org/", "kind": "page" }'
+  st_journey "$ST/https-data.json" "$https_url" \
+    '{ "method": "GET", "url": "https://deploy.example.org/", "kind": "page" }' \
+    "{ \"method\": \"GET\", \"url\": \"$supabase/rest/v1/elections\", \"kind\": \"data\" }"
+  st_journey "$ST/https-local-supabase.json" "$https_url" \
+    '{ "method": "GET", "url": "https://deploy.example.org/", "kind": "page" }' \
+    "{ \"method\": \"GET\", \"url\": \"$local_supabase/rest/v1/elections\", \"kind\": \"data\" }"
   st_journey "$ST/local.json" "$local_url" '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "page" }'
   st_journey "$ST/foreign.json" "$local_url" \
     '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "page" }' \
@@ -306,10 +301,10 @@ STUB
     '{ "method": "GET", "url": "https://staging.openvaa.org/", "kind": "page" }' \
     "{ \"method\": \"GET\", \"url\": \"https://$STAGING_SUPABASE_REF.supabase.co/rest/v1/elections\", \"kind\": \"data\" }"
 
-  st_refused "staging-without-confirm-target-is-refused" "needs --confirm-target" \
-    --base-url "$STAGING_URL" --journey "$ST/staging.json" --steps 1 --max-rate 5 --out "$ST/runs/a"
+  st_refused "https-origin-without-confirm-target-is-refused" "needs --confirm-target" \
+    --base-url "$https_url" --journey "$ST/https.json" --steps 1 --max-rate 5 --out "$ST/runs/a"
   st_refused "confirm-target-that-differs-is-refused" "--confirm-target is not the base URL" \
-    --base-url "$STAGING_URL" --confirm-target "https://staging.openvaa.org/" --journey "$ST/staging.json" \
+    --base-url "$https_url" --confirm-target "$https_url/" --journey "$ST/https.json" \
     --steps 1 --max-rate 5 --out "$ST/runs/b"
   st_refused "step-above-max-rate-is-refused" "above --max-rate" \
     --base-url "$local_url" --journey "$ST/local.json" --steps 1,6 --max-rate 5 --out "$ST/runs/c"
@@ -322,8 +317,12 @@ STUB
   mkdir "$ST/runs/existing"
   st_refused "existing-out-is-refused" "--out already exists" \
     --base-url "$local_url" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/existing"
-  st_refused "base-url-outside-allowlist-is-refused" "--base-url must be" \
-    --base-url "https://example.org" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/e"
+  st_refused "non-https-base-url-is-refused" "--base-url must be" \
+    --base-url "http://example.org" --confirm-target "http://example.org" --journey "$ST/local.json" \
+    --steps 1 --max-rate 5 --out "$ST/runs/e"
+  st_refused "base-url-with-path-is-refused" "--base-url must be" \
+    --base-url "$https_url/questions" --confirm-target "$https_url/questions" --journey "$ST/https.json" \
+    --steps 1 --max-rate 5 --out "$ST/runs/e2"
   st_refused "loopback-base-url-is-refused" "--base-url must be" \
     --base-url "http://127.0.0.1:5275" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/f"
   st_refused "journey-base-that-differs-is-refused" "the journey base is not the base URL" \
@@ -364,6 +363,11 @@ STUB
   else
     st_result "staging-pinned-supabase-ref-admitted" fail
   fi
+  if grep -qxF "SUPABASE_ORIGIN=https://$STAGING_SUPABASE_REF.supabase.co" "$ST/docker-args" 2> /dev/null; then
+    st_result "staging-supabase-origin-passed-to-k6" pass
+  else
+    st_result "staging-supabase-origin-passed-to-k6" fail
+  fi
   SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 \
     --no-relay --out "$ST/runs/no-relay"
   if [ "$ST_STATUS" -eq 0 ] && grep -qxF 'RELAY=off' "$ST/docker-args" 2> /dev/null; then
@@ -388,10 +392,10 @@ STUB
     st_result "add-host-passed-to-docker" fail
   fi
   if grep -qxF 'RELAY=on' "$ST/docker-args" 2> /dev/null; then st_result "relay-on-by-default" pass; else st_result "relay-on-by-default" fail; fi
-  if grep -qxF "STAGING_SUPABASE_REF=$STAGING_SUPABASE_REF" "$ST/docker-args" 2> /dev/null; then
-    st_result "staging-supabase-ref-passed-to-k6" pass
+  if grep -qxF "SUPABASE_ORIGIN=$local_supabase" "$ST/docker-args" 2> /dev/null; then
+    st_result "local-supabase-origin-passed-to-k6" pass
   else
-    st_result "staging-supabase-ref-passed-to-k6" fail
+    st_result "local-supabase-origin-passed-to-k6" fail
   fi
   # Read from the file: piped from printf into `grep -q` under pipefail, a match fails whenever grep exits before printf has written the lines after it.
   if grep -qxF -- "$K6_IMAGE" "$ST/docker-args" 2> /dev/null; then st_result "valid-run-uses-pinned-image" pass; else st_result "valid-run-uses-pinned-image" fail; fi
@@ -406,8 +410,31 @@ STUB
     st_result "valid-run-prints-exit-and-figure" fail
   fi
 
-  echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-  [ "$ST_FAILED" -eq 0 ]
+  # An https origin, confirmed, runs; k6 receives it without its trailing slash. The stand-in docker never contacts the host.
+  st_run --base-url "$https_url/" --confirm-target "$https_url/" --journey "$ST/https.json" \
+    --steps 1 --step-seconds 60 --max-rate 5 --out "$ST/runs/https-ok"
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then
+    st_result "https-origin-with-confirm-target-runs" pass
+  else
+    st_result "https-origin-with-confirm-target-runs" fail
+  fi
+  if grep -qxF "BASE_URL=$https_url" "$ST/docker-args" 2> /dev/null; then
+    st_result "https-origin-reaches-k6-without-trailing-slash" pass
+  else
+    st_result "https-origin-reaches-k6-without-trailing-slash" fail
+  fi
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$https_url" --confirm-target "$https_url" \
+    --journey "$ST/https-data.json" --steps 1 --max-rate 5 --out "$ST/runs/https-data"
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ] && grep -qxF 'SUPABASE_ORIGIN=' "$ST/docker-args" 2> /dev/null; then
+    st_result "https-origin-admits-one-supabase-ref" pass
+  else
+    st_result "https-origin-admits-one-supabase-ref" fail
+  fi
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-supabase-origin-refused-for-https-base" \
+    "only a <ref>.supabase.co host is admitted for this base" --base-url "$https_url" --confirm-target "$https_url" \
+    --journey "$ST/https-local-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/u"
+
+  st_finish
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -428,7 +455,7 @@ main() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --base-url | --journey | --steps | --step-seconds | --max-rate | --confirm-target | --out)
-        [ "$#" -ge 2 ] || usage_error "$1 requires a value"
+        require_value "$1" "$#"
         case "$1" in
           --base-url) BASE_URL="$2" ;;
           --journey) JOURNEY="$2" ;;

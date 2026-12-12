@@ -42,6 +42,6 @@ identity_provider = {
 # The project's legacy anon and service_role keys are disabled: the deployment runs on the publishable and secret keys. Setting this to true and applying enables the legacy keys again.
 legacy_api_keys_enabled = false
 
-# The API keys the Edge Functions read, by name: the entries of SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME and FUNCTIONS_SECRET_KEY_NAME. A rotation creates a key under a new name and changes these to it before the old key is deleted. Apply only a name that a key of that kind on the project has: a name with no key behind it sends the functions to the disabled legacy fallback.
+# The API keys the Edge Functions read, by name: the entries of SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME and FUNCTIONS_SECRET_KEY_NAME. A rotation creates a key under a new name and changes these to it before the old key is deleted. Apply only a name that a key of that kind on the project has: a name no key of that kind has makes the functions throw an error naming the variable and the entry.
 functions_publishable_key_name = "publishable_2026_11"
 functions_secret_key_name      = "secret_2026_11"

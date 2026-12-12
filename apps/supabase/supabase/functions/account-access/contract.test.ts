@@ -25,7 +25,6 @@ import {
   TOO_MANY_REQUESTS_BODY,
   UNAUTHENTICATED_BODY
 } from './contract.ts';
-import { privilegedKeyList } from '../_shared/apiKeyResolution.ts';
 import type { AddressConfirmationOutcome, CodeStatus } from './contract.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -538,11 +537,14 @@ describe('CORS_HEADERS', () => {
 describe('admitWitness', () => {
   /** Stand-ins for the deployment's keys, built by concatenation; the function compares them as opaque strings. */
   const SECRET_KEY = 'sb_' + 'secret_' + 'defaultKeyOfThisDeployment0123';
+  const OTHER_SECRET_KEY = 'sb_' + 'secret_' + 'anotherKeyOfThisDeployment0123';
   const LEGACY_SERVICE_KEY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'serviceRolePayload.serviceRoleSignature';
   const PUBLISHABLE_KEY = 'sb_' + 'publishable_' + 'defaultKeyOfThisDeployment0123';
   const LEGACY_ANON_KEY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'anonPayload.anonSignature';
-  const PRIVILEGED = [SECRET_KEY, LEGACY_SERVICE_KEY] as const;
-  const NO_HEADERS = { authorization: null, apikey: null };
+  /** The secret key reader the function hands in. */
+  function readSecretKey(): string {
+    return SECRET_KEY;
+  }
   const LINK = parseAccountAccessRequest({ ...REQUEST_LINK, witness: WITNESS })!;
   const RECOVERY = parseAccountAccessRequest({ ...REQUEST_RECOVERY, witness: WITNESS })!;
 
@@ -551,86 +553,54 @@ describe('admitWitness', () => {
     return `${key.slice(0, -1)}${key.endsWith('x') ? 'y' : 'x'}`;
   }
 
-  describe.each([
-    ['the secret key', SECRET_KEY],
-    ['the legacy service-role key', LEGACY_SERVICE_KEY]
-  ])('with %s', (_keyName, key) => {
-    it.each([
-      ['a link request', LINK],
-      ['a recovery request', RECOVERY]
-    ])('keeps the witness of %s whose bearer is the key', (_name, request) => {
-      expect(admitWitness(request, { authorization: `Bearer ${key}`, apikey: null }, PRIVILEGED)).toEqual(request);
-    });
-
-    it.each([
-      ['a link request', LINK],
-      ['a recovery request', RECOVERY]
-    ])('keeps the witness of %s whose apikey is the key', (_name, request) => {
-      expect(admitWitness(request, { authorization: null, apikey: key }, PRIVILEGED)).toEqual(request);
-    });
-
-    it.each([
-      ['a bearer differing in one character', { authorization: `Bearer ${offByOne(key)}`, apikey: null }],
-      ['an apikey differing in one character', { authorization: null, apikey: offByOne(key) }],
-      ['the key without the Bearer scheme', { authorization: key, apikey: null }],
-      ['the key as bearer with a suffix', { authorization: `Bearer ${key}x`, apikey: null }],
-      ['the Bearer scheme on the apikey', { authorization: null, apikey: `Bearer ${key}` }]
-    ])('drops the witness of a link and a recovery request with %s', (_name, headers) => {
-      expect(admitWitness(LINK, headers, PRIVILEGED)).toEqual({ ...LINK, witness: null });
-      expect(admitWitness(RECOVERY, headers, PRIVILEGED)).toEqual({ ...RECOVERY, witness: null });
-    });
-
-    it('drops the witness when the deployment has no privileged key', () => {
-      const headers = { authorization: `Bearer ${key}`, apikey: key };
-      expect(admitWitness(LINK, headers, [])).toEqual({ ...LINK, witness: null });
-    });
+  it.each([
+    ['a link request', LINK],
+    ['a recovery request', RECOVERY]
+  ])('keeps the witness of %s whose bearer is the secret key', (_name, request) => {
+    expect(admitWitness(request, `Bearer ${SECRET_KEY}`, readSecretKey)).toEqual(request);
   });
 
   it.each([
-    ['no Authorization and no apikey', NO_HEADERS],
-    [
-      'the publishable key as bearer and apikey',
-      { authorization: `Bearer ${PUBLISHABLE_KEY}`, apikey: PUBLISHABLE_KEY }
-    ],
-    [
-      'the legacy anon key as bearer and apikey',
-      { authorization: `Bearer ${LEGACY_ANON_KEY}`, apikey: LEGACY_ANON_KEY }
-    ],
-    ['an empty bearer and an empty apikey', { authorization: 'Bearer ', apikey: '' }]
-  ])('drops the witness of a link and a recovery request with %s, and changes nothing else', (_name, headers) => {
-    expect(admitWitness(LINK, headers, PRIVILEGED)).toEqual({ ...LINK, witness: null });
-    expect(admitWitness(RECOVERY, headers, PRIVILEGED)).toEqual({ ...RECOVERY, witness: null });
+    ['no Authorization', null],
+    ['a bearer differing in one character', `Bearer ${offByOne(SECRET_KEY)}`],
+    ['the key without the Bearer scheme', SECRET_KEY],
+    ['the key as bearer with a suffix', `Bearer ${SECRET_KEY}x`],
+    ['another secret key as bearer', `Bearer ${OTHER_SECRET_KEY}`],
+    ['the legacy service-role key as bearer', `Bearer ${LEGACY_SERVICE_KEY}`],
+    ['the publishable key as bearer', `Bearer ${PUBLISHABLE_KEY}`],
+    ['the legacy anon key as bearer', `Bearer ${LEGACY_ANON_KEY}`],
+    ['an empty bearer', 'Bearer ']
+  ])('drops the witness of a link and a recovery request with %s, and changes nothing else', (_name, authorization) => {
+    expect(admitWitness(LINK, authorization, readSecretKey)).toEqual({ ...LINK, witness: null });
+    expect(admitWitness(RECOVERY, authorization, readSecretKey)).toEqual({ ...RECOVERY, witness: null });
   });
 
-  // The list is the one privilegedKeyList builds from the platform's variables, as the function builds it.
-  it('drops the witness sent with the legacy service-role key once the secret dictionary gives a key', () => {
-    const fromDictionary = privilegedKeyList({
-      dictionary: JSON.stringify({ default: SECRET_KEY }),
-      legacy: LEGACY_SERVICE_KEY
-    });
-    const legacyHeaders = { authorization: `Bearer ${LEGACY_SERVICE_KEY}`, apikey: LEGACY_SERVICE_KEY };
-    expect(admitWitness(LINK, legacyHeaders, fromDictionary)).toEqual({ ...LINK, witness: null });
-    expect(admitWitness(RECOVERY, legacyHeaders, fromDictionary)).toEqual({ ...RECOVERY, witness: null });
-    expect(admitWitness(LINK, { authorization: `Bearer ${SECRET_KEY}`, apikey: null }, fromDictionary)).toEqual(LINK);
+  it('admits nothing when the secret key is empty', () => {
+    expect(admitWitness(LINK, 'Bearer ', () => '')).toEqual({ ...LINK, witness: null });
   });
 
-  it('keeps the witness sent with the legacy service-role key when the secret dictionary gives no key', () => {
-    const legacyOnly = privilegedKeyList({ dictionary: undefined, legacy: LEGACY_SERVICE_KEY });
-    expect(admitWitness(LINK, { authorization: `Bearer ${LEGACY_SERVICE_KEY}`, apikey: null }, legacyOnly)).toEqual(
-      LINK
-    );
-  });
-
-  it('admits nothing on an empty key in the list', () => {
-    expect(admitWitness(LINK, { authorization: 'Bearer ', apikey: '' }, [''])).toEqual({ ...LINK, witness: null });
+  it('passes on what reading the secret key throws for a request with a witness', () => {
+    const failure = new Error('ERR_ENV_UNCONFIGURED');
+    expect(() =>
+      admitWitness(LINK, `Bearer ${SECRET_KEY}`, () => {
+        throw failure;
+      })
+    ).toThrow(failure);
   });
 
   it.each([
-    ['no headers', NO_HEADERS],
-    ['the secret key as bearer and apikey', { authorization: `Bearer ${SECRET_KEY}`, apikey: SECRET_KEY }],
-    ['the publishable key', { authorization: null, apikey: PUBLISHABLE_KEY }]
-  ])('returns an operation that carries no witness as it is, with %s', (_name, headers) => {
-    const check = parseAccountAccessRequest(CHECK_CODE)!;
-    expect(admitWitness(check, headers, PRIVILEGED)).toBe(check);
-  });
+    ['no Authorization', null],
+    ['the secret key as bearer', `Bearer ${SECRET_KEY}`],
+    ['the publishable key as bearer', `Bearer ${PUBLISHABLE_KEY}`]
+  ])(
+    'returns an operation that carries no witness as it is, without reading the key, with %s',
+    (_name, authorization) => {
+      const check = parseAccountAccessRequest(CHECK_CODE)!;
+      function unread(): string {
+        throw new Error('the key was read');
+      }
+      expect(admitWitness(check, authorization, unread)).toBe(check);
+      expect(admitWitness({ ...LINK, witness: null }, authorization, unread)).toEqual({ ...LINK, witness: null });
+    }
+  );
 });

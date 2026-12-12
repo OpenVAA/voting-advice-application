@@ -1577,7 +1577,7 @@ __metadata:
     "@openvaa/shared-config": "workspace:^"
     "@types/node": "catalog:"
     eslint: "catalog:"
-    jose: "npm:^6.2.18"
+    jose: "catalog:"
     tsx: "catalog:"
     typescript: "catalog:"
   languageName: unknown
@@ -1662,7 +1662,7 @@ __metadata:
     globals: "catalog:"
     intl-messageformat: "npm:^12.2.1"
     isomorphic-dompurify: "npm:^4.4.0"
-    jose: "npm:^6.2.18"
+    jose: "catalog:"
     jsdom: "npm:^30.1.1"
     prettier: "catalog:"
     prettier-plugin-svelte: "catalog:"
@@ -1777,7 +1777,7 @@ __metadata:
   resolution: "@openvaa/supabase@workspace:apps/supabase"
   dependencies:
     deno: "npm:2.9.6"
-    jose: "npm:^6.2.18"
+    jose: "catalog:"
     supabase: "catalog:"
     vite: "catalog:"
     vitest: "catalog:"

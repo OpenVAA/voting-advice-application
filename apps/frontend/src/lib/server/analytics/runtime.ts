@@ -13,7 +13,7 @@ import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 type Enqueue = (events: ReadonlyArray<AnalyticsEvent>) => number;
 
 /**
- * Build the process's provider and queue, and attach the queue's flush to the server's shutdown.
+ * Build the process's provider and queue, and attach the queue's shutdown flush to the server's shutdown.
  *
  * @returns The queue's `enqueue`, or one that keeps nothing when the provider is `none`.
  */

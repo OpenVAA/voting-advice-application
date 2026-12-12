@@ -144,7 +144,9 @@ The split is a dependency rule, not a filing convention: a base component that r
 
 8. **No hard-coded locale.** A default or fallback locale is `defaultLocale` from
    `apps/frontend/src/lib/i18n/init.ts` (the `isDefault` entry of `staticSettings.supportedLocales`),
-   never a literal `'en'`; see `.agents/code-review-checklist.md`.
+   never a literal `'en'`; code outside the frontend reads it with
+   `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
+   `.agents/code-review-checklist.md`.
 
 ## Context reactivity — read this before wiring any data into a component
 
@@ -282,3 +284,7 @@ files; the dynamic one 3, 11; the contestant one 5, 13): nine distinct commits, 
 
 Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts` files, convention 3's
 75 and 80 `concatClass` files. No count in `context-reactivity.md` changed.
+
+**Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `2b1729e37`: `849b8e038`
+narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
+no argument. It is a test-only change: no component, convention or count in this skill moves.

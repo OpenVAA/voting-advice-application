@@ -1,12 +1,12 @@
 -- 35-feedback-rate-limit-key.test.sql: the feedback rate limit keys on an address the client cannot choose
 --
--- `check_feedback_rate_limit` allows five feedback inserts per five minutes per client. It keys the counter on `private.feedback_client_ip`, passing `private.deployment_settings.behind_cloudflare` as the helper's trust flag, and a missing settings row reads as false.
+-- `check_feedback_rate_limit` allows five feedback inserts per five minutes per client. It counts on the row of `private.access_throttle` keyed `feedback:` followed by the address `private.feedback_client_ip` gives, passing `private.deployment_settings.behind_cloudflare` as the helper's trust flag, and a missing settings row reads as false.
 --
 -- With the flag true the key is the bucket `private.client_address_bucket` gives `cf-connecting-ip`, which Cloudflare sets to the connecting client: its host, or the /64 of an IPv6 address. With the flag false a client-sent `cf-connecting-ip` is ignored. Either way the fallback is the last `x-forwarded-for` entry, which the gateway appends from the connection's peer, and otherwise `unknown`. The earlier `x-forwarded-for` entries are written by the client and are never read.
 --
 -- Each trigger block sets the flag explicitly at its start, as postgres, so the value `seed.sql` supplies never decides an assertion. Each insert sets `request.headers` to exactly the headers of that request, as PostgREST does. Client-written values use 192.0.2.0/24 (TEST-NET-1) and the values a key can land on use 198.51.100.0/24 (TEST-NET-2).
 --
--- Before each block the rate-limit rows in both ranges are deleted, so leftover local state cannot decide an assertion. The final ROLLBACK undoes the deletions and every settings change.
+-- Before each block the `feedback:` rows of both ranges are deleted, so leftover local state cannot decide an assertion. The final ROLLBACK undoes the deletions and every settings change.
 --
 -- Direct calls to the helper pin its precedence for both flag values, the fallbacks for missing, empty and malformed values, the /64 key of a trusted IPv6 `cf-connecting-ip` and the host of an IPv6 last hop, and that neither API role can execute it. The settings table's default, its single-row constraint and its privileges are pinned as well.
 --
@@ -32,10 +32,10 @@ SELECT
 SELECT
   reset_role ();
 
-DELETE FROM private.feedback_rate_limits
+DELETE FROM private.access_throttle
 WHERE
-  ip_address LIKE '192.0.2.%'
-  OR ip_address LIKE '198.51.100.%';
+  key LIKE 'feedback:192.0.2.%'
+  OR key LIKE 'feedback:198.51.100.%';
 
 UPDATE private.deployment_settings
 SET
@@ -151,9 +151,9 @@ SELECT
       SELECT
         count
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address = '198.51.100.10'
+        key = 'feedback:198.51.100.10'
     ),
     5,
     'rotation: the counter is keyed on the gateway hop and holds the five accepted inserts'
@@ -165,9 +165,9 @@ SELECT
       SELECT
         count(*)
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address LIKE '192.0.2.%'
+        key LIKE 'feedback:192.0.2.%'
     )::integer,
     0,
     'rotation: no counter is keyed on a client-written x-forwarded-for entry'
@@ -179,10 +179,10 @@ SELECT
 SELECT
   reset_role ();
 
-DELETE FROM private.feedback_rate_limits
+DELETE FROM private.access_throttle
 WHERE
-  ip_address LIKE '192.0.2.%'
-  OR ip_address LIKE '198.51.100.%';
+  key LIKE 'feedback:192.0.2.%'
+  OR key LIKE 'feedback:198.51.100.%';
 
 UPDATE private.deployment_settings
 SET
@@ -298,9 +298,9 @@ SELECT
       SELECT
         count
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address = '198.51.100.50'
+        key = 'feedback:198.51.100.50'
     ),
     5,
     'untrusted cf-connecting-ip: the counter is keyed on the gateway hop and holds the five accepted inserts'
@@ -312,15 +312,15 @@ SELECT
       SELECT
         count(*)
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address IN (
-          '198.51.100.51',
-          '198.51.100.52',
-          '198.51.100.53',
-          '198.51.100.54',
-          '198.51.100.55',
-          '198.51.100.56'
+        key IN (
+          'feedback:198.51.100.51',
+          'feedback:198.51.100.52',
+          'feedback:198.51.100.53',
+          'feedback:198.51.100.54',
+          'feedback:198.51.100.55',
+          'feedback:198.51.100.56'
         )
     )::integer,
     0,
@@ -333,10 +333,10 @@ SELECT
 SELECT
   reset_role ();
 
-DELETE FROM private.feedback_rate_limits
+DELETE FROM private.access_throttle
 WHERE
-  ip_address LIKE '192.0.2.%'
-  OR ip_address LIKE '198.51.100.%';
+  key LIKE 'feedback:192.0.2.%'
+  OR key LIKE 'feedback:198.51.100.%';
 
 UPDATE private.deployment_settings
 SET
@@ -449,10 +449,10 @@ SELECT
 SELECT
   reset_role ();
 
-DELETE FROM private.feedback_rate_limits
+DELETE FROM private.access_throttle
 WHERE
-  ip_address LIKE '192.0.2.%'
-  OR ip_address LIKE '198.51.100.%';
+  key LIKE 'feedback:192.0.2.%'
+  OR key LIKE 'feedback:198.51.100.%';
 
 UPDATE private.deployment_settings
 SET
@@ -658,10 +658,10 @@ SELECT
 SELECT
   reset_role ();
 
-DELETE FROM private.feedback_rate_limits
+DELETE FROM private.access_throttle
 WHERE
-  ip_address LIKE '192.0.2.%'
-  OR ip_address LIKE '198.51.100.%';
+  key LIKE 'feedback:192.0.2.%'
+  OR key LIKE 'feedback:198.51.100.%';
 
 DELETE FROM private.deployment_settings;
 
@@ -693,9 +693,9 @@ SELECT
       SELECT
         count
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address = '198.51.100.60'
+        key = 'feedback:198.51.100.60'
     ),
     1,
     'missing settings: the counter is keyed on the gateway hop'
@@ -707,9 +707,9 @@ SELECT
       SELECT
         count(*)
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address = '198.51.100.61'
+        key = 'feedback:198.51.100.61'
     )::integer,
     0,
     'missing settings: no counter is keyed on the cf-connecting-ip value'

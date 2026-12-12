@@ -98,7 +98,7 @@ async function saveOpinionAnswer(pages: ActAsPages, adminId: string): Promise<vo
 /** Type one key into the biography on the profile, wait for its autosave, read the answer back, and assert one new `answers.write` row by the admin. */
 async function saveInfoAnswer(pages: ActAsPages, adminId: string): Promise<void> {
   const before = rowsOf(await auditRowsOf(adminId), 'answers.write').length;
-  await pages.contestantEntityPages.open(CANDIDATE, 'profile');
+  await pages.contestantEntityPages.request(CANDIDATE, 'profile');
   await pages.contestantEntityPages.expectOnProfile(CANDIDATE);
   await pages.contestantProfilePage.expectLoaded();
   await pages.contestantProfilePage.typeIntoQuestion(BIOGRAPHY, TYPED_KEY);
@@ -113,7 +113,7 @@ async function saveInfoAnswer(pages: ActAsPages, adminId: string): Promise<void>
 async function savePortrait(pages: ActAsPages, adminId: string): Promise<void> {
   expect(await readImage()).toBeNull();
   const before = rowsOf(await auditRowsOf(adminId), 'profile.write').length;
-  await pages.contestantEntityPages.open(CANDIDATE, 'profile');
+  await pages.contestantEntityPages.request(CANDIDATE, 'profile');
   await pages.contestantEntityPages.expectOnProfile(CANDIDATE);
   await pages.contestantProfilePage.expectLoaded();
   await pages.contestantProfilePage.uploadPortrait({ path: PORTRAIT_PATH });

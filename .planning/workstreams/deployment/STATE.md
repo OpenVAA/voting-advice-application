@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
-current_phase: "190.1"
-current_plan: 15
-status: executing
-stopped_at: Phase 190.1 complete — all phases complete
-last_updated: "2026-12-01T21:42:46.874Z"
-last_activity: 2026-12-01
-last_activity_desc: Phase 190.1 complete
-state_head: 84beabcc3fbede902e55d910d2405575e5b49c24
+current_phase: 190.1.1
+current_plan: 28
+status: Phase complete
+stopped_at: "Phase 190.1.1 complete; A2 dated re-check 2026-12-06, tar re-check 2026-12-09"
+last_updated: "2026-12-03T20:45:11.000Z"
+last_activity: 2026-12-03
+last_activity_desc: Phase 190.1.1 complete (D1 restore drill done)
+state_head: 1aa52db79b5179072efddce9685789c6f9afe732
 progress:
-  total_phases: 15
-  completed_phases: 12
-  total_plans: 288
-  completed_plans: 288
-  percent: 80
+  total_phases: 16
+  completed_phases: 13
+  total_plans: 316
+  completed_plans: 316
+  percent: 75
 ---
 
 # Project State
@@ -26,23 +26,23 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 **Milestone value:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one.
-**Current focus:** Phase 190.1 — Address tech debt: Key rotation, Security advisories
+**Current focus:** Phase 190.1.1 — Address tech debt
 
 ## Current Position
 
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
-Phase: 190.1
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-01 — Phase 190.1 complete
+Phase: 190.1.1
+Plan: 28 of 28 complete
+Status: Phase complete
+Last activity: 2026-12-03 — Phase 190.1.1 complete
 
-Progress: [██████████████████░░] 172/188 plans ([████████░░] 80%); 7 of 9 roadmap phases complete, 181.1 inserted besides
+Progress: [██████████████████░░] 172/188 plans ([████████░░] 75%); 7 of 9 roadmap phases complete, 181.1 inserted besides
 
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 15
+**Current Plan:** 28
 
 From 184 on, the numeric order is the dependency order.
 
@@ -733,7 +733,7 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 ### Blockers/Concerns
 
 - Phase 181: the baseline freeze waits for a cutover commit agreed with the v2.16 session (SUPA-10, C1). The rest of the phase does not wait.
-- Phase 182: the legal position needs a qualified reviewer. The reviewer brief is ready at `.planning/workstreams/deployment/relay-legal-reviewer-brief.md`. It covers what the relay collects, where it goes, how it is anonymised, the consent flow and retention, and it puts the six readings of the operator's notes of 2026-10-11 (still unconfirmed by the operator) to the reviewer as questions Q1 to Q6, with Q7 to Q9 added. The production launch waits for the review. Staging keeps `trackEvents` on.
+- RESOLVED 2026-12-03 (the operator marked the relay legal review handled). The changes are implemented by another session (operator, 2026-12-03), read as phase 211 on `origin/feat/privacy-compliance` (198ec05e2, not merged here). Its source, `211-LEGAL-REVIEW.md`, calls itself an AI assistant's first pass and not a legal opinion, and the sign-off by a qualified reviewer (PRIV-09, `211-OPERATOR-CHECKLIST.md` § 7) is unticked on that branch. Phase 182: the legal position needs a qualified reviewer. The reviewer brief is ready at `.planning/workstreams/deployment/relay-legal-reviewer-brief.md`. It covers what the relay collects, where it goes, how it is anonymised, the consent flow and retention, and it puts the six readings of the operator's notes of 2026-10-11 (still unconfirmed by the operator) to the reviewer as questions Q1 to Q6, with Q7 to Q9 added. The production launch waits for the review. Staging keeps `trackEvents` on.
 - Phase 181: the freeze also waits for one schema change of phase 182 (ruling 182-12).
 - Phase 181 is planned (19 plans, 11 waves; four check rounds, no open blocker). Waves 1 to 7 need no operator. Plan 181-16 needs a root `.env` in this worktree and a window on the shared local Supabase stack; it stops the stack and resets the database from this worktree, so the v2.16 session must reset from its own worktree afterwards. Plan 181-17, the freeze, waits for v2.16's phase 177.1, the merge of the two branches' schema, and plan 182-02.
 - The operator has not yet answered `v2.17-181-183-RESEARCH-FOLLOWUPS.md`; the plans rest on each recommended option and name the follow-up id where an overrule changes them.
@@ -764,6 +764,15 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261123-qht | make "contact support" a link in the locked-name message | 2026-11-23 | 86022676a | [261123-qht-make-contact-support-a-link-in-the-locke](./quick/261123-qht-make-contact-support-a-link-in-the-locke/) |
+| 261204-i7z | F1 (sweep decision, review-stack/SWEEP-DECISIONS.md): keep AppLogo's `inverseSrc = $derived(logo?.urlDark ?? logo?.url)` behaviour; correct the AppLogo docstring and the generated docs-site page so they say a logo with no dark version is shown as it is (no invert filter). No behaviour change. | 2026-12-04 | bac806633 | .planning/workstreams/deployment/quick/261204-i7z-f1-sweep-decision-review-stack-sweep-decisions-md-keep-applo |
+| 261204-i80 | F2 (sweep decision): extract one documented `isShallowGoto(navigation)` helper in apps/frontend/src/lib/utils/ (with a unit test) and replace the inline `shallow && type === 'goto'` check at all 8 sites: PreventNavigation, layoutContext (2), LogoutButton (2), routes/+layout.svelte (3). The docstring says why a shallow popstate is not skipped. Targeted E2E of the projects driving those routes. | 2026-12-04 | 689207a86 | .planning/workstreams/deployment/quick/261204-i80-f2-sweep-decision-extract-one-documented-isshallowgoto-navig |
+| 261204-i81 | F3 (sweep decision, operator overruled the todo): add one exported `defaultLocaleCode()` ("the isDefault locale, else the first") to @openvaa/app-shared, with a unit test, and use it at all four sites: frontend i18n/utils/instanceMessages.ts, i18n/init.ts, LocalServerDataProvider and app-shared's storedAnswers.schema.ts. | 2026-12-04 | 5d466e856 | .planning/workstreams/deployment/quick/261204-i81-f3-sweep-decision-operator-overruled-the-todo-add-one-export |
+| 261204-i82 | F4 (sweep decision, operator chose "migrate both now"): replace SvelteKit's deprecated `goto(…, { replaceState })` with `{ replace }` at its 5 sites and their test pins, and `invalidateAll` with `refreshAll` in its 11 files, checking at each site that refreshAll's different handling of `page.state` changes nothing observable (adjust where it would). Targeted E2E of every project whose routes these files serve. | 2026-12-04 | b19e2b019 | .planning/workstreams/deployment/quick/261204-i82-f4-sweep-decision-operator-chose-migrate-both-now-replace-sv |
+| 261204-i83 | T2 (sweep decision): in apps/docs deployment/+page.md, trim the staging narrative of the two deploy defects to the outcome: "Observed on staging, 2026-12-02: with the two reviews, run 46881146815 ran every step green." | 2026-12-04 | a22ba9e60 | .planning/workstreams/deployment/quick/261204-i83-t2-sweep-decision-in-apps-docs-deployment-page-md-trim-the-s |
+| 261204-i84 | T3 (sweep decision): on the public developers'-guide operations page, replace the four sitting-script filenames (e.g. `190.1.1-16-restore-drill-sitting.sh`) and the planning-record pointers with "in an unattended sitting". | 2026-12-04 | ae1beaeea | .planning/workstreams/deployment/quick/261204-i84-t3-sweep-decision-on-the-public-developers-guide-operations |
+| 261204-i85 | I1 (sweep decision): in .github/workflows/main.yaml step "Read the local Supabase connection details", group the redirects into one `{ …; } >> "$GITHUB_ENV"` (fixes actionlint SC2129) and add main.yaml to the `yarn lint:workflows` gate; the gate must pass on all four workflows. | 2026-12-04 | 98edd1ed2 | .planning/workstreams/deployment/quick/261204-i85-i1-sweep-decision-in-github-workflows-main-yaml-step-read-th |
+| 261204-i86 | I2 (sweep decision, operator overruled "keep two copies"): move the ~80 identical Yarn setup steps that deploy.yml repeats in the `checks` and `deploy` jobs into one local composite action under .github/actions/, used by both jobs; rework deploy-workflow.test.ts's step-by-step assertions and the deploy alert's stage table (which names steps by id) to match, and note in the infra docs that the downstream deployment must take the composite action too. | 2026-12-04 | 380e242a0 | .planning/workstreams/deployment/quick/261204-i86-i2-sweep-decision-operator-overruled-keep-two-copies-move-th |
+| 261204-i87 | I3 (sweep decision, operator chose "any https:// origin"): let infra load-check.sh and relay-refusals.sh accept any `https://` origin as target, still behind `--confirm-target` (reject non-https), instead of only `https://staging.openvaa.org`; update each script's header, its tests and the infra README. | 2026-12-04 | 05fb17020 | .planning/workstreams/deployment/quick/261204-i87-i3-sweep-decision-operator-chose-any-https-origin-let-infra |
 
 ### Roadmap Evolution
 
@@ -775,6 +784,7 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 - Phase 189.1.2 inserted after Phase 189.1.1: Move the deployment to Supabase publishable and secret keys before the legacy keys retire (FUT-02), pulled forward by the operator 2026-11-25 (URGENT)
 - Phase 190 added: Multi-deployment bootstrap — `infra/bootstrap` takes a map of deployments so `OpenVAA/deploy-nuorten-vaalikone-2027` can deploy into the same AWS account (exploration 2026-11-23)
 - Phase 190.1 inserted after Phase 190: Address tech debt: Key rotation, Security advisories (URGENT)
+- Phase 190.1.1 inserted after Phase 190.1: Address tech debt (URGENT)
 
 ## Deferred Items
 
@@ -784,8 +794,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-12-01T21:36:27.837Z
-**Stopped At:** Phase 190.1 complete — all phases complete
-**Resume File:** None
+Last session: 2026-12-02T08:37:40.975Z
+**Stopped At:** Phase 190.1.1 context gathered
+**Resume File:** .planning/workstreams/deployment/phases/190.1.1-address-tech-debt/190.1.1-CONTEXT.md
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.

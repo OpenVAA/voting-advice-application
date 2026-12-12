@@ -21,14 +21,14 @@ import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 
-const { box, context, invalidateAll, logout, register } = vi.hoisted(() => {
+const { box, context, refreshAll, logout, register } = vi.hoisted(() => {
   const box = {
     user: undefined as unknown as BasicUserData | undefined,
     answersLocked: false,
     pageData: {} as Record<string, unknown>,
     locales: ['en'] as ReadonlyArray<string>
   };
-  const invalidateAll = vi.fn();
+  const refreshAll = vi.fn();
   const logout = vi.fn();
   const register = vi.fn<DataWriter['registerIdentityProviderAccount']>();
   /** A message with a payload renders as its key followed by the payload. */
@@ -46,7 +46,7 @@ const { box, context, invalidateAll, logout, register } = vi.hoisted(() => {
       return box.answersLocked;
     }
   };
-  return { box, context, invalidateAll, logout, register };
+  return { box, context, refreshAll, logout, register };
 });
 
 vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
@@ -87,7 +87,7 @@ vi.mock('$app/state', () => ({
 // The other members stay the resolvable stubs: components the gate reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the gate's layout components are imported. The stub answers "no preference".
@@ -182,7 +182,7 @@ beforeEach(() => {
   box.answersLocked = false;
   box.pageData = {};
   box.locales = [OTHER_LOCALE, DEFAULT_LOCALE];
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   logout.mockResolvedValue(undefined);
   register.mockResolvedValue('saved');
 });
@@ -496,7 +496,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
     await press(target, SEL.submit);
 
     expect(attributes(target).gateState).toBe('saving');
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(requests()).toEqual([
       {
         intent: 'save',
@@ -509,7 +509,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
     resolve('saved');
     await settle();
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(register).toHaveBeenCalledTimes(1);
   });
 
@@ -520,7 +520,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
     await press(target, SEL.submit);
 
     expect(requests()).toEqual([{ intent: 'save', email: TYPED }]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
   });
 
   it('saves the name alone when only the name is asked', async () => {
@@ -532,7 +532,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
     await press(target, SEL.submit);
 
     expect(requests()).toEqual([{ intent: 'save', name: { [DEFAULT_LOCALE]: 'A Party' } }]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
   });
 
   it('tells at the address field that another account holds the address, and focuses it', async () => {
@@ -546,7 +546,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
     expect(error.textContent).toContain(KEY.emailInUse);
     expect(error.getAttribute('data-reason')).toBe('in-use');
     expect(document.activeElement).toBe(one(target, SEL.email));
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector(SEL.error)).toBeNull();
     expect(attributes(target).gateState).toBe('idle');
   });
@@ -562,7 +562,7 @@ describe('IdentityProviderGate — Continue with a form', () => {
     expect(error.textContent).toContain(KEY.emailInvited);
     expect(error.getAttribute('data-reason')).toBe('invited');
     expect(document.activeElement).toBe(one(target, SEL.email));
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector(SEL.error)).toBeNull();
     expect(attributes(target).gateState).toBe('idle');
   });
@@ -587,13 +587,13 @@ describe('IdentityProviderGate — Continue with a form', () => {
       expect(one<HTMLInputElement>(target, SEL.email).value).toBe(TYPED);
       expect(one<HTMLInputElement>(target, SEL.confirmation).value).toBe(TYPED);
       expect(document.activeElement).toBe(one(target, SEL.submit));
-      expect(invalidateAll).not.toHaveBeenCalled();
+      expect(refreshAll).not.toHaveBeenCalled();
 
       register.mockResolvedValue('saved');
       await press(target, SEL.submit);
 
       expect(register).toHaveBeenCalledTimes(2);
-      expect(invalidateAll).toHaveBeenCalledTimes(1);
+      expect(refreshAll).toHaveBeenCalledTimes(1);
     }
   );
 });
@@ -609,8 +609,8 @@ describe('IdentityProviderGate — Continue without a form', () => {
     await press(target, SEL.submit);
 
     expect(requests()).toEqual([{ intent: 'acknowledge' }]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
-    expect(register.mock.invocationCallOrder[0]).toBeLessThan(invalidateAll.mock.invocationCallOrder[0]);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
+    expect(register.mock.invocationCallOrder[0]).toBeLessThan(refreshAll.mock.invocationCallOrder[0]);
   });
 
   it('says the request failed and reruns nothing when the acknowledgement fails', async () => {
@@ -620,7 +620,7 @@ describe('IdentityProviderGate — Continue without a form', () => {
     await press(target, SEL.submit);
 
     expect(one(target, SEL.error).textContent).toContain(KEY.saveFailed);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 });
 

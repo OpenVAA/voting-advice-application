@@ -34,7 +34,6 @@
   }
 
   beforeNavigate((e) => {
-    if (e.shallow && e.type === 'goto') return;
     if (isLeavingUnasked() || isNavigationHeld() || !isActive()) return;
     if (window.confirm(t('components.preventNavigation.unsavedChanges'))) {
       onConfirm?.();

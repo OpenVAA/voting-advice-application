@@ -122,8 +122,7 @@ function thrownBy(run: () => unknown): unknown {
 }
 
 afterEach(() => {
-  // reason: `Reflect.deleteProperty`, not `delete`: the generated type of `$app/env/private` makes a variable required once `.env` defines it, and `delete` of a required property does not type-check.
-  Reflect.deleteProperty(env, SWITCH);
+  delete env[SWITCH];
   vi.restoreAllMocks();
 });
 

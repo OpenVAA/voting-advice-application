@@ -89,6 +89,12 @@ Carry over the auth-log (Logs Explorer) read of which address each sign-in is re
 
 The merged todo is kept at `.planning/todos/completed/2026-10-26-179.1-deployment-measure-the-shared-sign-in-budget-on-a-hosted-project.md`.
 
+## Also decide before launch: sign-in timing (added 2026-12-02, phase 190.1.1)
+
+On staging, over the network, the password sign-in still answers an address with no account about 50 ms faster at the median
+than one with an account (phase 190.1.1 plan 23). Decide before launch whether that is accepted or mitigated. The measurement
+and the open questions are in `2026-10-15-178-check-whether-password-sign-in-timing-can-be-exploited.md`.
+
 ## Measured in phase 207 (2026-12-09)
 
 Nothing above is closed by this section; it corrects the key the check names and routes two findings to phase 210.

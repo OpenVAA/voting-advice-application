@@ -226,7 +226,7 @@ export const CHECKS = [
       return bucketsCheck(expected, responses.management.buckets);
     }
   },
-  /** The names of the policies on `storage.objects` are exactly the ones the migrations leave. A missing policy is named under the bucket its migration gives it; a served policy no migration creates is named as unexpected. The names are read from the catalog, so a bucket that is served while its policies are gone fails here rather than in `storage.buckets`. */
+  /** The names of the policies on `storage.objects` are exactly the ones the schema files create. Each missing policy is named, and a served policy no schema file creates is named as unexpected. The names are read from the catalog, so a bucket that is served while its policies are gone fails here rather than in `storage.buckets`. */
   {
     name: 'storage.policies',
     source: 'catalog',
@@ -593,19 +593,15 @@ function showPolicy(name) {
   return `a policy whose name is a string of ${name.length} characters`;
 }
 
-/** The served `storage.objects` policy names against the ones the migrations leave, the missing ones grouped by bucket. */
+/** The served `storage.objects` policy names against the ones the schema files create. */
 function storagePoliciesCheck(expected, served) {
   const servedNames = new Set(served);
-  const missing = new Map();
-  for (const { name, bucket } of expected.storagePolicies)
-    if (!servedNames.has(name)) missing.set(bucket, [...(missing.get(bucket) ?? []), name]);
-  const wanted = new Set(expected.storagePolicies.map((p) => p.name));
+  const wanted = new Set(expected.storagePolicies);
+  const missing = expected.storagePolicies.filter((name) => !servedNames.has(name)).map(showPolicy);
   const unexpected = [...new Set(served.filter((name) => !wanted.has(name)))].sort().map(showPolicy);
   return verdict([
-    ...[...missing.keys()]
-      .sort()
-      .map((bucket) => `missing on ${showBucket(bucket)}: ${missing.get(bucket).sort().map(showPolicy).join(', ')}`),
-    unexpected.length === 0 ? null : `unexpected, created by no migration: ${unexpected.join(', ')}`
+    missing.length === 0 ? null : `missing: ${missing.join(', ')}`,
+    unexpected.length === 0 ? null : `unexpected, created by no schema file: ${unexpected.join(', ')}`
   ]);
 }
 

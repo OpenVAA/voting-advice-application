@@ -85,6 +85,7 @@ export {
   E2E_PROJECT_ID,
   resolveE2eProjectId,
   SupabaseAdminClient,
+  supabaseSecretKey,
   TEST_PROJECT_ID
 } from './supabaseAdminClient';
 export { LINK_SENTINELS } from './template/linkSentinels';

@@ -157,7 +157,7 @@ A stored value that serves both types, lets candidates register by email or with
 
 For a static setting:
 
-1. Add the type and its documentation to `StaticSettings` in [`staticSettings.type.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/settings/staticSettings.type.ts).
+1. Add the key and its documentation to `StaticSettingsSchema` in [`staticSettings.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/settings/staticSettings.schema.ts); the `StaticSettings` type is inferred from it.
 2. Add the value to [`staticSettings.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/settings/staticSettings.ts).
 
 For a dynamic setting:

@@ -7,7 +7,7 @@
  *
  * Both providers are exercised in one file because they share `requireConfigured` and must not drift apart: a guard on only one of them leaves the other silently fail-open.
  *
- * Separate from `signicat.test.ts` / `idura.test.ts` on purpose: those mock `$app/env/public` statically and let the real `constants.ts` read it once at import, which cannot express "this variable is blank for this one case". The mutable `#lib/utils/constants` seam used here is the same one `decryptAndVerifyIdToken.test.ts` uses for its fail-closed `aud`/`iss` cases.
+ * Separate from `signicat.test.ts` / `idura.test.ts` on purpose: those mock `#lib/utils/publicEnv.ts` statically and let the real `constants.ts` read it once at import, which cannot express "this variable is blank for this one case". The mutable `#lib/utils/constants` seam used here is the same one `decryptAndVerifyIdToken.test.ts` uses for its fail-closed `aud`/`iss` cases.
  *
  * @vitest-environment node
  */

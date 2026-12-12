@@ -116,7 +116,6 @@ import {
   measureControlBoundaryContrast,
   NON_TEXT_CONTRAST_MINIMUM
 } from '../../utils/nonTextContrast';
-import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import {
   MULTI_ENTITY_STORAGE_STATE,
   NO_ENTITY_STORAGE_STATE,
@@ -471,7 +470,7 @@ const PASSWORDLESS_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
 ];
 
 /** The flow that creates the users whose links the confirm page's scans open, under this spec's own prefix. */
-const confirmPageFlow = createInvitationFlow(new SupabaseAdminClient(), {
+const confirmPageFlow = createInvitationFlow(undefined, {
   addressPrefix: CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX
 });
 

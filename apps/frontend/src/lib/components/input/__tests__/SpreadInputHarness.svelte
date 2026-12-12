@@ -19,7 +19,6 @@
   // Test harness — props are read once during component init only.
   // svelte-ignore state_referenced_locally
   let label = $state(initial.label);
-  // svelte-ignore state_referenced_locally
   const inputProps = $derived({ ...initial, label } as InputProps);
 
   // svelte-ignore state_referenced_locally

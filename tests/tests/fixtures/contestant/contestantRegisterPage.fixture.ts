@@ -161,7 +161,7 @@ export function createContestantRegisterPage(page: Page) {
     /**
      * Navigate to the registration screen and wait until it is shown.
      *
-     * @param locale - The locale to open it in. The base locale, English, is served without a prefix and every other under `/<locale>`.
+     * @param locale - The locale to open it in.
      */
     async open(locale = 'en'): Promise<void> {
       await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppRegister', locale }));

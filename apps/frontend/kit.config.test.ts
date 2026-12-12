@@ -10,9 +10,9 @@ import config from './kit.config.js';
 /**
  * Guard on `env.dir`.
  *
- * This is a REGRESSION TEST, not a tidiness check. With `env.dir` unset, SvelteKit defaults it to `process.cwd()`, and `yarn workspace @openvaa/frontend dev` runs vite with cwd `apps/frontend` — so the repo-root `.env` that `.env.example`, `CLAUDE.md` and `apps/frontend/.env.example` all name as the canonical file was never read. Every variable written only at the root silently resolved to `undefined`, and the `??` defaults in `#lib/utils/constants.ts` turned that into plausible-looking values instead of an error: bank auth selected the Signicat provider no matter what the root file said, and emitted an authorize url with an empty `client_id` and no origin.
+ * With `env.dir` unset, SvelteKit defaults it to `process.cwd()`, and `yarn workspace @openvaa/frontend dev` runs vite with cwd `apps/frontend`, so the repo-root `.env` that `.env.example`, `CLAUDE.md` and `apps/frontend/.env.example` all name as the canonical file would not be read. Every variable written only at the root would resolve to `undefined`, and the `??` defaults in `#lib/utils/constants.ts` would turn that into plausible-looking values instead of an error: bank auth would select the Signicat provider whatever the root file says, and emit an authorize url with an empty `client_id` and no origin.
  *
- * The defect was invisible for the life of the repo because a stale, gitignored `apps/frontend/.env` happened to carry the two Supabase keys, so the app kept working and only the identity-provider feature broke. Nothing but a test can notice that, which is why this one exists. See `.planning/debug/resolved/idura-bank-auth-empty-client.md`.
+ * A stray `apps/frontend/.env` carrying the two Supabase keys keeps the rest of the app working in that state, so only the identity-provider feature breaks, and nothing but a test notices.
  */
 describe('kit.config.js — env.dir', () => {
   const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -38,7 +38,7 @@ describe('kit.config.js — env.dir', () => {
   });
 
   it('resolves the identity-provider variables the frontend reads, which the frontend workspace does not', async () => {
-    // The end-to-end property, and the one that actually failed: ask Vite to resolve env the way SvelteKit will, from both candidate directories, and assert the chosen one is the directory where the identity-provider names exist.
+    // The end-to-end property: ask Vite to resolve env the way SvelteKit will, from both candidate directories, and assert the chosen one is the directory where the identity-provider names exist.
     //
     // Skipped rather than failed when the checkout has no configured root `.env` (CI, a fresh clone): the absence of an untracked file is not a regression in this config. The three cases above are the unconditional guard.
     const { loadEnv } = await import('vite');
@@ -105,9 +105,9 @@ describe('kit.config.js — version.name', () => {
 /**
  * Guard on `files.assets`, the directory SvelteKit serves, lists and copies static files from.
  *
- * An instance's `instance/static/` files replace the frontend's own by path through a merged copy, which the config selects only when `instanceAssetsDir` returns one. With no instance assets the config must not set `files` at all, so the default `static` directory is used exactly as before.
+ * An instance's `instance/static/` files replace the frontend's own by path through a merged copy, which the config selects only when `instanceAssetsDir` returns one. With no instance assets the config must not set `files` at all, so the default `static` directory is used unchanged.
  *
- * The config calls the helper when its module is evaluated, so the mocked cases mock the helper, reset the module registry and import the config again.
+ * The config calls the helper when its module is evaluated, so each case mocks the helper, resets the module registry and imports the config again. No case reads the checkout's own `instance/`.
  */
 describe('kit.config.js — files.assets', () => {
   /** Import the config afresh with `instanceAssetsDir` returning `value`, and record the options it was called with. */
@@ -128,12 +128,8 @@ describe('kit.config.js — files.assets', () => {
     vi.resetModules();
   });
 
-  it('is not set in a checkout without instance assets', () => {
-    expect(config.files).toBeUndefined();
-  });
-
   it('is the merged dir when instanceAssetsDir returns one', async () => {
-    const merged = '/abs/apps/frontend/.instance/static';
+    const merged = `/abs/apps/frontend/.instance/static-${'0'.repeat(64)}`;
     const { built } = await configWithAssetsDir(merged);
     expect(built.files?.assets).toBe(merged);
   });

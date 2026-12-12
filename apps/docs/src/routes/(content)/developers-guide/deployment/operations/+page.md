@@ -156,7 +156,7 @@ Expected: on staging, on 2026-11-14, `Plan: 0 to add, 0 to change, 40 to destroy
 
 **When:** the hosted project's data is lost or damaged, by a migration, a mistaken delete or an incident, and has to be put back from a backup.
 
-The AWS stack holds no application data of its own, so a restore concerns the Supabase project alone. Supabase makes the backups and runs the restore; this section gives what its documentation says, read on 2026-11-21, and the order in which this repository's parts are applied to the restored project. No restore has been run on staging or on the throwaway project.
+The AWS stack holds no application data of its own, so a restore concerns the Supabase project alone. Supabase makes the backups and runs the restore; this section gives what its documentation says, read on 2026-11-21, the order in which this repository's parts are applied to the restored project, and what a drill of both kinds of restore showed. The drill ran on 2026-12-03 on a throwaway project, `openvaa-scratch-drill-20261202` in `eu-north-1`, deployed from the repository and loaded with the smoke dataset: 1001 nominations and 1001 Storage objects in `public-assets`. Both restores started from its daily physical backup of 2026-12-03 at 00:42:25Z, with PITR off. The drill ran in an unattended sitting, apart from the two restores, which the operator started in the dashboard. Staging itself has not been restored.
 
 ### What Supabase keeps
 
@@ -182,6 +182,18 @@ unset SUPABASE_ACCESS_TOKEN
 
 Expected: `pitr_enabled` false on a project without the add-on, and its backups each with a `status` and the time it was taken.
 
+### What a restore does not bring back
+
+The drill read each of these on the throwaway and on its copy:
+
+- **Storage files.** A restore brings back rows, never files, in place and in a copy alike. In place, the row of an object deleted after the backup is listed again, but its file stays deleted and a download answers 400. An object uploaded after the backup has no row and cannot be reached through the Storage API. A copy has both buckets and a row for every object, with no file behind any of them, until the objects are copied.
+- **The Edge Functions.** A copy has none. They are deployed again.
+- **The API keys.** A copy has the two legacy keys, `anon` and `service_role`, and no publishable or secret key. Both are created again, under the names the functions read.
+- **`storage_config`.** A copy's `storage_config` rows still point at the source project, its address and its secret key, until `bootstrap.sql` runs on the copy.
+- **The auth and API settings.** A copy starts with the platform's defaults: 13 of the settings the Supabase root declares differed, signup open and the access-token hook off among them.
+
+A restore in place keeps the project's functions, keys and settings as they were.
+
 ### Restoring in place
 
 A restore in place replaces the project's database with the backup. Choose the closest backup taken before the damage, in the dashboard's Database > Backups, and confirm. Supabase documents that **the project is inaccessible while it restores**, for longer the larger the database, so every page of the application that reads data fails meanwhile; plan the restore for a quiet hour. With PITR, the restore is to a point in time, from the dashboard or from the Management API's [PITR restore](https://supabase.com/docs/reference/api/v1-restore-pitr-backup) (scope `database:write`):
@@ -198,27 +210,57 @@ Expected: status 201, and the dashboard's notice once the restore is done. After
 - Migrations pushed after the backup's time are gone, and so are their rows in the migration history, so `infra/scripts/push-migrations.sh` lists them as pending again and pushes them ([§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide); the next deploy pushes them too.
 - The rows `infra/scripts/bootstrap.sql` writes are back at their values of the backup's time. Run the script again if the secret key or the project's address has changed since.
 - Accounts created after the backup's time are gone with it.
-- Objects uploaded after the backup's time stay in the buckets with no row pointing at them, and objects deleted after it stay deleted.
-- The project's auth and API settings, its functions and their secrets are not in the database and stay as they were, and a plan of the Supabase root is the check: it reads `No changes`.
+- An object deleted after the backup's time has its row back and its file still gone, so a download answers 400. An object uploaded after it has no row and cannot be reached through the Storage API.
+- The project's auth and API settings, its keys, its functions and their secrets are not in the database and stay as they were, and a plan of the Supabase root is the check: it reads `No changes`.
+
+On a throwaway project, on 2026-12-03, a restore in place of its daily backup left an anonymous read every 5 seconds failing once, 5 s of downtime at that resolution, and the project afterwards held what the list above says; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ### Restoring to a new project
 
-Restoring to a new project keeps the damaged project as it is, which Supabase advises when its present data is still wanted. [Supabase's page on restoring to a new project](https://supabase.com/docs/guides/platform/clone-project), read on 2026-11-21, marks the feature Beta and says that it needs a paid plan with physical backups, and that it starts from the source project's Database > Backups > "Restore to a New Project". The new project is in the source's region and gets the schema, the data, the roles, the auth users and the encryption root key. **It gets no Storage object and no bucket configuration, no Edge Function, no auth setting and no API key**, and none of the Realtime and extension settings. Extensions that call out, `pg_net` among them, run from the moment the restore completes.
+**Warning: take the settings out of the Supabase root's state together with the project.** If only `module.supabase.supabase_project.this` leaves the state, the plan updates `module.supabase.supabase_settings.this` in place, and with the Supabase provider 1.11.0 that update keeps the resource on the ref it was created for. The apply then rewrites the **old** project's auth and API settings, and the new project keeps the platform's defaults, with signup open and the access-token hook off. The drill did exactly that on 2026-12-03, and the plan after its apply still read one change, the settings' `project_ref`. Step 1 below takes both resources out.
 
-The new project is then brought up in the repository's order, the order of [§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide:
+Restoring to a new project keeps the damaged project as it is, which Supabase advises when its present data is still wanted. [Supabase's page on restoring to a new project](https://supabase.com/docs/guides/platform/clone-project), read on 2026-11-21, marks the feature Beta and says that it needs a paid plan with physical backups, and that it starts from the source project's Database > Backups > "Restore to a New Project". The new project is in the source's region and gets the schema, the data, the roles, the auth users and the encryption root key, and none of the Realtime and extension settings. Extensions that call out, `pg_net` among them, run from the moment the restore completes. The drill's copy held what [§ What a restore does not bring back](#what-a-restore-does-not-bring-back) lists: both buckets and a row for every object, with no file behind them, no Edge Function, the two legacy keys and no publishable or secret key, the auth and API settings at the platform's defaults, and `storage_config` rows pointing at the source.
 
-1. **The Supabase root.** Write the new project's ref and name into the root's `terraform.tfvars` and commit it; the deploy workflow reads the ref from that file. Take the old project out of the root's state with `terraform state rm module.supabase.supabase_project.this`, which deletes nothing on Supabase. Then plan and apply as in the guide: the root's `import` block imports the new project, and the apply writes its auth and API settings, its hooks, the function secrets and, only while the send-email hook is off, the auth service's SMTP settings. Read the plan first: it destroys no project.
+The new project is then brought up in the repository's order, the order of [§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide, with the keys created between the functions and the bootstrap:
+
+1. **The Supabase root.** Write the new project's ref and name into the root's `terraform.tfvars` and commit it; the deploy workflow reads the ref from that file. Take the old project and its settings out of the root's state; neither command deletes anything on Supabase:
+
+   ```bash
+   terraform state rm module.supabase.supabase_project.this
+   terraform state rm module.supabase.supabase_settings.this
+   ```
+
+   While the send-email hook is off, the root also holds `module.supabase.supabase_settings.smtp_secret[0]`, a settings resource on the same ref; take it out too. The drill's root, with the hook on, had none. Then plan and apply as in the guide: the root's `import` block imports the new project, and the apply creates its auth and API settings and its hooks on the new project, replaces the function secrets and, only while the send-email hook is off, writes the auth service's SMTP settings. Read the plan first. It holds one import of the new project by its ref, `supabase_settings.this` created, never updated in place, the function secrets replaced, and no project destroyed. The copy has the legacy keys enabled, so a root that declares `legacy_api_keys_enabled = false`, as staging's does, also plans that update on the imported project; the drill's root left it unset. After the apply, a second plan reads `No changes`.
+
 2. **The functions.** Deploy them from a work directory linked to the new ref.
-3. **`bootstrap.sql`**, with `BOOTSTRAP_STORAGE_URL` and the secret key of the new project as `SUPABASE_SECRET_KEY`, before the new project takes any write. The copied `storage_config` rows still hold the old project's address and key, and the storage cleanup triggers send their deletes there through `pg_net`.
-4. **The Storage objects.** Check that both buckets, `public-assets` and `private-assets`, exist. The migration that creates them is recorded as applied in the copy and does not run again, so a missing bucket is created by hand with the settings of `apps/supabase/supabase/schema/400-storage.sql`. Then copy the objects of both buckets from the old project to the new one, for example with the Supabase CLI's `storage cp`, downloading from one and uploading to the other.
+
+3. **The publishable key and the secret key.** Create both on the new project under the names the root gives the functions, `functions_publishable_key_name` and `functions_secret_key_name` of its `terraform.tfvars`, `default` when unset. `bootstrap.sql` needs the secret key, the functions read both by those names, and the frontend needs the publishable key. The call is step 1 of [§ The publishable key and the secret key](#the-publishable-key-and-the-secret-key), with an access token that has the `secrets:write` scope:
+
+   ```bash
+   for body in '{"type":"publishable","name":"<publishable name>"}' \
+     '{"type":"secret","name":"<secret name>",
+       "secret_jwt_template":{"role":"service_role"}}'; do
+     printf 'header = "Authorization: Bearer %s"\n' "$SUPABASE_ACCESS_TOKEN" \
+       | curl -sS -K - -o /dev/null -w 'create_http=%{http_code}\n' \
+         -X POST -H 'Content-Type: application/json' -d "$body" \
+         "https://api.supabase.com/v1/projects/$REF/api-keys?reveal=false"
+   done
+   ```
+
+   Expected: `create_http=201` twice, and `GET /v1/projects/{ref}/api-keys?reveal=false` listing both names beside the legacy keys. Read the two values when step 4 and the frontend need them, with `?reveal=true`, into a file only you can read.
+
+4. **`bootstrap.sql`**, with `BOOTSTRAP_STORAGE_URL` and the secret key of the new project as `SUPABASE_SECRET_KEY`, before the new project takes any write. The copied `storage_config` rows still hold the old project's address and key, and the storage cleanup triggers send their deletes there through `pg_net`.
+5. **The Storage objects.** Check that both buckets, `public-assets` and `private-assets`, exist; the copy brings them as rows of `storage.buckets`. The migration that creates them is recorded as applied in the copy and does not run again, so a missing bucket is created by hand with the settings of `apps/supabase/supabase/schema/400-storage.sql`. Every object already has its row in the copy and no file. Copy the files of both buckets from the old project to the new one: list the objects from the old project's `storage.objects`, download each from the old project's Storage API and upload it to the new one with `x-upsert: true`, both with the projects' secret keys. An object deleted from the old project after the backup has a row in the copy and no file anywhere, so its download answers 400 and its row stays behind with no file.
 
 Last, point the frontend at the new project: overwrite the publishable key parameter with the new project's publishable key as in [§ The two parameters](#the-two-parameters), set `PUBLIC_SUPABASE_URL` in the AWS root's `environment_values`, and deploy. The conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) is the check that the new project serves what the repository declares.
+
+On 2026-12-03, the same backup restored to a new project was `ACTIVE_HEALTHY` within 339 s and, brought up in the order above with the settings taken out of the state as the warning says, served the smoke election from a production build of the frontend and passed the conformance probe; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations). Without the drill's own stop to correct step 1, the restore took about 22 minutes from the confirm to the served page, 884 s of it for the copy of the objects.
 
 ## Secret rotation
 
 **When:** a secret has leaked or may have, someone who held it leaves, or a scheduled rotation is due.
 
-Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, the origin header secret's was carried out on staging, on 2026-11-20, and the publishable and secret keys', on 2026-12-01, each with its window measured; the others are written from the mechanism in the files they name.
+Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, four were carried out on staging, each with its window or its propagation measured: the origin header secret's on 2026-11-20, the publishable and secret keys' on 2026-12-01, and the database password's and the identity-callback server secret's on 2026-12-02. The others are written from the mechanism in the files they name.
 
 ### The two parameters
 
@@ -284,46 +326,99 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The function secrets
 
-The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
+The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
 
 ### The identity-callback server secret
 
 `IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate.
 
-Make one new value in a file that only you can read, and set it on both sides back to back:
+Keep the old value and make one new value, each in a file that only you can read, and set the new one on both sides back to back. `P` is the AWS root's `parameter_path`:
 
 ```bash
 L=$(umask 077; mktemp -d)
+N=IDENTITY_CALLBACK_SERVER_SECRET
+(umask 077; aws ssm get-parameter --name "$P/$N" --with-decryption \
+  --query Parameter.Value --output text > "$L/old")
 (umask 077; openssl rand -hex 32 > "$L/callback")
 ```
 
-1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` under the AWS root's `parameter_path` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters).
-2. In the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan and apply the root. Expected: the plan updates `supabase_edge_function_secrets.this` in place and nothing else.
-3. Start new tasks, as in [§ The two parameters](#the-two-parameters).
+1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters), here from the file: `aws ssm put-parameter --name "$P/$N" --type SecureString --value file:///dev/stdin --overwrite < "$L/callback"`.
+2. At once, in the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan into a saved plan and apply it. Apply only a plan that updates `supabase_edge_function_secrets.this` in place, keeps its secret names and changes the one value `IDENTITY_CALLBACK_SERVER_SECRET`, and nothing else.
+3. Start new tasks, as in [§ The two parameters](#the-two-parameters), and wait for the service to be stable.
+4. Check the function with both values. A call with an empty JSON body and the new value passes the secret check and is refused for its body, `400` with the result `bad_request`; the old value is refused at the secret check, `401` with the result `refused`:
 
-Remove the file with `rm -rf "$L"` afterwards. From the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`. Expected afterwards: one identification through the provider signs in.
+   ```bash
+   F="https://$REF.supabase.co/functions/v1/identity-callback"
+   call() {
+     printf 'header = "x-identity-callback-secret: %s"\n' "$(cat "$1")" \
+       | curl -sS -K - -o "$L/answer.json" -w '%{http_code} ' -X POST \
+         -H 'Content-Type: application/json' --data-binary '{}' "$F"
+     jq -r '.result' "$L/answer.json"
+   }
+   call "$L/callback"   # expected: 400 bad_request
+   call "$L/old"        # expected: 401 refused
+   rm -rf "$L"
+   ```
+
+In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
+
+On staging, on 2026-12-02, a rotation by this route left a window of **156 seconds at most**, from the apply until the rollout was stable, in which the running task could send a value the function refuses, and a poll once a second through it saw no 5xx; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ### The database password
 
-The password of the `postgres` role lives in the Supabase project. The Supabase root's `database_password` variable is required by the provider but never sent: the project resource ignores changes to it (`ignore_changes` in `infra/modules/supabase/main.tf`), so a new password needs no Terraform change. It is used by the deploy job, as the `staging` environment's secret `SUPABASE_DB_PASSWORD`, to link the project, push the migrations and check the deployment settings, and by the operator's shells for `psql`, the migrations and the bootstrap.
+The password of the `postgres` role opens a database connection as the role that owns the application's tables and runs the migrations, so whoever holds it can read and change every row and the schema itself. It lives in the Supabase project. The Supabase root's `database_password` variable is required by the provider but never sent: the project resource ignores changes to it (`ignore_changes` in `infra/modules/supabase/main.tf`), so a new password needs no Terraform change. It is used by the deploy job, as the `staging` environment's secret `SUPABASE_DB_PASSWORD`, to link the project, push the migrations and check the deployment settings, and by the operator's shells for `psql`, the migrations and the bootstrap.
 
-1. Reset it in the dashboard's Database Settings. [Supabase documents](https://supabase.com/docs/guides/database/postgres/roles) that the change causes no downtime and that its own services follow it.
-2. Update the GitHub secret, typed at the prompt, and the store you keep it in:
+1. Make the new password in a file only you can read, and set it through the Management API's `PATCH /v1/projects/{ref}/database/password`, with an access token that has the scope `database:write`. The body comes from a file, and the access token from a header on standard input, as in [§ What Supabase keeps](#what-supabase-keeps). The dashboard's Database Settings reset the password too. [Supabase documents](https://supabase.com/docs/guides/database/postgres/roles) that the change causes no downtime and that its own services follow it.
 
    ```bash
-   gh secret set SUPABASE_DB_PASSWORD --env staging
+   L=$(umask 077; mktemp -d)
+   (umask 077; openssl rand -base64 48 | tr -dc 'A-Za-z0-9' \
+     | cut -c 1-40 > "$L/password")
+   jq -n --rawfile p "$L/password" '{password: ($p | rtrimstr("\n"))}' \
+     > "$L/body.json"
+   printf 'header = "Authorization: Bearer %s"\n' "$SUPABASE_ACCESS_TOKEN" \
+     | curl -sS -K - -o /dev/null -w 'patch_http=%{http_code}\n' \
+       -X PATCH -H 'Content-Type: application/json' \
+       --data-binary @"$L/body.json" \
+       "https://api.supabase.com/v1/projects/$REF/database/password"
+   rm -f "$L/body.json"
    ```
 
-A deploy between the two steps fails at the link of the migrations, so make none. Expected afterwards: `psql` connects with the new password read at a prompt, and the next deploy passes its migrations step.
+   Expected: `patch_http=200`.
+
+2. Check over the session pooler, as the deploy job connects, that the new password connects and the old one is refused. The host is the session pooler's, from the dashboard's Connect dialog ([Step 15 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-15-the-connection-psql-uses)), and the connection is verified against the root certificate committed under `infra/certs`:
+
+   ```bash
+   printf 'session pooler host: '; read -r PGHOST; export PGHOST
+   export PGPORT=5432 PGUSER="postgres.$REF" PGDATABASE=postgres
+   export PGCONNECT_TIMEOUT=10 PGSSLMODE=verify-full
+   export PGSSLROOTCERT=infra/certs/supabase-root-2021-ca.crt
+   PGPASSWORD=$(tr -d '\n' < "$L/password") \
+     psql -X -w -At -c 'select 1'; echo "new_exit=$?"
+   printf 'old password: '; read -rs OLD; echo
+   PGPASSWORD=$OLD psql -X -w -At -c 'select 1'; echo "old_exit=$?"
+   unset OLD
+   ```
+
+   Expected: `1` and `new_exit=0`, then a refused authentication and an `old_exit=` other than 0. Repeat the pair a few seconds apart until both hold; if the new password does not connect within a few minutes, set the old one back by the same call and stop.
+
+3. Set the deployment environment's secret from the file, then the store you keep the password in, and only then remove the directory:
+
+   ```bash
+   tr -d '\n' < "$L/password" \
+     | gh secret set SUPABASE_DB_PASSWORD --env staging
+   rm -rf "$L"   # once the store holds the new password
+   ```
+
+4. Plan the Supabase root with the new password as `TF_VAR_database_password`. Expected: no change, since the project resource does not send it.
+
+From step 1 until step 3, everything that connects with the old password is refused: the deploy job at its link and its migrations push, and an operator's shell until it reads the new one. Make no deploy meanwhile. Expected afterwards: the next deploy passes its migrations push and its settings check on the new password.
+
+On staging, on 2026-12-02, a change by this route left no window for the deploy job: the new password connected at the first try, the old one was refused one second later, the environment's secret was set two seconds after the `PATCH` with no deploy in between, and the deploy runs that followed connected with the new password; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ### The publishable key and the secret key
 
-A Supabase project has two kinds of API key. Neither is a JWT, so neither touches the project's JWT signing key: rotating one signs nobody out, and each kind rotates on its own. The gateway maps each to a Postgres role:
-
-- **The publishable key**, `sb_publishable_` followed by its token, acts as the `anon` role. It is public by design. Every browser holds it, from the page the frontend serves, and the frontend task holds it through one parameter, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` of [§ The two parameters](#the-two-parameters).
-- **The secret key**, `sb_secret_` followed by its token, acts as the `service_role` role and bypasses row-level security. It is in no task and no workflow. `infra/scripts/bootstrap.sql` writes it, from `SUPABASE_SECRET_KEY` in the operator's shell, into the `secret_key` row of `public.storage_config`, which the storage cleanup triggers send to the Storage API. An operator's shell holds it for a sitting that needs it, and nowhere else.
-
-The Edge Functions take both kinds from the platform: each reads the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS` that the function secret `FUNCTIONS_PUBLISHABLE_KEY_NAME` or `FUNCTIONS_SECRET_KEY_NAME` names, and only when that entry is missing the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY` (`apps/supabase/supabase/functions/_shared/apiKeys.ts`). The names are `default` unless set otherwise through the Supabase root's variables `functions_publishable_key_name` and `functions_secret_key_name`, and an apply of that root, as [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) describes. The first read of each kind logs the variable and the entry the key came from, such as `[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry default`. Deleting the key a name points at leaves the functions on the legacy key, and once the legacy keys are disabled, with no key at all.
+Neither key is a JWT, so rotating one signs nobody out, and the Edge Functions follow the name the Supabase root gives each key ([Environment variables § The Supabase keys](/developers-guide/configuration/environmental-variables#the-supabase-keys), [Edge Functions § Configuration](/developers-guide/backend/edge-functions#configuration)).
 
 [Supabase's page on API keys](https://supabase.com/docs/guides/api/api-keys), read on 2026-11-25, says that the gateway answers `401` to a request that carries a secret key and whose `User-Agent` is a browser's, on `localhost` too. The local stack's gateway does not make this check, so a secret key misplaced into browser code is refused only on a hosted project. Never put the secret key where the publishable key belongs.
 
@@ -333,7 +428,7 @@ The Edge Functions take both kinds from the platform: each reads the entry of th
 2. **Switch the consumer:**
    - **The publishable key:** overwrite the parameter `PUBLIC_SUPABASE_PUBLISHABLE_KEY` with the new key and start new tasks, as in [§ The two parameters](#the-two-parameters). A page a browser loaded before the switch keeps sending the old key until it is reloaded.
    - **The secret key:** run `infra/scripts/bootstrap.sql` again with the new key as `SUPABASE_SECRET_KEY`, typed at the prompt, as in the guide's bootstrap. It replaces the `secret_key` row. The script refuses a shell that sets only the former variable, `SUPABASE_SERVICE_ROLE_KEY`, and a value that is neither a secret key nor a service-role JWT, such as the publishable key pasted by mistake.
-3. **Name it for the functions.** Set `functions_publishable_key_name` or `functions_secret_key_name` in the Supabase root's `terraform.tfvars` to the new name, then plan and apply that root. Apply only a plan that updates `supabase_edge_function_secrets.this` in place and changes that one secret, `FUNCTIONS_PUBLISHABLE_KEY_NAME` or `FUNCTIONS_SECRET_KEY_NAME`; a second plan reads no change. Apply only a name that a key of that kind on the project has: a name with no key behind it sends the functions to the legacy fallback, which is disabled. Commit the file, so that a later apply does not send the functions back to the old name.
+3. **Name it for the functions.** Set `functions_publishable_key_name` or `functions_secret_key_name` in the Supabase root's `terraform.tfvars` to the new name, then plan and apply that root. Apply only a plan that updates `supabase_edge_function_secrets.this` in place and changes that one secret, `FUNCTIONS_PUBLISHABLE_KEY_NAME` or `FUNCTIONS_SECRET_KEY_NAME`; a second plan reads no change. Apply only a name that a key of that kind on the project has: a name no key of that kind has makes the functions throw an error naming the variable and the entry. Commit the file, so that a later apply does not send the functions back to the old name.
 4. **Check, before anything is deleted.** The functions' log names the new entry, such as `[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry secret_2026_11`, and holds no legacy read. Read it through `GET /v1/projects/{ref}/analytics/endpoints/logs`, a query of `function_logs` for the `[api-keys]` lines over at most 24 hours, or in the dashboard's function logs. A function logs a kind only when it reads that key: a `check-code` call of `account-access` reads the secret key, and a `confirm-address` call with no access token, answered 401, reads the publishable key. `check-code` must answer below 500 and, for the secret key, a test object uploaded to Storage with the new key must be deleted by the cleanup trigger. If a check fails, set the old name back, apply, and stop with the old key in place.
 5. **Delete the old key.** `DELETE /v1/projects/{ref}/api-keys/{id}`, with the old key's id from the list. This cannot be undone. From here, anything still holding it is refused: a browser page loaded before step 2, or a storage cleanup delete from a row that was not replaced, which then leaves its object behind.
 
@@ -341,11 +436,11 @@ The `check-code` calls count against `account-access`'s per-caller limit, 30 req
 
 Expected afterwards: voter pages show their data, and the conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) passes, its key-model note naming the new keys alone and the legacy keys disabled.
 
-On staging, on 2026-12-01, both kinds were rotated in one unattended sitting, `190.1-05-rotate-keys-sitting.sh`, kept with the phase's planning record, from the two keys named `default` to `publishable_2026_11` and `secret_2026_11`. Each new key was created (`201`) and listed one second later. The publishable key went into the parameter and a forced new deployment, and the served page inlined it at the first read; the secret key's row was replaced by `bootstrap.sql`. Each name apply was one in-place update of the function secrets changing that one name, and the plan after the secret key's, with no override, read no change. After each apply, the log read through the API named the new entry and no legacy read, no call answered 5xx, `check-code` answered 429 (the limit, spent by the sitting's own poll), a voter read answered 200, and for the secret key a test object uploaded with it (`200`) was deleted by the cleanup trigger. Only then was each old key deleted (`200`) and read absent. A poll once a second from before the first create to after the last delete, 411 samples with no gap over 5 seconds, read no refused voter read, no refused storage cleanup and no 5xx, so neither kind had a window. The poll read with the key the served page inlined at each moment, so it does not measure a browser page loaded before the switch. The probe after the deletes was first refused 429 by the limit; after a wait of 143 seconds it exited 0, 22 passed, its key-model note naming `publishable/publishable_2026_11` and `secret/secret_2026_11` and the legacy keys disabled. No key value was printed.
+On staging, on 2026-12-01, both kinds were rotated by this route, from the two keys named `default` to `publishable_2026_11` and `secret_2026_11`, and a poll once a second from the first create to the last delete read no refused voter read, no refused storage cleanup and no 5xx, so neither kind had a window, though the poll does not measure a browser page loaded before the switch; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
-**The legacy keys.** The legacy `anon` and `service_role` keys, JWTs signed with the project's legacy JWT secret, are enabled or disabled by the Supabase root's variable `legacy_api_keys_enabled` and an apply of that root, never in the dashboard: `false` disables them, `true` enables them again, and leaving it unset (`null`) leaves the project's state unmanaged, so Terraform writes nothing. The Supabase module passes it to `supabase_project.this`, which is then the switch's only writer. Supabase's [migration guide](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys), read on 2026-11-25, says that a disable can be undone by enabling the keys again. The provider marks the field deprecated, to be removed once the transition to publishable and secret keys is complete; the declaration goes in the provider upgrade that drops it. On staging, the disable sitting script `189.1.2-15-disable-legacy-sitting.sh`, kept with the phase's planning record, has a `--rollback` mode that enables them again by the same route: a plan with the variable overridden to `true`, gated to that one change, then an apply. Its self-test covers that mode.
+**The legacy keys.** The legacy `anon` and `service_role` keys, JWTs signed with the project's legacy JWT secret, are enabled or disabled by the Supabase root's variable `legacy_api_keys_enabled` and an apply of that root, never in the dashboard: `false` disables them, `true` enables them again, and leaving it unset (`null`) leaves the project's state unmanaged, so Terraform writes nothing. The Supabase module passes it to `supabase_project.this`, which is then the switch's only writer. Supabase's [migration guide](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys), read on 2026-11-25, says that a disable can be undone by enabling the keys again. The provider marks the field deprecated, to be removed once the transition to publishable and secret keys is complete; the declaration goes in the provider upgrade that drops it. To enable the keys again, set `legacy_api_keys_enabled = true` in the root's `terraform.tfvars`, plan, and apply only a plan whose one change is that attribute of `supabase_project.this`.
 
-On staging, on 2026-11-29, the legacy keys were disabled by this route, and staging's `terraform.tfvars` declares `legacy_api_keys_enabled = false`. With the variable unset, the root planned no change. With it `false`, the plan held one in-place update of `supabase_project.this`, whose only changed attribute was `legacy_api_keys_enabled`. A plan made after the apply read no change. Before the apply, a read of a public table with the legacy `anon` key was served (`206`). After it, the same read, repeated every five seconds, was refused with `401` and the message `Legacy API keys are disabled`, 85 seconds after the first try. The publishable key and the secret key still worked after it. Straight after the apply, a call to `account-access` that needs the function's admin client answered `200`. The conformance probe read the legacy keys disabled, and the storage cleanup's delete still answered `200`. The deploy run after it was green, smoke included. The `--rollback` mode was not used.
+On staging, on 2026-11-29, the legacy keys were disabled by this route, and staging's `terraform.tfvars` declares `legacy_api_keys_enabled = false`: a read with the legacy `anon` key, repeated every five seconds after the apply, was refused with `401` 85 seconds after the first try, the publishable key and the secret key kept working, and the keys have not been enabled again; see the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ### The Supabase access token
 

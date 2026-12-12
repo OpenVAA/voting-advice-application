@@ -369,7 +369,7 @@ describe('a saved password', () => {
     expect(setPassword).toHaveBeenCalledTimes(1);
     expect(setPassword).toHaveBeenCalledWith({ password: VALID_PASSWORD });
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { invalidateAll: true });
+    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { refreshAll: true });
     expect(setPassword.mock.invocationCallOrder[0]).toBeLessThan(goto.mock.invocationCallOrder[0]);
     expect(target.querySelector(SAVE_ERROR)).toBeNull();
   });
@@ -418,6 +418,6 @@ describe('the address is not read', () => {
     press(target, SUBMIT);
     await settle();
     expect(setPassword).toHaveBeenCalledWith({ password: VALID_PASSWORD });
-    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { invalidateAll: true });
+    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { refreshAll: true });
   });
 });

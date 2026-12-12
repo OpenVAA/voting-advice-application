@@ -17,9 +17,12 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# Each job's timeout-minutes is 1.5 times its slowest observed CI run, rounded up to a multiple of 5, with a floor of 10.
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 2 min 3 s.
+    timeout-minutes: 10
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -27,20 +30,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: Build shared packages
         run: yarn build
@@ -68,6 +66,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    # Slowest observed CI run 2 min 16 s.
+    timeout-minutes: 10
     needs: build
     steps:
       - name: Deploy to GitHub Pages

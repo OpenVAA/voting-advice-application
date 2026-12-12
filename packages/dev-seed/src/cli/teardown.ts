@@ -7,7 +7,7 @@
  *   2. `--help` short-circuit => print TEARDOWN_USAGE => exit 0.
  *   3. Prefix length guard — `--prefix ''` or a single char would `LIKE %` against effectively every external_id; refuse.
  *   3b. {@link resolveTeardownTarget}: a `--project-id` that is not a UUID is refused, and so is a non-local Supabase URL without one, both before any client is built.
- *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset variable falls through to the local defaults in supabaseAdminClient.ts; Writer's env enforcement is not replayed here since bulk_delete works against the local demo key too. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
+ *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset `SUPABASE_URL` falls through to the local default in supabaseAdminClient.ts; an unset `SUPABASE_SECRET_KEY` throws, naming the variable. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
  *   5. Read the prefix's rows of the 10 tables, then `bulkDelete` them: at most `BULK_CALL_MAX_ROWS` rows in all go in one call naming each table by the prefix, and the RPC enforces reverse-dependency order server-side; more go in calls of ids planned by `planTeardownDeletes` (`../bulkCalls`), each its own transaction.
  *   6. Storage Path 2 cleanup: list + remove portraits (authoritative — the pg_net trigger, Path 1, is async-racy).
  *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
@@ -45,14 +45,15 @@ if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
 /**
  * Build the teardown CLI's service-role client from the environment as it is when this is called.
  *
- * ESM evaluates `supabaseAdminClient.ts` before this module's body, so that module's own `SUPABASE_URL` and `SUPABASE_SECRET_KEY` fallbacks are captured before the repo-root `.env` above is loaded. Passing the values explicitly here is what lets a URL or key that only the `.env` sets reach the client. An unset variable passes `undefined`, which falls through to those local defaults.
+ * ESM evaluates `supabaseAdminClient.ts` before this module's body, so that module's own `SUPABASE_URL` fallback is captured before the repo-root `.env` above is loaded. Passing the URL explicitly here is what lets a URL that only the `.env` sets reach the client; an unset `SUPABASE_URL` passes `undefined`, which falls through to the local default. The secret key is read when the client is constructed, so a key the `.env` sets reaches it either way, and an unset key throws.
  *
  * @param options - locality guard options, passed to the {@link SupabaseAdminClient} constructor.
  * @param projectId - the project every scoped query targets; `undefined` targets the default project.
+ * @throws Error when `SUPABASE_SECRET_KEY` is unset or blank.
  * @throws Error when the resolved URL is not local and neither opt-out is set.
  */
 export function createTeardownClient(options: LocalityGuardOptions = {}, projectId?: string): SupabaseAdminClient {
-  return new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, projectId, options);
+  return new SupabaseAdminClient(process.env.SUPABASE_URL, undefined, projectId, options);
 }
 
 /**

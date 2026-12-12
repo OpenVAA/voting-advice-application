@@ -36,7 +36,7 @@ Accesses `ContestantContext`.
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import type { ReadFailureProps } from './ReadFailure.type';
 
   let { title, ...restProps }: ReadFailureProps = $props();
@@ -64,7 +64,7 @@ Accesses `ContestantContext`.
     const focused = document.activeElement;
     retrying = true;
     try {
-      await invalidateAll();
+      await refreshAll();
     } catch (error) {
       log.error('Failed to rerun the loads after a read failure', { err: error });
     } finally {

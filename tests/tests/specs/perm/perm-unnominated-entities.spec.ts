@@ -122,11 +122,11 @@ test.describe('perm-unnominated-entities: the pages an entity needs a nomination
     }) => {
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       for (const entityPage of NOMINATION_PAGES) {
-        await contestantEntityPages.open(UNNOMINATED_CANDIDATE_EDITOR.grant, entityPage);
+        await contestantEntityPages.request(UNNOMINATED_CANDIDATE_EDITOR.grant, entityPage);
         await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       }
       for (const entityPage of NOMINATION_PAGES) {
-        await contestantEntityPages.openWithoutEntity(entityPage);
+        await contestantEntityPages.requestWithoutEntity(entityPage);
         await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       }
     });
@@ -147,10 +147,10 @@ test.describe('perm-unnominated-entities: the pages an entity needs a nomination
       contestantEntityPages
     }) => {
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
-      await contestantEntityPages.open(UNNOMINATED_CANDIDATE_EDITOR.grant, 'profile');
+      await contestantEntityPages.request(UNNOMINATED_CANDIDATE_EDITOR.grant, 'profile');
       await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
-      await contestantEntityPages.open(UNNOMINATED_CANDIDATE_EDITOR.grant, 'profile');
+      await contestantEntityPages.request(UNNOMINATED_CANDIDATE_EDITOR.grant, 'profile');
       await contestantEntityPages.expectOnProfile(UNNOMINATED_CANDIDATE_EDITOR.grant);
     });
   });
@@ -163,11 +163,11 @@ test.describe('perm-unnominated-entities: the pages an entity needs a nomination
     }) => {
       await setNominationState(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'none');
       for (const entityPage of NOMINATION_PAGES) {
-        await contestantEntityPages.open(UNNOMINATED_ORGANIZATION_EDITOR.grant, entityPage);
+        await contestantEntityPages.request(UNNOMINATED_ORGANIZATION_EDITOR.grant, entityPage);
         await contestantEntityPages.expectOnHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
       }
       for (const entityPage of NOMINATION_PAGES) {
-        await contestantEntityPages.openWithoutEntity(entityPage);
+        await contestantEntityPages.requestWithoutEntity(entityPage);
         await contestantEntityPages.expectOnHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
       }
     });
@@ -176,10 +176,10 @@ test.describe('perm-unnominated-entities: the pages an entity needs a nomination
       contestantEntityPages
     }) => {
       await setNominationState(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'none');
-      await contestantEntityPages.open(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'profile');
+      await contestantEntityPages.request(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'profile');
       await contestantEntityPages.expectOnHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
       await setNominationState(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'pending');
-      await contestantEntityPages.open(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'profile');
+      await contestantEntityPages.request(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'profile');
       await contestantEntityPages.expectOnProfile(UNNOMINATED_ORGANIZATION_EDITOR.grant);
     });
   });
@@ -189,7 +189,7 @@ test.describe('perm-unnominated-entities: the pages an entity needs a nomination
 
     test('holds: a candidate with a nomination opens its profile', async ({ contestantEntityPages }) => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
-      await contestantEntityPages.open(NOMINATED_CANDIDATE_EDITOR.grant, 'profile');
+      await contestantEntityPages.request(NOMINATED_CANDIDATE_EDITOR.grant, 'profile');
       await contestantEntityPages.expectOnProfile(NOMINATED_CANDIDATE_EDITOR.grant);
     });
   });
@@ -204,8 +204,8 @@ test.describe('perm-unnominated-entities: the questions of an entity that has a 
     }) => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
-      await contestantEntityPages.open(NOMINATED_CANDIDATE_EDITOR.grant, 'questions');
-      await contestantEntityPages.expectOnQuestions(NOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.request(NOMINATED_CANDIDATE_EDITOR.grant, 'questions');
+      await contestantEntityPages.expectOnQuestionsIntro(NOMINATED_CANDIDATE_EDITOR.grant);
     });
   });
 
@@ -217,8 +217,8 @@ test.describe('perm-unnominated-entities: the questions of an entity that has a 
     }) => {
       await setNominationState(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'pending');
       await setAnswers(UNNOMINATED_ORGANIZATION_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
-      await contestantEntityPages.open(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'questions');
-      await contestantEntityPages.expectOnQuestions(UNNOMINATED_ORGANIZATION_EDITOR.grant);
+      await contestantEntityPages.request(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'questions');
+      await contestantEntityPages.expectOnQuestionsIntro(UNNOMINATED_ORGANIZATION_EDITOR.grant);
     });
   });
 });
@@ -232,11 +232,11 @@ test.describe('perm-unnominated-entities: the preview of an entity that has a no
     }) => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'allButLast' });
-      await contestantEntityPages.open(NOMINATED_CANDIDATE_EDITOR.grant, 'preview');
+      await contestantEntityPages.request(NOMINATED_CANDIDATE_EDITOR.grant, 'preview');
       await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
 
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'all' });
-      await contestantEntityPages.open(NOMINATED_CANDIDATE_EDITOR.grant, 'preview');
+      await contestantEntityPages.request(NOMINATED_CANDIDATE_EDITOR.grant, 'preview');
       await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
     });
 
@@ -246,7 +246,6 @@ test.describe('perm-unnominated-entities: the preview of an entity that has a no
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'all' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
 
       // No page is loaded from here on: an answer is removed behind the loaded home, whose preview entry stays as it was.
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'allButLast' });
@@ -280,7 +279,7 @@ test.describe('perm-unnominated-entities: the preview of an entity that has a no
     test('holds: a candidate with everything answered opens its preview by URL', async ({ contestantEntityPages }) => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'all' });
-      await contestantEntityPages.open(NOMINATED_CANDIDATE_EDITOR.grant, 'preview');
+      await contestantEntityPages.request(NOMINATED_CANDIDATE_EDITOR.grant, 'preview');
       await contestantEntityPages.expectOnPreview(NOMINATED_CANDIDATE_EDITOR.grant);
     });
   });
@@ -466,7 +465,7 @@ test.describe('perm-unnominated-entities: the profile of an entity that has a no
       contestantProfilePage
     }) => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
-      await contestantEntityPages.open(NOMINATED_CANDIDATE_EDITOR.grant, 'profile');
+      await contestantEntityPages.request(NOMINATED_CANDIDATE_EDITOR.grant, 'profile');
       await contestantEntityPages.expectOnProfile(NOMINATED_CANDIDATE_EDITOR.grant);
       await contestantProfilePage.expectNoNominationsSection();
     });
@@ -484,7 +483,6 @@ test.describe('perm-unnominated-entities: the home of an entity with no nominati
     }) => {
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
       await contestantHomePage.expectTaskCount('profile', null);
       await contestantHomePage.expectTaskCount('questions', null);
@@ -508,7 +506,6 @@ test.describe('perm-unnominated-entities: the home of an entity with no nominati
     }) => {
       await setNominationState(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'none');
       await contestantEntityPages.openHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
       await contestantHomePage.expectGreeting(UNNOMINATED_ORGANIZATION_NAME.en);
       await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
       await contestantHomePage.expectTaskCount('profile', null);
@@ -532,7 +529,6 @@ test.describe('perm-unnominated-entities: the home of an entity with no nominati
     }) => {
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectGreeting(UNNOMINATED_CANDIDATE_NAME.firstName);
       await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
       await contestantHomePage.expectReason('noNomination');
@@ -552,7 +548,6 @@ test.describe('perm-unnominated-entities: the home of an entity that has a nomin
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({
         nomination: 'complete',
         profile: 'incomplete',
@@ -576,7 +571,6 @@ test.describe('perm-unnominated-entities: the home of an entity that has a nomin
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'none' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({ nomination: 'complete', profile: 'complete', questions: 'incomplete' });
       await contestantHomePage.expectTaskCount('profile', null);
       await contestantHomePage.expectTaskCount('questions', 2);
@@ -584,7 +578,7 @@ test.describe('perm-unnominated-entities: the home of an entity that has a nomin
       await contestantHomePage.expectReason('previewNotReady');
       await contestantHomePage.expectNextStep('questions');
       await contestantHomePage.clickContinue();
-      await contestantEntityPages.expectOnQuestions(NOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectOnQuestionsIntro(NOMINATED_CANDIDATE_EDITOR.grant);
     });
 
     test('home: with everything answered every task is complete and the main action is the preview', async ({
@@ -594,7 +588,6 @@ test.describe('perm-unnominated-entities: the home of an entity that has a nomin
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'all' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({ nomination: 'complete', profile: 'complete', questions: 'complete' });
       await contestantHomePage.expectTaskCount('nomination', null);
       await contestantHomePage.expectTaskCount('profile', null);
@@ -618,7 +611,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
     }) => {
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectNominationsItem();
       await navMenu.expectClosedItems(['profile', 'questions', 'preview']);
@@ -636,7 +628,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
     }) => {
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectNominationsItem();
       // No page is loaded from here on: the item is a navigation inside the application, which leaves focus on the heading of the view it opens.
@@ -731,7 +722,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
     test('menu: a party with no nomination finds the same', async ({ contestantEntityPages, navMenu }) => {
       await setNominationState(UNNOMINATED_ORGANIZATION_EDITOR.grant, 'none');
       await contestantEntityPages.openHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectNominationsItem();
       await navMenu.expectClosedItems(['profile', 'questions', 'preview']);
@@ -753,7 +743,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectNominationsItem();
       await navMenu.expectClosedItems(['preview']);
@@ -766,7 +755,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'all' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectNominationsItem();
       await navMenu.expectClosedItems([]);
@@ -828,7 +816,7 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await contestantProfilePage.commitQuestion(REQUIRED_INFO_QUESTION_LABEL, 'An answer the browser wrote.');
       await contestantProfilePage.expectSubmitLabel('continue');
       await contestantProfilePage.submit();
-      await contestantEntityPages.expectOnQuestions(NOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectOnQuestionsIntro(NOMINATED_CANDIDATE_EDITOR.grant);
     });
 
     test('holds: an answer saved while required info is missing leads to the next question', async ({
@@ -892,7 +880,7 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectSaveLabel('return');
       await contestantQuestionPage.clickContinue();
-      await contestantEntityPages.expectOnQuestions(NOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectOnQuestionsIntro(NOMINATED_CANDIDATE_EDITOR.grant);
     });
   });
 });
@@ -915,7 +903,6 @@ const UNLOCKED_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await setContestantEditing('open');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
       await contestantHomePage.expectPreview('closed');
       await contestantHomePage.expectReason('noNomination');
@@ -956,7 +943,6 @@ const UNLOCKED_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await setContestantEditing('open');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectNominationsItem();
       await navMenu.expectClosedItems(['profile', 'questions', 'preview']);
@@ -977,7 +963,6 @@ const UNLOCKED_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await setContestantEditing('open');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({
         nomination: 'complete',
         profile: 'incomplete',
@@ -1005,7 +990,6 @@ const UNLOCKED_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await setContestantEditing('open');
       await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectReason('previewNotReady');
       await contestantLogoutButton.holdClockStill();
       await contestantLogoutButton.openDialog();
@@ -1024,8 +1008,8 @@ const UNLOCKED_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
       await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await setContestantEditing('open');
-      await contestantEntityPages.open(UNNOMINATED_CANDIDATE_EDITOR.grant, 'questions');
-      await contestantEntityPages.expectOnQuestions(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.request(UNNOMINATED_CANDIDATE_EDITOR.grant, 'questions');
+      await contestantEntityPages.expectOnQuestionsIntro(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantEntityPages.expectQuestionsStart();
     }
   }
@@ -1115,7 +1099,6 @@ for (const viewport of PHONE_VIEWPORTS) {
       }) => {
         await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
         await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
         await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
         await contestantHomePage.expectReason('noNomination');
         await contestantHomePage.expectFitsViewport();
@@ -1128,7 +1111,6 @@ for (const viewport of PHONE_VIEWPORTS) {
         await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
         await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
         await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
         await contestantHomePage.expectTaskList({
           nomination: 'complete',
           profile: 'incomplete',
@@ -1194,7 +1176,6 @@ for (const viewport of PHONE_VIEWPORTS) {
       }) => {
         await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
         await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
         await navMenu.openMobileNav();
         await navMenu.expectClosedItems(['profile', 'questions', 'preview']);
         await navMenu.expectNoReasonShown();
@@ -1221,7 +1202,6 @@ for (const viewport of PHONE_VIEWPORTS) {
           en: LONG_ORGANIZATION_NAME
         });
         await contestantEntityPages.openHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(UNNOMINATED_ORGANIZATION_EDITOR.grant);
         await contestantHomePage.expectGreeting(LONG_ORGANIZATION_NAME);
         await contestantHomePage.expectReason('noNomination');
         await contestantHomePage.expectFitsViewport();
@@ -1259,7 +1239,6 @@ test.describe('perm-unnominated-entities: logging out', () => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await contestantEntityPages.openHome(NOMINATED_CANDIDATE_EDITOR.grant);
-      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       // The dialog is dismissed, so the stored session is still signed in for the tests that follow.
       await contestantLogoutButton.clickAndStay();
       await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);

@@ -71,13 +71,13 @@ const FIT_LOCALES = ['fi', 'sv'] as const;
 const LOCAL_PART_MAX_LENGTH = 64;
 
 /** The flow that holds the open code: it names the candidate that code promises. */
-const openCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
+const openCodeFlow = createInvitationFlow(undefined, {
   addressPrefix: ENTRY_SCAN_ADDRESS_PREFIX,
   dedicatedRows: { candidate: ENTRY_SCAN_OPEN_CODE_CANDIDATE_EXTERNAL_ID }
 });
 
 /** The flow that holds the used code: it names the other candidate. A flow names one row of each kind, so the two candidates take two flows under the one prefix. */
-const usedCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
+const usedCodeFlow = createInvitationFlow(undefined, {
   addressPrefix: ENTRY_SCAN_ADDRESS_PREFIX,
   dedicatedRows: { candidate: ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID }
 });

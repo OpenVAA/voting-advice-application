@@ -1188,7 +1188,7 @@ test.describe('acting as a contestant', () => {
     await signInToAdminApp(page, personas.admin);
 
     // The profile: the names are read-only, and an info answer is saved as it is typed.
-    await pages.entityPages.open(alpha, 'profile');
+    await pages.entityPages.request(alpha, 'profile');
     await pages.entityPages.expectOnProfile(alpha);
     await pages.profile.expectLoaded();
     await pages.banner.expectBanner(alphaName);
@@ -1229,12 +1229,12 @@ test.describe('acting as a contestant', () => {
     expect(municipal?.election_symbol).toBe(ACT_AS_SYMBOL);
 
     // The preview follows the contestant's rule: closed, and led to the home, while a question is unanswered; open once every question is answered.
-    await pages.entityPages.open(alpha, 'preview');
+    await pages.entityPages.request(alpha, 'preview');
     await pages.entityPages.expectOnHome(alpha);
     await pages.banner.expectBanner(alphaName);
     await expect(page.getByTestId(testIds.contestant.home.preview)).toHaveAttribute('data-preview', 'closed');
     await adminContestants.copyAnswers(FULLY_ANSWERED_CANDIDATE, CANDIDATE_A.externalId);
-    await pages.entityPages.open(alpha, 'preview');
+    await pages.entityPages.request(alpha, 'preview');
     await pages.entityPages.expectOnPreview(alpha);
     await pages.banner.expectBanner(alphaName);
   });
@@ -1320,14 +1320,14 @@ test.describe('acting as a contestant', () => {
     const stored = () => storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_INFO_QUESTION.externalId);
     const pages = actAsPagesOf(page);
     await signInToAdminApp(page, personas.admin);
-    await pages.entityPages.open(fix, 'profile');
+    await pages.entityPages.request(fix, 'profile');
     await pages.entityPages.expectOnProfile(fix);
     await pages.profile.expectLoaded();
     await pages.banner.expectBanner(fixName);
 
     const own = await contestantSignedIn(browser, personas.candidate, fix);
     const ownPages = actAsPagesOf(own.page);
-    await ownPages.entityPages.open(fix, 'profile');
+    await ownPages.entityPages.request(fix, 'profile');
     await ownPages.entityPages.expectOnProfile(fix);
     await ownPages.profile.expectLoaded();
     await ownPages.banner.expectNoBanner();
@@ -1376,7 +1376,7 @@ test.describe('acting as a contestant', () => {
       .not.toBe('null');
     expect(await byAdmin('answers.write')).toHaveLength(1);
 
-    await pages.entityPages.open(fix, 'profile');
+    await pages.entityPages.request(fix, 'profile');
     await pages.entityPages.expectOnProfile(fix);
     await pages.profile.expectLoaded();
     await pages.profile.uploadPortrait({ path: PORTRAIT });
@@ -1504,7 +1504,7 @@ test.describe('acting as a contestant', () => {
       contentTestId: testIds.contestant.profile.identity,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
-        await createContestantEntityPages(page, new SupabaseAdminClient()).open(reserved(CANDIDATE_A), 'profile');
+        await createContestantEntityPages(page, new SupabaseAdminClient()).request(reserved(CANDIDATE_A), 'profile');
       },
       reach: (page) => createContestantProfilePage(page).expectLoaded(),
       proveReach: async (page) => {

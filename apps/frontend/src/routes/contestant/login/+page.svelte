@@ -199,9 +199,9 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         text={t('contestantApp.help.title')}
         data-testid="login-help-link" />
       {#if contestantCtx.appSettings.access.voterApp}
-        <!-- We call invalidateAll when navigation to the Voter App to remove the Nominations we have added when loading User data -->
+        <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
         <Button
-          onclick={() => goto(getRoute.current('Home'), { invalidateAll: true })}
+          onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')}
           data-testid="login-voter-app-link" />
       {/if}

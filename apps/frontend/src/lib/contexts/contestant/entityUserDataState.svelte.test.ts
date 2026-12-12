@@ -27,7 +27,7 @@ import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { EntityUserDataState } from './entityUserDataState.type';
 
 // The store reaches its writer through the getter it is constructed with — here a fake, so no browser guard is crossed — but `localStorageWritable` only persists when `browser` is `true`.
-// The default app-environment stub sets `browser = false`, so override it here.
+// The default `$app/env` stub sets `browser = false`, so override it here.
 vi.mock('$app/env', () => ({
   browser: true,
   dev: true,

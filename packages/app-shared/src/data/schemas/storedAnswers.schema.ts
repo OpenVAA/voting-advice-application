@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { defaultLocaleCode } from '../../settings/defaultLocaleCode';
 import { staticSettings } from '../../settings/staticSettings';
 
 /**
@@ -11,8 +12,7 @@ const LocalizedStringSchema = z.record(z.string(), z.string());
  *
  * The choice does not affect resolution — `translateObject` falls back through `matchLocale`, then the default locale, then the FIRST remaining key, so a single-key object resolves to its one string for every requested locale — but the default locale is the honest label for a string that carries no locale of its own, and it is the key the multilingual editor shows first.
  */
-const DEFAULT_LOCALE =
-  staticSettings.supportedLocales.find((locale) => locale.isDefault)?.code ?? staticSettings.supportedLocales[0].code;
+const DEFAULT_LOCALE = defaultLocaleCode(staticSettings.supportedLocales);
 
 /**
  * The value of a single stored answer.
@@ -76,7 +76,7 @@ const StoredAnswerSchema = z.strictObject({
 export const StoredAnswersSchema = z.record(z.string(), StoredAnswerSchema.nullable());
 
 /**
- * The stored shape of an `answers` JSONB value. Mirrors `LocalizedAnswers`, which the frontend declares in `$lib/api/base/dataWriter.type`.
+ * The stored shape of an `answers` JSONB value. Mirrors `LocalizedAnswers`, which the frontend declares in `#lib/api/base/dataWriter.type.ts`.
  */
 export type StoredAnswers = z.infer<typeof StoredAnswersSchema>;
 

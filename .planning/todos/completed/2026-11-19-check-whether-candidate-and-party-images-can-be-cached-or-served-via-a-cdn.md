@@ -4,7 +4,7 @@ title: Check whether candidate and party images can be cached or served via a CD
 area: infra
 severity: minor
 source: Phase 188, plan 188-18 (evidence/188-18-load-check.md, evidence/188-18-load-summary.json); captured by the operator
-owner: the end of milestone v2.17, before it ships
+owner: a later phase, not planned yet (the renditions change)
 files:
   - infra/modules/frontend-service/
   - infra/scripts/load-check/staging-journey.json
@@ -32,6 +32,11 @@ The measured figures:
 - **Cost per 1,000 journeys over quota, prices read 2026-12-02.** `keep` is 0.86 USD (cached egress at 0.03 USD/GB). `renditions` is 0.005 USD, plus 5 USD a month per started 1,000 distinct portraits over 100. CloudFront in front of the originals is about 2.49 USD (0.085 USD/GB after its 1 TB free allowance). CloudFront adds a second CDN at a higher per-GB price and needs a second origin, a path behaviour and a new URL builder, for no saving that renditions do not already give.
 
 **The change, as a later phase's work.** In `parseStoredImage` (`apps/frontend/src/lib/api/adapters/supabase/utils/storageUrl.ts`), fill `image.formats.thumbnail` with the render URL (`/storage/v1/render/image/public/public-assets/<path>?width=100&height=100&resize=cover`, and its dark variant), so that `Avatar`'s existing `format="thumbnail"` request uses it. Keep `url` as the original for the "show full image" link. Raise the upload's `cacheControl` in `supabaseDataWriter.ts` to a long immutable lifetime: every upload goes to a fresh UUID path, so no object changes under its URL. Then re-record the staging journey and re-measure with the load check (`infra/scripts/load-check.sh`) and the render step of `190.1.1-14-storage-cache-measure.sh`. This todo stays open until that phase lands. Phase 190.1.1's last plan carries it over to that phase.
+
+## Carried over (2026-12-02, phase 190.1.1 plan 28)
+
+The check this todo asked for is made and decided (`D4_DECISION=renditions`). What stays open is the serving change described
+above, which belongs to a later phase that has not been planned. Phase 190.1.1 changed no serving (decision D-D4).
 
 ## Resolution (2026-12-09)
 

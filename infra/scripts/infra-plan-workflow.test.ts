@@ -1,7 +1,7 @@
 /**
- * Guards on `.github/workflows/infra-plan.yml`, and the red cases of every shared workflow rule.
+ * Guards on `.github/workflows/infra-plan.yml`, and the red cases of every workflow rule.
  *
- * The workflow is guarded by tests rather than by its first run: a run needs a push to this public repository, and a workflow that leaked a credential, uploaded a plan or ran a fork's code with a token would have done so by the time the run could be read. Each shared rule of `workflowGuards.ts` is first shown red on a copy of the real file with one deliberate fault, so that its green result on the real file means something.
+ * The workflow is guarded by tests rather than by its first run: a run needs a push to this public repository, and a workflow that leaked a credential, uploaded a plan or ran a fork's code with a token would have done so by the time the run could be read. Each workflow rule of `workflowGuards.ts` is first shown red on a copy of the real file with one deliberate fault, so that its green result on the real file means something.
  */
 
 import { dirname, join, resolve } from 'node:path';
@@ -11,12 +11,12 @@ import {
   jobSteps,
   loadWorkflow,
   parseWorkflow,
-  SHARED_RULES,
-  sharedViolations,
   triggerEvents,
-  workflowJobs
+  WORKFLOW_RULES,
+  workflowJobs,
+  workflowViolations
 } from './workflowGuards';
-import type { SharedRule, WorkflowJob } from './workflowGuards';
+import type { WorkflowJob, WorkflowRule } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -76,8 +76,8 @@ const ONE_LINE_RUN = 'run: terraform -chdir="$AWS_ROOT" init -input=false -no-co
 /** The first step of the first job, as it opens in the text; a step inserted before it lands in that job. */
 const FIRST_CHECKS_STEP = '      - name: "Checkout source code"\n';
 
-/** One mutated copy of the real workflow for each shared rule. */
-const RED_COPIES: Array<{ rule: SharedRule; fault: string; copy: () => string }> = [
+/** One mutated copy of the real workflow for each workflow rule. */
+const RED_COPIES: Array<{ rule: WorkflowRule; fault: string; copy: () => string }> = [
   {
     rule: 'top-level-permissions-empty',
     fault: 'the top-level permissions are missing',
@@ -151,15 +151,15 @@ const RED_COPIES: Array<{ rule: SharedRule; fault: string; copy: () => string }>
   }
 ];
 
-describe('the shared workflow rules', () => {
+describe('the workflow rules', () => {
   it('has one red copy per rule', () => {
-    expect(RED_COPIES.map(({ rule }) => rule).sort()).toEqual([...SHARED_RULES].sort());
+    expect(RED_COPIES.map(({ rule }) => rule).sort()).toEqual([...WORKFLOW_RULES].sort());
   });
 
   for (const { rule, fault, copy } of RED_COPIES) {
     it(`is red on ${rule} when ${fault}`, () => {
       const mutated = copy();
-      const violations = sharedViolations(parseWorkflow(mutated), mutated);
+      const violations = workflowViolations(parseWorkflow(mutated), mutated);
       expect(violations.filter((violation) => violation.startsWith(`${rule}: `))).not.toEqual([]);
     });
   }
@@ -170,30 +170,30 @@ describe('the shared workflow rules', () => {
       /( {8}uses: actions\/checkout@\S+ # v7\n) {8}with:\n {10}persist-credentials: false\n/,
       '$1'
     );
-    const violations = sharedViolations(parseWorkflow(mutated), mutated);
+    const violations = workflowViolations(parseWorkflow(mutated), mutated);
     expect(violations.some((violation) => violation.startsWith('checkout-no-persisted-credentials: '))).toBe(true);
   });
 
   it('is red on no-privileged-key-name when the text names the secret key', () => {
     const mutated = `${text}# SUPABASE_SECRET_KEY\n`;
-    const violations = sharedViolations(parseWorkflow(mutated), mutated);
+    const violations = workflowViolations(parseWorkflow(mutated), mutated);
     expect(violations.some((violation) => violation.startsWith('no-privileged-key-name: '))).toBe(true);
   });
 
   it('is red on no-expression-in-run when the expression holds a brace', () => {
     const mutated = mutate(text, ONE_LINE_RUN, "run: echo ${{ format('{0}', github.head_ref) }}");
-    const violations = sharedViolations(parseWorkflow(mutated), mutated);
+    const violations = workflowViolations(parseWorkflow(mutated), mutated);
     expect(violations.some((violation) => violation.startsWith('no-expression-in-run: '))).toBe(true);
   });
 
   it('is red on status-read-after-or when a step turns errexit off with set +e', () => {
     const mutated = mutate(text, /^( +)set -uo pipefail\n/m, '$1set -uo pipefail\n$1set +e\n');
-    const violations = sharedViolations(parseWorkflow(mutated), mutated);
+    const violations = workflowViolations(parseWorkflow(mutated), mutated);
     expect(violations.some((violation) => violation.startsWith('status-read-after-or: '))).toBe(true);
   });
 
   it('finds no violation in infra-plan.yml', () => {
-    expect(sharedViolations(doc, text)).toEqual([]);
+    expect(workflowViolations(doc, text)).toEqual([]);
   });
 });
 

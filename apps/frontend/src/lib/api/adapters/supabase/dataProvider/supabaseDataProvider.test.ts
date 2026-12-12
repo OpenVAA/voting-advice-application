@@ -8,7 +8,7 @@ import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $app/env/public before any imports that depend on it
+// Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',

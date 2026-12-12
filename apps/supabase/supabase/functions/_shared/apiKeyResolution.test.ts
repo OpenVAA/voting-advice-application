@@ -1,12 +1,12 @@
 /**
- * Which API key a function runs with: the entry of the platform's key dictionary that the configured name variable names, else the legacy variable, else an error naming the variables.
+ * Which API key a function runs with: the entry of the platform's key dictionary that the configured name variable names, else, when the dictionary holds no key at all, the legacy variable, else an error naming the variables.
  *
  * Every fake key is built by concatenation, so no literal in this file has the shape of a real secret key.
  */
 
 import { describe, expect, it } from 'vitest';
-import { API_KEY_VARIABLES, apiKeyReader, privilegedKeyList, resolveApiKey } from './apiKeyResolution.ts';
-import type { ApiKeyKind, ApiKeyValues } from './apiKeyResolution.ts';
+import { API_KEY_VARIABLES, apiKeyReader, resolveApiKey } from './apiKeyResolution.ts';
+import type { ApiKeyKind } from './apiKeyResolution.ts';
 
 const SECRET = 'sb_' + 'secret_' + 'dictionaryDefault0123456789';
 const OTHER_SECRET = 'sb_' + 'secret_' + 'anotherNamedKey0123456789';
@@ -32,23 +32,6 @@ const KINDS: ReadonlyArray<[ApiKeyKind, string]> = [
   ['secret', SECRET],
   ['publishable', PUBLISHABLE]
 ];
-
-describe('API_KEY_VARIABLES', () => {
-  it('names the platform’s dictionary and legacy variable and the project’s name variable of each kind', () => {
-    expect(API_KEY_VARIABLES).toEqual({
-      publishable: {
-        dictionary: 'SUPABASE_PUBLISHABLE_KEYS',
-        legacy: 'SUPABASE_ANON_KEY',
-        name: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
-      },
-      secret: {
-        dictionary: 'SUPABASE_SECRET_KEYS',
-        legacy: 'SUPABASE_SERVICE_ROLE_KEY',
-        name: 'FUNCTIONS_SECRET_KEY_NAME'
-      }
-    });
-  });
-});
 
 describe('resolveApiKey', () => {
   it.each(KINDS)('returns the dictionary’s default %s key and names the dictionary', (kind, key) => {
@@ -84,33 +67,41 @@ describe('resolveApiKey', () => {
     }
   );
 
-  it.each(KINDS)('falls back to the legacy %s variable when the configured entry is missing', (kind, key) => {
-    const resolved = resolveApiKey(kind, {
-      dictionary: dictionary({ rotated_2026_12: key }),
-      legacy: LEGACY,
-      entry: 'default'
-    });
-
-    expect(resolved).toEqual({ key: LEGACY, variable: API_KEY_VARIABLES[kind].legacy });
-  });
-
   it.each(KINDS)(
-    'throws naming the %s name variable, the entry and the dictionary, and no value, when the entry is missing and no legacy key is set',
+    'throws naming the %s name variable, the entry and the dictionary, and no value, when the dictionary holds other keys, whether or not a legacy key is set',
     (kind, key) => {
-      const { dictionary: dictionaryName, name } = API_KEY_VARIABLES[kind];
-      const raw = dictionary({ rotated_2026_12: key });
-      const error = captureError(() => resolveApiKey(kind, { dictionary: raw, legacy: undefined, entry: 'default' }));
+      const { dictionary: dictionaryName, entry: entryName } = API_KEY_VARIABLES[kind];
+      for (const raw of [dictionary({ rotated_2026_12: key }), dictionary({ rotated_2026_12: key, default: '' })]) {
+        for (const legacy of [LEGACY, undefined]) {
+          const error = captureError(() => resolveApiKey(kind, { dictionary: raw, legacy, entry: 'default' }));
 
-      expect(error.message).toContain(name);
-      expect(error.message).toContain('default');
-      expect(error.message).toContain(dictionaryName);
-      expect(error.message).not.toContain(key);
-      expect(error.message).not.toContain(raw);
-      expect(error.message).not.toContain('rotated_2026_12');
+          expect(error.message).toContain(entryName);
+          expect(error.message).toContain('default');
+          expect(error.message).toContain(dictionaryName);
+          expect(error.message).not.toContain(key);
+          expect(error.message).not.toContain(raw);
+          expect(error.message).not.toContain(LEGACY);
+          expect(error.message).not.toContain('rotated_2026_12');
+        }
+      }
     }
   );
 
-  it.each(KINDS)('falls back from a dictionary with no usable default to the legacy %s variable', (kind) => {
+  it.each(KINDS)(
+    'throws rather than read the legacy %s variable when the dictionary holds a key under another name',
+    (kind) => {
+      const { entry: entryName, legacy: legacyName } = API_KEY_VARIABLES[kind];
+      const error = captureError(() =>
+        resolveApiKey(kind, { dictionary: dictionary({ other: SECRET }), legacy: LEGACY, entry: 'default' })
+      );
+
+      expect(error.message).toContain(entryName);
+      expect(error.message).not.toContain(legacyName);
+      expect(error.message).not.toContain(SECRET);
+    }
+  );
+
+  it.each(KINDS)('falls back from a dictionary that holds no key to the legacy %s variable', (kind) => {
     const unusable: ReadonlyArray<string | undefined> = [
       undefined,
       '',
@@ -119,8 +110,8 @@ describe('resolveApiKey', () => {
       '["an", "array"]',
       'null',
       '{}',
-      dictionary({ other: SECRET }),
       dictionary({ default: '' }),
+      dictionary({ default: '', other: 3 }),
       dictionary({ default: 42 }),
       dictionary({ default: null })
     ];
@@ -150,52 +141,6 @@ describe('resolveApiKey', () => {
     expect(error.message).not.toContain(OTHER_SECRET);
     expect(error.message).not.toContain(raw);
     expect(error.message).not.toContain('sb_secret_a');
-  });
-});
-
-describe('privilegedKeyList', () => {
-  it('lists every non-empty string of the secret dictionary under any name, and not the legacy key beside them', () => {
-    const raw = dictionary({ default: SECRET, ci: OTHER_SECRET, empty: '', number: 3 });
-
-    expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY })).toEqual([SECRET, OTHER_SECRET]);
-  });
-
-  // The runtime keeps injecting the legacy service-role key after the legacy keys are disabled, so it must not stay privileged once the dictionary gives a key.
-  it('leaves out the legacy key whenever the dictionary gives a key, whether or not that key is the default', () => {
-    expect(privilegedKeyList({ dictionary: dictionary({ default: SECRET }), legacy: LEGACY })).toEqual([SECRET]);
-    expect(privilegedKeyList({ dictionary: dictionary({ ci: OTHER_SECRET }), legacy: LEGACY })).toEqual([OTHER_SECRET]);
-  });
-
-  it('lists the legacy key alone when the dictionary gives no key', () => {
-    for (const raw of [dictionary({}), dictionary({ default: '', other: 3 })]) {
-      expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY }), raw).toEqual([LEGACY]);
-    }
-  });
-
-  it('lists each key once', () => {
-    const raw = dictionary({ default: SECRET, again: SECRET });
-
-    expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY })).toEqual([SECRET]);
-  });
-
-  it('lists the legacy key alone when the dictionary is absent or malformed', () => {
-    for (const raw of [undefined, '', 'not json', '[1]', 'null']) {
-      expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY }), String(raw)).toEqual([LEGACY]);
-    }
-  });
-
-  it('lists every key of the dictionary whatever entry the name variable names', () => {
-    const raw = dictionary({ default: SECRET, rotated_2026_12: OTHER_SECRET });
-
-    for (const entry of ['default', 'rotated_2026_12', 'absent']) {
-      const values: ApiKeyValues = { dictionary: raw, legacy: LEGACY, entry };
-      expect(privilegedKeyList(values), entry).toEqual([SECRET, OTHER_SECRET]);
-    }
-  });
-
-  it('lists nothing when neither variable gives a key', () => {
-    expect(privilegedKeyList({ dictionary: undefined, legacy: undefined })).toEqual([]);
-    expect(privilegedKeyList({ dictionary: '{}', legacy: '' })).toEqual([]);
   });
 });
 

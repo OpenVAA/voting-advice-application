@@ -38,24 +38,7 @@ The identity-provider and Edge Function variables can keep their template values
 
 ### A `.env` from before the key rename
 
-The root `.env` once held three other Supabase key lines. If yours still has any of them, change it as follows:
-
-| Line in your `.env`         | What to do                                                                             |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `PUBLIC_SUPABASE_ANON_KEY`  | Rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.                    |
-| `SUPABASE_SERVICE_ROLE_KEY` | Rename it to `SUPABASE_SECRET_KEY` and set it to the `SECRET_KEY` value printed above. |
-| `SUPABASE_ANON_KEY`         | Delete it. Nothing reads it any more.                                                  |
-
-The Edge Functions' own `apps/supabase/supabase/functions/.env` takes the same renames. No function reads a key from that file, because the runtime injects the keys, so there you may delete any of the three lines instead. That file also needs the two lines that name which key entry the functions read, with the values `apps/supabase/supabase/functions/.env.example` gives them:
-
-```bash
-FUNCTIONS_SECRET_KEY_NAME=default
-FUNCTIONS_PUBLISHABLE_KEY_NAME=default
-```
-
-Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, `account-access` and `send-email` answer every request with an error.
-
-Until you do, `yarn dev`, `yarn db:seed` (with its variants and `yarn db:seed:teardown`), `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh` stop before they start anything. Their first step, `scripts/assert-env-names-current.mjs`, prints one line for each retired name, and for a `SUPABASE_SECRET_KEY` that still holds the legacy JWT, with the file, the line number and what to do, and never a value. [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows the message. `yarn check:env-local` checks both files: it names each line still retired, in either file, and each variable the functions need that the functions' `.env` does not set.
+An older `.env` is refused by `scripts/assert-env-names-current.mjs`, and [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows how to fix it.
 
 ## 3. Start the app
 

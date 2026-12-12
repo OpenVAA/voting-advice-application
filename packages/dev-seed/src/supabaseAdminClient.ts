@@ -3,7 +3,7 @@
  *
  * Split out of tests/tests/utils/supabaseAdminClient.ts. The tests/ file is a thin subclass that adds auth/email + legacy E2E query helpers on top of this base.
  *
- * Env-var handling: the module-level fallbacks below let the tests/ E2E harness construct a client with no arguments. The Writer (packages/dev-seed/src/writer.ts) enforces that `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
+ * Env-var handling: the module-level `SUPABASE_URL` fallback below and {@link supabaseSecretKey} let the tests/ E2E harness construct a client with no arguments. A client constructed without a key throws when `SUPABASE_SECRET_KEY` is unset; there is no fallback key. The Writer (packages/dev-seed/src/writer.ts) also enforces that `SUPABASE_URL` is present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
  *
  * Bulk-import routing note: `bulk_import` RPC's `processing_order` accepts exactly 11 of 16 non-system tables. `accounts`, `projects`, `feedback`, `constituency_group_constituencies`, `election_constituency_groups` are NOT in that list. The two join tables arrive as link keys of `elections` and `constituency_groups` items, which `bulk_import` writes before any nomination and `bulkImport` below sends; callers route the other three elsewhere (writer strips accounts/projects, feedback via direct upsert). This file does not enforce the routing — it is a thin RPC wrapper.
  */
@@ -101,11 +101,24 @@ const TEARDOWN_PAGE_ROWS = 1000;
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://localhost:54321';
 
 /**
- * Default secret key for local development (supabase start): `SUPABASE_SECRET_KEY`, else the public demo JWT for the `service_role` role that the Supabase CLI publishes and every local stack accepts. It is not a secret and authenticates against no hosted project.
+ * Read the secret key of the Supabase stack from the process environment as it is when this is called.
+ *
+ * Both dev-seed CLIs and the E2E harness authenticate with it, acting as the `service_role` role. Call it where the key is needed, not at module load: a CLI loads the repo-root `.env` after its imports are evaluated.
+ *
+ * @returns `SUPABASE_SECRET_KEY`, trimmed.
+ * @throws Error when `SUPABASE_SECRET_KEY` is unset or blank. The message names the variable, the retired `SUPABASE_SERVICE_ROLE_KEY` it replaces, and the `SECRET_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env` as the local value.
  */
-const SUPABASE_SECRET_KEY =
-  process.env.SUPABASE_SECRET_KEY ??
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
+export function supabaseSecretKey(): string {
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!key) {
+    throw new Error(
+      'SUPABASE_SECRET_KEY is required but not set. ' +
+        'It replaces SUPABASE_SERVICE_ROLE_KEY, which is no longer read: rename that variable. ' +
+        'For a local stack the value is the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`.'
+    );
+  }
+  return key;
+}
 
 /**
  * Result of a find operation.
@@ -369,13 +382,14 @@ export class SupabaseAdminClient {
    * Create the service-role client.
    *
    * @param url - Supabase URL; defaults to `SUPABASE_URL` as read when this module loaded, else `http://localhost:54321`.
-   * @param secretKey - secret key, acting as the `service_role` role; defaults to `SUPABASE_SECRET_KEY`, else the local demo key.
+   * @param secretKey - secret key, acting as the `service_role` role; defaults to {@link supabaseSecretKey}, which reads `SUPABASE_SECRET_KEY` when the constructor runs.
    * @param projectId - project every scoped query targets; defaults to {@link TEST_PROJECT_ID}.
    * @param options - locality guard options. The resolved URL must be local unless `allowRemote` is set or `DEV_SEED_ALLOW_REMOTE=1` is in the environment.
+   * @throws Error when no `secretKey` is passed and `SUPABASE_SECRET_KEY` is unset or blank.
    * @throws Error when the resolved URL is not local and neither opt-out is set. Nothing is created in that case.
    */
   constructor(url?: string, secretKey?: string, projectId?: string, options: LocalityGuardOptions = {}) {
-    this.client = createServiceRoleClient(url ?? SUPABASE_URL, secretKey ?? SUPABASE_SECRET_KEY, options);
+    this.client = createServiceRoleClient(url ?? SUPABASE_URL, secretKey ?? supabaseSecretKey(), options);
     this.projectId = projectId ?? TEST_PROJECT_ID;
   }
 

@@ -71,7 +71,7 @@ Display the intro to a question category and possibly a button with which to ski
   // On mount possibly redirect
   onMount(() => {
     if (!appSettings.questions.categoryIntros?.show) {
-      return goto(getRoute.current({ route: 'Question', questionId }), { replaceState: true });
+      return goto(getRoute.current({ route: 'Question', questionId }), { replace: true });
     }
   });
 

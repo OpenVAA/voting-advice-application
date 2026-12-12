@@ -747,9 +747,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       takes for the address the Edge Function read from `cf-connecting-ip`: `deployment_settings.access_caller_max`
       (30 by default) anonymous account-access operations per caller per project per ten minutes, trusted only when `deployment_settings.behind_cloudflare`
       is true, no row for an untrusted, absent or unparseable address or an unknown project, and each
-      take, after its own slot, deletes the other `caller:` rows whose window has ended, skipping rows
-      another transaction has locked (`FOR UPDATE SKIP LOCKED`), so two takes never wait on each other.
-      Service role only; `59-access-caller-limit.test.sql` pins it. No key holds an email address in
+      take, after its own slot, deletes the other `caller:` rows whose window has ended through
+      `private.access_throttle_sweep`, which skips rows another transaction has locked (`FOR UPDATE SKIP
+      LOCKED`), so two takes never wait on each other. Service role only; `59-access-caller-limit.test.sql`
+      pins it. The feedback trigger `check_feedback_rate_limit` (107-feedback.sql) keeps its limit in
+      the same table: five takes of `feedback:<client address>` per five minutes, then a sweep of the
+      ended `feedback:` keys; `35-feedback-rate-limit-key.test.sql` pins it. No key holds an email address in
       clear: every email address enters a key through `private.email_hash` (sha256 hex of the address trimmed
       and lower-cased), and the `link:` key is stated once by `private.email_link_slot_key`. Deleting an
       invitation deletes its `link:`, `code-bind:` and `code:` keys (trigger `cleanup_access_throttle`,
@@ -947,9 +950,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      with 403 BEFORE the `service_role` client is created. An entity-scope question goes through the
      same file's `callerMayOnEntity(callerClient, entityType, entityId, permission)`, which makes the
      type mandatory: `user_can`'s `p_target_type` is optional, so an untyped entity-scope call
-     compiles and is silently denied. Only after that gate does the function use `createClient()`
-     with `service_role` for privileged operations. The module lives in `functions/_shared/`, so
-     every function that gates on the caller imports the one copy.
+     compiles and is silently denied. Only after that gate does the function make its `service_role`
+     client, `secretClient()` from `functions/_shared/clients.ts`, for privileged operations. The
+     module lives in `functions/_shared/`, so every function that gates on the caller imports the one
+     copy.
    - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
      key and no user token); the fifth, `confirm-address`, takes the caller's OWN access token and
      acts for that account alone. It decides no authority in TypeScript either: it asks the
@@ -1160,7 +1164,13 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      mailed. `account-access` -- `PUBLIC_PROJECT_ID` (the one project it serves; a request for
      another is refused), `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`; `send-email` -- `PUBLIC_PROJECT_ID`,
      `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` (always the sender; a request `from` is refused
-     unless it equals it -- 162-REVIEW WR-02).
+     unless it equals it -- 162-REVIEW WR-02). All three functions also require
+     `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
+     `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
+     `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
+     `SUPABASE_SERVICE_ROLE_KEY` read only when the dictionary holds no key at all; a dictionary that
+     holds keys but none under the configured entry throws an error naming the name variable, the
+     entry and the dictionary (`apiKeyResolution.ts` holds the rule). The platform's four names are not read through `requireEnv`: the platform sets them.
    - `envConfig.ts` exists once, in `apps/supabase/supabase/functions/_shared/`, the directory for
      modules more than one function uses. Each function imports it as `../_shared/envConfig.ts`, and
      the bundler includes it in every function whose entry point does. `_shared/` holds no
@@ -1169,8 +1179,11 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `deploymentProject.ts` (`isDeploymentProject`), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`),
-     `constantTimeEqual.ts`, `actionLink.ts` (`actionLinkToken`) and `mailTransport.ts`
-     (`smtpTransportConfig`, `configuredSender`).
+     `constantTimeEqual.ts`, `actionLink.ts` (`actionLinkToken`), `mailTransport.ts`
+     (`smtpTransportConfig`, `configuredSender`), `clients.ts` (`secretClient`, `publishableClient`; the
+     one importer of `@supabase/supabase-js`, every client sessionless; it has no test of its own:
+     its sessionless shape is pinned in `account-access/flowConformance.test.ts`), `cors.ts`, `apiKeys.ts` (the one reader of the
+     platform's API keys) and `apiKeyResolution.ts` (the key-selection rule it applies).
    - The defect this replaced: a `Deno.env.get('X') || fallback` chain fell back from `SITE_URL` to
      the Supabase API host, so an unset variable addressed candidate invite links at the API origin
      -- a link the recipient cannot use, from a deployment that reported no error at all.
@@ -1622,9 +1635,9 @@ the same names. Measured on this date:
 | pgTAP files | 64, 63 of them with a plan | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
 | planned pgTAP assertions | 2940 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | lines of the pgTAP files | 62,480 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| tables the schema creates in `public` and `private` | 21 and 4 (`access_throttle`, `deployment_settings`, `feedback_rate_limits`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
+| tables the schema creates in `public` and `private` | 21 and 3 (`access_throttle`, `deployment_settings`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
 | policies the schema creates | 108 | `git grep -h -E '^CREATE POLICY' -- apps/supabase/supabase/schema \| wc -l` |
-| functions the schema creates in `private` | 40 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
+| functions the schema creates in `private` | 44 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
 | schema files, migration files, manifest entries | 29, 1, 1 | `git ls-files apps/supabase/supabase/schema \| wc -l`; the same over `migrations`; `migrations.length` of the manifest |
 | the definer censuses (anon / authenticated / service role) and the policy-only helper census | 6 / 11 / 15; `10/0/10` | the literal lists of § 8c and § 8d of `07-rpc-security.test.sql` |
 | files in `functions/_shared/` | 12: six modules and their tests | `git ls-files apps/supabase/supabase/functions/_shared` |
@@ -1706,3 +1719,7 @@ carried forward; see the ⚠ note under pgTAP Testing Conventions § 1.
 and still references neither in its body -- the "Known gap" under Service Patterns § 5 stands. The
 three Edge Function directories are `account-access`, `identity-callback` and
 `send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
+
+**Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `49111f997`: `519d48831`
+shortens the header comment of `apps/supabase/scripts/edgeFunctionPins.test.ts`. The test's cases are
+unchanged, and nothing this skill says about the schema, the Edge Functions or their pins moves.

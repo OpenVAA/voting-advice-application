@@ -77,9 +77,9 @@ const EMPTY_BOX: Box = {
   unansweredOpinionQuestions: [A1, A2, B1, B2]
 };
 
-const { writes, invalidateAll, readAnswersLocked } = vi.hoisted(() => ({
+const { writes, refreshAll, readAnswersLocked } = vi.hoisted(() => ({
   writes: new Array<{ ids: ReadonlyArray<string>; resolve: (result: unknown) => void; reject: (e: unknown) => void }>(),
-  invalidateAll: vi.fn(),
+  refreshAll: vi.fn(),
   readAnswersLocked: vi.fn()
 }));
 
@@ -155,7 +155,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
@@ -212,7 +212,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   vi.spyOn(log, 'error').mockImplementation(() => undefined);
   readAnswersLocked.mockResolvedValue(false);
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -369,7 +369,7 @@ describe('the questions page', () => {
     writes[0].resolve({ type: 'failure' });
     await settle();
     await settle();
-    expect(invalidateAll).toHaveBeenCalled();
+    expect(refreshAll).toHaveBeenCalled();
     expect(target.querySelector(LOCKED)).not.toBeNull();
     expect(target.querySelector('[data-testid="contestant-autosave-status"]')).toBeNull();
   });

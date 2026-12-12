@@ -610,6 +610,6 @@ describe('the links under the entries', () => {
     box.set({ voterApp: true });
     flushSync();
     one(target, VOTER_APP).click();
-    expect(goto).toHaveBeenCalledWith(buildRoute({ route: 'Home' }, { params: {} }), { invalidateAll: true });
+    expect(goto).toHaveBeenCalledWith(buildRoute({ route: 'Home' }, { params: {} }), { refreshAll: true });
   });
 });

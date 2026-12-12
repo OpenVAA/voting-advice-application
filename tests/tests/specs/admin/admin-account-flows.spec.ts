@@ -52,7 +52,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  */
 
 /** The flow the scans' reaches use: a reach is handed a page and no fixture. The scans run beside the journeys, in a worker of their own, so they invent addresses under a prefix of their own and their hooks remove nothing of the journeys'. */
-const scanFlow = createInvitationFlow(new SupabaseAdminClient(), { addressPrefix: ADMIN_ENTRY_SCAN_ADDRESS_PREFIX });
+const scanFlow = createInvitationFlow(undefined, { addressPrefix: ADMIN_ENTRY_SCAN_ADDRESS_PREFIX });
 
 /** The password the admin chooses. A credential: it is typed and never asserted on. */
 const CHOSEN_PASSWORD = 'Adm1n!Path-Qx7v';

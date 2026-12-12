@@ -9,9 +9,11 @@ candidate load test, whose figure is in **sessions per minute**, is described in
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `../load-check.sh`             | The wrapper: checks the target, the journey and the steps, runs k6 in its pinned image, prints the per-step lines. |
 | `voter-journey.js`             | The k6 2.4.0 script: replays the journey at stepped arrival rates and writes the summary.                          |
+| `journey.js`                   | The journey and step rules the wrapper, the k6 script and the extractor share; runs in Node and in k6 alike.       |
 | `figure.mjs`                   | Reads the summary and prints one line per step and the figure.                                                     |
 | `journey-from-trace.mjs`       | Turns a Playwright trace of a voter run into a journey file.                                                       |
 | `local-journey.json`           | A one-page journey and one asset request against a local dev server, for a dry run of the method.                  |
+| `staging-journey.json`         | The recorded voter journey on staging, extracted with `journey-from-trace.mjs`, which a staging run replays.       |
 | `common.sh`                    | What the wrappers share: the pinned k6 image, the staging URL and Supabase ref, the target rule, the key check.    |
 | `candidate-load-check.sh`      | The candidate wrapper: checks the target, the accounts file and the secrets, runs k6, prints the figure.           |
 | `candidate-journey.js`         | The k6 candidate session: sign-in, profile, question moves, at stepped arrival rates.                              |
@@ -20,8 +22,7 @@ candidate load test, whose figure is in **sessions per minute**, is described in
 
 ## The tool
 
-k6 2.4.0, run from the official `grafana/k6` image pinned by digest
-(`grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276`, the multi-arch index).
+k6 2.4.0, run from the official `grafana/k6` image, pinned by digest in `K6_IMAGE` of `common.sh`.
 Nothing is added to the repository's packages. The wrapper mounts this directory read-only at `/scripts`, the journey
 file read-only, and the new output directory writable at `/out`, and turns k6's anonymous usage report off. The publishable key
 reaches k6 through the environment, as `SUPABASE_PUBLISHABLE_KEY`, named on the `docker run` command line without its value.
@@ -43,29 +44,33 @@ A journey file is one JSON object:
 ```
 
 `requests` holds the requests a browser made during one recorded voter run, in their order: the server-rendered pages,
-the document navigations to the staging host (`kind: page`), the other requests to it, such as fonts and stylesheets
+the document navigations to the base host (`kind: page`), the other requests to it, such as fonts and stylesheets
 (`kind: asset`), and the reads to the project's Supabase host (`kind: data`), with the body for a POST to
 `/rest/v1/rpc/`. It holds no immutable asset (`/_app/immutable/`), no Supabase Auth call
 (`/auth/v1/`), no Edge Function call (`/functions/v1/`, `account-access` among them), no relay post, and no header or
 cookie. The Supabase Auth limits would be load-tested instead of the stack, and the voter journey is anonymous.
 
 One iteration replays every request of the file in its order, and after each page request, and no asset request,
-posts one relay batch to `/api/usage`: `Content-Type: application/json`, `Sec-Fetch-Site: same-origin`, one valid `answer` event whose visit id
-is stamped with the current time, under the journey's route id and locale. The requests to the Supabase host carry
+posts one relay batch to `/api/usage`: `Content-Type: application/json`, `Sec-Fetch-Site: same-origin`, one valid `question_next` event, `{ questionIndex: 0 }`,
+whose visit id is stamped with the current time, under the journey's route id and locale. The requests to the Supabase host carry
 `apikey` and `Authorization: Bearer` with the publishable key, or a legacy anon JWT; no other request carries a credential. Response bodies are
 discarded.
 
 With `--no-relay` the iteration posts no relay batch, and the relay threshold is not set. Such a run reads egress, not
 capacity: its relay p95 prints as `none`, so no step is met and its figure is `0`. It needs no `log` provider, and no
-synthetic `answer` event reaches PostHog.
+synthetic `question_next` event reaches PostHog.
 
 The Supabase host of a journey is fixed by its base. For the staging base it is the staging project,
 `https://<STAGING_SUPABASE_REF>.supabase.co`, the ref pinned in `common.sh` and kept equal to the `project_ref` of
 `infra/envs/staging/supabase/terraform.tfvars` by a test; for a local base it is the local Supabase API,
-`http://host.docker.internal:54321`, and no other port. The wrapper and the script both refuse any other.
+`http://host.docker.internal:54321`, and no other port; for any other https origin it is any one `<ref>.supabase.co`
+host. The wrapper passes that origin to the script as `SUPABASE_ORIGIN`, and both refuse any other with the rules of
+`journey.js`.
 
-`common.sh` holds the pieces every load-check wrapper shares: the pinned k6 image, the staging URL and Supabase ref, the
-base URL and `--confirm-target` rule, and the key check.
+`common.sh` holds the pieces the load-check wrappers share: the pinned k6 image, the staging URL and Supabase ref, and
+the local base and Supabase origin. The voter wrapper checks its target with `scripts/lib/https-origin.sh` and its key
+with `scripts/lib/privileged-key.mjs`; the candidate wrapper takes the staging-only target rule and the key check of
+`common.sh`.
 
 The committed `staging-journey.json` asks its 50 portraits at Storage's render endpoint,
 `/storage/v1/render/image/public/public-assets/<path>?width=100&height=100&resize=cover`, the thumbnail rendition the
@@ -198,7 +203,8 @@ infra/scripts/load-check.sh \
 
 `--no-relay` is optional; without it, the dev server's `log` provider takes the relay batches.
 
-A staging run, with the provider set to `log` and the publishable key in the environment:
+A run against a deployment, with the provider set to `log` and the publishable key in the environment. The base URL is
+that deployment's https origin, typed again in `--confirm-target`; staging is the example:
 
 ```bash
 SUPABASE_PUBLISHABLE_KEY=<publishable key> infra/scripts/load-check.sh \
@@ -208,8 +214,13 @@ SUPABASE_PUBLISHABLE_KEY=<publishable key> infra/scripts/load-check.sh \
   --steps 5,10,20,40 --max-rate 40 --out <new dir>
 ```
 
-The wrapper refuses, with exit 2 and before anything runs, any other base URL, a staging run without a matching
-`--confirm-target`, a step above `--max-rate`, a journey to any other host or path, a Supabase host other than the one its base admits, a data request without a key, a key that bypasses row-level security (a secret key or a
+A deployment other than staging needs its own journey, recorded on it with `journey-from-trace.mjs --base <its origin>`
+as above, since a journey's base must equal the base URL.
+
+The wrapper refuses, with exit 2 and before anything runs, a base URL that is neither an https origin
+(`https://<host>[:<port>]`, a lowercase host, no user info, path, query or fragment; one trailing `/` dropped) nor
+`http://host.docker.internal:<port>`, an https base URL without a `--confirm-target` that repeats it character for
+character, steps that do not rise strictly, a step above `--max-rate`, a journey to any other host or path, a Supabase host other than the one its base admits, a data request without a key, a key that bypasses row-level security (a secret key or a
 service-role JWT), a shell that sets only the retired `SUPABASE_ANON_KEY`, and an existing `--out`. `infra/scripts/load-check.sh --self-test` runs those refusals with no Docker. It prints `k6_exit=<n>`
 and then the lines of `figure.mjs`; it exits 0 when k6 exited 0 or 99 and the figure was printed.
 

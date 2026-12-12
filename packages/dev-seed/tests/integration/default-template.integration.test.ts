@@ -3,7 +3,7 @@
  *
  * gating: `describe.skipIf(!process.env.SUPABASE_URL)` — the test skips in envs without `supabase start`. Developers run `yarn db:start` (or `supabase start` directly) before `yarn test:unit` to exercise it.
  *
- * WHERE THIS RUNS IN CI: the dedicated `dev-seed-integration` job in `.github/workflows/main.yaml` — NOT the `frontend-and-shared-module-validation` job. That job runs `yarn test:unit` with no Supabase and no repo-root `.env`, so this file skips there and always has. While that was the ONLY job reaching this file, the operation budget never executed in CI at all. The dedicated job starts Supabase and exports `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY` from `supabase status -o env`, and sets `DEV_SEED_INTEGRATION_REQUIRED=1` so a lost wiring is a red build rather than a silent skip (see the guard below).
+ * WHERE THIS RUNS IN CI: the dedicated `dev-seed-integration` job in `.github/workflows/main.yaml` — NOT the `frontend-and-shared-module-validation` job. That job runs `yarn test:unit` with no Supabase and no repo-root `.env`, so this file skips there. The dedicated job starts Supabase and exports `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY` from `supabase status -o env`, and sets `DEV_SEED_INTEGRATION_REQUIRED=1` so a lost wiring is a red build rather than a silent skip (see the guard below).
  *
  * Covers:
  *   - Row counts across the bulk-import tables (in-memory + DB-level)
@@ -38,6 +38,7 @@ import {
   fanOutLocales,
   runPipeline,
   SupabaseAdminClient,
+  supabaseSecretKey,
   TEST_PROJECT_ID,
   Writer
 } from '../../src';
@@ -125,15 +126,12 @@ describe('integration tier wiring (always runs — never skipped)', () => {
 });
 
 /**
- * Ad-hoc read-only client constructed from env vars. Mirrors the defaults `SupabaseAdminClient` uses (local `supabase start` service-role key), but lives in the test scope so it can issue direct `.from(...).select(...)`
+ * Service-role read client built from `SUPABASE_URL` (default local) and `supabaseSecretKey()`, the same key source `SupabaseAdminClient` uses. It lives in the test scope so it can issue direct `.from(...).select(...)`
  * queries that the admin client's narrow public surface does not expose.
  */
 function makeReadClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
-  const key =
-    process.env.SUPABASE_SECRET_KEY ??
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
-  return createClient(url, key, {
+  return createClient(url, supabaseSecretKey(), {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 }
@@ -143,7 +141,7 @@ function makeReadClient(): SupabaseClient {
  *
  * `makeReadClient` authenticates as **service_role, which BYPASSES RLS**. Every other assertion in this file therefore reads the database from the privileged side of the boundary, and is structurally blind to whether the voter app — which reads as `anon` — can see the rows the write path just produced. This client is the only thing in the repository that crosses that boundary, which is why the assertion built on it also asserts the credential's own identity (see the `accounts` role control in the second `it`).
  *
- * The fallback literal is the published local `supabase start` demo **anon** key — the same env-var-with-literal-fallback idiom `makeReadClient` uses one function above, and `src/supabaseAdminClient.ts` uses for the service-role key. It is deliberately NOT read from the repository-root `.env`: this file runs under vitest, which does not load that file (only the seed CLI does), and `.env` may be write-denied in a development environment. CI overrides it from the running instance via `SUPABASE_PUBLISHABLE_KEY` (see the `Export Supabase connection env` step of the `dev-seed-integration` job).
+ * The key falls back to the published local `supabase start` demo **anon** key when `SUPABASE_PUBLISHABLE_KEY` is unset. CI overrides it from the running instance via `SUPABASE_PUBLISHABLE_KEY` (see the `Export Supabase connection env` step of the `dev-seed-integration` job).
  */
 function makeAnonClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';

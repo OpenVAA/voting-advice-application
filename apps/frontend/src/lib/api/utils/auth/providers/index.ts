@@ -34,7 +34,9 @@ export const IDENTITY_PROVIDERS = {
 export function getActiveProvider(): IdentityProvider {
   const providerType = constants.PUBLIC_IDENTITY_PROVIDER_TYPE;
   if (!isProviderType(providerType)) {
-    throw new Error(`Unknown identity provider type: ${providerType}. Expected 'signicat-ftn' or 'idura-ftn'.`);
+    throw new Error(
+      `Unknown identity provider type: ${providerType}. Expected one of: ${Object.keys(IDENTITY_PROVIDERS).join(', ')}.`
+    );
   }
   return IDENTITY_PROVIDERS[providerType];
 }

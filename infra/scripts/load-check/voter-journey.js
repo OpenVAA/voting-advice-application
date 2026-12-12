@@ -11,7 +11,7 @@
  *   JOURNEY            The path of the journey file inside the container.
  *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
  *                             Required only when the journey holds a data request.
- *   STAGING_SUPABASE_REF  The staging Supabase project ref. For the staging base, https://<ref>.supabase.co is the only Supabase origin a data request may have; for a local base (http://host.docker.internal:<port>) it is http://host.docker.internal:54321.
+ *   SUPABASE_ORIGIN    The one Supabase origin a data request may have, set by `load-check.sh` for the base: https://<staging ref>.supabase.co for the staging base, http://host.docker.internal:54321 for a local base. Empty admits any one `<ref>.supabase.co` host.
  *   RELAY              `off` sends no relay post; anything else, or nothing, sends one after every page request.
  *
  * Every response whose path starts with `/storage/v1/` adds its `Content-Length` to the `storage_bytes` counter; no header and no body is kept or logged.
@@ -21,6 +21,7 @@
 
 import http from 'k6/http';
 import { Counter } from 'k6/metrics';
+import { journeyProblem, parseSteps } from './journey.js';
 
 /** The page p95, in milliseconds, a step must stay under. */
 const PAGE_P95_MS = 1000;
@@ -37,77 +38,44 @@ const ABORT_DELAY = '1m';
 const DATA_P95_OBSERVED_MS = 3600000;
 /** The relay path, the same as `RELAY_PATH` of the frontend. */
 const RELAY_PATH = '/api/usage';
-/** Paths no journey may request: Supabase Auth, Edge Functions (`account-access` among them), and the relay itself. */
-const REFUSED_PATHS = ['/auth/v1/', '/functions/v1/', RELAY_PATH];
-/** The local Supabase API as seen from the k6 container, the only Supabase origin of a local base. */
-const LOCAL_SUPABASE_ORIGIN = 'http://host.docker.internal:54321';
-const LOCAL_BASE = /^http:\/\/host\.docker\.internal:[1-9][0-9]{0,4}$/;
 
 function fail(message) {
   throw new Error(`voter-journey: ${message}`);
 }
 
-function parseSteps(value) {
-  const steps = String(value ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== '');
-  if (steps.length === 0) fail('STEPS is empty');
-  const rates = steps.map((entry) => {
-    if (!/^[1-9][0-9]*$/.test(entry)) fail(`STEPS holds ${entry}, not a positive whole number`);
-    return Number(entry);
-  });
-  rates.forEach((rate, index) => {
-    if (index > 0 && rate <= rates[index - 1]) fail('STEPS does not rise strictly');
-  });
-  return rates;
+/** The path of an absolute URL journeyProblem has accepted. */
+function pathOf(url) {
+  return /^https?:\/\/[^/?#]+([^?#]*)/.exec(url)[1] || '/';
 }
 
-function parseOrigin(url) {
-  const match = /^(https?):\/\/([^/?#:]+)(:[0-9]+)?(\/[^?#]*)?/.exec(url);
-  if (match === null) fail(`not an absolute http(s) URL: ${url}`);
-  return { origin: `${match[1]}://${match[2]}${match[3] ?? ''}`, host: match[2], path: match[4] ?? '/' };
+function stepsOf(text) {
+  try {
+    return parseSteps(text);
+  } catch (error) {
+    return fail(error.message);
+  }
 }
 
-const STEPS = parseSteps(__ENV.STEPS);
+const STEPS = stepsOf(__ENV.STEPS);
 const STEP_SECONDS = Number(__ENV.STEP_SECONDS);
 if (!Number.isInteger(STEP_SECONDS) || STEP_SECONDS < 1) fail('STEP_SECONDS is not a positive whole number');
 const BASE_URL = String(__ENV.BASE_URL ?? '').replace(/\/$/, '');
-const BASE = parseOrigin(BASE_URL);
 const PUBLISHABLE_KEY = __ENV.SUPABASE_PUBLISHABLE_KEY ?? '';
 const RELAY = __ENV.RELAY !== 'off';
-const BASE_IS_LOCAL = LOCAL_BASE.test(BASE_URL);
-const STAGING_SUPABASE_REF = String(__ENV.STAGING_SUPABASE_REF ?? '');
-if (!BASE_IS_LOCAL && !/^[a-z0-9]+$/.test(STAGING_SUPABASE_REF)) fail('STAGING_SUPABASE_REF is not a project ref');
-const SUPABASE_ORIGIN = BASE_IS_LOCAL ? LOCAL_SUPABASE_ORIGIN : `https://${STAGING_SUPABASE_REF}.supabase.co`;
+const SUPABASE_ORIGIN = String(__ENV.SUPABASE_ORIGIN ?? '') || null;
 const storageBytes = new Counter('storage_bytes');
 
 const JOURNEY = JSON.parse(open(__ENV.JOURNEY));
-if (JOURNEY.base !== BASE_URL) fail('the journey base is not BASE_URL');
-if (typeof JOURNEY.routeId !== 'string' || typeof JOURNEY.locale !== 'string')
-  fail('the journey lacks routeId or locale');
-if (!Array.isArray(JOURNEY.requests) || JOURNEY.requests.length === 0) fail('the journey holds no request');
+const problem = journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '', SUPABASE_ORIGIN);
+if (problem !== null) fail(problem);
 
-const REQUESTS = JOURNEY.requests.map((entry, index) => {
-  const { origin, path } = parseOrigin(entry.url);
-  if (REFUSED_PATHS.some((refused) => path.startsWith(refused))) fail(`request ${index} asks a refused path`);
-  if (entry.kind === 'page' || entry.kind === 'asset') {
-    if (origin !== BASE.origin) fail(`${entry.kind} request ${index} is not on the base origin`);
-  } else if (entry.kind === 'data') {
-    if (origin !== SUPABASE_ORIGIN) fail(`data request ${index} is not on ${SUPABASE_ORIGIN}`);
-    if (PUBLISHABLE_KEY === '') fail('the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty');
-  } else {
-    fail(`request ${index} has kind ${entry.kind}, not page, asset or data`);
-  }
-  if (!['GET', 'HEAD', 'POST'].includes(entry.method)) fail(`request ${index} has method ${entry.method}`);
-  return {
-    method: entry.method,
-    url: entry.url,
-    kind: entry.kind,
-    body: entry.body ?? null,
-    storage: path.startsWith('/storage/v1/')
-  };
-});
+const REQUESTS = JOURNEY.requests.map((entry) => ({
+  method: entry.method,
+  url: entry.url,
+  kind: entry.kind,
+  body: entry.body ?? null,
+  storage: pathOf(entry.url).startsWith('/storage/v1/')
+}));
 const PAGE_COUNT = REQUESTS.filter((entry) => entry.kind === 'page').length;
 
 /**
@@ -170,7 +138,7 @@ function relayBody(id) {
   return JSON.stringify({
     routeId: JOURNEY.routeId,
     locale: JOURNEY.locale,
-    events: [{ name: 'answer', ago: 0, id, attributes: { questionId: 'load-check', value: 1 } }]
+    events: [{ name: 'question_next', ago: 0, visitId: id, attributes: { questionIndex: 0 } }]
   });
 }
 

@@ -35,10 +35,11 @@ async function fillAllConstituencies(page: Page): Promise<void> {
 test.describe.configure({ mode: 'serial' });
 
 test.describe('perm-not-located-2e2cg', () => {
-  const adminClient = new SupabaseAdminClient();
+  let adminClient: SupabaseAdminClient;
   let electionUuid: string | undefined;
 
   test.beforeAll(async () => {
+    adminClient = new SupabaseAdminClient();
     const electionResult = await adminClient.findData('elections', {
       externalId: { $eq: 'e2e-perm-notloc-el-1' }
     });

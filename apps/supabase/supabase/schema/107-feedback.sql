@@ -3,7 +3,7 @@
 -- At least one of rating or description must be present (CHECK constraint).
 -- No UPDATE policy -- feedback is immutable after insert.
 -- RLS policies are in 302-rls.sql.
--- Rate limiting trigger prevents spam (5 requests per 5 minutes per IP). It keeps each address only until the next feedback after its window has ended.
+-- Rate limiting trigger prevents spam (5 requests per 5 minutes per IP). It counts on `feedback:` keys of `private.access_throttle` (506-invitation-rpcs.sql) and keeps each address only until the next feedback after its window has ended.
 -- The rate limit reads `private.deployment_settings` and keys a trusted `cf-connecting-ip` by `private.client_address_bucket`, both in 109-deployment-settings.sql.
 --
 -- `project_id` is nullable and its foreign key is ON DELETE SET NULL, so feedback outlives the project it is about. The two go together: SET NULL into a NOT NULL column would make the project delete fail.
@@ -12,18 +12,9 @@
 --
 -- A null project_id makes the project-scoped predicates of `admin_select_feedback` and `admin_delete_feedback` (302-rls.sql) null, so each carries a second disjunct that admits a global-scope grant holder when `project_id IS NULL`. Only such a holder can read or delete an orphaned row.
 --------------------------------------------------------------------------------
--- Private schema for rate limiting (not exposed via PostgREST)
+-- Private schema for the rate limit's helpers (not exposed via PostgREST)
 --------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS private;
-
-CREATE TABLE IF NOT EXISTS private.feedback_rate_limits (
-  -- The key `private.feedback_client_ip` derives from the request headers, or `unknown`.
-  ip_address text PRIMARY KEY,
-  -- Requests from the address in the current window.
-  count integer NOT NULL DEFAULT 1,
-  -- When the current window began; check_feedback_rate_limit starts a new one after five minutes, and the next feedback from any other address deletes the row once its window has ended.
-  window_start timestamptz NOT NULL DEFAULT now()
-);
 
 --------------------------------------------------------------------------------
 -- The client address the feedback rate limit is keyed on
@@ -97,7 +88,7 @@ CREATE TABLE public.feedback (
 --------------------------------------------------------------------------------
 -- Rate limiting: 5 requests per 5-minute window per client IP
 --
--- After its own upsert, each insert deletes the rows of the other addresses whose window has ended, skipping rows another transaction has locked (`FOR UPDATE SKIP LOCKED`), so concurrent inserts from different addresses never wait on each other's rows. An address therefore stays in `private.feedback_rate_limits` until its window has ended and the next feedback from anyone arrives; on a quiet deployment the last senders' addresses stay until then.
+-- Each insert takes the key `feedback:<client address>` of `private.access_throttle` with `private.access_throttle_take`, then deletes the other `feedback:` keys whose window has ended with `private.access_throttle_sweep`, both in 506-invitation-rpcs.sql. An address therefore stays in the table until its window has ended and the next feedback from anyone arrives; on a quiet deployment the last senders' addresses stay until then.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.check_feedback_rate_limit () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -105,46 +96,18 @@ SET
 DECLARE
   p_client_ip         text;
   p_behind_cloudflare boolean;
-  p_current_count     integer;
-  p_window_secs       interval := interval '5 minutes';
-  p_max_requests      integer  := 5;
+  v_key               text;
+  v_admitted          boolean;
 BEGIN
   -- A missing settings row reads as false, so cf-connecting-ip is then not trusted.
   p_behind_cloudflare := COALESCE((SELECT behind_cloudflare FROM private.deployment_settings), false);
   p_client_ip := private.feedback_client_ip(current_setting('request.headers', true)::json, p_behind_cloudflare);
 
-  -- Advisory lock to serialize concurrent inserts from the same IP
-  PERFORM pg_advisory_xact_lock(hashtext('feedback_rate:' || p_client_ip));
+  v_key := 'feedback:' || p_client_ip;
+  v_admitted := private.access_throttle_take(v_key, 5, interval '5 minutes');
+  PERFORM private.access_throttle_sweep('feedback:', v_key, interval '5 minutes');
 
-  -- Upsert rate limit counter (reset window if expired)
-  INSERT INTO private.feedback_rate_limits (ip_address, count, window_start)
-  VALUES (p_client_ip, 1, now())
-  ON CONFLICT (ip_address) DO UPDATE
-    SET count = CASE
-          WHEN private.feedback_rate_limits.window_start + p_window_secs <= now()
-          THEN 1
-          ELSE private.feedback_rate_limits.count + 1
-        END,
-        window_start = CASE
-          WHEN private.feedback_rate_limits.window_start + p_window_secs <= now()
-          THEN now()
-          ELSE private.feedback_rate_limits.window_start
-        END;
-
-  DELETE FROM private.feedback_rate_limits r
-  WHERE r.ip_address IN (
-    SELECT x.ip_address
-    FROM private.feedback_rate_limits x
-    WHERE x.ip_address <> p_client_ip
-      AND x.window_start + p_window_secs <= now()
-    FOR UPDATE SKIP LOCKED
-  );
-
-  SELECT count INTO p_current_count
-  FROM private.feedback_rate_limits
-  WHERE ip_address = p_client_ip;
-
-  IF p_current_count > p_max_requests THEN
+  IF NOT v_admitted THEN
     RAISE EXCEPTION 'Rate limit exceeded. Please try again later.'
       USING ERRCODE = 'P0001';
   END IF;

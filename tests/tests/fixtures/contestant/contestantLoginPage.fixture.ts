@@ -373,14 +373,15 @@ export function createContestantLoginPage(page: Page) {
     /**
      * Assert that the visitor is on the settings page: the address is that page's own, at the app's root, and the page's button that saves a new password is shown.
      *
-     * For the page a sign-in has led to. A visitor led to the app's home instead fails the address. The sign-in's redirect names the locale in the path, which the route builder leaves out for the base locale, so the path is compared with that prefix removed.
+     * For the page a sign-in has led to. A visitor led to the app's home instead fails the address. The sign-in's redirect names the locale in the path, which the app leaves out for the instance's default locale, so the path is accepted with that prefix or without it.
      *
      * @param locale - The locale whose address is expected, English by default.
      */
     async expectLedToSettings(locale = 'en'): Promise<void> {
-      const settings = localePath(locale) + buildRoute({ route: 'ContestantAppSettings', locale });
+      const route = buildRoute({ route: 'ContestantAppSettings', locale });
+      const addresses = [localePath(locale, route), `/${locale}${route}`];
       // A sign-in that carries the settings as its redirect target reaches them after the form's post and the settings' data: two answers.
-      await expect(page).toHaveURL((url) => url.pathname.replace(/^\/en(?=\/)/, '') === settings, {
+      await expect(page).toHaveURL((url) => addresses.includes(url.pathname), {
         timeout: SIGN_IN_TO_TARGET_TIMEOUT
       });
       await expect(page.getByTestId(testIds.contestant.settings.updateButton)).toBeVisible({

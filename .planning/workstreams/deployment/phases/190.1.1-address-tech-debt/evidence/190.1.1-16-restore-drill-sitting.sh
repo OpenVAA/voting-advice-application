@@ -130,17 +130,29 @@
 #       read saw it not yet healthy, upper when the first read already did.
 #   N2  reads: what the copy holds before any repair: the history, the
 #       nominations total, the buckets, the objects in each, the functions,
-#       its key names and where its storage_config row points
-#       (n2_storage_config_points_at=source|new).
+#       its key names, where its storage_config row points
+#       (n2_storage_config_points_at=source|new), and, for it and for the
+#       throwaway, the names of the auth and API settings that differ from
+#       what the scratch root declares (n2_new_settings_differ=,
+#       n2_throwaway_settings_differ=).
 #   N3  WRITES, only after y: the scratch root moved to the new project, in
 #       the order of the operations page's § Restoring to a new project:
-#       terraform state rm of the project, the new ref and name written into
-#       the worktree's and the main tree's tfvars, a saved plan gated to one
+#       terraform state rm of the project and of the settings resource (the
+#       provider would update the settings' project_ref in place and keep
+#       them on the old ref), the new ref and name written into the
+#       worktree's and the main tree's tfvars, a saved plan gated to one
 #       import of the project by the new ref and no change or destroy of any
-#       project, every address and action recorded, the apply, and a fresh
-#       plan that must exit 0.
+#       project (on a resume after the project was moved: to the settings'
+#       creation alone), every address and action recorded, the apply, a
+#       fresh plan that must exit 0, and the new project's auth and API
+#       settings read as the throwaway's (n3_settings_as_throwaway=yes).
 #   N4  WRITES, only after y: the functions deployed from a work directory
-#       linked to the new ref, read back ACTIVE.
+#       linked to the new ref, read back ACTIVE; then, after a second y, the
+#       new project's publishable and secret keys, under the names the
+#       scratch root gives the functions, created through POST api-keys
+#       where it lacks them (a copy of a backup has the legacy keys only),
+#       the secret key with the service_role template, the answers asked for
+#       with reveal=false and removed unread (n4_keys_ok=yes).
 #   N5  WRITES, only after y: infra/scripts/bootstrap.sql with the new
 #       project's storage URL and secret key; the row then read pointing at
 #       the new project.
@@ -155,7 +167,8 @@
 #       publishable key and the project id, / and the voter pages read for
 #       the smoke election's name, the server stopped (n7_frontend_ok=,
 #       n7_time_to_serving_s= from the new project's confirm).
-#   N8  reads: the conformance probe against the new project.
+#   N8  reads: the conformance probe against the new project, connected to
+#       it through the session pooler as postgres.<new ref>.
 #   Z   WRITES, only after y, irreversible: both drill projects deleted
 #       through DELETE /v1/projects/{ref}. Each ref must be one of the drill
 #       file's two, must pass the staging guard, and must read back with a
@@ -352,6 +365,7 @@ SCRATCH=infra/envs/scratch/supabase
 DNS_MAIL=infra/envs/staging/dns-mail
 CA=infra/certs/supabase-root-2021-ca.crt
 PROJECT_ADDR=module.supabase.supabase_project.this
+SETTINGS_ADDR=module.supabase.supabase_settings.this
 MGMT=https://api.supabase.com/v1
 DRILL_REGION=eu-north-1
 D=$HOME/.config/openvaa/restore-drill
@@ -689,8 +703,11 @@ tf() {
 # The facts of the scratch root's plan, from its JSON, as lines of the
 # prefix $p: the imports, whether the one import is the project by $ref and
 # plans no change, the creations, every other change, the changes and
-# deletes of any project that is not the import, every delete, and each
-# address with its actions. Only addresses and actions are printed.
+# deletes of any project that is not the import, every delete, each
+# address with its actions, and for each in-place update the names of the
+# attributes that differ (inside a JSON-string attribute, such as the
+# settings' auth, the names of its keys that differ). Only addresses,
+# actions and names are printed, never a value.
 PLAN_JQ='
 [.resource_changes[]?] as $all
 | [$all[] | select(.change.importing != null)] as $imp
@@ -712,7 +729,20 @@ PLAN_JQ='
   "\($p)_project_changes=\($projchg | length)",
   ($all[] | select(.change.importing != null or .change.actions != ["no-op"])
     | "\($p)_planned=\(.address) \(.change.actions | join("-"))\(
-      if .change.importing != null then " import" else "" end)")'
+      if .change.importing != null then " import" else "" end)"),
+  ($all[] | select(.change.actions == ["update"])
+    | .address as $a | .change as $c
+    | (if ($c.before | type) == "object" then $c.before else {} end) as $bo
+    | (if ($c.after | type) == "object" then $c.after else {} end) as $ao
+    | (($bo | keys) + ($ao | keys) | unique[]) as $k
+    | select($bo[$k] != $ao[$k])
+    | (try ($bo[$k] | fromjson | if type == "object" then . else null end) catch null) as $bj
+    | (try ($ao[$k] | fromjson | if type == "object" then . else null end) catch null) as $aj
+    | if $bj != null and $aj != null then
+        (($bj | keys) + ($aj | keys) | unique[]) as $j
+        | select($bj[$j] != $aj[$j])
+        | "\($p)_changed=\($a) \($k).\($j)"
+      else "\($p)_changed=\($a) \($k)" end)'
 
 # prepare_workdir PREFIX [REF]: the linked work directory of Step 14 for a
 # drill project (the throwaway unless REF is given), its three links
@@ -988,8 +1018,78 @@ SQL
     *) w=other ;;
   esac
   rl "${p}_storage_config_points_at=$w"
-  [ "$(dline d_same "$L/$p-config.out")" = t ] && rl "${p}_storage_config_matches=yes" \
+  # text || boolean renders the boolean as true or false, not t or f.
+  [ "$(dline d_same "$L/$p-config.out")" = true ] && rl "${p}_storage_config_matches=yes" \
     || rl "${p}_storage_config_matches=no"
+}
+
+# settings_read PREFIX REF: the project's auth and API settings, read through
+# GET config/auth and GET postgrest, against what the scratch root declares
+# (the auth, auth_hook and api blocks of hosted-settings.json, and site_url
+# from the tfvars' public_origin). ${p}_settings_differ= lists the names of
+# the settings that differ, or none; no value is printed.
+settings_read() {
+  local p=$1 r=$2 o ca cp
+  o=$(tfvar public_origin "$WT/$SCRATCH/terraform.tfvars")
+  ca=$(mgmt "$p-auth" GET "projects/$r/config/auth" "$L/$p-auth.json")
+  cp=$(mgmt "$p-api" GET "projects/$r/postgrest" "$L/$p-api.json")
+  rl "${p}_auth_status=$ca"
+  rl "${p}_api_status=$cp"
+  if [ "$ca" = 200 ] && [ "$cp" = 200 ]; then
+    rl "${p}_settings_differ=$(jq -rn --arg o "$o" \
+      --slurpfile h "$WT/infra/modules/supabase/hosted-settings.json" \
+      --slurpfile a "$L/$p-auth.json" --slurpfile q "$L/$p-api.json" '
+      ($h[0].auth + $h[0].auth_hook + {site_url: $o}) as $wa
+      | [($wa | to_entries[] | select($a[0][.key] != .value) | "auth." + .key),
+         ($h[0].api | to_entries[] | select($q[0][.key] != .value) | "api." + .key)]
+      | if length == 0 then "none" else join(" ") end' 2> /dev/null || echo unread)"
+  else
+    rl "${p}_settings_differ=unread"
+  fi
+  rm -f "$L/$p-auth.json" "$L/$p-api.json"
+}
+
+# keys_create_new PREFIX: the restored project's publishable and secret keys,
+# by the names the scratch root gives the functions, each created through
+# POST api-keys when the project lacks it (a copy of a backup has the legacy
+# keys only), the secret key with the service_role template. The answers are
+# asked for with reveal=false and removed unread; no key value is printed.
+keys_create_new() {
+  local p=$1 pn sn code have t n
+  [ -n "$NEW_REF" ] && [ "$NEW_REF" = "$(drill_get DRILL_NEW_REF)" ] \
+    && rl "${p}_key_ref_is_drill_new=yes" || rl "${p}_key_ref_is_drill_new=no"
+  gate "$CUR" "the key list" "${p}_key_ref_is_drill_new=yes"
+  pn=$(tfvar functions_publishable_key_name "$WT/$SCRATCH/terraform.tfvars")
+  sn=$(tfvar functions_secret_key_name "$WT/$SCRATCH/terraform.tfvars")
+  code=$(mgmt "$p-keylist" GET "projects/$NEW_REF/api-keys" "$L/$p-keylist.json")
+  rl "${p}_key_list_status=$code"
+  have=$(jq -r '[.[]? | "\(.type)/\(.name)"] | join(" ")' "$L/$p-keylist.json" 2> /dev/null)
+  rm -f "$L/$p-keylist.json"
+  rl "${p}_key_names_before=${have:-none}"
+  gate "$CUR" "the keys" "${p}_key_list_status=200"
+  for t in publishable secret; do
+    if [ "$t" = publishable ]; then n=${pn:-default}; else n=${sn:-default}; fi
+    case " $have " in
+      *" $t/$n "*) rl "${p}_${t}_create=present"; continue ;;
+    esac
+    if [ "$t" = secret ]; then
+      jq -n --arg n "$n" '{type: "secret", name: $n,
+        secret_jwt_template: {role: "service_role"}}' > "$L/$p-$t-body.json"
+    else
+      jq -n --arg n "$n" '{type: "publishable", name: $n}' > "$L/$p-$t-body.json"
+    fi
+    code=$(mgmt "$p-$t-create" POST "projects/$NEW_REF/api-keys?reveal=false" \
+      "$L/$p-$t-answer.json" "$L/$p-$t-body.json")
+    rm -f "$L/$p-$t-answer.json" "$L/$p-$t-body.json"
+    rl "${p}_${t}_create=$code"
+  done
+  code=$(mgmt "$p-keylist2" GET "projects/$NEW_REF/api-keys" "$L/$p-keylist.json")
+  have=$(jq -r '[.[]? | "\(.type)/\(.name)"] | join(" ")' "$L/$p-keylist.json" 2> /dev/null)
+  rm -f "$L/$p-keylist.json"
+  rl "${p}_key_names=${have:-none}"
+  case " $have " in *" publishable/${pn:-default} "*) t=yes ;; *) t=no ;; esac
+  case " $have " in *" secret/${sn:-default} "*) ;; *) t=no ;; esac
+  rl "${p}_keys_ok=$t"
 }
 
 # anon_total PREFIX REF HEADERFILE: the anonymous nominations read of a
@@ -2150,6 +2250,8 @@ SQL
   rl "n2_keys_status=$CODE"
   rl "n2_key_names=$(jq -r '[.[]? | "\(.type)/\(.name)"] | join(" ")' "$L/n2-keys.json" 2> /dev/null)"
   rm -f "$L/n2-keys.json"
+  settings_read n2_new "$NEW_REF"
+  settings_read n2_throwaway "$REF"
   gate N2 "Step N3 (the scratch root)" 'n2_history_exit=0' 'n2_facts_exit=0' \
     'n2_config_read_exit=0' 'n2_functions_status=200' 'n2_keys_status=200'
 fi
@@ -2195,7 +2297,26 @@ if new_wanted N3; then
   set_tfvars "$ROOT/$SCRATCH/terraform.tfvars" "$NEW_REF" "$NEW_NAME"
   rl "n3_worktree_tfvars_hold=$(yn tfvars_hold "$WT/$SCRATCH/terraform.tfvars" "$NEW_REF" "$NEW_NAME")"
   rl "n3_main_tfvars_hold=$(yn tfvars_hold "$ROOT/$SCRATCH/terraform.tfvars" "$NEW_REF" "$NEW_NAME")"
-  gate N3 "the plan" 'n3_worktree_tfvars_hold=yes' 'n3_main_tfvars_hold=yes'
+  gate N3 "the settings' state" 'n3_worktree_tfvars_hold=yes' 'n3_main_tfvars_hold=yes'
+  # The provider changes supabase_settings.project_ref in place and keeps the
+  # resource on the ref it was created for, so the settings resource leaves
+  # the state too and the apply creates it on the restored project.
+  if [ "$(drill_get DRILL_SETTINGS_ON)" = new ]; then
+    rl "n3_settings_rm=already-moved"
+  else
+    tf state list > "$L/n3-list2.txt" 2> "$L/n3-list2.err"
+    S=$?
+    rl "n3_settings_list_exit=$S"
+    if grep -qxF "$SETTINGS_ADDR" "$L/n3-list2.txt" 2> /dev/null; then
+      tf state rm "$SETTINGS_ADDR" > "$L/n3-rm2.log" 2>&1
+      S=$?
+      rl "n3_settings_rm=exit-$S"
+      [ "$S" -ne 0 ] && errline n3_settings_rm_line "$L/n3-rm2.log"
+    else
+      rl "n3_settings_rm=absent"
+    fi
+    gate N3 "the plan" 'n3_settings_list_exit=0' 'n3_settings_rm=exit-0|absent'
+  fi
   tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
     -out="$L/n3.tfplan" > "$L/n3-plan.log" 2>&1
   S=$?
@@ -2212,10 +2333,22 @@ if new_wanted N3; then
       rl "n3_facts_exit=$S2"
       [ "$S2" -ne 0 ] && errline n3_facts_line "$L/n3-jq.err"
       copy_lines n3_ "$L/n3-facts.txt"
+      grep '^n3_planned=' "$L/n3-facts.txt" | grep -v ' no-op' \
+        | grep -vqE '^n3_planned=module[.]supabase[.]supabase_settings[.][a-z_]+ create$' \
+        && rl "n3_settings_creates_only=no" || rl "n3_settings_creates_only=yes"
       rm -f "$L/n3-facts.txt"
-      gate N3 "the apply" 'n3_show_exit=0' 'n3_facts_exit=0' 'n3_import_count=1' \
-        "n3_import_address=$PROJECT_ADDR" 'n3_import_by_ref=yes' 'n3_import_changes=0' \
-        'n3_project_changes=0'
+      if [ "$(value_of n3_import_count)" = 1 ]; then
+        rl "n3_plan_shape=move"
+        gate N3 "the apply" 'n3_show_exit=0' 'n3_facts_exit=0' 'n3_import_count=1' \
+          "n3_import_address=$PROJECT_ADDR" 'n3_import_by_ref=yes' 'n3_import_changes=0' \
+          'n3_project_changes=0'
+      else
+        # A resume after the project was moved: only the settings are created.
+        rl "n3_plan_shape=settings"
+        gate N3 "the apply" 'n3_show_exit=0' 'n3_facts_exit=0' 'n3_import_count=0' \
+          'n3_project_changes=0' 'n3_destroy_count=0' 'n3_other_change_count=0' \
+          'n3_create_count=1|2' 'n3_settings_creates_only=yes'
+      fi
       tf apply -input=false -no-color -lock-timeout=60s "$L/n3.tfplan" \
         > "$L/n3-apply.log" 2>&1
       S=$?
@@ -2223,6 +2356,7 @@ if new_wanted N3; then
       rl "n3_apply_exit=$S"
       [ "$S" -ne 0 ] && errline n3_apply_line "$L/n3-apply.log"
       gate N3 "the fresh plan" 'n3_apply_exit=0'
+      drill_set DRILL_SETTINGS_ON new
       tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
         > "$L/n3-after.log" 2>&1
       S=$?
@@ -2239,8 +2373,14 @@ if new_wanted N3; then
       errline n3_plan_error_line "$L/n3-plan.log"
       ;;
   esac
+  settings_read n3_new "$NEW_REF"
+  settings_read n3_throwaway "$REF"
+  [ "$(value_of n3_new_settings_differ)" != unread ] \
+    && [ "$(value_of n3_new_settings_differ)" = "$(value_of n3_throwaway_settings_differ)" ] \
+    && rl "n3_settings_as_throwaway=yes" || rl "n3_settings_as_throwaway=no"
   rl "n3_s=$((SECONDS - T0))"
-  gate N3 "Step N4 (the functions)" 'n3_plan_exit=0|2' 'n3_plan_after_exit=0'
+  gate N3 "Step N4 (the functions)" 'n3_plan_exit=0|2' 'n3_plan_after_exit=0' \
+    'n3_settings_as_throwaway=yes'
 fi
 end_after N3
 
@@ -2260,9 +2400,14 @@ if new_wanted N4; then
   rl "n4_deploy_exit=$S"
   [ "$S" -ne 0 ] && errline n4_deploy_line "$L/n4-deploy.log"
   functions_read n4 "$NEW_REF"
-  rl "n4_s=$((SECONDS - T0))"
-  gate N4 "Step N5 (the bootstrap)" 'n4_deploy_exit=0' 'n4_list_status=200' \
+  gate N4 "the keys" 'n4_deploy_exit=0' 'n4_list_status=200' \
     'n4_functions_expected=3' 'n4_functions_active=3' 'n4_served_as_declared=yes'
+  confirm N4 "Step N4 CREATES the publishable and the secret key of the restored project" \
+    "$NEW_REF where it lacks them, by the names the scratch root gives the functions."
+  keys_create_new n4
+  rl "n4_s=$((SECONDS - T0))"
+  gate N4 "Step N5 (the bootstrap)" 'n4_publishable_create=present|200|201' \
+    'n4_secret_create=present|200|201' 'n4_keys_ok=yes'
 fi
 end_after N4
 
@@ -2485,7 +2630,10 @@ if new_wanted N8; then
   keys_load_new n8
   rl "n8_root_names_new=$(yn tfvars_hold "$WT/$SCRATCH/terraform.tfvars" "$NEW_REF" \
     "$(drill_get DRILL_NEW_NAME)")"
-  gate N8 "the probe" 'n8_root_names_new=yes'
+  gate N8 "the connection" 'n8_root_names_new=yes'
+  # The probe reads the catalog of the project PGUSER names, which an
+  # earlier step may have left on the throwaway.
+  pg_use n8 "$NEW_REF"
   probe_run n8 "$NEW_PUB"
   gate N8 "Step Z (the deletion)" 'n8_probe_exit=0'
 fi

@@ -7,7 +7,7 @@
     "dev": "vite dev",
     "build": "svelte-kit sync && vite build && ([ -d \"data\" ] && mkdir -p build/data && cp -r data/ build/ || true)",
     "preview": "vite preview",
-    "lint": "eslint src/",
+    "lint": "eslint src/ scripts/i18n/",
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -68,7 +68,7 @@
     "clsx": "^2.1.1",
     "intl-messageformat": "^12.2.1",
     "isomorphic-dompurify": "^4.4.0",
-    "jose": "^6.2.18",
+    "jose": "catalog:",
     "qs": "^6.15.0",
     "tailwind-merge": "^3.7.0",
     "zod": "catalog:"

@@ -2,6 +2,7 @@ import fs from 'fs';
 import { readdir } from 'fs/promises';
 import path, { resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { isMessageBranch } from '../../scripts/i18n/messageCatalog.ts';
 
 /**
  * Export the Paraglide message catalogs (`apps/frontend/messages/{locale}/*.json`) to a TSV file where you can easily reorganise translations under new keys and into new files as well as edit translations for all locales. Import the TSV back to generate message files in the same format.
@@ -148,7 +149,7 @@ function importTranslations(file: string): void {
           }
           current[part] ??= {};
           const next = current[part];
-          if (!isBranch(next))
+          if (!isMessageBranch<MessageTree>(next))
             throw new Error(
               `Error storing ${file}.${key} for locale ${locale}: does the parent of this key have a value?`
             );
@@ -310,7 +311,7 @@ function flattenKeys(obj: MessageTree, prefix?: string): Array<[string, MessageV
   prefix = prefix ? `${prefix}.` : '';
   for (const [key, value] of Object.entries(obj)) {
     const newKey = `${prefix}${key}`;
-    if (isBranch(value)) res.push(...flattenKeys(value, newKey));
+    if (isMessageBranch<MessageTree>(value)) res.push(...flattenKeys(value, newKey));
     else res.push([newKey, value]);
   }
   return res;
@@ -324,11 +325,12 @@ function readMessageFile(locale: string, filename: string): MessageTree {
   const fp = path.join(MESSAGES_DIR, locale, filename);
   const namespace = filename.replace(/\.json$/, '');
   const content: unknown = JSON.parse(fs.readFileSync(fp, ENCODING).toString());
-  const topKeys = isBranch(content) ? Object.keys(content) : [];
+  const topKeys = isMessageBranch(content) ? Object.keys(content) : [];
   if (topKeys.length !== 1 || topKeys[0] !== namespace)
     throw new Error(`Message file ${fp} must have exactly one top-level key '${namespace}'`);
   const messages = (content as MessageTree)[namespace];
-  if (!isBranch(messages)) throw new Error(`The '${namespace}' value in ${fp} must be an object of messages`);
+  if (!isMessageBranch<MessageTree>(messages))
+    throw new Error(`The '${namespace}' value in ${fp} must be an object of messages`);
   return messages;
 }
 
@@ -346,18 +348,6 @@ function readPathPatterns(): Array<string> {
   const patterns = readInlangSettings()['plugin.inlang.messageFormat']?.pathPattern;
   if (typeof patterns === 'string') return [patterns];
   return Array.isArray(patterns) ? patterns.filter((p): p is string => typeof p === 'string') : [];
-}
-
-/**
- * True for an object of nested messages, false for a leaf: a string, an inlang variant array or a bare variant object.
- */
-function isBranch(value: unknown): value is MessageTree {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    !('declarations' in value || 'selectors' in value || 'match' in value)
-  );
 }
 
 /**

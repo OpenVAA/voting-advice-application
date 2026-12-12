@@ -5,7 +5,7 @@
  *
  * 1. **A gated load renders the gate in place of the page.** The box starts unticked and Continue is disabled until it is ticked. The page is not rendered, and the layout provides nothing to the context and logs nothing.
  * 2. **A failed acceptance is shown and the form stays.** The user is told with the save-failed message, and the load is not rerun.
- * 3. **A recorded acceptance reruns the load, and nothing else advances the view.** `invalidateAll` is called once. The gate is still mounted afterwards, because the stubbed `invalidateAll` reruns no load: only load data without a gate removes it.
+ * 3. **A recorded acceptance reruns the load, and nothing else advances the view.** `refreshAll` is called once. The gate is still mounted afterwards, because the stubbed `refreshAll` reruns no load: only load data without a gate removes it.
  * 4. **An ungated load renders the page and no gate.** The layout provides nothing to the context itself: applying the entity's data is the entity layout's, one level down.
  *
  * The assertions are on the DOM rather than on component state: what matters is what the user is shown.
@@ -15,10 +15,10 @@ import { log } from '@openvaa/app-shared';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { acceptTermsOfUse, initUserData, invalidateAll, setDataRoot } = vi.hoisted(() => ({
+const { acceptTermsOfUse, initUserData, refreshAll, setDataRoot } = vi.hoisted(() => ({
   acceptTermsOfUse: vi.fn(),
   initUserData: vi.fn(),
-  invalidateAll: vi.fn(),
+  refreshAll: vi.fn(),
   setDataRoot: vi.fn()
 }));
 
@@ -66,7 +66,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 // The other members stay the resolvable stubs: components the layout reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 
 /**
@@ -117,7 +117,7 @@ let logError: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   acceptTermsOfUse.mockResolvedValue({ type: 'success' });
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
 });
 
@@ -223,7 +223,7 @@ describe('contestant protected layout — accepting the terms of use', () => {
     expect(alert && textReadOut(alert)).toBe('contestantApp.error.saveFailed');
     expect(alert?.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(target.querySelector('[data-testid="terms-of-use-submit"]')).not.toBeNull();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('treats a result that is not a success as a failure', async () => {
@@ -234,7 +234,7 @@ describe('contestant protected layout — accepting the terms of use', () => {
 
     expect(target.querySelector('[data-testid="tou-save-error"]')).not.toBeNull();
     expect(target.querySelector('[data-testid="terms-of-use-submit"]')).not.toBeNull();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('records the acceptance once, reruns the load once and shows no alert when the acceptance resolves', async () => {
@@ -243,8 +243,8 @@ describe('contestant protected layout — accepting the terms of use', () => {
     await acceptAndSubmit(target);
 
     expect(acceptTermsOfUse).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
-    expect(acceptTermsOfUse.mock.invocationCallOrder[0]).toBeLessThan(invalidateAll.mock.invocationCallOrder[0]);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
+    expect(acceptTermsOfUse.mock.invocationCallOrder[0]).toBeLessThan(refreshAll.mock.invocationCallOrder[0]);
     expect(target.querySelector('[data-testid="tou-save-error"]')).toBeNull();
     expect(logError).not.toHaveBeenCalled();
   });
@@ -254,13 +254,13 @@ describe('contestant protected layout — accepting the terms of use', () => {
 
     await acceptAndSubmit(target);
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(target.querySelector('[data-testid="terms-of-use-submit"]')).not.toBeNull();
   });
 
   it('keeps Continue loading until the rerun has finished', async () => {
     const rerun: { finish: () => void } = { finish: () => undefined };
-    invalidateAll.mockReturnValue(
+    refreshAll.mockReturnValue(
       new Promise<void>((resolve) => {
         rerun.finish = resolve;
       })
@@ -269,7 +269,7 @@ describe('contestant protected layout — accepting the terms of use', () => {
 
     await acceptAndSubmit(target);
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(submitOf(target).disabled, 'Continue must stay busy while the load reruns').toBe(true);
 
     rerun.finish();

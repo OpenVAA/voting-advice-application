@@ -3,7 +3,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
 import { t } from '#lib/i18n/wrapper.ts';
-import { collectStrings, flattenMessageKeys, getHtmlTags, getPlaceholders } from '../utils/messageCatalog';
+import {
+  collectStrings,
+  flattenMessageKeys,
+  getHtmlTags,
+  getPlaceholders
+} from '../../../../scripts/i18n/messageCatalog';
 
 /**
  * Structure tests for the Paraglide message catalog in `apps/frontend/messages/`.

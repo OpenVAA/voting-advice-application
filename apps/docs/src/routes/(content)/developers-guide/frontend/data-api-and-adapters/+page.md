@@ -23,15 +23,15 @@ Every factory takes an `AdapterSource`, which names where the adapter's Supabase
 
 - **`{ fetch, locals }`**: a server load, form action or endpoint. The adapter uses the per-request client that `hooks.server.ts` put on `event.locals`.
 - **`{ fetch, client }`**: a caller that already holds a client. A universal load builds one with `createSupabaseUniversalClient` from the Supabase auth cookies that `routes/+layout.server.ts` passes down. An Admin App job passes the client from `createSupabaseJobClient`. A route that must run without a session passes `createSupabaseAnonClient({ fetch })`.
-- **`{ fetch, browser: true }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser`.
+- **`{ fetch, browser: true }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser.ts`.
 
 Every arm also accepts `locale` and `defaultLocale`, the locales the adapter extracts localized values in. A method's own `locale` option overrides them.
 
 The root layout's universal load, `routes/+layout.ts`, shows the `client` arm:
 
 ```ts
-import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider';
-import { getLocale } from '#lib/paraglide/runtime';
+import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 export async function load({ data, fetch }) {
   const lang = getLocale();

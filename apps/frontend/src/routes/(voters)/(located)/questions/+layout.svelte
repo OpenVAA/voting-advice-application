@@ -187,7 +187,7 @@
     // Build the new URL based on appSettings and the new index
     const newIndex = questionBlock.index + steps;
     let url: string;
-    let noScroll = false;
+    let reset = true;
     // Go back to the questions are main intro if moving back from the first question
     if (newIndex < 0) {
       url = getRoute.current(appSettings.questions.questionsIntro.show ? 'Questions' : 'Intro');
@@ -207,11 +207,11 @@
         // Othwerwise, just go to the new question
       } else {
         url = getRoute.current({ route: 'Question', questionId: newQuestion.id });
-        // Disable scrolling when moving between questions for a smoother experience
-        noScroll = true;
+        // A question-to-question jump keeps the scroll position; the root layout still moves focus to the new question's heading
+        reset = false;
       }
     }
-    goto(url, { reset: !noScroll });
+    goto(url, { reset });
     disabled = false;
   }
 </script>

@@ -194,7 +194,7 @@ When adding interdependencies:
 
 **Settings Architecture**:
 
-- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts` (colors, locales, fonts, admin email). Edit these to customize your VAA instance
+- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts` (colors, locales, fonts, admin email): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
 - `DynamicSettings` - loaded from the backend (election data, feature flags)
 
 ## Development Environment
@@ -229,7 +229,7 @@ The development stack uses Supabase CLI for backend services:
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
-**Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`.
+**Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`.
 
 **Path aliases** — subpath imports declared in the `imports` field of `apps/frontend/package.json`, four in all, each written with the file's extension (`#lib/utils/constants.ts`, `#layouts/main/index.ts`); `#lib` reaches everything under `apps/frontend/src/lib/`, and the other three are:
 

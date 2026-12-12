@@ -83,8 +83,7 @@ async function captureEntryPointRecords(publicLogLevel?: string): Promise<Array<
   configureFreshLogger({ level: 'silent', sink: (record) => records.push(record) });
 
   const { env } = await import('#lib/utils/publicEnv.ts');
-  // reason: `Reflect.deleteProperty`, not `delete`: the generated type of `$app/env/public` makes `PUBLIC_LOG_LEVEL` required when `.env` defines it, as the CI copy of `.env.example` does, and `delete` of a required property does not type-check.
-  if (publicLogLevel === undefined) Reflect.deleteProperty(env, 'PUBLIC_LOG_LEVEL');
+  if (publicLogLevel === undefined) delete env.PUBLIC_LOG_LEVEL;
   else env.PUBLIC_LOG_LEVEL = publicLogLevel;
 
   await import(/* @vite-ignore */ HOOKS_CLIENT_MODULE);

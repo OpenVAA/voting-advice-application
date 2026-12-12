@@ -1119,7 +1119,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
 
       await decidedAndPendingRequest();
       await signInToAdminApp(page, personas.admin);
-      await createContestantEntityPages(page, new SupabaseAdminClient()).open(NAME_ENTITY, 'profile');
+      await createContestantEntityPages(page, new SupabaseAdminClient()).request(NAME_ENTITY, 'profile');
       await createContestantProfilePage(page).expectLoaded();
       await createContestantActAsBanner(page).expectBanner(new RegExp(REVIEW_CANDIDATES.name.lastName));
       await expect(page.getByTestId(N.pending)).toContainText(REQUESTED_NAMES, { timeout: TIMEOUTS.slowPage });

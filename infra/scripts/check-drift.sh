@@ -216,18 +216,7 @@ fi
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-$DEFAULT_CONNECT_TIMEOUT}"
 
 # The CLI's address: no password, and an IPv6 host in brackets. Every value is percent-encoded.
-DB_URL="$(node -e '
-  const [user, host, port, database, sslmode, sslrootcert, timeout] = process.argv.slice(1);
-  const params = [];
-  if (sslmode) params.push("sslmode=" + encodeURIComponent(sslmode));
-  if (sslrootcert) params.push("sslrootcert=" + encodeURIComponent(sslrootcert));
-  if (timeout) params.push("connect_timeout=" + encodeURIComponent(timeout));
-  const hostPart = host.includes(":") ? "[" + host + "]" : encodeURIComponent(host);
-  process.stdout.write(
-    "postgresql://" + (user ? encodeURIComponent(user) + "@" : "") + hostPart + (port ? ":" + port : "") +
-      "/" + encodeURIComponent(database) + (params.length ? "?" + params.join("&") : "")
-  );
-' "${PGUSER:-}" "$PGHOST" "${PGPORT:-}" "${PGDATABASE:-}" "${PGSSLMODE:-}" "${PGSSLROOTCERT:-}" "$PGCONNECT_TIMEOUT")" ||
+DB_URL="$(node "$REPO_ROOT/scripts/lib/pg-address.mjs" --tls-params)" ||
   fatal "the address of the PG* variables could not be built" 2
 CLI_UNSET=()
 for variable in $(compgen -e); do

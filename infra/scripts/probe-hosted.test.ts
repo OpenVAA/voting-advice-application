@@ -3,7 +3,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -107,7 +107,7 @@ interface Expected {
   publicProjectId: string | null;
   projectUrl: string;
   buckets: Array<{ id: string; public: boolean }>;
-  storagePolicies: Array<{ name: string; bucket: string }>;
+  storagePolicies: Array<string>;
   anonTimeout: string;
   postgresMajor: number;
   hookFunctions: Array<string>;
@@ -216,7 +216,7 @@ function correctResponses(expected: Expected): Responses {
       major: expected.postgresMajor,
       anonConfig: ['search_path=public', `statement_timeout=${expected.anonTimeout}`],
       hooks: Object.fromEntries(expected.hookFunctions.map((signature) => [signature, true])),
-      storagePolicies: expected.storagePolicies.map((policy) => policy.name),
+      storagePolicies: [...expected.storagePolicies],
       role: 'postgres',
       bypassrls: true,
       seed: { clean: true }
@@ -331,21 +331,27 @@ function batchedBreak(expected: Expected = fixtureExpected): Responses {
   return responses;
 }
 
-/** The served policy names of a project that lost every `private-assets` policy while the bucket itself is still served. */
-function privateAssetsLost(expected: Expected = fixtureExpected): Array<string> {
-  return expected.storagePolicies.filter((policy) => policy.bucket !== 'private-assets').map((policy) => policy.name);
+/** The names of the `private-assets` policies the schema files create: those ending in `_private_assets`, sorted. */
+function privateAssetsPolicies(expected: Expected = fixtureExpected): Array<string> {
+  return expected.storagePolicies.filter((name) => name.endsWith('_private_assets')).sort();
 }
 
-/** The names of the `private-assets` policies the migrations create. */
-const PRIVATE_ASSETS_POLICIES = [
-  'authenticated_select_private_assets',
-  'entity_delete_private_assets',
-  'entity_insert_private_assets',
-  'entity_update_private_assets',
-  'project_delete_private_assets',
-  'project_insert_private_assets',
-  'project_update_private_assets'
-];
+/** The served policy names of a project that lost every `private-assets` policy while the bucket itself is still served. */
+function privateAssetsLost(expected: Expected = fixtureExpected): Array<string> {
+  const lost = new Set(privateAssetsPolicies(expected));
+  return expected.storagePolicies.filter((name) => !lost.has(name));
+}
+
+/** The number of `CREATE POLICY ... ON storage.objects` statements of the repository's schema files, `--` comments removed. */
+function schemaStoragePolicyCount(): number {
+  const dir = join(REPO_ROOT, 'apps/supabase/supabase/schema');
+  const text = readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .map((name) => readFileSync(join(dir, name), 'utf8').replace(/--[^\n]*/g, ''))
+    .join('\n')
+    .replace(/\s+/g, ' ');
+  return (text.match(/\bCREATE POLICY \S+ ON storage\.objects\b/gi) ?? []).length;
+}
 
 /** `correctResponses` with the given served auth fields replaced. */
 function withAuth(fields: JsonObject, expected: Expected = fixtureExpected): Responses {
@@ -375,7 +381,8 @@ const REPO_FILES = [
   'infra/modules/supabase/hosted-settings.json',
   'packages/app-shared/src/settings/staticSettings.ts',
   'apps/supabase/supabase/config.toml',
-  'apps/supabase/supabase/migrations/00001_initial_schema.sql'
+  'apps/supabase/supabase/migrations/00001_initial_schema.sql',
+  'apps/supabase/supabase/schema/400-storage.sql'
 ];
 
 /**
@@ -528,58 +535,33 @@ describe('readExpected', () => {
     });
   });
 
-  it('reads the storage.objects policies the migrations create, each with its bucket', () => {
+  it('reads the storage.objects policies the schema files create', () => {
     const policies = fixtureExpected.storagePolicies;
-    expect(policies).toHaveLength(15);
-    expect(policies.map((p) => p.name)).toEqual([...policies.map((p) => p.name)].sort());
-    expect(
-      policies
-        .filter((p) => p.bucket === 'private-assets')
-        .map((p) => p.name)
-        .sort()
-    ).toEqual(PRIVATE_ASSETS_POLICIES);
-    expect(policies.filter((p) => p.bucket === 'public-assets')).toHaveLength(8);
-    expect(policies).toContainEqual({ name: 'anon_select_public_assets', bucket: 'public-assets' });
+    expect(policies).toHaveLength(schemaStoragePolicyCount());
+    expect(policies).toEqual([...policies].sort());
+    expect(privateAssetsPolicies()).not.toEqual([]);
+    expect(policies).toContain('anon_select_public_assets');
   });
 
-  it('applies the storage.objects policy statements in filename order, skipping comments and other tables', () => {
+  it('reads a storage.objects policy planted in a schema file, skipping comments and other tables', () => {
     withRepo(
       {
         ...SEND_EMAIL_INDEX,
-        'apps/supabase/supabase/migrations/00003_later.sql': [
+        'apps/supabase/supabase/schema/401-planted.sql': [
           '-- CREATE POLICY "commented_out" ON storage.objects FOR SELECT TO anon USING (bucket_id = \'public-assets\');',
           'CREATE POLICY "planted_select_public_assets" ON storage.objects',
           "  FOR SELECT TO anon USING (bucket_id = 'public-assets');",
           'CREATE POLICY "other_table" ON public.elections FOR SELECT TO anon USING (true);',
-          'ALTER POLICY "project_update_public_assets" ON storage.objects RENAME TO "renamed_update_public_assets";',
           ''
-        ].join('\n'),
-        'apps/supabase/supabase/migrations/00002_middle.sql':
-          'drop policy if exists "entity_insert_private_assets" on storage.objects;\n'
+        ].join('\n')
       },
       (repo) => {
-        const policies = (readExpected({ repoRoot: repo, root: fixtureRoot }) as Expected).storagePolicies;
-        const names = policies.map((p) => p.name);
-        expect(names).toHaveLength(15);
-        expect(names).not.toContain('entity_insert_private_assets');
+        const names = (readExpected({ repoRoot: repo, root: fixtureRoot }) as Expected).storagePolicies;
+        expect(names).toHaveLength(fixtureExpected.storagePolicies.length + 1);
+        expect(names).toContain('planted_select_public_assets');
         expect(names).not.toContain('commented_out');
         expect(names).not.toContain('other_table');
-        expect(names).not.toContain('project_update_public_assets');
-        expect(policies).toContainEqual({ name: 'planted_select_public_assets', bucket: 'public-assets' });
-        expect(policies).toContainEqual({ name: 'renamed_update_public_assets', bucket: 'public-assets' });
-      }
-    );
-  });
-
-  it('names the policy when a storage.objects policy names no bucket', () => {
-    withRepo(
-      {
-        ...SEND_EMAIL_INDEX,
-        'apps/supabase/supabase/migrations/00002_middle.sql':
-          'CREATE POLICY "no_bucket" ON storage.objects FOR SELECT TO anon USING (true);\n'
-      },
-      (repo) => {
-        expect(() => readExpected({ repoRoot: repo, root: fixtureRoot })).toThrow(/migrations: .*no_bucket/);
+        expect(names).toEqual([...names].sort());
       }
     );
   });
@@ -740,9 +722,8 @@ describe('the registry', () => {
     expect(failing(correctResponses(fixtureExpected))).toEqual([]);
   });
 
-  it('holds 23 checks, storage.policies reading the catalog right after storage.buckets', () => {
+  it('holds storage.policies, reading the catalog, right after storage.buckets', () => {
     const names = CHECKS.map((c) => c.name);
-    expect(names).toHaveLength(23);
     expect(names.indexOf('storage.policies')).toBe(names.indexOf('storage.buckets') + 1);
     expect(CHECKS.find((c) => c.name === 'storage.policies')?.source).toBe('catalog');
   });
@@ -1116,16 +1097,15 @@ describe('the catalog checks', () => {
     expect(failing(responses)).toEqual([]);
   });
 
-  it('fails only storage.policies naming private-assets and each of its seven policies when all are missing', () => {
+  it('fails only storage.policies naming each private-assets policy when all are missing', () => {
     const responses = withCatalog({ storagePolicies: privateAssetsLost() });
     expect(failing(responses)).toEqual(['storage.policies']);
     const text = finding(responses, 'storage.policies');
-    expect(text).toContain('private-assets');
-    expect(text).not.toContain('public-assets');
-    for (const name of PRIVATE_ASSETS_POLICIES) expect(text, name).toContain(name);
+    expect(text).not.toContain('public_assets');
+    for (const name of privateAssetsPolicies()) expect(text, name).toContain(name);
   });
 
-  it('fails only storage.policies naming the bucket and the one policy that is missing', () => {
+  it('fails only storage.policies naming the one policy that is missing', () => {
     const responses = withCatalog({
       storagePolicies: correctResponses(fixtureExpected).catalog.storagePolicies.filter(
         (name) => name !== 'entity_insert_private_assets'
@@ -1133,12 +1113,11 @@ describe('the catalog checks', () => {
     });
     expect(failing(responses)).toEqual(['storage.policies']);
     const text = finding(responses, 'storage.policies');
-    expect(text).toContain('private-assets');
-    expect(text).toContain('entity_insert_private_assets');
+    expect(text).toContain('missing: entity_insert_private_assets');
     expect(text).not.toContain('entity_delete_private_assets');
   });
 
-  it('fails storage.policies naming a served policy no migration creates as unexpected', () => {
+  it('fails storage.policies naming a served policy no schema file creates as unexpected', () => {
     const served = correctResponses(fixtureExpected).catalog.storagePolicies;
     const responses = withCatalog({ storagePolicies: [...served, 'Give anon users access to folder 1oj01fe_0'] });
     expect(failing(responses)).toEqual(['storage.policies']);
@@ -1841,7 +1820,7 @@ describe('probe-hosted.mjs', () => {
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
-    expect(lines).toHaveLength(23);
+    expect(lines).toHaveLength(CHECKS.length);
     expect(lines.filter((l) => !l.startsWith('FAIL '))).toEqual(['PASS auth.smtp']);
     for (const { check, marker } of BATCHED_BREAK)
       expect(
@@ -1936,7 +1915,7 @@ describe('probe-hosted.mjs', () => {
     expect(red.code).toBe(1);
     const lines = checkLines(red.stdout);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^FAIL storage\.policies: .*private-assets.*entity_insert_private_assets/);
+    expect(lines[0]).toMatch(/^FAIL storage\.policies: missing: .*entity_insert_private_assets/);
     expect(stub.log).toEqual([]);
     expectNoSecret(red);
   });

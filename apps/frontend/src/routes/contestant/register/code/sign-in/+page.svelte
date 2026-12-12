@@ -58,7 +58,7 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   });
 
   $effect(() => {
-    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replaceState: true });
+    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////

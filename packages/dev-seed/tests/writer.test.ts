@@ -3,7 +3,7 @@
  *
  * Covers:
  *   - the constructor throws when `SUPABASE_URL` is missing.
- *   - the constructor throws when `SUPABASE_SECRET_KEY` is missing, also when only the retired `SUPABASE_SERVICE_ROLE_KEY` is set. Error messages are descriptive (mention the env var AND point at `supabase start` / `supabase status -o env` remediation).
+ *   - the constructor throws when `SUPABASE_SECRET_KEY` is missing, also when only the retired `SUPABASE_SERVICE_ROLE_KEY` is set. Error messages are descriptive (mention the env var AND point at `supabase start` / `yarn workspace @openvaa/supabase supabase status -o env` remediation).
  *   - `write()` calls `bulkImport` → `importAnswers` → `linkQuestionScopes`
  *     in that order (single-transaction atomicity + post-pass enrichment).
  *   - routing: `accounts`, `projects`, `feedback`, `app_settings` are STRIPPED from the `bulk_import` payload. Each is routed elsewhere or skipped.
@@ -26,12 +26,15 @@ const UUID_JPG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\
 // vi.mock is HOISTED — runs before the Writer import below so Writer resolves `./supabaseAdminClient` to the mocked module. The factory returns a fresh module shape on every import, but instance tracking via `__getLastInstance` lets tests inspect the specific mocked admin client the Writer constructed.
 // Default portrait-method mocks applied to every instance.
 // Tests can reassign these on the last instance (via getMockedAdminClient) to customize per-test behavior (e.g., returning candidates or throwing).
-vi.mock('../src/supabaseAdminClient', () => {
+vi.mock('../src/supabaseAdminClient', async (importOriginal) => {
+  // The real key reader, so the constructor's missing-key cases exercise the message Writer surfaces.
+  const { supabaseSecretKey } = await importOriginal<{ supabaseSecretKey: () => string }>();
   // `any` reason: this array holds the ad-hoc object literals the factory below returns, which are structurally unrelated to SupabaseAdminClient — typing it as that class would be a false claim, and the alternative (naming the literal's shape) duplicates the factory. Nothing reads these elements as a typed value; `__getLastInstance` re-types at its own boundary, where the reason is stated.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const instances: Array<any> = [];
   return {
     TEST_PROJECT_ID: '00000000-0000-0000-0000-000000000001',
+    supabaseSecretKey,
     // A `function` implementation, not an arrow: Writer calls this with `new`, and an arrow function cannot be constructed.
     SupabaseAdminClient: vi.fn().mockImplementation(function () {
       const callOrder: Array<string> = [];
@@ -152,7 +155,7 @@ describe('Writer', () => {
     }
   });
 
-  it('error message for missing SUPABASE_SECRET_KEY names the variable it replaces and points at `supabase status -o env` (NF-02)', () => {
+  it('error message for missing SUPABASE_SECRET_KEY names the variable it replaces and points at `yarn workspace @openvaa/supabase supabase status -o env` (NF-02)', () => {
     process.env.SUPABASE_URL = 'http://localhost:54321';
     try {
       new Writer();
@@ -161,7 +164,7 @@ describe('Writer', () => {
       const msg = (e as Error).message;
       expect(msg).toContain('SUPABASE_SECRET_KEY');
       expect(msg).toContain('replaces SUPABASE_SERVICE_ROLE_KEY');
-      expect(msg).toContain('supabase status -o env');
+      expect(msg).toContain('`yarn workspace @openvaa/supabase supabase status -o env`');
       expect(msg).toMatch(/\bSECRET_KEY line\b/);
     }
   });

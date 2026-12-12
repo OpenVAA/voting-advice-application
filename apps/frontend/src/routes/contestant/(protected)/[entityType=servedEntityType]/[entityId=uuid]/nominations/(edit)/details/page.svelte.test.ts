@@ -161,7 +161,7 @@ const EMPTY_BOX: Box = {
 };
 
 const goto = vi.fn<(address: string) => Promise<void>>();
-const invalidateAll = vi.fn<() => Promise<void>>();
+const refreshAll = vi.fn<() => Promise<void>>();
 const setEntityNominations =
   vi.fn<
     (
@@ -185,7 +185,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
 
 vi.mock('$app/navigation', () => ({
   goto: (address: string) => goto(address),
-  invalidateAll: () => invalidateAll(),
+  refreshAll: () => refreshAll(),
   beforeNavigate: (guard: (navigation: { cancel: () => void }) => void) => {
     guards.push(guard);
   }
@@ -277,7 +277,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   goto.mockResolvedValue(undefined);
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   setEntityNominations.mockResolvedValue({ type: 'saved' });
   getNominationParentOptions.mockResolvedValue([]);
   page.route.id = ROUTE.ContestantAppNominationDetails;
@@ -754,7 +754,7 @@ describe('Remove and Keep', () => {
     expect(document.activeElement).toBe(one(regional, KEEP));
     expect(count(root, CARD)).toBe(2);
     expect(setEntityNominations).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
     expect(count(root, 'dialog')).toBe(0);
   });
@@ -796,7 +796,7 @@ describe('the main button', () => {
     await press(root, SUBMIT);
 
     expect(setEntityNominations).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(goto).toHaveBeenCalledTimes(1);
     expect(JSON.parse(goto.mock.calls[0][0])).toBe('ContestantAppNominations');
   });
@@ -837,7 +837,7 @@ describe('the main button', () => {
         parent: { kind: 'none' }
       }
     ]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledTimes(1);
     expect(JSON.parse(goto.mock.calls[0][0])).toBe('ContestantAppNominations');
   });
@@ -849,7 +849,7 @@ describe('the main button', () => {
   ])('goes to the nominations view after a stored save where %s', async (_, taskState) => {
     const root = await render(STORED);
     commit(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL), '22');
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ taskState });
     });
 
@@ -1023,7 +1023,7 @@ describe('a save that is not stored', () => {
 
   /** The re-read that follows a save: the context holds the nominations given, as new objects. */
   function rereadAs(nominations: Array<EntityNomination>): void {
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominations: nominations.map((row) => ({ ...row })) });
     });
   }
@@ -1136,7 +1136,7 @@ describe('a save that is not stored', () => {
     commit(one<HTMLInputElement>(root, SYMBOL), '99');
     setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'changed' });
     let heldWhenRereadStarted: string | undefined;
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       heldWhenRereadStarted = forwardedOutcome.take(PARTY);
     });
 
@@ -1165,7 +1165,7 @@ describe('a save that is not stored', () => {
     commit(one<HTMLInputElement>(root, SYMBOL), '99');
     setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'nominationsLocked' });
     let heldWhenRereadStarted: string | undefined;
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       heldWhenRereadStarted = forwardedOutcome.take(PARTY);
     });
 
@@ -1199,7 +1199,7 @@ describe('a save that is not stored', () => {
     expect(getNominationParentOptions).toHaveBeenCalledTimes(1);
     expect(buttonOf(root)).toEqual(before);
     expect(document.activeElement).toBe(one(root, SUBMIT));
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).not.toHaveBeenCalled();
   });
 
@@ -1219,7 +1219,7 @@ describe('a save that is not stored', () => {
     expect(textOf(root)).not.toContain(KEYS.saveFailed);
     expect(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL)).toBe(symbol);
     expect(symbol.value).toBe('22');
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).not.toHaveBeenCalled();
   });
 
@@ -1238,7 +1238,7 @@ describe('a save that is not stored', () => {
     expect(textOf(message)).toContain(KEYS.nominationsLocked);
     expect(textOf(root)).not.toContain(KEYS.saveFailed);
     expect(symbol.value).toBe('22');
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).not.toHaveBeenCalled();
   });
 
@@ -1306,7 +1306,7 @@ describe('a save that is not stored', () => {
     const { root, takeAway } = await renderRemovable(STORED);
     commit(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL), '22');
     setEntityNominations.mockRejectedValue(new Error('setEntityNominations: refused under the lock'));
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       page.route.id = ROUTE.ContestantAppNominations;
       takeAway();
     });
@@ -1314,7 +1314,7 @@ describe('a save that is not stored', () => {
     await press(root, SUBMIT);
 
     expect(setEntityNominations).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).not.toHaveBeenCalled();
     expect(count(document, MESSAGE)).toBe(0);
   });
@@ -1330,7 +1330,7 @@ describe('a save that is stored, when the re-read led away from the page', () =>
   it('navigates nowhere further when the re-read led out of the editor', async () => {
     const { root, takeAway } = await renderRemovable(STORED);
     commit(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL), '22');
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       page.route.id = ROUTE.ContestantAppNominations;
       takeAway();
     });
@@ -1344,7 +1344,7 @@ describe('a save that is stored, when the re-read led away from the page', () =>
   it('still goes to the nominations view when the re-read led to another step of the editor', async () => {
     const { root, takeAway } = await renderRemovable(STORED);
     commit(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL), '22');
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       page.route.id = ROUTE.ContestantAppNominationConstituencies;
       takeAway();
     });
@@ -1423,7 +1423,7 @@ describe('leaving with changes that are not saved', () => {
     commit(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL), '22');
     let duringReread: { asked: number; cancelled: boolean } | undefined;
     let onLeaving: { asked: number; cancelled: boolean } | undefined;
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       duringReread = tryToLeave(false);
     });
     goto.mockImplementation(async () => {

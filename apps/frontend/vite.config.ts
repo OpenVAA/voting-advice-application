@@ -4,12 +4,13 @@ import { staticSettings } from '@openvaa/app-shared';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
+import { keepAssetsDirFresh } from './instanceAssets.js';
 import kitConfig from './kit.config.js';
 import { PARAGLIDE_OPTIONS } from './paraglide.options.ts';
 import { ignoreUnchangedGenerated } from './vite.ignoreUnchangedGenerated.ts';
-import { instanceTheme } from './vite.instanceTheme.ts';
 import { resolveProjectIdEnv } from './vite.projectIdEnv.ts';
 import { restartOnRootEnv } from './vite.restartOnRootEnv.ts';
+import { settingsTheme } from './vite.settingsTheme.ts';
 
 // The root `.env` lives two levels above `apps/frontend`. `apps/frontend/package.json` declares `type: module`, so `__dirname` is unavailable here — derive the repo root from `import.meta.url`.
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -28,12 +29,20 @@ export default defineConfig(({ mode }) => {
         fileURLToPath(new URL(`./${kitConfig.outDir ?? '.svelte-kit'}/generated/`, import.meta.url))
       ),
       // Must precede Tailwind so the DaisyUI themes compile from the settings' colours and font.
-      instanceTheme({ appCssPath: fileURLToPath(new URL('./src/app.css', import.meta.url)), settings: staticSettings }),
+      settingsTheme({ appCssPath: fileURLToPath(new URL('./src/app.css', import.meta.url)), settings: staticSettings }),
       tailwindcss(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       paraglideVitePlugin(PARAGLIDE_OPTIONS) as any,
       sveltekit(kitConfig),
-      restartOnRootEnv(repoRoot)
+      restartOnRootEnv(repoRoot),
+      {
+        name: 'openvaa:keep-instance-assets-fresh',
+        apply: 'serve',
+        configureServer(server) {
+          const stop = keepAssetsDirFresh(kitConfig.files?.assets);
+          server.httpServer?.once('close', stop);
+        }
+      }
     ],
     resolve: {
       preserveSymlinks: true

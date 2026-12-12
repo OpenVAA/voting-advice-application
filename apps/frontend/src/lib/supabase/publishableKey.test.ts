@@ -23,15 +23,6 @@ function thrownMessage(): string {
   return '';
 }
 
-/**
- * A JWT-shaped string with the given payload and a placeholder header and signature.
- * @param payload - The payload's JSON text.
- * @returns The three dot-separated segments, the payload base64url-encoded.
- */
-function jwtWithPayload(payload: string): string {
-  return ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(payload, 'utf8').toString('base64url'), 'signature'].join('.');
-}
-
 describe('resolvePublishableKey', () => {
   beforeEach(() => {
     constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = '';
@@ -65,11 +56,8 @@ describe('resolvePublishableKey', () => {
     expect(message).toContain('PUBLISHABLE_KEY');
   });
 
-  it.each([
-    ['a secret key', 'sb_secret_' + 'value-of-secret-key'],
-    ['a JWT whose role is service_role', jwtWithPayload('{"role":"service_role"}')],
-    ['a JWT whose payload cannot be read', 'eyJhbGciOiJIUzI1NiJ9.not-json.signature']
-  ])('throws an error naming the variable, and not the value, when the key is %s', (_label, key) => {
+  it('throws an error naming the variable, and not the value, when the key is a secret key', () => {
+    const key = 'sb_secret_' + 'value-of-secret-key';
     constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = key;
     expect(() => resolvePublishableKey()).toThrow(Error);
     const message = thrownMessage();
@@ -79,12 +67,9 @@ describe('resolvePublishableKey', () => {
     expect(message).not.toContain(key);
   });
 
-  it.each([
-    ['a publishable key', 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'],
-    ['a JWT whose role is anon', jwtWithPayload('{"role":"anon"}')]
-  ])('returns the key when it is %s', (_label, key) => {
-    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = key;
-    expect(resolvePublishableKey()).toBe(key);
+  it('returns the key when it is a publishable key', () => {
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+    expect(resolvePublishableKey()).toBe('sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH');
   });
 
   it('holds no value of the environment, and no name of a legacy key', () => {

@@ -111,3 +111,10 @@ workspace's own `lint` script, not `--flag v10_config_lookup_from_file` per file
 [#756 build/fix: lint-staged does not use (folder-specific) eslint options](https://github.com/openvaa/voting-advice-application/issues/756)
 
 GitHub issue #756 (2025) reports the same family: code that passes lint-staged's `eslint --fix` fails the repo-wide lint (folder-specific options not applied). With ESLint 10 the per-file config lookup is default, so re-measure whether the hook and `turbo run lint` now agree. Fallback idea from the issue: run the workspaces' own `lint:fix` in the pre-commit hook instead of lint-staged's eslint, with a cache (turbo) to avoid redundant runs.
+
+## Re-measured on two guards (2026-12-02, phase 190.1.1 plan 06)
+
+`npx eslint scripts/assert-auth-signup-closed.mjs scripts/assert-hosted-settings-parity.mjs` reports 14 errors, on lines that
+phase did not change: `no-console` on the guards' stdout reports, `func-style`, one `quotes` and one `no-useless-assignment`.
+No gate lints `scripts/*.mjs`. The `no-console` hits are the guards' intended output, so what is open is a decision on the lint
+scope of `scripts/` and its console rule, not an edit of two files.

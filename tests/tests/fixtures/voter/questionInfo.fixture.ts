@@ -20,7 +20,7 @@
  *
  * Surface bound to:
  *  - QuestionExtendedInfoButton.svelte popup info button (`testIds.voter.questions.popupInfoButton`).
- *  - QuestionExtendedInfo.svelte modal body (`testIds.voter.questions.popupInfoModal`) + per-section markers (`testIds.voter.questions.infoSection`). That body is rendered by the voter app's drawer host (`$lib/components/modal/drawerHost`); the testid deliberately sits on the body rather than on the host's `<dialog>`, so both branches below keep meaning what they mean.
+ *  - QuestionExtendedInfo.svelte modal body (`testIds.voter.questions.popupInfoModal`) + per-section markers (`testIds.voter.questions.infoSection`). That body is rendered by the voter app's drawer host (`#lib/components/modal/drawerHost/index.ts`); the testid deliberately sits on the body rather than on the host's `<dialog>`, so both branches below keep meaning what they mean.
  *  - QuestionBasicInfo.svelte expander info button (`testIds.voter.questions.infoButton`).
  *  - QuestionArguments.svelte per-group markers (`testIds.voter.questions.argumentGroup`, categorical keyed by choiceId).
  */

@@ -301,7 +301,7 @@ function standInRoot(): string {
   mkdirSync(join(root, 'infra/scripts'), { recursive: true });
   copyFileSync(resolve(REPO_ROOT, SCRIPT_PATH), join(root, SCRIPT_PATH));
   mkdirSync(join(root, 'scripts/lib'), { recursive: true });
-  for (const lib of ['cli.sh', 'redact.sh', 'hosted-target.sh']) {
+  for (const lib of ['cli.sh', 'redact.sh', 'hosted-target.sh', 'pg-address.mjs']) {
     copyFileSync(resolve(REPO_ROOT, 'scripts/lib', lib), join(root, 'scripts/lib', lib));
   }
   function stub(path: string, body: string): void {

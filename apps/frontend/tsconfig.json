@@ -13,8 +13,8 @@
     "vite.restartOnRootEnv.test.ts",
     "vite.ignoreUnchangedGenerated.ts",
     "vite.ignoreUnchangedGenerated.test.ts",
-    "vite.instanceTheme.ts",
-    "vite.instanceTheme.test.ts",
+    "vite.settingsTheme.ts",
+    "vite.settingsTheme.test.ts",
     "kit.config.js",
     "kit.config.test.ts",
     "instanceAssets.js",
@@ -22,6 +22,10 @@
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
+    "scripts/i18n/instanceMessages.ts",
+    "scripts/i18n/instanceMessages.test.ts",
+    "scripts/i18n/messageCatalog.ts",
+    "scripts/i18n/messageCatalog.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [

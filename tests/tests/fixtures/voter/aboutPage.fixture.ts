@@ -19,6 +19,7 @@
 
 import { expect } from '@playwright/test';
 import { buildRoute } from '../../utils/buildRoute';
+import { localePath } from '../../utils/localePath';
 import { messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
@@ -64,8 +65,7 @@ export function createAboutPage(page: Page) {
      * Navigate to the voter About page (locale-aware) and assert it loaded.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // buildRoute returns a leading-slash path with NO locale segment; base locale 'en' is served from '/' (Paraglide), non-base locales prefixed.
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'About', locale }) || '/');
+      await page.goto(localePath(locale, buildRoute({ route: 'About', locale }) || '/'));
       await expectPageVisible(true);
     },
 

@@ -8,7 +8,7 @@
  * 3. **The main button is a submit button tied to the form**, and it is unavailable only until the view has mounted.
  * 4. **A press with a password the form does not accept saves nothing.** The field says why and the load is not rerun.
  * 5. **A failed save is shown and the form stays.** The view says so with its own sentence, what was typed is kept, the load is not rerun, and a second press saves again.
- * 6. **A saved password reruns the load, and nothing else advances the view.** `invalidateAll` is called once, after the save. The gate is still mounted afterwards, because the stubbed `invalidateAll` reruns no load: only load data without the gate removes it.
+ * 6. **A saved password reruns the load, and nothing else advances the view.** `refreshAll` is called once, after the save. The gate is still mounted afterwards, because the stubbed `refreshAll` reruns no load: only load data without the gate removes it.
  * 7. **Log Out calls the context's `logout`** and saves nothing.
  * 8. **An ungated load renders the page and no gate.**
  *
@@ -20,10 +20,10 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 
-const { clearEntryFlow, initUserData, invalidateAll, logout, setDataRoot, setPassword } = vi.hoisted(() => ({
+const { clearEntryFlow, initUserData, refreshAll, logout, setDataRoot, setPassword } = vi.hoisted(() => ({
   clearEntryFlow: vi.fn(),
   initUserData: vi.fn(),
-  invalidateAll: vi.fn(),
+  refreshAll: vi.fn(),
   logout: vi.fn(),
   setDataRoot: vi.fn(),
   setPassword: vi.fn()
@@ -72,7 +72,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 // The other members stay the resolvable stubs: components the layout reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 
 /**
@@ -134,7 +134,7 @@ let logError: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   setPassword.mockResolvedValue({ type: 'success' });
   logout.mockResolvedValue(undefined);
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
 });
 
@@ -299,7 +299,7 @@ describe('contestant protected layout — the set-password view’s main button'
 
     expect(prevented).toBe(true);
     expect(setPassword).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(one(target, PASSWORD_ERROR).textContent).toContain('common.account.setPassword.passwordNotValid');
     expect(one(target, GATE).getAttribute('data-set-password-state')).toBe('idle');
     expect(target.querySelector(SAVE_ERROR)).toBeNull();
@@ -312,7 +312,7 @@ describe('contestant protected layout — the set-password view’s main button'
     await pressSetPassword(target);
 
     expect(setPassword).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 });
 
@@ -325,8 +325,8 @@ describe('contestant protected layout — saving a password', () => {
 
     expect(prevented).toBe(true);
     expect(setPassword.mock.calls).toEqual([[{ password: VALID_PASSWORD }]]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
-    expect(setPassword.mock.invocationCallOrder[0]).toBeLessThan(invalidateAll.mock.invocationCallOrder[0]);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
+    expect(setPassword.mock.invocationCallOrder[0]).toBeLessThan(refreshAll.mock.invocationCallOrder[0]);
     expect(clearEntryFlow).toHaveBeenCalledTimes(1);
     expect(target.querySelector(SAVE_ERROR)).toBeNull();
     expect(logError).not.toHaveBeenCalled();
@@ -338,7 +338,7 @@ describe('contestant protected layout — saving a password', () => {
 
     await pressSetPassword(target);
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(target.querySelectorAll(GATE).length).toBe(1);
     expect(target.querySelector(PAGE)).toBeNull();
   });
@@ -351,7 +351,7 @@ describe('contestant protected layout — saving a password', () => {
       })
     );
     const rerun: { finish: () => void } = { finish: () => undefined };
-    invalidateAll.mockReturnValue(
+    refreshAll.mockReturnValue(
       new Promise<void>((resolve) => {
         rerun.finish = resolve;
       })
@@ -364,12 +364,12 @@ describe('contestant protected layout — saving a password', () => {
     expect(one(target, GATE).getAttribute('data-set-password-state')).toBe('saving');
     expect(one<HTMLButtonElement>(target, SUBMIT).disabled).toBe(true);
     expect(one(target, SUBMIT).textContent).toContain('common.saving');
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
 
     save.finish({ type: 'success' });
     await settle();
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(one(target, GATE).getAttribute('data-set-password-state'), 'while the load reruns').toBe('saving');
     expect(one<HTMLButtonElement>(target, SUBMIT).disabled).toBe(true);
 
@@ -411,7 +411,7 @@ describe('contestant protected layout — a password that could not be saved', (
     expect(one<HTMLInputElement>(target, PASSWORD).value).toBe(VALID_PASSWORD);
     expect(one<HTMLInputElement>(target, CONFIRMATION).value).toBe(VALID_PASSWORD);
     expect(one<HTMLButtonElement>(target, SUBMIT).disabled).toBe(false);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(clearEntryFlow).not.toHaveBeenCalled();
     expect(target.querySelector(PAGE)).toBeNull();
   });
@@ -453,7 +453,7 @@ describe('contestant protected layout — a password that could not be saved', (
     await pressSetPassword(target);
 
     expect(setPassword).toHaveBeenCalledTimes(2);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(target.querySelector(SAVE_ERROR)).toBeNull();
   });
 });
@@ -470,7 +470,7 @@ describe('contestant protected layout — the set-password view’s Log Out', ()
 
     expect(logout).toHaveBeenCalledTimes(1);
     expect(setPassword).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector('dialog[open]')).toBeNull();
   });
 

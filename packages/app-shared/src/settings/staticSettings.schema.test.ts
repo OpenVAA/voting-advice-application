@@ -4,12 +4,10 @@
  * Covers the shipped literal, one unknown-key rejection per nesting level, the colour, asset URL and font name formats that keep a value from escaping its CSS or HTML context, and the locale list rules.
  */
 
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { staticSettings } from './staticSettings';
 import { StaticSettingsSchema } from './staticSettings.schema';
 import { mergeSettings } from '../utils/mergeSettings';
-import type { z } from 'zod';
-import type { StaticSettings } from './staticSettings.type';
 
 /**
  * Parse the shipped settings with `override` merged over them.
@@ -39,23 +37,13 @@ describe('StaticSettingsSchema', () => {
     expect(result.success && result.data).toEqual(staticSettings);
   });
 
-  it('infers a type assignable to StaticSettings', () => {
-    expectTypeOf<z.infer<typeof StaticSettingsSchema>>().toMatchTypeOf<StaticSettings>();
-  });
-
-  it('leaves the optional seams absent in the shipped settings', () => {
-    expect('logo' in staticSettings).toBe(false);
-    expect('primary-content' in staticSettings.colors.light).toBe(false);
-    expect('primary-content' in staticSettings.colors.dark).toBe(false);
-  });
-
-  it('accepts the optional content colours and logo when valid', () => {
+  it('accepts the optional content colours and publisher logo when valid', () => {
     const result = parseWith({
       colors: {
         light: { 'primary-content': '#000000', 'warning-content': '#FFFFFF' },
         dark: { 'base-content': '#eeeeee' }
       },
-      logo: { url: '/images/logo.svg', urlDark: 'https://example.org/logo-dark.svg' }
+      publisherLogo: { url: '/images/logo.svg', urlDark: 'https://example.org/logo-dark.svg' }
     });
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
   });
@@ -65,7 +53,7 @@ describe('StaticSettingsSchema', () => {
       ['the top level', { colours: {} }, []],
       ['colors.light', { colors: { light: { primay: '#123456' } } }, ['colors', 'light']],
       ['font', { font: { weight: 400 } }, ['font']],
-      ['logo', { logo: { url: '/images/logo.svg', alt: 'Logo' } }, ['logo']]
+      ['publisherLogo', { publisherLogo: { url: '/images/logo.svg', alt: 'Logo' } }, ['publisherLogo']]
     ])('inside %s', (_level, override, path) => {
       const result = parseWith(override);
       expect(result.success).toBe(false);
@@ -128,8 +116,8 @@ describe('StaticSettingsSchema', () => {
       'fonts/x.css'
     ];
 
-    it.each(accepted)('accepts %j as font.url, logo.url and logo.urlDark', (url) => {
-      const result = parseWith({ font: { url }, logo: { url, urlDark: url } });
+    it.each(accepted)('accepts %j as font.url, publisherLogo.url and publisherLogo.urlDark', (url) => {
+      const result = parseWith({ font: { url }, publisherLogo: { url, urlDark: url } });
       expect(result.success === false ? result.error.issues : result.success).toBe(true);
     });
 
@@ -139,12 +127,12 @@ describe('StaticSettingsSchema', () => {
       expect(issuePaths(result)).toEqual([['font', 'url']]);
     });
 
-    it.each(rejected)('rejects %j as logo.url and logo.urlDark', (url) => {
-      const result = parseWith({ logo: { url, urlDark: url } });
+    it.each(rejected)('rejects %j as publisherLogo.url and publisherLogo.urlDark', (url) => {
+      const result = parseWith({ publisherLogo: { url, urlDark: url } });
       expect(result.success).toBe(false);
       expect(issuePaths(result)).toEqual([
-        ['logo', 'url'],
-        ['logo', 'urlDark']
+        ['publisherLogo', 'url'],
+        ['publisherLogo', 'urlDark']
       ]);
     });
   });

@@ -145,14 +145,11 @@
   const analyticsActive = $derived(appCtx.analyticsPolicy.current.projection.active);
 
   // Check if the app has been updated and if so, reload the app. The version is checked based on `version.pollInterval` in apps/frontend/kit.config.js
-  beforeNavigate(({ willUnload, to, shallow, type }) => {
-    if (shallow && type === 'goto') return;
-    if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+  beforeNavigate((navigation) => {
+    if (updated.current && !navigation.willUnload && navigation.to?.url) location.href = navigation.to.url.href;
   });
   // One hook flushes analytics and then starts the view transition, which fixes their order and avoids the two-promise ambiguity of two separate hooks.
   onNavigate((navigation) => {
-    if (navigation.shallow && navigation.type === 'goto') return;
-
     submitAllEvents(); // flush pending analytics events
     // Read `navigation.to?.url`, not `page.url`, which is the source URL during onNavigate. `shouldAnimate` also gates reduced motion and ?notr=1.
     if (!shouldAnimate(navigation.to?.url)) return;
@@ -167,13 +164,11 @@
   });
   onDestroy(() => submitAllEvents());
   // One hook starts the analytics view and then resets focus.
-  // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`. On the enter navigation, which a document's hydration makes, SvelteKit (2.70.3) reports `to.route.id` as `null` and no `to.params`, so a view started from `to` would leave the first page of every document uncounted, and the events buffered on it would be dropped at its first flush.
+  // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`, so the first page of a document is counted whatever the enter navigation's `to` carries. A view started from a `to` with no route id would leave that page uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
-  afterNavigate(({ shallow, type }) => {
-    if (shallow && type === 'goto') return;
-
+  afterNavigate(() => {
     startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;

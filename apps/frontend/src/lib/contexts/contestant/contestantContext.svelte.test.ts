@@ -2164,7 +2164,7 @@ describe('contestantContext — logout', () => {
     expect(discard).toHaveBeenCalledTimes(1);
     expect(keep).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
     expect(stoodDown).toEqual([false, false, true, false]);
     expect(isLeavingUnasked()).toBe(false);
     expect(provider.entryFlow).toBeUndefined();
@@ -2182,7 +2182,7 @@ describe('contestantContext — logout', () => {
     expect(discard).not.toHaveBeenCalled();
     expect(keep).not.toHaveBeenCalled();
     expect(order).toEqual(['sign-out', 'goto', 'reset']);
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
   });
 
   /** Let settled promises' reactions run. */
@@ -2317,7 +2317,7 @@ describe('contestantContext — logout', () => {
       await provider.logout({ reason: 'loggedOutAutomatically' });
 
       expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-      expect(navigationBox.goto).toHaveBeenCalledWith(AUTOMATIC_LOGIN_ROUTE, { invalidateAll: true });
+      expect(navigationBox.goto).toHaveBeenCalledWith(AUTOMATIC_LOGIN_ROUTE, { refreshAll: true });
     });
 
     it('with no reason it leaves to the login route with none', async () => {
@@ -2326,7 +2326,7 @@ describe('contestantContext — logout', () => {
       await provider.logout();
 
       expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
     });
 
     it('a navigation that leaves the page where it was is followed by a full load of the login route with the reason', async () => {
@@ -2369,7 +2369,7 @@ describe('contestantContext — logout', () => {
 
         expect(logout).toHaveBeenCalledTimes(1);
         expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-        expect(navigationBox.goto).toHaveBeenCalledWith(expected, { invalidateAll: true });
+        expect(navigationBox.goto).toHaveBeenCalledWith(expected, { refreshAll: true });
       }
     );
   });
@@ -2432,7 +2432,7 @@ describe('contestantContext — logout', () => {
       expect(provider.logoutFailed).toBe(false);
       expect(order).toEqual(['sign-out', 'sign-out', 'discard', 'goto', 'reset']);
       expect(discard).toHaveBeenCalledTimes(1);
-      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
     });
 
     it('two overlapping calls share the one failure', async () => {
@@ -2583,7 +2583,7 @@ describe('contestantContext — a sign-out made in another tab', () => {
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
     expect(navigationBox.goto).toHaveBeenCalledWith('/route/ContestantAppLogin?errorMessage=loggedOutElsewhere', {
-      invalidateAll: true
+      refreshAll: true
     });
     expect(reset).toHaveBeenCalledTimes(1);
   });
@@ -2595,7 +2595,7 @@ describe('contestantContext — a sign-out made in another tab', () => {
     announce('elsewhere');
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
-    expect(navigationBox.goto).toHaveBeenCalledWith('/route/ContestantAppLogin', { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith('/route/ContestantAppLogin', { refreshAll: true });
     expect(reset).toHaveBeenCalledTimes(1);
   });
 });

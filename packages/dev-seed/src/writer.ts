@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { StoredSettingsSchema } from '@openvaa/app-shared';
 import { assertKnownRowProps } from './assertKnownRowProps';
 import { resolveAppSettingsExternalIds, settingsContainsExternalIdRefs } from './resolveAppSettingsExternalIds';
-import { SupabaseAdminClient } from './supabaseAdminClient';
+import { SupabaseAdminClient, supabaseSecretKey } from './supabaseAdminClient';
 
 /**
  * Absolute path to the committed portrait assets directory.
@@ -60,9 +60,9 @@ export class Writer {
    *
    * THROWS if `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing from `process.env`, or if `SUPABASE_URL` is not local and neither `opts.allowRemote` nor `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement at construction means the pure generators stay env-free.
    *
-   * @throws Error when either required env var is missing. Error messages
-   *         name the env var and point to `supabase start` / `supabase status -o env`.
-   *         The secret key's also names the retired variable it replaces.
+   * @throws Error when `SUPABASE_URL` is missing; the message points to `supabase start`.
+   * @throws Error when `SUPABASE_SECRET_KEY` is missing, thrown by {@link supabaseSecretKey}; the message names the retired
+   *         variable it replaces and points to `yarn workspace @openvaa/supabase supabase status -o env`.
    * @throws Error when `SUPABASE_URL` is not local and no opt-out is set.
    */
   constructor(opts: WriterOptions = {}) {
@@ -74,14 +74,7 @@ export class Writer {
           'Expected format: http://127.0.0.1:54321'
       );
     }
-    if (!process.env.SUPABASE_SECRET_KEY) {
-      throw new Error(
-        'SUPABASE_SECRET_KEY is required but not set. ' +
-          'It replaces SUPABASE_SERVICE_ROLE_KEY, which is no longer read: rename that variable. ' +
-          'For a local stack the value is the SECRET_KEY line of `supabase status -o env`.'
-      );
-    }
-    this.client = new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, opts.projectId, {
+    this.client = new SupabaseAdminClient(process.env.SUPABASE_URL, supabaseSecretKey(), opts.projectId, {
       allowRemote: opts.allowRemote
     });
     this.logger = opts.logger ?? (() => {});

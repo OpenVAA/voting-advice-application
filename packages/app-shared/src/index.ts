@@ -12,6 +12,7 @@ export * from './data/utils/isPlainObject';
 export * from './logging/logger';
 export * from './logging/logger.type';
 export * from './settings/contestantAppSettings';
+export * from './settings/defaultLocaleCode';
 export * from './settings/dynamicSettings';
 export * from './settings/dynamicSettings.type';
 export * from './settings/staticSettings';

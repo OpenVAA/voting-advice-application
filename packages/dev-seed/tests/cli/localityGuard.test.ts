@@ -1,7 +1,9 @@
 /**
  * The service-role locality guard as seen through the seed and teardown CLIs.
  *
- * Each case runs the real CLI in a subprocess. SUPABASE_URL, PUBLIC_SUPABASE_URL, the key and the opt-out are all preset in the child's environment, so the repo-root `.env` the CLI loads cannot change them.
+ * Each CLI case runs the real CLI in a subprocess. SUPABASE_URL, PUBLIC_SUPABASE_URL, the key and the opt-out are all preset in the child's environment, so the repo-root `.env` the CLI loads cannot change them.
+ *
+ * The `createTeardownClient` case calls the factory in process. Importing it loads the repo-root `.env` into this worker, and the subprocesses inherit the worker's environment, but every subprocess case sets or removes each variable it asserts on.
  *
  * The `.env` load-order cases instead export none of them and simulate the repo-root `.env` through the `fixtures/simulateRootEnv.mjs` preload, which also disables the network, so the real `.env` is neither read nor written and no database is contacted.
  */
@@ -9,8 +11,9 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { USAGE } from '../../src/cli/help';
+import { createTeardownClient } from '../../src/cli/teardown';
 import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +22,7 @@ const TEARDOWN_CLI = resolve(PACKAGE_ROOT, 'src/cli/teardown.ts');
 const SEED_CLI = resolve(PACKAGE_ROOT, 'src/cli/seed.ts');
 const SIMULATE_ROOT_ENV = pathToFileURL(resolve(HERE, 'fixtures/simulateRootEnv.mjs')).href;
 
-const REFUSAL_MARKER = 'Refusing to use the service-role key against non-local Supabase host';
+const REFUSAL_MARKER = 'Refusing to use the secret key against non-local Supabase host';
 const DUMMY_KEY = 'not-a-real-key';
 
 // Non-local by the allowlist, yet nothing can answer on it, so the refusal and its opt-out need no network.
@@ -113,6 +116,20 @@ describe('teardown CLI locality guard', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("--project-id must be a UUID (got 'staging')");
     expect(run.stderr).not.toContain('Cannot reach Supabase');
+  });
+});
+
+describe('createTeardownClient', () => {
+  const originalKey = process.env.SUPABASE_SECRET_KEY;
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = originalKey;
+  });
+
+  it('throws the named-variable error for a blank SUPABASE_SECRET_KEY', () => {
+    process.env.SUPABASE_SECRET_KEY = '  ';
+    expect(() => createTeardownClient()).toThrow(/SUPABASE_SECRET_KEY is required but not set/);
   });
 });
 

@@ -236,7 +236,7 @@ export default [
   // Ban `svelte/store` so any reintroduction of the store seam fails
   // `yarn lint:check`. The glob spans the whole `src/**` tree at five extensions —
   // `.ts`, `.js`, `.mjs`, `.cjs` and `.svelte`. Narrowing either the tree or the extension list reopens the hole: a live static store import in a `.js` file under `src/lib/components` passes an otherwise-identical gate untouched.
-  // Flat config REPLACES (does not merge) the `no-restricted-imports` array for in-scope files, so the inherited deep-relative-`lib` `patterns` ban (shared-config/eslint.config.mjs:147-152) is re-included VERBATIM here. Omitting it would silently drop that ban for these files, because the replacement is total rather than additive.
+  // Flat config REPLACES (does not merge) the `no-restricted-imports` array for in-scope files, so the two inherited `patterns` bans of shared-config/eslint.config.mjs, deep-relative `lib` and the subpath-import extension, are re-included VERBATIM here. Omitting either would silently drop that ban for these files, because the replacement is total rather than additive.
   {
     files: ['src/**/*.{ts,js,mjs,cjs,svelte}'],
     rules: {
@@ -255,15 +255,20 @@ export default [
               regex: '^(\\.\\./){2,}lib(/|$)',
               message:
                 'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
+            },
+            {
+              regex: '^#(lib|types|contestant|layouts)/(?!paraglide/)(?!(?:[^/]+/)*[^/]+\\.(?:ts|svelte)$)',
+              message:
+                "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
             }
           ]
         }
       ],
       // Paired with the `no-restricted-imports` `paths` entry above: together they form ONE ban on `svelte/store`. `no-restricted-imports` sees only static `ImportDeclaration` nodes, so the dynamic `import('svelte/store')` form is closed here. Edit both or neither.
-      // Flat config REPLACES this array too — it does not merge it. The inherited TS-enum ban (shared-config/eslint.config.mjs:79-85) is therefore re-included VERBATIM as the first entry below, selector and message byte-identical.
-      // Dropping it would silently delete that ban for every file under
+      // Flat config REPLACES this array too — it does not merge it. The two inherited entries of shared-config/eslint.config.mjs, the TS-enum ban and the dynamic subpath-import extension ban, are therefore re-included VERBATIM below, selector and message byte-identical.
+      // Dropping either would silently delete that ban for every file under
       // `apps/frontend/src/**` AND produce zero errors, because the frontend
-      // contains no enums today — so no gate in this repository would catch it.
+      // contains no enums and no extensionless dynamic subpath import today — so only the standing regressions in `eslint-adapter-singleton-guard.test.ts` would catch it.
       'no-restricted-syntax': [
         'error',
         {
@@ -274,7 +279,13 @@ export default [
           selector: "ImportExpression[source.value='svelte/store']",
           message: 'svelte/store is banned. Use $state/$derived rune handles exposing `current` instead.'
         },
-        // The adapter-singleton guard, SPREAD rather than appended as a fourth block; see the note above the constants. Zone A, as `eslint-adapter-singleton-guard.test.ts` names the zones, resolves to this block's array: its own 2 entries, then the guard's six instance arms and its scoped declaration arm.
+        {
+          selector:
+            'ImportExpression[source.value=/^#(lib|types|contestant|layouts)\\/(?!paraglide\\/)(?!(?:[^/]+\\/)*[^/]+\\.(?:ts|svelte)$)/]',
+          message:
+            "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
+        },
+        // The adapter-singleton guard, SPREAD rather than appended as a fourth block; see the note above the constants. Zone A, as `eslint-adapter-singleton-guard.test.ts` names the zones, resolves to this block's array: its own 3 entries, then the guard's six instance arms and its scoped declaration arm.
         ...ADAPTER_SINGLETON_INSTANCE,
         ...ADAPTER_INIT_DECLARATION_SCOPED
       ]
@@ -284,7 +295,7 @@ export default [
   //
   // This block is ONE ban expressed as a PAIR of rules, exactly as the `svelte/store` guard above is, and for the same structural reason. `no-restricted-imports` inspects `ImportDeclaration` nodes only, so the import half alone misses most leaks: the leakage is `event.locals.supabase` — a `MemberExpression`, which that rule cannot see — and a file that reads it need not import Supabase at all. Edit both rules together or neither.
   //
-  // FLAT-CONFIG REPLACE, measured rather than reasoned, for BOTH `no-restricted-imports` and `no-restricted-syntax`: when two config objects match the same file and both set a rule, the LATER object's options array replaces the earlier one's ENTIRELY, and the replacement is per-file rather than global. A strict-subset glob does not let both configs apply. Therefore all FOUR entries inherited from the block above are re-included here BYTE-IDENTICALLY: the `svelte/store` `paths` entry, the deep-relative-`lib` `patterns` entry, the `TSEnumDeclaration` selector and the `ImportExpression` selector. Dropping any of them would delete that ban for every guarded file WHILE PRODUCING ZERO ERRORS, which is why `eslint-adapter-boundary-guard.test.ts` carries a standing regression case per inherited entry.
+  // FLAT-CONFIG REPLACE, measured rather than reasoned, for BOTH `no-restricted-imports` and `no-restricted-syntax`: when two config objects match the same file and both set a rule, the LATER object's options array replaces the earlier one's ENTIRELY, and the replacement is per-file rather than global. A strict-subset glob does not let both configs apply. Therefore all SIX entries inherited from the block above are re-included here BYTE-IDENTICALLY: the `svelte/store` `paths` entry, the deep-relative-`lib` and subpath-import-extension `patterns` entries, the `TSEnumDeclaration` selector and the two `ImportExpression` selectors, `svelte/store` and the subpath-import extension. Dropping any of them would delete that ban for every guarded file WHILE PRODUCING ZERO ERRORS, which is why `eslint-adapter-boundary-guard.test.ts` carries a standing regression case per inherited entry.
   //
   // SCOPE. The `files` glob is the same `src/**` tree as the block above, minus `ADAPTER_BOUNDARY_ALLOWLIST`. Scoping is the whole mitigation for the member-expression selector, which fires on ANY `.supabase` access — including `this.supabase` inside the adapter, which is what the adapter is FOR. The allowlist is declared and annotated at the top of this file.
   {
@@ -308,14 +319,19 @@ export default [
                 'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
             },
             {
+              regex: '^#(lib|types|contestant|layouts)/(?!paraglide/)(?!(?:[^/]+/)*[^/]+\\.(?:ts|svelte)$)',
+              message:
+                "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
+            },
+            {
               regex: '^@supabase/',
               message:
-                'Supabase packages are banned outside the adapter. Call through the `#lib/api/dataProvider` or `#lib/api/dataWriter` interface instead.'
+                'Supabase packages are banned outside the adapter. Call through the `#lib/api/dataProvider.ts` or `#lib/api/dataWriter.ts` interface instead.'
             },
             {
               regex: '^#lib/(supabase|api/adapters)(/|$)',
               message:
-                'The Supabase adapter and its client factories must not be imported directly. Use the `#lib/api/{dataProvider,dataWriter,feedbackWriter}` selectors instead.'
+                'The Supabase adapter and its client factories must not be imported directly. Use the `#lib/api/{dataProvider,dataWriter,feedbackWriter}.ts` selectors instead.'
             }
           ]
         }
@@ -331,6 +347,12 @@ export default [
           message: 'svelte/store is banned. Use $state/$derived rune handles exposing `current` instead.'
         },
         {
+          selector:
+            'ImportExpression[source.value=/^#(lib|types|contestant|layouts)\\/(?!paraglide\\/)(?!(?:[^/]+\\/)*[^/]+\\.(?:ts|svelte)$)/]',
+          message:
+            "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
+        },
+        {
           selector: "MemberExpression[property.name='supabase']",
           message:
             'A `.supabase` access reaches through the adapter boundary. Call through the `dataProvider` or `dataWriter` interface instead.'
@@ -340,7 +362,7 @@ export default [
           message:
             'Destructuring `supabase` reaches through the adapter boundary. Call through the `dataProvider` or `dataWriter` interface instead.'
         },
-        // The adapter-singleton guard, SPREAD rather than appended as a fourth block; see the note above the constants. Zone B resolves to this block's array, and it is the zone that holds BOTH the abstract base and the live contestant user-data store — which is exactly why only the scoped declaration form is here: its own 4 entries, then the guard's six instance arms and its scoped declaration arm.
+        // The adapter-singleton guard, SPREAD rather than appended as a fourth block; see the note above the constants. Zone B resolves to this block's array, and it is the zone that holds BOTH the abstract base and the live contestant user-data store — which is exactly why only the scoped declaration form is here: its own 5 entries, then the guard's six instance arms and its scoped declaration arm.
         ...ADAPTER_SINGLETON_INSTANCE,
         ...ADAPTER_INIT_DECLARATION_SCOPED
       ]
@@ -350,8 +372,8 @@ export default [
   //
   // WHAT IS BANNED IS THE SHAPE, NOT A LIBRARY CALL. Banning a call would miss a NEW schema; banning strictness would miss a permissive schema carrying the same degrade branch. No boundary schema carries such a branch today, but that leaves the CLASS open — one new helper written in that shape undoes all of it. These five entries are what mechanically says no.
   //
-  // ⚠ FLAT-CONFIG REPLACE, measured rather than reasoned — the same trap the two blocks above document, and the reason the first two entries below look like duplication. Without the two entries below, the per-file replacement drops the enum and dynamic store-import bans for every adapter file silently. The entries are therefore re-included BYTE-IDENTICALLY from their sources — `TSEnumDeclaration` from `packages/shared-config/eslint.config.mjs`, the dynamic `ImportExpression` from the `src/**` store-guard block above — selector and message text alike.
-  // A future editor who tidies this duplication away reopens the hole. Do not. The only detector is the pair of standing regressions in `src/lib/_guards/eslint-parse-posture-guard.test.ts`, one per re-included entry.
+  // ⚠ FLAT-CONFIG REPLACE, measured rather than reasoned — the same trap the two blocks above document, and the reason the first three entries below look like duplication. Without the three entries below, the per-file replacement drops the enum, dynamic store-import and dynamic subpath-import extension bans for every adapter file silently. The entries are therefore re-included BYTE-IDENTICALLY from their sources — `TSEnumDeclaration` and the subpath-import extension `ImportExpression` from `packages/shared-config/eslint.config.mjs`, the dynamic `svelte/store` `ImportExpression` from the `src/**` store-guard block above — selector and message text alike.
+  // A future editor who tidies this duplication away reopens the hole. Do not. The detectors are the standing regressions in `src/lib/_guards/eslint-parse-posture-guard.test.ts` for the enum and `svelte/store` entries, and zone C of the standing regressions in `src/lib/_guards/eslint-adapter-singleton-guard.test.ts`, which probe all three, the dynamic subpath-import entry among them.
   //
   // ⚠ The sibling IMPORT-restriction rule that the `svelte/store` guard above pairs with its syntax ban is DELIBERATELY NOT SET in this object. Leaving a rule entirely unset means no replacement occurs for it and its inherited array survives untouched for adapter files; setting it to an empty array is NOT the same thing and would delete those bans.
   //
@@ -365,15 +387,22 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        // Re-included byte-identically; see the FLAT-CONFIG REPLACE note above. Entry 1 of 2.
+        // Re-included byte-identically; see the FLAT-CONFIG REPLACE note above. Entry 1 of 3.
         {
           selector: 'TSEnumDeclaration',
           message: 'Use const assertion or a string union type instead.'
         },
-        // Re-included byte-identically; see the FLAT-CONFIG REPLACE note above. Entry 2 of 2.
+        // Re-included byte-identically; see the FLAT-CONFIG REPLACE note above. Entry 2 of 3.
         {
           selector: "ImportExpression[source.value='svelte/store']",
           message: 'svelte/store is banned. Use $state/$derived rune handles exposing `current` instead.'
+        },
+        // Re-included byte-identically; see the FLAT-CONFIG REPLACE note above. Entry 3 of 3.
+        {
+          selector:
+            'ImportExpression[source.value=/^#(lib|types|contestant|layouts)\\/(?!paraglide\\/)(?!(?:[^/]+\\/)*[^/]+\\.(?:ts|svelte)$)/]',
+          message:
+            "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
         },
         {
           selector: `${PARSE_FAIL_BRANCH} :matches(ReturnStatement${PARSE_EMPTY_ARGUMENT}, ReturnStatement:not([argument]))`,
@@ -404,7 +433,7 @@ export default [
           message:
             'A parse-failure return must carry `issues` (or `error`). Return a `ParseOutcome` — `parseMalformed(issues, value)` — so the caller can tell a refused value from an absent one.'
         },
-        // The adapter-singleton guard, SPREAD rather than appended as a fourth block; see the note above the constants. This is THE ADAPTER BLOCK — the only one whose glob is the adapter tree — so it is the only block that carries the BROAD declaration form: its own 7 entries, then the guard's six instance arms, its scoped declaration arm and its broad one.
+        // The adapter-singleton guard, SPREAD rather than appended as a fourth block; see the note above the constants. This is THE ADAPTER BLOCK — the only one whose glob is the adapter tree — so it is the only block that carries the BROAD declaration form: its own 8 entries, then the guard's six instance arms, its scoped declaration arm and its broad one.
         ...ADAPTER_SINGLETON_INSTANCE,
         ...ADAPTER_INIT_DECLARATION_SCOPED,
         ...ADAPTER_INIT_DECLARATION_BROAD

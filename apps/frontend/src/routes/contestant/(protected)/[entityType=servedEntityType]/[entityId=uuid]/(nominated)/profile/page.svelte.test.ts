@@ -8,7 +8,7 @@
  * 3. **The image and the colour.** The image's label per type, the Trash beside an image's thumbnail and what it hands the store, and the one colour field of an organization.
  * 4. **What an edit hands the store.** A name as a plain value by locale, a colour as an object holding `normal` alone, or `null`.
  * 5. **Nothing of the entity's nominations.** The page has no section, heading or field for them whatever the store holds, and looks nothing up on the data root.
- * 6. **The three outcomes of a save.** A stored save navigates, after the list of the user's entities is read again when it shows a stored property. A refused name and a failed save stay on the page, each with its own sentence in the one message region, and with focus on the Save button. A failed save reads the answers lock alone, and runs no load again unless that read finds answers locked: then the page's data is read again and the page shows the answers-locked note and no failure, with focus on the Return button. While the lock is read as open, or cannot be read, the page stays as it is, with its edits, and says that the save failed. The store's `save`, the lock's reader and the navigation module's `goto` and `invalidateAll` are spies.
+ * 6. **The three outcomes of a save.** A stored save navigates, after the list of the user's entities is read again when it shows a stored property. A refused name and a failed save stay on the page, each with its own sentence in the one message region, and with focus on the Save button. A failed save reads the answers lock alone, and runs no load again unless that read finds answers locked: then the page's data is read again and the page shows the answers-locked note and no failure, with focus on the Return button. While the lock is read as open, or cannot be read, the page stays as it is, with its edits, and says that the save failed. The store's `save`, the lock's reader and the navigation module's `goto` and `refreshAll` are spies.
  * 7. **A field that holds an entry it refused.** While a web address field or the colour field holds an entry that is not one, Save stores nothing: it stays focusable, is described by the sentence naming the field, and a press moves focus to the field. The sentence about the required fields describes Save while one is unanswered.
  * 8. **The Save button's label and where a stored save leads.** The label follows the saved data with the draft, and the target follows the entity's task state as the save leaves it. The fake context's task state is the real `taskStateOf` over the box's saved facts, and a fake save rewrites the box before it resolves, so a case can tell a target read after the save from one computed before it.
  *
@@ -94,7 +94,7 @@ const {
   saveAnswers,
   resetUnsaved,
   goto,
-  invalidateAll,
+  refreshAll,
   readAnswersLocked,
   getElection,
   getConstituency
@@ -109,7 +109,7 @@ const {
   saveAnswers: vi.fn(),
   resetUnsaved: vi.fn(),
   goto: vi.fn(),
-  invalidateAll: vi.fn()
+  refreshAll: vi.fn()
 }));
 
 /** The address the support link of a locked name sentence writes to. */
@@ -211,7 +211,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   goto,
-  invalidateAll
+  refreshAll
 }));
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
@@ -937,7 +937,7 @@ describe('profile page — the outcomes of a save', () => {
   const RAISED_TEXT = 'Entity name is immutable once confirmed: column public.organizations.name on row 11111111';
 
   beforeEach(() => {
-    invalidateAll.mockResolvedValue(undefined);
+    refreshAll.mockResolvedValue(undefined);
     goto.mockResolvedValue(undefined);
     readAnswersLocked.mockResolvedValue(false);
   });
@@ -958,7 +958,7 @@ describe('profile page — the outcomes of a save', () => {
     await pressSave(target);
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(goto).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledWith('/route/ContestantAppEntityHome');
     expect(saveMessageOf(target).hasAttribute('data-outcome')).toBe(false);
@@ -967,12 +967,12 @@ describe('profile page — the outcomes of a save', () => {
   it('reads the list again before it navigates when a listed property was stored, and keeps saving until then', async () => {
     save.mockResolvedValue({ type: 'success', listedPropertySaved: true });
     const reread = deferred();
-    invalidateAll.mockReturnValue(reread.promise);
+    refreshAll.mockReturnValue(reread.promise);
     const target = render({ selectedEntity: PARTY, current: partyData() });
 
     await pressSave(target);
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).not.toHaveBeenCalled();
     expect(submitOf(target).disabled).toBe(true);
     expect(submitOf(target).textContent).toContain('common.saving');
@@ -988,7 +988,7 @@ describe('profile page — the outcomes of a save', () => {
 
   it('navigates and reports no failure when the list cannot be read again after a stored save', async () => {
     save.mockResolvedValue({ type: 'success', listedPropertySaved: true });
-    invalidateAll.mockRejectedValue(new Error('the load failed'));
+    refreshAll.mockRejectedValue(new Error('the load failed'));
     const target = render({ selectedEntity: PARTY, current: partyData() });
 
     await pressSave(target);
@@ -1002,7 +1002,7 @@ describe('profile page — the outcomes of a save', () => {
     save.mockResolvedValue({ type: 'nameRefused', listedPropertySaved: true });
     const reread = deferred();
     // What the rerun loads bring: the entity is confirmed, and the store holds the stored names again.
-    invalidateAll.mockImplementation(() => {
+    refreshAll.mockImplementation(() => {
       box.set({ selectedEntity: { ...PARTY, confirmed: true }, current: partyData() });
       return reread.promise;
     });
@@ -1011,7 +1011,7 @@ describe('profile page — the outcomes of a save', () => {
     await pressSave(target);
 
     expect(goto).not.toHaveBeenCalled();
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     const region = saveMessageOf(target);
     expect(region.dataset.outcome).toBe('name-refused');
     expect(region.textContent).toContain('contestantApp.error.nameLocked.organization');
@@ -1037,7 +1037,7 @@ describe('profile page — the outcomes of a save', () => {
     await pressSave(target);
 
     expect(goto).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(readAnswersLocked).not.toHaveBeenCalled();
     expect(resetUnsaved).not.toHaveBeenCalled();
     const region = saveMessageOf(target);
@@ -1066,13 +1066,13 @@ describe('profile page — the outcomes of a save', () => {
     const region = saveMessageOf(target);
     expect(region.dataset.outcome).toBe('name-refused');
     expect(region.textContent).toContain('contestantApp.error.nameLocked.candidate');
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(submitOf(target));
   });
 
   it('locks the name fields after a refused name even when the list cannot be read again', async () => {
     save.mockResolvedValue({ type: 'nameRefused', listedPropertySaved: false });
-    invalidateAll.mockRejectedValue(new Error('the load failed'));
+    refreshAll.mockRejectedValue(new Error('the load failed'));
     const target = render({ selectedEntity: PARTY, current: partyData() });
 
     await pressSave(target);
@@ -1093,7 +1093,7 @@ describe('profile page — the outcomes of a save', () => {
 
     expect(goto).not.toHaveBeenCalled();
     expect(readAnswersLocked).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(resetUnsaved).not.toHaveBeenCalled();
     expect(target.querySelector(LOCKED_NOTE)).toBeNull();
     const region = saveMessageOf(target);
@@ -1110,7 +1110,7 @@ describe('profile page — the outcomes of a save', () => {
     await pressSave(target);
 
     expect(goto).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     const region = saveMessageOf(target);
     expect(region.dataset.outcome).toBe('failed');
     expect(region.textContent).toContain('contestantApp.error.saveFailed');
@@ -1127,7 +1127,7 @@ describe('profile page — the outcomes of a save', () => {
     async (_name, failSave) => {
       failSave();
       readAnswersLocked.mockResolvedValue(true);
-      invalidateAll.mockImplementation(async () => {
+      refreshAll.mockImplementation(async () => {
         box.set({ answersLocked: true });
       });
       const target = render({ selectedEntity: PARTY, current: partyData() });
@@ -1136,7 +1136,7 @@ describe('profile page — the outcomes of a save', () => {
       await pressSave(target);
 
       expect(readAnswersLocked).toHaveBeenCalledTimes(1);
-      expect(invalidateAll).toHaveBeenCalledTimes(1);
+      expect(refreshAll).toHaveBeenCalledTimes(1);
       expect(goto).not.toHaveBeenCalled();
       const note = target.querySelector<HTMLElement>(LOCKED_NOTE);
       expect(note, 'the answers-locked note should be rendered').not.toBeNull();
@@ -1157,7 +1157,7 @@ describe('profile page — the outcomes of a save', () => {
     await pressSave(target);
 
     expect(readAnswersLocked).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(resetUnsaved).not.toHaveBeenCalled();
     expect(target.querySelector(LOCKED_NOTE)).toBeNull();
     expect(saveMessageOf(target).dataset.outcome).toBe('failed');
@@ -1245,7 +1245,7 @@ describe('profile page — the label of the Save button and where a stored save 
   }
 
   beforeEach(() => {
-    invalidateAll.mockResolvedValue(undefined);
+    refreshAll.mockResolvedValue(undefined);
     goto.mockResolvedValue(undefined);
   });
 

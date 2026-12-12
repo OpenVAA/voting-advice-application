@@ -3,6 +3,7 @@
 -- Functions:
 -- - create_invitations() - seed a batch of invitations in one project, stating whether each invited entity is confirmed and which nominations it holds, and return each generated code once
 -- - private.access_throttle_take() - count one take against a throttle key
+-- - private.access_throttle_sweep() - delete the ended windows of one key form
 -- - private.email_hash(), private.email_link_slot_key(), private.email_link_slots_take() - the throttle keys of an address, and the two slots a sign-in or recovery mail takes
 -- - private.invitation_mode_allowed() - whether the project allows the registration mode of an open invitation
 -- - private.invitation_is_open() - whether an invitation is unclaimed and unexpired
@@ -613,9 +614,9 @@ EXECUTE ON FUNCTION public.create_invitations (uuid, jsonb, boolean) TO authenti
 service_role;
 
 --------------------------------------------------------------------------------
--- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers
+-- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit and the feedback rate limit
 --
--- One row per key, in one of seven forms:
+-- One row per key, in one of eight forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
 -- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, twenty a day.
 -- - `code-bind:<invitation id>` counts the addresses one open code row is bound to, five a day.
@@ -623,10 +624,11 @@ service_role;
 -- - `confirm:<user id>` counts one signed-in account's address-confirmation requests, whatever project they name.
 -- - `confirm-address:<sha256 hex of the address>` counts the address-confirmation mails to one address, whatever project their requests name.
 -- - `caller:<project id>:<address, or the /64 of an IPv6 address>` counts the anonymous account-access operations from one caller in one project, `private.deployment_settings.access_caller_max` per ten minutes, taken by `access_caller_take` from the address the Edge Function passes.
+-- - `feedback:<address>` counts the feedback inserts from one client address, five per five minutes, taken by `check_feedback_rate_limit` (107-feedback.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
 --
--- Only a `caller:` key holds an address in clear, and only while its window runs: each take of `access_caller_take` deletes the `caller:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:` key is the one key derived from a request header: it is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists.
+-- Only a `caller:` or a `feedback:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, and each feedback insert the `feedback:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:` key and a `feedback:` key are the two keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either.
 --
--- Only the SECURITY DEFINER functions of this file read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
+-- Only the SECURITY DEFINER functions of this file and check_feedback_rate_limit read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE private.access_throttle (
   key text PRIMARY KEY,
@@ -650,7 +652,7 @@ FROM
 --
 -- Returns true when the key, counting this take, is within p_max takes in its current window of p_window. A first take creates the key; a take after the window has ended starts a new window at 1. A refused take is counted and does not move the window. The advisory lock serialises concurrent takes of one key until the transaction ends.
 --
--- Only the SECURITY DEFINER functions of this file call it, as their owner, so no API role holds EXECUTE.
+-- The SECURITY DEFINER functions of this file and check_feedback_rate_limit (107-feedback.sql) call it, as their owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take (p_key text, p_max integer, p_window interval) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -673,6 +675,37 @@ $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.access_throttle_take (text, integer, interval)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- access_throttle_sweep: delete the ended windows of one key form
+--
+-- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
+--
+-- access_caller_take sweeps the `caller:` keys and check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, each as its owner, so no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  DELETE FROM private.access_throttle t
+  WHERE t.key IN (
+    SELECT x.key
+    FROM private.access_throttle x
+    WHERE x.key LIKE p_prefix || '%'
+      AND x.key <> p_keep
+      AND x.window_start + p_window <= now()
+    FOR UPDATE SKIP LOCKED
+  );
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.access_throttle_sweep (text, text, interval)
 FROM
   PUBLIC,
   anon,
@@ -735,7 +768,7 @@ FROM
 --
 -- The caller is p_address, the address the Edge Function read from `cf-connecting-ip`, keyed as `caller:<project id>:<caller>`, where the caller is the bucket private.client_address_bucket gives it (109-deployment-settings.sql): the host of an IPv4 address, the IPv4 host of an IPv4-mapped IPv6 address and the /64 of any other IPv6 address. The address is trusted only when `private.deployment_settings.behind_cloudflare` is true, because only behind Cloudflare is `cf-connecting-ip` the connecting client rather than a value the client chose. An untrusted, absent, blank or unparseable address, and an id that names no project, are admitted with no row written: such takes would otherwise all share one bucket, so one caller could spend everyone's slots, or fill the table with keys of its own making.
 --
--- After its own take, each take deletes the other `caller:` rows whose window has ended, so an address is held in clear only while its window runs. The take holds its key's advisory lock until the transaction ends, so the cleanup must wait for nothing: it leaves out its own key and skips a row another transaction has locked rather than wait for it. A row skipped is deleted by a later take.
+-- After its own take, each take deletes the other `caller:` rows whose window has ended (private.access_throttle_sweep), so an address is held in clear only until the next take after its window has ended.
 --
 -- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
 --------------------------------------------------------------------------------
@@ -769,16 +802,7 @@ BEGIN
 
   v_key := 'caller:' || p_project_id::text || ':' || v_caller;
   v_admitted := private.access_throttle_take(v_key, v_max, v_window);
-
-  DELETE FROM private.access_throttle t
-  WHERE t.key IN (
-    SELECT x.key
-    FROM private.access_throttle x
-    WHERE x.key LIKE 'caller:%'
-      AND x.key <> v_key
-      AND x.window_start + v_window <= now()
-    FOR UPDATE SKIP LOCKED
-  );
+  PERFORM private.access_throttle_sweep('caller:', v_key, v_window);
 
   IF v_admitted THEN
     RETURN 0;

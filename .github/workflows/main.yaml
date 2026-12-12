@@ -39,10 +39,11 @@ on:
 permissions:
   contents: read
 
+# Each job's timeout-minutes is 1.5 times its slowest observed CI run, rounded up to a multiple of 5, with a floor of 10.
 jobs:
   skill-drift-check:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 14 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 14 s.
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
@@ -86,7 +87,7 @@ jobs:
   # Action in this file, so a recorded run is reproducible against a fixed version.
   secret-scan:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 34 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 34 s.
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
@@ -126,7 +127,7 @@ jobs:
 
   frontend-and-shared-module-validation:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 9 min 45 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 9 min 45 s.
     timeout-minutes: 15
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -136,20 +137,15 @@ jobs:
       - name: "Checkout Frontend source code"
         uses: actions/checkout@v7
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install all dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: "Build all shared modules"
         run: yarn build
@@ -205,7 +201,7 @@ jobs:
     # It builds and never pushes: no registry login, no secrets, no third-party build action.
     # `packages/dev-seed/tests/ciDockerImageBuildGate.test.ts` asserts these properties.
     runs-on: ubuntu-latest
-    # Slowest observed CI run 3 min 41 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 3 min 41 s.
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
@@ -216,16 +212,14 @@ jobs:
 
   supabase-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 2 min 41 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 2 min 41 s.
     timeout-minutes: 10
     # dorny/paths-filter lists a pull request's changed files through the API.
     permissions:
       contents: read
       pull-requests: read
     steps:
-      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
-      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
-      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -316,14 +310,11 @@ jobs:
   # the critical path.
   sql-lint:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 3 min 49 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10, plus 10 for each of the
-    # bootstrap and contestant-access checks.
+    # Slowest observed CI run 3 min 49 s.
+    # Plus 10 for each of the bootstrap and contestant-access checks.
     timeout-minutes: 30
     steps:
-      # The stack's host ports (54320 to 54329), the schema-equivalence instances' (55400 to 55509), the bootstrap
-      # check instance's (55600 to 55609) and the contestant-access check instance's (55700 to 55709) lie in Linux's
-      # default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull, can hold one
-      # when a start binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -334,20 +325,15 @@ jobs:
         with:
           version: 3.3.0
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install all dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       # Builds one database from migrations/ and one from schema/, each in an isolated instance
       # with ports of its own, and fails when the two differ. It stops both instances before it
@@ -355,7 +341,7 @@ jobs:
       - name: "Run yarn check:schema-equivalence (schema/ and migrations/ build the same database)"
         run: yarn check:schema-equivalence
 
-      # Runs infra/scripts/bootstrap.sql twice on a fresh database in an isolated instance of its own and
+      # Runs infra/scripts/bootstrap.sql more than once on a fresh database in an isolated instance of its own and
       # asserts the rows it writes. It stops that instance before it exits, so it runs before the shared
       # stack starts.
       - name: "Run the bootstrap check (bootstrap.sql writes its rows and a second run keeps them)"
@@ -413,26 +399,21 @@ jobs:
   # (vi) Dependabot opens PRs and keeps an alert list but never fails a build. This job does.
   dependency-audit:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 56 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 56 s.
     timeout-minutes: 10
     steps:
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install all dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: "Run yarn audit:deps (fails at high severity and above, outside the accepted baseline)"
         run: yarn audit:deps
@@ -454,7 +435,7 @@ jobs:
   # does not extend the critical path.
   dev-seed-integration:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 4 min 7 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 4 min 7 s.
     timeout-minutes: 10
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -468,9 +449,7 @@ jobs:
       CONTESTANT_WRITER_INTEGRATION_REQUIRED: "1"
 
     steps:
-      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
-      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
-      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -481,20 +460,15 @@ jobs:
         with:
           version: 3.3.0
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install all dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: "Build @openvaa/dev-seed and its dependencies"
         run: yarn build --filter=@openvaa/dev-seed
@@ -543,9 +517,11 @@ jobs:
           test -n "$PUBLISHABLE_KEY" || { echo "::error::PUBLISHABLE_KEY missing from supabase status"; exit 1; }
           echo "::add-mask::$SECRET_KEY"
           echo "::add-mask::$PUBLISHABLE_KEY"
-          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
-          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+          } >> "$GITHUB_ENV"
 
       # With SUPABASE_URL set, `describe.skipIf(!hasSupabase)` in
       # tests/integration/default-template.integration.test.ts is false, so the operation budget and the
@@ -592,13 +568,11 @@ jobs:
     # So this job has no paths-filter, and `packages/dev-seed/tests/rpcNullabilityGate.test.ts` asserts
     # that absence. It runs in parallel with `e2e-tests`, which does strictly more work.
     runs-on: ubuntu-latest
-    # Slowest observed CI run 2 min 57 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 2 min 57 s.
     timeout-minutes: 10
 
     steps:
-      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
-      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
-      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -609,20 +583,15 @@ jobs:
         with:
           version: 3.3.0
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install all dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: "Start Supabase"
         working-directory: apps/supabase
@@ -650,13 +619,11 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 43 min 57 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 43 min 57 s.
     timeout-minutes: 70
 
     steps:
-      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
-      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
-      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -670,20 +637,15 @@ jobs:
         with:
           version: 3.3.0
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install yarn dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: "Install playwright"
         run: yarn playwright install --with-deps
@@ -760,13 +722,11 @@ jobs:
   # The specs still assert the font resolved before capturing, which is what settleFonts does.
   e2e-visual:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 6 min 9 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
-    timeout-minutes: 10
+    # Slowest observed CI run 9 min 6 s.
+    timeout-minutes: 15
 
     steps:
-      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
-      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
-      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -780,20 +740,15 @@ jobs:
         with:
           version: 3.3.0
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
-      # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
       - name: Setup Node.js 24.21.0
         uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
 
-      - name: Setup Yarn 4.18
-        uses: threeal/setup-yarn-action@v2
-        with:
-          version: 4.18
-
-      - name: "Install yarn dependencies"
-        run: yarn install --frozen-lockfile
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
 
       - name: "Install playwright"
         run: yarn playwright install --with-deps
@@ -851,7 +806,7 @@ jobs:
   # is ever widened to admit Node 22, the first assertion below goes red on purpose.
   node-engine-range-negative-control:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 19 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 19 s.
     timeout-minutes: 10
 
     steps:
@@ -936,7 +891,7 @@ jobs:
   # failure does not hide a validation failure.
   infra-validate:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 1 min 59 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    # Slowest observed CI run 1 min 59 s.
     timeout-minutes: 10
     permissions:
       contents: read
@@ -947,7 +902,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: "Setup Terraform 1.17.2"
+      - name: "Setup Terraform"
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2

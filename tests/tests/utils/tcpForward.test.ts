@@ -71,13 +71,20 @@ async function canListen(port: number, host?: string): Promise<boolean> {
   return listening;
 }
 
+/** Every port `freePort` has returned. A caller draws all its ports before binding any, so a port is handed out once only, or two of its listeners could be given the same one. */
+const issuedPorts = new Set<number>();
+
 /**
- * A loopback port no listener holds, on 127.0.0.1 or on the dual-stack wildcard the relay binds. Both are checked: on macOS a listener on 127.0.0.1 does not stop the relay from binding the wildcard, and would then take every connection to 127.0.0.1 from it.
+ * A loopback port no listener holds, on 127.0.0.1 or on the dual-stack wildcard the relay binds, and that `freePort` has not returned before. Both addresses are checked: on macOS a listener on 127.0.0.1 does not stop the relay from binding the wildcard, and would then take every connection to 127.0.0.1 from it.
  */
 async function freePort(): Promise<number> {
   for (;;) {
     const port = FREE_PORT_FIRST + crypto.randomInt(FREE_PORT_LAST - FREE_PORT_FIRST + 1);
-    if ((await canListen(port, '127.0.0.1')) && (await canListen(port))) return port;
+    if (issuedPorts.has(port)) continue;
+    if ((await canListen(port, '127.0.0.1')) && (await canListen(port))) {
+      issuedPorts.add(port);
+      return port;
+    }
   }
 }
 
@@ -251,7 +258,7 @@ describe('tcp-forward.mjs — upstream dial contract (answer-surface-wait-timeou
     const lastDialExpired = giveUp[1].startsWith('no connection after');
     const floor = (lastDialExpired ? TEST_CONNECT_ATTEMPTS : TEST_CONNECT_ATTEMPTS - 1) * TEST_CONNECT_TIMEOUT_MS;
     expect(elapsed).toBeGreaterThanOrEqual(floor - 50);
-    // Bounded by the ladder, not by SYN backoff, whose sums run from 3 s to 36 s and beyond. The 2 s over attempts x timeout is slack for scheduling: on a host saturated well past its core count the ladder overran its windows by tens of milliseconds.
+    // Bounded by the ladder, not by SYN backoff, whose sums run from 3 s to 36 s and beyond. The 2 s over attempts x timeout is slack for scheduling: on a host saturated well past its core count the ladder overruns its windows by tens of milliseconds.
     expect(elapsed).toBeLessThan(TEST_CONNECT_ATTEMPTS * TEST_CONNECT_TIMEOUT_MS + 2_000);
   });
 

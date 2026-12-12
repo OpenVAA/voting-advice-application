@@ -13,7 +13,7 @@
  * calling it a drift guard would be a gate that examines nothing and reports green — the exact
  * shape this milestone kept finding. See `153-ENV-PAIRS.md` for what NEITHER can see.
  *
- * The incident this file exists for: some variables exist twice, once per runtime. The tree now
+ * The incident this file exists for: some variables exist twice, once per runtime. The tree
  * derives three such PREFIXED pairs:
  *
  *   Deno Edge Function          Frontend
@@ -30,7 +30,7 @@
  * them from `#lib/server/privateEnv.ts`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
  * IDENTITY_PROVIDER_ISSUER and IDENTITY_PROVIDER_JWKS_URI. Locally the frontend reads them from the
  * root `.env` and the functions from `apps/supabase/supabase/functions/.env`, so each is two values
- * that must agree, kept in two files. These are SAME-NAME pairs; the four above are PREFIXED pairs.
+ * that must agree, kept in two files. These are SAME-NAME pairs; the three above are PREFIXED pairs.
  *
  * The frontend and Deno copies of the identity-provider configuration have drifted apart TWICE,
  * both times undetected, caught once by a code review and once by a plan that happened to
@@ -40,7 +40,7 @@
  * THE PAIRS ARE DERIVED, NEVER ENUMERATED. There is deliberately no list of the pairs in
  * this file — the table above is prose in a comment and is not read by anything. A hand-kept list
  * would rot in exactly the way the two configurations it guards already drifted twice, and the
- * fifth pair would be discovered the way the first four were. A PAIR is any `NAME` such that the
+ * next pair would be discovered the way the existing ones were. A PAIR is any `NAME` such that the
  * Deno side contains a `Deno.env.get('NAME')` read in CODE under `apps/supabase/supabase/functions`
  * and the frontend side, in CODE under `apps/frontend/src`, either contains the identifier
  * `PUBLIC_NAME` (a prefixed pair) or reads `NAME` as a member of the binding a file imports as
@@ -113,7 +113,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { commentSpans, familyFor, inSpans } from './lib/comment-spans.mjs';
+import { commentMapOf, familyFor, inSpans, lineNumberOf } from './lib/comment-spans.mjs';
 
 const SELF = 'scripts/assert-env-pair-registry.mjs';
 const REPO_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -220,43 +220,6 @@ function readSource(relPath) {
     );
     return null;
   }
-}
-
-/**
- * The absolute character ranges of `text` that are comment TEXT, plus each line's absolute start
- * offset so a match index can be turned back into a line number. The spans come from the shared
- * classifier, so a `//` inside a string literal and a `#` inside a quoted env value are correctly
- * NOT comments.
- */
-export function commentMapOf(text, family) {
-  const state = { inBlockC: false, inBlockHtml: false, inTemplate: false, lineIndex: 0 };
-  const lines = text.split('\n');
-  const spans = [];
-  const lineStarts = [];
-  let offset = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    lineStarts.push(offset);
-    state.lineIndex = i;
-    for (const [start, end] of commentSpans(lines[i], family, state)) {
-      spans.push([offset + start, offset + end]);
-    }
-    offset += lines[i].length + 1;
-  }
-
-  return { spans, lineStarts, lines };
-}
-
-/** The 1-based line number containing absolute character index `idx`. */
-function lineNumberOf(lineStarts, idx) {
-  let lo = 0;
-  let hi = lineStarts.length - 1;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (lineStarts[mid] <= idx) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo + 1;
 }
 
 /**

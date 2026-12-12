@@ -30,6 +30,7 @@ const SCRIPT = join(HERE, 'push-migrations.sh');
 const REDACT_LIB = join(HERE, '../../scripts/lib/redact.sh');
 const CLI_LIB = join(HERE, '../../scripts/lib/cli.sh');
 const HOSTED_TARGET_LIB = join(HERE, '../../scripts/lib/hosted-target.sh');
+const PG_ADDRESS_LIB = join(HERE, '../../scripts/lib/pg-address.mjs');
 const PROJECT_REF = 'abcdefghijklmnopqrst';
 const POOLER_HOST = 'aws-0-test.pooler.supabase.com';
 const STAND_IN_PASSWORD = 'stand-in-password';
@@ -88,6 +89,7 @@ function makeRoot(linkedRef: string = PROJECT_REF): string {
   copyFileSync(REDACT_LIB, join(root, 'scripts/lib/redact.sh'));
   copyFileSync(CLI_LIB, join(root, 'scripts/lib/cli.sh'));
   copyFileSync(HOSTED_TARGET_LIB, join(root, 'scripts/lib/hosted-target.sh'));
+  copyFileSync(PG_ADDRESS_LIB, join(root, 'scripts/lib/pg-address.mjs'));
   writeFileSync(join(root, 'infra/scripts/check-drift.sh'), STUB_DRIFT_CHECK);
   chmodSync(join(root, 'infra/scripts/check-drift.sh'), 0o755);
   mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
@@ -663,7 +665,7 @@ describe('push-migrations.sh calls the CLI as a push to a hosted project require
   it('gives the CLI the PG* address and never --linked, whose direct path verifies no certificate', () => {
     expect(commandLines().match(/db push --db-url "\$DB_URL" /g)).toHaveLength(2);
     expect(commandLines()).not.toMatch(/db push --linked/);
-    expect(commandLines()).toContain('DB_URL="postgresql://$PGUSER@$PGHOST:$PGPORT/$PGDATABASE"');
+    expect(commandLines()).toContain('DB_URL="$(node "$REPO_ROOT/scripts/lib/pg-address.mjs")"');
   });
 
   it('never pushes a seed, never links, and runs the drift check against the linked target', () => {

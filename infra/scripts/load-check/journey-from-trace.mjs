@@ -17,7 +17,7 @@
  *   - a GET or HEAD to the Supabase origin, as `kind: data`;
  *   - a POST to the Supabase origin's `/rest/v1/rpc/`, as `kind: data`, with the request body text.
  *
- * Every other request is dropped: another origin (a websocket among them), a path under `/_app/immutable/`, `/auth/v1/` or `/functions/v1/`, the relay at `/api/usage` (the load script posts its own batches), and any other method, so no write is replayed. Of a kept request it copies the method, the URL with its query and, for an RPC, the body; never a header, a cookie or a response. The requests are ordered by their start time.
+ * Every other request is dropped: another origin (a websocket among them), a path of `REFUSED_PATHS` in `journey.js` (`/_app/immutable/`, `/auth/v1/`, `/functions/v1/`, and the relay at `/api/usage`, since the load script posts its own batches), and any other method, so no write is replayed. Of a kept request it copies the method, the URL with its query and, for an RPC, the body; never a header, a cookie or a response. The requests are ordered by their start time.
  *
  * An RPC body a trace stores as a resource (`postData._file` as `resources/<name>`, beside an empty `text`, or `postData._sha1`) is read from `--resources <dir>`, the `resources` directory of the unzipped trace.
  *
@@ -29,8 +29,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { REFUSED_PATHS } from './journey.js';
 
-const DROPPED_PATHS = ['/_app/immutable/', '/auth/v1/', '/functions/v1/', '/api/usage'];
 const READ_METHODS = ['GET', 'HEAD'];
 const RPC_PATH = '/rest/v1/rpc/';
 const API_PATH = '/api/';
@@ -103,7 +103,7 @@ function entryOf(request, flags) {
   } catch {
     return undefined;
   }
-  if (DROPPED_PATHS.some((path) => url.pathname.startsWith(path))) return undefined;
+  if (REFUSED_PATHS.some((path) => url.pathname.startsWith(path))) return undefined;
   const target = { method: request.method, url: request.url };
   if (url.origin === flags.base) {
     if (!READ_METHODS.includes(request.method)) return undefined;
