@@ -62,6 +62,10 @@ export type QuestionChoicesProps = SvelteHTMLElements['fieldset'] & {
    */
   variant?: 'horizontal' | 'vertical';
   /**
+   * Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default false
+   */
+  warnUnmetConstraint?: boolean;
+  /**
    * Triggered when user has clicked on the same radio button that was initially selected.
    */
   onReselect?: (details: ChoiceEventData) => void;

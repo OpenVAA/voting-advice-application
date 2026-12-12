@@ -34,8 +34,11 @@
   // Functions
   ////////////////////////////////////////////////////////////////////
 
-  function formatLinkListItem(link: string | undefined): string {
-    link = checkUrl(question.formatAnswer({ answer }));
+  /**
+   * Format one item of a link list as a link; an item that is not a valid http(s) URL renders nothing. The result is sanitised by the caller.
+   */
+  function formatLinkListItem(item: string): string {
+    const link = checkUrl(item);
     if (!link) return '';
     const text = getLinkText(link);
     if (!text) return '';

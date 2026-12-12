@@ -34,8 +34,13 @@ The same component can also be used to display the answers of the voter and anot
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
 - `showLine`:  Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
+- `warnUnmetConstraint`: Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default `false`
 - `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. @default `'horizontal'` for ordinal questions, and `'vertical'` for categorical questions.
 - Any valid attributes of a `<fieldset>` element
+
+### Accessibility
+
+- A multiple-choice question's sentence stating how many choices it takes is the fieldset's description, after any `aria-describedby` the caller passed, so it is read when the group is entered.
 
 ### Callbacks
 
@@ -66,7 +71,7 @@ The same component can also be used to display the answers of the voter and anot
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { getEffectiveSelectionBounds } from '#lib/utils/multiChoiceValidity.ts';
+  import { getEffectiveSelectionBounds, isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
@@ -84,10 +89,16 @@ The same component can also be used to display the answers of the voter and anot
     onShadedBg = false,
     showLine = undefined,
     variant = undefined,
+    warnUnmetConstraint = false,
     onReselect = undefined,
     onChange = undefined,
+    'aria-describedby': callerDescribedBy = undefined,
     ...restProps
   }: QuestionChoicesProps = $props();
+
+  const uid = $props.id();
+  /** The id of the sentence stating how many choices a multiple-choice question takes. */
+  const constraintId = `${uid}-constraint`;
 
   ////////////////////////////////////////////////////////////////////
   // Display-mode styling
@@ -215,6 +226,26 @@ The same component can also be used to display the answers of the voter and anot
     return getEffectiveSelectionBounds({ minSelections, maxSelections, choiceCount: choices?.length ?? 0 });
   });
 
+  /** Whether the constraint sentence is rendered. */
+  const showConstraint = $derived(mode === 'answer' && !!multiConstraints);
+
+  /** Whether the number chosen is outside the constraint, drawn in the warning colour where `warnUnmetConstraint` asks for it. */
+  const constraintUnmet = $derived.by(() => {
+    if (!warnUnmetConstraint || !showConstraint) return false;
+    const { minSelections, maxSelections } = getCustomData(question);
+    return !isMultiChoiceCountValid({
+      count: selectedMulti.length,
+      minSelections,
+      maxSelections,
+      choiceCount: choices?.length ?? 0
+    });
+  });
+
+  /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
+  const describedBy = $derived(
+    [callerDescribedBy, showConstraint ? constraintId : undefined].filter(Boolean).join(' ') || undefined
+  );
+
   // To behave correctly for mouse, touch and keyboard users on different browsers, we listen to several events. The radio inputs' events are fired in this order:
   //
   // 1. `keydown` (keyboard only) or `pointerdown` (mouse/touch only; Chrome also fires this when `disabled`)
@@ -305,6 +336,7 @@ The same component can also be used to display the answers of the voter and anot
   style:--line-bg={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-200)'}
   style:--num-choices={choices?.length ?? 0}
   data-testid="question-choices"
+  aria-describedby={describedBy}
   {...concatClass(restProps, fieldsetClass)}>
   <!-- Add a label for screen readers -->
   <legend class="sr-only">{text}</legend>
@@ -443,8 +475,12 @@ The same component can also be used to display the answers of the voter and anot
 
 <!-- Multi-select constraint helper text. Rendered outside the grid
      `<fieldset>` so it does not create a stray grid cell. -->
-{#if mode === 'answer' && multiConstraints}
-  <p class="small-label text-secondary mt-md text-center" data-testid="question-choice-helper">
+{#if showConstraint && multiConstraints}
+  <p
+    id={constraintId}
+    class="small-label mt-md text-center {constraintUnmet ? 'text-warning' : 'text-secondary'}"
+    data-unmet={constraintUnmet ? 'true' : undefined}
+    data-testid="question-choice-helper">
     {multiConstraints.effectiveMin === multiConstraints.effectiveMax
       ? t('questions.multiChoice.selectExact', { count: multiConstraints.effectiveMax })
       : t('questions.multiChoice.selectRange', {

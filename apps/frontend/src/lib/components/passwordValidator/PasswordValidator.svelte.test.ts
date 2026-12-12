@@ -113,6 +113,14 @@ describe('PasswordValidator progress', () => {
     expect(progressTargets.at(-1)).toBeCloseTo(3 / POSITIVE_RULE_COUNT);
   });
 
+  it('pushes the strength of a valid password that lacks character classes', () => {
+    // `abcdefgh` is long enough and so valid, but it meets only the length and lowercase rules.
+    render('abcdefgh');
+    settle();
+
+    expect(progressTargets.at(-1)).toBeCloseTo(2 / POSITIVE_RULE_COUNT);
+  });
+
   it('pushes a fresh target into the tweened handle on every recomputation', () => {
     const props = render('');
     settle();
@@ -126,5 +134,25 @@ describe('PasswordValidator progress', () => {
     // A conversion that dropped the push would leave the count unmoved here while the rule list above the bar updated — the exact silent failure this file exists to catch.
     expect(progressTargets.length).toBeGreaterThan(pushesBefore);
     expect(progressTargets.at(-1)).toBeCloseTo(3 / POSITIVE_RULE_COUNT);
+  });
+});
+
+describe('PasswordValidator rule list', () => {
+  it('lists the rules that are not enforced under the stronger-with label, and the enforced ones above it', () => {
+    render('');
+    settle();
+
+    const strength = document.querySelector('[data-testid="password-validator-strength-rules"]');
+    expect(strength?.parentElement?.firstChild?.textContent?.trim()).toBe(
+      'contestantApp.register.passwordValidation.strongerWith'
+    );
+    expect(Array.from(strength?.querySelectorAll('li') ?? [], (li) => li.textContent?.trim())).toEqual([
+      'contestantApp.register.passwordValidation.uppercase',
+      'contestantApp.register.passwordValidation.lowercase',
+      'contestantApp.register.passwordValidation.number',
+      'contestantApp.register.passwordValidation.symbol'
+    ]);
+    const topLevel = strength?.parentElement?.parentElement;
+    expect(topLevel?.firstElementChild?.textContent?.trim()).toBe('contestantApp.register.passwordValidation.length');
   });
 });
