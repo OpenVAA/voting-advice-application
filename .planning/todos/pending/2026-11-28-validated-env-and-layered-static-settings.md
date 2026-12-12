@@ -13,6 +13,9 @@ files:
   - packages/app-shared/src/settings/staticSettings.type.ts
   - packages/app-shared/src/settings/dynamicSettings.ts
   - .env.example
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Validate env and layer static settings overrides

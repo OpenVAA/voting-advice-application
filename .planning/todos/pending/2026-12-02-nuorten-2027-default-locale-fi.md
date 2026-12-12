@@ -7,6 +7,9 @@ keywords: [default-locale, bootstrap, nuorten-2027, projects-table, paraglide, b
 source: "Phase 202 (202-06), hand-off of the production default"
 files:
   - infra/envs/nuorten-2027/ (downstream repository)
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Nuorten vaalikone 2027 — BOOTSTRAP_DEFAULT_LOCALE=fi and a Finnish projects.default_locale

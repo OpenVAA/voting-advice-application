@@ -7,6 +7,9 @@ keywords: [e2e-run, env-posture, workers, e2e-slow-host, audit]
 source: "Phases 197-200 code review, IN-07"
 files:
   - tests/scripts/e2e-run.sh
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Make env-posture.txt's expected_workers honour --workers and E2E_SLOW_HOST

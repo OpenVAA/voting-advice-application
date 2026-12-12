@@ -17,3 +17,4 @@ Out-of-scope findings met while executing this phase. Not fixed here.
   `tests/tests/utils/tcpForward.test.ts` (TypeScript 6.0.3, `@types/node` 24.19.2 installed). No file of 210-01 is
   among them; `yarn lint:check` stops at its first link here anyway (the docs lint on the uncommitted
   `navigation.config.ts`), so this link is not reached by the chain in this tree.
+  status: acknowledged

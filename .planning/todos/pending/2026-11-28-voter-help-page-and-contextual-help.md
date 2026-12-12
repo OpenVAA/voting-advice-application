@@ -9,6 +9,9 @@ github_issues: [369]
 files:
   - apps/frontend/src/routes/(voters)
   - apps/frontend/src/routes/contestant/help
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add a voter Help page and contextual help

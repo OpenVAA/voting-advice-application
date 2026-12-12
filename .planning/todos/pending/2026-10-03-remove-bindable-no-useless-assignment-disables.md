@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/dynamic-components/entityList/EntityList.svelte (line 45, above `itemsShown = $bindable(0)`)
 tags: [frontend, tooling, improvement]
 keywords: [eslint, no-useless-assignment, bindable, eslint-plugin-svelte, lint-disable]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

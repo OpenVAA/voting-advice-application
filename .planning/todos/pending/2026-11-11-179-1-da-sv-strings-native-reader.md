@@ -14,6 +14,9 @@ files:
 tags: [voter, frontend, translations, improvement]
 keywords: [native-speaker-review, danish, swedish, i18n, machine-translation]
 resolves_phase: 206
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

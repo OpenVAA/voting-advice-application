@@ -9,6 +9,9 @@ files:
   - .planning/quick/260930-kxi-pr-888-follow-ups-docker-ci-build-dev-se/gate-evidence/pgtap-summary.txt
 tags: [tooling, improvement]
 keywords: [planning, gate-evidence, tracked-files, cleanup]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

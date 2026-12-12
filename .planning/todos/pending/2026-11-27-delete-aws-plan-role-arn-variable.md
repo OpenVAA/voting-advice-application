@@ -9,6 +9,9 @@ files:
   - .github/workflows/infra-plan.yml
 tags: [infra, ci, improvement]
 keywords: [github-variables, aws-plan-role, deploy-staging, cleanup]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "uat-179-1-nomination-radios: The radio buttons of Edit nominations use the same component as the registration options, have a border and can be seen in light and dark."
 created: 2026-10-31T17:30:00Z
 updated: 2026-10-31T18:20:00Z
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

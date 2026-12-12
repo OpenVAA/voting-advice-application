@@ -9,6 +9,9 @@ source: "Phase 207 verification, human item 3 (207-VERIFICATION.md); routed to p
 files:
   - .planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md
   - .planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # D-85: read the Supabase plan, compute and pool sizes from the dashboard

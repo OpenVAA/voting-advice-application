@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/server/admin/jobs/
   - apps/frontend/src/lib/dynamic-components/entityCard/
   - packages/app-shared/src/settings/dynamicSettings.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Generate AI summaries of candidates and parties

@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/routes/auth/confirm/+page.svelte
   - tests/tests/fixtures/contestant/authConfirmPage.fixture.ts
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # A press of Continue before hydration can strand the user on the confirm page

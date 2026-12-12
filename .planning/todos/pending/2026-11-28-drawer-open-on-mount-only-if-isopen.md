@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/components/modal/drawer/Drawer.svelte
   - apps/frontend/src/lib/components/modal/ModalContainer.svelte
   - apps/frontend/src/lib/components/modal/drawerHost/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Open Drawer on mount only when isOpen

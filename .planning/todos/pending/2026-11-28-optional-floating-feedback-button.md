@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/dynamic-components/feedback/
   - apps/frontend/src/lib/dynamic-components/survey/
   - apps/frontend/src/lib/layouts/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add optional floating feedback button

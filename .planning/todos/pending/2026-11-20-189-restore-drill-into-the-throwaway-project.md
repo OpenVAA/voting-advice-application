@@ -12,6 +12,9 @@ files:
   - infra/scripts/bootstrap.sql
 tags: [supabase, infra, improvement]
 keywords: [restore, backup, drill, disaster-recovery, supabase]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

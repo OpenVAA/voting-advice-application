@@ -10,6 +10,9 @@ source: "Phase 210 sitting, production step 10 (record line APP_NAME_OVERRIDE=ab
 files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # The production project holds no `dynamic.appName` translation override

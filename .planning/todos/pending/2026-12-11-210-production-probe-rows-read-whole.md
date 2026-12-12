@@ -11,6 +11,9 @@ files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
   - infra/scripts/probe/checks.mjs
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # The production conformance probe failed `rows.read-whole`

@@ -11,6 +11,9 @@ files:
 blocked_on: 'nothing - the precondition landed in Phase 157. Needs an owning phase and a behaviour decision.'
 tags: [frontend, app-shared, translations, improvement]
 keywords: [i18n, translate, get-localized, app-shared, consolidation]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Status: filed, not implemented - and the blocker the research named is DISCHARGED

@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/server/admin/
   - packages/question-info/
   - packages/argument-condensation/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Admin UI to edit and reprompt generated question info

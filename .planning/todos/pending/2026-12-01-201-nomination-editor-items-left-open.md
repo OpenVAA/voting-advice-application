@@ -6,6 +6,9 @@ severity: minor
 source: "Phase 201 close (201-07): the items of the write-path todo and the states todo the phase did not take"
 tags: [contestant, supabase, tests, improvement]
 keywords: [nominations, set-entity-nominations, nomination-editor, e2e-coverage, pgtap]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 Filed by Phase 201 from the two Phase 177 todos it closed (`completed/2026-10-11-177-nomination-write-path-checks-the-database-does-not-make.md`, `completed/2026-10-11-177-states-held-by-component-cases-and-seen-in-no-browser.md`). Each item keeps its number in its source todo.

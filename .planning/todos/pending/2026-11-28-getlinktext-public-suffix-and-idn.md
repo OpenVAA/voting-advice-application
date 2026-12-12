@@ -8,6 +8,9 @@ source: "GitHub issue #727"
 github_issues: [727]
 files:
   - apps/frontend/src/lib/utils/links.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Make getLinkText handle public suffixes and IDNs

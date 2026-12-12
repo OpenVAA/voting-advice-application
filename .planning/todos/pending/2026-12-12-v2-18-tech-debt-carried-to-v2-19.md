@@ -6,6 +6,9 @@ severity: minor
 milestone: v2.19
 tags: [queued-v2.19, tech-debt, v2.18-close]
 source: ".planning/workstreams/contestant-production/v2.18-MILESTONE-AUDIT.md (tech_debt)"
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # v2.18 tech debt with no todo of its own, carried to v2.19

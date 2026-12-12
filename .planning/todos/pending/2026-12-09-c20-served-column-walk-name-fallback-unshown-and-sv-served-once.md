@@ -10,6 +10,9 @@ files:
   - .planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-session-1.sh
   - .planning/workstreams/contestant-production/phases/202-finnish-default-locale-from-one-source/evidence/202-05-column-walk.md
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # C.20: the served column walk did not show the election name's fallback, and served sv on one of two fetches

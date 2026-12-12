@@ -11,6 +11,9 @@ source: "Phase 207 plan 207-09 session 1 (evidence/207-09-session-1.md), carried
 files:
   - .planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-carry.md
   - .planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-session-1-guide.md
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # A11Y-08 row C.18 (CI1 in its five variants) was not walked on staging

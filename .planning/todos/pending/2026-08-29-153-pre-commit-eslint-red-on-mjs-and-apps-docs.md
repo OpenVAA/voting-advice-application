@@ -9,6 +9,9 @@ suggested_phase: future-build-tooling
 tags: [tooling, bug]
 keywords: [lint-staged, pre-commit, eslint, no-console, func-style, no-control-regex, apps-docs, ERR_INTERNAL_ASSERTION, v10_config_lookup_from_file, REVIEW-CFG-08, churn, mjs, config-lookup, husky]
 github_issues: [756]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # `eslint --fix` in the pre-commit hook is red on `.mjs`, and aborts on `apps/docs`

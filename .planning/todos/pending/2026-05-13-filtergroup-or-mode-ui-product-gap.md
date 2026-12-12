@@ -7,6 +7,9 @@ status: pending
 created: 2026-05-13
 tags: [voter, frontend, filters, ui, feat]
 keywords: [filter-group, or-mode, logic-operator, entity-filters, product-gap]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # FilterGroup OR-mode UI PRODUCT-GAP

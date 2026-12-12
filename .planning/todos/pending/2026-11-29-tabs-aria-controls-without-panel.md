@@ -9,6 +9,9 @@ files:
   - apps/frontend/src/lib/components/tabs/Tabs.svelte
   - apps/frontend/src/lib/components/tabs/Tabs.type.ts
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Let a Tabs consumer without a panel opt out of aria-controls

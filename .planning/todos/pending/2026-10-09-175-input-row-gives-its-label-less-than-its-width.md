@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/settings/+page.svelte
 tags: [contestant, frontend, ui, improvement]
 keywords: [input-row, label-width, flex-shrink, phone-width, layout]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## 1. The row shrinks the label and the control in proportion

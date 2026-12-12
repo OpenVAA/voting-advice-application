@@ -12,6 +12,9 @@ files:
   - packages/app-shared/src/settings/dynamicSettings.type.ts
   - packages/matching/
   - apps/frontend/src/lib/routes/route.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Order voter questions dynamically by uncertainty reduction

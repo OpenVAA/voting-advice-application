@@ -1,6 +1,9 @@
 ---
 tags: [contestant, tests, bug]
 keywords: [reach-proof, login-url, pathname, axe, false-fail]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Reach proof matches the login URL against the full URL, not the pathname

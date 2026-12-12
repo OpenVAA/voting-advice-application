@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte
   - apps/frontend/src/lib/dynamic-components/entityCard
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Let voters pin questions to the top of comparisons

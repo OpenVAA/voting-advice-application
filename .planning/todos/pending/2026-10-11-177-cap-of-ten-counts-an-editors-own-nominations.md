@@ -14,6 +14,9 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts
 tags: [contestant, supabase, bug]
 keywords: [nomination-cap, rls, parent-nominations, placeholder, quota]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What is built

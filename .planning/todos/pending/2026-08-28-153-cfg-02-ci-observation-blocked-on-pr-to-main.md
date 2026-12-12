@@ -8,6 +8,9 @@ priority: medium
 suggested_phase: 163-ci-hardening
 tags: [ci, tooling, improvement]
 keywords: [REVIEW-CFG-02, node-engine-range-negative-control, assert-node-engine, main.yaml, ci-trigger, workflow_dispatch, integration-branch, D3, D-N2, negative-control, deferred-verification, gh-run-view, ci-observation, node-engine, workflow-run, evidence, skill-drift, audit]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # The negative-control job's first CI run is unobserved

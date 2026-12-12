@@ -9,6 +9,9 @@ files:
   - packages/dev-seed/src/cli/seed.ts
 tags: [supabase, dev-seed, tooling, improvement]
 keywords: [supabase-url, silent-default, loopback, fail-loudly, env, database-url, lint-schema]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

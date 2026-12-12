@@ -11,6 +11,9 @@ tags: [queued-v2.19, contestant, frontend, ui, improvement]
 keywords: [manual-check, password-rules, browser, passwordrules, set-password]
 resolves_phase: 206
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What to do

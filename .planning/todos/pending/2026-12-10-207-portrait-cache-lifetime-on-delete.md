@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/utils/entityImageUpload.ts
   - packages/dev-seed/src/supabaseAdminClient.ts
   - apps/docs/src/routes/(content)/developers-guide/deployment/hosted-settings/+page.md
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Portraits are cached for a year with immutable: decide how a deleted or replaced portrait leaves the CDN

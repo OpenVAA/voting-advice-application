@@ -9,6 +9,9 @@ files:
   - apps/supabase/supabase/schema/506-invitation-rpcs.sql
   - apps/supabase/supabase/schema/301-auth-functions.sql
   - apps/supabase/supabase/migrations/00006_account_lookup_indexes.sql
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # State or undo the narrowed matching of the indexed account lookups

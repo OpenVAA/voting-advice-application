@@ -6,6 +6,9 @@ severity: minor
 source: operator, 2026-10-11 (note under B3 of v2.17-DISCUSSION-POINTS.md, workstream deployment)
 tags: [voter, frontend, app-shared, feat]
 keywords: [analytics, relay, settings, allowlist, denylist, events]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

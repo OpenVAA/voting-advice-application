@@ -12,6 +12,9 @@ files:
   - .planning/workstreams/contestant-production/quick/261211-txy-fix-phase-210-advisories-wr-07-enforce-r/261211-txy-command-changes.md
   - .planning/workstreams/contestant-production/quick/261211-txy-fix-phase-210-advisories-wr-07-enforce-r/deferred-items.md
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Re-approve the launch runbook's changed rollback commands

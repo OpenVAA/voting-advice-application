@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte
   - packages/data/src/core/dataObject.ts
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Respect constituency sort_order in ConstituencySelector

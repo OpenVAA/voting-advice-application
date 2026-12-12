@@ -11,6 +11,9 @@ files:
   - packages/supabase-types/src/database.overrides.ts
 tags: [supabase, improvement]
 keywords: [edge-functions, deno, supabase-types, type-safety]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

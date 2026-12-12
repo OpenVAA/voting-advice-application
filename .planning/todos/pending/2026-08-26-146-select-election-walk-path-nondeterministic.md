@@ -8,6 +8,9 @@ files:
   - tests/tests/utils/selectElection.ts
 tags: [voter, tests, improvement]
 keywords: [determinism, select-election, focus, visual-regression, walk]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

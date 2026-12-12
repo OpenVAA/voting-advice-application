@@ -9,6 +9,9 @@ source: "Phase 206 (206-06 deferred-items.md)"
 files:
   - apps/frontend/src/lib/components/modal/ModalContainer.svelte
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # A dialog's delayed autofocus takes focus from a field already in use

@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/routes/api/oidc/authorize/+server.ts
   - apps/frontend/src/lib/server/constants.ts
   - .env.example
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add signed requests or PAR to Signicat provider

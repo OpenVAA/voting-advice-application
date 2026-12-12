@@ -13,6 +13,9 @@ files:
   - .yarnrc.yml
 tags: [supabase, tests, tooling, improvement]
 keywords: [supabase-cli, native-runtime, worktree, ports, e2e, spike]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Why

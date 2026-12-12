@@ -8,6 +8,9 @@ suggested_phase: when a route first needs its own cache-control header
 re_check_trigger: "any new `setHeaders({ 'cache-control': … })` call in apps/frontend"
 tags: [frontend, improvement]
 keywords: [supabase-ssr, cookies, cache-control, setHeaders, sveltekit, auth, set-headers]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Duplicate `cache-control` header risk (169-07)

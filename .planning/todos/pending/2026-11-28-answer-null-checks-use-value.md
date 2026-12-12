@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/components/questions/QuestionActions.svelte
   - apps/frontend/src/routes/(voters)/(located)/results/statistics/+page.svelte
   - apps/frontend/src/lib/dynamic-components/entityCard/EntityCard.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Check answer values not Answer objects for missing

@@ -9,6 +9,9 @@ files:
   - packages/dev-seed/src/writer.ts
 tags: [dev-seed, tests, improvement]
 keywords: [external-id-prefix, portraits, determinism, e2e-base, seed]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

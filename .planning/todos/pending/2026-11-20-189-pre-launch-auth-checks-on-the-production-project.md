@@ -14,6 +14,9 @@ keywords: [pre-launch, identity-callback, rate-limit, hosted-supabase, auth, sig
 resolves_phase: 210
 updated: "2026-12-11, phase 210 (evidence/210-session.md): checks 1 to 4 have dated results; open: both halves of the shared sign-in budget (not run), the rate_limit_verify sizing for the launch's bank sign-in peak, and the Sb-Forwarded-For check"
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

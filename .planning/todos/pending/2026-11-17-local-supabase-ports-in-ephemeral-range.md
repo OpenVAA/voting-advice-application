@@ -5,6 +5,9 @@ source: Phase 187 plan 187-28 (run 44033456141 attempt 1, `ci-evidence/187-final
 target: after the stream merges
 tags: [supabase, ci, tooling, bug]
 keywords: [supabase-ports, ephemeral-range, ci-flake, supabase-start, config-toml]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 Note, 2026-11-20: re-targeted from phase 189 because it needs the merged default branch: the fix belongs to the stream that owns `apps/supabase/supabase/config.toml` and `main.yaml`'s E2E jobs after the merge.

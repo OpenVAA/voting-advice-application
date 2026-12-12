@@ -10,6 +10,9 @@ files:
 tags: [contestant, frontend, ui, translations, improvement]
 keywords: [manual-check, phone-width, locales, entry-flow, overflow]
 resolves_phase: 206
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What to do

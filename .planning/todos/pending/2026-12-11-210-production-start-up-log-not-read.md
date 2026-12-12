@@ -11,6 +11,9 @@ files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
   - .planning/todos/pending/2026-12-02-nuorten-2027-default-locale-fi.md
 milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # The production frontend's start-up log was not read
