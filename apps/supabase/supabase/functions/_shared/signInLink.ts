@@ -7,8 +7,13 @@
  */
 
 import { SIGN_IN_MAIL_LOCALES } from './mailTemplates.ts';
-import type { LinkApp } from './contract.ts';
 import type { SignInMailLocale } from './mailTemplates.ts';
+
+/** The apps a link can land in. A request that names none is the Contestant App's. */
+export const LINK_APPS = ['contestant', 'admin'] as const;
+
+/** An app a link can land in. */
+export type LinkApp = (typeof LINK_APPS)[number];
 
 /** The path of the application's confirm page, after the locale segment: the page a mailed link opens, which asks the reader to continue before the token is verified. */
 const LINK_PATH = '/auth/confirm';
