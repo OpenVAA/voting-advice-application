@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/routes/admin/(protected)/+page.svelte
   - apps/frontend/src/lib/routes/routeConsistency.test.ts
 related_phase: 158
+resolves_phase: 240
 tags: [admin, frontend, bug]
 keywords: [factor-analysis, admin-routes, broken-link, route-map]
 ---
