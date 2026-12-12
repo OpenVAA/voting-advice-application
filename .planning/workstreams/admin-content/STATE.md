@@ -4,11 +4,11 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 status: planning
 last_updated: "2026-12-12T17:00:00.000Z"
-last_activity: 2026-12-12 -- roadmap created (phases 240-248, 36/36 requirements mapped); Phase 240 ready to plan
+last_activity: 2026-12-12 -- Phase 240 context gathered; Phase 242 planned (3 plans)
 progress:
   total_phases: 9
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 240 of 240–248 (Admin Component Audit and Library Decision), 1st of 9
-Plan: — (not planned yet)
+Plan: — (context gathered; ready to plan)
 Status: Ready to plan
-Last activity: 2026-12-12 — Roadmap created
+Last activity: 2026-12-12 — Phase 240 context gathered (`240-CONTEXT.md`); Phase 242 planned (3 plans, `242-01..03-PLAN.md`), ready to execute
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -57,9 +57,10 @@ None for this workstream beyond the requirements.
 
 ### Blockers/Concerns
 
-- MODEL-03's "voter preview": the Admin App has no voter-preview route; the roadmap reads it as the voter app viewed by a signed-in admin. Confirm during Phase 242 planning.
+- MODEL-03's "voter preview": read as the voter app viewed by a signed-in admin; Phase 242's plan pins it with an admin-equals-anonymous `get_questions` pgTAP test (resolved in planning).
+- Phase 242 open item for the operator: draft reads gated on `project.edit_questions` (same permission as writes) trips lint 9001; the plan adds two `SAME_PERMISSION_ALLOW` entries in `lint-schema.mjs` (a security surface) instead of a new read-drafts permission.
 
 ## Session Continuity
 
-**Stopped At:** Roadmap created; next `/gsd:plan-phase 240` (and 242 in parallel)
-**Resume File:** None
+**Stopped At:** Phase 240 context gathered; Phase 242 planned
+**Resume File:** .planning/workstreams/admin-content/phases/240-admin-component-audit-and-library-decision/240-CONTEXT.md

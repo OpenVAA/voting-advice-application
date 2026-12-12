@@ -99,7 +99,10 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. A holder of `project.edit_questions` reads draft questions and categories through their own session, yet an admin signed in and viewing the voter app sees exactly the questions an anonymous voter sees (`get_questions` excludes drafts for every caller). The Admin App has no voter-preview route today; MODEL-03's "voter preview" is read as the voter app viewed by a signed-in admin.
   4. Saving an answer to a draft question is refused by the database; answers stored before a question returned to draft are still there after it is published again.
   5. `.agents/code-review-checklist.md`'s "no per-row publication column" line is amended in the same change (drafts are an editorial state; public visibility otherwise stays the section-3.4 all-of rule), and the phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 242-01-PLAN.md — draft columns, RLS via SECURITY DEFINER helpers, get_questions, OV011 answer refusal, migration + pgTAP (wave 1)
+- [ ] 242-02-PLAN.md — server-side local adapter drops drafts and dangling-category questions (wave 1)
+- [ ] 242-03-PLAN.md — database skills, v2.20 number re-check, full E2E run (wave 2)
 
 ### Phase 243: Question Integrity Guards
 **Goal**: The database refuses the question edits that would corrupt references or stored answers, and an admin can see how many answers an edit touches and is protected from overwriting another admin's work.
@@ -202,7 +205,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 0/TBD | Not started | - |
 | 241. Admin Kit and Existing Pages Migrated | v2.21 | 0/TBD | Not started | - |
-| 242. Draft Questions and Categories | v2.21 | 0/TBD | Not started | - |
+| 242. Draft Questions and Categories | v2.21 | 0/3 | Planned | - |
 | 243. Question Integrity Guards | v2.21 | 0/TBD | Not started | - |
 | 244. Question Interchange Format | v2.21 | 0/TBD | Not started | - |
 | 245. Category and Question Management | v2.21 | 0/TBD | Not started | - |
