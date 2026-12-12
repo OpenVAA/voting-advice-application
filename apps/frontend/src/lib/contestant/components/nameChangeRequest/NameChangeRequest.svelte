@@ -1,7 +1,5 @@
 <!--@component
 
-# Name change request
-
 What the profile shows of an entity's name change requests: the button that asks for one, the dialog it opens, the request waiting for the administrators and their decisions.
 
 - A request is offered only while the names are locked because the entity is confirmed (`locked-confirmed`), and not while contestant editing is locked, under which the backend refuses it. An unconfirmed entity edits its names directly.

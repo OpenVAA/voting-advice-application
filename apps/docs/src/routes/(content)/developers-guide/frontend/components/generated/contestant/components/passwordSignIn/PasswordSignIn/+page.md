@@ -31,7 +31,7 @@ Accesses `ContestantContext`.
 - The label is visible, in the control's row, and tied to the control by `for`; the control has no placeholder.
 - The control is `aria-required`, without the native `required` attribute and without the badge an empty required `Input` shows.
 - The control is `aria-invalid` and described by the field's error while that is shown.
-- The field's error and the refusal each have `role="alert"`.
+- The field's error and the refusal are each put into an always-rendered assertive live region, so that they are announced.
 - Both links are links the server renders, and work before the page's script has loaded.
 
 ### Usage

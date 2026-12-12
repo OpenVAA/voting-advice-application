@@ -1,7 +1,5 @@
 <!--@component
 
-# Entity profile fields
-
 The identity, image and colour fields of an entity's profile, as the Contestant App's profile page shows them. Every value comes in as a prop and every edit goes out through a callback, so the fields render wherever the app context is set, in the Contestant App and in the Admin App alike.
 
 - The name fields are read from the descriptor of the entity's type: a candidate's first and last name as single-line fields, an organization's name and short name with a field for each locale. While `nameEditable` is `false` they are locked, show no help line and are not marked as required.

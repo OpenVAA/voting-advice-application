@@ -1,8 +1,5 @@
-<!--@component
-
-# Decided notice
-
-A decision of the administrators on something an entity asked for: the sentence that says what was decided, the administrator's reason as text when there is one, and Dismiss.
+<!--
+@component A decision of the administrators on something an entity asked for: the sentence that says what was decided, the administrator's reason as text when there is one, and Dismiss.
 
 - The reason wraps anywhere and keeps its line breaks, so a long address or a reason of several lines stays within the card.
 - Dismiss is rendered only while the user may dismiss the notice. It is disabled while any dismissal runs and shows that it is loading while this one does.
@@ -30,7 +27,7 @@ A decision of the administrators on something an entity asked for: the sentence 
   reason={notice.reason}
   reasonLabel={t('contestantApp.basicInfo.nameRequest.reasonLabel')}
   dismissText={t('common.dismiss')}
-  canDismiss={!actAs}
+  canDismiss={nameState !== 'locked-act-as'}
   dismissing={!!notices.dismissing}
   loading={notices.dismissing === notice.id}
   onDismiss={() => notices.dismiss(notice.id)}

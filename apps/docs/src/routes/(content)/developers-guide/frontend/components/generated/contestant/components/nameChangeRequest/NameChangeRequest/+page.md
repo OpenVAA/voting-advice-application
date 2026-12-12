@@ -1,7 +1,5 @@
 # NameChangeRequest
 
-# Name change request
-
 What the profile shows of an entity's name change requests: the button that asks for one, the dialog it opens, the request waiting for the administrators and their decisions.
 
 - A request is offered only while the names are locked because the entity is confirmed (`locked-confirmed`), and not while contestant editing is locked, under which the backend refuses it. An unconfirmed entity edits its names directly.
@@ -9,7 +7,7 @@ What the profile shows of an entity's name change requests: the button that asks
 - The dialog's fields are a form that Send submits, also on Enter in a field.
 - A pending request is shown as waiting for the administrators. A new request replaces it, which the dialog says.
 - Each decided request is shown, approved or not accepted, a rejection with the administrator's reason as text, until the user dismisses it.
-- While an administrator acts as the entity, the pending request and the decisions are shown and nothing is offered: no request and no dismissal.
+- While an administrator acts as the entity (`locked-act-as`), the pending request and the decisions are shown and nothing is offered: no request and no dismissal.
 - A request or a dismissal writes no entity row, so the profile's own save is untouched.
 
 ### Properties
@@ -18,11 +16,14 @@ What the profile shows of an entity's name change requests: the button that asks
 - `currentNames`: the names the entity holds.
 - `nameState`: the state of the entity's name fields.
 - `editingLocked`: whether contestant editing is locked.
-- `actAs`: whether an administrator acts as the entity.
 - `notices`: the entity's notices, from `createEntityNotices`.
 - `requestNameChange`: sends a request for the names.
 - `onStale`: called when the backend refuses a request because the page's state is out of date. @default undefined
 - Any valid attributes of a `<div>` element.
+
+### Tracking events
+
+- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request, nor while an administrator acts as the entity.
 
 The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-reason`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
 
@@ -34,9 +35,8 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   currentNames={nameValues}
   nameState={currentNameState}
   editingLocked={contestantCtx.answersLocked}
-  actAs={!!contestantCtx.actAs}
   {notices}
-  requestNameChange={(names) => writer.requestNameChange({ type, id, names })} />
+  requestNameChange={contestantCtx.requestNameChange} />
 ```
 
 ## Source

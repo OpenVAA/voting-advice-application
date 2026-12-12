@@ -1,7 +1,5 @@
 # EntityProfileFields
 
-# Entity profile fields
-
 The identity, image and colour fields of an entity's profile, as the Contestant App's profile page shows them. Every value comes in as a prop and every edit goes out through a callback, so the fields render wherever the app context is set, in the Contestant App and in the Admin App alike.
 
 - The name fields are read from the descriptor of the entity's type: a candidate's first and last name as single-line fields, an organization's name and short name with a field for each locale. While `nameEditable` is `false` they are locked, show no help line and are not marked as required.
@@ -39,5 +37,5 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 
 ## Source
 
-- Component: [apps/frontend/src/lib/contestant/components/entityProfileFields/EntityProfileFields.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/components/entityProfileFields/EntityProfileFields.svelte)
-- Types: [apps/frontend/src/lib/contestant/components/entityProfileFields/EntityProfileFields.type.ts](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/components/entityProfileFields/EntityProfileFields.type.ts)
+- Component: [apps/frontend/src/lib/dynamic-components/entityProfileFields/EntityProfileFields.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/entityProfileFields/EntityProfileFields.svelte)
+- Types: [apps/frontend/src/lib/dynamic-components/entityProfileFields/EntityProfileFields.type.ts](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/dynamic-components/entityProfileFields/EntityProfileFields.type.ts)
