@@ -66,7 +66,7 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
     type="text"
     readonly
     {value}
-    class="input input-bordered w-full font-mono"
+    class="input input-bordered w-full"
     aria-describedby={describedBy}
     onfocus={(event) => event.currentTarget.select()}
     data-testid={part('value')} />
