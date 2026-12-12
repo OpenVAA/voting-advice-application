@@ -4,12 +4,13 @@ title: "The production conformance probe failed rows.read-whole while the projec
 area: deployment
 severity: minor
 requirement: OPS-04
-tags: [deployment, supabase, probe, launch]
+tags: [queued-v2.19, deployment, supabase, probe, launch]
 keywords: [ops-04, probe-hosted, rows.read-whole, max-rows, open-for-voters, phase-210]
 source: "Phase 210 sitting, production step 7 (record lines PROBE_EXIT=1, PROBE_PASSED=22, PROBE_FAILED=rows.read-whole)"
 files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
   - infra/scripts/probe/checks.mjs
+milestone: v2.19
 ---
 
 # The production conformance probe failed `rows.read-whole`
@@ -28,3 +29,7 @@ unverified by a read.
 Once the production project is open to voters with its nominations imported (more than 1000), run the probe again
 from a checkout at the downstream deploy's upstream commit (runbook check 1) and record the result with its date.
 Expected: every check `PASS`, exit 0.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

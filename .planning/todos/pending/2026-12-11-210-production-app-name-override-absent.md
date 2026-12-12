@@ -4,11 +4,12 @@ title: "The production project holds no dynamic.appName translation override, so
 area: deployment
 severity: major
 requirement: OPS-04
-tags: [deployment, mail, translations, downstream, launch]
+tags: [queued-v2.19, deployment, mail, translations, downstream, launch]
 keywords: [ops-04, translationOverrides, dynamic.appName, account-access, app_settings, nuorten-2027, phase-203]
 source: "Phase 210 sitting, production step 10 (record line APP_NAME_OVERRIDE=absent)"
 files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
+milestone: v2.19
 ---
 
 # The production project holds no `dynamic.appName` translation override
@@ -26,3 +27,7 @@ project's mails name no deployment until the override is set. The phase-203 hand
 Before launch, the downstream workstream or the operator sets `translationOverrides['dynamic.appName']` in the
 production project's imported `app_settings` (fi, sv, en), and runbook check 5 is made again: expected `t`.
 Record the date and the result here and close.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

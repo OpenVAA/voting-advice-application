@@ -9,10 +9,11 @@ files:
   - apps/docs/src/routes/(content)/developers-guide/backend/authentication/+page.md
   - apps/supabase/supabase/functions/account-access/index.ts
   - apps/supabase/supabase/functions/identity-callback/index.ts
-tags: [contestant, supabase, infra, improvement]
+tags: [queued-v2.19, contestant, supabase, infra, improvement]
 keywords: [pre-launch, identity-callback, rate-limit, hosted-supabase, auth, sign-in, password-sign-in]
 resolves_phase: 210
 updated: "2026-12-11, phase 210 (evidence/210-session.md): checks 1 to 4 have dated results; open: both halves of the shared sign-in budget (not run), the rate_limit_verify sizing for the launch's bank sign-in peak, and the Sb-Forwarded-For check"
+milestone: v2.19
 ---
 
 ## Problem
@@ -137,3 +138,7 @@ What remains before this todo closes:
 2. The `rate_limit_verify` sizing against the launch's expected bank sign-in peak (routed here by phase 207).
 3. The `Sb-Forwarded-For` header of the platform's rate-limit page, checked before deciding on per-client keying,
    and the residual's `GOTRUE_RATE_LIMIT_HEADER` sentence brought up to date with it.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

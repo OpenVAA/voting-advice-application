@@ -4,12 +4,13 @@ title: "The production frontend's start-up log was not read: check for the base-
 area: deployment
 severity: minor
 requirement: OPS-04
-tags: [deployment, logs, cloudwatch, default-locale, launch]
+tags: [queued-v2.19, deployment, logs, cloudwatch, default-locale, launch]
 keywords: [ops-04, log-read, base-locale, cloudwatch, nuorten-2027, phase-202]
 source: "Phase 210 sitting, production step 10 (record lines LOG_READ=failed, BASE_LOCALE_LINES_30D=not-read)"
 files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
   - .planning/todos/pending/2026-12-02-nuorten-2027-default-locale-fi.md
+milestone: v2.19
 ---
 
 # The production frontend's start-up log was not read
@@ -27,3 +28,7 @@ to the group or the group's name differs from `/openvaa/nuorten-2027/frontend` i
 With a session that can read the production account's logs, take the group's name from
 `terraform output -raw log_group_name` of the downstream AWS root, run the query of runbook check 6, and record the
 count with its date. Expected: no row, or `n` 0. If the name differs from the runbook's, correct the runbook.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

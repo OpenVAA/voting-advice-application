@@ -4,13 +4,14 @@ title: "Re-approve the launch runbook's changed rollback commands, and decide th
 area: deployment
 severity: major
 requirement: OPS-04
-tags: [deployment, runbook, rollback, approval, launch]
+tags: [queued-v2.19, deployment, runbook, rollback, approval, launch]
 keywords: [ops-04, wr-07, reapproval, cmd-hash, zsh, interactive-comments, nuorten-2027]
 source: "Quick task 261211-txy (phase-210 advisory WR-07)"
 files:
   - apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md
   - .planning/workstreams/contestant-production/quick/261211-txy-fix-phase-210-advisories-wr-07-enforce-r/261211-txy-command-changes.md
   - .planning/workstreams/contestant-production/quick/261211-txy-fix-phase-210-advisories-wr-07-enforce-r/deferred-items.md
+milestone: v2.19
 ---
 
 # Re-approve the launch runbook's changed rollback commands
@@ -32,3 +33,7 @@ image's digest" break the rollback. It fails closed (no plan, no apply) but cann
    zsh users. Consider probing the runbook's other sections' in-block comments too.
 2. Show the operator the command diff in `261211-txy-command-changes.md` (plus any zsh fix), and record their
    re-approval in their own words with date and HEAD, as in phase 210's `evidence/210-10-reapproval.md`.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

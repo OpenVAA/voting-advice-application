@@ -5,7 +5,7 @@ area: frontend
 severity: minor
 requirement: A11Y-08
 milestone: v2.19
-tags: [deferred-v2.19, frontend, accessibility, staging, identity-provider, a11y-08]
+tags: [queued-v2.19, deferred-v2.19, frontend, accessibility, staging, identity-provider, a11y-08]
 keywords: [a11y-08, c.16, staging-walk, screen-reader, identity-provider, phone-width]
 source: "Phase 207 plan 207-09 session 1 (evidence/207-09-session-1.md), carried from Phase 206 (206-13, evidence/206-13-carry.md F-02)"
 files:
@@ -54,3 +54,7 @@ Record `ROW C.16=<pass|finding> <note>`. A finding becomes its own fix. This tod
 ## Deferred to v2.19 (operator, 2026-12-12)
 
 The operator deferred this walk to milestone v2.19: some of these identity-provider surfaces have already been addressed in v2.19 work, so the row is walked there, against the v2.19 screens. Phase 206 carries this as an accepted override of A11Y-08 (`206-VERIFICATION.md`).
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

@@ -3,12 +3,13 @@ created: 2026-12-09
 title: "C.20: the served column walk did not show the election name's fallback, and served sv on one of two fetches"
 area: frontend
 severity: minor
-tags: [frontend, i18n, staging, default-locale]
+tags: [queued-v2.19, frontend, i18n, staging, default-locale]
 keywords: [c.20, projects.default_locale, column-walk, election-name-fallback, memo, phase-202]
 source: "Phase 207 plan 207-09 session 1, step 10 (evidence/207-09-session-1.md § Phase 202's served column walk); row C.20 of 206-13-carry.md"
 files:
   - .planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-session-1.sh
   - .planning/workstreams/contestant-production/phases/202-finnish-default-locale-from-one-source/evidence/202-05-column-walk.md
+milestone: v2.19
 ---
 
 # C.20: the served column walk did not show the election name's fallback, and served sv on one of two fetches
@@ -51,3 +52,7 @@ What it means:
 2. Re-walk locally, or at the next staging sitting.
 3. If the name still does not follow, or sv is served stale after the memo's lifetime, open a fix against Phase 202's
    follower.
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).
