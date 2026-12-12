@@ -857,7 +857,7 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
-      // The save leads to the next question, a page of the same route as this one.
+      // By the data the page holds, Continue leads to the next question, a page of the same route as this one; the refresh it makes first finds the nomination gone.
       await contestantQuestionPage.clickContinue();
       await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });

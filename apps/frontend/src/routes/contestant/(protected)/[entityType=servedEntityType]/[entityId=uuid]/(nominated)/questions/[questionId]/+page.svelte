@@ -6,7 +6,7 @@ Display a question for answering, or for display while answers are locked.
 
 A chosen answer is stored at once through the page's autosave, as on the questions list, with a status line under the answer. A multiple-choice selection is stored only while the number chosen is inside its limits. The open answer of a question that allows one is stored as it is typed, once typing pauses and when the field is left, while the question has an answer. Text still pending when the page moves to another question is stored for the question it was typed for. An open answer written before an answer is chosen is held by the page and stored with the answer once one is: nothing ever stores an open answer with no answer. Leaving the page while it holds such an open answer, or a multiple-choice selection outside its limits, asks first, and Cancel drops either.
 
-The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
+The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. A press of it first reads the entity's data again, showing that it is loading, and leads where that data says, so that a nomination removed elsewhere meanwhile leads to the entity's home. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
 
 Beside the main button, Cancel drops what the page holds unstored and returns to the questions list. With nothing held, it is a Return to the list while the main button leads on, and it is not shown while the main button itself returns to the list.
 
@@ -36,6 +36,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { getCustomData, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
+  import { onDestroy } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
@@ -48,6 +49,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { OpinionQuestionInput, QuestionBasicInfo } from '#lib/components/questions/index.ts';
   import { hasNomination, questionContinueTarget, taskStateOf } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave, createOpinionAnswerStager } from '#lib/contestant/utils/answerAutosave.svelte.ts';
+  import { getEntityRefresh } from '#lib/contestant/utils/entityRefresh.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -75,6 +77,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   const answersLocked = $derived(contestantCtx.answersLocked || saveRefusedByLockFor === parseParams(page).questionId);
   const questionBlocks = $derived(contestantCtx.questionBlocks);
   const { pageStyles, video } = getLayoutContext();
+  const refreshEntity = getEntityRefresh();
 
   /**
    * Report a stored write.
@@ -119,6 +122,11 @@ A write refused because the entity was changed elsewhere since it was read says 
   let answerValid = $state(true);
   /** The element around the answer input, in which `focusAnswer` looks for the answer's controls. */
   let answerArea = $state<HTMLElement>();
+  /** Whether the main button is reading the entity's data again before it leads on. */
+  let leading = $state(false);
+  /** Whether the page has been torn down, as it is when a refresh of the entity's data redirected elsewhere. */
+  let destroyed = false;
+  onDestroy(() => (destroyed = true));
 
   ////////////////////////////////////////////////////////////////////
   // Get the current question
@@ -278,11 +286,21 @@ A write refused because the entity was changed elsewhere since it was read says 
   }
 
   /**
-   * Lead on from the question, where the main button says.
+   * Read the entity's data again, then lead on from the question to where the main button says by that data. The refresh runs before the navigation, because an invalidation while a navigation is in flight replaces it. Nothing follows the refresh when it moved the user elsewhere, as the load of a page that needs a nomination does for an entity that lost it.
    */
-  function handleContinue(): void {
-    if (!canContinue) return;
-    goto(getRoute.current(prospectiveTarget.route));
+  async function handleContinue(): Promise<void> {
+    if (!canContinue || leading) return;
+    leading = true;
+    const questionId = question.id;
+    try {
+      await refreshEntity();
+      if (destroyed || parseParams(page).questionId !== questionId) return;
+      await goto(getRoute.current(prospectiveTarget.route)).catch((e) =>
+        log.error(`[Contestant app question page] Error leading on from the question: ${(e as Error)?.message}`)
+      );
+    } finally {
+      leading = false;
+    }
   }
 
   /**
@@ -402,6 +420,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                 text={continueLabel}
                 onclick={handleContinue}
                 disabled={!canContinue}
+                loading={leading}
                 disabledReasonId={continueBlockedReason ? CONTINUE_REASON_ID : undefined}
                 onDisabledPress={focusAnswer}
                 variant="main"

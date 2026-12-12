@@ -7,7 +7,7 @@
   - the user data with the entity and its nominations, to the user-data store, for the signed-in user the user-level load names
 - Renders the act-as banner above the page, and above the read-failure view, while an administrator acts as the entity.
 - Renders the read-failure view in place of the page when the load could not read the entity, or when its data is not usable. The view offers to try again, the support block and logout; the user is not signed out.
-- Refreshes the entity's data when a navigation the application makes inside the entity moves to another section of it (the home, the profile, the questions, the preview, the nominations), by invalidating the entity load's dependency key, so a change an administrator made shows on the user's next move between sections. A navigation within a section, from one question to the next or from one editor step to the next, reads nothing from the server. A Back or Forward through the browser's history reads nothing from the server: it shows the page as the browser left it, which is also what keeps the page of a user whose sign-out failed on screen. Only what changed is applied: a refresh that brings the data already applied applies nothing.
+- Refreshes the entity's data when a navigation the application makes inside the entity moves to another section of it (the home, the profile, the questions, the preview, the nominations), by invalidating the entity load's dependency key, so a change an administrator made shows on the user's next move between sections. A navigation within a section, from one question to the next or from one editor step to the next, reads nothing from the server, except the one the main button of a question page makes, which refreshes the entity's data through this layout before it navigates. A Back or Forward through the browser's history reads nothing from the server: it shows the page as the browser left it, which is also what keeps the page of a user whose sign-out failed on screen. Only what changed is applied: a refresh that brings the data already applied applies nothing.
 - Keeps the last good data on screen, and logs the failure, when such a refresh fails, provided that data is of the entity the URL names. A failure on the first entry, on a change of entity or on any other rerun of the load is shown as the read-failure view.
 - Lets go of the entity when the user leaves the entity tree: the user-data store is emptied, and the entity's persisted answer draft is kept.
 -->
@@ -19,6 +19,7 @@
   import { ReadFailure } from '#contestant/components/readFailure/index.ts';
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
+  import { setEntityRefresh } from '#lib/contestant/utils/entityRefresh.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { afterNavigate, invalidate } from '$app/navigation';
   import { page } from '$app/state';
@@ -62,6 +63,12 @@
       else refreshesInFlight.delete(entityId);
     }
   }
+
+  // Offered to the pages below, for a refresh before a navigation they make. A route without an entity id has nothing to refresh.
+  setEntityRefresh(async () => {
+    const entityId = page.params.entityId;
+    if (entityId) await refreshEntity(entityId);
+  });
 
   const ENTITY_ROUTE_SEGMENT = '[entityId=uuid]';
 

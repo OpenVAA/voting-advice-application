@@ -4,7 +4,7 @@
  * What this file holds:
  *
  * 1. **The label of the main button.** "Continue" while it leads onward — another question is unanswered, or this is the last unanswered one — and "Return" when this is an answered question with none left.
- * 2. **Where the main button leads.** Nothing is saved by it. The first unanswered question while one remains; the profile, or the entity's home, once this question has answered the last unanswered one, also after its answer was stored; the questions list after an edit with none left, when it is the page's only way back.
+ * 2. **Where the main button leads.** Nothing is saved by it. It reads the entity's data again through the entity layout's refresh, disabled meanwhile so a second press does nothing, and leads where the data read says, or nowhere when the page was torn down meanwhile. The first unanswered question while one remains; the profile, or the entity's home, once this question has answered the last unanswered one, also after its answer was stored; the questions list after an edit with none left, when it is the page's only way back.
  * 3. **A chosen answer is stored at once,** through the autosave, with a status line; a multiple-choice selection outside its limits is not stored, the page asks before it is left and Cancel drops it. A stored write sends `contestantAnswer_saved` from the question; a write not stored sends nothing.
  * 4. **Answers locked.** No main button and no Cancel, and a Return button to the list.
  * 5. **A write the answers lock refuses.** The page says that answers can no longer be edited for the question, and reads its data again: when the write rejects with the answers-locked error, and when any other failed write is followed by a read of the lock alone that finds answers locked. A failed write after which the lock is read as open runs no load again, and the status line says the write failed.
@@ -92,18 +92,29 @@ vi.mock('$app/state', async (importOriginal) => ({
   }
 }));
 
-const { getQuestion, setAnswer, save, saveAnswers, resetUnsaved, goto, refreshAll, readAnswersLocked, track } =
-  vi.hoisted(() => ({
-    track: vi.fn(),
-    readAnswersLocked: vi.fn(),
-    getQuestion: vi.fn(),
-    setAnswer: vi.fn(),
-    save: vi.fn(),
-    saveAnswers: vi.fn(),
-    resetUnsaved: vi.fn(),
-    goto: vi.fn(),
-    refreshAll: vi.fn()
-  }));
+const {
+  getQuestion,
+  setAnswer,
+  save,
+  saveAnswers,
+  resetUnsaved,
+  goto,
+  refreshAll,
+  refreshEntity,
+  readAnswersLocked,
+  track
+} = vi.hoisted(() => ({
+  track: vi.fn(),
+  readAnswersLocked: vi.fn(),
+  getQuestion: vi.fn(),
+  setAnswer: vi.fn(),
+  save: vi.fn(),
+  saveAnswers: vi.fn(),
+  resetUnsaved: vi.fn(),
+  goto: vi.fn(),
+  refreshAll: vi.fn(),
+  refreshEntity: vi.fn()
+}));
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   track,
@@ -195,6 +206,9 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
+// The refresh the entity layout offers: it settles at once and changes nothing unless a case says otherwise.
+vi.mock('#lib/contestant/utils/entityRefresh.ts', () => ({ getEntityRefresh: () => refreshEntity }));
+
 // The heading reads the app's contexts and the answer input a question of the data model. Each is replaced by a component that renders nothing.
 vi.mock('#lib/dynamic-components/questionHeading/index.ts', () => ({ QuestionHeading: () => undefined }));
 /** The props the page last handed the answer input, through which a case chooses an answer, and the number of radio buttons the stub puts into the page. */
@@ -265,6 +279,7 @@ beforeEach(() => {
   });
   goto.mockResolvedValue(undefined);
   refreshAll.mockResolvedValue(undefined);
+  refreshEntity.mockResolvedValue(undefined);
   readAnswersLocked.mockResolvedValue(false);
   // A write that never settles unless a case says otherwise.
   saveAnswers.mockReturnValue(new Promise(() => undefined));
@@ -373,13 +388,14 @@ describe('question page — where the main button leads', () => {
   it.each([
     ['complete', []],
     ['incomplete', [REQUIRED_INFO]]
-  ])('leads to the other unanswered question, with the profile %s, and saves nothing', (_name, requiredInfo) => {
+  ])('leads to the other unanswered question, with the profile %s, and saves nothing', async (_name, requiredInfo) => {
     const target = render(FIRST, {
       unansweredOpinionQuestions: [FIRST, SECOND],
       unansweredRequiredInfoQuestions: requiredInfo
     });
 
     mainOf(target).click();
+    await settle();
 
     expect(save).not.toHaveBeenCalled();
     expect(saveAnswers).not.toHaveBeenCalled();
@@ -387,34 +403,37 @@ describe('question page — where the main button leads', () => {
     expect(goto).toHaveBeenCalledWith(`${QUESTION_ROUTE}/${SECOND.id}`);
   });
 
-  it('leads to the first unanswered question after an edit of an answered one', () => {
+  it('leads to the first unanswered question after an edit of an answered one', async () => {
     const target = render(SECOND, { unansweredOpinionQuestions: [FIRST] });
 
     mainOf(target).click();
+    await settle();
 
     expect(goto).toHaveBeenCalledWith(`${QUESTION_ROUTE}/${FIRST.id}`);
   });
 
-  it('leads to the profile from the last unanswered question while the profile is incomplete', () => {
+  it('leads to the profile from the last unanswered question while the profile is incomplete', async () => {
     const target = render(SECOND, {
       unansweredOpinionQuestions: [SECOND],
       unansweredRequiredInfoQuestions: [REQUIRED_INFO]
     });
 
     mainOf(target).click();
+    await settle();
 
     expect(goto).toHaveBeenCalledWith(PROFILE_ROUTE);
   });
 
-  it('leads home from the last unanswered question when nothing else is left', () => {
+  it('leads home from the last unanswered question when nothing else is left', async () => {
     const target = render(SECOND, { unansweredOpinionQuestions: [SECOND] });
 
     mainOf(target).click();
+    await settle();
 
     expect(goto).toHaveBeenCalledWith(HOME_ROUTE);
   });
 
-  it('still leads home once the answer chosen on the page was stored and took the question out of the unanswered ones', () => {
+  it('still leads home once the answer chosen on the page was stored and took the question out of the unanswered ones', async () => {
     const target = render(SECOND, {
       unansweredOpinionQuestions: [SECOND],
       answers: { [SECOND.id]: { value: undefined } }
@@ -424,15 +443,17 @@ describe('question page — where the main button leads', () => {
     box.set({ unansweredOpinionQuestions: [] });
     flushSync();
     mainOf(target).click();
+    await settle();
 
     expect(goto).toHaveBeenCalledWith(HOME_ROUTE);
     expect(goto).not.toHaveBeenCalledWith(LIST_ROUTE);
   });
 
-  it('leads back to the questions list after an edit of an answered question when none is unanswered', () => {
+  it('leads back to the questions list after an edit of an answered question when none is unanswered', async () => {
     const target = render(FIRST, { unansweredOpinionQuestions: [] });
 
     mainOf(target).click();
+    await settle();
 
     expect(goto).toHaveBeenCalledWith(LIST_ROUTE);
   });
@@ -444,6 +465,54 @@ describe('question page — where the main button leads', () => {
 
     expect(mainOf(target).textContent).toContain(RETURN_LABEL);
     expect(target.querySelector(CANCEL)).toBeNull();
+  });
+
+  it('reads the entity data again before it leads on, and leads where the data read says', async () => {
+    let finishRefresh: (() => void) | undefined;
+    refreshEntity.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRefresh = () => {
+            // The other question was answered elsewhere, so the refreshed data leaves this one the last unanswered.
+            box.set({ unansweredOpinionQuestions: [FIRST] });
+            resolve();
+          };
+        })
+    );
+    const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    mainOf(target).click();
+    await settle();
+
+    expect(refreshEntity).toHaveBeenCalledTimes(1);
+    expect(goto).not.toHaveBeenCalled();
+    expect(mainOf(target).disabled, 'the main button should be disabled while it reads').toBe(true);
+
+    mainOf(target).click();
+    await settle();
+    expect(refreshEntity, 'a second press while reading should do nothing').toHaveBeenCalledTimes(1);
+
+    finishRefresh!();
+    await settle();
+
+    expect(goto).toHaveBeenCalledTimes(1);
+    expect(goto).toHaveBeenCalledWith(HOME_ROUTE);
+    expect(mainOf(target).disabled).toBe(false);
+  });
+
+  it('leads nowhere when the page was torn down while the entity data was read', async () => {
+    let finishRefresh: (() => void) | undefined;
+    refreshEntity.mockImplementation(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    mainOf(target).click();
+    await settle();
+    for (const fn of teardown.reverse()) fn();
+    teardown = [];
+    finishRefresh!();
+    await settle();
+
+    expect(goto).not.toHaveBeenCalled();
   });
 });
 

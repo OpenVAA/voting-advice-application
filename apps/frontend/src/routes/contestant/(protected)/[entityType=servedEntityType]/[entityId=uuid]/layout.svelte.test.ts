@@ -1,7 +1,7 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity to another section of it invalidates the entity load's key; a navigation within a section, the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity to another section of it invalidates the entity load's key; a navigation within a section, the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`. The refresh the layout offers to the pages below it invalidates the same key, keeps the last good data on a failed read as well, and never rejects.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -73,6 +73,14 @@ vi.mock('$app/state', async (importOriginal) => {
 });
 
 vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+
+/** The refresh the layout offers to the pages below it, captured as it is provided. */
+const offered = vi.hoisted(() => ({ refresh: undefined as (() => Promise<void>) | undefined }));
+vi.mock('#lib/contestant/utils/entityRefresh.ts', () => ({
+  setEntityRefresh: (refresh: () => Promise<void>) => {
+    offered.refresh = refresh;
+  }
+}));
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
@@ -421,6 +429,46 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
 
     expect(target.querySelector(READ_FAILURE)).not.toBeNull();
     expect(target.querySelector(PAGE)).toBeNull();
+  });
+});
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â€” the refresh offered to the pages', () => {
+  it('invalidates the entity key, and settles once the refreshed data is applied', async () => {
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = resolvedData();
+    });
+
+    await offered.refresh!();
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith('app:contestant-entity');
+    expect(target.querySelector(PAGE)).not.toBeNull();
+  });
+
+  it('keeps the last good data when the refreshed load answers a failed read, and does not reject', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = { user: USER, entityReadFailed: true };
+    });
+
+    await offered.refresh!();
+    flushSync();
+
+    expect(target.querySelector(PAGE)).not.toBeNull();
+    expect(target.querySelector(READ_FAILURE)).toBeNull();
+    expect(String(logError.mock.calls[0]?.[0])).toContain('the last good data is kept');
+  });
+
+  it('logs a refresh that rejects, and does not reject', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    renderReactive(resolvedData());
+    invalidate.mockRejectedValue(new Error('offline'));
+
+    await expect(offered.refresh!()).resolves.toBeUndefined();
+
+    expect(logError.mock.calls.some(([message]) => String(message).includes('offline'))).toBe(true);
   });
 });
 

@@ -129,7 +129,7 @@ const FRONTEND_EXTENSIONS = ['.ts', '.js', '.svelte'];
  * The Paraglide compiler's output: generated, git-ignored, reads no environment variable, and is
  * rewritten while the frontend's own tasks run, so a scan of it can race a file away mid-read.
  */
-const FRONTEND_GENERATED = path.join(FRONTEND_ROOT, 'lib', 'paraglide') + path.sep;
+const FRONTEND_GENERATED = path.join(FRONTEND_ROOT, 'lib', 'paraglide');
 
 /** The prefix Vite requires before it will expose a variable to the client bundle. */
 const PUBLIC_PREFIX = 'PUBLIC_';
@@ -190,28 +190,39 @@ function violate(message) {
 }
 
 /**
- * Every file with one of `extensions` under `rootRel`, as repo-relative paths, sorted.
+ * Every file with one of `extensions` under `rootRel`, as repo-relative paths, sorted. A directory
+ * named in `excludedDirs` (repo-relative) is not entered, so nothing below it is read.
  *
  * Sorted because directory iteration order is a filesystem property this guard may not inherit:
  * unsorted, two runs over an unchanged tree could report the same findings in different orders and
  * a diff of two captures would be noise instead of evidence.
  */
-export function enumerateFiles(rootRel, extensions) {
-  const abs = path.resolve(REPO_ROOT, rootRel);
-  let entries;
-  try {
-    entries = readdirSync(abs, { recursive: true, withFileTypes: true });
-  } catch (error) {
-    fail(
-      `could not read the scan root '${rootRel}' (${error.message}). A tree this guard cannot ` +
-        'enumerate is a tree it cannot verify — this fails closed.'
-    );
-    return null;
+export function enumerateFiles(rootRel, extensions, excludedDirs = []) {
+  const excluded = new Set(excludedDirs.map((dir) => path.normalize(dir)));
+  const files = [];
+  const pending = [path.normalize(rootRel)];
+  while (pending.length > 0) {
+    const dirRel = pending.pop();
+    let entries;
+    try {
+      entries = readdirSync(path.resolve(REPO_ROOT, dirRel), { withFileTypes: true });
+    } catch (error) {
+      fail(
+        `could not read '${dirRel}' under the scan root '${rootRel}' (${error.message}). A tree this ` +
+          'guard cannot enumerate is a tree it cannot verify — this fails closed.'
+      );
+      return null;
+    }
+    for (const entry of entries) {
+      const rel = path.join(dirRel, entry.name);
+      if (entry.isDirectory()) {
+        if (!excluded.has(rel)) pending.push(rel);
+      } else if (entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext))) {
+        files.push(rel);
+      }
+    }
   }
-  return entries
-    .filter((entry) => entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext)))
-    .map((entry) => path.relative(REPO_ROOT, path.join(entry.parentPath ?? entry.path, entry.name)))
-    .sort();
+  return files.sort();
 }
 
 /** Read a file, or fail closed. A file this guard cannot read is a property it cannot verify. */
@@ -349,10 +360,8 @@ function privateEnvReads(text, map) {
  */
 export function derivePairs() {
   const denoFiles = enumerateFiles(DENO_ROOT, DENO_EXTENSIONS);
-  const frontendFiles = enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS)?.filter(
-    (rel) => !rel.startsWith(FRONTEND_GENERATED)
-  );
-  if (denoFiles === null || !frontendFiles) return null;
+  const frontendFiles = enumerateFiles(FRONTEND_ROOT, FRONTEND_EXTENSIONS, [FRONTEND_GENERATED]);
+  if (denoFiles === null || frontendFiles === null) return null;
 
   const deno = collectNames(denoFiles, (text, map) => codeMatches(text, DENO_READ_RE, map));
   const frontend = collectNames(frontendFiles, (text, map) => codeMatches(text, PUBLIC_TOKEN_RE, map));

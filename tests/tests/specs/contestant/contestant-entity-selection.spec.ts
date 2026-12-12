@@ -5,7 +5,7 @@
  *
  * Ten groups:
  *   1. Choosing — the root lists the three entities, candidates first and in alphabetical order, under two group headings; a card leads to that entity's home and the menu names the entity.
- *   2. Never the previous one's — an answer chosen on a question of the selected entity is stored to that entity's row at once and to no other, and leaves no draft on either entity.
+ *   2. Never the previous one's — an answer chosen on a question of the selected entity is stored to that entity's row at once and to no other, and leaves no draft on either entity; a personal link left unsaved on that entity's profile is a draft of that entity alone, and a reload keeps it.
  *   3. Switching — the menu's switch item returns to the selection; the organization's home names it; the second candidate's pages show the second candidate's answer; Switch profile on the home returns to the selection too.
  *   4. The prompt — switching from the editor with an unsaved edit, a selection outside its limits, raises the page's one native confirm; Cancel keeps the page and the edit, and the page's own Cancel drops it unstored.
  *   5. Refusals — a URL naming an entity the user does not edit, or the user's own entity under the other type, lands on the selection with nothing added to it.
@@ -15,7 +15,7 @@
  *   9. Nothing to edit — a user whose only grant is removed sees the view with their email and logs out from it without a confirmation modal.
  *  10. The settings page — a user who edits nothing reaches it from the "nothing to edit" view, and a user who edits several opens it at the app's root.
  *
- * No stored session is signed out here: the cases that log out sign in through the login form first, in a session of their own, and a sign-out ends that session alone. The spec writes to one row, the first selection candidate, which is unconfirmed and so read by no voter query: group 2 stores one answer to it, after giving the row back the answer the dataset seeds. Every other unsaved edit is one the application never stores: a selection outside its limits on a question, which the page holds, or an edit of the profile or the nomination details, which only Save stores.
+ * No stored session is signed out here: the cases that log out sign in through the login form first, in a session of their own, and a sign-out ends that session alone. The spec writes to one row, the first selection candidate, which is unconfirmed and so read by no voter query: group 2 stores one answer to it, after giving the row back the answer the dataset seeds. Every other unsaved edit is one the application never stores: a selection outside its limits on a question, which the page holds, or an edit of the profile or the nomination details, which only Save stores. A personal link left unsaved on the profile is the one such edit kept as a draft in the browser, so the cases that end a session with an unsaved answer on a question leave one beside it, and read that the sign-out removes it.
  *
  * State is carried between the steps of one test and never between tests: each test starts from the stored session, whose browser storage holds no draft, and a test that reads a row it writes first puts the row back.
  *
@@ -44,6 +44,7 @@ import {
   TEST_SELECTION_CANDIDATE_B_EXTERNAL_ID,
   TEST_SELECTION_ORGANIZATION_EXTERNAL_ID
 } from '../../utils/testCredentials';
+import type { SelectionEntity } from '../../fixtures/contestant/contestant-entity-selection';
 
 /** The answers the base dataset seeds for the two selection candidates on the question they differ on, and the position of each among the question's five choices. */
 const SEEDED_ANSWER_A = '3';
@@ -82,6 +83,28 @@ const UNSAVED_SYMBOL = '77';
 
 /** The election whose card of the second candidate the nomination details show. */
 const REGIONAL_ELECTION_NAME = '[el-reg] Regional Election';
+
+/**
+ * From the home of `entity`, open its profile and leave an unsaved personal link there, which the profile stores as the entity's draft, and assert that the draft holds that link alone. The page stays on the profile, whose guard makes the browser ask before a new document replaces it: a test that loads one next requests `nativeDialogs`, which confirms that question.
+ */
+async function leaveADraftOnTheProfile(
+  {
+    contestantEntityPages,
+    contestantProfilePage,
+    selectionEntities
+  }: Pick<
+    Parameters<Parameters<typeof test>[2]>[0],
+    'contestantEntityPages' | 'contestantProfilePage' | 'selectionEntities'
+  >,
+  entity: SelectionEntity
+): Promise<void> {
+  const { linkQuestionId, linkQuestionLabel } = selectionEntities;
+  await contestantEntityPages.clickHomeProfileEntry();
+  await contestantEntityPages.expectOnProfile(entity);
+  await contestantProfilePage.commitQuestion(linkQuestionLabel, UNSAVED_LINK);
+  await contestantProfilePage.expectQuestionValue(linkQuestionLabel, UNSAVED_LINK);
+  expect(await contestantEntityPages.draftQuestionIds(entity)).toEqual([linkQuestionId]);
+}
 
 test.describe('contestant entity selection', () => {
   test(
@@ -132,10 +155,16 @@ test.describe('contestant entity selection', () => {
   );
 
   test(
-    "never the previous one's: an answer chosen on the selected entity is stored to that entity alone",
+    "never the previous one's: an answer chosen on the selected entity is stored to that entity alone, and a draft left on its profile stays its own across a reload",
     { tag: '@entity-selection' },
-    async ({ contestantEntityPages, contestantQuestionPage, nativeDialogs, selectionEntities }) => {
-      const { candidateA, candidateB, differingQuestionId } = selectionEntities;
+    async ({
+      contestantEntityPages,
+      contestantProfilePage,
+      contestantQuestionPage,
+      nativeDialogs,
+      selectionEntities
+    }) => {
+      const { candidateA, candidateB, differingQuestionId, linkQuestionId, linkQuestionLabel } = selectionEntities;
 
       await test.step('the first candidate is given back its seeded answer, and both candidates hold their own', async () => {
         await selectionEntities.storeAnswerValue(candidateA, differingQuestionId, SEEDED_ANSWER_A);
@@ -174,6 +203,25 @@ test.describe('contestant entity selection', () => {
         expect(await selectionEntities.savedAnswerValue(candidateA, differingQuestionId)).toBe(SAVED_ANSWER);
         expect(await selectionEntities.savedAnswerValue(candidateB, differingQuestionId)).toBe(SEEDED_ANSWER_B);
         expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([]);
+      });
+
+      await test.step("a personal link left unsaved on the first candidate's profile is that candidate's draft alone", async () => {
+        await contestantEntityPages.openHome(candidateA);
+        await leaveADraftOnTheProfile({ contestantEntityPages, contestantProfilePage, selectionEntities }, candidateA);
+        expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([]);
+      });
+
+      await test.step("a reload of the profile shows the link again, and the draft is still the first candidate's alone", async () => {
+        await contestantProfilePage.reload();
+        await contestantProfilePage.expectQuestionValue(linkQuestionLabel, UNSAVED_LINK);
+        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([linkQuestionId]);
+        expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([]);
+      });
+
+      await test.step("opening the second candidate leaves the first candidate's draft as it was and gives the second none", async () => {
+        await contestantEntityPages.openHome(candidateB);
+        expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([]);
+        expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([linkQuestionId]);
       });
     }
   );
@@ -688,26 +736,33 @@ test.describe('contestant entity selection', () => {
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
+        contestantProfilePage,
         contestantQuestionPage,
         headerLogout,
         nativeDialogs,
         selectionEntities
       }) => {
-        const { candidateB, exactOneQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId, linkQuestionId } = selectionEntities;
 
-        await test.step('a user signs in, opens a question and checks a second box where one is allowed', async () => {
+        await test.step('a user signs in, leaves an unsaved link on the profile as a draft, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
+          await leaveADraftOnTheProfile(
+            { contestantEntityPages, contestantProfilePage, selectionEntities },
+            candidateB
+          );
           await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
+          nativeDialogs.clear();
           await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
           await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
 
-        await test.step('after Stay, nothing was ended and the answer is there', async () => {
+        await test.step('after Stay, nothing was ended, and the answer and the draft are there', async () => {
           await headerLogout.pressExpectingDialog();
           await headerLogout.stay();
           await headerLogout.expectNoLogoutDeadline();
@@ -715,6 +770,7 @@ test.describe('contestant entity selection', () => {
           await headerLogout.expectNoSignOutRequest();
           await contestantEntityPages.expectOnQuestion(candidateB, exactOneQuestionId);
           await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
         });
 
         await test.step("after the modal's Log out, the user ends signed out and the draft is gone", async () => {
@@ -741,21 +797,29 @@ test.describe('contestant entity selection', () => {
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
+        contestantProfilePage,
         contestantQuestionPage,
         headerLogout,
+        nativeDialogs,
         page,
         selectionEntities
       }) => {
-        const { candidateB, exactOneQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId, linkQuestionId } = selectionEntities;
 
-        await test.step('a user signs in, opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
+        await test.step('a user signs in, leaves an unsaved link on the profile as a draft, opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
+          await leaveADraftOnTheProfile(
+            { contestantEntityPages, contestantProfilePage, selectionEntities },
+            candidateB
+          );
           await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
+          nativeDialogs.clear();
           await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
           await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
@@ -793,23 +857,32 @@ test.describe('contestant entity selection', () => {
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
+        contestantProfilePage,
         headerLogout,
+        nativeDialogs,
         page,
         selectionEntities
       }) => {
-        const { candidateB, exactOneQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId, linkQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabQuestion = createContestantQuestionPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
 
-        await test.step("a user signs in and opens the entity's home", async () => {
+        await test.step("a user signs in, leaves an unsaved link on the profile as a draft and opens the entity's home again", async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
+          await leaveADraftOnTheProfile(
+            { contestantEntityPages, contestantProfilePage, selectionEntities },
+            candidateB
+          );
+          await contestantEntityPages.openHome(candidateB);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
+          nativeDialogs.clear();
         });
 
         await test.step('a second tab leaves an unsaved answer, opens the modal and closes during the count, whose deadline then passes', async () => {
@@ -852,25 +925,33 @@ test.describe('contestant entity selection', () => {
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
+        contestantProfilePage,
         contestantQuestionPage,
         headerLogout,
+        nativeDialogs,
         page,
         selectionEntities
       }) => {
-        const { candidateB, exactOneQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId, linkQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
 
-        await test.step('a user signs in, opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
+        await test.step('a user signs in, leaves an unsaved link on the profile as a draft, opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
+          await leaveADraftOnTheProfile(
+            { contestantEntityPages, contestantProfilePage, selectionEntities },
+            candidateB
+          );
           await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
+          nativeDialogs.clear();
           await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
           await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
@@ -911,29 +992,39 @@ test.describe('contestant entity selection', () => {
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
+        contestantProfilePage,
         headerLogout,
+        nativeDialogs,
         page,
         selectionEntities
       }) => {
-        const { candidateB, exactOneQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId, linkQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
         const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabQuestion = createContestantQuestionPage(otherTab);
         const otherTabLogin = createContestantLoginPage(otherTab);
 
-        await test.step("a user signs in and opens the entity's home", async () => {
+        await test.step("a user signs in, leaves an unsaved link on the profile as a draft and opens the entity's home again", async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
+          await leaveADraftOnTheProfile(
+            { contestantEntityPages, contestantProfilePage, selectionEntities },
+            candidateB
+          );
+          await contestantEntityPages.openHome(candidateB);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
+          nativeDialogs.clear();
         });
 
         await test.step('a second tab opens a question and checks a second box where one is allowed, which the page holds unstored', async () => {
           await otherTabPages.openQuestion(candidateB, exactOneQuestionId);
           await otherTabQuestion.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
           await otherTabQuestion.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
+          expect(await otherTabPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
         });
 
         await test.step("the first tab's Log out, with nothing to ask about there, ends signed out at once", async () => {
@@ -941,7 +1032,7 @@ test.describe('contestant entity selection', () => {
           await contestantLoginPage.expectEndedOnEntry();
         });
 
-        await test.step('the second tab is on a login screen that says why, and the draft is not in storage', async () => {
+        await test.step('the second tab is on a login screen that says why, and the draft is no longer in storage', async () => {
           await otherTabLogin.expectOnEntry();
           await otherTabLogin.expectNotice('loggedOutElsewhere');
           expect(await otherTabPages.draftQuestionIds(candidateB)).toEqual([]);
@@ -1105,22 +1196,29 @@ test.describe('contestant entity selection', () => {
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
+        contestantProfilePage,
         contestantQuestionPage,
         headerLogout,
         nativeDialogs,
         selectionEntities
       }) => {
-        const { candidateB, exactOneQuestionId } = selectionEntities;
+        const { candidateB, exactOneQuestionId, linkQuestionId } = selectionEntities;
 
-        await test.step('a user with nothing to count signs in, opens a question and checks a second box where one is allowed', async () => {
+        await test.step('a user with nothing to count signs in, leaves an unsaved link on the profile as a draft, opens a question and checks a second box where one is allowed', async () => {
           await signInAndOpenSecondCandidate({
             contestantEntityPages,
             contestantEntitySelectionPage,
             contestantLoginPage,
             selectionEntities
           });
+          await leaveADraftOnTheProfile(
+            { contestantEntityPages, contestantProfilePage, selectionEntities },
+            candidateB
+          );
           await headerLogout.installClock();
           await contestantEntityPages.openQuestion(candidateB, exactOneQuestionId);
+          expect(await contestantEntityPages.draftQuestionIds(candidateB)).toEqual([linkQuestionId]);
+          nativeDialogs.clear();
           await contestantQuestionPage.selectChoice(OUT_OF_RANGE_CHOICE_INDEX);
           await contestantQuestionPage.expectSelectedChoice(OUT_OF_RANGE_CHOICE_INDEX);
         });
