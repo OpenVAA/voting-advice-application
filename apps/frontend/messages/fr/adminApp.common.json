@@ -6,6 +6,21 @@
     "notAccessible": {
       "content": "L’application d’administration est actuellement configurée comme indisponible.",
       "title": "Désolé, l’application d’administration n’est pas disponible"
+    },
+    "pager": {
+      "label": "Pagination",
+      "next": "Page suivante",
+      "previous": "Page précédente",
+      "pageOf": "Page {page} sur {pages}"
+    },
+    "search": {
+      "label": "Recherche",
+      "submit": "Rechercher"
+    },
+    "filters": {
+      "label": "Filtres",
+      "clear": "Effacer les filtres",
+      "election": "Élection"
     }
   }
 }

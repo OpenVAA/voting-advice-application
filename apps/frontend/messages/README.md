@@ -67,7 +67,7 @@ default is not `en`, so the default is served at `/`. The overrides are still va
 
 ## Messages that name the identity provider
 
-These keys name the identity provider ("Bank ID" in `en`) inside whole sentences; a deployment with another provider overrides them in every locale: `contestantApp.identityProvider.alreadyRegistered.pending`, `contestantApp.identityProvider.emailIntro`, `contestantApp.login.emailTaken`, `contestantApp.login.signInWithIdentityProvider`, `contestantApp.nothingToEdit.nextStepsNoAddress`, `contestantApp.register.identityProvider.intro.candidate`, `contestantApp.register.identityProvider.intro.candidateAndOrganization`, `contestantApp.register.identityProvider.intro.organization`, `contestantApp.register.identityProvider.redirectInfo`, `contestantApp.register.modes.identityProvider` and `contestantApp.settings.emailPendingInfo`.
+These keys name the identity provider ("Bank ID" in `en`), most of them inside whole sentences; a deployment with another provider overrides them in every locale: `adminApp.contestants.account.methods.identityProvider`, `adminApp.contestants.states.identityProvider`, `contestantApp.identityProvider.alreadyRegistered.pending`, `contestantApp.identityProvider.emailIntro`, `contestantApp.login.emailTaken`, `contestantApp.login.signInWithIdentityProvider`, `contestantApp.nothingToEdit.nextStepsNoAddress`, `contestantApp.register.identityProvider.intro.candidate`, `contestantApp.register.identityProvider.intro.candidateAndOrganization`, `contestantApp.register.identityProvider.intro.organization`, `contestantApp.register.identityProvider.redirectInfo`, `contestantApp.register.modes.identityProvider` and `contestantApp.settings.emailPendingInfo`.
 
 ## Native review sheets
 

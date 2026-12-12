@@ -6,6 +6,21 @@
     "notAccessible": {
       "content": "D’Administratiouns-Applikatioun ass momentan esou konfiguréiert, datt se net verfügbar ass.",
       "title": "Entschëllegt, d’Administratiouns-Applikatioun ass net verfügbar"
+    },
+    "pager": {
+      "label": "Säiten",
+      "next": "Nächst Säit",
+      "previous": "Vireg Säit",
+      "pageOf": "Säit {page} vun {pages}"
+    },
+    "search": {
+      "label": "Sich",
+      "submit": "Sichen"
+    },
+    "filters": {
+      "label": "Filteren",
+      "clear": "Filteren eidel maachen",
+      "election": "Wal"
     }
   }
 }

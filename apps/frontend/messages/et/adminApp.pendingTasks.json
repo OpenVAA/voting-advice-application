@@ -1,21 +1,26 @@
 {
   "adminApp.pendingTasks": {
     "acceptEffect": {
-      "ambiguous": "Selle nimega on mitu erakonda, seega tuleb nõustumiseks valida, millega siduda.",
+      "ambiguous": {
+        "alliance": "Selle nimega on mitu valimisliitu, seega tuleb nõustumiseks valida, millega siduda.",
+        "party": "Selle nimega on mitu erakonda, seega tuleb nõustumiseks valida, millega siduda."
+      },
       "create": "Nõustumine loob erakonna {party}.",
       "link": "Nõustumine seob need kandideerimised erakonnaga {party}."
     },
     "bulk": {
       "accept": "Võta vastu ({count})",
       "acceptTitle": "Kas võtta valitud ülesanded vastu?",
-      "cancel": "Tühista",
       "confirmAccept": "Võta vastu",
       "confirmReject": "Lükka tagasi",
       "counts": {
         "approve": "Kiida nimemuutus heaks: {count}",
         "confirm": "Kinnita: {count}",
         "create": "Loo taotletud erakond või liit: {count}",
-        "delete": "Eemalda kinnitamata erakond: {count}",
+        "delete": {
+          "alliance": "Eemalda kinnitamata valimisliit: {count}",
+          "party": "Eemalda kinnitamata erakond: {count}"
+        },
         "link": "Seo olemasoleva erakonna või liiduga: {count}",
         "reject": "Lükka tagasi: {count}"
       },
@@ -35,9 +40,15 @@
         }
       ],
       "skipped": {
-        "needsChoice": "Selle nimega on mitu erakonda. Vali üks ülesande enda juures.",
+        "needsChoice": {
+          "alliance": "Selle nimega on mitu valimisliitu. Vali üks ülesande enda juures.",
+          "party": "Selle nimega on mitu erakonda. Vali üks ülesande enda juures."
+        },
         "notApplicable": "Tagasilükkamine jätab kinnitamata kandideerimise samaks.",
-        "parentRequired": "Valimised nõuavad erakonda. Seo või ühenda ülesande enda juures."
+        "parentRequired": {
+          "alliance": "Valimised nõuavad valimisliitu. Seo või ühenda ülesande enda juures.",
+          "party": "Valimised nõuavad erakonda. Seo või ühenda ülesande enda juures."
+        }
       },
       "skippedHeading": "Välja jäetud: {count}"
     },
@@ -57,7 +68,6 @@
       "subject": "Ülesanne"
     },
     "createParty": {
-      "close": "Sulge",
       "invalidColor": "Värv ei ole kuueteistkümnendkood, nagu #2546a8. Loomiseks paranda see või tühjenda väli.",
       "logoFailed": "Erakond loodi, kuid selle logo ei salvestatud.",
       "nameMissing": "Loomiseks täida kohustuslikuks märgitud nimi.",
@@ -72,10 +82,7 @@
     "filters": {
       "all": "Kõik",
       "apply": "Rakenda",
-      "clear": "Tühjenda filtrid",
-      "election": "Valimised",
-      "kind": "Liik",
-      "label": "Filtrid"
+      "kind": "Liik"
     },
     "group": {
       "candidates": [
@@ -103,29 +110,39 @@
     },
     "kinds": {
       "nameChange": "Nimemuutus",
-      "provisional": "Kinnitamata erakond",
+      "provisional": {
+        "alliance": "Kinnitamata valimisliit",
+        "any": "Kinnitamata erakond või valimisliit",
+        "party": "Kinnitamata erakond"
+      },
       "requestedAlliance": "Taotletud valimisliit",
       "requestedParty": "Taotletud erakond",
       "unconfirmed": "Kinnitamata kandideerimine"
     },
     "loadFailed": "Ootel ülesandeid ei õnnestunud laadida. Proovi uuesti.",
+    "nameWithShort": "{name} ({short})",
     "noName": "Nimi puudub",
     "noResults": "Otsingule ja filtritele ei vasta ükski ülesanne.",
     "outcomes": {
-      "ambiguous": "Selle nimega on mitu erakonda. Vali, millega siduda.",
+      "ambiguous": {
+        "alliance": "Selle nimega on mitu valimisliitu. Vali, millega siduda.",
+        "party": "Selle nimega on mitu erakonda. Vali, millega siduda."
+      },
       "changed": "Keegi teine muutis seda vahepeal. Järjekord näitab nüüd praegust seisu.",
       "done": "Tehtud.",
-      "duplicate": "Selle nimega erakond on juba olemas.",
+      "duplicate": {
+        "alliance": "Selle nimega valimisliit on juba olemas.",
+        "party": "Selle nimega erakond on juba olemas."
+      },
       "failed": "Midagi läks valesti. Proovi uuesti.",
       "forbidden": "Sul ei ole selleks õigust.",
       "notFound": "Ülesannet ei leitud. See võib olla juba lahendatud.",
-      "parentRequired": "Nendel valimistel on erakond kohustuslik, seega ei saa kandideerimist jätta ilma selleta."
+      "parentRequired": {
+        "alliance": "Nendel valimistel on valimisliit kohustuslik, seega ei saa kandideerimist jätta ilma selleta.",
+        "party": "Nendel valimistel on erakond kohustuslik, seega ei saa kandideerimist jätta ilma selleta."
+      }
     },
     "pager": {
-      "label": "Leheküljed",
-      "next": "Järgmine lehekülg",
-      "pageOf": "Lehekülg {page}/{pages}",
-      "previous": "Eelmine lehekülg",
       "total": [
         {
           "declarations": ["input total"],
@@ -139,21 +156,40 @@
       ]
     },
     "parentRequired": {
-      "group": "Nendel valimistel on erakond kohustuslik: tagasi lükatud kandideerimisele tuleb anda teine.",
-      "provisional": "Nendel valimistel on erakond kohustuslik: selle erakonna saab eemaldada ainult teisega liites."
+      "group": {
+        "alliance": "Nendel valimistel on valimisliit kohustuslik: tagasi lükatud kandideerimisele tuleb anda teine.",
+        "party": "Nendel valimistel on erakond kohustuslik: tagasi lükatud kandideerimisele tuleb anda teine."
+      },
+      "provisional": {
+        "alliance": "Nendel valimistel on valimisliit kohustuslik: selle valimisliidu saab eemaldada ainult teisega liites.",
+        "party": "Nendel valimistel on erakond kohustuslik: selle erakonna saab eemaldada ainult teisega liites."
+      }
     },
     "provisional": {
-      "children": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Selle erakonna all pole kandideerimisi",
-            "count=1": "1 kandideerimine selle erakonna all",
-            "count=*": "{count} kandideerimist selle erakonna all"
+      "children": {
+        "alliance": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Selle valimisliidu all pole kandideerimisi",
+              "count=1": "1 kandideerimine selle valimisliidu all",
+              "count=*": "{count} kandideerimist selle valimisliidu all"
+            }
           }
-        }
-      ],
+        ],
+        "party": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Selle erakonna all pole kandideerimisi",
+              "count=1": "1 kandideerimine selle erakonna all",
+              "count=*": "{count} kandideerimist selle erakonna all"
+            }
+          }
+        ]
+      },
       "openParty": "Ava erakond, et see kinnitada"
     },
     "readOnly": "Sa näed ootel ülesandeid, kuid nende lahendamiseks on vaja õigust, mida sul ei ole.",
@@ -186,30 +222,52 @@
       "confirm": "Kinnita",
       "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat ja tema erakond on kinnitatud.",
       "confirmNominationPrompt": "Kas kinnitada see kandideerimine?",
-      "confirmPartyBody": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui erakond ise on kinnitatud.",
-      "confirmPartyPrompt": "Kas kinnitada see erakond?",
+      "confirmPartyBody": {
+        "alliance": "Valimisliidu kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui valimisliit ise on kinnitatud.",
+        "party": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui erakond ise on kinnitatud."
+      },
+      "confirmPartyPrompt": {
+        "alliance": "Kas kinnitada see valimisliit?",
+        "party": "Kas kinnitada see erakond?"
+      },
       "delete": "Eemalda",
-      "deleteBody": "Selle kandideerimised jäävad erakonnata.",
-      "deletePrompt": "Kas eemaldada see erakond?",
+      "deleteBody": {
+        "alliance": "Selle kandideerimised jäävad valimisliiduta.",
+        "party": "Selle kandideerimised jäävad erakonnata."
+      },
+      "deletePrompt": {
+        "alliance": "Kas eemaldada see valimisliit?",
+        "party": "Kas eemaldada see erakond?"
+      },
       "merge": "Ühenda…",
-      "mergeBody": "Selle kandideerimised viiakse valitud erakonna alla ja see eemaldatakse.",
+      "mergeBody": {
+        "alliance": "Selle kandideerimised viiakse valitud valimisliidu alla ja see eemaldatakse.",
+        "party": "Selle kandideerimised viiakse valitud erakonna alla ja see eemaldatakse."
+      },
       "mergeChooseFirst": "Vali erakond, millega ühendada.",
       "mergeConfirm": "Ühenda",
-      "mergeParent": "Erakond, millega ühendada",
-      "mergeTitle": "Ühenda {name} teise erakonnaga",
+      "mergeParent": {
+        "alliance": "Valimisliit, millega ühendada",
+        "party": "Erakond, millega ühendada"
+      },
+      "mergeTitle": {
+        "alliance": "Ühenda {name} teise valimisliiduga",
+        "party": "Ühenda {name} teise erakonnaga"
+      },
       "reason": "Põhjendus (valikuline, näidatakse kandidaadile)",
       "rejectName": "Lükka tagasi",
       "rejectNamePrompt": "Kas lükata nimemuutus tagasi?",
       "resolve": "Lahenda…"
     },
     "search": {
-      "label": "Otsing",
-      "placeholder": "Nimi, erakond või valimisringkond",
-      "submit": "Otsi"
+      "placeholder": "Nimi, erakond või valimisringkond"
     },
     "select": {
       "all": "Vali kõik sellel lehel",
       "row": "Vali {subject}"
+    },
+    "subject": {
+      "group": "{name} · {election}"
     },
     "title": "Ootel ülesanded",
     "unconfirmed": {

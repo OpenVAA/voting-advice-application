@@ -185,7 +185,13 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
       {/if}
 
       {#if row.parent_required}
-        <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.group')}</p>
+        <p class="text-warning">
+          {t(
+            isAlliance
+              ? 'adminApp.pendingTasks.parentRequired.group.alliance'
+              : 'adminApp.pendingTasks.parentRequired.group.party'
+          )}
+        </p>
       {:else}
         <div class="gap-xs flex flex-col">
           <label for={reasonId} class="font-bold">{t('adminApp.pendingTasks.bulk.reason')}</label>
@@ -253,7 +259,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
       {/if}
       <Button
         type="button"
-        text={t('adminApp.pendingTasks.bulk.cancel')}
+        text={t('common.cancel')}
         onclick={() => modalRef?.closeModal()}
         data-testid="{TEST_ID}-cancel" />
     </div>

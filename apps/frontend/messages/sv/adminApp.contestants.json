@@ -4,12 +4,12 @@
       "email": "E-post",
       "emailConfirmed": "Adressen bekräftad",
       "emailUnconfirmed": "Adressen inte bekräftad",
-      "identifier": "Identifierare",
+      "identifier": "Personlig identifierare",
       "lastSignIn": "Senast inloggad",
       "locale": "Språk",
       "methods": {
         "email": "E-post",
-        "identityProvider": "Stark identifiering"
+        "identityProvider": "Bank-id"
       },
       "neverSignedIn": "Aldrig inloggad",
       "noEmail": "Ingen e-postadress",
@@ -19,7 +19,6 @@
       "signInMethod": "Loggar in med"
     },
     "actions": {
-      "cancel": "Avbryt",
       "changeAddress": "Byt adress",
       "confirm": "Bekräfta",
       "copy": "Kopiera",
@@ -27,11 +26,8 @@
       "createInvitation": "Bjud in",
       "detach": "Ta bort åtkomst",
       "dismiss": "Stäng",
-      "edit": "Redigera",
-      "hide": "Dölj identifierare",
-      "removeImage": "Ta bort bild",
       "replaceInvitation": "Förnya inbjudan",
-      "reveal": "Visa identifierare",
+      "reveal": "Visa personlig identifierare",
       "save": "Spara",
       "saveAgain": "Spara igen",
       "sendLink": "Skicka inloggningslänk",
@@ -44,7 +40,7 @@
       "confirmed": "Bekräftad",
       "email": "E-post",
       "externalId": "Externt id",
-      "identifier": "Identifierare",
+      "identifier": "Personlig identifierare",
       "name": "Namn",
       "nominationsRegion": "Nomineringar per val",
       "party": "Parti",
@@ -62,7 +58,7 @@
         "title": "Byt adress"
       },
       "confirm": {
-        "body": "Väljarna ser {contestant} i appen när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn.",
+        "body": "Väljarna ser {contestant} när också en av nomineringarna och den nomineringens parti är bekräftade, och kandidaten kan inte längre ändra sitt namn.",
         "title": "Bekräfta kandidat"
       },
       "copyLink": {
@@ -73,8 +69,7 @@
       },
       "createInvitation": {
         "body": "Inbjudan skapas för adressen. Skicka inloggningslänken för att leverera den.",
-        "label": "E-postadress",
-        "title": "Bjud in att redigera"
+        "label": "E-postadress"
       },
       "detach": {
         "body": "{person} kan inte längre redigera {contestant}. Kontot finns kvar.",
@@ -94,24 +89,14 @@
     "emailMore": "+{count}",
     "empty": "Det finns ännu inga kandidater av den här typen.",
     "fields": {
-      "color": "Färg",
-      "externalId": "Externt id",
-      "firstName": "Förnamn",
-      "image": "Bild",
-      "lastName": "Efternamn",
       "localized": "{field} ({language})",
-      "name": "Namn",
-      "noImage": "Ingen bild",
-      "shortName": "Kort namn"
+      "noImage": "Ingen bild"
     },
     "filters": {
       "any": "Alla",
       "apply": "Använd filter",
-      "clear": "Rensa filter",
       "confirmed": "Bekräftelse",
       "constituency": "Valkrets",
-      "election": "Val",
-      "label": "Filter",
       "state": "Konto"
     },
     "history": {
@@ -124,7 +109,7 @@
         "entityImage": "Bild ändrad",
         "entityUnconfirm": "Bekräftelse borttagen",
         "entityUpdate": "Namn redigerade",
-        "identifierReveal": "Identifierare visad",
+        "identifierReveal": "Personlig identifierare visad",
         "invitationAddress": "Inbjudans adress bytt",
         "invitationCreate": "Inbjudan skapad",
         "invitationReissue": "Inbjudan förnyad",
@@ -137,20 +122,23 @@
         "nominationDeleteParty": "Tog bort ett obekräftat parti",
         "nominationMergeAlliance": "Slog ihop en obekräftad valallians",
         "nominationMergeParty": "Slog ihop ett obekräftat parti",
-        "nominationParent": "Avgjorde en nominerings parti",
+        "nominationParent": "Avgjorde en nominerings parti eller valallians",
         "nominationSymbol": "Ändrade en nominerings symbol",
         "nominationUnconfirm": "Tog bort bekräftelsen av en nominering",
         "nominationsWrite": "Nomineringar redigerade",
         "profileWrite": "Profil redigerad"
       },
       "actor": "av {actor}",
-      "fields": "Ändrat: {fields}",
+      "changedFields": "Ändrat: {fields}",
+      "fields": {
+        "image": "Bild"
+      },
       "unknownActor": "av en administratör"
     },
     "intro": "Hitta en kandidat eller ett parti, se deras kontos status och hjälp dem att logga in.",
     "invitation": {
-      "created": "Skapad",
-      "expires": "Går ut",
+      "created": "Skapad {date}",
+      "expires": "Går ut {date}",
       "kinds": {
         "code": "Registreringskod",
         "email": "E-postinbjudan"
@@ -178,7 +166,6 @@
           }
         }
       ],
-      "none": "Inte nominerad",
       "symbol": "Nr {symbol}",
       "unconfirmed": "Nomineringen är inte bekräftad"
     },
@@ -193,12 +180,18 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Väljarna ser {contestant} i {election}, {constituency}, när också kandidaten är bekräftad.",
-          "bodyVisible": "Väljarna ser {contestant} i {election}, {constituency}, så snart nomineringen är bekräftad.",
+          "bodyVisible": "Väljarna ser {contestant} i {election}, {constituency}, när också nomineringens parti, om den har ett, är bekräftat.",
           "title": "Bekräfta den här nomineringen?"
         },
         "confirmAll": {
-          "bodyHidden": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i dem när också kandidaten är bekräftad. En nominering med en obehandlad partibegäran lämnas utanför.",
-          "bodyVisible": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem genast. En nominering med en obehandlad partibegäran lämnas utanför.",
+          "bodyHidden": {
+            "candidate": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i dem när också kandidaten är bekräftad. En nominering med en obehandlad partibegäran lämnas utanför.",
+            "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i dem när också kandidaten är bekräftad. En nominering med en obehandlad begäran om valallians lämnas utanför."
+          },
+          "bodyVisible": {
+            "candidate": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem när också dess parti, om den har ett, är bekräftat. En nominering med en obehandlad partibegäran lämnas utanför.",
+            "organization": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem när också dess valallians, om den har en, är bekräftad. En nominering med en obehandlad begäran om valallians lämnas utanför."
+          },
           "title": "Bekräfta alla nomineringar"
         },
         "unconfirm": {
@@ -211,7 +204,7 @@
       "fields": {
         "constituency": "Valkrets",
         "election": "Val",
-        "status": "Moderns status",
+        "status": "Partiets eller valalliansens status",
         "symbol": "Nummer"
       },
       "loadFailed": "Nomineringarna kunde inte läsas in. Försök igen.",
@@ -226,12 +219,18 @@
       "openPendingTasks": "Öppna Väntande uppgifter",
       "partial": "{done} av {total} nomineringar bekräftades. De övriga hade ändrats eller kunde inte bekräftas; nomineringarna visar nu de nuvarande uppgifterna.",
       "readOnly": "Du kan se de här nomineringarna, men du får inte bekräfta dem eller ändra deras nummer.",
-      "refused": "Nomineringen kunde inte ändras. Den kan ha en obehandlad partibegäran, eller så finns den inte längre.",
-      "requestPending": "Partibegäran måste behandlas innan den här nomineringen kan bekräftas.",
+      "refused": {
+        "candidate": "Nomineringen kunde inte ändras. Den kan ha en obehandlad partibegäran, eller så finns den inte längre.",
+        "organization": "Nomineringen kunde inte ändras. Den kan ha en obehandlad begäran om valallians, eller så finns den inte längre."
+      },
+      "requestPending": {
+        "candidate": "Partibegäran måste behandlas innan den här nomineringen kan bekräftas.",
+        "organization": "Begäran om valallians måste behandlas innan den här nomineringen kan bekräftas."
+      },
       "status": {
         "linked": "Kopplad",
-        "none": "Ingen moder",
-        "provisional": "Skapad av kandidaten, ännu inte bekräftad",
+        "none": "Inget parti eller ingen valallians",
+        "provisional": "Obekräftad, skapad av kandidaten",
         "requested": "Begärd, väntar på behandling"
       },
       "title": "Nomineringar"
@@ -252,14 +251,9 @@
     "page": {
       "back": "Tillbaka till kandidaterna",
       "loadFailed": "Kandidaten kunde inte laddas. Försök igen.",
-      "notFound": "Det finns ingen sådan kandidat i det här valet.",
       "openInContestantApp": "Öppna i kandidatappen"
     },
     "pager": {
-      "label": "Sidor",
-      "next": "Nästa sida",
-      "pageOf": "Sida {page} av {pages}",
-      "previous": "Föregående sida",
       "total": [
         {
           "declarations": ["input total"],
@@ -279,20 +273,18 @@
       "inUse": "Adressen hör till ett annat konto.",
       "invalid": "Värdet godkändes inte.",
       "noAddress": "Det finns ingen adress som länken kunde skickas till.",
-      "notFound": "Kandidaten, kontot eller inbjudan hittades inte i det här valet.",
-      "placeholder": "Adressen är en platshållare och kan inte ta emot e-post.",
+      "notFound": "Kandidaten, kontot eller inbjudan hittades inte.",
+      "placeholderAddress": "Adressen är en platshållare och kan inte ta emot e-post.",
       "privileged": "Det här kontot eller den här adressen har, eller är inbjuden till, mer åtkomst än en kandidat och kan inte ändras här.",
       "suspended": "Inbjudan är vilande tills detta sätt att registrera sig slås på och kandidatappen är öppen, så ingen länk kan skickas för den.",
       "throttled": "En länk skickades till den här adressen under den senaste minuten. Vänta en stund och försök igen."
     },
     "search": {
-      "label": "Sök",
-      "placeholder": "Namn, adress, identifierare eller externt id",
-      "submit": "Sök"
+      "placeholder": "Namn, adress, personlig identifierare eller externt id"
     },
     "states": {
       "email": "Loggar in med e-post",
-      "identityProvider": "Stark identifiering",
+      "identityProvider": "Loggar in med bank-id",
       "invited": "Inbjuden",
       "none": "Inget konto"
     },
@@ -303,8 +295,7 @@
       "invitations": "Inbjudningar",
       "noAccounts": "Ingen har loggat in för att redigera den här kandidaten.",
       "noHistory": "Inga administratörsåtgärder har registrerats.",
-      "noInvitations": "Inga inbjudningar.",
-      "title": "Sammanfattning"
+      "noInvitations": "Inga inbjudningar."
     },
     "tabs": {
       "candidate": "Kandidater",

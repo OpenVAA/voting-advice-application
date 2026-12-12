@@ -410,7 +410,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
                 message={t(sentence.key, sentence.values)}
                 reason={parentNotice.reason}
                 reasonLabel={t('contestantApp.nominations.parentNotice.reasonLabel')}
-                dismissText={t('contestantApp.nominations.parentNotice.dismiss')}
+                dismissText={t('common.dismiss')}
                 canDismiss={!contestantCtx.actAs}
                 dismissing={!!notices.dismissing}
                 loading={notices.dismissing === parentNotice.id}

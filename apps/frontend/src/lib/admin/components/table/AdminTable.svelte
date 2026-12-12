@@ -27,7 +27,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
   rowId={(row) => row.id}
   {columns}
   caption={t('adminApp.pendingTasks.title')}
-  regionLabel={t('adminApp.pendingTasks.region')}
+  regionLabel={t('adminApp.pendingTasks.regionLabel')}
   selection={{ selected, label: (row) => row.name, selectAllLabel, onChange: (next) => (selected = next) }} />
 ```
 -->

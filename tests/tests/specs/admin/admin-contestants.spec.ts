@@ -781,7 +781,7 @@ test.describe('the contestant page', () => {
       timeout: TIMEOUTS.slowPage
     });
     await contestant.changeAddress(account, PLACEHOLDER_DOMAIN_ADDRESS);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.placeholder'), {
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.placeholderAddress'), {
       timeout: TIMEOUTS.slowPage
     });
     expect(await adminContestants.personaExists(personas.candidate.email)).toBe(true);

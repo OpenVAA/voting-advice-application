@@ -29,7 +29,7 @@ A decision of the administrators on something an entity asked for: the sentence 
   message={t('contestantApp.basicInfo.nameRequest.approved', { names })}
   reason={notice.reason}
   reasonLabel={t('contestantApp.basicInfo.nameRequest.reasonLabel')}
-  dismissText={t('contestantApp.basicInfo.nameRequest.dismiss')}
+  dismissText={t('common.dismiss')}
   canDismiss={!actAs}
   dismissing={!!notices.dismissing}
   loading={notices.dismissing === notice.id}

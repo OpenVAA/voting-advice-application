@@ -115,7 +115,6 @@
         "candidate": "Sinu soovitud erakond lisati nimega {party}.",
         "organization": "Sinu soovitud valimisliit lisati nimega {party}."
       },
-      "dismiss": "Peida",
       "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",
       "linked": {
         "candidate": "Sinu soovitud erakond seoti erakonnaga {party}.",

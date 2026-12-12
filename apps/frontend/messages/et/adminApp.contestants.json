@@ -4,12 +4,12 @@
       "email": "E-post",
       "emailConfirmed": "Aadress kinnitatud",
       "emailUnconfirmed": "Aadress kinnitamata",
-      "identifier": "Tunnus",
+      "identifier": "Isikutunnus",
       "lastSignIn": "Viimati sisse logitud",
       "locale": "Keel",
       "methods": {
         "email": "E-post",
-        "identityProvider": "Tugev tuvastamine"
+        "identityProvider": "Pangatunnused"
       },
       "neverSignedIn": "Pole kunagi sisse loginud",
       "noEmail": "E-posti aadress puudub",
@@ -19,7 +19,6 @@
       "signInMethod": "Sisselogimise viis"
     },
     "actions": {
-      "cancel": "Tühista",
       "changeAddress": "Muuda aadressi",
       "confirm": "Kinnita",
       "copy": "Kopeeri",
@@ -27,11 +26,8 @@
       "createInvitation": "Kutsu",
       "detach": "Eemalda juurdepääs",
       "dismiss": "Sulge",
-      "edit": "Muuda",
-      "hide": "Peida tunnus",
-      "removeImage": "Eemalda pilt",
       "replaceInvitation": "Uuenda kutset",
-      "reveal": "Näita tunnust",
+      "reveal": "Näita isikutunnust",
       "save": "Salvesta",
       "saveAgain": "Salvesta uuesti",
       "sendLink": "Saada sisselogimislink",
@@ -44,7 +40,7 @@
       "confirmed": "Kinnitatud",
       "email": "E-post",
       "externalId": "Väline ID",
-      "identifier": "Tunnus",
+      "identifier": "Isikutunnus",
       "name": "Nimi",
       "nominationsRegion": "Kandideerimised valimiste kaupa",
       "party": "Erakond",
@@ -62,7 +58,7 @@
         "title": "Muuda aadressi"
       },
       "confirm": {
-        "body": "Valijad näevad kandidaati {contestant} rakenduses, kui ka üks tema kandideerimistest on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
+        "body": "Valijad näevad kandidaati {contestant}, kui ka üks tema kandideerimistest ja selle kandideerimise erakond on kinnitatud, ning kandidaat ei saa enam oma nime muuta.",
         "title": "Kinnita kandidaat"
       },
       "copyLink": {
@@ -73,8 +69,7 @@
       },
       "createInvitation": {
         "body": "Kutse luuakse aadressile. Selle edastamiseks saada sisselogimislink.",
-        "label": "E-posti aadress",
-        "title": "Kutsu muutma"
+        "label": "E-posti aadress"
       },
       "detach": {
         "body": "{person} ei saa enam muuta kandidaati {contestant}. Konto jääb alles.",
@@ -94,24 +89,14 @@
     "emailMore": "+{count}",
     "empty": "Seda tüüpi kandidaate veel pole.",
     "fields": {
-      "color": "Värv",
-      "externalId": "Väline ID",
-      "firstName": "Eesnimi",
-      "image": "Pilt",
-      "lastName": "Perekonnanimi",
       "localized": "{field} ({language})",
-      "name": "Nimi",
-      "noImage": "Pilt puudub",
-      "shortName": "Lühinimi"
+      "noImage": "Pilt puudub"
     },
     "filters": {
       "any": "Kõik",
       "apply": "Rakenda filtrid",
-      "clear": "Tühjenda filtrid",
       "confirmed": "Kinnitus",
       "constituency": "Valimisringkond",
-      "election": "Valimised",
-      "label": "Filtrid",
       "state": "Konto"
     },
     "history": {
@@ -124,7 +109,7 @@
         "entityImage": "Pilt muudetud",
         "entityUnconfirm": "Kinnitus eemaldatud",
         "entityUpdate": "Nimesid muudeti",
-        "identifierReveal": "Tunnus näidatud",
+        "identifierReveal": "Isikutunnus näidatud",
         "invitationAddress": "Kutse aadress muudetud",
         "invitationCreate": "Kutse loodud",
         "invitationReissue": "Kutse uuendatud",
@@ -133,24 +118,27 @@
         "nameApprove": "Kiitis nimemuutmise taotluse heaks",
         "nameReject": "Lükkas nimemuutmise taotluse tagasi",
         "nominationConfirm": "Kinnitas kandideerimise",
-        "nominationDeleteAlliance": "Kustutas kinnitamata valimisliidu",
-        "nominationDeleteParty": "Kustutas kinnitamata erakonna",
+        "nominationDeleteAlliance": "Eemaldas kinnitamata valimisliidu",
+        "nominationDeleteParty": "Eemaldas kinnitamata erakonna",
         "nominationMergeAlliance": "Ühendas kinnitamata valimisliidu",
         "nominationMergeParty": "Ühendas kinnitamata erakonna",
-        "nominationParent": "Lahendas kandideerimise erakonna",
+        "nominationParent": "Lahendas kandideerimise erakonna või valimisliidu",
         "nominationSymbol": "Muutis kandideerimise sümbolit",
         "nominationUnconfirm": "Eemaldas kandideerimise kinnituse",
         "nominationsWrite": "Kandideerimisi muudeti",
         "profileWrite": "Profiili muudeti"
       },
       "actor": "tegija {actor}",
-      "fields": "Muudetud: {fields}",
+      "changedFields": "Muudetud: {fields}",
+      "fields": {
+        "image": "Pilt"
+      },
       "unknownActor": "tegija administraator"
     },
     "intro": "Leia kandidaat või erakond, vaata nende konto olekut ja aita neil sisse logida.",
     "invitation": {
-      "created": "Loodud",
-      "expires": "Aegub",
+      "created": "Loodud {date}",
+      "expires": "Aegub {date}",
       "kinds": {
         "code": "Registreerimiskood",
         "email": "E-posti kutse"
@@ -178,7 +166,6 @@
           }
         }
       ],
-      "none": "Ei kandideeri",
       "symbol": "Nr {symbol}",
       "unconfirmed": "Kandideerimine on kinnitamata"
     },
@@ -193,12 +180,18 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandidaat on kinnitatud.",
-          "bodyVisible": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kohe kui kandideerimine on kinnitatud.",
+          "bodyVisible": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandideerimise erakond, kui see on olemas, on kinnitatud.",
           "title": "Kas kinnitada see kandideerimine?"
         },
         "confirmAll": {
-          "bodyHidden": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} neis, kui ka kandidaat on kinnitatud. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
-          "bodyVisible": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist kohe. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
+          "bodyHidden": {
+            "candidate": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} neis, kui ka kandidaat on kinnitatud. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
+            "organization": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} neis, kui ka kandidaat on kinnitatud. Menetlemata valimisliidu taotlusega kandideerimine jäetakse välja."
+          },
+          "bodyVisible": {
+            "candidate": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist, kui ka selle erakond, kui see on olemas, on kinnitatud. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
+            "organization": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist, kui ka selle valimisliit, kui see on olemas, on kinnitatud. Menetlemata valimisliidu taotlusega kandideerimine jäetakse välja."
+          },
           "title": "Kinnita kõik kandideerimised"
         },
         "unconfirm": {
@@ -211,7 +204,7 @@
       "fields": {
         "constituency": "Valimisringkond",
         "election": "Valimised",
-        "status": "Kuuluvuse olek",
+        "status": "Erakonna või valimisliidu olek",
         "symbol": "Kandidaadinumber"
       },
       "loadFailed": "Kandideerimisi ei õnnestunud laadida. Proovi uuesti.",
@@ -226,12 +219,18 @@
       "openPendingTasks": "Ava ootel ülesanded",
       "partial": "{total} kandideerimisest kinnitati {done}. Ülejäänud olid muutunud või neid ei saanud kinnitada; kandideerimised näitavad nüüd praeguseid väärtusi.",
       "readOnly": "Sa näed neid kandideerimisi, kuid sul ei ole õigust neid kinnitada ega nende numbreid muuta.",
-      "refused": "Kandideerimist ei õnnestunud muuta. Sellel võib olla menetlemata erakonnataotlus või seda ei pruugi enam olla.",
-      "requestPending": "Erakonnataotlus tuleb lahendada enne, kui selle kandideerimise saab kinnitada.",
+      "refused": {
+        "candidate": "Kandideerimist ei õnnestunud muuta. Sellel võib olla menetlemata erakonnataotlus või seda ei pruugi enam olla.",
+        "organization": "Kandideerimist ei õnnestunud muuta. Sellel võib olla menetlemata valimisliidu taotlus või seda ei pruugi enam olla."
+      },
+      "requestPending": {
+        "candidate": "Erakonnataotlus tuleb lahendada enne, kui selle kandideerimise saab kinnitada.",
+        "organization": "Valimisliidu taotlus tuleb lahendada enne, kui selle kandideerimise saab kinnitada."
+      },
       "status": {
         "linked": "Seotud",
-        "none": "Kuuluvus puudub",
-        "provisional": "Kandidaadi loodud, veel kinnitamata",
+        "none": "Erakond või valimisliit puudub",
+        "provisional": "Kinnitamata, kandidaadi loodud",
         "requested": "Taotletud, ootab menetlemist"
       },
       "title": "Kandideerimised"
@@ -252,14 +251,9 @@
     "page": {
       "back": "Tagasi kandidaatide juurde",
       "loadFailed": "Kandidaati ei õnnestunud laadida. Proovi uuesti.",
-      "notFound": "Nendel valimistel sellist kandidaati pole.",
       "openInContestantApp": "Ava kandidaatide rakenduses"
     },
     "pager": {
-      "label": "Leheküljed",
-      "next": "Järgmine lehekülg",
-      "pageOf": "Lehekülg {page}/{pages}",
-      "previous": "Eelmine lehekülg",
       "total": [
         {
           "declarations": ["input total"],
@@ -279,20 +273,18 @@
       "inUse": "Aadress kuulub teisele kontole.",
       "invalid": "Väärtust ei aktsepteeritud.",
       "noAddress": "Pole aadressi, kuhu linki saata.",
-      "notFound": "Kandidaati, kontot või kutset nendel valimistel ei leitud.",
-      "placeholder": "Aadress on kohatäide ega saa e-kirju vastu võtta.",
+      "notFound": "Kandidaati, kontot või kutset ei leitud.",
+      "placeholderAddress": "Aadress on kohatäide ega saa e-kirju vastu võtta.",
       "privileged": "Sellel kontol või aadressil on kandidaadist laiem ligipääs või kutse selleks ja seda ei saa siin muuta.",
       "suspended": "Kutse on ootel, kuni see registreerimisviis lülitatakse sisse ja kandidaatide rakendus on avatud, seega ei saa sellele linki saata.",
       "throttled": "Sellele aadressile saadeti link viimase minuti jooksul. Oota hetk ja proovi uuesti."
     },
     "search": {
-      "label": "Otsing",
-      "placeholder": "Nimi, aadress, tunnus või väline ID",
-      "submit": "Otsi"
+      "placeholder": "Nimi, aadress, isikutunnus või väline ID"
     },
     "states": {
       "email": "Logib sisse e-postiga",
-      "identityProvider": "Tugev tuvastamine",
+      "identityProvider": "Logib sisse pangatunnustega",
       "invited": "Kutsutud",
       "none": "Konto puudub"
     },
@@ -303,8 +295,7 @@
       "invitations": "Kutsed",
       "noAccounts": "Keegi pole selle kandidaadi muutmiseks sisse loginud.",
       "noHistory": "Administraatori toiminguid pole registreeritud.",
-      "noInvitations": "Kutseid pole.",
-      "title": "Kokkuvõte"
+      "noInvitations": "Kutseid pole."
     },
     "tabs": {
       "candidate": "Kandidaadid",

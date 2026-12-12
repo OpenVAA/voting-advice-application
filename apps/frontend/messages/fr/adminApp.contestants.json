@@ -4,12 +4,12 @@
       "email": "E-mail",
       "emailConfirmed": "Adresse confirmée",
       "emailUnconfirmed": "Adresse non confirmée",
-      "identifier": "Identifiant",
+      "identifier": "Identifiant personnel",
       "lastSignIn": "Dernière connexion",
       "locale": "Langue",
       "methods": {
         "email": "E-mail",
-        "identityProvider": "Identification forte"
+        "identityProvider": "Identification par Bank ID"
       },
       "neverSignedIn": "Jamais connecté",
       "noEmail": "Aucune adresse e-mail",
@@ -19,7 +19,6 @@
       "signInMethod": "Se connecte avec"
     },
     "actions": {
-      "cancel": "Annuler",
       "changeAddress": "Changer l’adresse",
       "confirm": "Confirmer",
       "copy": "Copier",
@@ -27,11 +26,8 @@
       "createInvitation": "Inviter",
       "detach": "Retirer l’accès",
       "dismiss": "Fermer",
-      "edit": "Modifier",
-      "hide": "Masquer l’identifiant",
-      "removeImage": "Supprimer l’image",
       "replaceInvitation": "Renouveler l’invitation",
-      "reveal": "Afficher l’identifiant",
+      "reveal": "Afficher l’identifiant personnel",
       "save": "Enregistrer",
       "saveAgain": "Enregistrer à nouveau",
       "sendLink": "Envoyer le lien de connexion",
@@ -44,7 +40,7 @@
       "confirmed": "Confirmé",
       "email": "E-mail",
       "externalId": "Identifiant externe",
-      "identifier": "Identifiant",
+      "identifier": "Identifiant personnel",
       "name": "Nom",
       "nominationsRegion": "Candidatures par élection",
       "party": "Parti",
@@ -62,7 +58,7 @@
         "title": "Changer l’adresse"
       },
       "confirm": {
-        "body": "Les électeurs verront {contestant} dans l’application dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom.",
+        "body": "Les électeurs verront {contestant} dès qu’une de ses candidatures et le parti de cette candidature seront aussi confirmés, et le candidat ne pourra plus modifier son nom.",
         "title": "Confirmer le candidat"
       },
       "copyLink": {
@@ -73,8 +69,7 @@
       },
       "createInvitation": {
         "body": "L’invitation est créée pour l’adresse. Envoyez le lien de connexion pour la transmettre.",
-        "label": "Adresse e-mail",
-        "title": "Inviter à modifier"
+        "label": "Adresse e-mail"
       },
       "detach": {
         "body": "{person} ne pourra plus modifier {contestant}. Son compte est conservé.",
@@ -94,24 +89,14 @@
     "emailMore": "+{count}",
     "empty": "Il n’y a pas encore de candidats de ce type.",
     "fields": {
-      "color": "Couleur",
-      "externalId": "Identifiant externe",
-      "firstName": "Prénom",
-      "image": "Photo",
-      "lastName": "Nom de famille",
       "localized": "{field} ({language})",
-      "name": "Nom",
-      "noImage": "Aucune image",
-      "shortName": "Nom court"
+      "noImage": "Aucune image"
     },
     "filters": {
       "any": "Tous",
       "apply": "Appliquer les filtres",
-      "clear": "Effacer les filtres",
       "confirmed": "État de confirmation",
       "constituency": "Circonscription",
-      "election": "Élection",
-      "label": "Filtres",
       "state": "Compte"
     },
     "history": {
@@ -124,7 +109,7 @@
         "entityImage": "Image modifiée",
         "entityUnconfirm": "Confirmation retirée",
         "entityUpdate": "Noms modifiés",
-        "identifierReveal": "Identifiant affiché",
+        "identifierReveal": "Identifiant personnel affiché",
         "invitationAddress": "Adresse de l’invitation changée",
         "invitationCreate": "Invitation créée",
         "invitationReissue": "Invitation renouvelée",
@@ -137,20 +122,23 @@
         "nominationDeleteParty": "A supprimé un parti non confirmé",
         "nominationMergeAlliance": "A fusionné une alliance non confirmée",
         "nominationMergeParty": "A fusionné un parti non confirmé",
-        "nominationParent": "A résolu le parti d’une candidature",
+        "nominationParent": "A résolu le parti ou l’alliance d’une candidature",
         "nominationSymbol": "A modifié le symbole d’une candidature",
         "nominationUnconfirm": "A retiré la confirmation d’une candidature",
         "nominationsWrite": "Candidatures modifiées",
         "profileWrite": "Profil modifié"
       },
       "actor": "par {actor}",
-      "fields": "Modifié : {fields}",
+      "changedFields": "Modifié : {fields}",
+      "fields": {
+        "image": "Photo ou logo"
+      },
       "unknownActor": "par un administrateur"
     },
     "intro": "Trouvez un candidat ou un parti, consultez l’état de son compte et aidez-le à se connecter.",
     "invitation": {
-      "created": "Créée",
-      "expires": "Expire",
+      "created": "Créée le {date}",
+      "expires": "Expire le {date}",
       "kinds": {
         "code": "Code d’inscription",
         "email": "Invitation par e-mail"
@@ -178,7 +166,6 @@
           }
         }
       ],
-      "none": "Non candidat",
       "symbol": "N° {symbol}",
       "unconfirmed": "Candidature non confirmée"
     },
@@ -193,12 +180,18 @@
       "dialogs": {
         "confirm": {
           "bodyHidden": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le candidat sera lui aussi confirmé.",
-          "bodyVisible": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que la candidature sera confirmée.",
+          "bodyVisible": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le parti de la candidature, s’il y en a un, sera lui aussi confirmé.",
           "title": "Confirmer cette candidature ?"
         },
         "confirmAll": {
-          "bodyHidden": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans celles-ci dès que le candidat sera lui aussi confirmé. Une candidature avec une demande de parti en attente est laissée de côté.",
-          "bodyVisible": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles immédiatement. Une candidature avec une demande de parti en attente est laissée de côté.",
+          "bodyHidden": {
+            "candidate": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans celles-ci dès que le candidat sera lui aussi confirmé. Une candidature avec une demande de parti en attente est laissée de côté.",
+            "organization": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans celles-ci dès que le candidat sera lui aussi confirmé. Une candidature avec une demande d’alliance en attente est laissée de côté."
+          },
+          "bodyVisible": {
+            "candidate": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles dès que son parti, s’il y en a un, sera lui aussi confirmé. Une candidature avec une demande de parti en attente est laissée de côté.",
+            "organization": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles dès que son alliance, s’il y en a une, sera elle aussi confirmée. Une candidature avec une demande d’alliance en attente est laissée de côté."
+          },
           "title": "Confirmer toutes les candidatures"
         },
         "unconfirm": {
@@ -211,7 +204,7 @@
       "fields": {
         "constituency": "Circonscription",
         "election": "Élection",
-        "status": "Statut du rattachement",
+        "status": "Statut du parti ou de l’alliance",
         "symbol": "Numéro"
       },
       "loadFailed": "Les candidatures n’ont pas pu être chargées. Veuillez réessayer.",
@@ -226,12 +219,18 @@
       "openPendingTasks": "Ouvrir les tâches en attente",
       "partial": "{done} candidatures sur {total} ont été confirmées. Les autres avaient changé ou n’ont pas pu être confirmées ; les candidatures affichent maintenant les valeurs actuelles.",
       "readOnly": "Vous pouvez consulter ces candidatures, mais vous n’êtes pas autorisé à les confirmer ni à modifier leurs numéros.",
-      "refused": "La candidature n’a pas pu être modifiée. Elle a peut-être une demande de parti en attente, ou elle n’existe plus.",
-      "requestPending": "La demande de parti doit être traitée avant que cette candidature puisse être confirmée.",
+      "refused": {
+        "candidate": "La candidature n’a pas pu être modifiée. Elle a peut-être une demande de parti en attente, ou elle n’existe plus.",
+        "organization": "La candidature n’a pas pu être modifiée. Elle a peut-être une demande d’alliance en attente, ou elle n’existe plus."
+      },
+      "requestPending": {
+        "candidate": "La demande de parti doit être traitée avant que cette candidature puisse être confirmée.",
+        "organization": "La demande d’alliance doit être traitée avant que cette candidature puisse être confirmée."
+      },
       "status": {
         "linked": "Rattaché",
-        "none": "Aucun rattachement",
-        "provisional": "Créé par le candidat, pas encore confirmé",
+        "none": "Aucun parti ni alliance",
+        "provisional": "Non confirmé, créé par le candidat",
         "requested": "Demandé, en attente d’examen"
       },
       "title": "Candidatures"
@@ -252,14 +251,9 @@
     "page": {
       "back": "Retour aux candidats",
       "loadFailed": "Le candidat n’a pas pu être chargé. Veuillez réessayer.",
-      "notFound": "Ce candidat n’existe pas dans cette élection.",
       "openInContestantApp": "Ouvrir dans l’application des candidats"
     },
     "pager": {
-      "label": "Pagination",
-      "next": "Page suivante",
-      "pageOf": "Page {page} sur {pages}",
-      "previous": "Page précédente",
       "total": [
         {
           "declarations": ["input total"],
@@ -279,20 +273,18 @@
       "inUse": "L’adresse appartient à un autre compte.",
       "invalid": "La valeur n’a pas été acceptée.",
       "noAddress": "Il n’y a aucune adresse à laquelle envoyer le lien.",
-      "notFound": "Le candidat, le compte ou l’invitation est introuvable dans cette élection.",
-      "placeholder": "L’adresse est une adresse fictive et ne peut pas recevoir d’e-mails.",
+      "notFound": "Le candidat, le compte ou l’invitation est introuvable.",
+      "placeholderAddress": "L’adresse est une adresse fictive et ne peut pas recevoir d’e-mails.",
       "privileged": "Ce compte ou cette adresse a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut pas être modifié ici.",
       "suspended": "L’invitation est en attente jusqu’à ce que ce mode d’inscription soit activé et que l’application des candidats soit ouverte : aucun lien ne peut donc être envoyé pour elle.",
       "throttled": "Un lien a été envoyé à cette adresse au cours de la dernière minute. Patientez un instant et réessayez."
     },
     "search": {
-      "label": "Recherche",
-      "placeholder": "Nom, adresse, identifiant ou identifiant externe",
-      "submit": "Rechercher"
+      "placeholder": "Nom, adresse, identifiant personnel ou identifiant externe"
     },
     "states": {
       "email": "Se connecte par e-mail",
-      "identityProvider": "Identification forte",
+      "identityProvider": "Se connecte avec un Bank ID",
       "invited": "Invité",
       "none": "Aucun compte"
     },
@@ -303,8 +295,7 @@
       "invitations": "Invitations envoyées",
       "noAccounts": "Personne ne s’est connecté pour modifier ce candidat.",
       "noHistory": "Aucune action d’administrateur n’a été enregistrée.",
-      "noInvitations": "Aucune invitation.",
-      "title": "Résumé"
+      "noInvitations": "Aucune invitation."
     },
     "tabs": {
       "candidate": "Candidats",

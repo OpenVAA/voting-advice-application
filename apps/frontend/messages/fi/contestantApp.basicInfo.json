@@ -20,8 +20,6 @@
         "nameMissing": "Täytä pakolliset nimet lähettääksesi pyynnön.",
         "unchanged": "Muuta nimeä lähettääksesi pyynnön."
       },
-      "cancel": "Peruuta",
-      "dismiss": "Piilota",
       "dismissFailed": "Ilmoitusta ei voitu piilottaa. Yritä uudelleen.",
       "intro": {
         "candidate": "Nimeäsi ei voi enää muuttaa täällä, koska profiilisi on vahvistettu. Kirjoita haluamasi nimi, niin ylläpitäjät käsittelevät pyyntösi.",

@@ -20,8 +20,6 @@
         "nameMissing": "Fyll i de obligatoriska namnen för att skicka begäran.",
         "unchanged": "Ändra namnet för att skicka begäran."
       },
-      "cancel": "Avbryt",
-      "dismiss": "Dölj",
       "dismissFailed": "Meddelandet kunde inte döljas. Försök igen.",
       "intro": {
         "candidate": "Ditt namn kan inte längre ändras här eftersom din profil har bekräftats. Skriv det namn du vill ha, så behandlar administratörerna din begäran.",

@@ -162,7 +162,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
             {#if nomination.parent_status === 'requested' && !nomination.confirmed}
               <p data-testid="admin-contestant-nomination-requested">
-                {t('adminApp.contestants.nominations.requestPending')}
+                {t(`adminApp.contestants.nominations.requestPending.${entityType}`)}
                 <a class="link" href={pendingTasksHref(nomination)}
                   >{t('adminApp.contestants.nominations.openPendingTasks')}</a>
               </p>
@@ -238,8 +238,8 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
           <p data-testid="admin-contestant-nominations-confirm-all-body">
             {t(
               entityConfirmed
-                ? 'adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible'
-                : 'adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden',
+                ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${entityType}`
+                : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${entityType}`,
               { contestant: contestantName, count: confirmable.length }
             )}
           </p>

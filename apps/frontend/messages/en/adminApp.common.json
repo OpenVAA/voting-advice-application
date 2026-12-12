@@ -6,6 +6,21 @@
     "notAccessible": {
       "content": "The Admin App has currently been configured to be unavailable.",
       "title": "Sorry, the Admin App is not available"
+    },
+    "pager": {
+      "label": "Pages",
+      "next": "Next page",
+      "previous": "Previous page",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "search": {
+      "label": "Search",
+      "submit": "Search"
+    },
+    "filters": {
+      "label": "Filters",
+      "clear": "Clear filters",
+      "election": "Election"
     }
   }
 }

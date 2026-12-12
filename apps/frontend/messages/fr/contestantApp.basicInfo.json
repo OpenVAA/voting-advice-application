@@ -20,8 +20,6 @@
         "nameMissing": "Remplissez les noms obligatoires pour envoyer la demande.",
         "unchanged": "Modifiez le nom pour envoyer la demande."
       },
-      "cancel": "Annuler",
-      "dismiss": "Masquer",
       "dismissFailed": "La notification n’a pas pu être masquée. Veuillez réessayer.",
       "intro": {
         "candidate": "Votre nom ne peut plus être modifié ici, car votre profil a été confirmé. Saisissez le nom souhaité et les administrateurs examineront votre demande.",

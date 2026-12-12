@@ -17,7 +17,15 @@ describe('planBulk — accept', () => {
       }
     ]);
     expect(plan.rowIdOfAction).toEqual(['g1']);
-    expect(plan.counts).toEqual({ link: 1, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 });
+    expect(plan.counts).toEqual({
+      link: 1,
+      create: 0,
+      confirm: 0,
+      approve: 0,
+      reject: 0,
+      deleteParty: 0,
+      deleteAlliance: 0
+    });
     expect(plan.skipped).toEqual([]);
   });
 
@@ -65,7 +73,15 @@ describe('planBulk — reject', () => {
       { rowId: 'g1', why: 'parent-required' },
       { rowId: 'p1', why: 'parent-required' }
     ]);
-    expect(plan.counts).toEqual({ link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 });
+    expect(plan.counts).toEqual({
+      link: 0,
+      create: 0,
+      confirm: 0,
+      approve: 0,
+      reject: 0,
+      deleteParty: 0,
+      deleteAlliance: 0
+    });
   });
 
   it('rejects a group with the reason and every member unchanged', () => {
@@ -86,7 +102,13 @@ describe('planBulk — reject', () => {
   it('deletes a provisional party that needs no parent, with the reason', () => {
     const plan = planBulk([provisionalRow('p1')], 'reject', 'Duplicate');
     expect(plan.actions).toEqual([{ action: 'delete', id: 'p1', version: V1, reason: 'Duplicate' }]);
-    expect(plan.counts.delete).toBe(1);
+    expect(plan.counts.deleteParty).toBe(1);
+  });
+
+  it('counts a removed provisional alliance apart from a party', () => {
+    const plan = planBulk([{ ...provisionalRow('p1'), entity_type: 'alliance' }, provisionalRow('p2')], 'reject');
+    expect(plan.counts.deleteAlliance).toBe(1);
+    expect(plan.counts.deleteParty).toBe(1);
   });
 
   it('does not apply to an unconfirmed nomination', () => {
@@ -143,7 +165,15 @@ describe('planBulk — the plan as a whole', () => {
       members.map(({ nomination_id }) => nomination_id)
     );
     expect(accept.rowIdOfAction).toEqual(['big', 'big', 'big', 'u1']);
-    expect(accept.counts).toEqual({ link: 0, create: 1, confirm: 1, approve: 0, reject: 0, delete: 0 });
+    expect(accept.counts).toEqual({
+      link: 0,
+      create: 1,
+      confirm: 1,
+      approve: 0,
+      reject: 0,
+      deleteParty: 0,
+      deleteAlliance: 0
+    });
     expect(NominationActionsSchema.safeParse(accept.actions).success).toBe(true);
 
     const reject = planBulk(rows, 'reject', 'No');
@@ -160,7 +190,7 @@ describe('planBulk — the plan as a whole', () => {
       actions: [],
       rowIdOfAction: [],
       skipped: [],
-      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
+      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, deleteParty: 0, deleteAlliance: 0 }
     });
   });
 });

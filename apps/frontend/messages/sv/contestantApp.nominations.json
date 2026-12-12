@@ -115,7 +115,6 @@
         "candidate": "Partiet som du begärde lades till som {party}.",
         "organization": "Valalliansen som du begärde lades till som {party}."
       },
-      "dismiss": "Dölj",
       "dismissFailed": "Meddelandet kunde inte döljas. Försök igen.",
       "linked": {
         "candidate": "Partiet som du begärde kopplades till {party}.",

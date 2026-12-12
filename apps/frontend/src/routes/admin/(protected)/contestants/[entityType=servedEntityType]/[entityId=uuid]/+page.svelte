@@ -174,7 +174,12 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           );
         }
       } else if (body?.type === 'nominationRefused') {
-        announce('adminApp.contestants.nominations.refused', true);
+        announce(
+          contestant?.entity.entityType === 'organization'
+            ? 'adminApp.contestants.nominations.refused.organization'
+            : 'adminApp.contestants.nominations.refused.candidate',
+          true
+        );
       } else if (body?.type === 'refused') {
         announce(refusalKey(body.reason), true);
       } else if (result.status === 401 || result.status === 403) {
@@ -247,11 +252,11 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           class="gap-sm flex flex-col"
           data-testid="admin-contestant-image-form">
           <input type="hidden" name="expectedVersion" value={entity.version} />
-          <span class="font-bold">{t('adminApp.contestants.fields.image')}</span>
+          <span class="font-bold">{t(`common.entityImage.${entity.entityType}`)}</span>
           {#if entity.imageUrl}
             <img
               src={entity.imageUrl}
-              alt={t('adminApp.contestants.fields.image')}
+              alt={t(`common.entityImage.${entity.entityType}`)}
               class="max-h-40 max-w-40 rounded-lg object-contain"
               data-testid="admin-contestant-image" />
           {:else}
@@ -259,7 +264,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           {/if}
           <div class="gap-sm flex flex-wrap items-end">
             <label class="flex flex-col">
-              <span class="sr-only">{t('adminApp.contestants.fields.image')}</span>
+              <span class="sr-only">{t(`common.entityImage.${entity.entityType}`)}</span>
               <input
                 type="file"
                 name="image"

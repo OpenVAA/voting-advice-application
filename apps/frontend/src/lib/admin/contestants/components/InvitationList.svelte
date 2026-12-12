@@ -147,9 +147,9 @@ The invitations of a contestant on the Admin App's contestant page, and the form
             · <span data-testid="admin-contestant-invitation-state">{t(STATE_KEYS[invitation.state])}</span>
           </p>
           <p class="text-sm">
-            {t('adminApp.contestants.invitation.created')}: {dateOf(invitation.created_at)} ·
+            {t('adminApp.contestants.invitation.created', { date: dateOf(invitation.created_at) })} ·
             {#if invitation.expires_at}
-              {t('adminApp.contestants.invitation.expires')}: {dateOf(invitation.expires_at)}
+              {t('adminApp.contestants.invitation.expires', { date: dateOf(invitation.expires_at) })}
             {:else}
               {t('adminApp.contestants.invitation.noExpiry')}
             {/if}

@@ -252,7 +252,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
         )}
         reason={notice.reason}
         reasonLabel={t('contestantApp.basicInfo.nameRequest.reasonLabel')}
-        dismissText={t('contestantApp.basicInfo.nameRequest.dismiss')}
+        dismissText={t('common.dismiss')}
         canDismiss={!actAs}
         dismissing={!!notices.dismissing}
         loading={notices.dismissing === notice.id}
@@ -334,7 +334,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
               data-testid="{TEST_ID}-submit" />
             <Button
               type="button"
-              text={t('contestantApp.basicInfo.nameRequest.cancel')}
+              text={t('common.cancel')}
               disabled={sending}
               onclick={close}
               data-testid="{TEST_ID}-cancel" />

@@ -116,7 +116,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           <input type="hidden" {name} {value} />
         {/each}
         <div class="flex grow flex-col">
-          <label for={searchId} class="font-bold">{t('adminApp.contestants.search.label')}</label>
+          <label for={searchId} class="font-bold">{t('adminApp.common.search.label')}</label>
           <input
             id={searchId}
             type="search"
@@ -129,14 +129,14 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         <Button
           type="submit"
           variant="prominent"
-          text={t('adminApp.contestants.search.submit')}
+          text={t('adminApp.common.search.submit')}
           class="w-auto"
           data-testid="admin-contestants-search-submit" />
       </form>
 
       <form method="GET" class="gap-sm flex flex-col" onsubmit={handleSubmit} data-testid="admin-contestants-filters">
         <fieldset class="gap-sm flex flex-wrap items-end">
-          <legend class="font-bold">{t('adminApp.contestants.filters.label')}</legend>
+          <legend class="font-bold">{t('adminApp.common.filters.label')}</legend>
           {#each keptParams(['state', 'confirmed', 'election', 'constituency']) as [name, value] (name)}
             <input type="hidden" {name} {value} />
           {/each}
@@ -161,7 +161,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             </select>
           </label>
           <label class="flex flex-col">
-            <span>{t('adminApp.contestants.filters.election')}</span>
+            <span>{t('adminApp.common.filters.election')}</span>
             <select
               name="election"
               class="select select-bordered"
@@ -196,7 +196,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           {#if Object.keys(data.query.filters).length > 0}
             <Button
               href={listHref({ tab: data.query.tab, q: data.query.q, page: 1, filters: {} })}
-              text={t('adminApp.contestants.filters.clear')}
+              text={t('adminApp.common.filters.clear')}
               class="w-auto"
               data-testid="admin-contestants-filters-clear" />
           {/if}
@@ -220,20 +220,20 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         {/if}
         {#if pageCount > 1 || data.query.page > 1}
           <nav
-            aria-label={t('adminApp.contestants.pager.label')}
+            aria-label={t('adminApp.common.pager.label')}
             class="gap-sm flex flex-wrap items-center justify-center"
             data-testid="admin-contestants-pager">
             {#if data.query.page > 1}
               <Button
                 href={listHref({ ...data.query, page: data.query.page - 1 })}
-                text={t('adminApp.contestants.pager.previous')}
+                text={t('adminApp.common.pager.previous')}
                 data-testid="admin-contestants-previous" />
             {/if}
-            <span>{t('adminApp.contestants.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
+            <span>{t('adminApp.common.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
             {#if data.query.page < pageCount}
               <Button
                 href={listHref({ ...data.query, page: data.query.page + 1 })}
-                text={t('adminApp.contestants.pager.next')}
+                text={t('adminApp.common.pager.next')}
                 data-testid="admin-contestants-next" />
             {/if}
           </nav>

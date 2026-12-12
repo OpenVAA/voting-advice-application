@@ -20,8 +20,6 @@
         "nameMissing": "Udfyld de obligatoriske navne for at sende anmodningen.",
         "unchanged": "Ændr navnet for at sende anmodningen."
       },
-      "cancel": "Annuller",
-      "dismiss": "Skjul",
       "dismissFailed": "Meddelelsen kunne ikke skjules. Prøv igen.",
       "intro": {
         "candidate": "Dit navn kan ikke længere ændres her, fordi din profil er blevet bekræftet. Skriv det navn, du ønsker, så behandler administratorerne din anmodning.",

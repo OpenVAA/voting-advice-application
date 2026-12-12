@@ -20,8 +20,6 @@
         "nameMissing": "Taotluse saatmiseks täida kohustuslikud nimed.",
         "unchanged": "Taotluse saatmiseks muuda nime."
       },
-      "cancel": "Tühista",
-      "dismiss": "Peida",
       "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",
       "intro": {
         "candidate": "Sinu nime ei saa siin enam muuta, sest sinu profiil on kinnitatud. Kirjuta soovitud nimi ja administraatorid vaatavad sinu taotluse läbi.",

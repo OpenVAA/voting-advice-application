@@ -33,10 +33,10 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { planBulk } from '../bulkPlan';
-  import { BULK_COUNT_KEYS, SKIP_REASON_KEYS } from '../labels';
+  import { BULK_COUNT_KEYS, isAllianceRow, skipReasonKey } from '../labels';
   import { mayResolveRow } from '../resolveRights';
   import { rowSubject } from '../subject';
-  import type { BulkCounts, BulkIntent } from '../bulkPlan';
+  import type { BulkCounts, BulkIntent, BulkSkipReason } from '../bulkPlan';
   import type { BulkActionBarProps } from './BulkActionBar.type';
 
   let { rows, selected, mayResolve, onApply, pending = false, ...restProps }: BulkActionBarProps = $props();
@@ -71,6 +71,11 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   function subjectOf(rowId: string): string {
     const row = rows.find(({ id }) => id === rowId);
     return row ? rowSubject(row, ctx.locale, noName) : noName;
+  }
+
+  function skipReasonOf(rowId: string, why: BulkSkipReason): string {
+    const row = rows.find(({ id }) => id === rowId);
+    return t(skipReasonKey(why, !!row && isAllianceRow(row)));
   }
 
   function open(next: BulkIntent): void {
@@ -127,7 +132,9 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
         <p class="font-bold">{t('adminApp.pendingTasks.bulk.skippedHeading', { count: plan.skipped.length })}</p>
         <ul class="ps-md list-disc" data-testid="{TEST_ID}-skipped">
           {#each plan.skipped as skip (skip.rowId)}
-            <li><span class="font-bold">{subjectOf(skip.rowId)}</span> <span>{t(SKIP_REASON_KEYS[skip.why])}</span></li>
+            <li>
+              <span class="font-bold">{subjectOf(skip.rowId)}</span> <span>{skipReasonOf(skip.rowId, skip.why)}</span>
+            </li>
           {/each}
         </ul>
       </div>
@@ -157,7 +164,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
         data-testid="{TEST_ID}-confirm" />
       <Button
         type="button"
-        text={t('adminApp.pendingTasks.bulk.cancel')}
+        text={t('common.cancel')}
         onclick={() => modalRef?.closeModal()}
         data-testid="{TEST_ID}-cancel" />
     </div>

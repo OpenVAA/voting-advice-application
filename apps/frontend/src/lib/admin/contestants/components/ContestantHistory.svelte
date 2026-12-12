@@ -48,7 +48,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
         <li data-testid="admin-contestant-history-entry" data-action={entry.action}>
           <span class="font-bold" data-testid="admin-contestant-history-action">{actionLabel(entry.action)}</span>
           {#if entry.fields.length > 0}
-            · <span>{t('adminApp.contestants.history.fields', { fields: fieldLabels(entry.fields) })}</span>
+            · <span>{t('adminApp.contestants.history.changedFields', { fields: fieldLabels(entry.fields) })}</span>
           {/if}
           · <time datetime={entry.created_at}>{new Date(entry.created_at).toLocaleString(ctx.locale)}</time>
           ·

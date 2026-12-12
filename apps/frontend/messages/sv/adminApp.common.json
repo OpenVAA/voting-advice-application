@@ -6,6 +6,21 @@
     "notAccessible": {
       "content": "Åtkomst till administrationsvyn är för närvarande inaktiverad.",
       "title": "Förlåt, administrationsvyn är inte tillgänglig"
+    },
+    "pager": {
+      "label": "Sidor",
+      "next": "Nästa sida",
+      "previous": "Föregående sida",
+      "pageOf": "Sida {page} av {pages}"
+    },
+    "search": {
+      "label": "Sök",
+      "submit": "Sök"
+    },
+    "filters": {
+      "label": "Filter",
+      "clear": "Rensa filter",
+      "election": "Val"
     }
   }
 }

@@ -13,7 +13,7 @@ export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplic
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
   'in-use': 'adminApp.contestants.refusals.inUse',
-  placeholder: 'adminApp.contestants.refusals.placeholder',
+  placeholder: 'adminApp.contestants.refusals.placeholderAddress',
   privileged: 'adminApp.contestants.refusals.privileged',
   suspended: 'adminApp.contestants.refusals.suspended',
   throttled: 'adminApp.contestants.refusals.throttled',
@@ -67,12 +67,12 @@ export const ALLIANCE_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction
 
 /** The label of each entity column an audit entry can name. */
 export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
-  first_name: 'adminApp.contestants.fields.firstName',
-  last_name: 'adminApp.contestants.fields.lastName',
-  name: 'adminApp.contestants.fields.name',
-  short_name: 'adminApp.contestants.fields.shortName',
-  image: 'adminApp.contestants.fields.image',
-  color: 'adminApp.contestants.fields.color'
+  first_name: 'common.firstName',
+  last_name: 'common.lastName',
+  name: 'common.name',
+  short_name: 'common.shortName',
+  image: 'adminApp.contestants.history.fields.image',
+  color: 'common.color'
 };
 
 /**

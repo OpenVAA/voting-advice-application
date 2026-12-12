@@ -30,6 +30,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
+vi.mock('#lib/i18n/wrapper.ts', () => ({ t }));
+
 const { BulkActionBar } = await import('./index');
 
 let restoreDialogs: () => void;
@@ -125,8 +127,10 @@ describe('BulkActionBar', () => {
     expect(counts).toContain('adminApp.pendingTasks.bulk.counts.confirm{"count":1}');
     expect(counts).toContain('adminApp.pendingTasks.bulk.counts.approve{"count":1}');
     expect(counts).not.toContain('counts.reject');
-    expect(textOf(one(dialog, `${BAR}-skipped`))).toContain('Uusi Puolue · Election');
-    expect(textOf(one(dialog, `${BAR}-skipped`))).toContain('adminApp.pendingTasks.bulk.skipped.needsChoice');
+    expect(textOf(one(dialog, `${BAR}-skipped`))).toContain(
+      'adminApp.pendingTasks.subject.group{"name":"Uusi Puolue","election":"Election"}'
+    );
+    expect(textOf(one(dialog, `${BAR}-skipped`))).toContain('adminApp.pendingTasks.bulk.skipped.needsChoice.party');
     expect(dialog.querySelector(`[data-testid="${BAR}-reason"]`)).toBeNull();
 
     await press(target, `${BAR}-confirm`);
@@ -145,7 +149,7 @@ describe('BulkActionBar', () => {
     const dialog = one(target, `${BAR}-dialog`);
     const counts = textOf(one(dialog, `${BAR}-counts`));
     expect(counts).toContain('adminApp.pendingTasks.bulk.counts.reject{"count":2}');
-    expect(counts).toContain('adminApp.pendingTasks.bulk.counts.delete{"count":1}');
+    expect(counts).toContain('adminApp.pendingTasks.bulk.counts.delete.party{"count":1}');
     expect(textOf(one(dialog, `${BAR}-skipped`))).toContain('adminApp.pendingTasks.bulk.skipped.parentRequired');
 
     const reason = one(dialog, `${BAR}-reason`) as HTMLTextAreaElement;

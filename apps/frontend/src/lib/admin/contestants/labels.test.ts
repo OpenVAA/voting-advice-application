@@ -80,7 +80,7 @@ describe('FIELD_KEYS', () => {
   it.each(['first_name', 'last_name', 'name', 'short_name', 'image', 'color'])(
     'labels the column %s a profile write can name',
     (column) => {
-      expect(FIELD_KEYS[column]).toMatch(/^adminApp\.contestants\.fields\./);
+      expect(FIELD_KEYS[column]).toMatch(/^(common\.|adminApp\.contestants\.history\.fields\.)/);
     }
   );
 });

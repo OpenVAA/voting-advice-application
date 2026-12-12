@@ -28,7 +28,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     ResolveRequestDialog,
     RowActions
   } from '#lib/admin/pendingTasks/components/index.ts';
-  import { ACCEPT_EFFECT_KEYS, QUEUE_KIND_KEYS } from '#lib/admin/pendingTasks/labels.ts';
+  import { acceptEffectKey, isAllianceRow, QUEUE_KIND_KEYS, rowKindKey } from '#lib/admin/pendingTasks/labels.ts';
   import {
     parsePendingTasksQuery,
     pendingTasksPageCount,
@@ -210,7 +210,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       actions: [action],
       rowIdOfAction: [row.id],
       skipped: [],
-      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
+      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, deleteParty: 0, deleteAlliance: 0 }
     });
     return results?.[0];
   }
@@ -305,7 +305,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   function acceptEffect(row: GroupRow): string {
     const effect = row.accept_effect;
     const party = effect.type === 'link' ? textOf(effect.name) : row.requested_name;
-    return t(ACCEPT_EFFECT_KEYS[effect.type], { party });
+    return t(acceptEffectKey(effect.type, isAllianceRow(row)), { party });
   }
 
   /** The address of the queue for `query`. */
@@ -319,7 +319,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   }
 </script>
 
-{#snippet kindCell(row: PendingTask)}{t(QUEUE_KIND_KEYS[row.kind])}{/snippet}
+{#snippet kindCell(row: PendingTask)}{t(rowKindKey(row))}{/snippet}
 
 {#snippet contestantLink(entityType: string, entityId: string, name: string)}
   {@const href = contestantHref(entityType, entityId)}
@@ -351,16 +351,35 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   </ul>
   <p data-testid="admin-pending-tasks-accept-effect">{acceptEffect(row)}</p>
   {#if row.parent_required}
-    <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.group')}</p>
+    <p class="text-warning">
+      {t(
+        isAllianceRow(row)
+          ? 'adminApp.pendingTasks.parentRequired.group.alliance'
+          : 'adminApp.pendingTasks.parentRequired.group.party'
+      )}
+    </p>
   {/if}
 {/snippet}
 
 {#snippet provisionalDetails(row: ProvisionalRow)}
   {@const partyHref = contestantHref(row.entity_type, row.entity_id)}
   <p>{textOf(row.constituency.name)}</p>
-  <p>{t('adminApp.pendingTasks.provisional.children', { count: row.children_count })}</p>
+  <p>
+    {t(
+      isAllianceRow(row)
+        ? 'adminApp.pendingTasks.provisional.children.alliance'
+        : 'adminApp.pendingTasks.provisional.children.party',
+      { count: row.children_count }
+    )}
+  </p>
   {#if row.parent_required}
-    <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.provisional')}</p>
+    <p class="text-warning">
+      {t(
+        isAllianceRow(row)
+          ? 'adminApp.pendingTasks.parentRequired.provisional.alliance'
+          : 'adminApp.pendingTasks.parentRequired.provisional.party'
+      )}
+    </p>
   {/if}
   {#if !row.entity_confirmed}
     <p data-testid="admin-pending-tasks-party-unconfirmed">
@@ -460,7 +479,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         </select>
       </label>
       <label class="flex flex-col">
-        <span>{t('adminApp.pendingTasks.filters.election')}</span>
+        <span>{t('adminApp.common.filters.election')}</span>
         <select name="election" class="select select-bordered" data-testid="admin-pending-tasks-filter-election">
           <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
           {#each queuePage?.elections ?? [] as election (election.id)}
@@ -469,7 +488,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         </select>
       </label>
       <div class="flex grow flex-col">
-        <label for={searchId}>{t('adminApp.pendingTasks.search.label')}</label>
+        <label for={searchId}>{t('adminApp.common.search.label')}</label>
         <input
           id={searchId}
           type="search"
@@ -488,7 +507,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       {#if narrowedByFilter || data.query.q}
         <Button
           href={queueHref({ page: 1 })}
-          text={t('adminApp.pendingTasks.filters.clear')}
+          text={t('adminApp.common.filters.clear')}
           class="w-auto"
           data-testid="admin-pending-tasks-clear" />
       {/if}
@@ -528,20 +547,20 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       {/if}
       {#if pageCount > 1 || data.query.page > 1}
         <nav
-          aria-label={t('adminApp.pendingTasks.pager.label')}
+          aria-label={t('adminApp.common.pager.label')}
           class="gap-sm flex flex-wrap items-center justify-center"
           data-testid="admin-pending-tasks-pager">
           {#if data.query.page > 1}
             <Button
               href={queueHref({ ...data.query, page: data.query.page - 1 })}
-              text={t('adminApp.pendingTasks.pager.previous')}
+              text={t('adminApp.common.pager.previous')}
               data-testid="admin-pending-tasks-previous" />
           {/if}
-          <span>{t('adminApp.pendingTasks.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
+          <span>{t('adminApp.common.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
           {#if data.query.page < pageCount}
             <Button
               href={queueHref({ ...data.query, page: data.query.page + 1 })}
-              text={t('adminApp.pendingTasks.pager.next')}
+              text={t('adminApp.common.pager.next')}
               data-testid="admin-pending-tasks-next" />
           {/if}
         </nav>

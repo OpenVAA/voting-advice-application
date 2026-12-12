@@ -165,7 +165,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
           data-testid={part('copy')} />
       {/if}
       <Button
-        text={t(link === null ? 'adminApp.contestants.actions.cancel' : 'common.close')}
+        text={t(link === null ? 'common.cancel' : 'common.close')}
         onclick={() => modalRef?.closeModal()}
         type="button"
         data-testid={part('close')} />

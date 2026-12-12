@@ -115,7 +115,6 @@
         "candidate": "Your requested party was added as {party}.",
         "organization": "Your requested alliance was added as {party}."
       },
-      "dismiss": "Dismiss",
       "dismissFailed": "The notice could not be dismissed. Please try again.",
       "linked": {
         "candidate": "Your requested party was linked to {party}.",

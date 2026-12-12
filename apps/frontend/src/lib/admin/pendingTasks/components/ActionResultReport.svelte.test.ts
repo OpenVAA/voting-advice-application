@@ -26,6 +26,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
+vi.mock('#lib/i18n/wrapper.ts', () => ({ t }));
+
 const { ActionResultReport } = await import('./index');
 
 let teardown: Array<() => void> = [];
@@ -75,8 +77,8 @@ describe('ActionResultReport', () => {
     });
     const lines = [...target.querySelectorAll(`[data-testid="${REPORT}-row"]`)].map(textOf);
     expect(lines).toEqual([
-      'Uusi Puolue · Election adminApp.pendingTasks.outcomes.done',
-      'Provisional Party adminApp.pendingTasks.outcomes.parentRequired',
+      'adminApp.pendingTasks.subject.group{"name":"Uusi Puolue","election":"Election"} adminApp.pendingTasks.outcomes.done',
+      'Provisional Party adminApp.pendingTasks.outcomes.parentRequired.party',
       'Old Name adminApp.pendingTasks.outcomes.changed',
       'Carl C adminApp.pendingTasks.bulk.skipped.notApplicable'
     ]);

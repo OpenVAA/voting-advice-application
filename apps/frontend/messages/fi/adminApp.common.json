@@ -6,6 +6,21 @@
     "notAccessible": {
       "content": "Pääsy ylläpitonäkymään on tällä hetkellä poistettu käytöstä.",
       "title": "Pahoittelut, ylläpitonäkymä ei ole käytettävissä"
+    },
+    "pager": {
+      "label": "Sivut",
+      "next": "Seuraava sivu",
+      "previous": "Edellinen sivu",
+      "pageOf": "Sivu {page}/{pages}"
+    },
+    "search": {
+      "label": "Haku",
+      "submit": "Hae"
+    },
+    "filters": {
+      "label": "Suodattimet",
+      "clear": "Tyhjennä suodattimet",
+      "election": "Vaali"
     }
   }
 }

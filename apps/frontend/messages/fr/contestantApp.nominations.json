@@ -115,7 +115,6 @@
         "candidate": "Le parti que vous avez demandé a été ajouté sous le nom {party}.",
         "organization": "L’alliance que vous avez demandée a été ajoutée sous le nom {party}."
       },
-      "dismiss": "Masquer",
       "dismissFailed": "La notification n’a pas pu être masquée. Veuillez réessayer.",
       "linked": {
         "candidate": "Le parti que vous avez demandé a été rattaché à {party}.",

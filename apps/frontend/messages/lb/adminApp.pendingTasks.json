@@ -1,21 +1,26 @@
 {
   "adminApp.pendingTasks": {
     "acceptEffect": {
-      "ambiguous": "Méi Parteien hunn dësen Numm, dofir muss beim Akzeptéieren ausgewielt ginn, mat wéi enger verbonne gëtt.",
+      "ambiguous": {
+        "alliance": "Méi Allianzen hunn dësen Numm, dofir muss beim Akzeptéieren ausgewielt ginn, mat wéi enger verbonne gëtt.",
+        "party": "Méi Parteien hunn dësen Numm, dofir muss beim Akzeptéieren ausgewielt ginn, mat wéi enger verbonne gëtt."
+      },
       "create": "Akzeptéieren erstellt {party}.",
       "link": "Akzeptéieren verbënnt dës Nominatiounen mat {party}."
     },
     "bulk": {
       "accept": "Akzeptéieren ({count})",
       "acceptTitle": "Déi ausgewielten Aufgaben akzeptéieren?",
-      "cancel": "Ofbriechen",
       "confirmAccept": "Akzeptéieren",
       "confirmReject": "Refuséieren",
       "counts": {
         "approve": "Den Nummwiessel guttheeschen: {count}",
         "confirm": "Confirméieren: {count}",
         "create": "Déi ugefroten Partei oder Allianz uleeën: {count}",
-        "delete": "Déi net confirméiert Partei läschen: {count}",
+        "delete": {
+          "alliance": "Déi net confirméiert Allianz läschen: {count}",
+          "party": "Déi net confirméiert Partei läschen: {count}"
+        },
         "link": "Mat enger bestehender Partei oder Allianz verbannen: {count}",
         "reject": "Refuséieren: {count}"
       },
@@ -35,9 +40,15 @@
         }
       ],
       "skipped": {
-        "needsChoice": "Méi Parteien hunn dësen Numm. Wielt eng an der Aufgab selwer.",
+        "needsChoice": {
+          "alliance": "Méi Allianzen hunn dësen Numm. Wielt eng an der Aufgab selwer.",
+          "party": "Méi Parteien hunn dësen Numm. Wielt eng an der Aufgab selwer."
+        },
         "notApplicable": "E Refus léisst eng net confirméiert Nominatioun, wéi se ass.",
-        "parentRequired": "D’Wal verlaangt eng Partei. Verbannt oder fusionéiert an der Aufgab selwer."
+        "parentRequired": {
+          "alliance": "D’Wal verlaangt eng Allianz. Verbannt oder fusionéiert an der Aufgab selwer.",
+          "party": "D’Wal verlaangt eng Partei. Verbannt oder fusionéiert an der Aufgab selwer."
+        }
       },
       "skippedHeading": "Ausgelooss: {count}"
     },
@@ -57,7 +68,6 @@
       "subject": "Aufgab"
     },
     "createParty": {
-      "close": "Zoumaachen",
       "invalidColor": "D’Faarf ass kee Hex-Code wéi #2546a8. Korrigéiert se oder maacht d’Feld eidel, ier Dir uleet.",
       "logoFailed": "D'Partei gouf ugeluecht, mee hire Logo gouf net gespäichert.",
       "nameMissing": "Fëllt den als obligatoresch markéierten Numm aus, ier Dir uleet.",
@@ -72,10 +82,7 @@
     "filters": {
       "all": "All",
       "apply": "Uwenden",
-      "clear": "Filteren eidel maachen",
-      "election": "Wal",
-      "kind": "Typ",
-      "label": "Filteren"
+      "kind": "Typ"
     },
     "group": {
       "candidates": [
@@ -103,29 +110,39 @@
     },
     "kinds": {
       "nameChange": "Nummännerung",
-      "provisional": "Net confirméiert Partei",
+      "provisional": {
+        "alliance": "Net confirméiert Allianz",
+        "any": "Net confirméiert Partei oder Allianz",
+        "party": "Net confirméiert Partei"
+      },
       "requestedAlliance": "Gefrote Walallianz",
       "requestedParty": "Gefrote Partei",
       "unconfirmed": "Net confirméiert Nominatioun"
     },
     "loadFailed": "Déi oppen Aufgaben konnten net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
+    "nameWithShort": "{name} ({short})",
     "noName": "Keen Numm",
     "noResults": "Keng Aufgab entsprécht der Sich an de Filteren.",
     "outcomes": {
-      "ambiguous": "Méi Parteien hunn dësen Numm. Wielt déi, mat där verbonne soll ginn.",
+      "ambiguous": {
+        "alliance": "Méi Allianzen hunn dësen Numm. Wielt déi, mat där verbonne soll ginn.",
+        "party": "Méi Parteien hunn dësen Numm. Wielt déi, mat där verbonne soll ginn."
+      },
       "changed": "Een aneren huet dat an der Tëschenzäit geännert. D’Schlaang weist elo den aktuellen Zoustand.",
       "done": "Fäerdeg.",
-      "duplicate": "Eng Partei mat dësem Numm gëtt et schonn.",
+      "duplicate": {
+        "alliance": "Eng Allianz mat dësem Numm gëtt et schonn.",
+        "party": "Eng Partei mat dësem Numm gëtt et schonn."
+      },
       "failed": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier.",
       "forbidden": "Dir dierft dat net maachen.",
       "notFound": "D’Aufgab gouf net fonnt. Si ass vläicht scho geléist.",
-      "parentRequired": "Dës Wal verlaangt eng Partei, dofir kann d’Nominatioun net ouni eng bleiwen."
+      "parentRequired": {
+        "alliance": "Dës Wal verlaangt eng Allianz, dofir kann d’Nominatioun net ouni eng bleiwen.",
+        "party": "Dës Wal verlaangt eng Partei, dofir kann d’Nominatioun net ouni eng bleiwen."
+      }
     },
     "pager": {
-      "label": "Säiten",
-      "next": "Nächst Säit",
-      "pageOf": "Säit {page} vu {pages}",
-      "previous": "Vireg Säit",
       "total": [
         {
           "declarations": ["input total"],
@@ -139,21 +156,40 @@
       ]
     },
     "parentRequired": {
-      "group": "Dës Wal verlaangt eng Partei: eng refuséiert Nominatioun muss eng aner kréien.",
-      "provisional": "Dës Wal verlaangt eng Partei: dës Partei kann nëmme geläscht ginn, andeems se mat enger anerer fusionéiert gëtt."
+      "group": {
+        "alliance": "Dës Wal verlaangt eng Allianz: eng refuséiert Nominatioun muss eng aner kréien.",
+        "party": "Dës Wal verlaangt eng Partei: eng refuséiert Nominatioun muss eng aner kréien."
+      },
+      "provisional": {
+        "alliance": "Dës Wal verlaangt eng Allianz: dës Allianz kann nëmme geläscht ginn, andeems se mat enger anerer fusionéiert gëtt.",
+        "party": "Dës Wal verlaangt eng Partei: dës Partei kann nëmme geläscht ginn, andeems se mat enger anerer fusionéiert gëtt."
+      }
     },
     "provisional": {
-      "children": [
-        {
-          "declarations": ["input count"],
-          "selectors": ["count"],
-          "match": {
-            "count=0": "Keng Nominatiounen ënner dëser Partei",
-            "count=1": "1 Nominatioun ënner dëser Partei",
-            "count=*": "{count} Nominatiounen ënner dëser Partei"
+      "children": {
+        "alliance": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Keng Nominatiounen ënner dëser Allianz",
+              "count=1": "1 Nominatioun ënner dëser Allianz",
+              "count=*": "{count} Nominatiounen ënner dëser Allianz"
+            }
           }
-        }
-      ],
+        ],
+        "party": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Keng Nominatiounen ënner dëser Partei",
+              "count=1": "1 Nominatioun ënner dëser Partei",
+              "count=*": "{count} Nominatiounen ënner dëser Partei"
+            }
+          }
+        ]
+      },
       "openParty": "D'Partei opmaachen, fir se ze bestätegen"
     },
     "readOnly": "Dir gesitt déi oppen Aufgaben, mee fir se ze léisen, braucht Dir eng Berechtegung, déi Dir net hutt.",
@@ -186,30 +222,52 @@
       "confirm": "Bestätegen",
       "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat a seng Partei bestätegt sinn.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
-      "confirmPartyBody": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass.",
-      "confirmPartyPrompt": "Dës Partei bestätegen?",
+      "confirmPartyBody": {
+        "alliance": "D'Nominatioun vun der Allianz an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Allianz selwer bestätegt ass.",
+        "party": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass."
+      },
+      "confirmPartyPrompt": {
+        "alliance": "Dës Allianz bestätegen?",
+        "party": "Dës Partei bestätegen?"
+      },
       "delete": "Läschen",
-      "deleteBody": "Hir Nominatioune bleiwen ouni Partei.",
-      "deletePrompt": "Dës Partei läschen?",
+      "deleteBody": {
+        "alliance": "Hir Nominatioune bleiwen ouni Allianz.",
+        "party": "Hir Nominatioune bleiwen ouni Partei."
+      },
+      "deletePrompt": {
+        "alliance": "Dës Allianz läschen?",
+        "party": "Dës Partei läschen?"
+      },
       "merge": "Fusionéieren…",
-      "mergeBody": "Hir Nominatioune kommen ënner d'Partei, déi Dir wielt, a si gëtt geläscht.",
+      "mergeBody": {
+        "alliance": "Hir Nominatioune kommen ënner d'Allianz, déi Dir wielt, a si gëtt geläscht.",
+        "party": "Hir Nominatioune kommen ënner d'Partei, déi Dir wielt, a si gëtt geläscht."
+      },
       "mergeChooseFirst": "Wielt d’Partei, an déi fusionéiert gëtt.",
       "mergeConfirm": "Fusionéieren",
-      "mergeParent": "Partei, an déi fusionéiert gëtt",
-      "mergeTitle": "{name} an eng aner Partei fusionéieren",
+      "mergeParent": {
+        "alliance": "Allianz, an déi fusionéiert gëtt",
+        "party": "Partei, an déi fusionéiert gëtt"
+      },
+      "mergeTitle": {
+        "alliance": "{name} an eng aner Allianz fusionéieren",
+        "party": "{name} an eng aner Partei fusionéieren"
+      },
       "reason": "Grond (fakultativ, gëtt dem Kandidat gewisen)",
       "rejectName": "Refuséieren",
       "rejectNamePrompt": "D'Nummännerung refuséieren?",
       "resolve": "Entscheeden…"
     },
     "search": {
-      "label": "Sichen",
-      "placeholder": "Numm, Partei oder Wahlbezierk",
-      "submit": "Sichen"
+      "placeholder": "Numm, Partei oder Wahlbezierk"
     },
     "select": {
       "all": "All op dëser Säit auswielen",
       "row": "{subject} auswielen"
+    },
+    "subject": {
+      "group": "{name} · {election}"
     },
     "title": "Oppen Aufgaben",
     "unconfirmed": {

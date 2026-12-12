@@ -20,8 +20,6 @@
         "nameMissing": "Fill in the required names to send the request.",
         "unchanged": "Change the name to send the request."
       },
-      "cancel": "Cancel",
-      "dismiss": "Dismiss",
       "dismissFailed": "The notice could not be dismissed. Please try again.",
       "intro": {
         "candidate": "Your name can no longer be changed here because your profile has been confirmed. Type the name you want, and the administrators will review your request.",

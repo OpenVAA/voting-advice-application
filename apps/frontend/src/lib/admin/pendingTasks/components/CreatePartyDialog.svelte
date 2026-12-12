@@ -149,7 +149,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
         return;
       }
       if (result.outcome !== 'done') {
-        problem = outcomeKey(result.outcome);
+        problem = outcomeKey(result.outcome, entity === 'alliance');
         return;
       }
       created = true;
@@ -226,12 +226,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if logoFailedFor}
-        <Button
-          type="button"
-          variant="main"
-          text={t('adminApp.pendingTasks.createParty.close')}
-          onclick={close}
-          data-testid="{TEST_ID}-close" />
+        <Button type="button" variant="main" text={t('common.close')} onclick={close} data-testid="{TEST_ID}-close" />
       {:else}
         {#if submitBlocked}
           <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>
@@ -254,7 +249,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
           data-testid="{TEST_ID}-submit" />
         <Button
           type="button"
-          text={t('adminApp.pendingTasks.bulk.cancel')}
+          text={t('common.cancel')}
           disabled={pending}
           onclick={close}
           data-testid="{TEST_ID}-cancel" />

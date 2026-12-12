@@ -115,7 +115,6 @@
         "candidate": "Pyytämäsi puolue lisättiin nimellä {party}.",
         "organization": "Pyytämäsi vaaliliitto lisättiin nimellä {party}."
       },
-      "dismiss": "Piilota",
       "dismissFailed": "Ilmoitusta ei voitu piilottaa. Yritä uudelleen.",
       "linked": {
         "candidate": "Pyytämäsi puolue yhdistettiin puolueeseen {party}.",

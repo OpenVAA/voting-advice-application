@@ -36,6 +36,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { rowActions } from '../bulkPlan';
+  import { isAllianceRow } from '../labels';
   import { namesText, nameText } from '../subject';
   import type { PendingTask } from '@openvaa/app-shared';
   import type { BulkIntent } from '../bulkPlan';
@@ -118,15 +119,16 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         data-testid="{TEST_ID}-resolve" />
     {:else if row.kind === 'provisional'}
       {@const provisional = row}
+      {@const parentType = isAllianceRow(provisional) ? 'alliance' : 'party'}
       <ButtonWithConfirmation
         confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
-        modalTitle={t('adminApp.pendingTasks.row.confirmPartyPrompt')}
+        modalTitle={t(`adminApp.pendingTasks.row.confirmPartyPrompt.${parentType}`)}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
         disabled={pending}
         onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-confirm">
-        <p>{t('adminApp.pendingTasks.row.confirmPartyBody')}</p>
+        <p>{t(`adminApp.pendingTasks.row.confirmPartyBody.${parentType}`)}</p>
       </ButtonWithConfirmation>
       <Button
         type="button"
@@ -139,13 +141,13 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
           confirmationType="inline"
           color="warning"
           text={t('adminApp.pendingTasks.row.delete')}
-          modalTitle={t('adminApp.pendingTasks.row.deletePrompt')}
+          modalTitle={t(`adminApp.pendingTasks.row.deletePrompt.${parentType}`)}
           confirmLabel={t('adminApp.pendingTasks.row.delete')}
           disabled={pending}
           onCancel={() => (deleteReason = '')}
           onConfirm={() => resolveRow('reject', deleteReason)}
           data-testid="{TEST_ID}-delete">
-          <p>{t('adminApp.pendingTasks.row.deleteBody')}</p>
+          <p>{t(`adminApp.pendingTasks.row.deleteBody.${parentType}`)}</p>
           {@render reasonField(
             `${uid}-delete-reason`,
             `${TEST_ID}-delete-reason`,
@@ -158,14 +160,17 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
       <!-- bind: keep — mergeRef is a $state single ref; read in event handlers -->
       <Modal
         bind:this={mergeRef}
-        title={t('adminApp.pendingTasks.row.mergeTitle', { name: nameText(provisional.name, ctx.locale, noName) })}
+        title={t(`adminApp.pendingTasks.row.mergeTitle.${parentType}`, {
+          name: nameText(provisional.name, ctx.locale, noName)
+        })}
         closeOnBackdropClick={false}
         data-testid="{TEST_ID}-merge-dialog">
         <div class="gap-md flex flex-col">
-          <p>{t('adminApp.pendingTasks.row.mergeBody')}</p>
+          <p>{t(`adminApp.pendingTasks.row.mergeBody.${parentType}`)}</p>
           {#if mergeChoices}
             <div class="gap-xs flex flex-col">
-              <label for="{uid}-merge-parent" class="font-bold">{t('adminApp.pendingTasks.row.mergeParent')}</label>
+              <label for="{uid}-merge-parent" class="font-bold"
+                >{t(`adminApp.pendingTasks.row.mergeParent.${parentType}`)}</label>
               <select
                 id="{uid}-merge-parent"
                 class="select select-bordered w-full"
@@ -200,7 +205,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
               data-testid="{TEST_ID}-merge-confirm" />
             <Button
               type="button"
-              text={t('adminApp.pendingTasks.bulk.cancel')}
+              text={t('common.cancel')}
               onclick={() => mergeRef?.closeModal()}
               data-testid="{TEST_ID}-merge-cancel" />
           </div>

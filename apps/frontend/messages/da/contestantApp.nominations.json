@@ -115,7 +115,6 @@
         "candidate": "Partiet, som du anmodede om, blev tilføjet som {party}.",
         "organization": "Alliancen, som du anmodede om, blev tilføjet som {party}."
       },
-      "dismiss": "Skjul",
       "dismissFailed": "Meddelelsen kunne ikke skjules. Prøv igen.",
       "linked": {
         "candidate": "Partiet, som du anmodede om, blev knyttet til {party}.",

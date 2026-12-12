@@ -20,7 +20,10 @@ export type BulkCounts = {
   confirm: number;
   approve: number;
   reject: number;
-  delete: number;
+  /** Provisional parties removed. */
+  deleteParty: number;
+  /** Provisional alliances removed. */
+  deleteAlliance: number;
 };
 
 /** The actions a bulk accept or reject sends for the selected rows, the row each action is for, the rows it skips and why, and its counts by row. */
@@ -50,7 +53,7 @@ export function planBulk(rows: ReadonlyArray<PendingTask>, intent: BulkIntent, r
     actions: [],
     rowIdOfAction: [],
     skipped: [],
-    counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
+    counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, deleteParty: 0, deleteAlliance: 0 }
   };
   for (const row of rows) {
     const actions = rowActions(row, intent, reason);
@@ -140,7 +143,8 @@ function countedOf(row: PendingTask, intent: BulkIntent): keyof BulkCounts {
       if (intent === 'reject') return 'reject';
       return row.accept_effect.type === 'create' ? 'create' : 'link';
     case 'provisional':
-      return intent === 'accept' ? 'confirm' : 'delete';
+      if (intent === 'accept') return 'confirm';
+      return row.entity_type === 'alliance' ? 'deleteAlliance' : 'deleteParty';
     case 'unconfirmed':
       return 'confirm';
     case 'name-change':

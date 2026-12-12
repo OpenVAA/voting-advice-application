@@ -30,7 +30,7 @@ The report carries the test id `admin-pending-tasks-result`, its heading `-headi
   import { onMount } from 'svelte';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { outcomeKey, SKIP_REASON_KEYS } from '../labels';
+  import { isAllianceRow, outcomeKey, skipReasonKey } from '../labels';
   import { rowSubject } from '../subject';
   import type { ActionResultReportProps } from './ActionResultReport.type';
 
@@ -52,18 +52,23 @@ The report carries the test id `admin-pending-tasks-result`, its heading `-headi
     return row ? rowSubject(row, ctx.locale, noName) : noName;
   }
 
+  function isAlliance(rowId: string | undefined): boolean {
+    const row = rows.find(({ id }) => id === rowId);
+    return !!row && isAllianceRow(row);
+  }
+
   const lines = $derived.by(() => {
     return [
       ...results.map((result, index) => ({
         key: `action-${index}`,
         subject: subjectOf(rowIdOfAction[result.index]),
-        outcome: t(outcomeKey(result.outcome)),
+        outcome: t(outcomeKey(result.outcome, isAlliance(rowIdOfAction[result.index]))),
         done: result.outcome === 'done'
       })),
       ...skipped.map(({ rowId, why }) => ({
         key: `skipped-${rowId}`,
         subject: subjectOf(rowId),
-        outcome: t(SKIP_REASON_KEYS[why]),
+        outcome: t(skipReasonKey(why, isAlliance(rowId))),
         done: false
       }))
     ];

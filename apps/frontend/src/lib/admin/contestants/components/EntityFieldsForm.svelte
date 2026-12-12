@@ -86,7 +86,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   {#if entity.entityType === 'candidate'}
     <div class="gap-sm flex flex-wrap">
       <div class="flex grow flex-col">
-        <label for="{uid}-first" class="font-bold">{t('adminApp.contestants.fields.firstName')}</label>
+        <label for="{uid}-first" class="font-bold">{t('common.firstName')}</label>
         <input
           id="{uid}-first"
           type="text"
@@ -98,7 +98,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
           data-testid="admin-contestant-field-first_name" />
       </div>
       <div class="flex grow flex-col">
-        <label for="{uid}-last" class="font-bold">{t('adminApp.contestants.fields.lastName')}</label>
+        <label for="{uid}-last" class="font-bold">{t('common.lastName')}</label>
         <input
           id="{uid}-last"
           type="text"
@@ -111,9 +111,9 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
       </div>
     </div>
   {:else}
-    {@render localizedInputs('name', 'adminApp.contestants.fields.name', entity.name)}
+    {@render localizedInputs('name', 'common.name', entity.name)}
   {/if}
-  {@render localizedInputs('short_name', 'adminApp.contestants.fields.shortName', entity.shortName)}
+  {@render localizedInputs('short_name', 'common.shortName', entity.shortName)}
 
   <Button
     type="submit"

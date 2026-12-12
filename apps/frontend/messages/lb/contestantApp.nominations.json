@@ -115,7 +115,6 @@
         "candidate": "D’Partei, déi Dir ugefrot hutt, gouf als {party} derbäigesat.",
         "organization": "D’Allianz, déi Dir ugefrot hutt, gouf als {party} derbäigesat."
       },
-      "dismiss": "Verstoppen",
       "dismissFailed": "D’Notiz konnt net verstoppt ginn. Probéiert w.e.g. nach eng Kéier.",
       "linked": {
         "candidate": "D’Partei, déi Dir ugefrot hutt, gouf mat {party} verbonnen.",
