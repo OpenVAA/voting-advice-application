@@ -552,6 +552,26 @@ describe('Writer', () => {
         const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
         expect(result).toEqual({ portraits: 0 });
       });
+
+      it('uploads nothing when the template turns portraits off', async () => {
+        const candidates = [
+          { id: 'u1', external_id: 'seed_cand_0', first_name: 'A', last_name: 'B' },
+          { id: 'u2', external_id: 'seed_cand_1', first_name: 'C', last_name: 'D' }
+        ];
+        const writer = new Writer();
+        const instance = await getMockedAdminClient();
+        instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
+        instance.uploadPortrait.mockResolvedValue('test-path');
+
+        const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] }, 'seed_', {
+          portraits: false
+        });
+
+        expect(result).toEqual({ portraits: 0 });
+        expect(instance.selectCandidatesForPortraitUpload).not.toHaveBeenCalled();
+        expect(instance.uploadPortrait).not.toHaveBeenCalled();
+        expect(instance.updateCandidateImage).not.toHaveBeenCalled();
+      });
     });
 
     describe('project openness pass (162.1 D-21)', () => {

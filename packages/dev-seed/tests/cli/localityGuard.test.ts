@@ -33,6 +33,9 @@ const PROBE_PROJECT_ID = '11111111-2222-3333-4444-555555555555';
 // The teardown CLI's first request past the guard is a read, and supabase-js retries a read whose fetch rejects three times with 1 s, 2 s and 4 s back-off, so reaching "Cannot reach Supabase" takes about 7 s, longer than the default test timeout.
 const PAST_TEARDOWN_GUARD = { timeout: 30000 };
 
+// Every seed test starts the CLI under tsx in a subprocess, whose start-up alone can pass the default test timeout on a loaded host; the bound matches the subprocess's own.
+const SPAWNS_SEED_CLI = { timeout: 60000 };
+
 interface CliRun {
   status: number | null;
   stdout: string;
@@ -60,8 +63,13 @@ describe('teardown CLI locality guard', () => {
     return runCli(TEARDOWN_CLI, ['--prefix', 'guardprobe_', ...extra], url, allowRemoteEnv);
   }
 
+  /** A non-local host is refused without `--project-id` before the guard, so the guard's own cases name one. */
+  function scopedTeardown(url: string, extra: Array<string> = [], allowRemoteEnv = ''): CliRun {
+    return teardown(url, ['--project-id', PROBE_PROJECT_ID, ...extra], allowRemoteEnv);
+  }
+
   it('refuses a remote host by name without leaking the key', () => {
-    const run = teardown('https://guard-probe.invalid');
+    const run = scopedTeardown('https://guard-probe.invalid');
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
     expect(run.stderr).toContain('guard-probe.invalid');
@@ -70,20 +78,20 @@ describe('teardown CLI locality guard', () => {
   });
 
   it('refuses a non-local host with no opt-out', () => {
-    const run = teardown(UNREACHABLE_NON_LOCAL);
+    const run = scopedTeardown(UNREACHABLE_NON_LOCAL);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
   });
 
-  it('gets past the guard with --allow-remote', PAST_TEARDOWN_GUARD, () => {
-    const run = teardown(UNREACHABLE_NON_LOCAL, ['--allow-remote']);
+  it('gets past the guard with --allow-remote and --project-id', PAST_TEARDOWN_GUARD, () => {
+    const run = scopedTeardown(UNREACHABLE_NON_LOCAL, ['--allow-remote']);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(`Cannot reach Supabase at ${UNREACHABLE_NON_LOCAL}`);
     expect(run.stderr).not.toContain(REFUSAL_MARKER);
   });
 
-  it('gets past the guard with DEV_SEED_ALLOW_REMOTE=1', PAST_TEARDOWN_GUARD, () => {
-    const run = teardown(UNREACHABLE_NON_LOCAL, [], '1');
+  it('gets past the guard with DEV_SEED_ALLOW_REMOTE=1 and --project-id', PAST_TEARDOWN_GUARD, () => {
+    const run = scopedTeardown(UNREACHABLE_NON_LOCAL, [], '1');
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(`Cannot reach Supabase at ${UNREACHABLE_NON_LOCAL}`);
     expect(run.stderr).not.toContain(REFUSAL_MARKER);
@@ -94,6 +102,20 @@ describe('teardown CLI locality guard', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('Cannot reach Supabase');
     expect(run.stderr).not.toContain(REFUSAL_MARKER);
+  });
+
+  it('refuses --allow-remote without --project-id before connecting', () => {
+    const run = teardown(UNREACHABLE_NON_LOCAL, ['--allow-remote']);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('a non-local Supabase host requires --project-id');
+    expect(run.stderr).not.toContain('Cannot reach Supabase');
+  });
+
+  it('refuses a --project-id that is not UUID-shaped before connecting', () => {
+    const run = teardown(UNREACHABLE_LOCAL, ['--project-id', 'staging']);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("--project-id must be a UUID (got 'staging')");
+    expect(run.stderr).not.toContain('Cannot reach Supabase');
   });
 });
 
@@ -121,7 +143,7 @@ describe('TEARDOWN_USAGE documents the locality guard', () => {
   });
 });
 
-describe('seed CLI locality guard', () => {
+describe('seed CLI locality guard', SPAWNS_SEED_CLI, () => {
   function seed(url: string, extra: Array<string> = [], allowRemoteEnv = ''): CliRun {
     return runCli(SEED_CLI, ['--template', 'e2e/base', ...extra], url, allowRemoteEnv);
   }
@@ -220,7 +242,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   }
 
   it('teardown refuses a non-local SUPABASE_URL that only the .env sets', () => {
-    const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_'], {
+    const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_', '--project-id', PROBE_PROJECT_ID], {
       SUPABASE_URL: REMOTE_URL,
       SUPABASE_SECRET_KEY: DUMMY_KEY
     });
@@ -232,7 +254,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   });
 
   it('teardown refuses a non-local PUBLIC_SUPABASE_URL that only the .env sets', () => {
-    const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_'], {
+    const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_', '--project-id', PROBE_PROJECT_ID], {
       PUBLIC_SUPABASE_URL: REMOTE_URL,
       SUPABASE_SECRET_KEY: DUMMY_KEY
     });

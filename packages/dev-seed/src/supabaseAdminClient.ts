@@ -8,8 +8,9 @@
  * Bulk-import routing note: `bulk_import` RPC's `processing_order` accepts exactly 11 of 16 non-system tables. `accounts`, `projects`, `feedback`, `constituency_group_constituencies`, `election_constituency_groups` are NOT in that list. The two join tables arrive as link keys of `elections` and `constituency_groups` items, which `bulk_import` writes before any nomination and `bulkImport` below sends; callers route the other three elsewhere (writer strips accounts/projects, feedback via direct upsert). This file does not enforce the routing — it is a thin RPC wrapper.
  */
 
-import { SETTINGS_REPLACED_WHOLE } from '@openvaa/app-shared';
+import { SETTINGS_REPLACED_WHOLE, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
+import { planImportCalls, sumImportResults } from './bulkCalls';
 import { assertLocalSupabaseUrl } from './localSupabaseUrl';
 import { importLinkFor, planLinks } from './template/linkSentinels';
 import {
@@ -21,6 +22,8 @@ import {
 } from './template/permittedKeys';
 import type { Enums } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { TeardownRow } from './bulkCalls';
+import type { TeardownTable } from './cli/teardown';
 import type { LocalityGuardOptions } from './localSupabaseUrl';
 import type { JsonbRefTable, LinkPlanEntry } from './template/linkSentinels';
 
@@ -86,6 +89,11 @@ export function resolveE2eProjectId(): string {
   }
   return raw;
 }
+
+/**
+ * Rows per read of `listTeardownRows`: PostgREST's default `max_rows`, so a page is never cut short by a project that keeps the default.
+ */
+const TEARDOWN_PAGE_ROWS = 1000;
 
 /**
  * Default Supabase URL for local development (supabase start).
@@ -392,9 +400,11 @@ export class SupabaseAdminClient {
   /**
    * Bulk import data via the bulk_import RPC.
    *
+   * A dataset of at most `BULK_CALL_MAX_ROWS` rows is sent in one call, one transaction. A larger one is sent in several calls planned by `planImportCalls` (`./bulkCalls`), each its own transaction, so that no call outlasts a hosted `statement_timeout`; a failed call leaves the calls before it committed. Re-running the same seed is safe either way: `bulk_import` upserts by external id.
+   *
    * @param data - Object mapping collection names to arrays of records to import
-   * @returns The bulk_import result JSON with created/updated counts per collection
-   * @throws Error if the RPC call fails
+   * @returns The bulk_import result JSON with created/updated counts per collection, summed across the calls
+   * @throws Error if a call fails, naming the call and how many there were when there were several
    */
   async bulkImport(data: Record<string, Array<unknown>>): Promise<Record<string, unknown>> {
     // `NON_COLUMN_FIELDS` and `COLLECTION_NON_COLUMNS` (`./template/permittedKeys`) declare what is stripped, beside the permission decision.
@@ -450,11 +460,25 @@ export class SupabaseAdminClient {
         return stripped;
       });
     }
-    const { data: result, error } = await this.client.rpc('bulk_import', {
-      p_data: cleaned as Record<string, unknown>
-    });
-    if (error) throw new Error(`bulkImport failed: ${error.message}`);
-    return result as Record<string, unknown>;
+    const calls = planImportCalls(cleaned);
+    const results: Array<Record<string, unknown>> = [];
+    for (const [index, payload] of calls.entries()) {
+      const { data: result, error } = await this.client.rpc('bulk_import', {
+        p_data: payload as Record<string, unknown>
+      });
+      if (error) {
+        const committed =
+          index === 0
+            ? 'nothing is committed'
+            : index === 1
+              ? 'call 1 is committed'
+              : `calls 1 to ${index} are committed`;
+        const position = calls.length > 1 ? ` (call ${index + 1} of ${calls.length}; ${committed})` : '';
+        throw new Error(`bulkImport failed: ${error.message}${position}`);
+      }
+      results.push(result as Record<string, unknown>);
+    }
+    return calls.length === 1 ? results[0] : sumImportResults(results);
   }
 
   /**
@@ -888,6 +912,7 @@ export class SupabaseAdminClient {
    *
    * `upsert: true` lets a retried upload of the same path succeed; with random names a re-seed writes a new object rather than overwriting.
    * `contentType: 'image/jpeg'` keeps Storage metadata correct.
+   * `cacheControl` is the shared `STORED_IMAGE_CACHE_CONTROL`, the same lifetime the app's own uploads carry.
    *
    * Upload failure is seed-blocking — throws with a candidate-scoped message the CLI surfaces + exits 1.
    *
@@ -898,7 +923,7 @@ export class SupabaseAdminClient {
     const path = `${this.projectId}/candidates/${candidateId}/${filename}`;
     const { error } = await this.client.storage
       .from('public-assets')
-      .upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+      .upload(path, bytes, { contentType: 'image/jpeg', upsert: true, cacheControl: STORED_IMAGE_CACHE_CONTROL });
     if (error) throw new Error(`Portrait upload failed for ${externalId}: ${error.message}`);
     return path;
   }
@@ -992,6 +1017,34 @@ export class SupabaseAdminClient {
       throw new Error(`listCandidateIdsByPrefix failed: ${error.message}`);
     }
     return (data ?? []).map((row) => (row as { id: string }).id);
+  }
+
+  /**
+   * The rows of a table in this client's project whose `external_id` matches the prefix, read page by page.
+   *
+   * The match is `bulk_delete`'s own, `external_id LIKE prefix || '%'`. Nominations come with the nomination each stands under, so that a split teardown can delete children before parents.
+   *
+   * @param table - a table `bulk_delete` clears.
+   * @param prefix - the external id prefix.
+   * @returns the rows' ids, and for nominations their `parent_nomination_id`.
+   * @throws Error if a read fails.
+   */
+  async listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>> {
+    const columns = table === 'nominations' ? 'id, parent_nomination_id' : 'id';
+    const rows: Array<TeardownRow> = [];
+    for (let from = 0; ; from += TEARDOWN_PAGE_ROWS) {
+      const { data, error } = await this.client
+        .from(table)
+        .select(columns)
+        .eq('project_id', this.projectId)
+        .like('external_id', `${prefix}%`)
+        .order('id', { ascending: true })
+        .range(from, from + TEARDOWN_PAGE_ROWS - 1);
+      if (error) throw new Error(`listTeardownRows failed for ${table}: ${error.message}`);
+      const page = (data ?? []) as unknown as Array<TeardownRow>;
+      rows.push(...page);
+      if (page.length < TEARDOWN_PAGE_ROWS) return rows;
+    }
   }
 
   /**
