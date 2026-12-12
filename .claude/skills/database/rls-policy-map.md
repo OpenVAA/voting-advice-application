@@ -241,11 +241,12 @@ Every row derived from `pg_policies`.
 | `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
 | `terms_of_use_acceptances` | `authenticated_select_terms_of_use_acceptances` [SELECT TO authenticated] · `authenticated_insert_terms_of_use_acceptances` [INSERT TO authenticated] |
 
-### The two legitimate same-permission tables
+### The legitimate same-permission tables
 
-`admin_jobs` and `invitations` are the only tables whose read-permission set and write-permission set
-intersect. Check **9001** in `apps/supabase/scripts/lint-schema.mjs` carries three same-permission
-exemptions in `SAME_PERMISSION_ALLOW`, each with its reason inline:
+`admin_jobs`, `invitations`, `questions` and `question_categories` are the only tables whose
+read-permission set and write-permission set intersect. Check **9001** in
+`apps/supabase/scripts/lint-schema.mjs` carries five same-permission exemptions in
+`SAME_PERMISSION_ALLOW`, each with its reason inline:
 
 - `admin_jobs` on `project.edit_questions`. § 3.2 enumerates no separate admin-jobs read member, and the
   operator ticked `project.edit_questions` for all three of its policies. The job queue's read and its
@@ -255,6 +256,19 @@ exemptions in `SAME_PERMISSION_ALLOW`, each with its reason inline:
   SELECT, the INSERT and the DELETE policy ask the same member in the project-editor arm and in the
   project-admin arm. The entity arm is NOT an exemption: it keeps its read member
   (`project.read_entities`) apart from its write member (`project.edit_entities`).
+- `questions` and `question_categories` on `project.edit_questions`. A draft category, a draft question
+  and every question of a draft category are read only by whoever may edit the project's questions, and
+  the matrix names no separate draft-read member, so the authenticated SELECT policy's editor arm asks the
+  write member. Published rows keep `project.read_structure` (first in the qual) as their read member:
+
+  | Policy | Predicate |
+  |---|---|
+  | `anon_select_question_categories` | `project_open_for_voters (project_id) AND NOT draft` |
+  | `authenticated_select_question_categories` | `(NOT draft AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
+  | `anon_select_questions` | `project_open_for_voters (project_id) AND NOT draft AND NOT private.question_category_is_draft (category_id)` |
+  | `authenticated_select_questions` | `(NOT draft AND NOT private.question_category_is_draft (category_id) AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
+
+  `22-content-policies.test.sql` § 6 pins the shape; `78-question-drafts.test.sql` proves the role matrix.
 
 `accounts` is **not** an exemption and must never become one: `authenticated_select_accounts` routes
 through `public.user_has_account_grant(uuid)`, a grant-EXISTENCE predicate, while `admin_update_accounts`
@@ -453,6 +467,8 @@ table policy asks:
 | `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and it answers four stored values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`), each as stored when its shape is one the frontend's parse accepts and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row |
 | `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |
+| `private.question_category_is_draft(uuid)` | "is this question category a draft?" — the category term of the draft rule in the two question SELECT policies (and in `get_questions`); true for an unknown id. Definer so the answer does not depend on the caller's own category read |
+| `private.question_is_draft(uuid, uuid)` | not asked by a policy: `validate_answers_jsonb` asks it before its RLS-scoped lookup, so every writer meets `OV011` for a draft question or a question of a draft category |
 | `storage_path_can(grant_scope_type, text, text, text, storage_verb)` | the storage authority question, over the eleven-segment mapping |
 | `storage_path_is_public(text, text, text)` | § 3.4's public-read question asked of a path |
 | `project_contestant_editing(uuid)` · `nomination_exists_in_contest(...)` · `caller_nominated_in_contest(election, constituency, round, permission, caller types)` · `caller_unconfirmed_originated_count()` | the nomination write guards; `project_contestant_editing` guards the four entity self-update policies too. The fifth argument of `caller_nominated_in_contest` is what pairs a parent's row with the caller that may create it: `entity_insert_parent_nominations` passes `{candidate, faction}` for an organization's row and `{organization}` for an alliance's, so holding `nomination.create_parent` on an entity of another type nominated at the contest does not answer yes. A faction's nomination always stands under its own organization's, so the organization's row a faction's editor can create is another organization's. The count behind the cap is by user (`created_by`) and includes the rows the caller inserted for an organization or an alliance it edits itself |

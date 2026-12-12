@@ -136,6 +136,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - category_type: category_type DEFAULT 'opinion'
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - external_id: text (015)
+- draft: boolean NOT NULL DEFAULT false (00027) -- last column; a draft category, and every question in it, is hidden from everyone without `project.edit_questions`
 
 **questions** (103-questions.sql)
 
@@ -150,6 +151,14 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - allow_open: boolean DEFAULT true, required: boolean DEFAULT true
 - external_id: text (015)
+- draft: boolean NOT NULL DEFAULT false (00027) -- last column; a draft question is hidden from everyone without `project.edit_questions` and takes no answers (OV011)
+
+`draft` is an editorial state, not a publication column: the anon read policies require it false (and, for
+a question, its category's `draft` false, through `private.question_category_is_draft`); the authenticated
+read policies require the same under the `project.read_structure` / open-project disjunction, or admit any
+row to a holder of `project.edit_questions`. `get_questions` excludes draft categories, draft questions
+and every question of a draft category for every caller, an administrator included. Every writer that
+omits the key, `bulk_import` included, stores false.
 
 `custom_data` keeps a number question's value range in `min` and `max`, and the bounds on how many
 choices a multiple-choice or ranking (`preferenceOrder`) question selects or ranks in `minSelections` and
@@ -507,7 +516,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | validate_entity_color()                                                      | 011  | SECURITY INVOKER | Trigger: an entity's `color` is null or an object of hex colours under `normal` and `dark`; `search_path = ''`    |
 | private.project_contestant_editing(uuid) -> text                             | 301  | SECURITY DEFINER | The app setting `access.contestantEditing` of the project: `open`, `nominationsLocked` or `locked`; `open` for no row, no key and any other value, `locked` for a missing project. The four `entity_update_own_*` policies ask `<> 'locked'`, the four `entity_*` nomination policies `= 'open'`; asked by `upsert_answers` and `set_entity_nominations` |
 | private.project_contestant_app_closed(uuid) -> boolean                       | 301  | SECURITY DEFINER | Whether the project's `access.contestantApp` is the JSON boolean `false`; a missing project is closed. Asked by `invitation_mode_allowed` and `identity_provider_entity_types`; executable by no API role |
-| validate_answers_jsonb()                                                     | 105  | -                | Trigger: smart validation of JSONB answers                                                                         |
+| validate_answers_jsonb()                                                     | 105  | -                | Trigger: smart validation of JSONB answers; a new or changed answer to a draft question, or to a question of a draft category, is refused with OV011 `Question <id> is a draft and takes no answers` for every writer (`private.question_is_draft`, asked before its RLS-scoped lookup); an unchanged stored answer is kept |
 | validate_question_choices()                                                  | 103  | -                | Trigger: choice-type questions have at least two object choices with ids, unique as JSON values (1 and 1.0 collide; checked on insert and on a change of choices, and on every write of a ranking); a ranking question's ids are non-blank strings and its minSelections/maxSelections whole numbers with 1 <= minSelections <= maxSelections <= n; a multiple-choice question's minSelections a whole number >= 0, maxSelections >= 1 and minSelections <= maxSelections |
 | cascade_question_delete_to_jsonb_answers()                                   | 105  | -                | Trigger: removes orphaned answer keys on question delete                                                           |
 | validate_question_type_change()                                              | 105  | -                | Trigger: prevents a change of type, choices or a ranking question's custom_data minSelections/maxSelections that would invalidate stored answers |
@@ -530,6 +539,8 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | project_default_locale(uuid)                                                 | 301  | SECURITY DEFINER | The project's `default_locale` for anon and authenticated (NULL for a missing project); the frontend's one source of the project's default locale |
 | get_public_app_settings(uuid)                                                | 106  | SECURITY DEFINER | Four stored settings of a project for a reader with no row access (`access.contestantApp`, `access.contestantEditing`, the served entity types with their registration modes, `analytics.trackEvents`); no policy calls it |
 | private.entity_has_confirmed_nomination(entity_type, uuid, uuid)             | 301  | SECURITY DEFINER | The nomination-level anon visibility sub-rule                                                                      |
+| private.question_category_is_draft(uuid)                                     | 301  | SECURITY DEFINER, STABLE | Whether a question category is a draft; true for an id no category holds. Asked by the two question SELECT policies and `get_questions`; anon, authenticated and service_role hold EXECUTE |
+| private.question_is_draft(uuid, uuid)                                        | 301  | SECURITY DEFINER, STABLE | `(p_question_id, p_project_id)`: whether that question of that project is a draft or in a draft category; false for an id the project does not hold. Asked by `validate_answers_jsonb`; anon, authenticated and service_role hold EXECUTE |
 | private.caller_entity_ids(uuid, entity_type)                                 | 301  | SECURITY DEFINER | The ids of the caller's own `(entity, <type>, <id>, editor)` grants whose entity lies in the given project          |
 | storage_path_can(grant_scope_type, text, text, text, storage_verb)           | 400  | SECURITY DEFINER | The storage authority question, asked of a PATH. An entity-scope write is refused while the project's `access.contestantEditing` is `locked` (read through `private.contestant_editing_in`, so no definer call is nested); a read and a project-scope write are not |
 | storage_path_is_public(text, text, text)                                     | 400  | SECURITY DEFINER | The storage visibility question, asked of a PATH                                                                   |
@@ -543,6 +554,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | resolve_email_variables(uuid, uuid[], text, text)                            | 502  | SECURITY DEFINER | Resolves per-recipient email template variables in the given project; returns `(user_id, email, preferred_locale, default_locale, variables)`, where `preferred_locale` is the stored `preferred_locale` metadata when it matches `^[a-z]{2,3}(-[A-Z]{2})?$`, else the project's `default_locale`, which is also every localized name's fallback. EXECUTE: `service_role` only |
 | account_access_mail_settings(uuid) -> jsonb                                  | 502  | invoker, STABLE  | `{defaultLocale, overrides}` of a project for the account-access mails: only the `dynamic.appName` and `accountAccess.*` keys of `app_settings.customization.translationOverrides`, object values with string members only; NULL for an unknown project, empty `overrides` with no settings row. EXECUTE: `service_role` only; outside the definer censuses of `07-rpc-security.test.sql` |
 | get_nominations(uuid, uuid, uuid, boolean, integer)                          | 503  | SECURITY INVOKER | Nominations with entity data; `p_project_id` required                                                              |
+| get_questions(uuid, uuid, uuid, integer) -> jsonb                            | 505  | SECURITY INVOKER | `{ categories, questions }` of one project, filtered on election, constituency and round; draft categories, draft questions and every question of a draft category are excluded for every caller, so an administrator's voter app shows what anon sees |
 | get_entity_basic_data(entity_type, uuid)                                     | 503  | SECURITY DEFINER | Basic data of an entity the caller holds nomination.read on; probes only the named table                           |
 | get_user_entities(uuid)                                                      | 503  | SECURITY INVOKER | One `jsonb` object whose `entities` array lists every candidate and organization the caller holds an editor grant on in the given project, and `organization`, only when the caller's identity registered one there, from `private.caller_registered_organization`; one row with an empty array for a caller with none |
 | get_caller_account_state() -> jsonb                                          | 503  | SECURITY INVOKER | `{password_set, pending_email_taken}` of the caller's own account, from `private.caller_password_set()` and `private.caller_pending_email_taken()`. EXECUTE: `authenticated` only |
