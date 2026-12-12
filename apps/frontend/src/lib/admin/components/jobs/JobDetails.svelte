@@ -86,7 +86,7 @@
     <div class="mb-4 flex items-start justify-between">
       <div class="flex items-center gap-3">
         <span
-          class="badge badge-lg font-medium {job.status === 'completed'
+          class="badge badge-lg font-normal {job.status === 'completed'
             ? 'badge-success'
             : job.status === 'failed'
               ? 'badge-error'
@@ -96,7 +96,7 @@
           {job.status}
         </span>
         <div class="text-base-content/70 text-sm">
-          {t('adminApp.jobs.id')}: <span class="font-mono text-xs">{job.id.slice(0, 8)}...</span>
+          {t('adminApp.jobs.id')}: <span class="text-xs">{job.id.slice(0, 8)}...</span>
         </div>
       </div>
 
@@ -115,20 +115,20 @@
     <!-- Job metadata in a clean grid -->
     <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
       <div class="flex flex-col">
-        <span class="text-base-content/60 text-xs font-medium tracking-wide uppercase"
+        <span class="text-base-content/60 text-xs font-normal tracking-wide uppercase"
           >{t('adminApp.jobs.author')}</span>
-        <span class="mt-1 text-sm font-medium">{job.author}</span>
+        <span class="mt-1 text-sm font-normal">{job.author}</span>
       </div>
       <div class="flex flex-col">
-        <span class="text-base-content/60 text-xs font-medium tracking-wide uppercase"
+        <span class="text-base-content/60 text-xs font-normal tracking-wide uppercase"
           >{t('adminApp.jobs.started')}</span>
-        <span class="mt-1 text-sm font-medium">{new Date(job.startTime).toLocaleString()}</span>
+        <span class="mt-1 text-sm font-normal">{new Date(job.startTime).toLocaleString()}</span>
       </div>
       {#if job.endTime}
         <div class="flex flex-col">
-          <span class="text-base-content/60 text-xs font-medium tracking-wide uppercase"
+          <span class="text-base-content/60 text-xs font-normal tracking-wide uppercase"
             >{t('adminApp.jobs.duration')}</span>
-          <span class="mt-1 text-sm font-medium">{formatJobDuration(job)}</span>
+          <span class="mt-1 text-sm font-normal">{formatJobDuration(job)}</span>
         </div>
       {/if}
     </div>
@@ -141,7 +141,7 @@
         <div class="mb-2 flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="loading loading-spinner loading-sm text-warning"></span>
-            <span class="text-warning text-sm font-medium">{t('adminApp.jobs.aborting')}</span>
+            <span class="text-warning text-sm font-normal">{t('adminApp.jobs.aborting')}</span>
           </div>
           <span class="text-base-content/60 text-xs">{Math.round(job.progress * 100)}%</span>
         </div>

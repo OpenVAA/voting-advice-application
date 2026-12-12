@@ -134,7 +134,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
         type="text"
         readonly
         value={link}
-        class="input input-bordered w-full font-mono"
+        class="input input-bordered w-full"
         onfocus={(event) => event.currentTarget.select()}
         data-testid={part('link')} />
     </div>

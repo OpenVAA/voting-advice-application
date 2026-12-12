@@ -80,7 +80,7 @@
 
     <!-- Active Jobs Section -->
     <div class="space-y-4">
-      <h3 class="border-base-300 text-base-content border-b pb-3 text-lg font-semibold">
+      <h3 class="border-base-300 text-base-content border-b pb-3 text-lg font-bold">
         {t('adminApp.jobs.activeJobs')}
       </h3>
       {#if !activeJob}
@@ -101,7 +101,7 @@
     <!-- Past Jobs Section -->
     <div class="border-base-300 space-y-4 border-t-2 pt-4">
       <div class="space-y-3">
-        <h3 class="text-base-content text-lg font-semibold">
+        <h3 class="text-base-content text-lg font-bold">
           {t('adminApp.jobs.pastJobs')}
           {#if pastJobs.length > 0}
             <span class="badge badge-neutral badge-sm ml-2">{pastJobs.length}</span>

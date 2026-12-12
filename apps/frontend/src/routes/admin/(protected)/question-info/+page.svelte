@@ -195,7 +195,7 @@ Page for controlling the question info generation feature.
           {:else if availableQuestions.length > 0}
             <div class="border-base-300 p-md max-h-64 overflow-y-auto rounded-lg border">
               <div class="label">
-                <span class="font-semibold">{t('adminApp.questionInfo.selectQuestions')}</span>
+                <span class="font-normal">{t('adminApp.questionInfo.selectQuestions')}</span>
               </div>
               {#each availableQuestions as question, i}
                 <label class="border-base-200 flex items-start space-x-10 border-b pb-8 last:border-0">
@@ -217,7 +217,7 @@ Page for controlling the question info generation feature.
 
       <!-- Generation Options Section -->
       <div class="divider"></div>
-      <h3 class="text-lg font-semibold">{t('adminApp.questionInfo.options.heading')}</h3>
+      <h3 class="text-lg font-bold">{t('adminApp.questionInfo.options.heading')}</h3>
 
       <!-- Target Language Selector -->
       <LanguageSelector name="language" />
@@ -225,7 +225,7 @@ Page for controlling the question info generation feature.
       <!-- Operations Checkboxes -->
       <div>
         <div class="label">
-          <span class="font-medium">{t('adminApp.questionInfo.options.whatToGenerate')}</span>
+          <span class="font-normal">{t('adminApp.questionInfo.options.whatToGenerate')}</span>
         </div>
         <label class="label cursor-pointer justify-start space-x-8">
           <input type="checkbox" class="checkbox-primary checkbox" value="terms" bind:group={selectedOperations} />

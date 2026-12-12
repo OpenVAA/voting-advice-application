@@ -28,7 +28,7 @@
 </script>
 
 <div class="bg-base-200 rounded-lg p-3 {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto">
-  <h3 class="text-warning mb-2 text-sm font-semibold">{t('adminApp.jobs.warningsAndErrors')}</h3>
+  <h3 class="text-warning mb-2 text-sm font-bold">{t('adminApp.jobs.warningsAndErrors')}</h3>
 
   {#if allMessages.length === 0}
     <div class="text-neutral py-4 text-center text-xs">{t('adminApp.jobs.noWarningsOrErrors')}</div>
