@@ -13,10 +13,10 @@
     "build": "echo 'Nothing to build.'",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run",
-    "seed": "tsx src/cli/seed.ts",
-    "seed:teardown": "tsx src/cli/teardown.ts",
-    "load-accounts": "tsx src/cli/load-accounts.ts"
+    "test:unit": "../../scripts/stack-slot.sh exec vitest run",
+    "seed": "../../scripts/stack-slot.sh exec tsx src/cli/seed.ts",
+    "seed:teardown": "../../scripts/stack-slot.sh exec tsx src/cli/teardown.ts",
+    "load-accounts": "../../scripts/stack-slot.sh exec tsx src/cli/load-accounts.ts"
   },
   "dependencies": {
     "@faker-js/faker": "catalog:",

@@ -3,7 +3,7 @@
 # isolated-instance.sh -- Start, describe and stop a second Supabase CLI instance that shares
 #                         no project id, port, container or volume with this checkout's local stack.
 #
-# The local stack's project id and ports are literals in supabase/config.toml, so every checkout of this repository drives one and the same instance. This script builds an instance of its own from a copy of that file -- another project id, every port moved -- and a migrations directory the caller names. Use it for a database observation that must not read or change the shared instance.
+# A checkout's local stack takes its project id and ports from supabase/config.toml, moved by its stack slot when it has one. This script builds an instance of its own from a copy of that file -- another project id, every port moved -- and a migrations directory the caller names. Use it for a database observation that must not read or change the shared instance.
 #
 # An instance is Postgres alone: the platform's auth and storage schemas and the migrations are applied, seeding is off and no service runs, so nothing but the migrations can create a row.
 #
@@ -52,6 +52,10 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd -P)"
 . "$SCRIPT_DIR/lib/cli.sh"
 # shellcheck source=../../../scripts/lib/redact.sh
 . "$REPO_ROOT/scripts/lib/redact.sh"
+# shellcheck source=../../../scripts/lib/stack-slot.sh
+. "$REPO_ROOT/scripts/lib/stack-slot.sh"
+# A stack slot's CLI overrides would take precedence over the instance's copied config.toml.
+stack_slot_unset
 CLI="$REPO_ROOT/node_modules/.bin/supabase"
 SOURCE_CONFIG="$REPO_ROOT/apps/supabase/supabase/config.toml"
 

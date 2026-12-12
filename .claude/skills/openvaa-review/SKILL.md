@@ -610,7 +610,7 @@ yarn test:unit > $RUN/unit.log 2>&1; echo "UNIT EXIT=$?"
 - **The database:** `yarn db:reset`, `yarn db:lint:sql`, `yarn db:types` (then check `git diff --stat packages/supabase-types` is what you expect), `yarn assert:schema-migration-parity`, `yarn check:schema-equivalence`, and the pgTAP suite (`supabase test db` from `apps/supabase`).
 - **The Edge Functions:** `deno check .` from `apps/supabase/supabase/functions`.
 
-The shared stack is free to use (standing authorisation), but say that `db:reset` ran.
+The local stack is free to use (standing authorisation), but say that `db:reset` ran. It is the shared stack unless the checkout has a stack slot (`yarn stack:slot show`), and then the slot's own.
 
 **Targeted E2E** (CLAUDE.md § E2E Hard Rule; one run per project, since the wrapper keeps only its last `--project`). Cover every project whose spec or fixture the fixes changed, and every project whose tests drive a route or helper the fixes changed:
 
@@ -621,7 +621,7 @@ tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/review-fix-$N-<project> --no-d
 How to read each run:
 
 - **Exit 8 (void, host suspended):** not evidence. Run again under a new `--run-dir`.
-- **Exit 9:** the shared stack could not be restored. Report it.
+- **Exit 9:** the checkout's stack could not be restored. Report it.
 - **Red, or a "did not run" test:** a failure. It blocks the push under every rule.
 - **Before reading a red run's logs:** check that the edge runtime is up (`docker ps`) and check `pmset -g log` for sleep.
 
@@ -749,6 +749,10 @@ Give the pushed tips, or why nothing was pushed. Report gate results honestly, i
 - `.claude/skills/openvaa-review/references/comment-template.md`: the PR comment layout and data block.
 - `.claude/skills/openvaa-review/references/calibration.md`: accumulated "not a finding" notes per lens, written by `learn`.
 - `.claude/skills/openvaa-review/references/learning-loop.md`: the `learn` procedure.
+
+## Freshness record
+
+**Reviewed 2026-12-06.** `63a9474c6` gives `tests/scripts/e2e-run.sh` stack slots: a checkout with a `.stack-slot` drives its own stack and moves the wrapper's ports by 10 per slot. Fix mode's commands and exit codes are unchanged; § Fix mode's gate text now says the stack is the checkout's, shared only without a slot.
 
 <!-- skill-link-allow: .planning/reviews/ -->
 <!-- skill-link-allow: NN/NN -->

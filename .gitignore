@@ -4,6 +4,9 @@
 !.env.example
 node_modules
 
+# This checkout's local Supabase stack slot (scripts/stack-slot.sh)
+/.stack-slot
+
 # Private keys and certificates (JWKS sources, signing/encryption keys, etc.)
 *.pem
 *.key

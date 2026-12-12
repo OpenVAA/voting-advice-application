@@ -10,7 +10,7 @@
  *
  * A VOID RUN IS NOT A RED RUN. When the wrapper is not scheduled for its heartbeat's threshold or more during a run, as a rule because the host was suspended, `e2e-run.sh` ends it with exit 8 and leaves `VOID-host-suspend.txt` in the run directory. Such a run usually still has a `results.json`, full of interrupted and never-started tests, and its counts are not a verdict about the tree. The marker is therefore carried into both artifacts (`void` in `summary.json`, a `void:` line in `provenance.txt`) and into the console line, so that no reader of the counts can take them for one. A test that failed before the gap is not the gap's doing, though: every test with a result that ended `failed` before the marker's last beat is listed in `summary.json` (`failedBeforeGap`) and in `provenance.txt`, so that an intermittent failure is not lost with the void run.
  *
- * STATUS 9 IS NOT A GREEN RUN. `e2e-run.sh` prepares the identity provider's test environment before the dev server starts and restores the shared stack at its end. When either fails it exits 9 whatever Playwright reported, and records its own status in `wrapper-exit`, the preparation in `idp-env.txt` and the restore in `restore.txt`. The status and the last line of each record are carried into both artifacts (`wrapperExit` and `identityProvider` in `summary.json`, `wrapper-exit:`, `idp-prepare:` and `restore:` lines in `provenance.txt`) and a status 9 into the console line, so that no reader of the counts can take such a run for a green one.
+ * STATUS 9 IS NOT A GREEN RUN. `e2e-run.sh` prepares the identity provider's test environment before the dev server starts and restores the checkout's stack at its end. When either fails it exits 9 whatever Playwright reported, and records its own status in `wrapper-exit`, the preparation in `idp-env.txt` and the restore in `restore.txt`. The status and the last line of each record are carried into both artifacts (`wrapperExit` and `identityProvider` in `summary.json`, `wrapper-exit:`, `idp-prepare:` and `restore:` lines in `provenance.txt`) and a status 9 into the console line, so that no reader of the counts can take such a run for a green one.
  *
  * The report is read, and every test classified, by `e2e-report.mjs`, the module `e2e-spec-verdict.mjs` reads it with; a test that did not run is counted as `didNotRun`, never as `skipped`.
  */
@@ -76,7 +76,7 @@ const voidRun =
 
 /** The wrapper's own exit status, and what status 9 means. */
 const WRAPPER_STATUS_9 =
-  "the identity provider's environment could not be prepared, or the shared stack could not be restored afterwards; not evidence of a green suite";
+  "the identity provider's environment could not be prepared, or the checkout's stack could not be restored afterwards; not evidence of a green suite";
 const wrapperExitText = readOr('wrapper-exit', '');
 const wrapperExit = /^\d+$/.test(wrapperExitText) ? Number(wrapperExitText) : null;
 
