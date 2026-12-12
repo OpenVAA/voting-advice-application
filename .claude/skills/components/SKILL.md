@@ -105,7 +105,7 @@ The split is a dependency rule, not a filing convention: a base component that r
      A ranking is shown read-only by `RankingDisplay` (an ordered list and the unranked choices) and
      compared by `RankingCompare` (the entity's and the voter's rankings as a captioned table), both
      base components over `options` and `Array<Id>`, with their accessibility checked in jsdom through
-     `lib/testing/axe.ts`.
+     `apps/frontend/src/lib/testing/axe.ts`.
    - **A label that holds text of any length wraps.** DaisyUI's `label` class forbids a line break,
      and a label that cannot wrap makes its container, and so the page, wider than a phone viewport
      (WCAG 1.4.10); where the container is centred, the control at the label's start is pushed beyond
@@ -240,6 +240,12 @@ App, so neither app grows a second copy:
   (`failed: 'dismiss'` on a failure). `parentNoticeOf(notices, nominationId)` picks a nomination's
   newest parent notice, and `parentNoticeSentence` (`#lib/contestant/nominations`) its message key and
   values for the nominations page's card.
+
+## Admin kit
+
+The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
+the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made against are in
+[admin-kit.md](admin-kit.md). Read it before adding an Admin control or any UI library.
 
 ## The component listing — linked, never copied
 

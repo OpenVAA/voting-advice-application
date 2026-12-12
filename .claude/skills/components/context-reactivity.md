@@ -88,7 +88,7 @@ hold the entity's tasks:
 The context has no member of its own for a part of the state: read each off it, as
 `contestantCtx.taskState.X`, inside the tracking scope.
 
-- `taskState.tasks` — the entity's tasks in order, each with a status that is `undefined` while the
+- `taskState.tasks` — the entity's tasks in order, each with a status that is `undefined` while the <!-- skill-link-allow: taskState.tasks -->
   facts it rests on are not loaded.
 - `taskState.nextStep` — the first incomplete task and its route, `undefined` when there is none and
   while the state is not known.
