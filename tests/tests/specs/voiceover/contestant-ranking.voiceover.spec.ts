@@ -31,7 +31,7 @@ test('Start over clears a complete info ranking, and ranking every choice again 
   await profilePage.open();
   const input = profilePage.getQuestion(/\[qu-info-ranking\]/).first();
   const pool = rankingPoolButtons(input);
-  await expect(rankedLabels(input)).toHaveText(['Ranked info C', 'Ranked info A', 'Ranked info B'], {
+  await expect(rankedLabels(input)).toHaveText(['Topic C', 'Topic A', 'Topic B'], {
     timeout: TIMEOUTS.page
   });
   await voiceOver.navigateToWebContent();
@@ -45,15 +45,9 @@ test('Start over clears a complete info ranking, and ranking every choice again 
   });
 
   await test.step('M8: ranking every choice announces "Ranking complete." and lifts the Save block', async () => {
-    await expectSpokenAfter(voiceOver, () => voiceOver.act(), [
-      /Added Ranked info A at rank 1 of 3\. 2 left to rank\./
-    ]);
-    await expectSpokenAfter(voiceOver, () => voiceOver.act(), [
-      /Added Ranked info B at rank 2 of 3\. 1 left to rank\./
-    ]);
-    await expectSpokenAfter(voiceOver, () => voiceOver.act(), [
-      /Added Ranked info C at rank 3 of 3\. Ranking complete\./
-    ]);
+    await expectSpokenAfter(voiceOver, () => voiceOver.act(), [/Added Topic A at rank 1 of 3\. 2 left to rank\./]);
+    await expectSpokenAfter(voiceOver, () => voiceOver.act(), [/Added Topic B at rank 2 of 3\. 1 left to rank\./]);
+    await expectSpokenAfter(voiceOver, () => voiceOver.act(), [/Added Topic C at rank 3 of 3\. Ranking complete\./]);
     await expect(rankedLabels(input)).toHaveCount(3);
     await expect(page.getByTestId(testIds.contestant.profile.saveReason)).toBeHidden({ timeout: TIMEOUTS.page });
   });
@@ -80,6 +74,6 @@ test("the preview reads the candidate's own partial ranking as a list followed b
         if (/list 2 items/i.test(await voiceOver.lastSpokenPhrase())) break;
       }
       for (let i = 0; i < 4; i++) await voiceOver.next();
-    }, [/list 2 items/i, /Rank option A/, /Rank option B/, /Not ranked: .*Rank option C.*Rank option D/i]);
+    }, [/list 2 items/i, /Priority A/, /Priority B/, /Not ranked: .*Priority C.*Priority D/i]);
   });
 });

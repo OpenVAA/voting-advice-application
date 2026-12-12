@@ -104,17 +104,17 @@ const OPIN_MULTICHOICE_EN: Array<{ id: string; label: { en: string } }> = [
 
 // Ranking (preferenceOrder) opinion choices. 4 choices with a 2..3 window, so a partial ranking is allowed and each ranked row has a Remove button.
 const OPIN_RANKING_EN: Array<{ id: string; label: { en: string } }> = [
-  { id: 'a', label: { en: 'Rank option A' } },
-  { id: 'b', label: { en: 'Rank option B' } },
-  { id: 'c', label: { en: 'Rank option C' } },
-  { id: 'd', label: { en: 'Rank option D' } }
+  { id: 'a', label: { en: 'Priority A' } },
+  { id: 'b', label: { en: 'Priority B' } },
+  { id: 'c', label: { en: 'Priority C' } },
+  { id: 'd', label: { en: 'Priority D' } }
 ];
 
 // Ranking (preferenceOrder) info choices. The question sets no bounds, so an answer ranks all three.
 const INFO_RANKING_EN: Array<{ id: string; label: { en: string } }> = [
-  { id: 'a', label: { en: 'Ranked info A' } },
-  { id: 'b', label: { en: 'Ranked info B' } },
-  { id: 'c', label: { en: 'Ranked info C' } }
+  { id: 'a', label: { en: 'Topic A' } },
+  { id: 'b', label: { en: 'Topic B' } },
+  { id: 'c', label: { en: 'Topic C' } }
 ];
 
 const INFO_MULTIPLE_CHOICE_EN: Array<{ id: string; label: { en: string } }> = [

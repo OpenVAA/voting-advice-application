@@ -247,12 +247,9 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
         .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
       await createContestantQuestionsOverviewPage(page).goToQuestion(/\[qu-opin-base-9-ranking\]/);
       await page.waitForURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
-      await expect(page.getByTestId(testIds.shared.ranking.rankedLabel)).toHaveText(
-        ['Rank option A', 'Rank option B'],
-        {
-          timeout: TIMEOUTS.slowPage
-        }
-      );
+      await expect(page.getByTestId(testIds.shared.ranking.rankedLabel)).toHaveText(['Priority A', 'Priority B'], {
+        timeout: TIMEOUTS.slowPage
+      });
     }
   },
   {

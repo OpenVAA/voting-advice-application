@@ -447,20 +447,20 @@ async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; tex
     await expect(nextButton).toHaveText(TEXT_RE.skipButton);
 
     // One ranked choice: below the minimum of 2, so nothing is stored.
-    await pool.filter({ hasText: 'Rank option B' }).press('Enter');
-    await expect(rankedLabels(input)).toHaveText(['Rank option B']);
+    await pool.filter({ hasText: 'Priority B' }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Priority B']);
     await expect(deleteButton).toBeDisabled();
     await expect(nextButton).toHaveText(TEXT_RE.skipButton);
 
     // Two ranked choices: within the bounds, so the ranking is stored.
-    await pool.filter({ hasText: 'Rank option A' }).press('Enter');
-    await expect(rankedLabels(input)).toHaveText(['Rank option B', 'Rank option A']);
+    await pool.filter({ hasText: 'Priority A' }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Priority B', 'Priority A']);
     await expect(deleteButton).toBeEnabled();
     await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
 
     // Move up reorders the stored ranking.
-    await input.getByRole('button', { name: /^Move Rank option A up/ }).press('Enter');
-    await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+    await input.getByRole('button', { name: /^Move Priority A up/ }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Priority A', 'Priority B']);
     await expect(deleteButton).toBeEnabled();
 
     await expectRankingReorderedByMouseDrag(input);
@@ -471,23 +471,23 @@ async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; tex
 }
 
 /**
- * On the RANKING question, with `['Rank option A', 'Rank option B']` ranked: drag the pool's Rank option C with the mouse into the gap above the first row, then drag that row by its handle below the last row, and remove it again by keyboard, so the walk continues with the same ranking.
+ * On the RANKING question, with `['Priority A', 'Priority B']` ranked: drag the pool's Priority C with the mouse into the gap above the first row, then drag that row by its handle below the last row, and remove it again by keyboard, so the walk continues with the same ranking.
  */
 async function expectRankingReorderedByMouseDrag(input: Locator): Promise<void> {
   const labels = rankedLabels(input);
   await dragInRanking({
     scope: input,
-    source: rankingPoolButtons(input).filter({ hasText: 'Rank option C' }),
+    source: rankingPoolButtons(input).filter({ hasText: 'Priority C' }),
     target: labels.first(),
     edge: 'above'
   });
-  await expect(labels).toHaveText(['Rank option C', 'Rank option A', 'Rank option B']);
+  await expect(labels).toHaveText(['Priority C', 'Priority A', 'Priority B']);
 
   await dragInRanking({ scope: input, source: rankedRowHandles(input).first(), target: labels.last(), edge: 'below' });
-  await expect(labels).toHaveText(['Rank option A', 'Rank option B', 'Rank option C']);
+  await expect(labels).toHaveText(['Priority A', 'Priority B', 'Priority C']);
 
-  await input.getByRole('button', { name: /^Remove Rank option C from the ranking/ }).press('Enter');
-  await expect(labels).toHaveText(['Rank option A', 'Rank option B']);
+  await input.getByRole('button', { name: /^Remove Priority C from the ranking/ }).press('Enter');
+  await expect(labels).toHaveText(['Priority A', 'Priority B']);
 }
 
 /**
@@ -503,7 +503,7 @@ async function storedAnswerCount(page: Page): Promise<number> {
 }
 
 /**
- * On the RANKING question, with `['Rank option A', 'Rank option B']` stored: remove both ranked rows by keyboard and expect the answer deleted from the store, then rank A and B again and expect it stored again, so the walk continues with the ranking every candidate gave.
+ * On the RANKING question, with `['Priority A', 'Priority B']` stored: remove both ranked rows by keyboard and expect the answer deleted from the store, then rank A and B again and expect it stored again, so the walk continues with the ranking every candidate gave.
  */
 async function expectClearedRankingDeletedAndRestored(page: Page): Promise<void> {
   const input = page.getByTestId(testIds.voter.questions.input);
@@ -511,18 +511,18 @@ async function expectClearedRankingDeletedAndRestored(page: Page): Promise<void>
   const deleteButton = page.getByTestId(testIds.shared.questionDelete);
   const stored = await storedAnswerCount(page);
 
-  await input.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
-  await expect(rankedLabels(input)).toHaveText(['Rank option A']);
-  await input.getByRole('button', { name: /^Remove Rank option A from the ranking/ }).press('Enter');
+  await input.getByRole('button', { name: /^Remove Priority B from the ranking/ }).press('Enter');
+  await expect(rankedLabels(input)).toHaveText(['Priority A']);
+  await input.getByRole('button', { name: /^Remove Priority A from the ranking/ }).press('Enter');
   await expect(rankedLabels(input)).toHaveCount(0);
   await expect(nextButton).toHaveText(TEXT_RE.skipButton);
   await expect(deleteButton).toBeDisabled();
   await expect.poll(() => storedAnswerCount(page), { timeout: TIMEOUTS.element }).toBe(stored - 1);
 
   const pool = rankingPoolButtons(input);
-  await pool.filter({ hasText: 'Rank option A' }).press('Enter');
-  await pool.filter({ hasText: 'Rank option B' }).press('Enter');
-  await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+  await pool.filter({ hasText: 'Priority A' }).press('Enter');
+  await pool.filter({ hasText: 'Priority B' }).press('Enter');
+  await expect(rankedLabels(input)).toHaveText(['Priority A', 'Priority B']);
   await expect(deleteButton).toBeEnabled();
   await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
   await expect.poll(() => storedAnswerCount(page), { timeout: TIMEOUTS.element }).toBe(stored);
@@ -548,10 +548,7 @@ async function expectRankingComparison(page: Page): Promise<void> {
   await expect(headings).toHaveCount(3);
   await expect(headings.last()).toHaveText(TEXT_RE.yourAnswerHeading);
   await expect(table.getByTestId(testIds.shared.ranking.compareRow)).toHaveCount(2);
-  await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveText([
-    /Rank option A$/,
-    /Rank option B$/
-  ]);
+  await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveText([/Priority A$/, /Priority B$/]);
   await expect(block.getByTestId('opinion-question-input')).toHaveCount(0);
 }
 
@@ -562,8 +559,8 @@ async function expectVoterRankingWithoutEntityAnswer(page: Page): Promise<void> 
   const block = rankingOpinionBlock(page);
   await expect(block).toContainText(TEXT_RE.entityHasntAnswered);
   await expect(block.getByTestId(testIds.shared.ranking.display).getByRole('listitem')).toHaveText([
-    /Rank option A$/,
-    /Rank option B$/
+    /Priority A$/,
+    /Priority B$/
   ]);
   await expect(block.getByTestId(testIds.shared.ranking.compare)).toHaveCount(0);
 }
@@ -663,7 +660,7 @@ async function advanceToNumberSlider(page: Page): Promise<void> {
  */
 async function advanceToRankingQuestion(
   page: Page,
-  stored: Array<string> = ['Rank option A', 'Rank option B']
+  stored: Array<string> = ['Priority A', 'Priority B']
 ): Promise<void> {
   await advanceToNumberSlider(page);
   for (const text of [
@@ -1070,8 +1067,8 @@ test.describe('voter journey', () => {
       await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion9Ranking, { timeout: TIMEOUTS.element });
       // The stored ranking survives the walk away and back.
       await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveText([
-        'Rank option A',
-        'Rank option B'
+        'Priority A',
+        'Priority B'
       ]);
       // Clearing the ranking deletes the stored answer, and ranking again stores it.
       await expectClearedRankingDeletedAndRestored(page);
@@ -1370,7 +1367,7 @@ test.describe('voter journey', () => {
       const rankingItem = infoItems.filter({ hasText: /\[qu-info-ranking\]/ });
       const rankingLabels = rankingItem.getByTestId(testIds.shared.ranking.displayLabel);
       await expect.soft(rankingItem).toHaveCount(1);
-      await expect.soft(rankingLabels).toHaveText([/Ranked info C/, /Ranked info A/, /Ranked info B/]);
+      await expect.soft(rankingLabels).toHaveText([/Topic C/, /Topic A/, /Topic B/]);
       await expect.soft(rankingItem.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(0);
       // (last) Links — single grouped item containing the personal-link tag
       await expect.soft(infoItems.last()).toContainText(/Links/i);
@@ -1771,7 +1768,7 @@ test.describe('ranking matching', () => {
     await test.step('re-rank the ranking question D, C: both scores drop, the order holds', async () => {
       await goToLocatedQuestionsViaMenu(page);
       await advanceToRankingQuestion(page);
-      await rerankBaseRankingAndAdvance(page, ['Rank option D', 'Rank option C']);
+      await rerankBaseRankingAndAdvance(page, ['Priority D', 'Priority C']);
       await returnToLocatedResultsViaMenu(page);
       await resultsPage.selectEntityTab('cands');
       const after = await readPolarScores(resultsPage);
@@ -1791,12 +1788,12 @@ test.describe('ranking matching', () => {
       await expect(rows).toHaveCount(2);
       await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveCount(0);
       await expect(rows.nth(0).getByTestId(testIds.shared.ranking.compareLabel)).toHaveText([
-        'Rank option A',
-        'Rank option D'
+        'Priority A',
+        'Priority D'
       ]);
       await expect(rows.nth(1).getByTestId(testIds.shared.ranking.compareLabel)).toHaveText([
-        'Rank option B',
-        'Rank option C'
+        'Priority B',
+        'Priority C'
       ]);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden({ timeout: TIMEOUTS.page });
@@ -1804,8 +1801,8 @@ test.describe('ranking matching', () => {
 
     await test.step('restore the ranking A, B: both scores return to their first values', async () => {
       await goToLocatedQuestionsViaMenu(page);
-      await advanceToRankingQuestion(page, ['Rank option D', 'Rank option C']);
-      await rerankBaseRankingAndAdvance(page, ['Rank option A', 'Rank option B']);
+      await advanceToRankingQuestion(page, ['Priority D', 'Priority C']);
+      await rerankBaseRankingAndAdvance(page, ['Priority A', 'Priority B']);
       await returnToLocatedResultsViaMenu(page);
       await resultsPage.selectEntityTab('cands');
       expect(await readPolarScores(resultsPage)).toEqual(before);

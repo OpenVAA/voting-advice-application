@@ -808,16 +808,16 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(pool).toHaveCount(3, { timeout: TIMEOUTS.page });
       await expect(input.getByRole('button', { name: /^Remove / })).toHaveCount(0);
 
-      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
-      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B']);
+      await pool.filter({ hasText: 'Topic A' }).press('Enter');
+      await pool.filter({ hasText: 'Topic B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Topic A', 'Topic B']);
       await contestantProfilePage.expectSaveBlockedBy(label);
-      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B', 'Ranked info C']);
+      await pool.filter({ hasText: 'Topic C' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Topic A', 'Topic B', 'Topic C']);
       await expect(page.getByTestId(testIds.contestant.profile.saveReason)).toBeHidden({ timeout: TIMEOUTS.page });
 
-      await input.getByRole('button', { name: /^Move Ranked info C up/ }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info C', 'Ranked info B']);
+      await input.getByRole('button', { name: /^Move Topic C up/ }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Topic A', 'Topic C', 'Topic B']);
 
       // Start over empties the ranking and puts focus on the pool's first row.
       await input.getByTestId(testIds.shared.ranking.startOver).press('Enter');
@@ -825,10 +825,10 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(pool).toHaveCount(3);
       await expect(pool.first()).toBeFocused();
 
-      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
-      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
-      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info C', 'Ranked info A', 'Ranked info B']);
+      await pool.filter({ hasText: 'Topic C' }).press('Enter');
+      await pool.filter({ hasText: 'Topic A' }).press('Enter');
+      await pool.filter({ hasText: 'Topic B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Topic C', 'Topic A', 'Topic B']);
       const geometry = createPageGeometry(page);
       await geometry.expectWithinViewportWidth(input, 'the info ranking');
       await geometry.expectNoHorizontalOverflow();
@@ -840,7 +840,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
       await contestantProfilePage.reload();
       await expect(rankedLabels(contestantProfilePage.getQuestion(label).first())).toHaveText(
-        ['Ranked info C', 'Ranked info A', 'Ranked info B'],
+        ['Topic C', 'Topic A', 'Topic B'],
         { timeout: TIMEOUTS.slowPage }
       );
       await contestantProfilePage.submit();
@@ -1035,30 +1035,30 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.expectContinueDisabled();
 
       // One ranked choice is below the minimum of 2: Save stays disabled.
-      await pool.filter({ hasText: 'Rank option B' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Rank option B']);
+      await pool.filter({ hasText: 'Priority B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Priority B']);
       await contestantQuestionPage.expectContinueDisabled();
       // Two ranked choices are within the bounds: Save enables.
-      await pool.filter({ hasText: 'Rank option A' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Rank option B', 'Rank option A']);
+      await pool.filter({ hasText: 'Priority A' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Priority B', 'Priority A']);
       await contestantQuestionPage.expectContinueEnabled();
       // Move up reorders the ranking.
-      await input.getByRole('button', { name: /^Move Rank option A up/ }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+      await input.getByRole('button', { name: /^Move Priority A up/ }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Priority A', 'Priority B']);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.saveAndLeave();
 
       // The list's card shows the saved order.
       await contestantQuestionsOverviewPage.goToPage();
       const rankingCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-9-ranking\]/).first();
-      await expect(rankedLabels(rankingCard)).toHaveText(['Rank option A', 'Rank option B']);
+      await expect(rankedLabels(rankingCard)).toHaveText(['Priority A', 'Priority B']);
 
       // The question's own page shows it too, also after a reload, which reads it from the database.
       await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-9-ranking\]/);
       await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
-      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+      await expect(rankedLabels(input)).toHaveText(['Priority A', 'Priority B']);
       await page.reload();
-      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], { timeout: TIMEOUTS.slowPage });
+      await expect(rankedLabels(input)).toHaveText(['Priority A', 'Priority B'], { timeout: TIMEOUTS.slowPage });
       await contestantQuestionsOverviewPage.goToPage();
     });
 
@@ -1069,13 +1069,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const label = /\[qu-opin-base-9-ranking\]/;
       await contestantQuestionsOverviewPage.expandAllCategories();
       const card = contestantQuestionsOverviewPage.getQuestionCard(label).first();
-      await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
+      await expect(rankedLabels(card)).toHaveText(['Priority A', 'Priority B']);
       // The counts are read from the progress bar rather than copied from the seed.
       const { answered, total } = await readProgress(page);
 
-      await card.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
-      await expect(rankedLabels(card)).toHaveText(['Rank option A']);
-      await card.getByRole('button', { name: /^Remove Rank option A from the ranking/ }).press('Enter');
+      await card.getByRole('button', { name: /^Remove Priority B from the ranking/ }).press('Enter');
+      await expect(rankedLabels(card)).toHaveText(['Priority A']);
+      await card.getByRole('button', { name: /^Remove Priority A from the ranking/ }).press('Enter');
       await expect(rankedLabels(card)).toHaveCount(0);
       await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
       await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
@@ -1089,9 +1089,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
 
       const pool = rankingPoolButtons(card);
-      await pool.filter({ hasText: 'Rank option A' }).press('Enter');
-      await pool.filter({ hasText: 'Rank option B' }).press('Enter');
-      await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
+      await pool.filter({ hasText: 'Priority A' }).press('Enter');
+      await pool.filter({ hasText: 'Priority B' }).press('Enter');
+      await expect(rankedLabels(card)).toHaveText(['Priority A', 'Priority B']);
       await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
       await contestantQuestionsOverviewPage.expectProgress({ answered, total });
     });
@@ -1162,13 +1162,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-1\]/);
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-2\]/);
       // The info ranking saved in step 13.6, in its order, on the info tab.
-      await expectPreviewRanking(page, /\[qu-info-ranking\]/, ['Ranked info C', 'Ranked info A', 'Ranked info B'], {
+      await expectPreviewRanking(page, /\[qu-info-ranking\]/, ['Topic C', 'Topic A', 'Topic B'], {
         tab: 'info'
       });
       // Opinion answer round-trip: Q1 was edited to choice index 1 in step 18.
       await contestantPreviewPage.expectOpinionAnswer(/\[qu-opin-base-1-likert5\]/, 1);
       // The opinion ranking stored in step 18.8, a partial one, the candidate's own and alone: the preview has no voter side.
-      await expectPreviewRanking(page, /\[qu-opin-base-9-ranking\]/, ['Rank option A', 'Rank option B'], {
+      await expectPreviewRanking(page, /\[qu-opin-base-9-ranking\]/, ['Priority A', 'Priority B'], {
         tab: 'opinions',
         unranked: true
       });
