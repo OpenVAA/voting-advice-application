@@ -24,6 +24,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "v2.20:THEME-03"
   note: "Explicitly claimed by v2.20 THEME-03 (todo 146)"
+resolves_phase: 217
 ---
 
 ## Problem

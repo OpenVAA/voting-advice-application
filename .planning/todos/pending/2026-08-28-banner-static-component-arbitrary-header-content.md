@@ -28,6 +28,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "v2.20:BAR-01"
   note: "Claimed by v2.20 phase 218"
+resolves_phase: 218
 ---
 
 # Banner: static component + arbitrary layout-supplied header content

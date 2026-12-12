@@ -26,6 +26,7 @@ triage:
   possibly_stale: maybe
   worked_on_elsewhere: "v2.20:THEME-01"
   note: "Subsumed by v2.20 palette derivation function; close when THEME-01 lands"
+resolves_phase: 217
 ---
 
 ## Problem

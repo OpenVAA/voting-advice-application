@@ -26,6 +26,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "v2.20:BAR-02"
   note: "Claimed by v2.20 phase 218"
+resolves_phase: 218
 ---
 
 # Header style settings: refactor the derivation

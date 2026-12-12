@@ -28,6 +28,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "v2.20:225"
   note: "Claimed by v2.20 phase 225 (WEIGHT-*, LIVE-*)"
+resolves_phase: 225
 ---
 
 ## Finding
