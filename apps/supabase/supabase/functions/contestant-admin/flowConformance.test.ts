@@ -41,25 +41,28 @@ describe('contestant-admin flow conformance', () => {
       'callerClient.auth.getUser()',
       'callerMayOnProject(',
       'isDeploymentProject(',
-      'secretKey()',
+      'secretClient()',
       'runContestantAdminOperation('
     ].map((fragment) => at(INDEX, fragment));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it('makes the caller client with the publishable key and the caller token, and asks project.edit_entities through it', () => {
-    expect(INDEX).toMatch(
-      /createClient\(supabaseUrl, publishableKey\(\), \{\s*global: \{ headers: \{ Authorization: authorization \} \}/
-    );
+    expect(INDEX).toMatch(/import \{[^}]*\bpublishableClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
+    expect(INDEX).toMatch(/publishableClient\(\{\s*global: \{ headers: \{ Authorization: authorization \} \}/);
     expect(INDEX).toContain("callerMayOnProject(callerClient, request.projectId, 'project.edit_entities')");
     expect(INDEX).toMatch(/if \(!\(await callerMayOnProject\([^)]*\)\)\)\s*return refuse\('forbidden'\)/);
     expect(INDEX).toMatch(/if \(userError \|\| !callerUser\) return refuse\('unauthenticated'\)/);
   });
 
-  it('reads the secret key once, in the handler, after the gate', () => {
-    expect(INDEX.match(/secretKey\(\)/g)).toHaveLength(1);
-    expect(DEPS).not.toContain('secretKey(');
-    expect(OPERATIONS).not.toContain('secretKey(');
+  it('makes the service-role client once, in the handler, after the gate', () => {
+    expect(INDEX.match(/secretClient\(\)/g)).toHaveLength(1);
+    for (const source of [DEPS, OPERATIONS]) {
+      expect(source).not.toContain('secretClient(');
+      expect(source).not.toContain('secretKey(');
+      expect(source).not.toContain('createClient(');
+    }
+    expect(INDEX).not.toContain('createClient(');
   });
 
   it('passes the verified caller as the actor, and no body field', () => {

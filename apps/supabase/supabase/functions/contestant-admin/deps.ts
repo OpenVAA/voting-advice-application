@@ -4,28 +4,18 @@
  * The service-role client is made by the handler only after the caller's authority on the project was confirmed, and is passed in here.
  */
 
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import nodemailer from 'npm:nodemailer@10.6.1';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
 import { parseMailSettings } from '../_shared/mailTemplates.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
+import type { SupabaseClient } from '../_shared/clients.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { SmtpEnv } from '../_shared/mailTransport.ts';
 import type { ContestantAdminDeps, OutgoingMail } from './operations.ts';
 
-/**
- * A client holding the service role, made for one request and keeping no session.
- *
- * @param supabaseUrl - The platform's API URL
- * @param key - The secret key, read by the handler after the authority check
- */
-export function createServiceClient(supabaseUrl: string, key: string) {
-  return createClient(supabaseUrl, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-/** A client holding the service role. */
-export type AdminClient = ReturnType<typeof createServiceClient>;
+/** A client holding the service role, made for one request and keeping no session. */
+export type AdminClient = SupabaseClient;
 
 const LOG_PREFIX = 'contestant-admin:';
 
