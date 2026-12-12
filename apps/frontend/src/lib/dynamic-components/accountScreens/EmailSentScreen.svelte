@@ -34,6 +34,7 @@
   import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
@@ -100,12 +101,7 @@
       data-testid="email-sent-panel">
       {#snippet resend()}
         <EmailSentResend secondsLeft={countdown.secondsLeft} loading={resending} onresend={handleResend} />
-        <!-- Always rendered, so that a refusal put into it is announced. -->
-        <div aria-live="assertive" aria-atomic="true">
-          {#if refusalText}
-            <p class="text-error mt-sm text-center" data-testid="email-sent-resend-refused">{refusalText}</p>
-          {/if}
-        </div>
+        <LiveErrorMessage message={refusalText} class="mt-sm text-center" data-testid="email-sent-resend-refused" />
       {/snippet}
     </EmailSentPanel>
 

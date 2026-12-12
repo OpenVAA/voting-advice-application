@@ -287,7 +287,9 @@ describe('NameChangeRequest — the dialog', () => {
     await settle();
 
     expect(dialog.hasAttribute('open')).toBe(true);
-    expect(one(dialog, 'profile-name-request-problem').textContent).toBe(key);
+    const problem = one(dialog, 'profile-name-request-problem');
+    expect(problem.parentElement?.getAttribute('role')).toBe('alert');
+    expect(problem.textContent?.trim().endsWith(key)).toBe(true);
     expect((one(dialog, 'name-request-profile-last-name') as HTMLInputElement).value).toBe('King');
     expect(onStale).toHaveBeenCalledTimes(stale ? 1 : 0);
   });
@@ -410,14 +412,19 @@ describe('NameChangeRequest — decided notices', () => {
     expect(notices.state.dismiss).toHaveBeenCalledWith('notice-1');
   });
 
-  it('says a dismissal failed', () => {
+  it('says a dismissal failed in the live region rendered before the failure', () => {
     const notices = fakeNotices({ pending: null, notices: [REJECTED] });
     const { target } = render({ notices: notices.state });
+    const region = target.querySelector('[aria-live="assertive"]');
+    expect(region).not.toBeNull();
+    expect(region!.childElementCount).toBe(0);
 
     notices.fail('dismiss');
     flushSync();
 
-    expect(target.textContent).toContain('contestantApp.basicInfo.nameRequest.dismissFailed');
+    const failure = one(target, 'profile-name-request-dismiss-failed');
+    expect(failure.parentElement).toBe(region);
+    expect(failure.textContent).toContain('contestantApp.basicInfo.nameRequest.dismissFailed');
   });
 
   it('shows the notices in every name state', () => {

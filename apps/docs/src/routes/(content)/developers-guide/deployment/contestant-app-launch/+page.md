@@ -346,7 +346,7 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 
   ```bash
   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project <digits> \
-    --mode exception-count --probe <build> --since <utc> --until <utc>
+    --mode exception-count --build <build> --since <utc> --until <utc>
   ```
 
   Expected: one line `ph_exception_events=<n>`.

@@ -6,7 +6,7 @@
 --   underMaintenance:            `true` or `false`, at access.underMaintenance. The maintenance page every app shows while it is true.
 --   candidateRegistrationModes:  a comma list of `identity_provider`, `email` and `code`, or nothing, at contestantApp.servedEntityTypes.candidate.registrationModes. How a candidate may register. Each mode is stored once, in the order identity_provider, email, code; the empty value stores an empty list, and the other served entity types are kept.
 --
--- A key or a value outside this list is refused before anything is written. A set builds whatever member is missing on the way to its key, because the settings row bootstrap.sql writes holds no `access` member and jsonb_set adds nothing under a member that is not there. It then reads the row back and fails when the stored value is not the one asked for or another member of the settings changed, and asks the database's own readers of the settings, private.contestant_editing_in, private.contestant_app_served_entity_types_valid and public.get_public_app_settings, whether they accept the new row. A value that is already the stored one is not written again, so `updated_at` stays as it was.
+-- A key or a value outside this list is refused before anything is written. A set merges the key, nested under its path, into the settings with public.jsonb_recursive_merge, which builds whatever member is missing on the way to it: the settings row bootstrap.sql writes holds no `access` member. It then reads the row back and fails when it is not the old settings with that merge applied, and asks the database's own readers of the settings, private.contestant_editing_in, private.contestant_app_served_entity_types_valid and public.get_public_app_settings, whether they accept the new row. A value that is already the stored one is not written again, so `updated_at` stays as it was.
 --
 -- Run:
 --   psql -X -f infra/scripts/contestant-access.sql
@@ -66,17 +66,25 @@ SELECT
   DO $$ BEGIN RAISE EXCEPTION 'contestant-access: PUBLIC_PROJECT_ID is not a uuid, and nothing was written'; END $$;
 \endif
 
--- The vocabulary: the path each key writes, and the JSON value each of its words stores. A key or a value outside it leaves the path or the value empty.
+-- The vocabulary: the path each key writes, the JSON value each of its words stores, and the patch that nests the value under the path. A key or a value outside it leaves the path or the value empty.
 SELECT
   r.read_only,
   NOT r.read_only AND NOT r.pair AS set_not_pair,
   NOT r.read_only AND r.pair AND r.path IS NULL AS set_key_unknown,
   NOT r.read_only AND r.pair AND r.path IS NOT NULL AND r.value IS NULL AS set_value_refused,
   coalesce(r.path, '') AS set_path,
-  coalesce(r.value, '') AS set_value
+  coalesce(r.value, '') AS set_value,
+  CASE
+    WHEN r.value IS NULL THEN ''
+    WHEN r.key = 'candidateRegistrationModes' THEN jsonb_build_object(
+      'contestantApp', jsonb_build_object('servedEntityTypes', jsonb_build_object('candidate', jsonb_build_object('registrationModes', r.value::jsonb)))
+    )::text
+    ELSE jsonb_build_object('access', jsonb_build_object(r.key, r.value::jsonb))::text
+  END AS set_patch
 FROM (
   SELECT
     v.input = '' AS read_only,
+    v.key,
     strpos(v.input, '=') > 0 AS pair,
     CASE v.key
       WHEN 'contestantApp' THEN '{access,contestantApp}'
@@ -141,40 +149,22 @@ SELECT
   -- The row is locked until the commit, so the value read back is the one this run wrote.
   SELECT settings::text AS old_settings FROM public.app_settings WHERE project_id = $1::uuid FOR UPDATE \bind :project_uuid \gset
 
-  -- Each member on the path is kept when it is an object and replaced by an empty one when it is not, and the key is set in the innermost. A value equal to the stored one is not written.
+  -- The patch is merged with public.jsonb_recursive_merge: each member on the path is kept when it is an object and replaced by one when it is not, and the value replaces the one at the key. Settings the merge leaves as they were are not written.
   WITH written AS (
     UPDATE public.app_settings AS s
-    SET settings = jsonb_set(s.settings, a.p[1:1],
-      CASE WHEN jsonb_typeof(s.settings #> a.p[1:1]) = 'object' THEN s.settings #> a.p[1:1] ELSE '{}'::jsonb END
-        || jsonb_build_object(a.p[2], CASE WHEN cardinality(a.p) = 2 THEN a.v ELSE
-          CASE WHEN jsonb_typeof(s.settings #> a.p[1:2]) = 'object' THEN s.settings #> a.p[1:2] ELSE '{}'::jsonb END
-            || jsonb_build_object(a.p[3],
-              CASE WHEN jsonb_typeof(s.settings #> a.p[1:3]) = 'object' THEN s.settings #> a.p[1:3] ELSE '{}'::jsonb END
-                || jsonb_build_object(a.p[4], a.v))
-        END))
-    FROM (SELECT $2::text[] AS p, $3::jsonb AS v) AS a
+    SET settings = public.jsonb_recursive_merge(s.settings, $2::jsonb)
     WHERE s.project_id = $1::uuid
-      AND s.settings #> a.p IS DISTINCT FROM a.v
+      AND public.jsonb_recursive_merge(s.settings, $2::jsonb) IS DISTINCT FROM s.settings
     RETURNING 1
   )
   SELECT count(*) > 0 AS changed FROM written
-  \bind :project_uuid :set_path :set_value \gset
+  \bind :project_uuid :set_patch \gset
 
   SELECT settings::text AS new_settings FROM public.app_settings WHERE project_id = $1::uuid \bind :project_uuid \gset
 
-  -- The read-back. The value at the path is the one asked for, and at every level of the path the members beside the next key are the ones the row held before.
-  SELECT NOT coalesce(
-    r.n #> r.p IS NOT DISTINCT FROM r.v
-    AND NOT EXISTS (
-      SELECT 1
-      FROM generate_series(0, cardinality(r.p) - 1) AS i
-      WHERE (CASE WHEN jsonb_typeof(r.n #> r.p[1:i]) = 'object' THEN r.n #> r.p[1:i] ELSE '{}'::jsonb END) - r.p[i + 1]
-        IS DISTINCT FROM (CASE WHEN jsonb_typeof(r.o #> r.p[1:i]) = 'object' THEN r.o #> r.p[1:i] ELSE '{}'::jsonb END) - r.p[i + 1]
-    ),
-    false
-  ) AS read_back_differs
-  FROM (SELECT $1::jsonb AS o, $2::jsonb AS n, $3::text[] AS p, $4::jsonb AS v) AS r
-  \bind :old_settings :new_settings :set_path :set_value \gset
+  -- The read-back: the row holds the old settings with the patch merged, and nothing else.
+  SELECT $2::jsonb IS DISTINCT FROM public.jsonb_recursive_merge($1::jsonb, $3::jsonb) AS read_back_differs
+  \bind :old_settings :new_settings :set_patch \gset
 
   \if :read_back_differs
     DO $$ BEGIN RAISE EXCEPTION 'contestant-access: the row read back does not hold the value asked for, or another member of its settings changed, so nothing was written'; END $$;

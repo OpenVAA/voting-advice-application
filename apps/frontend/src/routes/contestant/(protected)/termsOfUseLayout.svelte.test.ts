@@ -214,6 +214,10 @@ describe('contestant protected layout — accepting the terms of use', () => {
   it('shows the save-failed message, keeps the form and does not rerun the load when the acceptance rejects', async () => {
     acceptTermsOfUse.mockRejectedValue(new Error('acceptTermsOfUse: permission denied'));
     const target = render(gatedData());
+    const regions = target.querySelectorAll('[aria-live="assertive"]');
+    expect(regions, 'the gate renders one live region for its save error').toHaveLength(1);
+    const region = regions[0];
+    expect(region.childElementCount).toBe(0);
 
     await acceptAndSubmit(target);
 
@@ -221,7 +225,7 @@ describe('contestant protected layout — accepting the terms of use', () => {
     const alert = target.querySelector('[data-testid="tou-save-error"]');
     expect(alert, 'a failed acceptance must surface the save-failed message').not.toBeNull();
     expect(alert && textReadOut(alert)).toBe('contestantApp.error.saveFailed');
-    expect(alert?.parentElement?.getAttribute('aria-live')).toBe('assertive');
+    expect(alert?.parentElement).toBe(region);
     expect(target.querySelector('[data-testid="terms-of-use-submit"]')).not.toBeNull();
     expect(refreshAll).not.toHaveBeenCalled();
   });

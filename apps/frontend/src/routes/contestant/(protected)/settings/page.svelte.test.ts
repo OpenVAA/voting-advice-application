@@ -183,6 +183,11 @@ function addressSection(target: HTMLElement): HTMLElement {
   return addressControl(target).closest('section')!;
 }
 
+/** The assertive live regions under `root` that hold no message yet: an error announced into one of them was put into a region that existed before it. */
+function emptyAssertiveRegions(root: HTMLElement): Array<Element> {
+  return [...root.querySelectorAll('[aria-live="assertive"]')].filter((region) => region.childElementCount === 0);
+}
+
 /** Let the awaited calls of a handler settle, then apply the state they wrote. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
@@ -408,10 +413,11 @@ describe('the settings page — another address', () => {
 
     type(one<HTMLInputElement>(target, SEL.entryEmail), TYPED);
     type(one<HTMLInputElement>(target, SEL.entryConfirmation), TYPED);
+    const regions = emptyAssertiveRegions(addressSection(target));
     await press(target, SEL.save);
 
     const error = one(target, SEL.error);
-    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
+    expect(regions).toContain(error.parentElement);
     expect(error.textContent).toContain(KEY.saveFailed);
     expect(one<HTMLInputElement>(target, SEL.entryEmail).value).toBe(TYPED);
     expect(refreshAll).not.toHaveBeenCalled();

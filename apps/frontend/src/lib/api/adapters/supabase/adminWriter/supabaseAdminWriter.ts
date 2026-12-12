@@ -387,18 +387,15 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The support summary of an entity's accounts, invitations and history.
    * @param type - The entity type.
    * @param id - The entity.
-   * @param locale - The locale of the history's names; the project's default when absent.
    * @returns The summary, `refused` with `not-found` for an entity that is not the project's, or a failure.
    */
   async getContestantAccount(
     type: ServedEntityType,
-    id: string,
-    locale?: string
+    id: string
   ): Promise<ContestantAdminOutcome<{ summary: ContestantAccountSummary }>> {
     const outcome = await this.#invokeContestantAdmin('account', ContestantAccountSummarySchema, {
       entity_type: type,
-      entity_id: id,
-      locale
+      entity_id: id
     });
     return outcome.type === 'success' ? { type: 'success', summary: outcome.result } : outcome;
   }
@@ -436,14 +433,21 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     id: string,
     userId: string,
     email: string
-  ): Promise<ContestantAdminOutcome<ContestantAdminResults['change-address']>> {
+  ): Promise<ContestantAdminOutcome<{ email: string; noticeFailed: boolean; auditFailed: boolean }>> {
     const outcome = await this.#invokeContestantAdmin('change-address', ContestantAddressChangeSchema, {
       entity_type: type,
       entity_id: id,
       user_id: userId,
       email
     });
-    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+    return outcome.type === 'success'
+      ? {
+          type: 'success',
+          email: outcome.result.email,
+          noticeFailed: outcome.result.notice_failed,
+          auditFailed: outcome.result.audit_failed
+        }
+      : outcome;
   }
 
   /**

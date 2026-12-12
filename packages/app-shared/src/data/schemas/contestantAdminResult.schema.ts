@@ -155,8 +155,8 @@ export const ContestantIdentifierRevealSchema = z.strictObject({ value: z.string
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
 export const ContestantAddressChangeSchema = z.strictObject({
   email: z.string(),
-  noticeFailed: z.boolean(),
-  auditFailed: z.boolean()
+  notice_failed: z.boolean(),
+  audit_failed: z.boolean()
 });
 
 /** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */

@@ -34,7 +34,6 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
 vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
-vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => 'en' }));
 
 const { actions, load } = await import('./+page.server');
 
@@ -100,6 +99,7 @@ describe('the contestant page load', () => {
   it('answers the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
     expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true });
+    expect(mocks.getContestantAccount).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.callerMayOnProject).toHaveBeenCalledWith('nomination.confirm');
   });

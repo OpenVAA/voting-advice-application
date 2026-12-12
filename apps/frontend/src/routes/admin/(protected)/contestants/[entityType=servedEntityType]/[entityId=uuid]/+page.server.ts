@@ -19,7 +19,6 @@ import { log, staticSettings, VersionedIdsSchema } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { getLocale } from '#lib/paraglide/runtime.js';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
@@ -72,7 +71,7 @@ export async function load({ fetch, locals, params, parent }) {
   const writer = createAdminWriter({ fetch, locals });
   const [entity, account, nominations, mayConfirm] = await Promise.all([
     writer.getContestantEntity(type, params.entityId),
-    writer.getContestantAccount(type, params.entityId, getLocale()),
+    writer.getContestantAccount(type, params.entityId),
     readNominations(writer, type, params.entityId),
     writer.callerMayOnProject('nomination.confirm')
   ]);

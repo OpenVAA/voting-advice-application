@@ -70,7 +70,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import {
     NOMINATION_REFUSAL_MESSAGE,
     parentNoticeOf,
@@ -427,11 +427,11 @@ Return follows it and leads to the entity's home wherever the main button leads 
                     class="self-end"
                     data-testid="nomination-parent-notice-dismiss" />
                 {/if}
-                {#if dismissFailedId === parentNotice.id}
-                  <p role="alert" class="text-error" data-testid="nomination-parent-notice-dismiss-failed">
-                    {t('contestantApp.nominations.parentNotice.dismissFailed')}
-                  </p>
-                {/if}
+                <LiveErrorMessage
+                  message={dismissFailedId === parentNotice.id
+                    ? t('contestantApp.nominations.parentNotice.dismissFailed')
+                    : undefined}
+                  data-testid="nomination-parent-notice-dismiss-failed" />
               </div>
             {/if}
             {#if !nomination.confirmed}

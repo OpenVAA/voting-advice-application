@@ -94,7 +94,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { isEmptyValue } from '@openvaa/core';
   import { flushSync, onMount } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
@@ -915,19 +915,14 @@ Multilingual features are only available if the `locales` store contains more th
     </div>
   {/if}
 
-  <!-- Error messages. The live region is always rendered, so that a message put into it is announced: an alert inserted together with its message, while focus moves to the control, is often not read by VoiceOver. -->
+  <!-- Error messages -->
 
-  <div aria-live="assertive" aria-atomic="true" data-testid="input-error-region">
-    {#if error}
-      <ErrorMessage
-        inline
-        message={error}
-        id="{id}-error"
-        data-testid={errorTestId}
-        data-reason={errorReason}
-        class="my-sm text-center" />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    message={error}
+    id="{id}-error"
+    data-testid={errorTestId}
+    data-reason={errorReason}
+    class="my-sm text-center" />
   <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="input-error-follow-up">{errorFollowUp}</div>
 
   <!-- Optional elements below the form widgets -->

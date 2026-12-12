@@ -27,7 +27,7 @@
   import { MainContent } from '#layouts/main/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -181,9 +181,11 @@
           data-testid="password-field"
           onShadedBg />
       </div>
-      {#if status === 'error'}
-        <ErrorMessage id={messageId} inline role="alert" message={errorMessage} class="mb-md" />
-      {/if}
+      <LiveErrorMessage
+        id={messageId}
+        message={status === 'error' ? errorMessage : undefined}
+        class="mb-md"
+        data-testid="admin-login-notice" />
       {#if credentialsMissing}
         <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>
           {t('adminApp.login.fillInFirst')}

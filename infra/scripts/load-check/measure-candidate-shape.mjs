@@ -109,10 +109,6 @@ async function walk(browser, account, label) {
   await settle();
 
   phase = 'questionsStart';
-  if (process.env.DEBUG_DIR) {
-    process.stderr.write(`after profile save: ${template(new URL(page.url()).pathname)}\n`);
-    await page.screenshot({ path: `${process.env.DEBUG_DIR}/after-profile-${label}.png`, fullPage: true });
-  }
   if (!/\/questions$/.test(new URL(page.url()).pathname)) {
     await page.getByTestId('contestant-home-questions').click();
     await page.waitForURL(/\/questions$/, { timeout: 60_000 });

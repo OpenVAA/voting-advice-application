@@ -54,7 +54,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 -->
 
 <script lang="ts">
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { handleRadioGroupKeydown, Radio } from '#lib/components/input/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
@@ -162,12 +162,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
       {/if}
     {/each}
   </div>
-  <!-- Always rendered, so that an error put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if error}
-      <ErrorMessage inline message={error} id={errorId} class="mt-sm" data-testid="entity-selector-error" />
-    {/if}
-  </div>
+  <LiveErrorMessage message={error} id={errorId} class="mt-sm" data-testid="entity-selector-error" />
 </fieldset>
 
 <style>

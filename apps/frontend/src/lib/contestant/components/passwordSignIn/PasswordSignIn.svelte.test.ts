@@ -168,6 +168,39 @@ describe('PasswordSignIn', () => {
       expect(input.hasAttribute('aria-describedby')).toBe(false);
     });
 
+    it('puts a refusal into the live region rendered before it', () => {
+      const box = $state<{ failure: string | undefined }>({ failure: undefined });
+      const target = document.createElement('div');
+      document.body.appendChild(target);
+      const component = mount(PasswordSignIn, {
+        target,
+        props: {
+          ...SIGN_IN_SCREEN_IDS,
+          password: '',
+          get failure() {
+            return box.failure;
+          }
+        } as never
+      });
+      teardown.push(() => {
+        unmount(component);
+        target.remove();
+      });
+      flushSync();
+      // The field's own error region comes first, the refusal's after it.
+      const regions = target.querySelectorAll('[aria-live="assertive"]');
+      expect(regions).toHaveLength(2);
+      const region = regions[1];
+      expect(region.childElementCount).toBe(0);
+
+      box.failure = FAILURE;
+      flushSync();
+
+      const refusal = target.querySelector('[data-testid="login-errorMessage"]');
+      expect(refusal?.parentElement).toBe(region);
+      expect(refusal?.textContent).toContain(FAILURE);
+    });
+
     it('renders the refusal in a live region, holding its sentence, with the test id and the status it was given', () => {
       const { target } = render({ ...SIGN_IN_SCREEN_IDS, failure: FAILURE, failureStatus: 400 });
 

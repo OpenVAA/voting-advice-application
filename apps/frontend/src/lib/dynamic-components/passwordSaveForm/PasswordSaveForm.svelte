@@ -57,7 +57,7 @@ Accesses the component context for its translations, and nothing of any app's co
   import { MainContent } from '#layouts/main/index.ts';
   import { AccountAddress } from '#lib/components/accountAddress/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { getUUID } from '#lib/utils/components.ts';
@@ -128,12 +128,10 @@ Accesses the component context for its translations, and nothing of any app's co
 
   <PasswordSetter id={formId} username={email} bind:password bind:this={setter} {onShadedBg} onsubmit={handleSubmit} />
 
-  <!-- Always rendered, so that a failure put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if status === 'failed'}
-      <ErrorMessage inline class="my-md" message={t('common.account.setPassword.error')} data-testid={errorTestId} />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'failed' ? t('common.account.setPassword.error') : undefined}
+    data-testid={errorTestId} />
 
   {#snippet primaryActions()}
     <Button

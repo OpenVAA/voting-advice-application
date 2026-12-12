@@ -212,13 +212,16 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
     <p role="status" aria-live="polite" class="text-error" data-testid="{TEST_ID}-problem">
       {problem ? t(problem) : ''}
     </p>
-    {#if logoFailedFor}
-      {@const href = partyHref(logoFailedFor)}
-      <p role="alert" class="text-warning" data-testid="{TEST_ID}-logo-failed">
-        {t('adminApp.pendingTasks.createParty.logoFailed')}
-        {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
-      </p>
-    {/if}
+    <!-- Always rendered, so that the warning put into it is announced; it holds a link, which LiveErrorMessage cannot. -->
+    <div aria-live="assertive" aria-atomic="true">
+      {#if logoFailedFor}
+        {@const href = partyHref(logoFailedFor)}
+        <p class="text-warning" data-testid="{TEST_ID}-logo-failed">
+          {t('adminApp.pendingTasks.createParty.logoFailed')}
+          {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
+        </p>
+      {/if}
+    </div>
   </div>
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">

@@ -30,10 +30,10 @@ export const CONTESTANT_ADMIN_ENTITY_TYPES = ['candidate', 'organization'] as co
 export type ContestantAdminEntityType = (typeof CONTESTANT_ADMIN_ENTITY_TYPES)[number];
 
 /** The account states the list can be filtered by: no account and no open invitation, an open invitation, an account that signs in by email, an account an identity provider made. */
-export const ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-provider'] as const;
+export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-provider'] as const;
 
 /** An account state. */
-export type AccountState = (typeof ACCOUNT_STATES)[number];
+export type ContestantAccountState = (typeof CONTESTANT_ACCOUNT_STATES)[number];
 
 /** The rows of one list page. Set here, never taken from a request. */
 export const PAGE_SIZE = 50;
@@ -59,7 +59,7 @@ interface RequestBase {
 
 /** The list's filters, under the keys the list's SQL function reads. An absent filter does not narrow the list. */
 export interface ContestantListFilters {
-  account_state?: AccountState;
+  account_state?: ContestantAccountState;
   confirmed?: boolean;
   /** Only entities with a nomination in this election, lower-cased. */
   election_id?: string;
@@ -84,7 +84,6 @@ export interface AccountRequest extends RequestBase {
   operation: 'account';
   /** The entity, lower-cased. */
   entityId: string;
-  locale: string | null;
 }
 
 /** A parsed `reveal` request: the full identifier of one account of the entity. */
@@ -168,8 +167,8 @@ export interface ContestantIdentifierReveal {
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
 export interface ContestantAddressChange {
   email: string;
-  noticeFailed: boolean;
-  auditFailed: boolean;
+  notice_failed: boolean;
+  audit_failed: boolean;
 }
 
 /** The answer of `send-link`. */
@@ -250,11 +249,7 @@ function parseRequest(body: unknown): ContestantAdminRequest | null {
   if (!isUuid(body.entity_id)) return null;
   const entityId = body.entity_id.toLowerCase();
 
-  if (operation === 'account') {
-    const locale = optional(body.locale, isLocale);
-    if (locale === MALFORMED) return null;
-    return { operation, ...base, entityId, locale };
-  }
+  if (operation === 'account') return { operation, ...base, entityId };
 
   if (operation === 'reveal') {
     if (!isUuid(body.user_id)) return null;
@@ -296,7 +291,7 @@ function queryOf(value: unknown): string | null | typeof MALFORMED {
 function filtersOf(value: unknown): ContestantListFilters | null {
   if (isAbsent(value)) return {};
   if (!isPlainObject(value)) return null;
-  const accountState = optional(value.account_state, isAccountState);
+  const accountState = optional(value.account_state, isContestantAccountState);
   const confirmed = isAbsent(value.confirmed)
     ? null
     : typeof value.confirmed === 'boolean'
@@ -325,8 +320,8 @@ function isEntityType(value: unknown): value is ContestantAdminEntityType {
   return typeof value === 'string' && (CONTESTANT_ADMIN_ENTITY_TYPES as ReadonlyArray<string>).includes(value);
 }
 
-function isAccountState(value: unknown): value is AccountState {
-  return typeof value === 'string' && (ACCOUNT_STATES as ReadonlyArray<string>).includes(value);
+function isContestantAccountState(value: unknown): value is ContestantAccountState {
+  return typeof value === 'string' && (CONTESTANT_ACCOUNT_STATES as ReadonlyArray<string>).includes(value);
 }
 
 function isLocale(value: unknown): value is string {

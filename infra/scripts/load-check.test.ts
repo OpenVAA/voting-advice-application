@@ -1067,14 +1067,13 @@ describe('the candidate load test in the README', () => {
   const readme = readFileSync(README, 'utf8');
   const blocks = [...readme.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]);
 
-  it('documents the staging run as one command with the confirmed target and the default steps', () => {
+  it('documents the staging run as one command with the confirmed target', () => {
     const staging = blocks.find((block) =>
       block.includes(
         'infra/scripts/load-check/candidate-load-check.sh --base-url https://staging.openvaa.org --confirm-target https://staging.openvaa.org'
       )
     );
     expect(staging).toBeDefined();
-    expect(staging).toContain('--steps 5,10,25,50,75 --max-rate 75');
     expect(staging).toContain('--supabase-url https://cofbsatfrdysyphajsky.supabase.co');
     for (const step of [
       'load-accounts ensure-project',

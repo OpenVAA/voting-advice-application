@@ -346,6 +346,18 @@ function textOf(element: Element): string {
   return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
+/** The text of `element` a screen reader reads: its text without the parts hidden from it, such as an error's emoji. */
+function spokenTextOf(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return textOf(copy);
+}
+
+/** The assertive live regions inside `target` that hold no text. */
+function emptyAssertiveRegions(target: Element): Array<Element> {
+  return [...target.querySelectorAll('[aria-live="assertive"]')].filter((region) => textOf(region) === '');
+}
+
 /** The label and value of each row of a card, in order. */
 function rowsOf(card: Element): Array<[string, string]> {
   const list = one(card, 'dl');
@@ -1533,11 +1545,15 @@ describe('the nominations page — what came of a requested parent', () => {
     expect(document.activeElement).toBe(cardsOf(target)[0]);
   });
 
-  it('keeps a notice whose dismissal failed and says so as an alert', async () => {
+  it('keeps a notice whose dismissal failed and says so in the live region the notice already held', async () => {
     getNotices.mockResolvedValue({ pending: null, notices: [parentNotice('rejected')] });
     dismissNotice.mockResolvedValue({ type: 'failure' });
     const target = render({ selectedEntity: CANDIDATE, nominations: [FIRST], taskState: STATE.allComplete });
     await settle();
+
+    const regionsBefore = emptyAssertiveRegions(one(target, NOTICE));
+    expect(regionsBefore).toHaveLength(1);
+    expect(regionsBefore[0].getAttribute('aria-atomic')).toBe('true');
 
     one(target, NOTICE_DISMISS).click();
     await settle();
@@ -1545,8 +1561,8 @@ describe('the nominations page — what came of a requested parent', () => {
     const [card] = cardsOf(target);
     expect(count(card, NOTICE)).toBe(1);
     const failed = one(card, NOTICE_DISMISS_FAILED);
-    expect(failed.getAttribute('role')).toBe('alert');
-    expect(textOf(failed)).toBe('contestantApp.nominations.parentNotice.dismissFailed');
+    expect(failed.parentElement).toBe(regionsBefore[0]);
+    expect(spokenTextOf(failed)).toBe('contestantApp.nominations.parentNotice.dismissFailed');
     expect(refreshAll).not.toHaveBeenCalled();
   });
 

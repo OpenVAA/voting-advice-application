@@ -126,9 +126,23 @@ variable "identity_provider" {
     error_message = "identity_provider needs a client_id, and a jwks_uri and an issuer that start with https://."
   }
 
+  # A number's JSON encoding parses as a number and a string's starts with a quote, so the tests tell the JSON types apart where Terraform would convert "0" to 0. An absent field reads as a value that passes.
   validation {
-    condition     = try(var.identity_provider.identity_match_mask, null) == null || can(keys(jsondecode(var.identity_provider.identity_match_mask)))
-    error_message = "identity_provider.identity_match_mask must be null or a JSON object, such as {\"keepStart\":7,\"keepEnd\":1,\"mask\":\"***\"}."
+    condition = try(var.identity_provider.identity_match_mask, null) == null || alltrue([
+      try(length(setsubtract(keys(jsondecode(var.identity_provider.identity_match_mask)), ["keepStart", "keepEnd", "mask"])) == 0, false),
+      alltrue([for field in ["keepStart", "keepEnd"] : try(
+        floor(tonumber(jsonencode(lookup(jsondecode(var.identity_provider.identity_match_mask), field, 0)))) == tonumber(jsonencode(lookup(jsondecode(var.identity_provider.identity_match_mask), field, 0))) &&
+        tonumber(jsonencode(lookup(jsondecode(var.identity_provider.identity_match_mask), field, 0))) >= 0 &&
+        tonumber(jsonencode(lookup(jsondecode(var.identity_provider.identity_match_mask), field, 0))) <= 64,
+        false
+      )]),
+      try(
+        startswith(jsonencode(lookup(jsondecode(var.identity_provider.identity_match_mask), "mask", "")), "\"") &&
+        length(lookup(jsondecode(var.identity_provider.identity_match_mask), "mask", "")) <= 16,
+        false
+      ),
+    ])
+    error_message = "identity_provider.identity_match_mask must be null or a JSON object with no keys but keepStart, keepEnd and mask, such as {\"keepStart\":7,\"keepEnd\":1,\"mask\":\"***\"}: keepStart and keepEnd, when set, whole numbers from 0 to 64, and mask, when set, a string of at most 16 characters."
   }
 }
 

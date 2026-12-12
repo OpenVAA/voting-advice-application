@@ -497,8 +497,8 @@ describe('SupabaseAdminWriter', () => {
     it('carries the project on every operation and maps each result into the ok arm', async () => {
       const calls: Array<[() => Promise<unknown>, Record<string, unknown>, unknown, unknown]> = [
         [
-          () => writer.getContestantAccount('candidate', ENTITY, 'en'),
-          { operation: 'account', entity_id: ENTITY, locale: 'en' },
+          () => writer.getContestantAccount('candidate', ENTITY),
+          { operation: 'account', entity_id: ENTITY },
           { accounts: [], invitations: [], history: [] },
           { type: 'success', summary: { accounts: [], invitations: [], history: [] } }
         ],
@@ -511,8 +511,8 @@ describe('SupabaseAdminWriter', () => {
         [
           () => writer.changeAddress('candidate', ENTITY, USER, 'new@example.test'),
           { operation: 'change-address', entity_id: ENTITY, user_id: USER, email: 'new@example.test' },
-          { email: 'new@example.test', noticeFailed: false, auditFailed: false },
-          { type: 'success', email: 'new@example.test', noticeFailed: false, auditFailed: false }
+          { email: 'new@example.test', notice_failed: false, audit_failed: true },
+          { type: 'success', email: 'new@example.test', noticeFailed: false, auditFailed: true }
         ],
         [
           () => writer.sendSignInLink('organization', ENTITY, { userId: USER }),

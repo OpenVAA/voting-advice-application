@@ -55,7 +55,7 @@ Accesses `ContestantContext`.
 
 <script lang="ts">
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { concatClass, getUUID } from '#lib/utils/components.ts';
@@ -121,12 +121,7 @@ Accesses `ContestantContext`.
     data-testid="password-field"
     {errorTestId}
     onShadedBg />
-  <!-- Always rendered, so that a refusal put into it is announced; while empty it takes back the column's gap. -->
-  <div aria-live="assertive" aria-atomic="true" class={failure ? undefined : '-mt-md'}>
-    {#if failure}
-      <ErrorMessage inline message={failure} data-status={failureStatus} {...failureTestIdProps} />
-    {/if}
-  </div>
+  <LiveErrorMessage message={failure} collapseGap="md" data-status={failureStatus} {...failureTestIdProps} />
   <Button href={forgotPasswordHref} text={t('common.account.forgotPassword')} {...forgotPasswordTestIdProps} />
   {#if noPasswordYetOffered}
     <Button href={forgotPasswordHref} text={t('common.account.noPasswordYet')} {...noPasswordYetTestIdProps} />

@@ -45,7 +45,7 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 -->
 
 <script lang="ts" generics="TValue extends string">
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
   import Radio from './Radio.svelte';
   import { handleRadioGroupKeydown } from './radioGroupKeys';
@@ -122,10 +122,5 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
       {/if}
     </div>
   {/each}
-  <!-- Always rendered, so that an error put into it is announced; while empty it takes back the group's gap. -->
-  <div aria-live="assertive" aria-atomic="true" class={error ? undefined : '-mt-md'}>
-    {#if error}
-      <ErrorMessage inline message={error} id={errorId} data-testid={errorTestId} />
-    {/if}
-  </div>
+  <LiveErrorMessage message={error} collapseGap="md" id={errorId} data-testid={errorTestId} />
 </fieldset>

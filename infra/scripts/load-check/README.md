@@ -1,9 +1,9 @@
-# The voter-journey load check
+# The load checks
 
-The method behind the capacity figure of the deployed stack, and the tools that apply it. The figure is the highest
-arrival rate of voter journeys, in **journeys per minute**, at which the stack stays within the thresholds below. The
-candidate load test, whose figure is in **sessions per minute**, is described in
-[The candidate load test](#the-candidate-load-test) at the end.
+The methods behind the two capacity figures of the deployed stack, and the tools that apply them: voter journeys a
+minute and candidate sessions a minute. The voter figure is the highest arrival rate of voter journeys, in **journeys
+per minute**, at which the stack stays within the thresholds below. The candidate figure, in **sessions per minute**,
+is described in [The candidate load test](#the-candidate-load-test) at the end.
 
 | File                           | What it is                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |

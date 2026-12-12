@@ -113,9 +113,18 @@ The split is a dependency rule, not a filing convention: a base component that r
    - **A single choice among plain options is `RadioGroup`**
      (`apps/frontend/src/lib/components/input`, exported beside `Radio`): a `<fieldset>` named by its
      `<legend>`, native radios sharing one `name` and no added role, the caller's content under the
-     chosen option only (the `option` snippet), and a bindable `error` with `role="alert"` that names the
-     fieldset's description and clears on a choice. `RegistrationModeSelector` is built on it; a new
-     radio list builds on it rather than re-rolling the fieldset.
+     chosen option only (the `option` snippet), and a bindable `error` in an `aria-live="assertive"` region
+     that is always rendered, that names the fieldset's description and clears on a choice.
+     `RegistrationModeSelector` is built on it; a new radio list builds on it rather than re-rolling the
+     fieldset.
+   - **An inline error goes into an `aria-live="assertive"` region rendered from the start**, never
+     into a `role="alert"` element inserted with its message, which VoiceOver does not read. That
+     region is `LiveErrorMessage` (`apps/frontend/src/lib/components/errorMessage`, beside
+     `ErrorMessage`): it always renders the region and puts an inline `ErrorMessage` into it while
+     `message` is set, passing the other props (`id`, `class`, `data-testid`) to the message;
+     `collapseGap: 'sm' | 'md'` lets the empty region take back its flex column's gap. A component
+     that announces the result of its own action (an add, move or removal) does so through
+     `createLiveAnnouncer` (`apps/frontend/src/lib/components/input/liveAnnouncer.svelte.ts`).
    - **Several constituencies in one election is `MultiConstituencySelector`**
      (`apps/frontend/src/lib/components/constituencySelector`, beside `ConstituencySelector`, which
      selects one per election): a checkbox `<fieldset>` per constituency group, `selected` as

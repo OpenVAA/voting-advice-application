@@ -14,6 +14,7 @@
 #   7. `candidateRegistrationModes=email,identity_provider,email` stores `["identity_provider", "email"]`: each mode once, in the order identity_provider, email, code.
 #   8. Each of these exits 3, says why on standard error in a message that begins `contestant-access:`, and leaves the settings row byte-identical with the same `updated_at`: an unknown key, a value outside its key's words for each of the four keys, a value with no `=`, a malformed project id, an id that names no project, a project with no settings row and a settings row whose `settings` is a JSON array.
 #   9. A second `underMaintenance=true` right after the first prints `changed=no` and leaves the row byte-identical with the same `updated_at`.
+#  10. With `"closed"` planted at `access.contestantEditing` and `false` at `access.underMaintenance`, the read form prints `contestant_editing="closed" source=invalid`, and `underMaintenance=true`, which writes before the database's readers refuse the row, exits 3, says why on standard error in a message that begins `contestant-access:` and leaves the row byte-identical with the same `updated_at`. The row is then restored.
 #
 # How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value a script reads is passed to the container by name with `docker exec -e NAME`, never on a command line, and each script is read from standard input.
 #
@@ -47,7 +48,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
 # shellcheck source=../../apps/supabase/scripts/lib/cli.sh
 . "$REPO_ROOT/apps/supabase/scripts/lib/cli.sh"
-HARNESS="$REPO_ROOT/apps/supabase/scripts/isolated-instance.sh"
+# shellcheck source=../../apps/supabase/scripts/lib/isolated-client.sh
+. "$REPO_ROOT/apps/supabase/scripts/lib/isolated-client.sh"
 MIGRATIONS_DIR="$REPO_ROOT/apps/supabase/supabase/migrations"
 SEED_SCRIPT="$REPO_ROOT/infra/scripts/bootstrap.sql"
 
@@ -62,8 +64,6 @@ SEED_MODES="email"
 
 SCRIPT_UNDER_TEST="$REPO_ROOT/infra/scripts/contestant-access.sql"
 WORK_DIR=""
-CONTAINER=""
-OWNS_INSTANCE=0
 FAILED=0
 RUN_EXIT=0
 PROJECT_ID=""
@@ -97,8 +97,8 @@ main() {
   if [ ! -f "$SEED_SCRIPT" ]; then
     fatal "the bootstrap script is not at $SEED_SCRIPT" 2
   fi
-  if [ ! -f "$HARNESS" ]; then
-    fatal "the instance harness is not at $HARNESS" 2
+  if [ ! -f "$ISO_HARNESS" ]; then
+    fatal "the instance harness is not at $ISO_HARNESS" 2
   fi
   if ! command -v docker >/dev/null 2>&1; then
     fatal "docker is not on PATH" 2
@@ -110,7 +110,10 @@ main() {
   local tmp_base="${TMPDIR:-/tmp}"
   WORK_DIR="$(mktemp -d "${tmp_base%/}/openvaa-contestant-access-check.XXXXXX")" || fatal "could not create a working directory under $tmp_base" 2
 
-  start_instance
+  start_owned_instance "$INSTANCE" "$PORT_BASE_CONTESTANT_ACCESS" "$MIGRATIONS_DIR"
+  if [ "$ISO_DB_CONTAINER" != "$CONTAINER_PREFIX$INSTANCE" ]; then
+    fatal "the harness names the database container as '$ISO_DB_CONTAINER', expected '$CONTAINER_PREFIX$INSTANCE'" 2
+  fi
   check_runs
 
   echo "contestant_access_check_seconds=$SECONDS"
@@ -129,70 +132,14 @@ usage() {
 
 # --- the instance ------------------------------------------------------------------
 
-# Status 0 when the harness lists the instance, 1 when it does not, 2 when the harness could not say.
-instance_exists() {
-  local listed name
-  listed="$(bash "$HARNESS" list </dev/null)" || return 2
-  for name in $listed; do
-    if [ "$name" = "$INSTANCE" ]; then
-      return 0
-    fi
-  done
-  return 1
-}
-
-start_instance() {
-  local exists=0 status=0
-  instance_exists || exists=$?
-  if [ "$exists" -eq 0 ]; then
-    fatal "an instance named '$INSTANCE' already exists. Another run of this check may be in progress; if none is, run: bash $HARNESS stop --name $INSTANCE" 2
-  fi
-  if [ "$exists" -ne 1 ]; then
-    fatal "the harness could not list its instances" 2
-  fi
-  # Claimed before the start, so that a start cut short by a signal is torn down as well.
-  OWNS_INSTANCE=1
-  bash "$HARNESS" start --name "$INSTANCE" --port-base "$PORT_BASE_CONTESTANT_ACCESS" --migrations "$MIGRATIONS_DIR" </dev/null >&2 || status=$?
-  if [ "$status" -eq 4 ]; then
-    # The harness refused before it started anything, so nothing here is this run's to stop.
-    OWNS_INSTANCE=0
-  fi
-  if [ "$status" -eq 130 ]; then
-    exit 130
-  fi
-  if [ "$status" -ne 0 ]; then
-    fatal "the database could not be built from $MIGRATIONS_DIR: the harness exited $status and its output is above" 2
-  fi
-
-  # Only the container's name is taken from the harness's `env` output; the rest of it holds the local database password.
-  CONTAINER="$(bash "$HARNESS" env --name "$INSTANCE" </dev/null | sed -n 's/^ISO_DB_CONTAINER=//p')" || fatal "the harness could not describe the instance '$INSTANCE'" 2
-  if [ "$CONTAINER" != "$CONTAINER_PREFIX$INSTANCE" ]; then
-    fatal "the harness names the database container as '$CONTAINER', expected '$CONTAINER_PREFIX$INSTANCE'" 2
-  fi
-}
-
-# Stops the instance when it is listed. A start that failed has removed its own instance, and that is not an error here.
-stop_instance() {
-  local exists=0
-  instance_exists || exists=$?
-  case "$exists" in
-    0) ;;
-    1) return 0 ;;
-    *) return 1 ;;
-  esac
-  bash "$HARNESS" stop --name "$INSTANCE" </dev/null >&2
-}
-
 on_exit() {
   local status=$?
   trap - EXIT
   # A signal during the teardown must not leave the instance half removed. An ignored signal stays ignored in the harness too.
   trap '' INT TERM HUP
-  if [ "$OWNS_INSTANCE" -eq 1 ]; then
-    if stop_instance; then
-      OWNS_INSTANCE=0
-    else
-      echo "check-contestant-access.sh: FATAL -- the instance this run started could not be stopped. Run: bash $HARNESS stop --name $INSTANCE" >&2
+  if [ -n "$ISO_OWNED_INSTANCES" ]; then
+    if ! stop_instance "$INSTANCE"; then
+      echo "check-contestant-access.sh: FATAL -- the instance this run started could not be stopped. Run: bash $ISO_HARNESS stop --name $INSTANCE" >&2
       if [ "$status" -ne 130 ]; then
         status=2
       fi
@@ -216,7 +163,7 @@ on_interrupt() {
 # Runs the SQL on standard input in the instance and prints its rows, unaligned and without headers. A query that fails ends the check with status 2. Call it as a plain assignment, never in a condition or a `local` declaration, so that the failure is not masked.
 query() {
   local status=0
-  { printf '\\set ON_ERROR_STOP on\n'; cat; } | docker exec -i "$CONTAINER" psql -X -q -At -U "$DB_ROLE" -d "$DB_NAME" -f - 2>"$WORK_DIR/query.err" || status=$?
+  { printf '\\set ON_ERROR_STOP on\n'; cat; } | docker exec -i "$ISO_DB_CONTAINER" psql -X -q -At -U "$DB_ROLE" -d "$DB_NAME" -f - 2>"$WORK_DIR/query.err" || status=$?
   if [ "$status" -ne 0 ]; then
     cat "$WORK_DIR/query.err" >&2 || true
     fatal "a query in the instance exited $status" 2
@@ -243,7 +190,7 @@ run_bootstrap() {
     BOOTSTRAP_CANDIDATE_REGISTRATION_MODES="$SEED_MODES" \
     SUPABASE_SECRET_KEY="sb_secret_$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" \
     docker exec -i -e PUBLIC_PROJECT_ID -e BOOTSTRAP_STORAGE_URL -e BOOTSTRAP_BEHIND_CLOUDFLARE -e BOOTSTRAP_CANDIDATE_REGISTRATION_MODES -e SUPABASE_SECRET_KEY \
-    "$CONTAINER" psql -X -q -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SEED_SCRIPT" >"$WORK_DIR/bootstrap.out" 2>"$WORK_DIR/bootstrap.err" || RUN_EXIT=$?
+    "$ISO_DB_CONTAINER" psql -X -q -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SEED_SCRIPT" >"$WORK_DIR/bootstrap.out" 2>"$WORK_DIR/bootstrap.err" || RUN_EXIT=$?
   if [ -s "$WORK_DIR/bootstrap.err" ]; then
     sed "s/^/check-contestant-access.sh: bootstrap: /" "$WORK_DIR/bootstrap.err" >&2 || true
   fi
@@ -253,13 +200,9 @@ run_bootstrap() {
 # $1 = a label for the run's output files, $2 = the project id, $3 = the value of CONTESTANT_ACCESS_SET, or the word `unset` to leave it out of the environment.
 run_command() {
   RUN_EXIT=0
-  if [ "$3" = "unset" ]; then
-    PUBLIC_PROJECT_ID="$2" docker exec -i -e PUBLIC_PROJECT_ID \
-      "$CONTAINER" psql -X -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SCRIPT_UNDER_TEST" >"$WORK_DIR/$1.out" 2>"$WORK_DIR/$1.err" || RUN_EXIT=$?
-  else
-    PUBLIC_PROJECT_ID="$2" CONTESTANT_ACCESS_SET="$3" docker exec -i -e PUBLIC_PROJECT_ID -e CONTESTANT_ACCESS_SET \
-      "$CONTAINER" psql -X -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SCRIPT_UNDER_TEST" >"$WORK_DIR/$1.out" 2>"$WORK_DIR/$1.err" || RUN_EXIT=$?
-  fi
+  local flags=(-e PUBLIC_PROJECT_ID)
+  [ "$3" = "unset" ] || flags+=(-e CONTESTANT_ACCESS_SET)
+  PUBLIC_PROJECT_ID="$2" CONTESTANT_ACCESS_SET="$3" docker exec -i "${flags[@]}" "$ISO_DB_CONTAINER" psql -X -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SCRIPT_UNDER_TEST" >"$WORK_DIR/$1.out" 2>"$WORK_DIR/$1.err" || RUN_EXIT=$?
   if [ -s "$WORK_DIR/$1.err" ]; then
     sed "s/^/check-contestant-access.sh: run '$1': /" "$WORK_DIR/$1.err" >&2 || true
   fi
@@ -406,6 +349,23 @@ CASES
   expect 9 repeat_second_changed "$(output_line repeat-second changed)" "changed=no"
   row_state "$PROJECT_ID"
   expect 9 repeat_second_row_unchanged "$([ "$STATE" = "$state_before" ] && echo true || echo false)" true
+
+  # 10. A stored value the database's readers refuse: the set writes, is refused after the write, and the write is undone.
+  local settings_before
+  value_of "SELECT settings::text FROM public.app_settings WHERE project_id = '$PROJECT_ID';"
+  settings_before="$VALUE"
+  value_of "UPDATE public.app_settings SET settings = jsonb_set(jsonb_set(settings, '{access,contestantEditing}', '\"closed\"'), '{access,underMaintenance}', 'false') WHERE project_id = '$PROJECT_ID' RETURNING project_id;"
+  row_state "$PROJECT_ID"
+  state_before="$STATE"
+  run_command invalid-read "$PROJECT_ID" unset
+  expect 10 invalid_read_exit "$RUN_EXIT" 0
+  expect 10 invalid_read_editing "$(output_line invalid-read contestant_editing)" 'contestant_editing="closed" source=invalid'
+  run_command invalid-set "$PROJECT_ID" "underMaintenance=true"
+  expect 10 invalid_set_exit "$RUN_EXIT" 3
+  expect 10 invalid_set_says_why "$(grep -q -F 'contestant-access:' "$WORK_DIR/invalid-set.err" && echo true || echo false)" true
+  row_state "$PROJECT_ID"
+  expect 10 invalid_set_row_unchanged "$([ "$STATE" = "$state_before" ] && echo true || echo false)" true
+  value_of "UPDATE public.app_settings SET settings = \$restore\$$settings_before\$restore\$::jsonb WHERE project_id = '$PROJECT_ID' RETURNING project_id;"
 }
 
 main "$@"

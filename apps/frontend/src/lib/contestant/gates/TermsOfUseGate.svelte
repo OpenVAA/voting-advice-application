@@ -28,7 +28,7 @@ None.
   import { TermsOfUseForm, TrackingOptOut } from '#contestant/components/termsOfUse/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
@@ -95,12 +95,10 @@ None.
   {#if showOptOut}
     <TrackingOptOut bind:optOut />
   {/if}
-  <!-- Always rendered, so that a failure put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if status === 'error'}
-      <ErrorMessage inline class="my-md" message={t('contestantApp.error.saveFailed')} data-testid="tou-save-error" />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'error' ? t('contestantApp.error.saveFailed') : undefined}
+    data-testid="tou-save-error" />
   {#snippet primaryActions()}
     {#if continueReason}
       <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid={CONTINUE_REASON_ID}>

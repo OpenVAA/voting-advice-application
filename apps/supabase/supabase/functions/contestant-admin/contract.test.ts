@@ -6,11 +6,16 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  CONTESTANT_ACCOUNT_STATES,
   CONTESTANT_ADMIN_OPERATIONS,
   CONTESTANT_ADMIN_REFUSALS,
-  PAGE_SIZE,
   parseContestantAdminRequest
 } from './contract.ts';
+import {
+  CONTESTANT_ACCOUNT_STATES as SHARED_ACCOUNT_STATES,
+  CONTESTANT_ADMIN_REFUSALS as SHARED_REFUSALS,
+  CONTESTANT_ADMIN_RESULT_SCHEMAS
+} from '../../../../../packages/app-shared/src/data/schemas/contestantAdminResult.schema.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const ENTITY = '11111111-2222-4333-8444-555555555555';
@@ -41,33 +46,17 @@ const SEND_LINK = {
   user_id: USER
 };
 
-describe('the closed sets', () => {
-  it('names the seven operations', () => {
-    expect([...CONTESTANT_ADMIN_OPERATIONS]).toEqual([
-      'list',
-      'account',
-      'reveal',
-      'change-address',
-      'send-link',
-      'copy-link',
-      'notify'
-    ]);
+describe('parity with @openvaa/app-shared', () => {
+  it('refuses only with reasons the Admin App accepts', () => {
+    expect([...CONTESTANT_ADMIN_REFUSALS].sort()).toEqual([...SHARED_REFUSALS].sort());
   });
 
-  it('names the seven refusals', () => {
-    expect([...CONTESTANT_ADMIN_REFUSALS]).toEqual([
-      'in-use',
-      'placeholder',
-      'privileged',
-      'suspended',
-      'throttled',
-      'no-address',
-      'not-found'
-    ]);
+  it('filters by the account states the Admin App offers', () => {
+    expect([...CONTESTANT_ACCOUNT_STATES].sort()).toEqual([...SHARED_ACCOUNT_STATES].sort());
   });
 
-  it('pages by fifty', () => {
-    expect(PAGE_SIZE).toBe(50);
+  it('serves exactly the operations the Admin App validates an answer of', () => {
+    expect([...CONTESTANT_ADMIN_OPERATIONS].sort()).toEqual(Object.keys(CONTESTANT_ADMIN_RESULT_SCHEMAS).sort());
   });
 });
 
@@ -232,9 +221,9 @@ describe('parseContestantAdminRequest: list', () => {
 
 describe('parseContestantAdminRequest: account and reveal', () => {
   it('parses an account request', () => {
-    expect(parseContestantAdminRequest({ ...ACCOUNT, locale: 'sv' })).toEqual({
+    expect(parseContestantAdminRequest(ACCOUNT)).toEqual({
       ok: true,
-      request: { operation: 'account', projectId: PROJECT, entityType: 'candidate', entityId: ENTITY, locale: 'sv' }
+      request: { operation: 'account', projectId: PROJECT, entityType: 'candidate', entityId: ENTITY }
     });
   });
 

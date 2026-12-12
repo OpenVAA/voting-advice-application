@@ -7,7 +7,7 @@
 # What it does. One HTTPS request to the EU app host, https://eu.posthog.com, with the personal API key as a Bearer token:
 #   settings:         GET  /api/projects/<id>/         prints ph_anonymize_ips=true|false
 #   probe-count:      POST /api/projects/<id>/query/   prints ph_probe_events=<n>: events whose `questionId` property equals the probe id, in the window
-#   exception-count:  POST /api/projects/<id>/query/   prints ph_exception_events=<n>: `$exception` events whose `clientBuild` property equals the probe id, in the window
+#   exception-count:  POST /api/projects/<id>/query/   prints ph_exception_events=<n>: `$exception` events whose `clientBuild` property equals the build id, in the window
 #   window-count:     POST /api/projects/<id>/query/   prints ph_window_events=<n>: events carrying `openvaa.app`, in the window
 #   privacy:          POST /api/projects/<id>/query/   prints, over the events carrying `openvaa.app` in the window:
 #     ph_events:                        all of them
@@ -36,7 +36,7 @@
 #   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode probe-count \
 #     --probe capture-20261118T120000Z --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
 #   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode exception-count \
-#     --probe probe-210-abcdefghijkl --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
+#     --build probe-210-abcdefghijkl --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
 #   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode privacy \
 #     --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
 #   infra/scripts/posthog-read.sh --self-test
@@ -46,7 +46,8 @@
 #   --mode <mode>           REQUIRED. settings, probe-count, exception-count, window-count or privacy.
 #   --since <utc>           REQUIRED for the four event modes. YYYY-MM-DDTHH:MM:SSZ, inclusive.
 #   --until <utc>           REQUIRED for the four event modes. YYYY-MM-DDTHH:MM:SSZ, exclusive, after --since.
-#   --probe <id>            REQUIRED for probe-count and exception-count. 1 to 64 letters, digits, `_` or `-`. For exception-count, the `build` of the client error record, which the relay forwards as `clientBuild`.
+#   --probe <id>            REQUIRED for probe-count. 1 to 64 letters, digits, `_` or `-`. Matched against the `questionId` property.
+#   --build <id>            REQUIRED for exception-count. 1 to 64 letters, digits, `_` or `-`. The `build` of the client error record, which the relay forwards as `clientBuild`.
 #   --host <origin>         OPTIONAL. Only https://eu.posthog.com is accepted; the self-test alone points it at its loopback stand-in.
 #   --self-test             Run every mode against a loopback stand-in for the EU endpoints, started with node, with a fake key. Needs no credential and no network beyond 127.0.0.1. Each case prints `self_test <name> PASS|FAIL`.
 #   -h, --help              Print this header and exit 0.
@@ -66,7 +67,7 @@ export LC_ALL=C
 
 SCRIPT_PATH="${BASH_SOURCE[0]}"
 SCRIPT_NAME="posthog-read.sh"
-USAGE_LINE="--project <digits> --mode settings|probe-count|exception-count|window-count|privacy [--since <utc> --until <utc>] [--probe <id>] [--host https://eu.posthog.com] | --self-test | -h | --help"
+USAGE_LINE="--project <digits> --mode settings|probe-count|exception-count|window-count|privacy [--since <utc> --until <utc>] [--probe <id>] [--build <id>] [--host https://eu.posthog.com] | --self-test | -h | --help"
 # shellcheck source=../../scripts/lib/cli.sh
 . "$(dirname "$SCRIPT_PATH")/../../scripts/lib/cli.sh"
 # shellcheck source=../../scripts/lib/self-test.sh
@@ -125,7 +126,7 @@ query_text() {
       printf "SELECT count() FROM events WHERE %s AND properties.questionId = '%s'" "$window" "$PROBE"
       ;;
     exception-count)
-      printf "SELECT count() FROM events WHERE %s AND event = '\$exception' AND properties.clientBuild = '%s'" "$window" "$PROBE"
+      printf "SELECT count() FROM events WHERE %s AND event = '\$exception' AND properties.clientBuild = '%s'" "$window" "$BUILD"
       ;;
     window-count)
       printf 'SELECT count() FROM events WHERE %s AND %s' "$window" "$APP_CLAUSE"
@@ -239,7 +240,7 @@ run_read() {
 # Assembled from two parts so that no key-shaped literal appears in the source for a secret scanner to match.
 ST_FAKE_KEY="phx_""fake0000000000000000000000000000000000000000"
 
-# The stand-in. GET /api/projects/<id>/ answers the project with anonymize_ips true. POST /api/projects/<id>/query/ answers a HogQLQuery by its text: one count for the probe, exception and window questions, fourteen for the privacy question. Project 401 answers 401 and project 402 a result of another shape. Every answer body carries the key it was sent and a marker, which the script must print neither of. Each request appends one line to the request log: method, kind, whether the Bearer key matched, whether the window, the probe, the literal `$exception` and the sensitive event list are in the query text.
+# The stand-in. GET /api/projects/<id>/ answers the project with anonymize_ips true. POST /api/projects/<id>/query/ answers a HogQLQuery by its text: one count for the probe, exception and window questions, fourteen for the privacy question. Project 401 answers 401 and project 402 a result of another shape. Every answer body carries the key it was sent and a marker, which the script must print neither of. Each request appends one line to the request log: method, kind, whether the Bearer key matched, whether the window, the probe, the build, the literal `$exception` and the sensitive event list are in the query text.
 ST_SERVER_JS='
 const http = require("node:http");
 const fs = require("node:fs");
@@ -271,9 +272,10 @@ const server = http.createServer((request, response) => {
     const text = String(body?.query?.query ?? "");
     const windowed = text.includes("2026-11-18 12:00:00") && text.includes("2026-11-18 12:30:00") ? "yes" : "no";
     const probed = text.includes("st-probe_1") ? "yes" : "no";
+    const built = text.includes("st-build_1") ? "yes" : "no";
     const exception = text.includes("$exception") ? "yes" : "no";
     const sensitive = /event IN \(.*answer_delete.*filters_active/.test(text) ? "yes" : "no";
-    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed} exception=${exception} sensitive=${sensitive}\n`);
+    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed} build=${built} exception=${exception} sensitive=${sensitive}\n`);
     if (kind !== "HogQLQuery") return send(400, {});
     if (project === "402") return send(200, { results: [["body-that-must-not-be-recorded"]] });
     let row;
@@ -333,10 +335,10 @@ self_test() {
 
   status=0
   # shellcheck disable=SC2086
-  st_run exception --project 1 --mode exception-count --probe st-probe_1 $window || status=$?
+  st_run exception --project 1 --mode exception-count --build st-build_1 $window || status=$?
   st_expect "exception-count-prints-count" st_equals "$status:$(cat "$ST/exception.out")" "0:ph_exception_events=2"
-  st_expect "exception-count-sends-the-event-and-the-probe" eval \
-    '[ "$(tail -n 1 "$ST/requests.log")" = "POST HogQLQuery auth=ok window=yes probe=yes exception=yes sensitive=no" ]'
+  st_expect "exception-count-sends-the-event-and-the-build" eval \
+    '[ "$(tail -n 1 "$ST/requests.log")" = "POST HogQLQuery auth=ok window=yes probe=no build=yes exception=yes sensitive=no" ]'
 
   status=0
   # shellcheck disable=SC2086
@@ -408,11 +410,12 @@ MODE=""
 SINCE=""
 UNTIL=""
 PROBE=""
+BUILD=""
 HOST="$EU_HOST"
 
 main() {
   local project_re='^[0-9]{1,15}$' time_re='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
-  local probe_re='^[A-Za-z0-9_-]{1,64}$' line_break
+  local id_re='^[A-Za-z0-9_-]{1,64}$' line_break
 
   case "${1:-}" in
     --self-test)
@@ -428,7 +431,7 @@ main() {
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --project | --mode | --since | --until | --probe | --host)
+      --project | --mode | --since | --until | --probe | --build | --host)
         require_value "$1" "$#"
         case "$1" in
           --project) PROJECT="$2" ;;
@@ -436,6 +439,7 @@ main() {
           --since) SINCE="$2" ;;
           --until) UNTIL="$2" ;;
           --probe) PROBE="$2" ;;
+          --build) BUILD="$2" ;;
           --host) HOST="$2" ;;
         esac
         shift 2
@@ -468,9 +472,13 @@ main() {
     [[ "$UNTIL" =~ $time_re ]] || usage_error "--until must be YYYY-MM-DDTHH:MM:SSZ"
     [[ "$SINCE" < "$UNTIL" ]] || usage_error "--since must be before --until"
   fi
-  if [ "$MODE" = "probe-count" ] || [ "$MODE" = "exception-count" ]; then
+  if [ "$MODE" = "probe-count" ]; then
     [ -n "$PROBE" ] || usage_error "--probe is required for --mode $MODE"
-    [[ "$PROBE" =~ $probe_re ]] || usage_error "--probe must be 1 to 64 letters, digits, _ or -"
+    [[ "$PROBE" =~ $id_re ]] || usage_error "--probe must be 1 to 64 letters, digits, _ or -"
+  fi
+  if [ "$MODE" = "exception-count" ]; then
+    [ -n "$BUILD" ] || usage_error "--build is required for --mode $MODE"
+    [[ "$BUILD" =~ $id_re ]] || usage_error "--build must be 1 to 64 letters, digits, _ or -"
   fi
   command -v curl > /dev/null 2>&1 || usage_error "curl is not on the PATH"
   command -v jq > /dev/null 2>&1 || usage_error "jq is not on the PATH"

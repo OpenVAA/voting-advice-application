@@ -676,7 +676,7 @@ const BASE_PROJECTS: Array<Project> = [
 
   // === _probes (fixtures-first isolation probes) — LEAF, no data-setup ===
   //
-  // Probe specs live under ./tests/specs/_probes. The one there, `defaultTemplateResults`, measures the `default` template, which no gate project seeds. A probe is DELIBERATELY OUTSIDE the gate suite: it runs ONE-AT-A-TIME, seeded OUT-OF-BAND per its header, as a single-file run (`npx playwright test <probe> --project=_probes`). There is intentionally NO data-setup dependency: the isolation contract lives in the RUN discipline, not in a setup project.
+  // Probe specs live under ./tests/specs/_probes. There are two: `defaultTemplateResults` measures the `default` template, which no gate project seeds, and `coldStartBurst` measures the first-load latency of the entry routes on a freshly cleaned dev server under concurrent requests. A probe is DELIBERATELY OUTSIDE the gate suite: it runs ONE-AT-A-TIME, seeded as its header says (out of band, or by the probe itself), as a single-file run (`npx playwright test <probe> --project=_probes`). There is intentionally NO data-setup dependency: the isolation contract lives in the RUN discipline, not in a setup project.
   //
   // Because they need out-of-band per-probe seeding, these probes are EXCLUDED from the default green-suite / CI gate: the root `test:e2e` script runs `--grep-invert @probe`. Run them via `yarn test:e2e:probes <probe-file>` (one at a time, after the seed each probe's header names). Every probe test is tagged `@probe` for this filter.
   //

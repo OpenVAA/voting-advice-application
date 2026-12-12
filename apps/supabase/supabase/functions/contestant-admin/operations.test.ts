@@ -239,8 +239,7 @@ describe('account', () => {
     operation: 'account',
     projectId: PROJECT,
     entityType: 'candidate',
-    entityId: ENTITY,
-    locale: 'sv'
+    entityId: ENTITY
   };
 
   it('returns the summary, read with the mask', async () => {
@@ -323,7 +322,7 @@ describe('change-address', () => {
     const { deps, calls, mails } = fake({ rpc: { admin_address_change_check: allowed } });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false, auditFailed: false }
+      result: { email: NEW, notice_failed: false, audit_failed: false }
     });
     expect(names(calls)).toEqual([
       'rpc:admin_address_change_check',
@@ -371,7 +370,7 @@ describe('change-address', () => {
     const { deps, logs, mails } = fake({ rpc: { admin_address_change_check: allowed }, sendFailsTo: [OLD] });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: true, auditFailed: false }
+      result: { email: NEW, notice_failed: true, audit_failed: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([NEW]);
     expect(logs.length).toBeGreaterThan(0);
@@ -390,20 +389,20 @@ describe('change-address', () => {
     });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false, auditFailed: false }
+      result: { email: NEW, notice_failed: false, audit_failed: false }
     });
     expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
     expect(JSON.stringify(logs)).not.toContain('audit-missing');
   });
 
-  it('answers the change with auditFailed, logs audit-missing and still notifies when no record can be written', async () => {
+  it('answers the change with audit_failed, logs audit-missing and still notifies when no record can be written', async () => {
     const { deps, calls, logs, mails } = fake({
       rpc: { admin_address_change_check: allowed },
       rpcError: { admin_audit_record: Object.assign(new Error('down'), { code: '57P01' }) }
     });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false, auditFailed: true }
+      result: { email: NEW, notice_failed: false, audit_failed: true }
     });
     expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
     expect(JSON.stringify(logs)).toContain('audit-missing: the address.change');
@@ -683,7 +682,7 @@ describe('a logger that throws', () => {
     };
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toMatchObject({
       ok: true,
-      result: { noticeFailed: true }
+      result: { notice_failed: true }
     });
   });
 });

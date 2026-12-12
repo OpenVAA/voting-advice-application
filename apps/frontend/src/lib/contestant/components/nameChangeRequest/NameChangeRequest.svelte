@@ -43,6 +43,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
   import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
   import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
@@ -265,14 +266,10 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
         {/if}
       </div>
     {/each}
-    <!-- Always rendered, so that a failure put into it is announced; while empty it takes back the column's gap. -->
-    <div aria-live="assertive" aria-atomic="true" class={notices.failed === 'dismiss' ? undefined : '-mt-sm'}>
-      {#if notices.failed === 'dismiss'}
-        <p class="text-error" data-testid="{TEST_ID}-dismiss-failed">
-          {t('contestantApp.basicInfo.nameRequest.dismissFailed')}
-        </p>
-      {/if}
-    </div>
+    <LiveErrorMessage
+      message={notices.failed === 'dismiss' ? t('contestantApp.basicInfo.nameRequest.dismissFailed') : undefined}
+      collapseGap="sm"
+      data-testid="{TEST_ID}-dismiss-failed" />
 
     {#if offered}
       <Button
@@ -316,7 +313,11 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
               nameNoteId={introId}
               onNameChange={handleNameChange}
               testIdPrefix="name-request-" />
-            <p role="alert" class="text-error" data-testid="{TEST_ID}-problem">{problem ? t(problem) : ''}</p>
+            <div role="alert">
+              {#if problem}
+                <ErrorMessage inline message={t(problem)} data-testid="{TEST_ID}-problem" />
+              {/if}
+            </div>
           </form>
         {/if}
         {#snippet actions()}

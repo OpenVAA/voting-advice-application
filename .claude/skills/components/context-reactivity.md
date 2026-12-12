@@ -86,14 +86,17 @@ hold the entity's tasks:
   store holds the entity the route names and `questionsReady` is true.
 
 The context has no member of its own for a part of the state: read each off it, as
-`contestantCtx.taskState.X`, inside the tracking scope.
+`contestantCtx.taskState.X`, inside the tracking scope. The members are those of the `TaskState` type in
+`apps/frontend/src/lib/contestant/tasks/taskState.ts`:
 
-- `taskState.tasks` — the entity's tasks in order, each with a status that is `undefined` while the
-  facts it rests on are not loaded.
-- `taskState.nextStep` — the first incomplete task and its route, `undefined` when there is none and
-  while the state is not known.
-- `taskState.previewOpen` — false while the state is not known.
-- `taskState.allComplete` — false for an entity with no nomination and while the state is not known.
+- `tasks` — the entity's tasks in order, each with a status that is `undefined` while the facts it rests
+  on are not loaded; empty while nothing is known of the entity.
+- `nextStep` — the first incomplete task and its route, `undefined` when there is none and while the
+  state is not known.
+- `previewOpen` — false while the state is not known.
+- `known` — whether every task's status is decided; while it is false nothing else in the state says
+  what is left to do.
+- `allComplete` — false for an entity with no nomination and while the state is not known.
 
 `taskState` and its members `tasks` and `nextStep` are **value-replacing**: `taskStateOf` returns a fresh object on
 every call, so the reference changes on every change and a `$derived(contestantCtx.taskState)` read

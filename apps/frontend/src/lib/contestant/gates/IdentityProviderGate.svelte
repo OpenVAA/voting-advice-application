@@ -46,7 +46,7 @@ None.
   import { AccountAddress } from '#lib/components/accountAddress/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailEntry } from '#lib/components/emailEntry/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
@@ -283,12 +283,11 @@ None.
           aria-describedby={nameError ? `${nameNoteId} ${nameErrorId}` : nameNoteId}
           containerProps={{ 'data-testid': 'identity-provider-gate-name' }}
           onChange={handleNameChange} />
-        <!-- Always rendered, so that an error put into it is announced; while empty it takes back the form's gap. -->
-        <div aria-live="assertive" aria-atomic="true" class={nameError ? undefined : '-mt-md'}>
-          {#if nameError}
-            <ErrorMessage inline id={nameErrorId} message={nameError} data-testid="identity-provider-gate-name-error" />
-          {/if}
-        </div>
+        <LiveErrorMessage
+          id={nameErrorId}
+          message={nameError}
+          collapseGap="md"
+          data-testid="identity-provider-gate-name-error" />
         <Input
           type="text-multilingual"
           label={t('common.shortName')}
@@ -318,16 +317,10 @@ None.
       }} />
   {/if}
 
-  <!-- Always rendered, so that a failure put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if status === 'failed'}
-      <ErrorMessage
-        inline
-        class="my-md"
-        message={t('contestantApp.identityProvider.saveFailed')}
-        data-testid="identity-provider-gate-error" />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'failed' ? t('contestantApp.identityProvider.saveFailed') : undefined}
+    data-testid="identity-provider-gate-error" />
 
   {#snippet primaryActions()}
     {#if hasForm}

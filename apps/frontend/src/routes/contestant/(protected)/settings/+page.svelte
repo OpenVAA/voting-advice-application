@@ -25,7 +25,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailEntry } from '#lib/components/emailEntry/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
   import SuccessMessage from '#lib/components/successMessage/SuccessMessage.svelte';
@@ -188,16 +188,10 @@ The signed-in user's own settings page: the account's address, which cannot be e
           loadingText={t('common.saving')}
           data-testid="settings-email-save" />
       </form>
-      <!-- Always rendered, so that a failure put into it is announced. -->
-      <div aria-live="assertive" aria-atomic="true">
-        {#if emailStatus === 'failed'}
-          <ErrorMessage
-            inline
-            class="my-md"
-            message={t('contestantApp.identityProvider.saveFailed')}
-            data-testid="settings-email-error" />
-        {/if}
-      </div>
+      <LiveErrorMessage
+        class="my-md"
+        message={emailStatus === 'failed' ? t('contestantApp.identityProvider.saveFailed') : undefined}
+        data-testid="settings-email-error" />
     {/snippet}
 
     {#if addressPending}

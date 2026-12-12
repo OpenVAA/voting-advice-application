@@ -173,6 +173,11 @@ describe('EmailSentScreen', () => {
     const { target, resendEntryLink } = mountScreen(recoveryRequest(), pending.promise);
     const refused = '[data-testid="email-sent-resend-refused"]';
     expect(target.querySelector(refused)).toBeNull();
+    const regionsBefore = target.querySelectorAll('[aria-live="assertive"]');
+    expect(regionsBefore).toHaveLength(1);
+    const region = regionsBefore[0];
+    expect(region.getAttribute('aria-atomic')).toBe('true');
+    expect(region.textContent?.trim()).toBe('');
 
     await vi.advanceTimersByTimeAsync(RESEND_WAIT_SECONDS * 1000 + 1000);
     flushSync();
@@ -190,7 +195,7 @@ describe('EmailSentScreen', () => {
     flushSync();
 
     const sentence = target.querySelector(refused);
-    expect(sentence?.parentElement?.getAttribute('aria-live')).toBe('assertive');
+    expect(sentence?.parentElement).toBe(region);
     expect(sentence?.textContent).toContain('common.account.tooManyAttempts {"minutes":2}');
     expect(statusText(target)).toBe('');
     expect(target.querySelector(FRAME)).not.toBeNull();

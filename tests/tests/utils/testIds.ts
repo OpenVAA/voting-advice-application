@@ -400,7 +400,9 @@ export const testIds = {
     login: {
       // The login page's two links to the forgot-password page, each carrying the typed address when there is one.
       forgotPassword: 'admin-login-forgot-password',
-      noPasswordYet: 'admin-login-no-password-yet'
+      noPasswordYet: 'admin-login-no-password-yet',
+      // The message the login page shows above its submit button: a sign-out the user did not make on the page, a link that could not be used or a refused sign-in. Rendered inside an always-present assertive live region.
+      notice: 'admin-login-notice'
     },
     forgotPassword: {
       // The forgot-password page's root.

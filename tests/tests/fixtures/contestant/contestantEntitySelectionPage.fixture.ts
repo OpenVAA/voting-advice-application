@@ -50,7 +50,7 @@ export interface EntitySelectionView {
   heading: string;
   /** The groups in DOM order. */
   groups: Array<EntitySelectionGroup>;
-  /** How many alerts the page holds: a notice or an error message would be one. */
+  /** How many alerts the page holds, counting an assertive live region that holds text as one: a notice or an error message would be one. */
   alertCount: number;
 }
 
@@ -121,10 +121,13 @@ export function createContestantEntitySelectionPage(page: Page) {
      */
     async readView(): Promise<EntitySelectionView> {
       await expect(cards.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      // reason: an inline error is announced through an always-rendered `aria-live="assertive"` region rather than a role, so the region is found by that attribute; it reads no translated string.
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      const filledAssertiveRegions = page.locator('[aria-live="assertive"]').filter({ hasText: /\S/ });
       const view: EntitySelectionView = {
         heading: ((await mainHeading.textContent()) ?? '').trim(),
         groups: [],
-        alertCount: await page.getByRole('alert').count()
+        alertCount: (await page.getByRole('alert').count()) + (await filledAssertiveRegions.count())
       };
       for (const group of await groups.all()) {
         const headings = await group.getByTestId(testIds.contestant.entitySelection.groupHeading).allTextContents();
