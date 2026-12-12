@@ -62,6 +62,8 @@ Elsewhere in `apps/frontend`:
 
 Both `hooks.server.ts` and `hooks.client.ts` also set the shared logger's level from `PUBLIC_LOG_LEVEL`.
 
+`hooks.client.ts` also reports browser errors to the server's log: its `init` installs the client error reporter, which listens for uncaught errors and unhandled rejections, and its `handleError` reports an unexpected error of status 500 or above. See [Client errors](/developers-guide/deployment/operations#client-errors).
+
 ## The three apps
 
 | App            | Route root               | Routes with an extra condition                                                                         |

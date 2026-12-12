@@ -22,7 +22,7 @@ A code may be typed or pasted with or without separators and in either case. The
 
 - The label is visible and tied to the control by `for`; the control has no placeholder.
 - The control is described by the hint and by the error while it is rendered, and is `aria-invalid` while the error is shown.
-- The error has `role="alert"`.
+- The error is announced from an assertive live region that is always rendered.
 
 ### Usage
 

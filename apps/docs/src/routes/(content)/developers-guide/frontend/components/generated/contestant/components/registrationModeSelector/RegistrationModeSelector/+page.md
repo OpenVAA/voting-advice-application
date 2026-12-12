@@ -25,10 +25,10 @@ The radios are in no form. They choose and are never sent: the snippet holds the
 ### Accessibility
 
 - The group is a `<fieldset>` named by its `<legend>`, with native radios and no added role.
-- The radios share one `name`, so the group is one tab stop, and the arrow keys move and choose.
+- The radios share one `name`, so the group is one tab stop. The arrow keys move and choose, wrapping at either end, and Space or Enter chooses the focused mode (see `RadioGroup`).
 - A panel follows its radio in the document, so its first field is the next tab stop. Choosing a mode moves no focus.
 - Each radio is named by its option's text, through a label that covers the whole row.
-- The error has `role="alert"` and is named as the fieldset's description.
+- The error is announced from an assertive live region that is always rendered, and is named as the fieldset's description.
 
 ### Usage
 
