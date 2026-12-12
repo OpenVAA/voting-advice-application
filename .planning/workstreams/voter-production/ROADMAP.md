@@ -44,11 +44,11 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 Plans:
 
 **Wave 1**
-- [ ] 217-01-PLAN.md — WCAG contrast maths moved into app-shared and an OKLCH module with a gamut clamp (no served change)
-- [ ] 217-02-PLAN.md — Font weights collapsed to 400/700, dead `font-mono` removed, source guard; `--project admin-access`
+- [x] 217-01-PLAN.md — WCAG contrast maths moved into app-shared and an OKLCH module with a gamut clamp (no served change)
+- [x] 217-02-PLAN.md — Font weights collapsed to 400/700, dead `font-mono` removed, source guard; `--project admin-access`
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 217-03-PLAN.md — `deriveTheme`, the contrast pair table and `checkThemeContrast`, the one variable map, the input schema (no served change)
+- [x] 217-03-PLAN.md — `deriveTheme`, the contrast pair table and `checkThemeContrast`, the one variable map, the input schema (no served change)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 217-04-PLAN.md — `staticSettings.colors` as brand inputs; Vite plugin on `deriveTheme` through the map; derived `app.css` literals and the dark custom-variable block; theme-color and `ensureColors` on the derived theme; four colour-measuring targeted runs
@@ -211,7 +211,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 217. Theme Derivation Foundation | v2.20 | 0/6 | Planned | - |
+| 217. Theme Derivation Foundation | v2.20 | 3/6 | In Progress|  |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
