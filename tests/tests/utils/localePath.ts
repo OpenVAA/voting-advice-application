@@ -29,11 +29,11 @@ function supportedLocales(): Parameters<typeof defaultLocaleCode>[0] {
 const BASE_LOCALE = defaultLocaleCode(supportedLocales());
 
 /**
- * The address of a route in a locale. The app serves its default locale without a prefix and every other locale under `/<locale>`, and an address keeps the prefix it was opened with, so a page opened here settles at the address this returns.
+ * The address of a route in a locale. The app serves its default locale without a prefix and every other locale under `/<locale>`, and an address keeps the prefix it was opened with, so a page opened here settles at the address this returns. The route builder leaves the locale out of the path, so called without a path this returns the prefix alone, to be followed by the built route.
  * @param locale - The locale to open the route in.
- * @param path - The route's path, from `buildRoute`, with a leading slash.
+ * @param path - The route's path, from `buildRoute`, with a leading slash. Defaults to `''`.
  * @returns The path, under `/<locale>` unless `locale` is the instance's default locale.
  */
-export function localePath(locale: string, path: string): string {
+export function localePath(locale: string, path = ''): string {
   return locale === BASE_LOCALE ? path : `/${locale}${path}`;
 }

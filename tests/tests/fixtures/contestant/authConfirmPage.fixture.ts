@@ -11,7 +11,7 @@
  *  - expectShown(type)         — the page is shown for a link of that type, with its Continue button.
  *  - expectFillsViewport()     — the page's main landmark starts at the viewport's left edge and is as wide as the document's client width.
  *  - expectSignedInNotice(shown) — the notice that the browser is signed in, and the Cancel link beside it, are both shown or both absent.
- *  - pressContinue()           — press Continue, and wait until the browser has left the page.
+ *  - pressContinue()           — press Continue once the page has hydrated, and wait until the browser has left the page.
  *  - pressCancel()             — follow Cancel, and wait until the browser has left the page.
  *
  * The address `open` and `fetchWithoutOpening` are given holds a token. It goes to `page.goto` or `page.request.get` and nowhere else: not into an expectation, a step title or a log. `expectAtConfirmAddress` reads the browser's address and asserts only the names of its parameters, the type and whether a token is present.
@@ -20,7 +20,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { MailedLinkType } from '../../utils/mailedLink';
@@ -128,8 +128,11 @@ export function createAuthConfirmPage(page: Page) {
 
     /**
      * Press Continue, which posts the page's form, and wait until the browser has left the page for wherever the verification lands it.
+     *
+     * The press waits until the page has hydrated. A post made before then is the browser's own, and the router's start in the same document cancels the navigation that follows it, after the action has spent the link: the browser stays on the page.
      */
     async pressContinue(): Promise<void> {
+      await waitForNavigationFocusReset(page);
       await root.getByTestId(ids.continue).click();
       await expectLeft();
     },
