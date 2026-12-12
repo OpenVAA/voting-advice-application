@@ -32,10 +32,11 @@
  *      (renaming a handful of keys, adding a new question type) never trips
  *      it, but the wholesale loss of a namespace — which the scalar
  *      MIN_EXPECTED_KEYS floor cannot see — does.
- *   2. Two specific keys Phase 147's own negative controls exercised must
- *      still resolve: `contestantApp.questions.editAnswer` and
- *      `common.required`. Their disappearance is the exact shape of defect
- *      the phase's `RK1-OLD`/`RK2-OLD` rows measured the scanner catching.
+ *   2. Two specific keys must still resolve: one contestant key in use,
+ *      `contestantApp.questions.openAnswerPrompt`, and `common.required`.
+ *      Their disappearance is the exact shape of defect the phase's
+ *      `RK1-OLD`/`RK2-OLD` rows measured the scanner catching (there with
+ *      `contestantApp.questions.editAnswer`, since removed from the catalog).
  *
  * Usage:
  *   node scripts/assert-i18n-catalog-namespaces.mjs
@@ -145,13 +146,13 @@ function main() {
     );
   }
 
-  const requiredKeys = ['contestantApp.questions.editAnswer', 'common.required'];
+  const requiredKeys = ['contestantApp.questions.openAnswerPrompt', 'common.required'];
   for (const requiredKey of requiredKeys) {
     if (!keys.has(requiredKey)) {
       violations++;
       console.error(
         `[ERROR] ${SELF}: required catalog key '${requiredKey}' is missing. Phase 147's negative ` +
-          "controls exercised the raw-key scanner against this exact key's disappearance " +
+          'controls exercised the raw-key scanner against the disappearance of a key of this kind ' +
           '(147-NEGATIVE-CONTROL.md); its absence here means that control can no longer be trusted.'
       );
     }
