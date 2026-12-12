@@ -5,7 +5,7 @@
  *
  * The auth service requires an address or a phone number for every user, and an identification through the provider carries neither, so the account is created on an email address derived from the identity's persistent match value on a domain nobody receives mail for. The same email is used again for every sign-in of that identity, so the derivation must stay stable.
  *
- * ONE DOMAIN, TWO COPIES. This module and the frontend's `apps/frontend/src/lib/contestant/utils/identityProviderAccount.ts` each hold the domain, because the frontend cannot import an Edge Function module. `placeholderEmail.test.ts` beside this file holds the two equal.
+ * ONE DOMAIN, THREE COPIES. This module, the frontend's `apps/frontend/src/lib/contestant/utils/identityProviderAccount.ts` and the database's `private.is_placeholder_email` (`schema/507-admin-contestant-rpcs.sql`) each hold the domain, because neither the frontend nor the database can import an Edge Function module. `placeholderEmail.test.ts` beside this file holds the three equal.
  */
 
 /** The domain of every placeholder email. Nobody receives mail for it. */

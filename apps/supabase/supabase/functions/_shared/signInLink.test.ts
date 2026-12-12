@@ -11,9 +11,8 @@ import {
   isRedirectAdmitted,
   LINK_TYPES as MODULE_LINK_TYPES
 } from './signInLink.ts';
-import type { LinkApp } from './contract.ts';
 import type { SignInMailLocale } from './mailTemplates.ts';
-import type { LinkType } from './signInLink.ts';
+import type { LinkApp, LinkType } from './signInLink.ts';
 
 const SITE_URL = 'http://localhost:5173';
 

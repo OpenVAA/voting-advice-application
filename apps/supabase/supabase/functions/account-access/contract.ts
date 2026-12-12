@@ -11,6 +11,11 @@
 import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
 import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
+import { LINK_APPS } from '../_shared/signInLink.ts';
+import type { LinkApp } from '../_shared/signInLink.ts';
+
+export { LINK_APPS };
+export type { LinkApp };
 
 /** The three words a code check can answer. */
 export type CodeStatus = 'valid' | 'used' | 'unknown';
@@ -37,12 +42,6 @@ export interface RequestLinkRequest {
   /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
 }
-
-/** The apps a recovery request can be made in. A request that names none is the Contestant App's. */
-export const LINK_APPS = ['contestant', 'admin'] as const;
-
-/** An app a recovery request can name. */
-export type LinkApp = (typeof LINK_APPS)[number];
 
 /** A parsed `request-recovery` request: a project, an address, the app it was made in, and nothing else that decides anything. */
 export interface RequestRecoveryRequest {
