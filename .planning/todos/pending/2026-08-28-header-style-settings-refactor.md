@@ -11,6 +11,7 @@ files:
 related_phase: 159
 tags: [voter, frontend, app-shared, ui, improvement]
 keywords: [header-style, settings, header, refactor, dark-mode]
+resolves_phase: 218
 ---
 
 # Header style settings: refactor the derivation

@@ -13,6 +13,7 @@ files:
 tags: [voter, frontend, matching, docs, feat]
 keywords: [question-weights, live-results, matching, features, docs, submatches, subspace, category-matches]
 github_issues: [827]
+resolves_phase: 225
 ---
 
 ## Finding

@@ -8,6 +8,7 @@ files:
   - apps/frontend/src/app.css
 tags: [frontend, ui, improvement]
 keywords: [font-weight, tailwind, type-scale, dead-classes, typography]
+resolves_phase: 217
 ---
 
 ## Problem
