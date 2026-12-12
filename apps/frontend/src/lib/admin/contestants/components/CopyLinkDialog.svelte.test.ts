@@ -18,10 +18,10 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
-const invalidateAll = vi.fn();
+const refreshAll = vi.fn();
 
 vi.mock('$app/navigation', () => ({
-  invalidateAll: () => invalidateAll()
+  refreshAll: () => refreshAll()
 }));
 
 vi.mock('$app/forms', () => ({
@@ -45,7 +45,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  invalidateAll.mockReset();
+  refreshAll.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -109,7 +109,7 @@ describe('CopyLinkDialog', () => {
     release({ type: 'success', status: 200, data: { type: 'link', link: LINK } });
     await settle();
     expect(target.querySelector(`[data-testid="${TEST_ID}-link"]`)).toBeNull();
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
 
     click(target, TEST_ID);
     expect(target.querySelector(`[data-testid="${TEST_ID}-link"]`)).toBeNull();

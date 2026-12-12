@@ -22,7 +22,7 @@ const context = {
 };
 
 const mocks = vi.hoisted(() => ({
-  invalidateAll: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async () => undefined),
   applyAction: vi.fn(),
   /** The enhance callback of the last enhanced form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
@@ -34,7 +34,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: mocks.invalidateAll }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), refreshAll: mocks.refreshAll }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/pending-tasks') } }));
 vi.mock('$app/forms', () => ({
   applyAction: mocks.applyAction,
@@ -59,7 +59,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.enhanced.length = 0;
-  mocks.invalidateAll.mockClear();
+  mocks.refreshAll.mockClear();
 });
 
 const PLACEHOLDER = placeholderRow('p1');
@@ -154,7 +154,7 @@ describe('the pending-tasks page', () => {
     expect(report?.textContent).toContain('adminApp.pendingTasks.outcomes.done');
     expect(byTestId(target, 'admin-pending-tasks-result-notice-failed')).not.toBeNull();
     expect(document.activeElement).toBe(byTestId(target, 'admin-pending-tasks-result-heading'));
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-pending-tasks-bulk-count')?.textContent?.trim()).toBe(
       'adminApp.pendingTasks.bulk.selected{"count":0}'
     );
@@ -247,6 +247,6 @@ describe('the pending-tasks page', () => {
     const report = byTestId(target, 'admin-pending-tasks-result');
     expect(report?.textContent).toContain('Carl C');
     expect(report?.textContent).toContain('adminApp.pendingTasks.outcomes.changed');
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
   });
 });

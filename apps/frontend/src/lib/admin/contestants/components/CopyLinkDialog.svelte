@@ -27,7 +27,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { deserialize } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { refusalKey } from '../labels';
   import type { TranslationKey } from '#types/index.ts';
   import type { CopyLinkDialogProps } from './ContestantPage.type';
@@ -68,7 +68,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
       });
       const result = deserialize(await response.text());
       if (requestedIn !== opening) {
-        if (result.type === 'success') invalidateAll();
+        if (result.type === 'success') refreshAll();
         return;
       }
       if (result.type === 'success' && result.data?.type === 'link' && typeof result.data.link === 'string') {
@@ -106,7 +106,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
     copied = false;
     if (shown) {
       shown = false;
-      invalidateAll();
+      refreshAll();
     }
   }
 </script>

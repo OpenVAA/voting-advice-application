@@ -37,7 +37,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { applyAction, deserialize, enhance } from '$app/forms';
-  import { goto, invalidateAll } from '$app/navigation';
+  import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type {
     EntityNames,
@@ -266,7 +266,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
             noticeFailed: result.data.noticeFailed
           };
           selected.clear();
-          await invalidateAll();
+          await refreshAll();
         } else if (result.type === 'failure' && (result.status === 401 || result.status === 403)) {
           status = 'adminApp.pendingTasks.result.forbidden';
         } else if (result.type === 'failure' && result.status === 400) {

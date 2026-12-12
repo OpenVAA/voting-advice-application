@@ -27,7 +27,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { applyAction, enhance } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -139,7 +139,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       // A refusal over a newer row reloads the page's data and is announced only then, so by the time the refusal is shown every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
       if (body?.type === 'changed') {
         try {
-          await invalidateAll();
+          await refreshAll();
         } finally {
           fieldsChanged = name === 'saveFields';
           nominationsChanged = NOMINATION_ACTIONS.has(name);
