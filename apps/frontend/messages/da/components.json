@@ -19,20 +19,31 @@
       "error": {
         "fileLoadingError": "Kunne ikke indlæse filen.",
         "invalidColor": "Farven er ugyldig. Indtast en hex-kode, f.eks. #2546a8.",
+        "invalidDate": "Datoen er ikke gyldig.",
         "invalidEmail": "E-mailadressen er ugyldig.",
         "invalidFile": "Filen er ugyldig.",
+        "invalidNumber": "Tallet er ikke gyldigt.",
         "invalidUrl": "URL'en er ugyldig.",
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
       "hideTranslations": "Skjul",
+      "hideTranslationsLabel": "Skjul oversættelser",
       "imageInfo": "Den maksimale billedstørrelse er {maxFilesize} MB. Hav tålmodighed, da billedet kan tage lidt tid at indlæse.",
+      "itemPosition": "element {position} af {count}",
+      "moveOptionDown": "Flyt {option} ned",
+      "moveOptionUp": "Flyt {option} op",
       "multilingualInfo": "Du kan indtaste dit svar på alle valgtestens sprog, hvis du ønsker det.",
       "noColor": "Ingen farve",
       "noImage": "Intet billede",
+      "noneSelected": "Intet valgt",
+      "optionAdded": "{option} tilføjet. {selection}",
+      "optionMoved": "{option} flyttet til plads {position} af {count}",
+      "optionRemoved": "{option} fjernet. {selection}",
       "requiredLocaleInfo": "Påkrævet sprog: {language}. De øvrige sprog er valgfrie.",
       "selectAnother": "Vælg en anden",
       "selectFirst": "Vælg først",
       "selectOne": "Vælg",
+      "selectedOptions": "Valgt: {options}",
       "showTranslations": "Oversættelser"
     },
     "matchScore": {
@@ -41,8 +52,12 @@
     },
     "multipleTextInput": {
       "add": "Tilføj element",
+      "itemMoved": "Element flyttet til plads {position} af {count}",
+      "itemRemoved": "Element {position} fjernet",
       "moveDown": "Flyt ned",
       "moveUp": "Flyt op",
+      "namedItemMoved": "»{text}« flyttet til plads {position} af {count}",
+      "namedItemRemoved": "»{text}« fjernet",
       "remove": "Fjern element"
     },
     "passwordInput": {

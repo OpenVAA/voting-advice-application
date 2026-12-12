@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Lägg till en nominering",
+    "add": "Redigera nomineringar",
     "constituencies": {
       "ingress": {
         "candidate": "Välj den valkrets du ställer upp i.",
@@ -10,6 +10,7 @@
         "candidate": "Inget val som du kan nomineras i hålls i den här valkretsen.",
         "organization": "Inget val som ditt parti kan nomineras i hålls i den här valkretsen."
       },
+      "selectFirst": "Välj en valkrets för varje val för att fortsätta.",
       "severalKept": "Du har flera nomineringar i det här valet. De behålls som de är; du kan ändra deras uppgifter i nästa steg.",
       "title": {
         "candidate": "Vilken är din valkrets?",
@@ -91,10 +92,6 @@
         "candidate": "Inget parti kan väljas ännu.",
         "organization": "Ingen valallians kan väljas ännu."
       },
-      "notNominatedHint": {
-        "candidate": "Inte nominerat här ännu. Om du väljer det läggs även partiets nominering till, och den måste bekräftas av en administratör.",
-        "organization": "Inte nominerad här ännu. Om du väljer den läggs även valalliansens nominering till, och den måste bekräftas av en administratör."
-      },
       "other": {
         "candidate": "Annat",
         "organization": "Annan"
@@ -108,6 +105,32 @@
         "organization": "Valalliansens namn"
       },
       "unlisted": "Kan inte längre väljas. Du kan behålla ditt val eller göra ett annat."
+    },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Partiet {requested} som du begärde godkändes.",
+        "organization": "Valalliansen {requested} som du begärde godkändes."
+      },
+      "created": {
+        "candidate": "Partiet som du begärde lades till som {party}.",
+        "organization": "Valalliansen som du begärde lades till som {party}."
+      },
+      "dismiss": "Dölj",
+      "dismissFailed": "Meddelandet kunde inte döljas. Försök igen.",
+      "linked": {
+        "candidate": "Partiet som du begärde kopplades till {party}.",
+        "organization": "Valalliansen som du begärde kopplades till {party}."
+      },
+      "loadFailed": "Utfallet av de partier och valallianser som du begärt kunde inte läsas in.",
+      "reasonLabel": "Motivering",
+      "rejected": {
+        "candidate": "Partiet {requested} som du begärde godkändes inte.",
+        "organization": "Valalliansen {requested} som du begärde godkändes inte."
+      },
+      "removed": {
+        "candidate": "Partiet som denna nominering hörde till togs bort. Nomineringen har nu inget parti.",
+        "organization": "Valalliansen som denna nominering hörde till togs bort. Nomineringen har nu ingen valallians."
+      }
     },
     "requestedParent": "Du har begärt detta. Det finns inte i applikationen ännu; en administratör kommer att kontrollera det.",
     "state": {

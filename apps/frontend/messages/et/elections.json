@@ -1,5 +1,6 @@
 {
   "elections": {
+    "selectFirst": "Jätkamiseks vali vähemalt ühed valimised.",
     "title": "Vali valimised"
   }
 }

@@ -4,6 +4,7 @@
     "appTitle": "Election Compass",
     "appSubtitle": "Administration",
     "instructions": "Enter your login details.",
+    "fillInFirst": "Enter your email address and password to log in.",
     "email": "Email",
     "password": "Password",
     "button": "Login",

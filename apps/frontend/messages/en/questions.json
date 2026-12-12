@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectFirst": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Select at least one category to start.",
+            "minQuestions=1": "Select at least one category to start.",
+            "minQuestions=*": "Select categories with at least {minQuestions} questions in total to start."
+          }
+        }
+      ],
       "start": "Answer {numQuestions} Questions"
     },
     "multiChoice": {

@@ -1,6 +1,8 @@
 {
   "constituencies": {
     "multipleGroupsInfo": "Et ginn e puer Gruppe vu Walbezierker fir dës Wahlen. Wielt wgl. Äre Walbezierk aus enger vun de Gruppe.",
+    "noElectionHeld": "Keng vun de Wale gëtt am gewielte Walbezierk ofgehalen. Wielt en aneren aus fir weiderzefueren.",
+    "selectFirst": "Wielt Äre Walbezierk aus fir weiderzefueren.",
     "selectPrompt": "Walbezierk auswielen",
     "title": "Äre Walbezierk auswielen"
   }
