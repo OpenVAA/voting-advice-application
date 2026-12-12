@@ -198,6 +198,17 @@ describe('rejection', () => {
     expect(theme.light['base-300']).toBe('#d6edf0');
   });
 
+  it('carries an overridden content colour to its alias, unless the alias is overridden', () => {
+    const theme = deriveTheme({ light: LIGHT, dark: { ...DARK, overrides: { 'primary-content': '#111111' } } });
+    expect(theme.dark['primary-content']).toBe('#111111');
+    expect(theme.dark['success-content']).toBe('#111111');
+    const own = deriveTheme({
+      light: LIGHT,
+      dark: { ...DARK, overrides: { 'primary-content': '#111111', success: '#ffffff' } }
+    });
+    expect(own.dark['success-content']).toBe('#000000');
+  });
+
   it('refuses malformed input before deriving, naming the key', () => {
     expect(() => deriveTheme({ light: { ...LIGHT, primary: 'red' }, dark: DARK })).toThrow(/light\.primary/);
     expect(() => deriveTheme({ light: { ...LIGHT, primary: 'red' }, dark: DARK })).not.toThrow(ThemeContrastError);
