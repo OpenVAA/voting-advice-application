@@ -10,6 +10,9 @@ files:
   - apps/supabase/supabase/schema/503-entity-rpcs.sql
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
   - packages/data/src/objects/election/nominationShape.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Hide parent nominations without child nominations

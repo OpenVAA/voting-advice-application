@@ -6,6 +6,9 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts
 tags: [frontend, supabase, improvement]
 keywords: [data-writer, type-erasure, rpc-nullability, supabase-types]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

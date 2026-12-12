@@ -12,6 +12,9 @@ files:
   - tests/tests/specs/perm/perm-no-nomination.spec.ts
 tags: [contestant, frontend, tests, ui, improvement]
 keywords: [manual-verification, locales, focus, voiceover, phone-width]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

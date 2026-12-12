@@ -10,6 +10,9 @@ files:
   - infra/bootstrap/README.md
 tags: [security, terraform, aws, state]
 keywords: [state-bucket, lifecycle, noncurrent-versions, multipart, tls]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

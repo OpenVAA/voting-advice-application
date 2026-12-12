@@ -14,6 +14,9 @@ files:
   - tests/tests/fixtures/contestant/contestantPreviewPage.fixture.ts
 tags: [tests, improvement]
 keywords: [e2e-fixtures, hydration, results-page, entity-card, workaround]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## 1. `resultsPage.openEntityDetailsForCard` cannot open a card without subcards

@@ -11,6 +11,9 @@ files:
   - infra/envs/staging/dns-mail/README.md
 tags: [supabase, infra, improvement]
 keywords: [observations, aws-budgets, ses, forecast-alert, runbooks]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

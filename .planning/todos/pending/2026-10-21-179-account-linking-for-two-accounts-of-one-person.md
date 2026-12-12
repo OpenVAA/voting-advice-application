@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/server/contestant/identityProviderRegistration.ts
 tags: [contestant, frontend, supabase, feat]
 keywords: [account-linking, identity-provider, auth, merge-accounts, grants]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

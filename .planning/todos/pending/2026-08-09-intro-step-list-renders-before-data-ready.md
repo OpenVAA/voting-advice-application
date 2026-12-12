@@ -1,6 +1,9 @@
 ---
 tags: [voter, frontend, ui, contexts, bug]
 keywords: [intro, cls, data-ready, layout-shift, steps-list]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Intro step list renders an incomplete list for ~½ s on client-side entry

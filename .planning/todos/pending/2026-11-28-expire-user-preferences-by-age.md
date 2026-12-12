@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/contexts/app/appContext.svelte.ts
   - apps/frontend/src/lib/contexts/utils/persistedState.svelte.ts
   - packages/app-shared/src/settings/dynamicSettings.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Expire stored user preferences after a set age

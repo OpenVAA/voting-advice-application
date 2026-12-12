@@ -12,6 +12,9 @@ source: PR #869 review comment (kaljarv) on apps/frontend/src/lib/api/dataProvid
 related_phase: 157
 tags: [frontend, feat]
 keywords: [local-adapter, static-data, data-provider, adapter]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

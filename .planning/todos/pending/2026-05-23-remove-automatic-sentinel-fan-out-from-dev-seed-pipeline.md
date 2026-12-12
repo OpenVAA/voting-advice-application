@@ -13,6 +13,9 @@ related:
   - 2026-05-16-extend-e2e-tests-to-cover-election-and-constituency-scoped-q.md
 tags: [supabase, dev-seed, improvement]
 keywords: [sentinel, fan-out, templates, scoping, link-sentinels]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## ⚠ Note added 2026-08-23 by Phase 144 (144-03 / 144-07) — this todo stays OPEN

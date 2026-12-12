@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/routes/admin/(protected)
 tags: [admin, frontend, supabase, feat]
 keywords: [terms-of-use, entity-confirmation, admin-app, tou-f01, grants]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The rule

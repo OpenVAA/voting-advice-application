@@ -4,6 +4,10 @@ trigger: "uat-179-1-confirm-page-background: On the confirm page, the page backg
 created: 2026-10-31T18:30:00Z
 updated: 2026-10-31T19:05:00Z
 goal: find_root_cause_only
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

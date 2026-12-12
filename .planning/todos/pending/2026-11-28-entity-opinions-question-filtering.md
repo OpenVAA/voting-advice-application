@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte
   - apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.type.ts
   - apps/frontend/src/lib/components/entityFilters
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add question filtering and grouping to EntityOpinions

@@ -5,6 +5,9 @@ source: Phase 187 plan 187-28 (run 44033456141 attempt 1, `ci-evidence/187-final
 target: after the stream merges
 tags: [supabase, ci, tooling, bug]
 keywords: [supabase-ports, ephemeral-range, ci-flake, supabase-start, config-toml]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 completed: 2026-12-02
 status: completed
 ---

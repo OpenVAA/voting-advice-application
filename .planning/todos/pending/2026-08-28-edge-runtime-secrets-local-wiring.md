@@ -8,6 +8,9 @@ files:
   - tests/IDURA-TEST-RUNBOOK.md
 tags: [supabase, infra, tooling, improvement]
 keywords: [edge-runtime, config-toml, public-project-id, send-email, env-file]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

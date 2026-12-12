@@ -11,6 +11,9 @@ files:
   - tests/IDURA-TEST-RUNBOOK.md
 tags: [supabase, bug]
 keywords: [account-access, logging, env-variables, smtp, edge-functions]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

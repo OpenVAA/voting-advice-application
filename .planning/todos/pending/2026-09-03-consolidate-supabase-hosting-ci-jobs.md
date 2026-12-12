@@ -8,6 +8,9 @@ files:
   - .github/workflows/main.yaml
 tags: [ci, improvement]
 keywords: [ci, supabase-start, consolidation, paths-filter, types-drift]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -12,6 +12,9 @@ files:
 related_phase: 158
 tags: [admin, frontend, bug]
 keywords: [factor-analysis, admin-routes, broken-link, route-map]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Two admin ROUTE entries have no route behind them

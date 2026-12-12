@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/i18n/utils/parseAcceptedLanguages.ts
   - apps/frontend/paraglide.options.ts
   - apps/frontend/src/lib/dynamic-components/navigation/languages/LanguageSelection.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Prompt to switch to the browser's preferred language

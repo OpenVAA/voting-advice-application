@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/hooks.server.ts
   - infra/modules
   - apps/docs/src/routes/(content)/publishers-guide
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Make the Voter App embeddable on other sites
