@@ -108,6 +108,10 @@
     {
       "file": "00026_feedback_limit_on_access_throttle.sql",
       "sha256": "7b4863676756869c9cc40513a08a7ab8731c1ce7d9c4aa0384117af39a328ceb"
+    },
+    {
+      "file": "00027_contestant_production_review.sql",
+      "sha256": "da724362ac854392695b0deadb03297f0c0db531464fa7bebec4391fb4fbb21a"
     }
   ]
 }

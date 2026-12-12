@@ -459,6 +459,20 @@ SELECT
     'ADMIN-WRITES: under contestant editing locked an admin''s save still succeeds'
   );
 
+-- Contestant editing open again, so each refusal below is the gate it names and not the lock, which update_entity_properties asks first of a caller without `project.edit_entities`.
+SELECT
+  reset_role ();
+
+UPDATE public.app_settings
+SET
+  settings = jsonb_set(
+    settings,
+    '{access}',
+    '{"contestantEditing": "open"}'
+  )
+WHERE
+  project_id = test_id ('project_a');
+
 -- =====================================================================
 -- REFUSALS: a candidate and another project's admin
 -- =====================================================================

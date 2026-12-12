@@ -478,9 +478,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      address or an account the caller merely names. The set-password gates of the Contestant App and
      the Admin App read `password_set`; `36-entity-identity.test.sql` pins both functions.
    - `get_entity_user_data(p_project_id, p_entity_type, p_entity_id)` returns the editable row of one
-     such entity, at most one row. For an entity that is not the caller's, a type that does not match
-     the id, another project's entity and an id that does not exist it returns NO ROW. Neither
-     function raises, so neither tells "not yours" from "does not exist".
+     such entity, `confirmed` and `updated_at` included, at most one row. It also answers a holder of
+     `project.edit_entities` on `p_project_id` (a global, account or project admin or a project editor,
+     acting as the contestant, § 11) for an entity that lies in that project. For an entity that is
+     neither the caller's nor of a project it holds that permission on, a type that does not match the
+     id, another project's entity and an id that does not exist it returns NO ROW. Neither function
+     raises, so neither tells "not yours" from "does not exist".
    - `get_entity_nominations(p_project_id, p_entity_type, p_entity_id)` returns the nominations of
      one such candidate or organization, confirmed or not, as ONE `jsonb` array ordered by
      `sort_order` (nulls last) and then `id`. Each element is an allow-list built key by key: `id`,
@@ -493,13 +496,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `entity_type`, `entity_id`, `name` and `short_name` of the entity the parent nomination nominates. The two
      names and the parent's are the localized columns as stored. **An empty array means "your entity
      has no nomination"; `NULL` means "no such entity for you"** -- a NULL parameter, a faction or an
-     alliance (refused even to its own editor), another user's entity, another project's, an id that
-     does not exist. It never raises. It is a SECURITY DEFINER function, as the parent-options read below is and the
+     alliance (refused even to its own editor), another user's entity that lies in no project where the
+     caller holds `project.edit_nominations`, another project's, an id that does not exist. It never raises. It is a SECURITY DEFINER function, as the parent-options read below is and the
      first two reads are not
      (`LANGUAGE plpgsql`, `STABLE`, `search_path = ''`, EXECUTE for `authenticated` only), because a
-     parent may be a row the caller's own SELECT policies refuse. Its gate is the same
-     `private.caller_entity_ids` lookup, asked before any read, and `user_can` is not asked, so the
-     editor of a parent organization does not learn which other parties its candidate stands for.
+     parent may be a row the caller's own SELECT policies refuse. Its gate, asked before any read,
+     admits two callers: the entity's editor, through the same `private.caller_entity_ids` lookup, and
+     a holder of `project.edit_nominations` on `p_project_id` when
+     `private.entity_project_id(type, id) = p_project_id` (an administrator acting as the contestant,
+     § 11; another project's admin and an entity-scope `admin` grant are refused). The entity-scope
+     `user_can` is not asked and the project-scope one takes no child-nominee hop, so the editor of a
+     parent organization does not learn which other parties its candidate stands for.
      `42-entity-nominations.test.sql` pins it; the frontend's one caller is the data writer's
      `getEntityUserData({ loadNominations: true })`.
    - `get_nomination_parent_options(p_project_id, p_entity_type, p_entity_id, p_contests)` returns the
@@ -510,8 +517,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      asked contests at which the option holds a nomination at the election's current round.
      `p_contests` is a JSON array of `{election_id, constituency_id}` objects, and its length is not
      bounded. `NULL`, never a raise, for a refused caller and for a malformed argument; an empty array
-     says the project lists nothing the entity may name. SECURITY DEFINER with the same
-     `private.caller_entity_ids` gate on the named entity, so a project admin is refused.
+     says the project lists nothing the entity may name. SECURITY DEFINER with the same two-caller gate
+     on the named entity as `get_entity_nominations`, so a holder of `project.edit_nominations` on the
+     entity's own project is offered exactly the contestant's options and an admin of another project
+     is refused.
      `44-nomination-parent-options.test.sql` pins it; the frontend's one caller is the data writer's
      `getNominationParentOptions`.
    - **The write: `set_entity_nominations(p_entity_type, p_entity_id, p_nominations, p_expected_versions)`.** The whole set
@@ -606,15 +615,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. Its answer and property writes (`setAnswers` over `upsert_answers`, the property write over `update_entity_properties`), and the admin writer's `updateEntity` over the same `update_entity_properties`, map `OV007` to `changed`. The call is listed as scoped by identity in
        `scripts/assert-project-scoped-queries.mjs`: the function takes no project.
    - The first two are SECURITY INVOKER, `LANGUAGE sql`, with no parameter default, refused to `anon` by
-     privilege. Both resolve the caller's entities through
+     privilege. Both resolve the caller's own entities through
      `private.caller_entity_ids(p_project_id, p_entity_type)`, a SECURITY DEFINER helper in
      `301-auth-functions.sql` that reads `public.grants` for `user_id = auth.uid()`,
      `scope = 'entity'`, `role = 'editor'` and the requested type, keeping only entities in the
-     requested project.
-   - Only the `editor` role names an entity, and `user_can` is never asked: `user_can` answers yes for
-     project, account and global admins, and an entity-scope `admin` grant confers nothing. An admin
-     with no editor grant is listed with nothing.
-   - **An entity is listed exactly when the one-entity read returns it.** Both are "the table says the
+     requested project; `get_entity_user_data` asks the project-scope `user_can` for
+     `project.edit_entities` beside it.
+   - Only the `editor` role names an entity as the caller's: `get_user_entities` never asks `user_can`,
+     which answers yes for project, account and global admins, and an entity-scope `admin` grant
+     confers nothing. An admin with no editor grant is listed with nothing, though the one-entity
+     reads answer it for an entity of a project it administers.
+   - **For the entity's editor, an entity is listed exactly when the one-entity read returns it.** Both are "the table says the
      caller edits it" AND "the caller's row-level security admits the row", and row-level security
      reads the table too. So a grant written after the token was issued is listed, read and written at
      once, and a grant removed from the table stops being served at once: the token that still carries
@@ -831,7 +842,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     audit themselves.** The Contestant App serves an entity's pages to an admin who holds an admin
     grant reaching the project and no editor grant on that entity (`isActAs` in
     `apps/frontend/src/lib/auth/actAs.ts`; decided per request, nothing stored). The database side is
-    migration `00020_admin_act_as.sql`, in `503-entity-rpcs.sql` and `110-admin-audit-log.sql`:
+    migrations `00020_admin_act_as.sql` and `00027_contestant_production_review.sql`, in `503-entity-rpcs.sql` and `110-admin-audit-log.sql`:
     - **One reader per question.** There is no admin twin of an editor read: the editor reads widen
       their own gate. `get_entity_user_data(p_project_id, p_entity_type, p_entity_id)` (`LANGUAGE sql`,
       SECURITY INVOKER) returns the row, `confirmed` and `updated_at` included, to the entity's editor
@@ -866,7 +877,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     - **Confirmation.** No SQL of its own: `enforce_nomination_confirmation` keys on
       `nomination.confirm`, so a global, account or project admin's edit keeps a nomination confirmed
       and a project editor's unconfirms it, as the contestant's own does.
-    - **`70-act-as.test.sql`** pins the widened reads and their refusals, the lock bypass for the four admin
+    - **`70-act-as.test.sql`** pins the widened reads and their refusals (`42-entity-nominations` and
+      `44-nomination-parent-options` pin them per admin scope too), the lock bypass for the four admin
       roles, one audit row per changing save and none for the editor or an unchanged save, the editor
       of an organization refused on a member candidate (`P0001` from `upsert_answers`, `42501` from
       `set_entity_nominations`), an admin with its own editor grant writing unaudited, and the
@@ -1202,7 +1214,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      project it serves; a request for another is refused), `SITE_URL`, and `SMTP_HOST`,
      `SMTP_PORT` and `SMTP_FROM` to mail, plus the OPTIONAL `IDENTITY_MATCH_MASK`, read with a
      plain environment read and never through `requireEnv`: unset, empty or malformed is the
-     default mask (`_shared/identityMask.ts`). All four functions also require
+     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`). All four functions also require
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
@@ -1381,7 +1393,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - RLS policies: `apps/supabase/supabase/schema/302-rls.sql` (main), `303-column-grants.sql` (column restrictions), `400-storage.sql` (storage policies)
 - Auth hooks: `apps/supabase/supabase/schema/301-auth-functions.sql`
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
-- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `contestant-admin/`, `identity-callback/`, `send-email/`
+- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
 - pgTAP tests: `apps/supabase/supabase/tests/database/` (69 files, `00-helpers` through `63-candidate-mail-locale`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
