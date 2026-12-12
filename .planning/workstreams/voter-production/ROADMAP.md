@@ -69,7 +69,10 @@ Plans:
   1. The Voter, Contestant and Admin Apps each show their own top-bar actions through their layout, on one static `Banner` component, and the existing header `data-testid` contract still holds in the E2E suite (todo `banner-static-component-arbitrary-header-content`, #765)
   2. The header background is one base shade of the theme (base-100, base-200 or base-300, default base-300) chosen by setting, the same in both colour schemes through the theme's CSS variables, so it renders correctly on the first server-rendered paint with no dark-mode flash; the over-image colour setting and the `darkMode` branch are gone (todo `header-style-settings-refactor`)
   3. The header never carries an image: the pages that set one (the voter front page and the Admin App login) show their image in their own content, and the header-image settings are removed
-**Plans**: TBD
+**Plans**: 3 plans
+- [ ] 218-01-PLAN.md — `header.background` replaces `headerStyle`; static header with no image; posters moved into the three pages; targeted runs
+- [ ] 218-02-PLAN.md — Static `Banner` rendering each app's actions snippet; shared action components; targeted runs
+- [ ] 218-03-PLAN.md — Generated docs, visual check, folded todos, the phase's full E2E run
 **UI hint**: yes
 
 ### Phase 219: Runtime Per-Project Branding

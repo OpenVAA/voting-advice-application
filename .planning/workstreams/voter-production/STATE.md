@@ -56,6 +56,7 @@ Progress: [██████████] 100%
 | Date | Event | Base | Tip |
 |------|-------|------|-----|
 | 2026-12-12 | Branch cut | `ship/preference-order-8-planning` | `46183e4b2` |
+| 2026-12-12 | Phase 218 start | `ship/preference-order-8-planning` | `46183e4b2` (unchanged) |
 
 ### Pending Todos
 
