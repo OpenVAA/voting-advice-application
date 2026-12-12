@@ -41,6 +41,19 @@ SELECT
 SELECT
   create_test_data ();
 
+-- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
+CREATE FUNCTION pg_temp.version_of (
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $fn$
+  SELECT CASE p_entity_type
+    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
+    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
+  END;
+$fn$;
+
 -- =====================================================================
 -- Instruments and identities
 -- =====================================================================
@@ -322,7 +335,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'OV002',
@@ -352,7 +366,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, pg_temp.version_of ('organization', '%s'))$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
     'OV002',
@@ -459,7 +474,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'ALK: with answers locked, a project editor calls upsert_answers for the candidate'
@@ -523,7 +539,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, pg_temp.version_of ('organization', '%s'))$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
     'ALK: with answers locked, a project admin calls upsert_answers for the organization'
@@ -560,7 +577,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'ALK: with the lock off, a candidate''s own editor calls upsert_answers'
@@ -588,7 +606,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, pg_temp.version_of ('organization', '%s'))$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
     'ALK: with the lock off, an organization''s own editor calls upsert_answers'
