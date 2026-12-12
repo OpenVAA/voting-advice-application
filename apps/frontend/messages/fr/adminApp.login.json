@@ -4,6 +4,7 @@
     "appTitle": "Boussole électorale",
     "appSubtitle": "Administration",
     "instructions": "Saisissez vos identifiants de connexion.",
+    "fillInFirst": "Saisissez votre adresse e-mail et votre mot de passe pour vous connecter.",
     "email": "E-mail",
     "password": "Mot de passe",
     "button": "Se connecter",

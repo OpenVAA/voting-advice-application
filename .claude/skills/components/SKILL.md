@@ -113,14 +113,32 @@ The split is a dependency rule, not a filing convention: a base component that r
    - **A single choice among plain options is `RadioGroup`**
      (`apps/frontend/src/lib/components/input`, exported beside `Radio`): a `<fieldset>` named by its
      `<legend>`, native radios sharing one `name` and no added role, the caller's content under the
-     chosen option only (the `option` snippet), and a bindable `error` with `role="alert"` that names the
-     fieldset's description and clears on a choice. `RegistrationModeSelector` is built on it; a new
-     radio list builds on it rather than re-rolling the fieldset.
+     chosen option only (the `option` snippet), and a bindable `error` in an `aria-live="assertive"` region
+     that is always rendered, that names the fieldset's description and clears on a choice.
+     `RegistrationModeSelector` is built on it; a new radio list builds on it rather than re-rolling the
+     fieldset.
+   - **An inline error goes into an `aria-live="assertive"` region rendered from the start**, never
+     into a `role="alert"` element inserted with its message, which VoiceOver does not read. That
+     region is `LiveErrorMessage` (`apps/frontend/src/lib/components/errorMessage`, beside
+     `ErrorMessage`): it always renders the region and puts an inline `ErrorMessage` into it while
+     `message` is set, passing the other props (`id`, `class`, `data-testid`) to the message;
+     `collapseGap: 'sm' | 'md'` lets the empty region take back its flex column's gap. A component
+     that announces the result of its own action (an add, move or removal) does so through
+     `createLiveAnnouncer` (`apps/frontend/src/lib/components/input/liveAnnouncer.svelte.ts`).
    - **Several constituencies in one election is `MultiConstituencySelector`**
      (`apps/frontend/src/lib/components/constituencySelector`, beside `ConstituencySelector`, which
      selects one per election): a checkbox `<fieldset>` per constituency group, `selected` as
      `Record<electionId, Array<constituencyId>>` kept per election even where two elections share a
      constituency, and with `useSingleGroup` one list whose selection applies to every election.
+   - **A button disabled for something the user can fix says why and stays reachable.** A natively
+     `disabled` button leaves the Tab order, so its reason is never heard. Pass `Button` a
+     `disabledReasonId` naming the visible sentence that says why, beside the button: while
+     `disabled` (and not `loading`) it renders a `<button>` with `aria-disabled="true"`, described by
+     the sentence, that swallows every press, a form's submission included, and calls
+     `onDisabledPress`, which moves focus to the field to fix. Playwright's `toBeDisabled()` still
+     holds. Keep the plain `disabled` for in-flight states. A field whose `Input` refuses an entry
+     (`QuestionInput`'s bindable `error`, `EntityProfileFields`' `color.onErrorChange`) blocks its
+     page's save this way, so the refused entry is never dropped unsaid.
    - **A destructive action on one item among several confirms inline.**
      `ButtonWithConfirmation` takes `confirmationType: 'dialog' | 'inline'` (default `'dialog'`) and a
      bindable `open`. Inline, the button is replaced by a warning asking `modalTitle` with Confirm
@@ -133,9 +151,10 @@ The split is a dependency rule, not a filing convention: a base component that r
    `// svelte-warning: accepted — <one-sentence-rationale>` immediately above the offending line.
    The preferred outcome is still to fix the warning at source.
 
-8. **No hard-coded locale.** A default or fallback locale is `defaultLocale` from
-   `apps/frontend/src/lib/i18n/init.ts` (the `isDefault` entry of `staticSettings.supportedLocales`),
-   never a literal `'en'`; code outside the frontend reads it with
+8. **No hard-coded locale.** A default or fallback locale is `getDefaultLocale()` from
+   `#lib/i18n/index.ts`: the project's `projects.default_locale`, else the static `isDefault` entry of
+   `staticSettings.supportedLocales`. It is read through the function every time, never copied into a
+   constant, and never a literal `'en'`; code outside the frontend reads it with
    `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
    `.agents/code-review-checklist.md`.
 
@@ -174,6 +193,54 @@ answers the key, `getRoute` answers `/route/<name>`, and nothing is derived from
 needs a derived member such as `taskState` adds it as a getter in `members`. Every route test under
 `apps/frontend/src/routes/contestant` uses it; the component tests under `apps/frontend/src/lib` still declare their
 own small mocks, and a new test uses the helper.
+
+## Shared components of the Admin App and the Contestant App
+
+Four components and one helper are shared between the Admin App's review screens and the Contestant
+App, so neither app grows a second copy:
+
+- **`AdminTable<TRow>`** (`apps/frontend/src/lib/admin/components/table`, `generics="TRow"`, outside
+  this skill's targets): the one table of the Admin App. Typed `AdminColumn<TRow>[]` columns (`id`,
+  `header`, `cell` snippet called with the row and the column id, `rowHeader`, `sticky`, test ids,
+  `cellClass`), a caption, `scope="col"` headers and a focusable, labelled scroll region
+  (`regionLabel`, its `svelte-warning: accepted` comment). Optional `selection`
+  (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
+  rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
+  empty page, and `onChange(nextSet)`. The contestant list (`ContestantTable`) and the Pending tasks
+  queue both render through it; a new admin list does too, rather than writing `<table>`.
+- **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or
+  organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
+  `getContestantContext` to throw). `type`, `values`, `nameEditable`, `requiredLocale`, `nameNoteId`,
+  `onNameChange(property, value)`, optional `color` and `image` (with the caller's `action` snippet),
+  `lockedRows`, and `identityFrame` / `editableFrame` snippets so the profile keeps its own section
+  markup; `testIdPrefix` (default none) is put before every test id, so two instances on a page differ: the
+  profile passes none (`profile-first-name`), the name-change dialog `name-request-` and the Admin
+  App's create-party dialog `admin-create-party-`.
+- **`NameChangeRequest`** (`#contestant/components/nameChangeRequest`): the profile's name-change
+  request. Props `type`, `currentNames`, `nameState`, `editingLocked`, `notices`,
+  `requestNameChange` and `onStale`; act-as is read from `nameState` (`'locked-act-as'`). The open
+  button shows only under `nameState === 'locked-confirmed'` with editing not locked; the dialog is
+  a `Modal` holding `EntityProfileFields`, whose fields exist only while it is open. It shows the
+  pending request in an always-rendered `role="status"` region and each decided notice through
+  `DecidedNotice`, which offers Dismiss unless `nameState` is `'locked-act-as'`.
+- **`NominationsPanel`** (`apps/frontend/src/lib/admin/contestants/components`, outside the targets):
+  the Admin App contestant page's nominations, read from `admin_get_nomination_panel`. Per row a
+  `<dl>` of election, constituency, party, status, symbol and confirmed; for a `mayConfirm` caller an
+  inline symbol form, an inline `ButtonWithConfirmation` confirm or unconfirm whose sentence says what
+  voters will see, and a Confirm all modal over the confirmable rows; read-only otherwise. A requested
+  parent offers no confirm and links to Pending tasks. Its three form actions on the page
+  (`setNominationConfirmed`, `saveNominationSymbol`, `confirmAllNominations`) each run
+  through `adminFormAction`, which asks `requireAdminAction` before the form is read, and send `admin_nomination_actions` with the versions
+  the panel read; `changed` answers 409, a mix answers `partial`. The page wraps it in `{#key}` over
+  every nomination's `id@updated_at`, so it redraws after a write.
+- **`createEntityNotices(contestantCtx)`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):
+  the rune helper that reads the selected entity's pending name request and decided notices through
+  the context's `getNotices` (by the entity's editor or an administrator acting as it), drops a read
+  that lands after a later one, keeps `current` on a failed read (`failed: 'load'`), and `dismiss(id)`s
+  through the context's `dismissNotice`, refused while acting as the entity (`failed: 'dismiss'` on a
+  failure). `parentNoticeOf(notices, nominationId)` (`#lib/contestant/nominations`, `parentNotice.ts`)
+  picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
+  for the nominations page's card.
 
 ## The component listing — linked, never copied
 

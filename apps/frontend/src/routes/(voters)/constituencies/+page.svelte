@@ -2,13 +2,13 @@
 
 # Constituency selection page
 
-Display constituency selection inputs.
+Display constituency selection inputs. While Continue is disabled it stays in the Tab order: the sentence above it says why — a constituency is still to be selected, or the one selected is one in which no election is held — and is its description, and a press of it moves focus to the first selection.
 
 See `+page.ts` for possible redirects.
 
 ### Settings
 
-- `elections.startFromConstituencyGroup`: If set, only this `ConstituencyGroup` will be displayed for selection. Also affects the route onto which the Continue button directs to.
+- `elections.startFromConstituencyGroup`: If set, only this `ConstituencyGroup` will be displayed for selection. Also affects the route onto which the Continue button directs to. With several elections, Continue is disabled for a selected `Constituency` that implies none for any of them: one in which none of them is held, nor in a `Constituency` it lies in.
 -->
 
 <script lang="ts">
@@ -23,6 +23,7 @@ See `+page.ts` for possible redirects.
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
+  import type { TranslationKey } from '#types/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -65,12 +66,24 @@ See `+page.ts` for possible redirects.
   /** Bound to `ConstituencySelector` */
   let selectionComplete = $state(false);
 
-  let canSubmit = $derived(selectionComplete);
+  // Dedupe: when two elections share a constituency group and the selector linked their picks (ConstituencySelector cross-section propagation), `selected` carries the same id under multiple election keys. The URL contract is a set, not a per-election map, so collapse.
+  const constituencyId = $derived(Array.from(new Set(Object.values(selected).filter((id) => id))));
+
+  // A constituency of the group chosen first in which none of the elections is held completes the selection but implies no constituency for any election, so there is nothing to continue with.
+  let canSubmit = $derived(selectionComplete && constituencyId.length > 0);
+  /** The id of the sentence that says why Continue is disabled. */
+  const CONTINUE_REASON_ID = 'voter-constituencies-continue-reason';
+  /** The sentence that says why Continue is disabled, or nothing while it is not or there is nothing to select. */
+  const continueReason = $derived.by((): string | undefined => {
+    if (!elections.length) return undefined;
+    let key: TranslationKey | undefined;
+    if (!selectionComplete) key = 'constituencies.selectionRequired';
+    else if (constituencyId.length === 0) key = 'constituencies.noElectionHeld';
+    return key && t(key);
+  });
 
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
-    // Dedupe: when two elections share a constituency group and the selector linked their picks (ConstituencySelector cross-section propagation), `selected` carries the same id under multiple election keys. The URL contract is a set, not a per-election map, so collapse.
-    const constituencyId = Array.from(new Set(Object.values(selected).filter((id) => id)));
     // Deferred-target handling: if a `?next=` target is set, decode it, re-validate it against the Voter App path allowlist and navigate to it. The `(located)/+layout.ts` entry point already filtered it, but a fresh load of `/constituencies?next=...` bypasses that gate, so this layer re-validates before calling goto() to prevent an open redirect.
     const next = page.url.searchParams.get('next');
     if (next) {
@@ -120,9 +133,24 @@ See `+page.ts` for possible redirects.
   {/if}
 
   {#snippet primaryActions()}
+    {#if elections.length}
+      <!-- Always rendered, so that the reason put into it is announced. -->
+      <p
+        id={CONTINUE_REASON_ID}
+        role="status"
+        class={continueReason ? 'mb-md text-center' : undefined}
+        data-testid={CONTINUE_REASON_ID}>
+        {continueReason ?? ''}
+      </p>
+    {/if}
     <Button
       onclick={handleSubmit}
       disabled={!canSubmit}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
+      onDisabledPress={() =>
+        document
+          .querySelector<HTMLElement>('[data-testid="voter-constituencies-list"] :is(select, input):not([disabled])')
+          ?.focus()}
       variant="main"
       icon="next"
       text={t('common.continue')}

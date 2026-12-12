@@ -9,6 +9,9 @@ source: Phase 143 code review, finding IN-01 (143-REVIEW.md)
 resolves_phase: null
 tags: [frontend, tooling, improvement]
 keywords: [eslint, store-guard, cjs, require, no-require-imports]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

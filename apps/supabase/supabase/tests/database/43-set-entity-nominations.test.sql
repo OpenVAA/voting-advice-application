@@ -1151,7 +1151,7 @@ SELECT
       )
     ),
     '22023',
-    'set_entity_nominations: p_nominations[0] names an election_id that is no election the caller can read',
+    'set_entity_nominations: p_nominations[0] names an election_id that is no election of the entity''s project the caller can read',
     'ARG: an election_id that names no election is refused'
   );
 

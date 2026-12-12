@@ -5,7 +5,7 @@
  *
  * ## What it reads
  *
- * Five request headers by name, `sec-gpc`, `sec-fetch-site`, `origin`, `content-type` and `content-length`, and the body. No other header is read and no client address is taken, so the visitor's address, software and credentials never reach an event, a log record or a provider. No hash of anything is computed.
+ * Five request headers by name, `sec-gpc`, `sec-fetch-site`, `origin`, `content-type` and `content-length`, and the body; all but `sec-gpc` are read by `readSameOriginJson`, the preamble the relay and the client error handler share. No other header is read and no client address is taken, so the visitor's address, software and credentials never reach an event, a log record or a provider. No hash of anything is computed.
  *
  * ## What it keeps
  *
@@ -27,7 +27,7 @@ import {
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
 import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
-import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
+import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
@@ -54,9 +54,6 @@ export type RelayDeps = {
 /** The statuses the relay answers with: 204 accepted or dropped silently, 400 not a valid batch, 403 not same-origin, 413 too large, 415 not JSON. */
 export type RelayStatus = 204 | 400 | 403 | 413 | 415;
 
-/** The outcome of reading the body: its text, or the status to refuse it with. */
-type BodyRead = { text: string } | { status: 400 | 413 };
-
 /**
  * Judge one usage request and queue the events it carries.
  *
@@ -73,23 +70,10 @@ export async function relay(
   // Nothing is kept, so nothing of the request is read.
   if (config.provider === 'none') return 204;
 
-  const { headers } = request;
-  if (headers.get('sec-gpc') !== null) return 204;
-  if (!isSameOriginRequest(headers, origin)) return 403;
-  if (!isJsonRequest(headers)) return 415;
-  const declaredLength = headers.get('content-length');
-  if (declaredLength !== null && Number(declaredLength) > MAX_BODY_BYTES) return 413;
-
-  const body = await readBody(request);
+  if (request.headers.get('sec-gpc') !== null) return 204;
+  const body = await readSameOriginJson(request, origin, MAX_BODY_BYTES);
   if ('status' in body) return body.status;
-
-  let json: unknown;
-  try {
-    json = JSON.parse(body.text);
-  } catch {
-    return 400;
-  }
-  const batch = parseBatch(json);
+  const batch = parseBatch(body.json);
   if (!batch.ok) return 400;
 
   const app = appOfRoute(batch.routeId);
@@ -103,44 +87,6 @@ export async function relay(
   const context: BuildContext = { config, app, routeId: batch.routeId, locale: batch.locale, receivedAt };
   enqueue(batch.events.map((event) => buildEvent(event, context)));
   return 204;
-}
-
-/**
- * Read the body as UTF-8 text, stopping as soon as it passes the cap, so a body with no declared length cannot make the server hold more than the cap.
- *
- * @param request - The request.
- * @returns The text, 413 when the body is over the cap, or 400 when it cannot be read or is not UTF-8.
- */
-async function readBody(request: Request): Promise<BodyRead> {
-  if (request.body === null) return { text: '' };
-  const reader = request.body.getReader();
-  const chunks = new Array<Uint8Array>();
-  let length = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > MAX_BODY_BYTES) {
-        await reader.cancel().catch(() => undefined);
-        return { status: 413 };
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return { status: 400 };
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
-  } catch {
-    return { status: 400 };
-  }
 }
 
 /** What every event of one batch is built with. */

@@ -241,8 +241,8 @@ SELECT
         n.nspname = 'public'
         AND p.proname = 'get_entity_user_data'
     ),
-    13,
-    'get_entity_user_data declares 13 output columns'
+    15,
+    'get_entity_user_data declares 15 output columns, the entity''s confirmation among them'
   );
 
 SELECT
@@ -374,8 +374,8 @@ SELECT
         n.nspname = 'public'
         AND p.proname = 'resolve_email_variables'
     ),
-    4,
-    'resolve_email_variables declares 4 output columns'
+    5,
+    'resolve_email_variables declares 5 output columns'
   );
 
 -- =====================================================================

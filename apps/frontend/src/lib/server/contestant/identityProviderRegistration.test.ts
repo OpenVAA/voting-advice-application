@@ -12,6 +12,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import {
   handleIdentityProviderRegistration,
   IDENTITY_PROVIDER_REGISTRATION_RESULT
@@ -78,7 +79,8 @@ function depsWith(overrides: Partial<IdentityProviderRegistrationDeps> = {}) {
     getAnswersLocked: async () => false,
     getBasicUserData: async () => userIn('none'),
     getUserEntities: async () => [organization(OWN_ORGANIZATION)],
-    updateEntityProperties: async () => ({ type: 'saved', properties: {}, localizedNames: {} }),
+    readOrganizationNames: async () => ({ name: null, version: 'v0' }),
+    updateEntityProperties: async () => ({ type: 'saved', properties: {}, localizedNames: {}, version: 'v1' }),
     requestAddressConfirmation: async () => 'sent',
     deleteArrivalMarker: () => undefined,
     ...overrides
@@ -89,6 +91,7 @@ function depsWith(overrides: Partial<IdentityProviderRegistrationDeps> = {}) {
     getAnswersLocked: vi.fn(given.getAnswersLocked),
     getBasicUserData: vi.fn(given.getBasicUserData),
     getUserEntities: vi.fn(given.getUserEntities),
+    readOrganizationNames: vi.fn(given.readOrganizationNames),
     updateEntityProperties: vi.fn(given.updateEntityProperties),
     requestAddressConfirmation: vi.fn(given.requestAddressConfirmation),
     deleteArrivalMarker: vi.fn(given.deleteArrivalMarker)
@@ -209,10 +212,47 @@ describe('save, the names', () => {
 
     expect(answer).toEqual({ status: 200, body: { result: 'saved' } });
     expect(deps.updateEntityProperties.mock.calls).toEqual([
-      [{ target: { type: 'organization', id: OWN_ORGANIZATION }, properties: { name: NAME, shortName: SHORT_NAME } }]
+      [
+        {
+          target: { type: 'organization', id: OWN_ORGANIZATION },
+          properties: { name: NAME, shortName: SHORT_NAME },
+          expectedVersion: 'v0'
+        }
+      ]
     ]);
     expect(deps.requestAddressConfirmation).not.toHaveBeenCalled();
     expect(deps.deleteArrivalMarker).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes over the version of the read that found the organization unnamed', async () => {
+    const deps = depsWith({ readOrganizationNames: async () => ({ name: { fi: 'Vain suomeksi' }, version: 'v7' }) });
+
+    expect((await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).body.result).toBe(
+      'saved'
+    );
+    expect(deps.readOrganizationNames).toHaveBeenCalledWith(OWN_ORGANIZATION);
+    expect(deps.updateEntityProperties.mock.calls[0][0].expectedVersion).toBe('v7');
+  });
+
+  it('refuses, writing nothing, when the organization already has a name in the default locale, as an administrator gave it', async () => {
+    const deps = depsWith({
+      readOrganizationNames: async () => ({ name: { en: 'Renamed by an admin' }, version: 'v8' })
+    });
+
+    expect((await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).body.result).toBe(
+      'failed'
+    );
+    expect(deps.updateEntityProperties).not.toHaveBeenCalled();
+    expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+  });
+
+  it('refuses, writing nothing, when the organization cannot be read', async () => {
+    const deps = depsWith({ readOrganizationNames: async () => undefined });
+
+    expect((await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).body.result).toBe(
+      'failed'
+    );
+    expect(deps.updateEntityProperties).not.toHaveBeenCalled();
   });
 
   it('writes no short name when the request carries none, and clears one the request sets to null', async () => {
@@ -240,7 +280,7 @@ describe('save, the names', () => {
     );
 
     expect(deps.updateEntityProperties.mock.calls).toEqual([
-      [{ target: { type: 'organization', id: OWN_ORGANIZATION }, properties: { name: NAME } }]
+      [{ target: { type: 'organization', id: OWN_ORGANIZATION }, properties: { name: NAME }, expectedVersion: 'v0' }]
     ]);
   });
 
@@ -284,6 +324,20 @@ describe('save, the names', () => {
     expect((await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).body.result).toBe(
       'failed'
     );
+    expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+  });
+
+  it('answers failed and keeps the marker when the write meets the lock', async () => {
+    const deps = depsWith({
+      updateEntityProperties: vi.fn(async () => {
+        throw new AnswersLockedError();
+      })
+    });
+
+    expect(await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).toEqual({
+      status: 200,
+      body: { result: 'failed' }
+    });
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
   });
 
@@ -358,7 +412,7 @@ describe('save, the address', () => {
     const deps = depsWith({
       updateEntityProperties: vi.fn(async () => {
         order.push('names');
-        return { type: 'saved' as const, properties: {}, localizedNames: {} };
+        return { type: 'saved' as const, properties: {}, localizedNames: {}, version: 'v1' };
       }),
       requestAddressConfirmation: vi.fn(async () => {
         order.push('address');

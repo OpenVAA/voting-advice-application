@@ -8,6 +8,9 @@ files:
   - .planning/phases/147-candidate-app-scan-reach-authenticated-fixture-raw-key-gate/147-NEGATIVE-CONTROL.md
 tags: [docs, tooling, improvement]
 keywords: [negative-control, register, convention, planning, reproducibility]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The defect — a record-quality one, not a measurement one

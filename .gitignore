@@ -141,3 +141,7 @@ terraform.rc
 # A provider lock file belongs to a root, except where a module's own test must run the roots' pinned provider.
 infra/modules/**/.terraform.lock.hcl
 !infra/modules/supabase/.terraform.lock.hcl
+
+# Load-test accounts files: kept outside the repository; never committed.
+*.accounts.json
+infra/scripts/load-check/*.accounts.*

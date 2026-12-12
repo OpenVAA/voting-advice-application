@@ -1,5 +1,13 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "changed": "Not saved, because your information was changed elsewhere in the meantime. Your text is kept: press Save again to save it.",
+      "failed": "Not saved yet. Your text is kept and will be saved with your next change or when you press Save.",
+      "saveAgain": "Save again",
+      "saved": "Saved",
+      "saving": "Saving…"
+    },
+    "changedElsewhere": "Your information was changed elsewhere while you were editing, so nothing was saved. Your changes are kept, and the rest of the page now shows the current information. Press the save button again to save your changes.",
     "closedReason": {
       "noNomination": {
         "candidate": "Your basic information, your opinions and the preview open once you have a nomination.",

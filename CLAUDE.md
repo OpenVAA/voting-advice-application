@@ -43,7 +43,8 @@ tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset
 # The same specs against a server you started yourself. That server MUST be scoped to the
 # project the suite seeds, or the preflight aborts the run and names both ids. Without the identity
 # provider's test environment, which only the wrapper prepares, the `bank-auth` and
-# `contestant-identity-provider` projects fail.
+# `contestant-identity-provider` projects fail, and without the wrapper's E2E_DEVSERVER_LOG (the
+# dev server log's path) the `client-error-reporting` project fails.
 yarn test:e2e                 # Run Playwright E2E tests; EXCLUDES the @probe specs
 yarn test:e2e:deployed        # Read-mostly smoke of a deployed URL; needs SMOKE_EXPECTED_SHA. See tests/README.md § Deployed smoke run
 ```
@@ -257,7 +258,7 @@ The development stack uses Supabase CLI for backend services:
 ## Backend (Supabase)
 
 - **Database**: PostgreSQL managed by Supabase — local via `yarn db:start`, production via Supabase Cloud. Migrations in `apps/supabase/supabase/migrations/`, pgTAP tests in `apps/supabase/supabase/tests/`
-- **Edge Functions**: `apps/supabase/supabase/functions/` — `account-access`, `identity-callback`, `send-email`
+- **Edge Functions**: `apps/supabase/supabase/functions/` — `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - **Auth**: cookie-based sessions; candidates authenticate via Supabase Auth, which sends no mail of its own (a no-op Send Email hook); an invitation is a row of `public.invitations` that promises a grant — `create_invitations` creates it and sends nothing, the `account-access` Edge Function mails a sign-in link, or a recovery link to a holder of a grant in the project or of any global grant or an account grant on the project's account, when one is asked for, and `claim_invitations` writes the promised grants for the signed-in user's own confirmed address, for a candidate or organization invitation only under a registration mode the project allows for that type; every mailed link opens the confirm page at `/auth/confirm`, which verifies it only when Continue is pressed and lands it in the app it was asked from, the Contestant App's or the Admin App's; a signed-in user with no password meets the set-password gate of the app they are in, the Contestant App's or the Admin App's, before any protected page, and the gate asks only an account whose address is confirmed; an account an identity provider made is asked for an address first; bank authentication via OpenID Connect (Signicat), IdP settings in `.env`, completed by the `identity-callback` Edge Function, which answers the frontend server alone, proven by the shared `IDENTITY_CALLBACK_SERVER_SECRET`
 - **After a schema change**: `yarn db:types` regenerates `packages/supabase-types/`, and `yarn db:lint:sql` lints the applied database
 

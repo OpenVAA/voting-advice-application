@@ -208,13 +208,20 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
 // ---------------------------------------------------------------------------
 
 // eslint-disable-next-line import-x/first
-import { runTeardown } from '../../src/cli/teardown';
+import { BULK_CALL_MAX_ROWS } from '../../src/bulkCalls';
+// eslint-disable-next-line import-x/first
+import {
+  ALLOWED_TEARDOWN_TABLES,
+  createTeardownClient,
+  resolveTeardownTarget,
+  runTeardown
+} from '../../src/cli/teardown';
 // eslint-disable-next-line import-x/first
 import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
 
 interface FakeClient {
   bulkDelete: ReturnType<typeof vi.fn>;
-  listCandidateIdsByPrefix: ReturnType<typeof vi.fn>;
+  listTeardownRows: ReturnType<typeof vi.fn>;
   listCandidatePortraitPaths: ReturnType<typeof vi.fn>;
   removePortraitStorageObjects: ReturnType<typeof vi.fn>;
   setProjectOpenForVoters: ReturnType<typeof vi.fn>;
@@ -234,7 +241,7 @@ function makeFakeClient(overrides: Partial<FakeClient> = {}): FakeClient {
       constituency_groups: { deleted: 0 },
       elections: { deleted: 0 }
     }),
-    listCandidateIdsByPrefix: vi.fn().mockResolvedValue([]),
+    listTeardownRows: vi.fn().mockResolvedValue([]),
     listCandidatePortraitPaths: vi.fn().mockResolvedValue([]),
     removePortraitStorageObjects: vi.fn().mockResolvedValue(0),
     setProjectOpenForVoters: vi.fn().mockResolvedValue(undefined),
@@ -289,11 +296,11 @@ describe('runTeardown (CLI-03)', () => {
     }
   });
 
-  it('collects candidate UUIDs BEFORE bulkDelete, lists+removes portraits AFTER', async () => {
+  it('reads the rows BEFORE bulkDelete, lists+removes portraits AFTER', async () => {
     const order: Array<string> = [];
     const client = makeFakeClient({
-      listCandidateIdsByPrefix: vi.fn().mockImplementation(async () => {
-        order.push('listCandidateIdsByPrefix');
+      listTeardownRows: vi.fn().mockImplementation(async () => {
+        order.push('listTeardownRows');
         return [];
       }),
       bulkDelete: vi.fn().mockImplementation(async () => {
@@ -312,22 +319,30 @@ describe('runTeardown (CLI-03)', () => {
 
     await runTeardown('seed_', client as unknown as SupabaseAdminClient);
     expect(order).toEqual([
-      'listCandidateIdsByPrefix',
+      ...ALLOWED_TEARDOWN_TABLES.map(() => 'listTeardownRows'),
       'bulkDelete',
       'listCandidatePortraitPaths',
       'removePortraitStorageObjects'
     ]);
   });
 
-  it('scopes listCandidatePortraitPaths to the UUIDs returned by listCandidateIdsByPrefix (prefix isolation)', async () => {
+  it("scopes listCandidatePortraitPaths to the prefix's candidates that have an image (prefix isolation)", async () => {
     const client = makeFakeClient({
-      listCandidateIdsByPrefix: vi.fn().mockResolvedValue(['uuid-1', 'uuid-2'])
+      listTeardownRows: vi.fn(async (table: string) =>
+        table === 'candidates'
+          ? [
+              { id: 'uuid-1', image: { path: 'p/candidates/uuid-1/a.jpg' } },
+              { id: 'uuid-2', image: null },
+              { id: 'uuid-3', image: { path: 'p/candidates/uuid-3/b.jpg' } }
+            ]
+          : []
+      )
     });
 
     await runTeardown('uat_', client as unknown as SupabaseAdminClient);
 
-    expect(client.listCandidateIdsByPrefix).toHaveBeenCalledWith('uat_');
-    expect(client.listCandidatePortraitPaths).toHaveBeenCalledWith(['uuid-1', 'uuid-2']);
+    expect(client.listTeardownRows).toHaveBeenCalledWith('candidates', 'uat_');
+    expect(client.listCandidatePortraitPaths).toHaveBeenCalledWith(['uuid-1', 'uuid-3']);
   });
 
   it('passes the listed paths through to removePortraitStorageObjects', async () => {
@@ -396,6 +411,64 @@ describe('runTeardown (CLI-03)', () => {
     await expect(runTeardown('seed_', client as unknown as SupabaseAdminClient)).rejects.toThrow(
       /Unknown collection for deletion: feedback/
     );
+  });
+
+  describe('splitting an election-scale teardown', () => {
+    /** A fake whose `listTeardownRows` serves the given rows per table and whose `bulkDelete` reports each call's ids as deleted. */
+    function clientWithRows(rowsByTable: Record<string, Array<{ id: string; parent_nomination_id?: string | null }>>) {
+      return makeFakeClient({
+        listTeardownRows: vi.fn(async (table: string) => rowsByTable[table] ?? []),
+        bulkDelete: vi.fn(async (collections: Record<string, { ids?: Array<string> }>) =>
+          Object.fromEntries(
+            Object.entries(collections).map(([table, spec]) => [table, { deleted: spec.ids?.length ?? 0 }])
+          )
+        )
+      });
+    }
+
+    function rows(prefix: string, count: number): Array<{ id: string }> {
+      return Array.from({ length: count }, (_, i) => ({ id: `${prefix}-${i}` }));
+    }
+
+    it('reads every allowed table and keeps a dataset of BULK_CALL_MAX_ROWS rows in the one prefix call', async () => {
+      const client = clientWithRows({ candidates: rows('cand', BULK_CALL_MAX_ROWS - 2), questions: rows('q', 2) });
+
+      await runTeardown('load_', client as unknown as SupabaseAdminClient);
+
+      expect(client.listTeardownRows.mock.calls.map(([table]) => table).sort()).toEqual(
+        [...ALLOWED_TEARDOWN_TABLES].sort()
+      );
+      expect(client.listTeardownRows.mock.calls.every(([, prefix]) => prefix === 'load_')).toBe(true);
+      expect(client.bulkDelete).toHaveBeenCalledTimes(1);
+      expect(client.bulkDelete.mock.calls[0][0]).toEqual(
+        Object.fromEntries(ALLOWED_TEARDOWN_TABLES.map((table) => [table, { prefix: 'load_' }]))
+      );
+    });
+
+    it('deletes a larger dataset by ids in calls of at most BULK_CALL_MAX_ROWS, candidates before questions, and sums the counts', async () => {
+      const nominations = rows('nom', 2500);
+      const candidates = rows('cand', 2500);
+      const questions = rows('q', 22);
+      const client = clientWithRows({ nominations, candidates, questions });
+
+      const result = await runTeardown('load_', client as unknown as SupabaseAdminClient);
+
+      const calls = client.bulkDelete.mock.calls.map(
+        ([collections]) => collections as Record<string, { ids: Array<string> }>
+      );
+      expect(calls.map((call) => Object.keys(call))).toEqual([
+        ['nominations'],
+        ['nominations'],
+        ['nominations'],
+        ['candidates'],
+        ['candidates'],
+        ['candidates'],
+        ['questions']
+      ]);
+      for (const call of calls) expect(Object.values(call)[0].ids.length).toBeLessThanOrEqual(BULK_CALL_MAX_ROWS);
+      expect(calls.flatMap((call) => call.candidates?.ids ?? [])).toEqual(candidates.map((row) => row.id));
+      expect(result.rowsDeleted).toBe(2500 + 2500 + 22);
+    });
   });
 
   describe('reopening the project (162.1 D-19)', () => {
@@ -472,5 +545,50 @@ describe('TEARDOWN_USAGE (CLI-04)', () => {
 
   it('mentions that teardown is permissive on the prefix', () => {
     expect(TEARDOWN_USAGE).toMatch(/[Pp]ermissive/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Project-scoped teardown (--project-id)
+// ---------------------------------------------------------------------------
+
+describe('the teardown target', () => {
+  const LOAD_PROJECT = '7d1f6a2e-5b3c-4e8a-9f10-2b4c6d8e0a1b';
+
+  it('targets the default project and reopens it when no --project-id is given', () => {
+    expect(resolveTeardownTarget({ supabaseUrl: 'http://127.0.0.1:54321' })).toEqual({
+      projectId: undefined,
+      reopenProject: true
+    });
+    expect(resolveTeardownTarget({})).toEqual({ projectId: undefined, reopenProject: true });
+  });
+
+  it('targets the named project and never reopens it when --project-id is given', () => {
+    expect(resolveTeardownTarget({ projectId: LOAD_PROJECT, supabaseUrl: 'http://127.0.0.1:54321' })).toEqual({
+      projectId: LOAD_PROJECT,
+      reopenProject: false
+    });
+  });
+
+  it('admits a non-local Supabase URL with --project-id, leaving the locality guard to the client', () => {
+    expect(resolveTeardownTarget({ projectId: LOAD_PROJECT, supabaseUrl: 'https://guard-probe.invalid' })).toEqual({
+      projectId: LOAD_PROJECT,
+      reopenProject: false
+    });
+  });
+
+  it('builds the client for the named project, and for the default project without one', () => {
+    const scoped = createTeardownClient({}, LOAD_PROJECT) as unknown as { projectId: string };
+    const unscoped = createTeardownClient() as unknown as { projectId: string };
+    expect(scoped.projectId).toBe(LOAD_PROJECT);
+    expect(unscoped.projectId).toBe('00000000-0000-0000-0000-000000000001');
+  });
+});
+
+describe('TEARDOWN_USAGE documents --project-id', () => {
+  it('names --project-id, says it never reopens a project and that a non-local host requires it', () => {
+    expect(TEARDOWN_USAGE).toContain('--project-id <uuid>');
+    expect(TEARDOWN_USAGE).toMatch(/never reopens/);
+    expect(TEARDOWN_USAGE).toMatch(/Required for a non-local host/);
   });
 });

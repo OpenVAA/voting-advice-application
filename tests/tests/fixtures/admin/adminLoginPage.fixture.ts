@@ -29,10 +29,10 @@
  *  - expectLoginFormStandsWithNoMessage() — the login form is visible and holds no message that the login failed.
  *  - expectLoginAddressSaysLoginFailed() — the address is the login page's and carries the code of that message.
  *  - expectLoginAddressSaysNotAuthorized() — the address is the login page's and carries the code of the message that the user is not authorized.
- *  - expectSaysWhy(reason)   — the login page's alert holds the sentence of a sign-out the user did not make on the page, and its focused heading has that sentence as its description.
- *  - expectSaysLinkFailed()  — the address is the login page's, and its alert holds the sentence of a mailed link that could not be used.
- *  - expectSignInRefused()   — the login page's alert holds the sentence of a wrong address or password.
- *  - expectSaysNotAuthorized() — the browser is on the login page, and its alert holds the sentence that the user is not authorized.
+ *  - expectSaysWhy(reason)   — the login page's notice holds the sentence of a sign-out the user did not make on the page, and its focused heading has that sentence as its description.
+ *  - expectSaysLinkFailed()  — the address is the login page's, and its notice holds the sentence of a mailed link that could not be used.
+ *  - expectSignInRefused()   — the login page's notice holds the sentence of a wrong address or password.
+ *  - expectSaysNotAuthorized() — the browser is on the login page, and its notice holds the sentence that the user is not authorized.
  *  - writeRunOutCount()      — write a count whose deadline the browser has already dropped, as a tab closed during the Contestant App's logout modal leaves it.
  *  - reload()                — reload the page.
  *  - followLinkInsideTheApp(address) — follow a link to that address, as the application's router takes it.
@@ -79,7 +79,10 @@ export function createAdminLoginPage(page: Page) {
   // reason: the label is found by the `for` it ties to the email field's id, which reads no translated string.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const emailLabel = page.locator('label[for="email"]');
-  const notice = page.getByRole('main').getByRole('alert');
+  const notice = page.getByTestId(testIds.admin.login.notice);
+  // reason: the notice's live region is its parent, which carries no test id of its own; the parent axis is the only way to reach it from the notice.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  const noticeRegion = notice.locator('xpath=..');
   const heading = page.getByRole('main').getByRole('heading', { level: 1 });
 
   let loginPageDataRequests = 0;
@@ -89,6 +92,12 @@ export function createAdminLoginPage(page: Page) {
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.endsWith('/admin/login/__data.json')) loginPageDataRequests += 1;
   });
+
+  /** Assert that the notice holds `sentence` and sits in an assertive live region, so that the sentence is announced when it is put there. The notice shows an emoji before the sentence, so the sentence is looked for inside it. */
+  async function expectNoticeHolds(sentence: string): Promise<void> {
+    await expect(notice).toContainText(sentence, { timeout: TIMEOUTS.slowPage });
+    await expect(noticeRegion).toHaveAttribute('aria-live', 'assertive');
+  }
 
   /** Wait until the address matches, with the budget of the two server answers that lead to it. */
   async function expectAddress(pattern: RegExp | ((url: URL) => boolean)): Promise<void> {
@@ -102,7 +111,7 @@ export function createAdminLoginPage(page: Page) {
      * @param locale - The locale of the page.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'AdminAppLogin', locale }) || '/'), {
+      await page.goto(localePath(locale) + buildRoute({ route: 'AdminAppLogin', locale }) || '/', {
         waitUntil: 'domcontentloaded'
       });
       await expect(emailInput).toBeVisible({ timeout: TIMEOUTS.slowPage });
@@ -168,7 +177,7 @@ export function createAdminLoginPage(page: Page) {
     async expectAdminHome(): Promise<void> {
       await expectAddress(new RegExp(`${adminHome}$`));
       await expect(page).not.toHaveURL(new RegExp(`${adminLogin}(\\?|$)`));
-      await expect(page.getByRole('button', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /**
@@ -270,7 +279,7 @@ export function createAdminLoginPage(page: Page) {
      * The address is not read: a Back the gate redirects writes no history entry, so the address bar keeps the login page's address until the next navigation.
      */
     async expectHomeShownAtAnyAddress(): Promise<void> {
-      await expect(page.getByRole('button', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(emailInput).toHaveCount(0);
     },
 
@@ -346,44 +355,40 @@ export function createAdminLoginPage(page: Page) {
     },
 
     /**
-     * Assert that the login page says why the browser was sent here: its alert holds the sentence the message source has for the reason, and its heading, which the root layout focuses after a navigation, has focus and has that sentence as its accessible description, so that a screen reader landing on the heading is given the sentence with it.
+     * Assert that the login page says why the browser was sent here: its notice holds the sentence the message source has for the reason, and its heading, which the root layout focuses after a navigation, has focus and has that sentence as its accessible description, so that a screen reader landing on the heading is given the sentence with it.
      *
-     * What a screen reader says is not established here: the step reads what the browser computes. The alert shows an emoji before the sentence, so the sentence is looked for inside it.
+     * What a screen reader says is not established here: the step reads what the browser computes. The notice shows an emoji before the sentence, so the sentence is looked for inside it.
      *
      * @param reason - `loggedOutAutomatically` for a logout count the browser let run out, `loggedOutElsewhere` for a sign-out made in another tab or window.
      */
     async expectSaysWhy(reason: AdminLoginNoticeReason): Promise<void> {
       const sentence = messageOf('common', reason);
-      await expect(notice).toContainText(sentence, { timeout: TIMEOUTS.slowPage });
+      await expectNoticeHolds(sentence);
       await expect(heading).toBeFocused({ timeout: TIMEOUTS.slowPage });
       await expect(heading).toHaveAccessibleDescription(sentence);
     },
 
     /**
-     * Assert that the browser is on the login page, whose alert holds the sentence of a mailed link that could not be used, as the page's English catalogue words it.
+     * Assert that the browser is on the login page, whose notice holds the sentence of a mailed link that could not be used, as the page's English catalogue words it.
      */
     async expectSaysLinkFailed(): Promise<void> {
       await expectAddress((url) => url.pathname === adminLogin);
-      await expect(notice).toContainText(messageOf('adminApp.login', 'errors.linkFailed'), {
-        timeout: TIMEOUTS.slowPage
-      });
+      await expectNoticeHolds(messageOf('adminApp.login', 'errors.linkFailed'));
     },
 
     /**
-     * Assert that the login page's alert holds the sentence of a wrong address or password, as a sign-in with a password the account no longer holds is answered.
+     * Assert that the login page's notice holds the sentence of a wrong address or password, as a sign-in with a password the account no longer holds is answered.
      */
     async expectSignInRefused(): Promise<void> {
-      await expect(notice).toContainText(messageOf('error', 'wrongEmailOrPassword'), {
-        timeout: TIMEOUTS.slowPage
-      });
+      await expectNoticeHolds(messageOf('error', 'wrongEmailOrPassword'));
     },
 
     /**
-     * Assert that the browser is on the login page and that its alert holds the sentence that the user is not authorized, as the page's English catalogue words it.
+     * Assert that the browser is on the login page and that its notice holds the sentence that the user is not authorized, as the page's English catalogue words it.
      */
     async expectSaysNotAuthorized(): Promise<void> {
       await this.expectOnLoginPage();
-      await expect(notice).toContainText(messageOf('error', '403'), { timeout: TIMEOUTS.slowPage });
+      await expectNoticeHolds(messageOf('error', '403'));
     },
 
     /**

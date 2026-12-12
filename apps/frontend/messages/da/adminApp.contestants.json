@@ -1,0 +1,312 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "E-mail",
+      "emailConfirmed": "Adressen er bekræftet",
+      "emailUnconfirmed": "Adressen er ikke bekræftet",
+      "identifier": "Personlig identifikator",
+      "lastSignIn": "Sidst logget ind",
+      "locale": "Sprog",
+      "methods": {
+        "email": "E-mail",
+        "identityProvider": "BankID"
+      },
+      "neverSignedIn": "Aldrig logget ind",
+      "noEmail": "Ingen e-mailadresse",
+      "passwordNotSet": "Ingen adgangskode",
+      "passwordSet": "Adgangskode angivet",
+      "privileged": "Denne konto har, eller er inviteret til, mere adgang end en kandidat og kan derfor ikke ændres her.",
+      "signInMethod": "Logger ind med"
+    },
+    "actions": {
+      "changeAddress": "Skift adresse",
+      "confirm": "Bekræft",
+      "copy": "Kopiér",
+      "copyLink": "Kopiér login-link",
+      "createInvitation": "Inviter",
+      "detach": "Fjern adgang",
+      "replaceInvitation": "Forny invitation",
+      "reveal": "Vis personlig identifikator",
+      "save": "Gem",
+      "saveAgain": "Gem igen",
+      "sendLink": "Send login-link",
+      "unconfirm": "Fjern bekræftelse",
+      "uploadImage": "Upload billede"
+    },
+    "changed": "En anden ændrede denne kandidat, mens du redigerede. Siden viser nu de nuværende værdier: foretag dine ændringer igen, og gem.",
+    "columns": {
+      "alliance": "Valgforbund",
+      "confirmed": "Bekræftet",
+      "email": "E-mail",
+      "externalId": "Eksternt id",
+      "identifier": "Personlig identifikator",
+      "name": "Navn",
+      "nominationsRegion": "Opstillinger pr. valg",
+      "party": "Parti",
+      "state": "Konto"
+    },
+    "confirmed": {
+      "no": "Ikke bekræftet",
+      "yes": "Bekræftet"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "Der sendes en meddelelse til både den gamle og den nye adresse. Kandidaten logger derefter ind med den nye adresse.",
+        "current": "Nuværende adresse: {person}.",
+        "label": "Ny adresse",
+        "title": "Skift adresse"
+      },
+      "confirm": {
+        "body": {
+          "candidate": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings parti er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
+          "organization": "Vælgerne ser {contestant}, når også en af opstillingerne og den opstillings valgalliance, hvis den har en, er bekræftet, og kandidaten kan ikke længere ændre sit navn."
+        },
+        "title": "Bekræft kandidat"
+      },
+      "copyLink": {
+        "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
+        "label": "Login-link",
+        "show": "Vis linket",
+        "title": "Kopiér login-link"
+      },
+      "createInvitation": {
+        "body": "Invitationen oprettes for adressen. Send login-linket for at levere den.",
+        "label": "E-mailadresse"
+      },
+      "detach": {
+        "body": "{person} kan ikke længere redigere {contestant}. Kontoen bevares.",
+        "title": "Fjern adgang"
+      },
+      "replaceInvitation": {
+        "body": "Den gamle invitation holder op med at virke, og en ny erstatter den.",
+        "codeLabel": "Ny registreringskode",
+        "label": "Ny adresse (valgfri)",
+        "title": "Forny invitation"
+      },
+      "unconfirm": {
+        "body": "Vælgerne ser ikke længere {contestant} i appen, før kandidaten bekræftes igen.",
+        "title": "Fjern bekræftelse"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "Der er endnu ingen kandidater af denne type.",
+    "fields": {
+      "nameMissing": "Udfyld de navne, der er markeret som påkrævede, for at gemme.",
+      "noImage": "Intet billede"
+    },
+    "filters": {
+      "any": "Alle",
+      "apply": "Anvend filtre",
+      "confirmed": "Bekræftelse",
+      "constituency": "Valgkreds",
+      "state": "Konto"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Adresse skiftet",
+        "answersWrite": "Svar redigeret",
+        "editorDetach": "Adgang fjernet",
+        "entityConfirm": "Bekræftet",
+        "entityCreate": "Oprettede kandidaten",
+        "entityImage": "Billede ændret",
+        "entityUnconfirm": "Bekræftelse fjernet",
+        "entityUpdate": "Navne redigeret",
+        "identifierReveal": "Personlig identifikator vist",
+        "invitationAddress": "Invitationens adresse skiftet",
+        "invitationCreate": "Invitation oprettet",
+        "invitationReissue": "Invitation fornyet",
+        "linkCopy": "Login-link kopieret",
+        "linkSend": "Login-link sendt",
+        "nameApprove": "Godkendte en anmodning om navneændring",
+        "nameReject": "Afviste en anmodning om navneændring",
+        "nominationConfirm": "Bekræftede en opstilling",
+        "nominationDeleteAlliance": "Fjernede en ubekræftet valgalliance",
+        "nominationDeleteParty": "Fjernede et ubekræftet parti",
+        "nominationMergeAlliance": "Sammenlagde en ubekræftet valgalliance",
+        "nominationMergeParty": "Sammenlagde et ubekræftet parti",
+        "nominationParent": "Afgjorde en opstillings parti eller valgalliance",
+        "nominationSymbol": "Ændrede en opstillings symbol",
+        "nominationUnconfirm": "Fjernede bekræftelsen af en opstilling",
+        "nominationsWrite": "Opstillinger redigeret",
+        "profileWrite": "Profil redigeret"
+      },
+      "actor": "af {actor}",
+      "changedFields": "Ændret: {fields}",
+      "fields": {
+        "image": "Billede"
+      },
+      "unknownActor": "af en administrator"
+    },
+    "intro": "Find en kandidat eller et parti, se deres kontos status, og hjælp dem med at logge ind.",
+    "invitation": {
+      "created": "Oprettet {date}",
+      "expires": "Udløber {date}",
+      "kinds": {
+        "code": "Registreringskode",
+        "email": "E-mailinvitation"
+      },
+      "noExpiry": "Udløber ikke",
+      "states": {
+        "claimed": "Brugt",
+        "expired": "Udløbet",
+        "open": "Åben",
+        "suspended": "Afventer, indtil denne måde at registrere sig på slås til, og kandidatmodulet er åbent"
+      }
+    },
+    "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
+    "noResults": "Ingen kandidat matcher søgningen og filtrene.",
+    "nomination": {
+      "confirmed": "Opstillingen er bekræftet",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen opstillinger",
+            "count=1": "1 opstilling",
+            "count=*": "{count} opstillinger"
+          }
+        }
+      ],
+      "symbol": "Nr. {symbol}",
+      "unconfirmed": "Opstillingen er ikke bekræftet"
+    },
+    "nominations": {
+      "actions": {
+        "confirm": "Bekræft opstilling",
+        "confirmAll": "Bekræft alle opstillinger",
+        "saveSymbol": "Gem nummer",
+        "unconfirm": "Fjern opstillingens bekræftelse"
+      },
+      "changed": "En anden ændrede en opstilling, mens du redigerede. Opstillingerne viser nu de aktuelle værdier: foretag din ændring igen.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Vælgerne ser {contestant} i {election}, {constituency}, når kandidaten også er bekræftet.",
+          "bodyVisible": {
+            "candidate": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens parti, hvis den har et, er bekræftet.",
+            "organization": "Vælgerne ser {contestant} i {election}, {constituency}, når også opstillingens valgalliance, hvis den har en, er bekræftet."
+          },
+          "title": "Bekræft denne opstilling?"
+        },
+        "confirmAll": {
+          "bodyHidden": {
+            "candidate": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i dem, når kandidaten også er bekræftet. En opstilling med en ubehandlet partianmodning udelades.",
+            "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i dem, når kandidaten også er bekræftet. En opstilling med en ubehandlet anmodning om valgalliance udelades."
+          },
+          "bodyVisible": {
+            "candidate": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem, når også dens parti, hvis den har et, er bekræftet. En opstilling med en ubehandlet partianmodning udelades.",
+            "organization": "Opstillinger, der skal bekræftes: {count}. Vælgerne ser {contestant} i hver af dem, når også dens valgalliance, hvis den har en, er bekræftet. En opstilling med en ubehandlet anmodning om valgalliance udelades."
+          },
+          "title": "Bekræft alle opstillinger"
+        },
+        "unconfirm": {
+          "body": "Vælgerne ser ikke længere {contestant} i {election}, {constituency}, før opstillingen bekræftes igen.",
+          "title": "Fjern bekræftelsen af denne opstilling?"
+        }
+      },
+      "editNominations": "Rediger opstillinger",
+      "empty": "Denne kandidat har ingen opstillinger.",
+      "fields": {
+        "constituency": "Valgkreds",
+        "election": "Valg",
+        "status": "Partiets eller valgalliancens status",
+        "symbol": "Nummer"
+      },
+      "loadFailed": "Opstillingerne kunne ikke indlæses. Prøv igen.",
+      "noParent": "Ingen",
+      "noSymbol": "Intet nummer",
+      "notices": {
+        "nominationConfirmed": "Opstillingen blev bekræftet.",
+        "nominationUnconfirmed": "Opstillingens bekræftelse blev fjernet.",
+        "nominationsConfirmed": "Opstillingerne blev bekræftet.",
+        "symbolSaved": "Nummeret blev gemt."
+      },
+      "openPendingTasks": "Åbn Ventende opgaver",
+      "partial": "{done} af {total} opstillinger blev bekræftet. De øvrige var ændret eller kunne ikke bekræftes; opstillingerne viser nu de aktuelle værdier.",
+      "readOnly": "Du kan se disse opstillinger, men du må ikke bekræfte dem eller ændre deres numre.",
+      "refused": {
+        "candidate": "Opstillingen kunne ikke ændres. Den kan have en ubehandlet partianmodning, eller den findes måske ikke længere.",
+        "organization": "Opstillingen kunne ikke ændres. Den kan have en ubehandlet anmodning om valgalliance, eller den findes måske ikke længere."
+      },
+      "requestPending": {
+        "candidate": "Partianmodningen skal behandles, før denne opstilling kan bekræftes.",
+        "organization": "Anmodningen om valgalliance skal behandles, før denne opstilling kan bekræftes."
+      },
+      "status": {
+        "linked": "Tilknyttet",
+        "none": "Intet parti eller ingen valgalliance",
+        "provisional": "Ubekræftet, oprettet af kandidaten",
+        "requested": "Anmodet, afventer behandling"
+      },
+      "title": "Opstillinger"
+    },
+    "notices": {
+      "addressChanged": "Adressen blev skiftet, og der blev sendt en meddelelse til begge adresser.",
+      "addressChangedAuditFailed": "Adressen blev skiftet, men ændringen kunne ikke registreres i historikken.",
+      "addressChangedNoticeFailed": "Adressen blev skiftet, men en meddelelse kunne ikke sendes.",
+      "codeCopied": "Koden blev kopieret.",
+      "codeShown": "Der blev oprettet en ny registreringskode. Den vises kun her og kun, indtil du lukker den: giv den til kandidaten via en kanal, du stoler på.",
+      "detached": "Adgangen blev fjernet.",
+      "invitationCreated": "Invitationen blev oprettet.",
+      "invitationReplaced": "Invitationen blev fornyet.",
+      "linkCopied": "Linket blev kopieret.",
+      "linkSent": "Login-linket blev sendt.",
+      "saved": "Gemt."
+    },
+    "page": {
+      "back": "Tilbage til kandidaterne",
+      "loadFailed": "Kandidaten kunne ikke indlæses. Prøv igen.",
+      "openInContestantApp": "Åbn i kandidatmodulet"
+    },
+    "pager": {
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ingen kandidater",
+            "total=1": "1 kandidat",
+            "total=*": "{total} kandidater"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "Denne adresse har allerede en åben invitation.",
+      "failure": "Noget gik galt. Prøv igen.",
+      "forbidden": "Du har ikke tilladelse til at gøre dette.",
+      "inUse": "Adressen tilhører en anden konto.",
+      "invalid": "Værdien blev ikke accepteret.",
+      "noAddress": "Der er ingen adresse, linket kunne sendes til.",
+      "notFound": "Kandidaten, kontoen eller invitationen blev ikke fundet.",
+      "placeholderAddress": "Adressen er en pladsholder og kan ikke modtage e-mail.",
+      "privileged": "Denne konto eller adresse har, eller er inviteret til, mere adgang end en kandidat og kan ikke ændres her.",
+      "suspended": "Invitationen afventer, indtil denne måde at registrere sig på slås til, og kandidatmodulet er åbent, så der kan ikke sendes et link til den.",
+      "throttled": "Der blev sendt et link til denne adresse inden for det sidste minut. Vent et øjeblik, og prøv igen."
+    },
+    "search": {
+      "placeholder": "Navn, adresse, personlig identifikator eller eksternt id"
+    },
+    "states": {
+      "email": "Logger ind med e-mail",
+      "identityProvider": "Logger ind med BankID",
+      "invited": "Inviteret",
+      "none": "Ingen konto"
+    },
+    "summary": {
+      "accounts": "Konti",
+      "entity": "Oplysninger",
+      "history": "Historik",
+      "invitations": "Invitationer",
+      "noAccounts": "Ingen har logget ind for at redigere denne kandidat.",
+      "noHistory": "Der er ikke registreret nogen administratorhandlinger.",
+      "noInvitations": "Ingen invitationer."
+    },
+    "tabs": {
+      "candidate": "Kandidater",
+      "label": "Kandidattype",
+      "organization": "Partier"
+    },
+    "title": "Kandidater"
+  }
+}

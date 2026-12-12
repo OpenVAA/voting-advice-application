@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/dynamic-components/entityCard/EntityCard.svelte
   - apps/frontend/src/lib/contexts/voter/matchState.svelte.ts
   - packages/app-shared/src/settings/dynamicSettings.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Show independent candidates gracefully in voter results

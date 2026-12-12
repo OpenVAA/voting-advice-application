@@ -1,5 +1,8 @@
-import type { DeepPartial } from '@openvaa/app-shared';
+import { prepareDataWriter } from '#lib/contexts/utils/prepareDataWriter.ts';
+import type { DeepPartial, EntityNames } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
+import type { DismissNoticeResult, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 import type { ContestantContext } from './contestantContext.type';
 
@@ -18,6 +21,7 @@ export type FakeBox = Pick<
   | 'user'
   | 'entities'
   | 'selectedEntity'
+  | 'actAs'
   | 'answersLocked'
   | 'nominationsLocked'
   | 'questionsReady'
@@ -48,7 +52,7 @@ export type FakeBoxHolder<TBox> = {
 /**
  * Build a fake contestant context for a component test, to hand to a `vi.mock` of `#lib/contexts/contestant/index.ts`.
  *
- * Every member of {@link FakeBox} is a getter over the box, as the real context's reactive accessors are, and answers `undefined` while the box holds no value for it. Nothing is derived from the box: a member such as `taskState` is whatever the box holds. `t` answers a message's key, and `getRoute` answers `/route/` followed by the route's name.
+ * Every member of {@link FakeBox} is a getter over the box, as the real context's reactive accessors are, and answers `undefined` while the box holds no value for it. Nothing is derived from the box: a member such as `taskState` is whatever the box holds. `t` answers a message's key, and `getRoute` answers `/route/` followed by the route's name. `requestNameChange`, `getNotices` and `dismissNotice` call the writer `prepareDataWriter` builds on the box's `selectedEntity`, as the real context does, `dismissNotice` refusing while the box's `actAs` is set, and `track` sends nothing, so a test stubs them with a `vi.mock` of `#lib/contexts/utils/prepareDataWriter.ts`.
  *
  * `members` adds the members a test varies or needs beyond these, or replaces them: stable functions, a `t` or `getRoute` of its own, or a getter over the box that derives a member. Its getters stay getters.
  *
@@ -93,11 +97,17 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
     get selectedEntity() {
       return box.current.selectedEntity;
     },
+    get actAs() {
+      return box.current.actAs;
+    },
     get answersLocked() {
       return box.current.answersLocked;
     },
     get nominationsLocked() {
       return box.current.nominationsLocked;
+    },
+    get nominationEntryOffered() {
+      return true;
     },
     get questionsReady() {
       return box.current.questionsReady;
@@ -131,7 +141,22 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
     },
     get unansweredRequiredInfoQuestions() {
       return asQuestions(box.current.unansweredRequiredInfoQuestions);
-    }
+    },
+    requestNameChange: async (names: EntityNames) => {
+      const target = targetOf(box.current.selectedEntity);
+      if (!target) throw new Error('The route names no entity the user is listed with');
+      return prepareDataWriter().requestNameChange({ ...target, names });
+    },
+    getNotices: async () => {
+      const target = targetOf(box.current.selectedEntity);
+      if (!target) return undefined;
+      return prepareDataWriter().getNotices(target);
+    },
+    dismissNotice: async (id: Id): Promise<DismissNoticeResult> => {
+      if (box.current.actAs) return { type: 'failure' };
+      return prepareDataWriter().dismissNotice(id);
+    },
+    track: () => undefined
   } satisfies Partial<ContestantContext>;
   const own = members?.(box) ?? {};
   // Descriptors rather than a spread, so that the test's getters stay getters. `defineProperties` types its result as its target alone.
@@ -146,4 +171,9 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
 /** A fake question list, handed on as the list of questions the context holds. */
 function asQuestions(questions: ReadonlyArray<FakeQuestion> | undefined): Array<AnyQuestionVariant> | undefined {
   return questions as Array<AnyQuestionVariant> | undefined;
+}
+
+/** The selected entity as the target of a writer call, or `undefined` while there is none. */
+function targetOf(entity: UserEntity | undefined): Pick<UserEntity, 'type' | 'id'> | undefined {
+  return entity && { type: entity.type, id: entity.id };
 }

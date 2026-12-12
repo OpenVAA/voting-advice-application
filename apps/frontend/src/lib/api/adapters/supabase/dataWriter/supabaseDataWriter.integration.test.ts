@@ -33,7 +33,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { REFUSAL_CODES, SupabaseDataWriter } from './supabaseDataWriter';
+import { SupabaseDataWriter } from './supabaseDataWriter';
+import { REFUSAL_CODES } from '../utils/refusalCodes';
 import type { Database, Json } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DesiredNomination, LocalizedAnswers } from '#lib/api/base/dataWriter.type.ts';
@@ -175,6 +176,17 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
     const { data, error } = await service.from(target.table).select('answers, image').eq('id', target.id).single();
     if (error) throw new Error(`read of ${target.table} failed: ${error.message}`);
     return data;
+  }
+
+  /**
+   * The version of an entity row, read past row-level security, exactly as the backend gives it.
+   * @param target - The entity to read.
+   * @returns The row's `updated_at`.
+   */
+  async function storedVersion(target: Target): Promise<string> {
+    const { data, error } = await service.from(target.table).select('updated_at').eq('id', target.id).single();
+    if (error) throw new Error(`read of ${target.table} failed: ${error.message}`);
+    return data.updated_at;
   }
 
   /**
@@ -476,11 +488,28 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
       expect(userData?.entity.name).toBe(`Writer integration ${RUN_ID}`);
 
       const answers: LocalizedAnswers = { [questionId]: { value: 'An answer saved by the real writer' } };
+      const readVersion = userData?.version ?? '';
       const saved = await organizationEditor.updateAnswers({
         target: { type: 'organization', id: organization.id },
-        answers
+        answers,
+        expectedVersion: readVersion
       });
-      expect(saved).toEqual(answers);
+      expect(saved).toEqual({ type: 'saved', answers, version: await storedVersion(organization) });
+
+      // A second write with the version the first answered is stored; one with the version before it is refused as changed.
+      if (saved.type !== 'saved' || !saved.version) throw new Error('the first write answered no version');
+      const second = await organizationEditor.updateAnswers({
+        target: { type: 'organization', id: organization.id },
+        answers,
+        expectedVersion: saved.version
+      });
+      expect(second.type).toBe('saved');
+      const stale = await organizationEditor.updateAnswers({
+        target: { type: 'organization', id: organization.id },
+        answers: { [questionId]: { value: 'A write over a newer row' } },
+        expectedVersion: readVersion
+      });
+      expect(stale).toEqual({ type: 'changed' });
 
       expect((await storedColumns(organization)).answers).toEqual(answers);
     },
@@ -539,9 +568,10 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
         await expect(
           writer().updateAnswers({
             target: { type: target().type, id: target().id },
-            answers: { [questionId]: { value: 'A write that must not land' } }
+            answers: { [questionId]: { value: 'A write that must not land' } },
+            expectedVersion: await storedVersion(target())
           })
-        ).rejects.toThrow(/access denied/);
+        ).rejects.toThrow(/access denied|cannot be edited by the caller/);
 
         expect((await storedColumns(target())).answers).toEqual(before.answers);
       },
@@ -559,7 +589,8 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
             // reason: the target's type is known only as either served type, and the image is a property of both.
             target: { type: target().type as never, id: target().id },
             // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-            properties: { image: { file } as never }
+            properties: { image: { file } as never },
+            expectedVersion: await storedVersion(target())
           })
         ).rejects.toThrow(/^Image upload failed: /);
 
@@ -598,13 +629,15 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
         const result = await organizationEditor.updateEntityProperties({
           target: { type: 'organization', id: organization.id },
           properties: { name, shortName, color: { normal: '#2546A8' } },
-          locale: 'fi'
+          locale: 'fi',
+          expectedVersion: await storedVersion(organization)
         });
 
         expect(result).toEqual({
           type: 'saved',
           properties: { name: name.fi, shortName: shortName.en, color: { normal: '#2546a8' } },
-          localizedNames: { name, shortName }
+          localizedNames: { name, shortName },
+          version: await storedVersion(organization)
         });
 
         // The colour holds `normal` alone: the equality is exact.
@@ -634,16 +667,23 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
         // One call is one statement: the colour sent with a refused name is not stored either.
         const refused = await confirmedOrganizationEditor.updateEntityProperties({
           target,
-          properties: { name: { ...CONFIRMED_NAME, en: `Renamed ${RUN_ID}` }, color: { normal: '#aa0000' } }
+          properties: { name: { ...CONFIRMED_NAME, en: `Renamed ${RUN_ID}` }, color: { normal: '#aa0000' } },
+          expectedVersion: await storedVersion(confirmedOrganization)
         });
         expect(refused).toEqual({ type: 'nameRefused' });
         expect(await storedOrganizationProperties(confirmedOrganization)).toEqual(before);
 
         const saved = await confirmedOrganizationEditor.updateEntityProperties({
           target,
-          properties: { color: { normal: '#0a0' } }
+          properties: { color: { normal: '#0a0' } },
+          expectedVersion: await storedVersion(confirmedOrganization)
         });
-        expect(saved).toEqual({ type: 'saved', properties: { color: { normal: '#00aa00' } }, localizedNames: {} });
+        expect(saved).toEqual({
+          type: 'saved',
+          properties: { color: { normal: '#00aa00' } },
+          localizedNames: {},
+          version: await storedVersion(confirmedOrganization)
+        });
         expect(await storedOrganizationProperties(confirmedOrganization)).toEqual({
           ...before,
           color: { normal: '#00aa00' }
@@ -657,7 +697,8 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
       async () => {
         const refused = await confirmedOrganizationEditor.updateEntityProperties({
           target: { type: 'organization', id: confirmedOrganization.id },
-          properties: { shortName: { en: 'NEW' } }
+          properties: { shortName: { en: 'NEW' } },
+          expectedVersion: await storedVersion(confirmedOrganization)
         });
         expect(refused).toEqual({ type: 'nameRefused' });
 
@@ -673,13 +714,15 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
 
         const result = await candidateEditor.updateEntityProperties({
           target: { type: 'candidate', id: candidateA.id },
-          properties: { firstName: '  Ada ', lastName }
+          properties: { firstName: '  Ada ', lastName },
+          expectedVersion: await storedVersion(candidateA)
         });
 
         expect(result).toEqual({
           type: 'saved',
           properties: { firstName: 'Ada', lastName },
-          localizedNames: {}
+          localizedNames: {},
+          version: await storedVersion(candidateA)
         });
         expect(await storedCandidateNames(candidateA)).toEqual({ first_name: 'Ada', last_name: lastName });
       },

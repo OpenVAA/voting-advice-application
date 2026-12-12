@@ -19,20 +19,33 @@
       "error": {
         "fileLoadingError": "Det gick inte att ladda filen.",
         "invalidColor": "Färgen är ogiltig. Ange en hexkod, till exempel #2546a8.",
+        "invalidDate": "Datumet är inte giltigt.",
         "invalidEmail": "E-postadressen är ogiltig.",
         "invalidFile": "Filen är ogiltig.",
+        "invalidNumber": "Talet är inte giltigt.",
         "invalidUrl": "Webbadressen är inte giltig.",
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Dölja",
+      "hideTranslationsLabel": "Dölja översättningar",
       "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",
+      "itemPosition": "objekt {position} av {count}",
+      "moveOptionDown": "Flytta ned {option}, {position}, {field}",
+      "moveOptionUp": "Flytta upp {option}, {position}, {field}",
       "multilingualInfo": "Du kan skriva in ditt svar på alla valkomatens språk om du vill.",
       "noColor": "Ingen färg",
       "noImage": "Ingen bild",
+      "noneSelected": "Inget valt",
+      "optionAdded": "{option} tillagd. {selection}",
+      "optionMoved": "{option} flyttad till plats {position} av {count}",
+      "optionRemoved": "{option} borttagen. {selection}",
+      "removeOptionInField": "Välj bort {option}, {position}, {field}",
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
       "selectFirst": "Välj först",
       "selectOne": "Välj",
+      "selectedOptions": "Valda: {options}",
       "showTranslations": "Översättningar"
     },
     "matchScore": {
@@ -41,9 +54,13 @@
     },
     "multipleTextInput": {
       "add": "Lägg till objekt",
-      "moveDown": "Flytta ner",
-      "moveUp": "Flytta upp",
-      "remove": "Ta bort objekt"
+      "itemMoved": "Objektet flyttat till plats {position} av {count}",
+      "itemRemoved": "Objekt {position} borttaget",
+      "moveDown": "Flytta ner, {position}",
+      "moveUp": "Flytta upp, {position}",
+      "namedItemMoved": "”{text}” flyttat till plats {position} av {count}",
+      "namedItemRemoved": "”{text}” borttaget",
+      "remove": "Ta bort objekt, {position}"
     },
     "passwordInput": {
       "password": "Lösenord",

@@ -1,5 +1,6 @@
 {
   "elections": {
+    "selectionRequired": "Select at least one election to continue.",
     "title": "Select an election"
   }
 }

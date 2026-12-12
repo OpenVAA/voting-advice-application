@@ -12,7 +12,35 @@
       "candidate": "Täytä perustietosi ja lataa halutessasi valokuva.",
       "organization": "Täytä puolueesi perustiedot ja lataa halutessasi logo."
     },
+    "invalidField": "Kentän ”{field}” sisältöä ei voi tallentaa. Korjaa se tai tyhjennä kenttä, jotta voit tallentaa.",
     "logoInfo": "Neliön muotoinen kuva toimii parhaiten: logo näytetään pienessä neliössä, ja sen ulkopuolelle jäävä osa rajataan pois.",
+    "nameRequest": {
+      "approved": "Nimenmuutos muotoon {names} hyväksyttiin.",
+      "blocked": {
+        "nameMissing": "Täytä pakolliset nimet lähettääksesi pyynnön.",
+        "unchanged": "Muuta nimeä lähettääksesi pyynnön."
+      },
+      "dismissFailed": "Ilmoitusta ei voitu piilottaa. Yritä uudelleen.",
+      "intro": {
+        "candidate": "Nimeäsi ei voi enää muuttaa täällä, koska profiilisi on vahvistettu. Kirjoita haluamasi nimi, niin ylläpitäjät käsittelevät pyyntösi.",
+        "organization": "Puolueesi nimeä ei voi enää muuttaa täällä, koska puolue on vahvistettu. Kirjoita haluamasi nimi ja lyhenne kullakin kielellä, niin ylläpitäjät käsittelevät pyyntösi."
+      },
+      "loadFailed": "Nimenmuutospyyntöjä ei voitu ladata.",
+      "nameWithShortName": "{name} ({shortName})",
+      "open": "Pyydä nimenmuutosta",
+      "openReplace": "Muuta pyyntöä",
+      "pending": "Pyydetty: {names}. Odottaa ylläpitäjien käsittelyä.",
+      "reasonLabel": "Perustelu",
+      "refused": {
+        "failure": "Pyyntöä ei voitu lähettää. Yritä uudelleen.",
+        "locked": "Nimenmuutosta ei voi nyt pyytää, koska muokkaaminen on lukittu.",
+        "notConfirmed": "Pyyntöä ei tarvita: nimeä voi muokata suoraan tällä sivulla."
+      },
+      "rejected": "Nimenmuutosta muotoon {names} ei hyväksytty.",
+      "replaceNote": "Tämä pyyntö korvaa ylläpitäjien käsittelyä odottavan pyynnön.",
+      "submit": "Lähetä pyyntö",
+      "title": "Pyydä nimenmuutosta"
+    },
     "removeImage": {
       "candidate": "Poista omakuva",
       "organization": "Poista logo"

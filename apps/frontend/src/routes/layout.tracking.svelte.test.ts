@@ -146,6 +146,7 @@ function hide(): void {
 beforeEach(() => {
   afterNavigateCallbacks.length = 0;
   onNavigateCallbacks.length = 0;
+  page.data = {};
   fetchSpy = vi.fn<RelayFetch>(() => Promise.resolve(undefined));
   vi.stubGlobal('fetch', fetchSpy);
 

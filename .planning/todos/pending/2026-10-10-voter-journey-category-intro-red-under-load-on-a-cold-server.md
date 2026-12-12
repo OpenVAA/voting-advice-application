@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
 tags: [voter, tests, contexts, bug]
 keywords: [e2e, host-sleep, vite-reload, category-selection, void-run]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Diagnosis (2026-10-11) — this replaces the reading the item was filed with

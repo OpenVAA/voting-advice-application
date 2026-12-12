@@ -8,6 +8,9 @@ suggested_phase: any cleanup slot
 re_check_trigger: "any time"
 tags: [tooling, improvement]
 keywords: [glob, root-package-json, unused-dependency, cleanup]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Consumer-less root `glob`

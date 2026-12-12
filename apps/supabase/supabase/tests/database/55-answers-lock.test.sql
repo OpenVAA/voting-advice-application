@@ -20,7 +20,7 @@
 -- Three identities of this file's own, each an `auth.users` row and one `grants` row written as the fixture owner and rolled back with the file: a project editor of project A, and the editors of project A's faction and of its alliance. Their impersonations pass an empty grant array, so each claim is projected from the rows this file writes.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role, test_entity_version)
 -- - 301-auth-functions.sql (private.project_contestant_editing)
 -- - 302-rls.sql (the entity self-update and nomination policies)
 -- - 400-storage.sql (storage_path_can and the storage policies)
@@ -322,7 +322,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'OV002',
@@ -352,7 +353,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, test_entity_version ('organization', '%s'))$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
     'OV002',
@@ -459,7 +461,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'ALK: with answers locked, a project editor calls upsert_answers for the candidate'
@@ -523,7 +526,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, test_entity_version ('organization', '%s'))$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
     'ALK: with answers locked, a project admin calls upsert_answers for the organization'
@@ -560,7 +564,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'ALK: with the lock off, a candidate''s own editor calls upsert_answers'
@@ -588,7 +593,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers ('organization', '%s', '{}'::jsonb, test_entity_version ('organization', '%s'))$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
     'ALK: with the lock off, an organization''s own editor calls upsert_answers'

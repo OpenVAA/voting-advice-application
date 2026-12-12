@@ -2,7 +2,9 @@
 --
 -- `get_entity_nominations` answers the editor of one candidate or organization with that entity's nominations in one project, confirmed or not, as a jsonb array. Each element names the election and the constituency, carries the round, the election symbol, the confirmation flag, the custom data and the time it was last updated, and holds the parent as its entity type, entity id, name and short name, or as a JSON null. This file pins the answer for a candidate and for an organization; the parent resolved where the caller's own row-level security refuses both the parent's nomination and the parent's entity row, under an unconfirmed parent and in a project closed for voters, each beside the control that the same read succeeds for a confirmed parent in an open project; the keys of an element and of a parent, and that neither the creator of a row nor anything of the parent beyond those four keys leaves; the empty array for an entity with no nomination; and every refusal, each of which is a NULL and never a raise.
 --
--- The refused callers are another entity's editor, a caller naming an id that exists nowhere, a caller naming its own id under another type or another project, the editor of the parent organization, a faction's editor, a project admin with and without an admin-role grant on the entity, and a global admin. anon is refused by privilege.
+-- An administrator acting as the contestant is answered too: a holder of `project.edit_nominations` on the project the entity lies in -- a project admin, an admin of the project's account and a global admin -- gets the answer the entity's editor gets.
+--
+-- The refused callers are another entity's editor, a caller naming an id that exists nowhere, a caller naming its own id under another type or another project, the editor of the parent organization, a faction's editor, a project admin asking for an entity of another project, an admin naming an entity under a project it administers that the entity does not lie in, and an admin of another project holding an admin-role grant on the entity itself, which confers nothing. anon is refused by privilege.
 --
 -- Every impersonation passes an empty grant array, so each claim is projected from the rows this file writes.
 --
@@ -17,7 +19,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (72);
+  plan (75);
 
 SELECT
   create_test_data ();
@@ -229,7 +231,7 @@ VALUES
     false
   );
 
--- The editor rows of four fixture identities and the admin rows of two. organization_a also edits the organization sharing candidate_a's id.
+-- The editor rows of four fixture identities and the admin rows of four. organization_a also edits the organization sharing candidate_a's id.
 SELECT
   test_seed_identity_grants ('candidate_a');
 
@@ -247,6 +249,12 @@ SELECT
 
 SELECT
   test_seed_identity_grants ('super_admin');
+
+SELECT
+  test_seed_identity_grants ('admin_b');
+
+SELECT
+  test_seed_identity_grants ('account_admin_a');
 
 INSERT INTO
   grants (user_id, scope, target_type, target_id, role)
@@ -1416,13 +1424,44 @@ SELECT
   );
 
 SELECT
-  ok (
-    pg_temp.answer (
+  is (
+    pg_temp.listed (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
+    ),
+    '42424242-4242-4242-4242-000000000a02,42424242-4242-4242-4242-000000000a01,42424242-4242-4242-4242-000000000a03,' || test_id ('nomination_cand_a')::text,
+    'a project admin of the candidate''s project is answered with the nominations its editor is answered, in the same order: the administrator acting as the contestant'
+  );
+
+SELECT
+  ok (
+    pg_temp.answer (
+      test_id ('project_b'),
+      'candidate',
+      test_id ('candidate_b')
     ) IS NULL,
-    'a project admin is answered with NULL: the function is the editor''s read'
+    'a project admin asking for a candidate of another project is answered with NULL'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_b'),
+    '[]'::jsonb
+  );
+
+SELECT
+  ok (
+    pg_temp.answer (
+      test_id ('project_b'),
+      'candidate',
+      test_id ('candidate_a')
+    ) IS NULL,
+    'an admin naming another project''s candidate under the project it administers is answered with NULL: the entity must lie in the project'
   );
 
 SELECT
@@ -1432,7 +1471,7 @@ INSERT INTO
   grants (user_id, scope, target_type, target_id, role)
 VALUES
   (
-    test_user_id ('admin_a'),
+    test_user_id ('admin_b'),
     'entity',
     'candidate',
     test_id ('candidate_a'),
@@ -1442,7 +1481,7 @@ VALUES
 SELECT
   set_test_user (
     'authenticated',
-    test_user_id ('admin_a'),
+    test_user_id ('admin_b'),
     '[]'::jsonb
   );
 
@@ -1453,7 +1492,28 @@ SELECT
       'candidate',
       test_id ('candidate_a')
     ) IS NULL,
-    'an admin-role grant on the candidate itself changes nothing: only the editor grant names the caller''s entity'
+    'an admin-role grant on the candidate itself confers nothing: another project''s admin holding one is answered with NULL'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    '[]'::jsonb
+  );
+
+SELECT
+  is (
+    pg_temp.listed (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a')
+    ),
+    '42424242-4242-4242-4242-000000000a02,42424242-4242-4242-4242-000000000a01,42424242-4242-4242-4242-000000000a03,' || test_id ('nomination_cand_a')::text,
+    'an admin of the account that owns the candidate''s project is answered with the editor''s nominations'
   );
 
 SELECT
@@ -1482,8 +1542,13 @@ SELECT
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
-    ) IS NULL,
-    'a global admin is answered with NULL'
+    ) IS NOT NULL
+    AND pg_temp.listed (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a')
+    ) = '42424242-4242-4242-4242-000000000a02,42424242-4242-4242-4242-000000000a01,42424242-4242-4242-4242-000000000a03,' || test_id ('nomination_cand_a')::text,
+    'a global admin is answered with the editor''s nominations'
   );
 
 SELECT

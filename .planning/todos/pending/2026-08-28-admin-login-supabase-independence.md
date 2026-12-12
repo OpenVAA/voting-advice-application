@@ -12,6 +12,9 @@ files:
 related_phase: 158
 tags: [contestant, admin, frontend, supabase, improvement]
 keywords: [adapter-boundary, login, supabase-auth, eslint-allowlist, backend-independence, auth, supabase, safe-get-session]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Admin login: make the sign-in backend-independent

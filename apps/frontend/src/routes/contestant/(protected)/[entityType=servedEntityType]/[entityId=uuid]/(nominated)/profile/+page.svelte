@@ -5,8 +5,11 @@
 Shows the basic information of the entity the user edits, a candidate or an organization, some of which is editable.
 
 - The identity section holds the entity's name fields: a candidate's first and last name, or an organization's name and short name by locale. They are editable while the entity is unconfirmed and answers are not locked, and locked otherwise; the section says which, and the sentence of a locked name links to an email to support. The locked info questions follow them.
-- The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
-- One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, and one in which the backend refuses a changed name because the entity has been confirmed, stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits.
+- Under the name fields, `NameChangeRequest` shows the entity's pending name change request and the administrators' decisions, and offers a request while the names are locked because the entity is confirmed. A request goes to the administrators and never through Save. While an administrator acts as the entity, both are shown read-only.
+- The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
+- A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
+- A field that holds an entry it refused, such as a web address that is not one, keeps Save from storing anything: the button stays focusable but is marked unavailable, the sentence above it names the first such field and describes it, and a press of it moves focus to that field. Leaving the page while a field holds such an entry asks first, and Cancel is offered.
+- One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, one in which the backend refuses a changed name because the entity has been confirmed, and one the backend refuses because the entity was changed elsewhere since it was read stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits. After a save refused because the entity changed elsewhere, the store has read the entity again and kept the edits, so the page shows the current data under them, and the next press of Save stores them. An autosaved answer refused the same way says so in its status line, which offers a button that saves it again.
 
 Which fields a profile has, and every text that differs between the two entity types, is read from the descriptor of the selected entity's type, or is a text whose key the page builds from that type. Whether a name field is editable is one rule for both types. Both are read from the list of the user's entities, so they are right on the server and before the entity's data is in the store.
 
@@ -19,32 +22,33 @@ Which fields a profile has, and every text that differs between the two entity t
 <script lang="ts">
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
+  import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
+  import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { iconBadgeClass, Input, InputGroup, QuestionInput } from '#lib/components/input/index.ts';
+  import { iconBadgeClass, QuestionInput } from '#lib/components/input/index.ts';
   import PreventNavigation from '#lib/components/preventNavigation/PreventNavigation.svelte';
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
   import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
+  import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { createEntityNotices } from '#lib/contestant/utils/entityNotices.svelte.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
-  import {
-    isNameEditable,
-    isRequiredNameMissing,
-    nameState,
-    requiredNameLocale
-  } from '#lib/contestant/utils/nameRule.ts';
+  import { isNameEditable, isRequiredNameMissing, nameState } from '#lib/contestant/utils/nameRule.ts';
   import { opinionQuestionsStateOf } from '#lib/contestant/utils/opinionQuestionsState.ts';
   import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { goto } from '$app/navigation';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
+  import type { Snippet } from 'svelte';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { NameState } from '#lib/contestant/utils/nameRule.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -60,6 +64,11 @@ Which fields a profile has, and every text that differs between the two entity t
   const appSettings = $derived(contestantCtx.appSettings);
   const { pageStyles } = getLayoutContext();
 
+  /** The autosave of the long-text info answers, which are stored as they are typed. */
+  const autosave = createAnswerAutosave({ userData });
+  /** Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what the autosave is storing. */
+  const hasUnsavedNotAutosaved = $derived(autosave.hasOtherUnsaved);
+
   ////////////////////////////////////////////////////////////////////
   // State variables
   ////////////////////////////////////////////////////////////////////
@@ -67,14 +76,19 @@ Which fields a profile has, and every text that differs between the two entity t
   let bypassPreventNavigation = $state(false);
   let status = $state<ActionStatus>('idle');
 
-  /** What the last save left to say, while it did not lead on to another page: which of the two outcomes, and the sentence for it. */
-  let saveMessage = $state<{ outcome: 'failed' | 'name-refused'; text: string } | undefined>();
+  /** What the last save left to say, while it did not lead on to another page: which of the three outcomes, and the sentence for it. */
+  let saveMessage = $state<{ outcome: 'failed' | 'name-refused' | 'changed'; text: string } | undefined>();
   /** The entity whose changed name the backend has refused. A refusal means that the entity has been confirmed, whatever the list of the user's entities says until it is read again. */
   let nameRefusedFor = $state<Id | undefined>();
   /** The element that holds the page's buttons, through which focus is returned to the Save button. */
   let actions = $state<HTMLElement | undefined>();
   /** The element that holds the editable fields, through which focus is moved to the image field once its image is removed. */
   let editableFields = $state<HTMLElement | undefined>();
+
+  /** The inline error of each editable info question's field, by question id: set while the field holds an entry it refused, which is not in the draft. */
+  let infoErrors = $state<Record<Id, string | undefined>>({});
+  /** The colour field's inline error, set while it holds an entry it refused. */
+  let colorError = $state<string | undefined>();
 
   ////////////////////////////////////////////////////////////////////
   // The entity's type and the name rule
@@ -92,15 +106,16 @@ Which fields a profile has, and every text that differs between the two entity t
   });
 
   /** Why the name fields are or are not editable, and whether they are. One rule for every name field of both entity types. */
-  const currentNameState = $derived(nameState(nameRuleEntity, contestantCtx.answersLocked));
-  const nameEditable = $derived(isNameEditable(nameRuleEntity, contestantCtx.answersLocked));
+  const currentNameState = $derived(nameState(nameRuleEntity, contestantCtx.answersLocked, !!contestantCtx.actAs));
+  const nameEditable = $derived(isNameEditable(nameRuleEntity, contestantCtx.answersLocked, !!contestantCtx.actAs));
 
   /** The id of the sentence above the name fields, which is their description. */
   const NAME_NOTE_ID = 'profile-name-note';
 
-  /** Which of the type's two name sentences a name state shows. A name locked by the answers lock has none: the page's note explains it. */
+  /** Which of the type's two name sentences a name state shows. A name locked by the answers lock has none: the page's note explains it. Nor has a name locked while an administrator acts as the entity: the act-as banner says where names are edited. */
   const NAME_SENTENCE: Record<NameState, 'editable' | 'locked' | undefined> = {
     editable: 'editable',
+    'locked-act-as': undefined,
     'locked-confirmed': 'locked',
     'locked-answers': undefined
   };
@@ -111,22 +126,22 @@ Which fields a profile has, and every text that differs between the two entity t
     return member ? { member, key: `dynamic.contestantAppBasicInfo.identity.name.${member}.${textType}` } : undefined;
   });
 
-  /** The name fields with one field for each locale, which stand on their own, and those with a single line, which are rows of the group the locked info questions are in. */
-  const localizedNameFields = $derived(
-    descriptor.identityFields.filter((field) => field.inputType === 'text-multilingual')
-  );
-  const singleLineNameFields = $derived(descriptor.identityFields.filter((field) => field.inputType === 'text'));
-
   const lockedInfoQuestions = $derived(contestantCtx.infoQuestions.filter((q) => getCustomData(q).locked));
+  const editableInfoQuestions = $derived(contestantCtx.infoQuestions.filter((q) => !getCustomData(q).locked));
+  /** The editable info questions under their categories, or none while the context offers fewer than two categories: the headings are shown only for two or more. */
+  const editableInfoGroups = $derived(
+    contestantCtx.infoQuestionCategories.length > 1
+      ? contestantCtx.infoQuestionCategories
+          .map((category) => ({
+            category,
+            questions: editableInfoQuestions.filter((q) => q.category.id === category.id)
+          }))
+          .filter((g) => g.questions.length > 0)
+      : []
+  );
 
   /** Whether the store holds the entity's data. It does not on the server, nor in the browser before the entity's layout has filled it. */
   const entityLoaded = $derived(userData.current !== undefined);
-
-  /** The colour field's texts, for an entity type that is offered one. */
-  const colorField = $derived.by(() => {
-    const field = descriptor.colorField;
-    return field.offered ? { label: t(field.label), info: t(field.info) } : undefined;
-  });
 
   /** Whether the entity is told that missing answers hide it from voters: the setting's key is that of the entity's type. */
   const hiddenIfMissingAnswers = $derived(
@@ -168,12 +183,11 @@ Which fields a profile has, and every text that differs between the two entity t
     return isLocalizedString(value) ? value : undefined;
   }
 
-  /**
-   * Whether a name field is marked as required: only while the names are editable, and only a field the descriptor requires.
-   */
-  function isRequired(field: IdentityFieldDescriptor): boolean {
-    return nameEditable && field.required !== 'never';
-  }
+  /** The values the name fields show. */
+  const nameValues = $derived({
+    text: { firstName: singleLineName('firstName'), lastName: singleLineName('lastName') },
+    byLocale: { name: localizedName('name'), shortName: localizedName('shortName') }
+  });
 
   /** Whether a required name is missing in what the page shows, once the entity's data is in the store. A locked name is never missing. */
   const requiredNameMissing = $derived.by(() => {
@@ -181,6 +195,18 @@ Which fields a profile has, and every text that differs between the two entity t
     if (!nameEditable || !current) return false;
     const names = { text: current.entity, byLocale: current.localizedNames ?? {} };
     return descriptor.identityFields.some((field) => isRequiredNameMissing(field, names));
+  });
+
+  ////////////////////////////////////////////////////////////////////
+  // The name change request
+  ////////////////////////////////////////////////////////////////////
+
+  /** The entity's pending name request and decided notices, read as its editor or, in act-as, as an administrator. */
+  const notices = createEntityNotices(contestantCtx);
+
+  // Read again whenever the selected entity changes, which it does when act-as starts or ends.
+  $effect(() => {
+    notices.load();
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -196,6 +222,31 @@ Which fields a profile has, and every text that differs between the two entity t
 
   let canSubmit = $derived(status !== 'loading');
 
+  /** The id of the sentence that says why Save cannot store the page, which describes the button. */
+  const SAVE_REASON_ID = 'profile-save-reason';
+  /** The id of the sentence about the required fields, which describes Save while one is unanswered. */
+  const REQUIRED_INFO_ID = 'profile-required-info';
+
+  /** The first field, in the page's order, that holds an entry it refused: its label and the control focus moves to. Nothing while answers are locked. */
+  const invalidField = $derived.by((): { label: string; control: () => HTMLElement | null | undefined } | undefined => {
+    if (contestantCtx.answersLocked) return undefined;
+    if (colorError && descriptor.colorField.offered) {
+      return {
+        label: t(descriptor.colorField.label),
+        control: () => editableFields?.querySelector<HTMLElement>('[data-testid="profile-color-hex"]')
+      };
+    }
+    const question = editableInfoQuestions.find((q) => infoErrors[q.id]);
+    return question && { label: question.name, control: () => document.getElementById(question.id) };
+  });
+
+  /**
+   * Move focus to the field whose refused entry keeps Save from storing the page.
+   */
+  function focusInvalidField(): void {
+    invalidField?.control()?.focus();
+  }
+
   /**
    * Where a save would lead, for the label: asked of the entity's task state as it will be once the page's draft is saved, with the required info and the names counted over what the page shows in place of the saved ones. Nothing is decided from a draft while the saved state is not known.
    */
@@ -208,6 +259,7 @@ Which fields a profile has, and every text that differs between the two entity t
         // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
         entityKnown: true,
         hasNomination: hasNomination(contestantCtx.nominations),
+        nominationEntryOffered: contestantCtx.nominationEntryOffered,
         questionsReady: true,
         unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount,
         requiredNameMissing,
@@ -220,9 +272,9 @@ Which fields a profile has, and every text that differs between the two entity t
 
   const submitLabel = $derived.by(() => {
     if (prospectiveTarget.continues && !contestantCtx.answersLocked) {
-      return userData.hasUnsaved ? t('common.saveAndContinue') : t('common.continue');
+      return hasUnsavedNotAutosaved ? t('common.saveAndContinue') : t('common.continue');
     }
-    return contestantCtx.answersLocked || !userData.hasUnsaved ? t('common.return') : t('common.saveAndReturn');
+    return contestantCtx.answersLocked || !hasUnsavedNotAutosaved ? t('common.return') : t('common.saveAndReturn');
   });
 
   /** The label of the button that removes the image, which names a candidate's portrait or an organization's logo, while an image is shown and can be removed. */
@@ -293,8 +345,8 @@ Which fields a profile has, and every text that differs between the two entity t
    * Save every edit of the page, and lead on to the next page when it was stored. A save that was not stored whole stays on the page and says why.
    */
   async function handleSubmit(): Promise<void> {
-    if (!canSubmit) {
-      log.debug('[Contestant app profile page]: handleSubmit called when canSubmit is false');
+    if (!canSubmit || invalidField) {
+      log.debug('[Contestant app profile page]: handleSubmit called when the page cannot be saved');
       return;
     }
     status = 'loading';
@@ -312,7 +364,11 @@ Which fields a profile has, and every text that differs between the two entity t
       goto(getRoute.current(profileSaveTarget(contestantCtx.taskState).route));
       return;
     }
-    if (result?.type === 'nameRefused') {
+    if (result?.type === 'changed') {
+      // The store has read the entity again and kept the edits; the next save is made over the version it read.
+      saveMessage = { outcome: 'changed', text: t('contestantApp.common.changedElsewhere') };
+      status = 'idle';
+    } else if (result?.type === 'nameRefused') {
       nameRefusedFor = contestantCtx.selectedEntity?.id;
       saveMessage = { outcome: 'name-refused', text: t(`contestantApp.error.nameLocked.${textType}`) };
       await rereadPageData(LOG_LABEL);
@@ -338,7 +394,7 @@ Which fields a profile has, and every text that differs between the two entity t
    */
   function handleCancel(): void {
     bypassPreventNavigation = true;
-    userData.resetUnsaved();
+    userData.resetUnsaved({ keep: autosave.coveredIds });
     goto(getRoute.current('ContestantAppEntityHome')).then(() => (bypassPreventNavigation = false));
   }
 
@@ -346,7 +402,7 @@ Which fields a profile has, and every text that differs between the two entity t
    * Reset saved answers when leaving the page.
    */
   function handleNavigationConfirm(): void {
-    userData.resetUnsaved();
+    userData.resetUnsaved({ keep: autosave.coveredIds });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -359,26 +415,32 @@ Which fields a profile has, and every text that differs between the two entity t
 </script>
 
 <PreventNavigation
-  active={() => !bypassPreventNavigation && userData.hasUnsaved && !contestantCtx.answersLocked}
+  active={() => !bypassPreventNavigation && (hasUnsavedNotAutosaved || !!invalidField) && !contestantCtx.answersLocked}
   onConfirm={handleNavigationConfirm} />
 
-<MainContent title={t('contestantApp.basicInfo.title')}>
-  {#snippet note()}
-    {#if contestantCtx.answersLocked}
-      <NotEditableNote reason="answersLocked" data-testid="contestant-answers-locked-warning">
-        {#if contestantCtx.unansweredRequiredInfoQuestions?.length !== 0 || (hiddenIfMissingAnswers && contestantCtx.unansweredOpinionQuestions?.length !== 0)}
-          {t('contestantApp.common.isHiddenBecauseMissing')}
-        {/if}
-      </NotEditableNote>
-    {:else if contestantCtx.taskState.allComplete}
-      <SuccessMessage inline message={t('contestantApp.common.fullyCompleted')} />
+<!-- One editable info question -->
+{#snippet infoQuestionItem(question: AnyQuestionVariant)}
+  {@const answer = userData.current?.entity.answers?.[question.id]}
+  {@const longText = getCustomData(question).longText}
+  <div data-testid="contestant-profile-info-item">
+    <QuestionInput
+      {question}
+      {answer}
+      bind:error={infoErrors[question.id]}
+      locked={contestantCtx.answersLocked}
+      onShadedBg
+      commitOn={longText ? 'input' : undefined}
+      onChange={longText
+        ? ({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)
+        : handleQuestionInputChange} />
+    {#if longText}
+      <AutosaveStatus status={autosave.status(question.id)} onSaveAgain={() => autosave.saveAgain(question.id)} />
     {/if}
-  {/snippet}
+  </div>
+{/snippet}
 
-  <p class="text-center">{instructions}</p>
-
-  <!-- The entity's names and the locked info questions -->
-
+<!-- The section of the entity's names and the locked info questions -->
+{#snippet identityFrame(fields: Snippet)}
   <section
     class="mt-lg self-stretch"
     data-testid="contestant-profile-identity"
@@ -399,126 +461,131 @@ Which fields a profile has, and every text that differs between the two entity t
     {#if lockedInfoQuestions.length}
       <p class="mx-md mt-md">{t('dynamic.contestantAppBasicInfo.identity.lockedInfo')}</p>
     {/if}
-
-    <!-- Name fields with one field for each locale. The test id is on the container: on the control it would repeat on every locale's field. -->
-    {#if localizedNameFields.length}
-      <div class="gap-md mt-lg flex flex-col">
-        {#each localizedNameFields as field (field.property)}
-          <Input
-            type="text-multilingual"
-            label={t(field.label)}
-            value={localizedName(field.property)}
-            info={nameEditable && field.info ? t(field.info) : undefined}
-            multilingualInfo=""
-            locked={!nameEditable}
-            required={isRequired(field)}
-            requiredLocale={nameEditable && field.required === 'requiredLocale' ? requiredNameLocale() : undefined}
-            onShadedBg
-            aria-describedby={nameSentence ? NAME_NOTE_ID : undefined}
-            containerProps={{ 'data-testid': field.testId }}
-            onChange={(value) => handleNameChange(field.property, value)} />
-        {/each}
-      </div>
-    {/if}
-
-    <!-- Single-line name fields and the locked info questions, as the rows of one group -->
-    {#if singleLineNameFields.length || lockedInfoQuestions.length}
-      <InputGroup class="mt-lg">
-        {#each singleLineNameFields as field (field.property)}
-          <Input
-            type="text"
-            label={t(field.label)}
-            value={singleLineName(field.property)}
-            locked={!nameEditable}
-            required={isRequired(field)}
-            onShadedBg
-            aria-describedby={nameSentence ? NAME_NOTE_ID : undefined}
-            autocomplete={field.autocomplete}
-            data-testid={field.testId}
-            onChange={(value) => handleNameChange(field.property, value)} />
-        {/each}
-
-        {#each lockedInfoQuestions as question (question.id)}
-          {@const answer = userData.current?.entity.answers?.[question.id]}
-          <QuestionInput
-            {question}
-            {answer}
-            locked
-            onShadedBg
-            disableMultilingual
-            placeholder={t(`dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.${textType}`)} />
-        {/each}
-      </InputGroup>
-    {/if}
+    {@render fields()}
+    <NameChangeRequest
+      type={textType}
+      currentNames={nameValues}
+      nameState={currentNameState}
+      editingLocked={contestantCtx.answersLocked}
+      {notices}
+      requestNameChange={contestantCtx.requestNameChange}
+      onStale={() => rereadPageData(LOG_LABEL)}
+      class="mt-md" />
   </section>
+{/snippet}
 
-  <!-- Editable data -->
+<!-- The locked info questions, as rows of the group of the single-line name fields -->
+{#snippet lockedInfoRows()}
+  {#each lockedInfoQuestions as question (question.id)}
+    {@const answer = userData.current?.entity.answers?.[question.id]}
+    <QuestionInput
+      {question}
+      {answer}
+      locked
+      onShadedBg
+      disableMultilingual
+      placeholder={t(`dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.${textType}`)} />
+  {/each}
+{/snippet}
 
+<!-- The Trash beside the thumbnail of an image that can be removed -->
+{#snippet imageRemoveAction()}
+  {#if imageRemoveLabel}
+    <Button
+      variant="icon"
+      icon="trash"
+      text={imageRemoveLabel}
+      onclick={handleImageRemove}
+      color="warning"
+      data-testid="profile-image-remove" />
+  {/if}
+{/snippet}
+
+<!-- The section of the editable data: the image, an organization's colour and the editable info questions -->
+{#snippet editableFrame(fields: Snippet)}
   <section class="mt-lg self-stretch">
     <h2 class={subheadingClass}>{t('contestantApp.basicInfo.editableInfos.title')}</h2>
 
     <div class="gap-md flex flex-col" bind:this={editableFields}>
-      <!-- Image -->
+      {@render fields()}
 
-      <!-- Image upload: a candidate's portrait or an organization's logo. The error surface is Input's own <ErrorMessage>, which already carries the shared `input-error` testid; tests address it scoped inside this instance's `profile-image-upload` container. That container is what disambiguates this Input from the others on the page, so no wrapper element is needed to carry a testid of its own. The Trash is in the thumbnail's row, before the upload button. -->
-      <Input
-        type="image"
-        label={t(`common.entityImage.${textType}`)}
-        info={descriptor.imageInfo ? t(descriptor.imageInfo) : undefined}
-        value={userData.current?.entity.image}
-        onChange={handleImageInputChange}
-        locked={contestantCtx.answersLocked}
-        onShadedBg
-        containerProps={{ 'data-testid': 'profile-image-upload' }}>
-        {#snippet imageAction()}
-          {#if imageRemoveLabel}
-            <Button
-              variant="icon"
-              icon="trash"
-              text={imageRemoveLabel}
-              onclick={handleImageRemove}
-              color="warning"
-              data-testid="profile-image-remove" />
-          {/if}
-        {/snippet}
-      </Input>
-
-      <!-- Colour. The value is the stored colour, which the field shows as it is and never the colours adjusted for display. The test id among the rest props lands on the hex field. -->
-      {#if colorField}
-        <Input
-          type="color"
-          label={colorField.label}
-          info={colorField.info}
-          value={userData.current?.entity.color?.normal}
-          onChange={handleColorChange}
-          locked={contestantCtx.answersLocked}
-          onShadedBg
-          containerProps={{ 'data-testid': 'profile-color' }}
-          data-testid="profile-color-hex" />
+      <!-- Grouped under category headings when the questions span two or more categories, a flat list otherwise -->
+      {#if editableInfoGroups.length > 1}
+        {#each editableInfoGroups as group (group.category.id)}
+          <section
+            class="gap-md flex flex-col"
+            aria-labelledby="profile-info-category-{group.category.id}"
+            data-testid="contestant-profile-info-category">
+            <h3
+              id="profile-info-category-{group.category.id}"
+              class="mt-md mx-md text-base font-bold"
+              data-testid="contestant-profile-info-category-heading">
+              {group.category.name}
+            </h3>
+            <!-- {#each}: keyed — QuestionInput carries per-item interactive state (bind:value, focus, uncommitted draft); positional reuse on reorder/filter would corrupt state across questions -->
+            {#each group.questions as question (question.id)}
+              {@render infoQuestionItem(question)}
+            {/each}
+          </section>
+        {/each}
+      {:else}
+        <!-- {#each}: keyed — QuestionInput carries per-item interactive state (bind:value, focus, uncommitted draft); positional reuse on reorder/filter would corrupt state across questions -->
+        {#each editableInfoQuestions as question (question.id)}
+          {@render infoQuestionItem(question)}
+        {/each}
       {/if}
-
-      <!-- Editable Info questions -->
-
-      <!-- {#each}: keyed — QuestionInput carries per-item interactive state (bind:value, focus, uncommitted draft); positional reuse on reorder/filter would corrupt state across questions -->
-      {#each contestantCtx.infoQuestions.filter((q) => !getCustomData(q).locked) as question (question.id)}
-        {@const answer = userData.current?.entity.answers?.[question.id]}
-        <div data-testid="contestant-profile-info-item">
-          <QuestionInput
-            {question}
-            {answer}
-            onChange={handleQuestionInputChange}
-            locked={contestantCtx.answersLocked}
-            onShadedBg />
-        </div>
-      {/each}
     </div>
   </section>
+{/snippet}
+
+<MainContent title={t('contestantApp.basicInfo.title')}>
+  {#snippet note()}
+    {#if contestantCtx.answersLocked}
+      <NotEditableNote reason="answersLocked" data-testid="contestant-answers-locked-warning">
+        {#if contestantCtx.unansweredRequiredInfoQuestions?.length !== 0 || (hiddenIfMissingAnswers && contestantCtx.unansweredOpinionQuestions?.length !== 0)}
+          {t('contestantApp.common.isHiddenBecauseMissing')}
+        {/if}
+      </NotEditableNote>
+    {:else if contestantCtx.taskState.allComplete}
+      <SuccessMessage inline message={t('contestantApp.common.fullyCompleted')} />
+    {/if}
+  {/snippet}
+
+  <p class="text-center">{instructions}</p>
+
+  <!-- The entity's names and the locked info questions, then the editable data -->
+  <EntityProfileFields
+    type={textType}
+    values={nameValues}
+    {nameEditable}
+    nameNoteId={nameSentence ? NAME_NOTE_ID : undefined}
+    onNameChange={handleNameChange}
+    color={{
+      value: userData.current?.entity.color?.normal,
+      onChange: handleColorChange,
+      locked: contestantCtx.answersLocked,
+      onErrorChange: (error) => (colorError = error)
+    }}
+    image={{
+      value: userData.current?.entity.image,
+      onChange: handleImageInputChange,
+      locked: contestantCtx.answersLocked,
+      action: imageRemoveAction
+    }}
+    lockedRows={lockedInfoQuestions.length ? lockedInfoRows : undefined}
+    {identityFrame}
+    {editableFrame} />
 
   <!-- Submit button and error messages -->
 
   {#snippet primaryActions()}
     {#if !contestantCtx.answersLocked}
-      <div class="mx-md mb-lg mt-md transition-opacity" class:opacity-0={status === 'loading' || allRequiredFilled}>
+      {@const requiredInfoHidden = status === 'loading' || allRequiredFilled}
+      <div
+        id={REQUIRED_INFO_ID}
+        class="mx-md mb-lg mt-md transition-opacity"
+        class:opacity-0={requiredInfoHidden}
+        aria-hidden={requiredInfoHidden ? 'true' : undefined}>
         <Icon name="required" class="{iconBadgeClass} text-warning" /><span class="sr-only"
           >{t('common.required')}</span>
         {t('contestantApp.basicInfo.requiredInfo')}
@@ -527,17 +594,27 @@ Which fields a profile has, and every text that differs between the two entity t
 
     <!-- The message of a save that stayed on the page. The region is always rendered, so that a message put into it is announced. -->
     <div role="alert" data-testid="profile-save-message" data-outcome={saveMessage?.outcome}>
-      {#if saveMessage}
+      {#if saveMessage?.outcome === 'changed'}
+        <ErrorMessage inline message={saveMessage.text} class="mb-lg mt-md" data-testid="contestant-save-changed" />
+      {:else if saveMessage}
         <ErrorMessage inline message={saveMessage.text} class="mb-lg mt-md" />
       {/if}
     </div>
 
     <div class="grid w-full justify-items-center" bind:this={actions}>
       {#if !contestantCtx.answersLocked}
+        {#if invalidField}
+          <p id={SAVE_REASON_ID} class="mx-md mb-md text-center" data-testid="profile-save-reason">
+            {t('contestantApp.basicInfo.invalidField', { field: invalidField.label })}
+          </p>
+        {/if}
         <Button
           text={submitLabel}
           onclick={handleSubmit}
-          disabled={!canSubmit}
+          disabled={!canSubmit || !!invalidField}
+          disabledReasonId={invalidField ? SAVE_REASON_ID : undefined}
+          onDisabledPress={focusInvalidField}
+          aria-describedby={allRequiredFilled || status === 'loading' ? undefined : REQUIRED_INFO_ID}
           loading={status === 'loading'}
           loadingText={t('common.saving')}
           type="submit"
@@ -546,7 +623,7 @@ Which fields a profile has, and every text that differs between the two entity t
           icon="next" />
         <Button
           text={t('common.cancel')}
-          disabled={!userData.hasUnsaved}
+          disabled={!hasUnsavedNotAutosaved && !invalidField}
           onclick={handleCancel}
           color="warning"
           data-testid="profile-cancel" />

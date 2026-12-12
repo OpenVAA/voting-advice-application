@@ -2,9 +2,25 @@
   "adminApp.common": {
     "home": "Home",
     "description": "Use the tools below to manage the voting advice application.",
+    "mailLanguage": "Emails to you are sent in the language you last used the Admin App or the Contestant App in.",
     "notAccessible": {
       "content": "The Admin App has currently been configured to be unavailable.",
       "title": "Sorry, the Admin App is not available"
+    },
+    "pager": {
+      "label": "Pages",
+      "next": "Next page",
+      "previous": "Previous page",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "search": {
+      "label": "Search",
+      "submit": "Search"
+    },
+    "filters": {
+      "label": "Filters",
+      "clear": "Clear filters",
+      "election": "Election"
     }
   }
 }

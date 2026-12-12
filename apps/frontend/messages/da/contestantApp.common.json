@@ -1,5 +1,13 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "changed": "Ikke gemt, fordi dine oplysninger blev ændret et andet sted i mellemtiden. Din tekst bevares: tryk på Gem igen for at gemme den.",
+      "failed": "Ikke gemt endnu. Din tekst bevares og gemmes ved din næste ændring, eller når du trykker på Gem.",
+      "saveAgain": "Gem igen",
+      "saved": "Gemt",
+      "saving": "Gemmer…"
+    },
+    "changedElsewhere": "Dine oplysninger blev ændret et andet sted, mens du redigerede, så intet blev gemt. Dine ændringer bevares, og resten af siden viser nu de aktuelle oplysninger. Tryk på gem-knappen igen for at gemme dine ændringer.",
     "closedReason": {
       "noNomination": {
         "candidate": "Dine grundlæggende oplysninger, dine holdninger og forhåndsvisningen åbnes, når du har en opstilling.",

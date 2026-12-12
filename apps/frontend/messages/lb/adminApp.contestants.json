@@ -1,0 +1,312 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "E-Mail",
+      "emailConfirmed": "Adress bestätegt",
+      "emailUnconfirmed": "Adress net bestätegt",
+      "identifier": "Perséinlechen Identifiant",
+      "lastSignIn": "Lescht ageloggt",
+      "locale": "Sprooch",
+      "methods": {
+        "email": "E-Mail",
+        "identityProvider": "Identifikatioun mat Bank ID"
+      },
+      "neverSignedIn": "Ni ageloggt",
+      "noEmail": "Keng E-Mail-Adress",
+      "passwordNotSet": "Kee Passwuert",
+      "passwordSet": "Passwuert festgeluecht",
+      "privileged": "Dëse Kont huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann dofir hei net geännert ginn.",
+      "signInMethod": "Loggt sech an mat"
+    },
+    "actions": {
+      "changeAddress": "Adress änneren",
+      "confirm": "Bestätegen",
+      "copy": "Kopéieren",
+      "copyLink": "Login-Link kopéieren",
+      "createInvitation": "Invitéieren",
+      "detach": "Zougang ewechhuelen",
+      "replaceInvitation": "Invitatioun erneieren",
+      "reveal": "Perséinlechen Identifiant weisen",
+      "save": "Späicheren",
+      "saveAgain": "Nach eng Kéier späicheren",
+      "sendLink": "Login-Link schécken",
+      "unconfirm": "Bestätegung ewechhuelen",
+      "uploadImage": "Bild eroplueden"
+    },
+    "changed": "Een aneren huet dëse Kandidat geännert, während Dir en geännert hutt. D'Säit weist elo déi aktuell Wäerter: maacht Är Ännerungen nach eng Kéier a späichert.",
+    "columns": {
+      "alliance": "Walallianz",
+      "confirmed": "Bestätegt",
+      "email": "E-Mail",
+      "externalId": "Externen Identifiant",
+      "identifier": "Perséinlechen Identifiant",
+      "name": "Numm",
+      "nominationsRegion": "Kandidature pro Wal",
+      "party": "Partei",
+      "state": "Kont"
+    },
+    "confirmed": {
+      "no": "Net bestätegt",
+      "yes": "Bestätegt"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "Eng Notiz gëtt souwuel un déi al wéi och un déi nei Adress geschéckt. De Kandidat loggt sech duerno mat der neier Adress an.",
+        "current": "Aktuell Adress: {person}.",
+        "label": "Nei Adress",
+        "title": "Adress änneren"
+      },
+      "confirm": {
+        "body": {
+          "candidate": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Partei vun där Kandidatur bestätegt sinn, an de Kandidat kann säin Numm net méi änneren.",
+          "organization": "D'Wieler gesinn {contestant}, soubal och eng vun de Kandidaturen an d'Allianz vun där Kandidatur, wann et eng gëtt, bestätegt sinn, an de Kandidat kann säin Numm net méi änneren."
+        },
+        "title": "Kandidat bestätegen"
+      },
+      "copyLink": {
+        "body": "Jiddereen, deen dëse Link huet, kann sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
+        "label": "Login-Link",
+        "show": "De Link weisen",
+        "title": "Login-Link kopéieren"
+      },
+      "createInvitation": {
+        "body": "D'Invitatioun gëtt fir d'Adress erstallt. Schéckt de Login-Link, fir se ze iwwermëttelen.",
+        "label": "E-Mail-Adress"
+      },
+      "detach": {
+        "body": "{person} kann {contestant} net méi änneren. De Kont bleift erhalen.",
+        "title": "Zougang ewechhuelen"
+      },
+      "replaceInvitation": {
+        "body": "Déi al Invitatioun funktionéiert net méi an eng nei ersetzt se.",
+        "codeLabel": "Neie Registréierungscode",
+        "label": "Nei Adress (fakultativ)",
+        "title": "Invitatioun erneieren"
+      },
+      "unconfirm": {
+        "body": "D'Wieler gesinn {contestant} net méi an der App, bis de Kandidat erëm bestätegt gëtt.",
+        "title": "Bestätegung ewechhuelen"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "Et gëtt nach keng Kandidaten vun dësem Typ.",
+    "fields": {
+      "nameMissing": "Fëllt d’Nimm aus, déi als obligatoresch markéiert sinn, fir ze späicheren.",
+      "noImage": "Kee Bild"
+    },
+    "filters": {
+      "any": "All",
+      "apply": "Filteren uwenden",
+      "confirmed": "Bestätegung",
+      "constituency": "Walbezierk",
+      "state": "Kont"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Adress geännert",
+        "answersWrite": "Äntwerte geännert",
+        "editorDetach": "Zougang ewechgeholl",
+        "entityConfirm": "Bestätegt",
+        "entityCreate": "Huet de Kandidat erstallt",
+        "entityImage": "Bild geännert",
+        "entityUnconfirm": "Bestätegung ewechgeholl",
+        "entityUpdate": "Nimm geännert",
+        "identifierReveal": "Perséinlechen Identifiant gewisen",
+        "invitationAddress": "Adress vun der Invitatioun geännert",
+        "invitationCreate": "Invitatioun erstallt",
+        "invitationReissue": "Invitatioun erneiert",
+        "linkCopy": "Login-Link kopéiert",
+        "linkSend": "Login-Link geschéckt",
+        "nameApprove": "Huet eng Ufro fir en Nummwiessel guttgeheescht",
+        "nameReject": "Huet eng Ufro fir en Nummwiessel ofgeleent",
+        "nominationConfirm": "Huet eng Kandidatur bestätegt",
+        "nominationDeleteAlliance": "Huet eng net bestätegt Allianz ewechgeholl",
+        "nominationDeleteParty": "Huet eng net bestätegt Partei ewechgeholl",
+        "nominationMergeAlliance": "Huet eng net bestätegt Allianz zesummegeluecht",
+        "nominationMergeParty": "Huet eng net bestätegt Partei zesummegeluecht",
+        "nominationParent": "Huet d'Partei oder d'Allianz vun enger Kandidatur festgeluecht",
+        "nominationSymbol": "Huet de Symbol vun enger Kandidatur geännert",
+        "nominationUnconfirm": "Huet d'Bestätegung vun enger Kandidatur ewechgeholl",
+        "nominationsWrite": "Kandidature geännert",
+        "profileWrite": "Profil geännert"
+      },
+      "actor": "vun {actor}",
+      "changedFields": "Geännert: {fields}",
+      "fields": {
+        "image": "Bild"
+      },
+      "unknownActor": "vun engem Administrateur"
+    },
+    "intro": "Fannt e Kandidat oder eng Partei, kuckt de Status vun hirem Kont a hëlleft hinnen, sech anzeloggen.",
+    "invitation": {
+      "created": "Erstallt den {date}",
+      "expires": "Leeft den {date} of",
+      "kinds": {
+        "code": "Registréierungscode",
+        "email": "E-Mail-Invitatioun"
+      },
+      "noExpiry": "Leeft net of",
+      "states": {
+        "claimed": "Benotzt",
+        "expired": "Ofgelaf",
+        "open": "Op",
+        "suspended": "Op Halt, bis dës Aart vun Aschreiwung ageschalt ass an d'Kandidaten-App op ass"
+      }
+    },
+    "loadFailed": "D'Kandidaten konnten net gelueden ginn. Probéiert w.e.g. nach eng Kéier.",
+    "noResults": "Kee Kandidat entsprécht der Sich an de Filteren.",
+    "nomination": {
+      "confirmed": "Kandidatur bestätegt",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Kandidaturen",
+            "count=1": "1 Kandidatur",
+            "count=*": "{count} Kandidaturen"
+          }
+        }
+      ],
+      "symbol": "Nr. {symbol}",
+      "unconfirmed": "Kandidatur net bestätegt"
+    },
+    "nominations": {
+      "actions": {
+        "confirm": "Nominatioun confirméieren",
+        "confirmAll": "All Nominatiounen confirméieren",
+        "saveSymbol": "Nummer späicheren",
+        "unconfirm": "Confirmatioun vun der Nominatioun ewechhuelen"
+      },
+      "changed": "Een anere huet eng Nominatioun geännert, während Dir se beaarbecht hutt. D’Nominatioune weisen elo déi aktuell Wäerter: maacht Är Ännerung nach eng Kéier.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och de Kandidat confirméiert ass.",
+          "bodyVisible": {
+            "candidate": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Partei vun der Nominatioun, wann et eng gëtt, confirméiert ass.",
+            "organization": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och d’Allianz vun der Nominatioun, wann et eng gëtt, confirméiert ass."
+          },
+          "title": "Dës Nominatioun confirméieren?"
+        },
+        "confirmAll": {
+          "bodyHidden": {
+            "candidate": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an hinnen, soubal och de Kandidat confirméiert ass. Eng Nominatioun mat enger oppener Parteifro gëtt ausgelooss.",
+            "organization": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an hinnen, soubal och de Kandidat confirméiert ass. Eng Nominatioun mat enger oppener Allianzfro gëtt ausgelooss."
+          },
+          "bodyVisible": {
+            "candidate": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an all eenzel dovun, soubal och hir Partei, wann et eng gëtt, confirméiert ass. Eng Nominatioun mat enger oppener Parteifro gëtt ausgelooss.",
+            "organization": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an all eenzel dovun, soubal och hir Allianz, wann et eng gëtt, confirméiert ass. Eng Nominatioun mat enger oppener Allianzfro gëtt ausgelooss."
+          },
+          "title": "All Nominatiounen confirméieren"
+        },
+        "unconfirm": {
+          "body": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass.",
+          "title": "D’Confirmatioun vun dëser Nominatioun ewechhuelen?"
+        }
+      },
+      "editNominations": "Nominatiounen änneren",
+      "empty": "Dëse Kandidat huet keng Nominatiounen.",
+      "fields": {
+        "constituency": "Wahlbezierk",
+        "election": "Wal",
+        "status": "Zoustand vun der Partei oder Allianz",
+        "symbol": "Nummer"
+      },
+      "loadFailed": "D’Nominatioune konnten net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
+      "noParent": "Keen",
+      "noSymbol": "Keng Nummer",
+      "notices": {
+        "nominationConfirmed": "D’Nominatioun gouf confirméiert.",
+        "nominationUnconfirmed": "D’Confirmatioun vun der Nominatioun gouf ewechgeholl.",
+        "nominationsConfirmed": "D’Nominatioune goufe confirméiert.",
+        "symbolSaved": "D’Nummer gouf gespäichert."
+      },
+      "openPendingTasks": "Oppe Aufgaben opmaachen",
+      "partial": "{done} vun {total} Nominatioune goufe confirméiert. Déi aner haten sech geännert oder konnten net confirméiert ginn; d’Nominatioune weisen elo déi aktuell Wäerter.",
+      "readOnly": "Dir kënnt dës Nominatiounen gesinn, mee Dir dierft se net confirméieren an hir Nummeren net änneren.",
+      "refused": {
+        "candidate": "D’Nominatioun konnt net geännert ginn. Si huet vläicht eng oppen Parteifro, oder si gëtt et net méi.",
+        "organization": "D’Nominatioun konnt net geännert ginn. Si huet vläicht eng oppen Allianzfro, oder si gëtt et net méi."
+      },
+      "requestPending": {
+        "candidate": "D’Parteifro muss behandelt ginn, ier dës Nominatioun confirméiert ka ginn.",
+        "organization": "D’Allianzfro muss behandelt ginn, ier dës Nominatioun confirméiert ka ginn."
+      },
+      "status": {
+        "linked": "Verlinkt",
+        "none": "Keng Partei oder Allianz",
+        "provisional": "Net confirméiert, vum Kandidat ugeluecht",
+        "requested": "Ugefrot, waart op Iwwerpréiwung"
+      },
+      "title": "Nominatiounen"
+    },
+    "notices": {
+      "addressChanged": "D'Adress gouf geännert an eng Notiz gouf un déi zwou Adresse geschéckt.",
+      "addressChangedAuditFailed": "D'Adress gouf geännert, mä d'Ännerung konnt net an der Historique festgehale ginn.",
+      "addressChangedNoticeFailed": "D'Adress gouf geännert, mä eng Notiz konnt net geschéckt ginn.",
+      "codeCopied": "De Code gouf kopéiert.",
+      "codeShown": "En neie Registréierungscode gouf erstallt. E gëtt nëmmen hei gewisen, an nëmmen bis Dir e zoumaacht: gitt en dem Kandidat iwwer e Kanal, deem Dir vertraut.",
+      "detached": "Den Zougang gouf ewechgeholl.",
+      "invitationCreated": "D'Invitatioun gouf erstallt.",
+      "invitationReplaced": "D'Invitatioun gouf erneiert.",
+      "linkCopied": "De Link gouf kopéiert.",
+      "linkSent": "De Login-Link gouf geschéckt.",
+      "saved": "Gespäichert."
+    },
+    "page": {
+      "back": "Zréck bei d'Kandidaten",
+      "loadFailed": "De Kandidat konnt net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
+      "openInContestantApp": "An der Kandidaten-App opmaachen"
+    },
+    "pager": {
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Keng Kandidaten",
+            "total=1": "1 Kandidat",
+            "total=*": "{total} Kandidaten"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "Dës Adress huet schonn eng oppen Invitatioun.",
+      "failure": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier.",
+      "forbidden": "Dir däerft dat net maachen.",
+      "inUse": "D'Adress gehéiert zu engem anere Kont.",
+      "invalid": "De Wäert gouf net akzeptéiert.",
+      "noAddress": "Et gëtt keng Adress, un déi de Link geschéckt kéint ginn.",
+      "notFound": "De Kandidat, de Kont oder d'Invitatioun gouf net fonnt.",
+      "placeholderAddress": "D'Adress ass eng Plazhalter-Adress a ka keng E-Maile kréien.",
+      "privileged": "Dëse Kont oder dës Adress huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann hei net geännert ginn.",
+      "suspended": "D'Invitatioun ass op Halt, bis dës Aart vun Aschreiwung ageschalt ass an d'Kandidaten-App op ass, dofir kann ee kee Link dofir schécken.",
+      "throttled": "An der leschter Minutt gouf e Link un dës Adress geschéckt. Waart e Moment a probéiert nach eng Kéier."
+    },
+    "search": {
+      "placeholder": "Numm, Adress, perséinlechen Identifiant oder externen Identifiant"
+    },
+    "states": {
+      "email": "Loggt sech mat E-Mail an",
+      "identityProvider": "Loggt sech mat engem Bank ID an",
+      "invited": "Invitéiert",
+      "none": "Kee Kont"
+    },
+    "summary": {
+      "accounts": "Konten",
+      "entity": "Detailer",
+      "history": "Historique",
+      "invitations": "Invitatiounen",
+      "noAccounts": "Keen huet sech ageloggt, fir dëse Kandidat ze änneren.",
+      "noHistory": "Et goufe keng Administrateursaktioune registréiert.",
+      "noInvitations": "Keng Invitatiounen."
+    },
+    "tabs": {
+      "candidate": "Kandidaten",
+      "label": "Kandidatentyp",
+      "organization": "Parteien"
+    },
+    "title": "Kandidaten"
+  }
+}

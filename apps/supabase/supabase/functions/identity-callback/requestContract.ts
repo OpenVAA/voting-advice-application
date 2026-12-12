@@ -7,7 +7,7 @@
  */
 
 import { isServedEntityType } from './registrationMatrix.ts';
-import { isPlainObject, isUuid } from '../_shared/guards.ts';
+import { isAbsent, isPlainObject, isUuid } from '../_shared/guards.ts';
 import type { ServedEntityType } from './registrationMatrix.ts';
 
 /**
@@ -104,10 +104,6 @@ export function parseIdentityCallbackRequest(body: unknown): IdentityCallbackReq
 /** The intent a present value names, or null for a value that is no intent. */
 function asIntent(value: unknown): IdentityCallbackIntent | null {
   return value === IDENTITY_CALLBACK_INTENT.register || value === IDENTITY_CALLBACK_INTENT.sign_in ? value : null;
-}
-
-function isAbsent(value: unknown): value is undefined | null {
-  return value === undefined || value === null;
 }
 
 /**

@@ -8,6 +8,7 @@ Accesses `ContestantContext`.
 ### Properties
 
 - `termsAccepted`: Bindable: Whether the terms are accepted. Default: `false`
+- `focus`: Function to set focus to the checkbox that accepts the terms, called through `bind:this`.
 - Any valid attributes of a `<section>` element
 
 ### Usage
@@ -30,6 +31,15 @@ Accesses `ContestantContext`.
 
   let { termsAccepted = $bindable(false), ...restProps }: TermsOfUseFormProps = $props();
 
+  let checkbox: HTMLInputElement | undefined = $state();
+
+  /**
+   * Move focus to the checkbox that accepts the terms.
+   */
+  export function focus(): void {
+    checkbox?.focus();
+  }
+
   ////////////////////////////////////////////////////////////////////
   // Get contexts
   ////////////////////////////////////////////////////////////////////
@@ -46,12 +56,13 @@ Accesses `ContestantContext`.
       <TermsOfUse />
     </div>
   </Expander>
-  <label class="label mb-md mt-sm gap-sm cursor-pointer justify-start !p-0">
-    <!-- bind: keep — two-way DOM checkbox; termsAccepted is $bindable(false). Bind placed AFTER type= for symmetry with QuestionChoices.svelte. -->
+  <label class="label mb-md mt-sm gap-sm cursor-pointer justify-start self-stretch !p-0">
+    <!-- bind: keep — two-way DOM checkbox; termsAccepted is $bindable(false), and checkbox is the $state ref `focus` moves to. Bind placed AFTER type= for symmetry with QuestionChoices.svelte. -->
     <input
       type="checkbox"
       class="checkbox"
       name="termsAccepted"
+      bind:this={checkbox}
       bind:checked={termsAccepted}
       data-testid="terms-checkbox" />
     <span>{t('dynamic.contestantAppPrivacy.consent.acceptLabel')}</span>

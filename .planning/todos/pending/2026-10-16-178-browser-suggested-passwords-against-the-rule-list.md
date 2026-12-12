@@ -7,8 +7,13 @@ source: Phase 178 (plan 178-23; item N-7 and the UI contract's backstop row on a
 files:
   - apps/frontend/src/lib/contestant/components/passwordSetter/PasswordSetter.svelte
   - apps/frontend/src/lib/utils/password-validation/passwordValidation.ts
-tags: [contestant, frontend, ui, improvement]
+tags: [queued-v2.19, contestant, frontend, ui, improvement]
 keywords: [manual-check, password-rules, browser, passwordrules, set-password]
+resolves_phase: 206
+milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What to do
@@ -22,3 +27,13 @@ In three browsers (Chrome, Safari and Firefox), open the set-password view (a ma
 - The auth service requires 8 characters as well; a suggestion the rule list accepts is never refused by it.
 
 Record each browser's version and one suggested password's shape (not the password itself). No automated test covers this.
+
+## Status
+
+- The phase 206 sitting's password part was skipped at the operator's decision (OD-206-10-1); no browser shape was recorded (`SITTING` null, `RECORDED_SHAPES` empty). A11Y-13 is Waived (OD-206-10-1).
+- Since `011be2a88` the rule list asks only for length, and not the address; the publicly described suggestion shapes pass in the unit tests, as rows of the `test.each` in `apps/frontend/src/lib/utils/password-validation/passwordValidation.test.ts`; a recorded browser shape is added there as another row with a literal sample password.
+- Reopening needs the shape recording of `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/206-WALK.md` § Browser-suggested passwords (Chrome, Firefox, Safari, a password manager; set-password and reset), with `SITTING` filled. This todo stays pending (operator ruling, 2026-12-08).
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

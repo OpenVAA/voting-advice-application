@@ -3,8 +3,8 @@
  */
 
 import { staticSettings } from '@openvaa/app-shared';
-import { describe, expect, it } from 'vitest';
-import { defaultLocale } from '#lib/i18n/index.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
 import { isNameEditable, isRequiredNameMissing, nameState, requiredNameLocale } from './nameRule';
 import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { NameState } from './nameRule';
@@ -94,29 +94,60 @@ const RULE_CASES: Array<RuleCase> = [
 
 describe('isNameEditable', () => {
   it.each(RULE_CASES)('is $editable for $title', ({ entity, answersLocked, editable }) => {
-    expect(isNameEditable(entity, answersLocked)).toBe(editable);
+    expect(isNameEditable(entity, answersLocked, false)).toBe(editable);
   });
 
   it('needs the confirmation state alone of the entity', () => {
-    expect(isNameEditable({ confirmed: false }, false)).toBe(true);
-    expect(isNameEditable({ confirmed: true }, false)).toBe(false);
+    expect(isNameEditable({ confirmed: false }, false, false)).toBe(true);
+    expect(isNameEditable({ confirmed: true }, false, false)).toBe(false);
   });
 });
 
 describe('nameState', () => {
   it.each(RULE_CASES)('is $state for $title', ({ entity, answersLocked, state }) => {
-    expect(nameState(entity, answersLocked)).toBe(state);
+    expect(nameState(entity, answersLocked, false)).toBe(state);
   });
 
   it('is editable exactly when the name is editable', () => {
     for (const { entity, answersLocked } of RULE_CASES)
-      expect(nameState(entity, answersLocked) === 'editable').toBe(isNameEditable(entity, answersLocked));
+      expect(nameState(entity, answersLocked, false) === 'editable').toBe(isNameEditable(entity, answersLocked, false));
+  });
+});
+
+describe('the name rule while an administrator acts as the entity', () => {
+  it.each([
+    ['a confirmed entity', CONFIRMED_CANDIDATE],
+    ['an unconfirmed entity', UNCONFIRMED_ORGANIZATION],
+    ['an entity that is not known', undefined]
+  ] as const)('locks the names of %s, answers locked or not', (_, entity) => {
+    for (const answersLocked of [false, true]) {
+      expect(nameState(entity, answersLocked, true)).toBe('locked-act-as');
+      expect(isNameEditable(entity, answersLocked, true)).toBe(false);
+    }
+  });
+
+  it('answers as the two-argument call does when no administrator acts as the entity', () => {
+    for (const { entity, answersLocked, state, editable } of RULE_CASES) {
+      expect(nameState(entity, answersLocked, false)).toBe(state);
+      expect(isNameEditable(entity, answersLocked, false)).toBe(editable);
+    }
   });
 });
 
 describe('requiredNameLocale', () => {
+  afterEach(() => {
+    setDefaultLocale(null);
+  });
+
   it('returns the default locale of the i18n module', () => {
-    expect(requiredNameLocale()).toBe(defaultLocale);
+    expect(requiredNameLocale()).toBe(getDefaultLocale());
+  });
+
+  it('follows the default locale once the project default is applied', () => {
+    const other = locales.find((locale) => locale !== getDefaultLocale());
+    expect(other).toBeDefined();
+    setDefaultLocale(other);
+    expect(requiredNameLocale()).toBe(other);
   });
 
   it('returns the locale the static settings mark as the default, or their first locale when none is marked', () => {

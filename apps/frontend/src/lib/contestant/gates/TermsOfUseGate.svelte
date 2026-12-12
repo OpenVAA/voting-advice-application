@@ -3,6 +3,8 @@
 
 When events could be sent in gated mode (`shouldShowContestantOptOut`), a box for opting out of the collection of usage data is shown under the terms. It starts ticked when this browser already holds a refusal made in the Contestant App. A recorded acceptance then writes the box's choice to the Contestant App's own consent choice (`contestantDataConsent`), `denied` when ticked and `granted` when not; the voter app's choice is never touched. When the box is not shown, nothing is written.
 
+Until the terms are accepted, Continue is disabled but stays in the Tab order: the sentence above it says that the terms must be accepted first and is its description, and a press of it moves focus to the box that accepts them.
+
 Its Log out is the shared `LogoutButton`.
 
 ### Dynamic component
@@ -26,7 +28,7 @@ None.
   import { TermsOfUseForm, TrackingOptOut } from '#contestant/components/termsOfUse/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
@@ -46,6 +48,12 @@ None.
 
   let status = $state<ActionStatus>('idle');
   let termsAccepted = $state(false);
+  /** The terms form, whose checkbox the disabled Continue moves focus to. */
+  let termsForm: TermsOfUseForm | undefined = $state();
+  /** The id of the sentence that says why Continue is disabled. */
+  const CONTINUE_REASON_ID = 'terms-of-use-continue-reason';
+  /** The sentence that says why Continue is disabled, or nothing while it is not. */
+  const continueReason = $derived(termsAccepted ? undefined : t('contestantApp.privacy.acceptTermsFirst'));
   // analyticsPolicy is a reactive handle: read via ctx.analyticsPolicy.current, never destructure.
   const showOptOut = $derived(shouldShowContestantOptOut(ctx.analyticsPolicy.current));
   // A refusal the Contestant App already stored in this browser starts the box ticked, so accepting the terms never turns it into a grant. On a Contestant route the send policy reads the Contestant App's own choice.
@@ -83,23 +91,26 @@ None.
       <HeroEmoji emoji={t('dynamic.contestantAppPrivacy.consent.heroEmoji')} />
     </figure>
   {/snippet}
-  <TermsOfUseForm bind:termsAccepted />
+  <TermsOfUseForm bind:this={termsForm} bind:termsAccepted />
   {#if showOptOut}
     <TrackingOptOut bind:optOut />
   {/if}
-  {#if status === 'error'}
-    <ErrorMessage
-      inline
-      role="alert"
-      class="my-md"
-      message={t('contestantApp.error.saveFailed')}
-      data-testid="tou-save-error" />
-  {/if}
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'error' ? t('contestantApp.error.saveFailed') : undefined}
+    data-testid="tou-save-error" />
   {#snippet primaryActions()}
+    {#if continueReason}
+      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid={CONTINUE_REASON_ID}>
+        {continueReason}
+      </p>
+    {/if}
     <Button
       text={t('common.continue')}
       variant="main"
       disabled={!termsAccepted}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
+      onDisabledPress={() => termsForm?.focus()}
       loading={status === 'loading'}
       onclick={handleSubmit}
       data-testid="terms-of-use-submit" />

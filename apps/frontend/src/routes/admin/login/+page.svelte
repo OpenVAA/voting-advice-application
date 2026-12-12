@@ -6,7 +6,7 @@
 - A refused sign-in shows one sentence chosen by the status of the refusal. The same sentence is shown from the `form` prop when the page is rendered after a post its script did not make, before any reason the page was opened for
 - The message under the password field says why the visitor was sent here, for the reasons `#lib/admin/utils/loginError` knows: the session was not there or the user's data could not be read, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`: the gate that sends that request here names `loginFailed` on the address bar, which says less. Any other value shows nothing, and no text from the address bar is rendered. The message is an alert
 - The heading takes the focus the root layout moves after a navigation, and while a message is shown it names the message as its description, so a screen reader that lands on the heading is given the sentence with it
-- Shows login form
+- Shows login form. Until both an address and a password are typed, the sign-in button is disabled but stays in the Tab order: the sentence above it says what is missing and is its description, and a press of it moves focus to the first empty field
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
 - Uses 'frontpage' layout
@@ -26,8 +26,9 @@
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
+  import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -68,6 +69,7 @@
   function failureSentence(refusal: number): string {
     if (refusal === 400) return t('error.wrongEmailOrPassword');
     if (refusal === 403) return t('error.403');
+    if (refusal === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('error.general');
   }
 
@@ -87,6 +89,16 @@
   let status = $state<ActionStatus>(initialMessage ? 'error' : 'idle');
 
   let canSubmit = $derived(!!(status !== 'loading' && email && password));
+  /** Whether an address or a password is still to be typed, which the sentence above the sign-in button says. */
+  const credentialsMissing = $derived(!email || !password);
+  const SUBMIT_REASON_ID = 'admin-login-submit-reason';
+
+  /**
+   * Move focus to the first field still empty.
+   */
+  function focusEmptyField(): void {
+    document.getElementById(email ? 'password' : 'email')?.focus();
+  }
 
   /** The forgot-password page, with the typed address when there is one. */
   const forgotPasswordHref = $derived.by(() => {
@@ -171,12 +183,21 @@
           data-testid="password-field"
           onShadedBg />
       </div>
-      {#if status === 'error'}
-        <ErrorMessage id={messageId} inline role="alert" message={errorMessage} class="mb-md" />
+      <LiveErrorMessage
+        id={messageId}
+        message={status === 'error' ? errorMessage : undefined}
+        class="mb-md"
+        data-testid="admin-login-notice" />
+      {#if credentialsMissing}
+        <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>
+          {t('adminApp.login.fillInFirst')}
+        </p>
       {/if}
       <Button
         type="submit"
         disabled={!canSubmit}
+        disabledReasonId={credentialsMissing ? SUBMIT_REASON_ID : undefined}
+        onDisabledPress={focusEmptyField}
         loading={status === 'loading'}
         text={t('common.login')}
         variant="main" />

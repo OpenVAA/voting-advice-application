@@ -1,6 +1,6 @@
 -- 39a-invitations-seeding.test.sql: public.invitations and create_invitations, as behaviour
 --
--- An invitation promises one grant to whoever proves control of its address or presents its code. This file asserts what the catalogue declares for the table, who may promise which grant, that a duplicate of an open row is refused with the first row unchanged while a claimed row admits a new invitation, how a code is generated, stored and compared, that seeding confirms a named entity when the call says so, who reads and deletes a row, and that seeding sends nothing and writes no grant. The claim is asserted by 39b-invitations-claim.test.sql, the service-role helpers by 39c-invitations-service-helpers.test.sql, the registration-mode condition by 39d-invitations-registration-mode.test.sql, and the recovery mail and identity-provider accounts by 39e-invitations-recovery-identity-provider.test.sql.
+-- An invitation promises one grant to whoever proves control of its address or presents its code. This file asserts what the catalogue declares for the table, who may promise which grant, that an address no mail can reach is refused, that a duplicate of an open row is refused with the first row unchanged while a claimed row admits a new invitation, how a code is generated, stored and compared, that seeding confirms a named entity when the call says so, who reads and deletes a row, and that seeding sends nothing and writes no grant. The claim is asserted by 39b-invitations-claim.test.sql, the service-role helpers by 39c-invitations-service-helpers.test.sql, the registration-mode condition by 39d-invitations-registration-mode.test.sql, and the recovery mail and identity-provider accounts by 39e-invitations-recovery-identity-provider.test.sql.
 --
 -- EVERY CASE OF THE AUTHORITY MAP IS ASSERTED TWICE, once through create_invitations and once as a direct INSERT into the table. The map is the INSERT policy's WITH CHECK, so the two paths must agree; a rule that lived only in the function would pass the first half and fail the second.
 --
@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (125);
+  plan (128);
 
 -- Create test fixture data
 SELECT
@@ -618,6 +618,31 @@ SELECT
     '22023',
     'create_invitations: p_invitations must be a JSON array',
     'a batch that is not a JSON array is refused'
+  );
+
+-- The address. The table's insert trigger refuses one no mail can reach, so every writer meets the same rule.
+SELECT
+  throws_ok (
+    $$SELECT public.create_invitations(test_id('project_a'), '[{"target_type":"candidate","external_id":"inv-cand-uninvited","email":"not-an-address"}]', true)$$,
+    '22023',
+    'prepare_invitation: the address is not one an invitation can be sent to',
+    'a malformed address is refused through create_invitations'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.create_invitations(test_id('project_a'), '[{"target_type":"candidate","external_id":"inv-cand-uninvited","email":"010190-123X@BANK-AUTH.placeholder"}]', true)$$,
+    '22023',
+    'prepare_invitation: the address is not one an invitation can be sent to',
+    'a placeholder address is refused through create_invitations'
+  );
+
+SELECT
+  throws_ok (
+    $$INSERT INTO public.invitations (project_id, scope, target_type, target_id, role, email) VALUES (test_id('project_a'), 'entity', 'candidate', '39390000-0000-4000-8000-0000000000c1', 'editor', 'abc@bank-auth.placeholder')$$,
+    '22023',
+    'prepare_invitation: the address is not one an invitation can be sent to',
+    'a placeholder address is refused as a direct insert'
   );
 
 -- ---------------------------------------------------------------------

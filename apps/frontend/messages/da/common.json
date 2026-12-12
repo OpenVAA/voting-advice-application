@@ -76,6 +76,7 @@
     "confirmed": "Bekræftet",
     "constituency": "Valgkreds",
     "continue": "Fortsæt",
+    "dismiss": "Skjul",
     "election": "Valg",
     "electionList": "Liste",
     "electionSymbol": {
@@ -119,6 +120,7 @@
     "nomination": "Opstilling",
     "openCloseMenu": "Skift menu",
     "openMenu": "Åbn menu",
+    "menu": "Menu",
     "openVAA": "Åbn Valgtest",
     "or": "Eller",
     "organization": {

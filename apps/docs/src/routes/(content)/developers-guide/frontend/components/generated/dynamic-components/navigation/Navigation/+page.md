@@ -16,6 +16,11 @@ Create navigation menus for the application in a predefined style.
 - `onKeyboardFocusOut`: Called when the component loses a keyboard user's
   focus. This can be used to automatically close a drawer menu this is contained in.
 
+### Accessibility
+
+- Tab and Shift+Tab pass through every item of the menu, and through any other control in it, such as a select.
+- As a shortcut, the Up and Down arrow keys move to the previous and next item, wrapping at either end, and Home and End to the first and last.
+
 ### Usage
 
 ```tsx

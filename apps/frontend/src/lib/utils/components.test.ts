@@ -11,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BORDER_WIDTH_WORD_NAMES, cn, concatClass, SPACING_WORD_NAMES } from './components';
+import { BORDER_WIDTH_WORD_NAMES, cn, concatClass, idRefs, SPACING_WORD_NAMES } from './components';
 
 /** The distinct tokens of a class string, order-insensitive. */
 function tokens(value: string): Set<string> {
@@ -97,6 +97,17 @@ describe('cn — the clsx half: composition', () => {
 
   it('returns the empty string for no arguments', () => {
     expect(cn()).toBe('');
+  });
+});
+
+describe('idRefs', () => {
+  it('joins the present ids in their order, skipping the absent ones', () => {
+    expect(idRefs('caller', undefined, false, null, '', 'error')).toBe('caller error');
+  });
+
+  it('is undefined when no id is present', () => {
+    expect(idRefs()).toBeUndefined();
+    expect(idRefs(undefined, false, null, '')).toBeUndefined();
   });
 });
 

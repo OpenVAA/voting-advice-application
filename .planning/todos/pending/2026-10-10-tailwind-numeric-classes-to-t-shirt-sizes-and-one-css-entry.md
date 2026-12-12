@@ -10,6 +10,9 @@ files:
 tags: [frontend, ui, improvement]
 keywords: [tailwind, spacing-scale, t-shirt-sizes, css-structure, refactor, spacing, content-padding, safe-area, edgetoedge]
 github_issues: [348]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

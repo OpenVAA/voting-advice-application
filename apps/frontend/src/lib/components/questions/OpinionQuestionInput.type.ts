@@ -24,10 +24,14 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
   otherLabel?: string;
   /**
    * Bindable. `true` when the current selection constitutes a saveable answer.
-   * Only the multi-choice branch computes it, by delegating to the shared validity helper in `#lib/utils/multiChoiceValidity` (count >= effectiveMin && count <= effectiveMax, with effectiveMin = `minSelections ?? 1` clamped to a floor of 1 and effectiveMax = `maxSelections ?? choices.length` — so zero selections is always invalid-as-unanswered, an explicitly authored `minSelections: 0` included); all other branches leave it `true`. Callers use it to gate Save (candidate) or keep the action button as Skip (voter) — the component itself never disables anything. In the multi-choice branch the value is assigned SYNCHRONOUSLY before the bubbled `onChange`, so a caller reading it inside the same onChange stack sees fresh validity.
+   * Only the multi-choice branch computes it, by delegating to `isMultiChoiceCountValid` from `@openvaa/app-shared` (count >= effectiveMin && count <= effectiveMax, with effectiveMin = `minSelections ?? 1` clamped to a floor of 1 and effectiveMax = `maxSelections ?? choices.length` — so zero selections is always invalid-as-unanswered, an explicitly authored `minSelections: 0` included); all other branches leave it `true`. Callers use it to gate Save (candidate) or keep the action button as Skip (voter) — the component itself never disables anything. In the multi-choice branch the value is assigned SYNCHRONOUSLY before the bubbled `onChange`, so a caller reading it inside the same onChange stack sees fresh validity.
    * @default true
    */
   valid?: boolean;
+  /**
+   * Whether the sentence stating how many choices a multiple-choice question takes is drawn in the warning colour while the number chosen is outside it. @default false
+   */
+  warnUnmetConstraint?: boolean;
   /**
    * Event handler triggered when the value changes.
    * @param value - The new value of the input. NB. The type of `value` is guaranteed to be correct for the question type or a `LocalizedString` in case localizable questions but we cannot type it.

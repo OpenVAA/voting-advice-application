@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/components
   - apps/frontend/src/lib/dynamic-components
   - apps/frontend/src/lib/contestant/components
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Remove needless null from component prop types

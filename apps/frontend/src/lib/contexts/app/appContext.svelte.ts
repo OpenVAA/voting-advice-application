@@ -242,7 +242,8 @@ export class AppContextProvider implements AppContext {
       userPreferences: this.#userPreferences,
       projection: projectionHandle,
       locale: getLocale,
-      routeId: () => page.route.id
+      routeId: () => page.route.id,
+      actingAs: () => !!page.data?.actAs
     });
     this.#survey = surveyLink({ appSettings: appSettingsHandle, visitId: this.#tracking.visitId });
     this.surveyLink = this.#survey;

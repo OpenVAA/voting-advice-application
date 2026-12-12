@@ -14,6 +14,9 @@ files:
   - apps/supabase/supabase/schema/105-answers.sql
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
   - apps/frontend/src/lib/components/input/Input.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Implement preference-order (ranked) question type

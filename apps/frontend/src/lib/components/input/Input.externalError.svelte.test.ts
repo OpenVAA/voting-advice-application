@@ -7,19 +7,22 @@
  *
  * 1. **A caller's error** — shown as the input's inline error, with the caller's test id and reason, marking the control invalid, and cleared by an edit.
  * 2. **The input's own error** — an entry the input refuses itself still shows in the same message and reaches the caller, unless the caller judges the entry itself.
- * 3. **A caller's error on a kind of several controls** — every field or dropdown the multilingual, multi-text and select-multiple parts render is marked invalid.
+ * 3. **A caller's error on a kind of several controls** — every field or combobox the multilingual, multi-text and select-multiple parts render is marked invalid.
  * 4. **Keystroke updates** — `commitOn: 'input'` hands the caller every keystroke of a single-line text kind, unjudged.
  * 5. **The exports** — `focus()` and `checkValidity()` of a kind that renders one control.
+ * 6. **An error that appears as focus leaves** — repeated with the field's label in a polite region once focus has settled elsewhere, so that a screen reader reads it after the control it moved to.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     locale: 'en',
     locales: ['en'],
-    t: (key: string) => key,
+    t: (key: string, values?: Record<string, unknown>) =>
+      values && key === 'components.input.errorWithLabel' ? `${key}(${values.label}|${values.error})` : key,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
     darkMode: false
   })
@@ -93,9 +96,9 @@ function controlOf(target: HTMLElement): HTMLInputElement {
   return inputs[0];
 }
 
-/** The alerts rendered in the input. */
+/** The error messages in the input's live region. */
 function alertsOf(target: HTMLElement): Array<HTMLElement> {
-  return [...target.querySelectorAll<HTMLElement>('[role="alert"]')];
+  return [...target.querySelectorAll<HTMLElement>('[aria-live="assertive"] > *')];
 }
 
 /** Dispatch `name` on the control after setting its text. */
@@ -246,7 +249,7 @@ describe('an error its caller sets on a kind of several controls', () => {
     { type: 'textarea-multilingual', value: { en: 'text' }, selector: 'textarea' },
     { type: 'multiple-text', value: ['one', 'two'], selector: 'input[type="text"]' },
     { type: 'multiple-text-multilingual', value: [{ en: 'one' }], selector: 'input[type="text"]' },
-    { type: 'select-multiple', value: ['a'], options: OPTIONS, selector: 'select' }
+    { type: 'select-multiple', value: ['a'], options: OPTIONS, selector: '[role="combobox"]' }
   ] as const)('marks every field of a $type input invalid while shown, and none once cleared', (subject) => {
     const { selector, ...props } = subject;
     const { target, parent } = renderWithValue({ ...props, value: structuredClone(props.value) });
@@ -312,5 +315,62 @@ describe('the exports', () => {
     edit(input, 'someone@example.org', 'input');
     expect(input.checkValidity()).toBe(true);
     expect(checkValidity()).toBe(true);
+  });
+});
+
+describe('an error that appears as focus leaves the control', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Commit `text` in a url input the way a Tab does: `change` while the control has focus, whose effects run before focus moves on. */
+  function commitAndLeave(input: HTMLInputElement, next: HTMLElement, text: string): void {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    next.focus();
+  }
+
+  it('is shown at once and repeated with the field’s label in the polite region once focus has settled on the next control', async () => {
+    vi.useFakeTimers();
+    const { target } = render({ type: 'url' });
+    const next = document.createElement('button');
+    target.appendChild(next);
+    const input = controlOf(target);
+
+    commitAndLeave(input, next, 'not a url');
+    await Promise.resolve();
+    flushSync();
+
+    const first = alertsOf(target);
+    expect(first).toHaveLength(1);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe(`${ID}-error`);
+
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    flushSync();
+
+    expect(alertsOf(target)).toEqual(first);
+    const followUp = target.querySelector('[data-testid="input-error-follow-up"]');
+    expect(followUp?.getAttribute('aria-live')).toBe('polite');
+    expect(followUp?.textContent).toBe('components.input.errorWithLabel(Label|components.input.error.invalidUrl)');
+  });
+
+  it('is rendered once when focus stays on the control', async () => {
+    vi.useFakeTimers();
+    const { target } = render({ type: 'url' });
+    const input = controlOf(target);
+    input.focus();
+
+    edit(input, 'not a url', 'change');
+    await Promise.resolve();
+    flushSync();
+    const first = alertsOf(target)[0];
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    flushSync();
+
+    expect(alertsOf(target)).toEqual([first]);
+    expect(target.querySelector('[data-testid="input-error-follow-up"]')?.textContent).toBe('');
   });
 });

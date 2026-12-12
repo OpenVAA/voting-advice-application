@@ -46,7 +46,7 @@ import { settleNetworkIdle, TIMEOUTS } from '../../helpers';
 import { registerAndStoreSession } from '../../setup/shared/registerAndStoreSession';
 import { assertAxeScan } from '../../utils/axeScan';
 import { assertContestantReach } from '../../utils/contestantAxeScan';
-import { measureBorderContrastInSchemes, NON_TEXT_CONTRAST_MINIMUM } from '../../utils/nonTextContrast';
+import { measureContrastInSchemes, NON_TEXT_CONTRAST_MINIMUM } from '../../utils/nonTextContrast';
 import { NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import {
@@ -323,7 +323,7 @@ test.describe('the opt-out box in the light and the dark theme', () => {
   test('the unchecked opt-out box has a border of at least 3:1 contrast in the light and the dark theme', async ({
     page
   }, testInfo) => {
-    const ratios = await measureBorderContrastInSchemes(page, async () => {
+    const ratios = await measureContrastInSchemes(page, async () => {
       const termsPage = await openTermsView(page);
       await termsPage.expectTrackingOptOutUnticked();
       return termsPage.getTrackingOptOut();

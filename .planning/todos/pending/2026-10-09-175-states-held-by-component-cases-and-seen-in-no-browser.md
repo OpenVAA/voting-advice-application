@@ -13,6 +13,9 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/questions/[questionId]/+page.svelte
 tags: [voter, contestant, tests, improvement]
 keywords: [e2e-coverage, organization-editing, component-tests, hideifmissinganswers]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

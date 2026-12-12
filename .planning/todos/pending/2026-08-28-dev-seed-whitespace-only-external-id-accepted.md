@@ -6,6 +6,9 @@ severity: low
 area: packages/dev-seed template validation
 tags: [dev-seed, bug]
 keywords: [external-id, validation, whitespace, template-schema]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # A whitespace-only `external_id` passes the dev-seed `fixed[]` row guard

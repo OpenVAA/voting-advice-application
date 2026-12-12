@@ -12,7 +12,35 @@
       "candidate": "Renseignez vos informations de base et, si vous le souhaitez, téléversez une photo.",
       "organization": "Renseignez les informations de base de votre parti et, si vous le souhaitez, téléversez un logo."
     },
+    "invalidField": "Le contenu de « {field} » ne peut pas être enregistré. Corrigez-le ou videz le champ pour enregistrer.",
     "logoInfo": "Une image carrée convient le mieux : le logo est affiché dans un petit carré, et tout ce qui dépasse est rogné.",
+    "nameRequest": {
+      "approved": "Le changement de nom en {names} a été approuvé.",
+      "blocked": {
+        "nameMissing": "Remplissez les noms obligatoires pour envoyer la demande.",
+        "unchanged": "Modifiez le nom pour envoyer la demande."
+      },
+      "dismissFailed": "La notification n’a pas pu être masquée. Veuillez réessayer.",
+      "intro": {
+        "candidate": "Votre nom ne peut plus être modifié ici, car votre profil a été confirmé. Saisissez le nom souhaité et les administrateurs examineront votre demande.",
+        "organization": "Le nom de votre parti ne peut plus être modifié ici, car le parti a été confirmé. Saisissez le nom et le sigle souhaités dans chaque langue et les administrateurs examineront votre demande."
+      },
+      "loadFailed": "Les demandes de changement de nom n’ont pas pu être chargées.",
+      "nameWithShortName": "{name} ({shortName})",
+      "open": "Demander un changement de nom",
+      "openReplace": "Modifier la demande",
+      "pending": "Demandé : {names}. En attente des administrateurs.",
+      "reasonLabel": "Motif",
+      "refused": {
+        "failure": "La demande n’a pas pu être envoyée. Veuillez réessayer.",
+        "locked": "Un changement de nom ne peut pas être demandé maintenant, car la modification est verrouillée.",
+        "notConfirmed": "Aucune demande n’est nécessaire : le nom peut être modifié directement sur cette page."
+      },
+      "rejected": "Le changement de nom en {names} n’a pas été accepté.",
+      "replaceNote": "Cette demande remplace celle qui attend les administrateurs.",
+      "submit": "Envoyer la demande",
+      "title": "Demander un changement de nom"
+    },
     "removeImage": {
       "candidate": "Supprimer le portrait",
       "organization": "Supprimer le logo"

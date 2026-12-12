@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/components/avatar/Avatar.svelte
   - apps/frontend/src/lib/components/modal/Modal.svelte
   - apps/frontend/src/lib/components/image/Image.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add a lightbox for full-size portraits

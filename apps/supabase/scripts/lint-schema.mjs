@@ -64,7 +64,9 @@ const MECHANISM_HELPERS = [
   // 162-14's storage AUTHORITY helper — the eleven-segment path-to-permission mapping ratified at that plan's Task 2 Q2. It is the single definition of "which permission does this storage path ask for", so a policy reaching it reaches the authority mechanism by construction even though the permission literal lives in the helper's body rather than in the policy's own expression.
   'storage_path_can',
   // D-30 / 162-09's grant-EXISTENCE predicate for the `accounts` read. It asks "is there ANY grant on this account or on a project it owns", which `user_can` cannot express because `user_can` takes a permission.
-  'user_has_account_grant'
+  'user_has_account_grant',
+  // The editor-grant lookup: the ids of the entities the caller holds its own `editor` grant on, in a project. It answers "is this the caller's own entity", which `user_can` cannot ask without the child-nominee hop that lets a parent organization's editor reach its candidates, so the read of a contestant's own requests and notices routes through it.
+  'caller_entity_ids'
 ];
 
 // LIST 4 — policies that legitimately ask no authority question at all.

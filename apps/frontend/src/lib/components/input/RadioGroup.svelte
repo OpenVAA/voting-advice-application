@@ -26,10 +26,10 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 ### Accessibility
 
 - The group is a `<fieldset>` named by its `<legend>`, with native radios and no added role.
-- The radios share one `name`, so the group is one tab stop, and the arrow keys move and choose.
+- The radios share one `name`, so the group is one tab stop. The group handles the keys itself (`radioGroupKeys.ts`), so they work the same in every browser, whatever content is open under the chosen option: the arrow keys move to the next or previous option and choose it, wrapping at either end, Home and End move to the first and last option, and Space chooses the focused option. Enter chooses it too when the radios belong to no form; in a form, Enter is left to submit it.
 - Content under the chosen option follows its radio in the document, so its first field is the next tab stop. Choosing an option moves no focus.
 - Each radio is named by its option's text, through a label that covers the whole row.
-- The error has `role="alert"` and is named as the fieldset's description, after whatever the caller named in `aria-describedby`.
+- The error is put into an always-rendered assertive live region, so that it is announced, and is named as the fieldset's description, after whatever the caller named in `aria-describedby`.
 
 ### Usage
 
@@ -45,9 +45,10 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 -->
 
 <script lang="ts" generics="TValue extends string">
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
   import Radio from './Radio.svelte';
+  import { handleRadioGroupKeydown } from './radioGroupKeys';
   import type { RadioGroupProps } from './RadioGroup.type';
 
   let {
@@ -79,17 +80,31 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
   let fieldset: HTMLFieldSetElement | undefined = $state();
 
   /** What describes the group: whatever the caller named, then the error while it is rendered. */
-  const describedBy = $derived([describedByProp, error ? errorId : undefined].filter(Boolean).join(' ') || undefined);
+  const describedBy = $derived(idRefs(describedByProp, error ? errorId : undefined));
 
   function handleChoose(value: TValue): void {
     error = undefined;
     onchoose?.(value);
   }
+
+  /**
+   * Move between and choose the options with the keyboard.
+   * @param event - The keyboard event on one of the group's radios.
+   */
+  function handleKeydown(event: KeyboardEvent): void {
+    handleRadioGroupKeydown(event, name, (radio) => {
+      selected = radio.value as TValue;
+      handleChoose(radio.value as TValue);
+    });
+  }
 </script>
 
+<!-- The keys are those of the radios inside, which bubble to the fieldset. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
   bind:this={fieldset}
   {id}
+  onkeydown={handleKeydown}
   aria-describedby={describedBy}
   {...concatClass(restProps, 'flex w-full min-w-0 flex-col gap-md')}>
   <legend {...concatClass(legendProps, 'font-bold')}>{legend}</legend>
@@ -107,7 +122,5 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
       {/if}
     </div>
   {/each}
-  {#if error}
-    <ErrorMessage inline message={error} id={errorId} role="alert" data-testid={errorTestId} />
-  {/if}
+  <LiveErrorMessage message={error} collapseGap="md" id={errorId} data-testid={errorTestId} />
 </fieldset>

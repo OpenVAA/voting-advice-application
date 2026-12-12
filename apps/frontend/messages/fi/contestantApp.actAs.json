@@ -1,0 +1,12 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Palaa ylläpitonäkymään",
+    "lock": {
+      "closed": "Ehdokassovellus on suljettu tältä ehdokkaalta.",
+      "locked": "Muokkaus on lukittu tältä ehdokkaalta.",
+      "nominationsLocked": "Ehdokkuudet on lukittu tältä ehdokkaalta."
+    },
+    "names": "Nimiä ja vahvistusta muokataan ehdokkaan sivulla ylläpitonäkymässä.",
+    "title": "Muokkaat ylläpitäjänä: {name}"
+  }
+}

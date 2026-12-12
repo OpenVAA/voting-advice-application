@@ -13,6 +13,9 @@ files:
   - apps/frontend/src/lib/api/utils/auth/providers/types.ts (the `nonce` docstring)
 tags: [contestant, frontend, bug]
 keywords: [oidc, nonce, security, bank-auth, idura, replay]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Security relevance

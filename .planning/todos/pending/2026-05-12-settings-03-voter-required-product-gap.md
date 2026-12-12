@@ -10,6 +10,9 @@ related-phases: [77]
 related-requirements: [SETTINGS-03]
 tags: [voter, frontend, contexts, feat]
 keywords: [voter-app, required-info, product-gap, customData.required, profileComplete, info-questions, results-gate, customdata-required]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # SETTINGS-03 voter-side `customData.required` enforcement PRODUCT-GAP

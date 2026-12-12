@@ -9,6 +9,9 @@ files:
 filed_by: Phase 161 (161-05), as the second half of a deliberate two-step — re-aim now, promote later
 tags: [tests, improvement]
 keywords: [e2e, fresh-db-probe, setup, residue, polarity]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What exists today
@@ -82,4 +85,3 @@ families stop sharing one project. Inverting the polarity alone is not the chang
 that becomes possible after one of those.
 
 Left OPEN deliberately, with the prerequisite now measured rather than merely stated.
-

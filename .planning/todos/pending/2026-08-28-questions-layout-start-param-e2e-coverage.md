@@ -9,6 +9,9 @@ files:
   - tests/tests/specs/voter
 tags: [voter, tests, improvement]
 keywords: [e2e, start-param, deep-link, questions-layout, first-question-id]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # E2E coverage for the `start` query-param deep-link handler

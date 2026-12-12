@@ -2,7 +2,7 @@
 --
 -- Functions:
 -- - update_updated_at() - trigger for automatic updated_at timestamps
--- - get_localized() - extract a locale string from JSONB (email helpers only)
+-- - get_localized() - extract a locale string from JSONB (email helpers and the admin contestant list's sort)
 --------------------------------------------------------------------------------
 -- update_updated_at
 --------------------------------------------------------------------------------
@@ -18,7 +18,7 @@ $$ LANGUAGE plpgsql;
 --------------------------------------------------------------------------------
 -- get_localized: extract locale string from JSONB with fallback chain
 --
--- NOTE: Only used by email helpers (502-email-helpers.sql) for server-side variable resolution. Voter/candidate API responses return all locales as JSONB; locale selection happens client-side.
+-- Used where the server must pick one text itself: the email helpers (502-email-helpers.sql) resolve variables with it, and admin_contestant_page (508-admin-contestant-service-rpcs.sql) sorts organizations by it. Voter/candidate API responses return all locales as JSONB; locale selection happens client-side.
 --
 -- Fallback order:
 --   1. p_val->>p_locale          (requested locale)

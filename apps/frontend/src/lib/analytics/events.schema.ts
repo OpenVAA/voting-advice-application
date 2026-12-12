@@ -12,6 +12,7 @@
 import { REGISTRATION_MODES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
+import { CLIENT_ERROR_KINDS } from '#lib/clientErrors/clientErrorReport.ts';
 import { ID_PATTERN, MAX_EVENT_AGE_MS } from './constants';
 import { isUuidV7 } from './uuidv7';
 
@@ -150,6 +151,12 @@ export const EventSchema = z.discriminatedUnion('name', [
     attributes: z.strictObject({ questionId: IdSchema })
   }),
   z.strictObject({ name: z.literal('answer_resetAll'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A contestant's answer stored, on the questions list or on the question's own page. It carries no answer value. */
+  z.strictObject({
+    name: z.literal('contestantAnswer_saved'),
+    ...COMMON,
+    attributes: z.strictObject({ from: z.enum(['list', 'question']) })
+  }),
   z.strictObject({ name: z.literal('dataConsent_granted'), ...COMMON, attributes: NO_ATTRIBUTES }),
   /** A press of "Send again" that asked for another sign-in or confirmation email. */
   z.strictObject({ name: z.literal('emailSent_resend'), ...COMMON, attributes: NO_ATTRIBUTES }),
@@ -187,6 +194,14 @@ export const EventSchema = z.discriminatedUnion('name', [
   }),
   z.strictObject({ name: z.literal('maintenance_shown'), ...COMMON, attributes: NO_ATTRIBUTES }),
   z.strictObject({ name: z.literal('menu_open'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A contestant's request to change the entity's names, landed for the administrators to decide. It carries no name. */
+  z.strictObject({ name: z.literal('nameChange_requested'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** A decided notice the contestant dismissed: of a name change request or of a parent nomination. */
+  z.strictObject({
+    name: z.literal('notice_dismissed'),
+    ...COMMON,
+    attributes: z.strictObject({ kind: z.enum(['name', 'parent']) })
+  }),
   z.strictObject({
     name: z.literal('question_next'),
     ...COMMON,
@@ -292,7 +307,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
@@ -312,3 +327,53 @@ export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
 export function isSensitiveEvent(name: EventName): boolean {
   return SENSITIVE_EVENTS.has(name);
 }
+
+/**
+ * The name of the event the server builds from a client error report, for a provider that tracks errors.
+ *
+ * It is not a member of {@link EventSchema}: the browser never sends it, so the relay refuses it like any unknown name.
+ */
+export const EXCEPTION_EVENT = '$exception';
+
+/** One stack frame of an `$exception` event, in PostHog's raw frame form. */
+const ExceptionFrameSchema = z.strictObject({
+  platform: z.literal('web:javascript'),
+  /** The function name, `?` for an anonymous frame. */
+  function: z.string(),
+  /** The script's path from the origin's root. */
+  filename: z.string(),
+  lineno: z.number().int().min(0),
+  colno: z.number().int().min(0),
+  in_app: z.literal(true)
+});
+
+/** The one exception an `$exception` event carries. */
+const ExceptionSchema = z.strictObject({
+  /** The error's class name. */
+  type: z.string(),
+  /** The error's scrubbed message, empty when none was kept. */
+  value: z.string(),
+  mechanism: z.strictObject({ handled: z.literal(false), synthetic: z.literal(false) }),
+  stacktrace: z.strictObject({ type: z.literal('raw'), frames: z.array(ExceptionFrameSchema) }).optional()
+});
+
+/**
+ * The attributes of the `$exception` event: the scrubbed exception, the kind, the page route id, the status of a navigation error and the server's and the browser's build ids.
+ */
+export const ExceptionEventAttributesSchema = z.strictObject({
+  $exception_list: z.array(ExceptionSchema).length(1),
+  $exception_level: z.literal('error'),
+  kind: z.enum(CLIENT_ERROR_KINDS),
+  routeId: z.string(),
+  status: z.number().int().min(500).max(599).optional(),
+  /** The server's build id. */
+  build: z.string(),
+  /** The browser's build id, or `null` when it did not have the form of one. */
+  clientBuild: z.string().nullable()
+});
+
+/** One stack frame of the `$exception` event. */
+export type ExceptionFrame = z.output<typeof ExceptionFrameSchema>;
+
+/** The attributes of the `$exception` event. */
+export type ExceptionEventAttributes = z.output<typeof ExceptionEventAttributesSchema>;

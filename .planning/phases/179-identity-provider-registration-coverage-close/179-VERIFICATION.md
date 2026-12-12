@@ -1,7 +1,7 @@
 ---
 phase: 179-identity-provider-registration-coverage-close
 verified: 2026-10-22T17:30:00Z
-status: human_needed
+status: passed
 score: 6/6 must-haves verified
 covered_files:
   - ".planning/phases/179-identity-provider-registration-coverage-close/179-01-PLAN.md"
@@ -73,6 +73,12 @@ human_verification:
   - test: "On CI1 as a user with a pending address, press \"Use a different address\" and consider whether a mis-press can be undone."
     expected: "The user can go back to the waiting-link view (Send again) or accepts that Log Out / a new address is the way out."
     why_human: "179-UI-REVIEW.md Top fix 1: the switch is one-way (the `switched` flag is never reset in IdentityProviderGate.svelte). It is a UX decision, not a failure of REG-05; no requirement text demands an undo."
+operator_acceptance:
+  accepted_by: "operator"
+  accepted_at: "2026-11-30"
+  statement: "Close Phases 178 and 179 now; carry their open human items to v2.18 Phase 206."
+  note: "Given in session from the contestant-production workstream (v2.18 Phase 196, OPS-02). No item was performed; each human_verification item stays as this report states it and is carried as .planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md maps it. status was human_needed before this acceptance."
+  record: ".planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md"
 ---
 
 # Phase 179: Identity-Provider Registration & Coverage Close Verification Report
@@ -219,3 +225,7 @@ No gaps. Every roadmap success criterion is verified against the code and agains
 
 _Verified: 2026-10-22_
 _Verifier: Claude (gsd-verifier)_
+
+## REG-14 guard retired
+
+REG14_GUARD_RETIRED=2026-11-12 a2817ccfd (scripts/assert-no-preregister.mjs and its fixtures removed in the PR 899-903 review of the root tooling). REG-14 itself still holds: no path under apps/frontend/src/routes matches `preregister` (Phase 196 check B3_4). Recorded 2026-11-30 under the operator acceptance above.

@@ -1,14 +1,26 @@
 /**
  * The Contestant App's outermost layout, mounted for real against a fake contestant context and a fake page, with the real `Alert` below it.
  *
- * What this file holds: when the layout withdraws the message that a sign-out could not be confirmed. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it. The context is the shared `fakeContestantContext`, whose flags are raw state behind getters, as the real accessors are, and the page's route is rune state behind a getter.
+ * What this file holds:
+ *
+ * 1. When the layout withdraws the message that a sign-out could not be confirmed. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it.
+ * 2. The closed app: while `access.contestantApp` is off the layout renders the maintenance page, except for a request in which an administrator acts as an entity, which renders the app. An unsupported data adapter wins over both.
+ * 3. The top bar's Log out: hidden while an administrator acts as an entity, shown otherwise, following the page data as it changes, and gone when the layout is.
+ *
+ * The context is the shared `fakeContestantContext`, whose flags are raw state behind getters, as the real accessors are, and the page's route and data are rune state behind getters. The layout context's top-bar settings are a real overlay registry over a base whose Log out is hidden, as the application's is.
  */
 
+import { mergeSettings } from '@openvaa/app-shared';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { settingsOverlay } from '#lib/contexts/utils/settingsOverlay.svelte.ts';
 import { APP_GATES } from '#lib/routes/appGates.ts';
 import { ROUTE } from '#lib/routes/route.ts';
+import type { DeepPartial } from '@openvaa/app-shared';
+import type { ActAsState } from '#lib/auth/actAs.ts';
+import type { TopBarSettings } from '#lib/contexts/layout/layoutContext.type.ts';
+import type { SettingsOverlayApi } from '#lib/contexts/utils/settingsOverlay.svelte.ts';
 
 /** The route of a page only a signed-in user is shown. */
 const PROTECTED_ROUTE = ROUTE.ContestantAppSettings;
@@ -20,8 +32,43 @@ const ENTRY_ROUTES = APP_GATES.find((gate) => gate.name === 'Contestant App')?.e
 
 const MESSAGE = 'common.logoutFailed';
 
-/** The page's route, rune state behind a getter of the stubbed page. */
-const state = $state({ routeId: PROTECTED_ROUTE as string | null });
+/** The page's route and data, rune state behind getters of the stubbed page. */
+const state = $state({ routeId: PROTECTED_ROUTE as string | null, data: {} as { actAs?: ActAsState } });
+
+/** What the page data holds while an administrator acts as a candidate. */
+const ACT_AS: ActAsState = {
+  entityType: 'candidate',
+  entityId: '11111111-1111-4111-8111-111111111111',
+  contestantLock: 'open'
+};
+
+/** The app settings the layout reads, set by a case before it mounts the layout. */
+const settings = {
+  access: { contestantApp: true },
+  dataAdapter: { supportsContestantApp: true },
+  notifications: {}
+};
+
+/** The top bar's settings before any overlay: the application's base, whose Log out is hidden. */
+const TOP_BAR_BASE: TopBarSettings = {
+  progress: 'hide',
+  actions: {
+    cancel: 'hide',
+    cancelButtonLabel: '',
+    feedback: 'hide',
+    help: 'hide',
+    logout: 'hide',
+    results: 'hide',
+    return: 'hide',
+    returnButtonLabel: ''
+  }
+};
+
+/** The layout context's top-bar settings, a fresh registry for each case. */
+let topBarSettings: SettingsOverlayApi<TopBarSettings, DeepPartial<TopBarSettings>>;
+
+/** The stand-ins of the app's layout and of the maintenance page, which record that they were rendered and render nothing. */
+const rendered = { layout: vi.fn(), maintenance: vi.fn() };
 
 /** The context's flags as they are before a case changes them. */
 const SIGNED_IN = { logoutFailed: false, isAuthenticated: true };
@@ -38,6 +85,9 @@ vi.mock('$app/state', () => ({
   page: {
     get route() {
       return { id: state.routeId };
+    },
+    get data() {
+      return state.data;
     }
   }
 }));
@@ -47,11 +97,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     appType: { set: () => undefined },
     popupQueue: { push: () => undefined },
     t: (key: string) => key,
-    appSettings: {
-      access: { contestantApp: true },
-      dataAdapter: { supportsContestantApp: true },
-      notifications: {}
-    }
+    appSettings: settings
   })
 }));
 
@@ -62,11 +108,18 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
-  getLayoutContext: () => ({ navigation: {}, topBarSettings: { use: () => undefined } })
+  getLayoutContext: () => ({
+    navigation: {},
+    topBarSettings,
+    useTopBar: (overlay: DeepPartial<TopBarSettings>) => topBarSettings.use(overlay)
+  })
 }));
 
-// The components the layout renders around its page and its message, none of which these cases look at. Each stand-in renders nothing.
-vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
+// The components the layout renders around its page and its message. Each stand-in renders nothing; the two layouts record that they were rendered.
+vi.mock('#layouts/main/index.ts', () => ({
+  Layout: () => rendered.layout(),
+  MaintenancePage: () => rendered.maintenance()
+}));
 vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
 vi.mock('#lib/dynamic-components/navigation/contestant/index.ts', () => ({ ContestantNav: () => undefined }));
 vi.mock('#contestant/utils/contestantAppName.ts', () => ({ getContestantAppName: () => 'contestant app' }));
@@ -74,6 +127,12 @@ vi.mock('#contestant/utils/contestantAppName.ts', () => ({ getContestantAppName:
 const ContestantLayout = (await import('./+layout.svelte')).default;
 
 let teardown: (() => void) | undefined;
+
+beforeEach(() => {
+  topBarSettings = settingsOverlay<TopBarSettings, DeepPartial<TopBarSettings>>(TOP_BAR_BASE, (acc, ov) =>
+    mergeSettings(acc, ov)
+  );
+});
 
 /** Mount the layout, and return the element it was mounted into. */
 function mountLayout(): HTMLElement {
@@ -101,6 +160,11 @@ afterEach(() => {
   clearLogoutFailure.mockClear();
   box.current = SIGNED_IN;
   state.routeId = PROTECTED_ROUTE;
+  state.data = {};
+  settings.access.contestantApp = true;
+  settings.dataAdapter.supportsContestantApp = true;
+  rendered.layout.mockClear();
+  rendered.maintenance.mockClear();
 });
 
 describe('the contestant layout and the message of a failed sign-out', () => {
@@ -185,5 +249,84 @@ describe('the contestant layout and the message of a failed sign-out', () => {
     mountLayout();
 
     expect(clearLogoutFailure).not.toHaveBeenCalled();
+  });
+});
+
+describe('the contestant layout while the Contestant App is closed', () => {
+  it('renders the maintenance page and not the app for a request outside act-as', () => {
+    settings.access.contestantApp = false;
+
+    mountLayout();
+
+    expect(rendered.maintenance).toHaveBeenCalled();
+    expect(rendered.layout).not.toHaveBeenCalled();
+  });
+
+  it('renders the app and not the maintenance page for a request in which an administrator acts as an entity', () => {
+    settings.access.contestantApp = false;
+    state.data = { actAs: ACT_AS };
+
+    mountLayout();
+
+    expect(rendered.layout).toHaveBeenCalled();
+    expect(rendered.maintenance).not.toHaveBeenCalled();
+  });
+
+  it('renders the maintenance page in act-as too when the data adapter does not support the app', () => {
+    settings.dataAdapter.supportsContestantApp = false;
+    state.data = { actAs: ACT_AS };
+
+    mountLayout();
+
+    expect(rendered.maintenance).toHaveBeenCalled();
+    expect(rendered.layout).not.toHaveBeenCalled();
+  });
+
+  it('renders the app while it is open, outside act-as', () => {
+    mountLayout();
+
+    expect(rendered.layout).toHaveBeenCalled();
+    expect(rendered.maintenance).not.toHaveBeenCalled();
+  });
+});
+
+describe("the contestant layout and the top bar's Log out", () => {
+  it('shows Log out outside act-as', () => {
+    mountLayout();
+
+    expect(topBarSettings.current.actions.logout).toBe('show');
+  });
+
+  it('hides Log out while an administrator acts as an entity, from the first render', () => {
+    state.data = { actAs: ACT_AS };
+
+    mountLayout();
+
+    expect(topBarSettings.current.actions.logout).toBe('hide');
+  });
+
+  it('follows act-as as the page data changes under the mounted layout', () => {
+    mountLayout();
+    expect(topBarSettings.current.actions.logout).toBe('show');
+
+    state.data = { actAs: ACT_AS };
+    flushSync();
+    expect(topBarSettings.current.actions.logout).toBe('hide');
+
+    state.data = {};
+    flushSync();
+    expect(topBarSettings.current.actions.logout).toBe('show');
+  });
+
+  it('leaves the base, with Log out hidden, once the layout is gone', () => {
+    mountLayout();
+    expect(topBarSettings.current.actions.logout).toBe('show');
+
+    teardown?.();
+    teardown = undefined;
+    flushSync();
+
+    expect(topBarSettings.current.actions.logout).toBe('hide');
+    expect(topBarSettings.size).toBe(0);
   });
 });

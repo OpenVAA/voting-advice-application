@@ -9,6 +9,9 @@ github_issues: [824]
 files:
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
   - apps/frontend/src/routes/(voters)/(located)/questions/+page.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Reconcile selected question categories after located change

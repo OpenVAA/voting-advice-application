@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Add a nomination",
+    "add": "Edit nominations",
     "constituencies": {
       "ingress": {
         "candidate": "Select the constituency you are standing in.",
@@ -10,6 +10,7 @@
         "candidate": "No election you can be nominated in is held in this constituency.",
         "organization": "No election your party can be nominated in is held in this constituency."
       },
+      "selectionRequired": "Select a constituency for each election to continue.",
       "severalKept": "You have several nominations in this election. They are kept as they are; you can change their details in the next step.",
       "title": {
         "candidate": "What is your constituency?",
@@ -91,10 +92,6 @@
         "candidate": "No party is available for selection yet.",
         "organization": "No alliance is available for selection yet."
       },
-      "notNominatedHint": {
-        "candidate": "Not nominated here yet. Choosing it also adds the party’s nomination, which an administrator must confirm.",
-        "organization": "Not nominated here yet. Choosing it also adds the alliance’s nomination, which an administrator must confirm."
-      },
       "other": {
         "candidate": "Other",
         "organization": "Other"
@@ -108,6 +105,31 @@
         "organization": "Name of the alliance"
       },
       "unlisted": "No longer available for selection. You can keep it or choose another."
+    },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Your requested party {requested} was accepted.",
+        "organization": "Your requested alliance {requested} was accepted."
+      },
+      "created": {
+        "candidate": "Your requested party was added as {party}.",
+        "organization": "Your requested alliance was added as {party}."
+      },
+      "dismissFailed": "The notice could not be dismissed. Please try again.",
+      "linked": {
+        "candidate": "Your requested party was linked to {party}.",
+        "organization": "Your requested alliance was linked to {party}."
+      },
+      "loadFailed": "What came of your requested parties and alliances could not be loaded.",
+      "reasonLabel": "Reason",
+      "rejected": {
+        "candidate": "Your requested party {requested} was not accepted.",
+        "organization": "Your requested alliance {requested} was not accepted."
+      },
+      "removed": {
+        "candidate": "The party this nomination stood under was removed. This nomination has no party now.",
+        "organization": "The alliance this nomination stood under was removed. This nomination has no alliance now."
+      }
     },
     "requestedParent": "Requested by you. It is not in the application yet; an administrator will check it.",
     "state": {

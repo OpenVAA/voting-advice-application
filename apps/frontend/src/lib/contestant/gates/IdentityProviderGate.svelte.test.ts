@@ -220,6 +220,11 @@ function one<TElement extends Element = HTMLElement>(target: HTMLElement, select
   return found[0];
 }
 
+/** The assertive live regions under `target` that hold no message yet: an error announced into one of them was put into a region that existed before it. */
+function emptyAssertiveRegions(target: HTMLElement): Array<Element> {
+  return [...target.querySelectorAll('[aria-live="assertive"]')].filter((region) => region.childElementCount === 0);
+}
+
 function container(target: HTMLElement): HTMLElement {
   return one(target, SEL.container);
 }
@@ -436,12 +441,13 @@ describe('IdentityProviderGate — what is never shown', () => {
 describe('IdentityProviderGate — Continue with a form', () => {
   it('sends nothing for an empty form, shows each error and focuses the name’s default-locale control first', async () => {
     const target = render({ user: userWith({ ownOrganizationUnnamed: true }) });
+    const regions = emptyAssertiveRegions(target);
 
     await press(target, SEL.submit);
 
     expect(register).not.toHaveBeenCalled();
     const nameError = one(target, SEL.nameError);
-    expect(nameError.getAttribute('role')).toBe('alert');
+    expect(regions).toContain(nameError.parentElement);
     expect(nameError.textContent).toContain(KEY.nameRequired);
     expect(nameError.textContent).toContain(`lang.${DEFAULT_LOCALE}`);
     const control = nameControl(target, DEFAULT_LOCALE);
@@ -577,11 +583,12 @@ describe('IdentityProviderGate — Continue with a form', () => {
       register.mockImplementation(reply);
       const target = render();
       fillAddress(target);
+      const regions = emptyAssertiveRegions(target);
 
       await press(target, SEL.submit);
 
       const error = one(target, SEL.error);
-      expect(error.getAttribute('role')).toBe('alert');
+      expect(regions).toContain(error.parentElement);
       expect(error.textContent).toContain(KEY.saveFailed);
       expect(attributes(target).gateState).toBe('failed');
       expect(one<HTMLInputElement>(target, SEL.email).value).toBe(TYPED);

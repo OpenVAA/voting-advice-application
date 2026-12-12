@@ -1,10 +1,9 @@
 {
   "contestantApp.questions": {
-    "answerQuestion": "Dës Fro beäntwerten",
+    "answerOneByOne": "D’Froen eng no der anerer beäntweren",
     "answerQuestionFirst": "Beäntwert wgl. fir d’éischt d’Fro",
     "answerSaveError": "D’Äntwert konnt net gespäichert ginn",
-    "editAnswer": "Är Äntwert änneren",
-    "enterMissingAnswers": "Feelend Äntwerten aginn",
+    "enterMissingAnswers": "Feelend Äntwerten eng no der anerer aginn",
     "error": {
       "answerNotFound": "Keng Äntwert fonnt fir Fro {questionId}",
       "invalidAnswer": "Ongëlteg Äntwert fir Fro {questionId}",
@@ -21,6 +20,8 @@
     },
     "notAnswered": "Dir hutt dës Fro net beäntwert.",
     "openAnswerPrompt": "Argumenter",
+    "orAnswerAllInOneGo": "oder all op eemol beäntweren",
+    "selectionOutOfLimits": "Wielt esou vill Optiounen, wéi d’Fro erlaabt, fir Är Äntwert ze späicheren.",
     "start": "Är Meenungen aginn",
     "tip": "Dir kënnt dës Säit spéider nach eng Kéier opmaachen, fir Är Äntwerten ze gesinn.",
     "title": "Är Meenungen",
@@ -33,7 +34,6 @@
           "numUnansweredQuestions=*": "Et bleiwen {numUnansweredQuestions} onbeäntwert Froen iwwreg."
         }
       }
-    ],
-    "viewAnswer": "Är Äntwert gesinn"
+    ]
   }
 }

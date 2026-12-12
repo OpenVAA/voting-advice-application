@@ -93,7 +93,7 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
       aria-controls={menuId}
       aria-label={t('common.openMenu')}
       disabled={navigationSettings.current.hide}
-      class="btn btn-ghost drawer-button gap-md text-neutral flex cursor-pointer items-center">
+      class="btn btn-ghost gap-md text-neutral flex cursor-pointer items-center">
       <Icon name="menu" class={navigationSettings.current.hide ? 'hidden' : undefined} />
       <!-- inverse={invertLogo} -->
       <AppLogo inverse={false} aria-hidden="true" />

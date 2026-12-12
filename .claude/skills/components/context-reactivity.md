@@ -56,10 +56,21 @@ also the three user-level accessors derived from page data: `user`, `entities` a
 `selectedEntity` — the signed-in user, the entities they edit, and the one the route's `entityType` and `entityId` params name — and
 `homeRoute`, the built route "home" leads to from the current page: that entity's home when the
 route params name one, the app root otherwise. They sit beside `userData`, which stays a stable
-reference; read them as `contestantCtx.X`. Two more on the contestant context: `nominationsLocked`,
+reference; read them as `contestantCtx.X`. Three more on the contestant context: `nominationsLocked`,
 which, like `answersLocked`, is derived from the one app setting `access.contestantEditing`
 (`getContestantEditing` of `@openvaa/app-shared`): `answersLocked` while it is `locked`,
-`nominationsLocked` while it is `nominationsLocked` or `locked`, and
+`nominationsLocked` while it is `nominationsLocked` or `locked`. Both locks are **effective**: they
+are `false` under every value while `actAs` is set, so an administrator acting as the entity edits
+through them; the lock that holds for the contestant is `actAs.contestantLock`, which is what the
+act-as banner reads. `actAs` itself is a reactive accessor too, derived from `page.data.actAs` (the
+protected server load's `ActAsState | undefined`: `entityType`, `entityId` and `contestantLock`,
+one of `'closed'`, `'locked'`, `'nominationsLocked'` or `null`), so read it as `contestantCtx.actAs`
+and never destructure it. While it is set, `entities` and `selectedEntity` are built from the
+admin's entity-level read (`page.data.contestantUserData.entity`, carrying `confirmed`) rather than
+from the user's own editor grants;
+`nominationEntryOffered`, whether the nomination editor lets the selected entity in
+(`nominationEntryOfferedOf` over the two locks, the elections' nomination shapes and the entity's
+type), which every `taskStateOf` caller passes, the field being required; and
 `questionsReady`, which is `true` once the question lists were rolled up for a loaded entity with a
 selected election — the fact that tells an empty list that means "no questions" from one that means
 "not loaded yet". The lists themselves are scoped to the loaded entity's type and are empty while no
@@ -75,14 +86,17 @@ hold the entity's tasks:
   store holds the entity the route names and `questionsReady` is true.
 
 The context has no member of its own for a part of the state: read each off it, as
-`contestantCtx.taskState.X`, inside the tracking scope.
+`contestantCtx.taskState.X`, inside the tracking scope. The members are those of the `TaskState` type in
+`apps/frontend/src/lib/contestant/tasks/taskState.ts`:
 
-- `taskState.tasks` — the entity's tasks in order, each with a status that is `undefined` while the
-  facts it rests on are not loaded.
-- `taskState.nextStep` — the first incomplete task and its route, `undefined` when there is none and
-  while the state is not known.
-- `taskState.previewOpen` — false while the state is not known.
-- `taskState.allComplete` — false for an entity with no nomination and while the state is not known.
+- `tasks` — the entity's tasks in order, each with a status that is `undefined` while the facts it rests
+  on are not loaded; empty while nothing is known of the entity.
+- `nextStep` — the first incomplete task and its route, `undefined` when there is none and while the
+  state is not known.
+- `previewOpen` — false while the state is not known.
+- `known` — whether every task's status is decided; while it is false nothing else in the state says
+  what is left to do.
+- `allComplete` — false for an entity with no nomination and while the state is not known.
 
 `taskState` and its members `tasks` and `nextStep` are **value-replacing**: `taskStateOf` returns a fresh object on
 every call, so the reference changes on every change and a `$derived(contestantCtx.taskState)` read

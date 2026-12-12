@@ -4,7 +4,7 @@ import { requireAdminIdentity } from './requireAdminIdentity';
 /**
  * The ENDPOINT presentation of {@link requireAdminIdentity}: the same decision, a different rejection.
  *
- * This is one of exactly two wrappers over the shared decision, and the only thing it contains is the shape of the refusal. Its sibling `requireAdminAction` returns a SvelteKit action failure for the two admin form actions; this one returns a JSON `Response` for the six `/api/admin/jobs/**` endpoints. Neither re-derives what "admin" means.
+ * This is one of exactly two wrappers over the shared decision, and the only thing it contains is the shape of the refusal. Its sibling `requireAdminAction` returns a SvelteKit action failure for the Admin App's form actions; this one returns a JSON `Response` for the six `/api/admin/jobs/**` endpoints. Neither re-derives what "admin" means.
  *
  * ## What moved, and what did not
  *

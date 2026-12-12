@@ -6,6 +6,9 @@ files:
   - packages/dev-seed/tests/integration/default-template.integration.test.ts
 tags: [supabase, dev-seed, tests, improvement]
 keywords: [rls, anon, integration-test, vacuous-pass, guard]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -15,6 +15,7 @@
 -- - enforce_entity_immutability() - gate the entity confirmation flag and freeze a confirmed entity's name and short name
 -- - validate_entity_type_list() - refuse an entity type filter that is not null or a JSON array of entity types
 -- - validate_entity_color() - refuse an entity colour that is not null or an object of hex colours under normal and dark
+-- - private.blank_trimmed(text), private.blank_collapsed(text) - a text with its blanks of any kind trimmed, and also with its inner runs of blanks collapsed
 --------------------------------------------------------------------------------
 -- is_localized_string: check if a JSONB value is a localized string object
 --
@@ -606,7 +607,7 @@ $$;
 --
 -- A row is the caller's own when the caller holds `nomination.edit` on the entity it nominates. That is the question `entity_insert_nominations` and `entity_update_nominations` ask, put to `user_can` at entity scope with the entity type derived from the four foreign keys, because the generated `entity_type` column is NULL in a BEFORE trigger. It is asked only when the symbol is set or changed, and an answer of NULL refuses.
 --
--- A placeholder parent row, which `entity_insert_parent_nominations` lets a child nominee insert for an organization, is not the caller's own: the caller holds `nomination.edit` on its own entity and not on the organization that row nominates. So a candidate cannot set a party's symbol through the row it may create for that party.
+-- A provisional parent row, the unconfirmed nomination that `entity_insert_parent_nominations` lets a child nominee insert for an organization, is not the caller's own: the caller holds `nomination.edit` on its own entity and not on the organization that row nominates. So a candidate cannot set a party's symbol through the row it may create for that party.
 --
 -- A symbol changed by an entity's editor is an edit like any other: rule 2 of `enforce_nomination_confirmation` turns the row's confirmation off, so an administrator reviews the symbol before voters see it.
 --
@@ -840,3 +841,43 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE SCHEMA IF NOT EXISTS private;
+
+--------------------------------------------------------------------------------
+-- blank_trimmed: a text with its leading and trailing blanks removed
+--
+-- A blank is white space of any kind: the Unicode white-space characters and the byte order mark. The class is stated here, once, in escapes, and every writer that trims a name, a symbol or a reason asks this function or private.blank_collapsed rather than btrim, which removes only the ASCII space, or `[[:space:]]`, whose reach depends on the locale. NULL gives NULL.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.blank_trimmed (p_text text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT regexp_replace(
+    p_text,
+    '^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$',
+    '',
+    'g'
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- blank_collapsed: a text trimmed as private.blank_trimmed trims it, with every inner run of blanks collapsed to one space
+--
+-- NULL gives NULL.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.blank_collapsed (p_text text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT regexp_replace(
+    private.blank_trimmed(p_text),
+    '[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+',
+    ' ',
+    'g'
+  );
+$$;
+
+-- Pure functions, called by the SECURITY INVOKER writers as their caller. The blanket grant on the private schema in 301-auth-functions.sql also reaches them.
+GRANT
+EXECUTE ON FUNCTION private.blank_trimmed (text),
+private.blank_collapsed (text) TO authenticated,
+service_role;

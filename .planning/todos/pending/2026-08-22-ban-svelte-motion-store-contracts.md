@@ -9,6 +9,9 @@ files:
 source: Phase 143 (D-07)
 tags: [frontend, tooling, improvement]
 keywords: [svelte-motion, tweened, tween, eslint, runes]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

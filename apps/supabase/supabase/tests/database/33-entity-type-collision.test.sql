@@ -6,7 +6,7 @@
 --
 -- The collision rows, one extra auth user and its entity grant are created inside this transaction rather than in create_test_data (), so no other file's fixture moves.
 --
--- Depends on: 00-helpers.test.sql (create_test_data, set_test_user, reset_role, test_id, test_user_id, test_user_grants).
+-- Depends on: 00-helpers.test.sql (create_test_data, set_test_user, reset_role, test_id, test_user_id, test_user_grants, test_entity_version).
 BEGIN;
 
 SET
@@ -553,8 +553,9 @@ SELECT
         test_id ('question_b')::text,
         '{"value": 1}'::jsonb
       ),
+      test_entity_version ('candidate', test_id ('org_a')),
       false
-    ),
+    ) -> 'answers',
     jsonb_build_object(
       test_id ('question_b')::text,
       '{"value": 1}'::jsonb
@@ -562,19 +563,17 @@ SELECT
     'the candidate''s editor writes the candidate''s answers through the shared id named as a candidate'
   );
 
--- The same editor naming the organization reaches no row it may update.
+-- The same editor naming the organization reaches no row it may update. The organization is readable to every caller and holds the version the call names, so the refusal is 42501 and not OV007.
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), false)$$,
+      $$SELECT public.upsert_answers ('organization', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), test_entity_version ('organization', %L), false)$$,
       test_id ('org_a'),
-      test_id ('question_a')::text
-    ),
-    'P0001',
-    format(
-      'Entity not found or access denied: %s',
+      test_id ('question_a')::text,
       test_id ('org_a')
     ),
+    '42501',
+    'upsert_answers: the entity cannot be edited by the caller',
     'the candidate''s editor cannot write the organization''s answers through the shared id named as an organization'
   );
 
@@ -632,8 +631,9 @@ SELECT
         test_id ('question_a')::text,
         '{"value": 2}'::jsonb
       ),
+      test_entity_version ('organization', test_id ('org_a')),
       false
-    ),
+    ) -> 'answers',
     jsonb_build_object(
       test_id ('question_a')::text,
       '{"value": 2}'::jsonb
@@ -650,8 +650,9 @@ SELECT
         test_id ('question_b')::text,
         '{"value": 2}'::jsonb
       ),
+      test_entity_version ('candidate', test_id ('org_a')),
       true
-    ),
+    ) -> 'answers',
     jsonb_build_object(
       test_id ('question_b')::text,
       '{"value": 2}'::jsonb
@@ -707,7 +708,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('faction', %L, '{}'::jsonb, false)$$,
+      $$SELECT public.upsert_answers ('faction', %L, '{}'::jsonb, now(), false)$$,
       test_id ('faction_a')
     ),
     'P0001',
@@ -718,7 +719,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('alliance', %L, '{}'::jsonb, false)$$,
+      $$SELECT public.upsert_answers ('alliance', %L, '{}'::jsonb, now(), false)$$,
       test_id ('org_a')
     ),
     'P0001',
@@ -729,7 +730,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers (NULL, %L, '{}'::jsonb, false)$$,
+      $$SELECT public.upsert_answers (NULL, %L, '{}'::jsonb, now(), false)$$,
       test_id ('org_a')
     ),
     'P0001',

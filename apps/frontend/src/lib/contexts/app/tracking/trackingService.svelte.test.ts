@@ -12,11 +12,19 @@ function handle<TValue>(value: TValue): { current: TValue } {
 /** The bodies handed to the mocked transport, in order. */
 let sentBodies: Array<string> = [];
 
+/** The forward policies registered with the mocked client error reporter, in order. */
+let forwardPolicies: Array<() => boolean> = [];
+
 async function importTracking(browser: boolean) {
   vi.doMock('$app/env', () => ({ browser }));
   vi.doMock('./relayTransport', () => ({
     sendBatch: (body: string) => {
       sentBodies.push(body);
+    }
+  }));
+  vi.doMock('#lib/clientErrors/reporter.ts', () => ({
+    setClientErrorForwardPolicy: (policy: () => boolean) => {
+      forwardPolicies.push(policy);
     }
   }));
   const mod = await import('./trackingService.svelte');
@@ -90,6 +98,7 @@ describe('trackingService (pure-rune producer)', () => {
   beforeEach(() => {
     vi.resetModules();
     sentBodies = [];
+    forwardPolicies = [];
     clock = 1_000;
     vi.spyOn(performance, 'now').mockImplementation(() => clock);
   });
@@ -97,6 +106,7 @@ describe('trackingService (pure-rune producer)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.doUnmock('./relayTransport');
+    vi.doUnmock('#lib/clientErrors/reporter.ts');
     Reflect.deleteProperty(navigator, 'globalPrivacyControl');
   });
 
@@ -408,6 +418,44 @@ describe('trackingService (pure-rune producer)', () => {
     });
   });
 
+  describe('the client error forward policy', () => {
+    it('is registered in the browser and follows the event send policy', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        trackingService(inputs({ consent: 'granted' }));
+        trackingService(inputs({ consent: 'denied' }));
+        trackingService(inputs({ trackEvents: false, consent: 'granted' }));
+        expect(forwardPolicies.map((policy) => policy())).toEqual([true, false, false]);
+      });
+      cleanup();
+    });
+
+    it("reads the Contestant App's own consent on a Contestant route", async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        trackingService({
+          ...inputs(),
+          userPreferences: handle({
+            dataCollection: { consent: 'granted', date: '2026-10-19' },
+            contestantDataConsent: { consent: 'denied', date: '2026-10-19' }
+          } as UserPreferences),
+          routeId: () => '/contestant/(protected)'
+        });
+        expect(forwardPolicies.map((policy) => policy())).toEqual([false]);
+      });
+      cleanup();
+    });
+
+    it('is not registered on the server', async () => {
+      const { trackingService } = await importTracking(false);
+      const cleanup = $effect.root(() => {
+        trackingService(inputs({ consent: 'granted' }));
+        expect(forwardPolicies).toEqual([]);
+      });
+      cleanup();
+    });
+  });
+
   describe('consentPreferenceKey', () => {
     it('picks contestantDataConsent on Contestant App routes only', async () => {
       const { consentPreferenceKey } = await import('./sendPolicy');
@@ -419,6 +467,38 @@ describe('trackingService (pure-rune producer)', () => {
       expect(consentPreferenceKey(null)).toBe('dataCollection');
       expect(consentPreferenceKey(undefined)).toBe('dataCollection');
     });
+  });
+
+  it('records no pageview and no event while an administrator acts as an entity', async () => {
+    const { trackingService } = await importTracking(true);
+    const cleanup = $effect.root(() => {
+      const svc = trackingService({ ...inputs({ consent: 'granted' }), actingAs: () => true });
+      svc.startPageview(ROUTE.ContestantAppEntityHome, { entityType: 'candidate', entityId: 'candidate-1' });
+      svc.track('contestantAnswer_saved', { from: 'list' });
+      svc.submitAllEvents();
+      expect(sentBodies).toHaveLength(0);
+    });
+    cleanup();
+  });
+
+  it('sends nothing recorded while acting as an entity at a flush made after acting ends, and counts the next view', async () => {
+    const { trackingService } = await importTracking(true);
+    const cleanup = $effect.root(() => {
+      let actingAs = true;
+      const svc = trackingService({ ...inputs({ consent: 'granted' }), actingAs: () => actingAs });
+      svc.startPageview(ROUTE.ContestantAppEntityHome, { entityType: 'candidate', entityId: 'candidate-1' });
+      svc.track('contestantAnswer_saved', { from: 'question' });
+      actingAs = false;
+      svc.submitAllEvents();
+      expect(sentBodies).toHaveLength(0);
+
+      svc.startPageview(HOME, {});
+      svc.track('menu_open');
+      svc.submitAllEvents();
+      expect(bodies().map((body) => body.routeId)).toEqual([HOME]);
+      expect(namesPerBody()).toEqual([['pageview', 'menu_open']]);
+    });
+    cleanup();
   });
 
   // The members `appContext` takes from this producer travel on through the three downstream `{ ...appContext }` spreads, and the forward itself is an `Object.assign`, which, like spread, copies OWN-ENUMERABLE properties only. Svelte 5 compiles bare `$state`/`$derived` CLASS fields to PROTOTYPE accessors that are not own-enumerable and would be dropped by both.

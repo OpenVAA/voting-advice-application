@@ -8,6 +8,9 @@ files:
   - apps/frontend/src/hooks.server.ts
 tags: [voter, frontend, bug]
 keywords: [dev-server-crash, cookies, supabase-ssr, cold-navigation, auth-refresh]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

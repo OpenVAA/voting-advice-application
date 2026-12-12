@@ -212,6 +212,9 @@ const NON_PROJECT_SCOPED_TABLES = {
  * holds, and the adapter asks it only when the caller can read no `app_settings` row. It takes the
  * project as a required argument, so it is held to check 4.
  *
+ * `project_default_locale` returns only the project's `default_locale`, for the id the adapter
+ * already holds. It takes the project as a required argument, so it is held to check 4.
+ *
  * `get_public_app_settings` returns four stored settings values of one project and never a
  * row: whether the Contestant app is accessible, how far contestants may edit their own data
  * (`access.contestantEditing`), the entity types it serves with the registration modes of each, and whether usage events are tracked. The adapter
@@ -233,15 +236,40 @@ const NON_PROJECT_SCOPED_TABLES = {
  * it is held to check 4.
  *
  * `get_entity_nominations` returns the nominations of one entity the caller edits in one project,
- * each with the names of its election, its constituency and the entity it is nominated under, and
- * NULL for every other entity. It takes the project as a required argument beside the entity's type
+ * or that lies in a project where the caller holds `project.edit_nominations`, each with the names
+ * of its election, its constituency and the entity it is nominated under, and NULL for every other
+ * entity. It takes the project as a required argument beside the entity's type
  * and id, and reads nominations of that project alone, so it is held to check 4.
  *
  * `get_nomination_parent_options` returns the organizations or the alliances of one project that a
- * nomination of one entity the caller edits in that project may be placed under, each with its type,
+ * nomination of one entity the caller edits in that project, or administers there with
+ * `project.edit_nominations`, may be placed under, each with its type,
  * names, colour and image and the contests asked about at which it is nominated, and NULL for every
  * other entity. It takes the project as a required argument beside the entity's type and id, and
  * reads entities and nominations of that project alone, so it is held to check 4.
+ *
+ * `get_entity_user_data` returns the editable row of one candidate or organization of one project,
+ * with its confirmation and version, to the entity's editor and to a holder of
+ * `project.edit_entities` on that project, and no row to anyone else. It takes the project as a
+ * required argument beside the entity's type and id, and returns a row only when the entity lies in
+ * that project, so it is held to check 4.
+ *
+ * `request_entity_name_change`, `dismiss_contestant_notice` and `get_entity_notices` record, end and
+ * read the name-change request and the outcome notices of one entity the caller edits in one
+ * project: each takes the project as a required argument and asks the caller's editor grant on an
+ * entity of that project, so each is held to check 4; `get_entity_notices` also answers a holder of
+ * `project.edit_entities` on the project, through the table's row-level security.
+ * `admin_get_nomination_panel` answers the nominations of one candidate or organization with their
+ * parent status to a caller who holds `project.edit_nominations` on that project, only when the
+ * entity lies in that project, so it is held to check 4.
+ *
+ * `admin_nomination_actions` applies a batch of nomination and name-change decisions in one project.
+ * It refuses with 42501 a caller who does not hold `project.edit_entities` on it, and answers
+ * `forbidden` for each nomination action of a caller who does not also hold `nomination.confirm`
+ * there. `admin_pending_tasks` lists that project's pending review tasks and answers NULL to a
+ * caller who does not hold `project.edit_entities` on it. Each takes the project as its first
+ * required argument (`509-admin-nomination-review-rpcs.sql` L676 and L1295), so both are held to
+ * check 4.
  *
  * `get_caller_account_state` returns, to the signed-in caller alone, two facts about the caller's
  * own account: whether it holds a password, and whether the address it is changing to is another
@@ -254,8 +282,29 @@ const NON_PROJECT_SCOPED_TABLES = {
  * and every row it reads or writes passes the row-level security of `nominations`, which holds a
  * nomination to the project of its entity, its election and its constituency. It is dispositioned by
  * identity, as `upsert_answers` is.
+ *
+ * `admin_create_invitation` creates an editor invitation for the one entity named by its type and
+ * id, in the entity's own project, read and written under the caller's row-level security. It is
+ * dispositioned by identity.
+ *
+ * `admin_detach_entity_editor` deletes one user's editor grant on the one entity named by its type
+ * and id. It runs with owner rights and asks `user_can` for `project.edit_entities` on that entity's
+ * own project before it deletes, so it is dispositioned by identity.
+ *
+ * `admin_replace_invitation` replaces one unclaimed editor invitation of one entity. It takes the
+ * project as a required argument beside the entity's type and id and the invitation id, and refuses
+ * an invitation of another project, so it is held to check 4.
+ *
+ * `update_entity_properties` writes the names, image, colour and confirmation of the one candidate
+ * or organization named by its type and id. It takes no project: it runs with the caller's own
+ * rights, and the entity tables' row-level security admits only an entity the caller edits or whose
+ * project the caller holds `project.edit_entities` on, so it is dispositioned by identity, as
+ * `upsert_answers` is.
  */
 const PROJECT_SCOPED_RPCS = {
+  admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
+  admin_detach_entity_editor: "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
+  admin_replace_invitation: 'requires p_project_id',
   get_nominations: 'requires p_project_id',
   get_questions: 'requires p_project_id',
   get_user_entities: 'requires p_project_id',
@@ -263,14 +312,21 @@ const PROJECT_SCOPED_RPCS = {
   get_entity_user_data: 'requires p_project_id',
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',
+  admin_get_nomination_panel: 'requires p_project_id',
+  admin_nomination_actions: 'requires p_project_id',
+  admin_pending_tasks: 'requires p_project_id',
+  dismiss_contestant_notice: 'requires p_project_id',
+  get_entity_notices: 'requires p_project_id',
+  request_entity_name_change: 'requires p_project_id',
   claim_invitations: 'requires p_project_id',
   get_user_project_grants: 'requires p_project_id',
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
+  update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
   merge_question_custom_data: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
+  project_default_locale: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
-  get_caller_account_state: 'scoped-by-identity: the caller account alone, no project read',
   user_can:
     'scoped-by-identity: the caller JWT grants claim, asked of the target the call names (the adapter passes its own project id)'
 };
@@ -289,11 +345,14 @@ const PROJECT_SCOPED_RPCS = {
  *
  * `identity-callback` reads no project from its environment and acts in the project its request
  * names. `account-access` serves the project its `PUBLIC_PROJECT_ID` names and refuses a request
- * that names another, so its request carries the project too.
+ * that names another, so its request carries the project too. `contestant-admin` likewise serves the
+ * project its `PUBLIC_PROJECT_ID` names and refuses a request that names another, so every operation
+ * the admin writer invokes carries the project.
  */
 const PROJECT_SCOPED_EDGE_FUNCTIONS = {
   'send-email': 'requires a project term',
   'account-access': 'requires a project term',
+  'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term'
 };
 
@@ -317,8 +376,8 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/sessionGone.ts`,
   `${ADAPTER_DIR}/utils/bySortOrderThenId.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
+  `${ADAPTER_DIR}/utils/entityImageUpload.ts`,
   `${ADAPTER_DIR}/utils/entityNominations.ts`,
-  `${ADAPTER_DIR}/utils/fetchAllRows.ts`,
   `${ADAPTER_DIR}/utils/invitationAccess.ts`,
   `${ADAPTER_DIR}/utils/localizeRow.ts`,
   `${ADAPTER_DIR}/utils/mapRow.ts`,
@@ -327,6 +386,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/parseJsonbColumn.ts`,
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
+  `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
   `${ADAPTER_DIR}/utils/storageUrl.ts`,

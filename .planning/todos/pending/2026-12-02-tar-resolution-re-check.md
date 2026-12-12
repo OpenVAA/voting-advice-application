@@ -10,6 +10,9 @@ files:
   - package.json
   - yarn.lock
 tags: [security, dependencies, dependency-audit, waiver]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

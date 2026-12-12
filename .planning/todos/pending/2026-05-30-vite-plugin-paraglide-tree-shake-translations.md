@@ -7,6 +7,9 @@ priority: low
 suggested_phase: future-bundle-perf
 tags: [frontend, tooling, translations, improvement]
 keywords: [vite, paraglide, tree-shaking, bundle-size, i18n, supportedLocales, runtime-override, stage-b, performance, vite-plugin, locales]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Vite plugin to tree-shake Paraglide translations by tenant-supported locales

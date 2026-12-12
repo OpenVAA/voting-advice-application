@@ -1,18 +1,20 @@
 import { fail } from '@sveltejs/kit';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { forbidden } from './actionFailures';
 import { requireAdminIdentity } from './requireAdminIdentity';
-import type { ActionFailure } from '@sveltejs/kit';
+import type { ActionFailure, RequestEvent } from '@sveltejs/kit';
 
 /**
- * The refusal body both admin form actions already speak.
+ * The refusal body every admin form action speaks.
  *
- * Both actions return `fail(status, { type: 'error', error })` for their bad-input and unauthenticated cases and their pages render exactly that, so the authorization refusal reuses the shape rather than introducing a second one the page would have to learn.
+ * Every action returns `fail(status, { type: 'error', error })` for its bad-input and unauthenticated cases and its page renders exactly that, so the authorization refusal reuses the shape rather than introducing a second one the page would have to learn.
  */
-type AdminActionFailure = { type: 'error'; error: string };
+export type AdminActionFailure = { type: 'error'; error: string };
 
 /**
  * The FORM-ACTION presentation of {@link requireAdminIdentity}: the same decision, a different rejection.
  *
- * This is one of exactly two wrappers over the shared decision, and the only thing it contains is the shape of the refusal. Its sibling `requireVerifiedAdmin` returns a JSON `Response` for the six `/api/admin/jobs/**` endpoints; this one returns a SvelteKit action failure for the two admin form actions. Neither re-derives what "admin" means, which is what makes all eight sites say the same thing.
+ * This is one of exactly two wrappers over the shared decision, and the only thing it contains is the shape of the refusal. Its sibling `requireVerifiedAdmin` returns a JSON `Response` for the six `/api/admin/jobs/**` endpoints; this one returns a SvelteKit action failure for every Admin App form action. Neither re-derives what "admin" means, which is what makes every call site say the same thing.
  *
  * ## Why the two statuses are the ones they are, and must stay split
  *
@@ -24,7 +26,7 @@ type AdminActionFailure = { type: 'error'; error: string };
  *
  * ## Order is the property, not presence
  *
- * Call this FIRST in the action, before the form body is read and before any writer is constructed. A gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards.
+ * Call this FIRST in the action, before the form body is read and before any writer is constructed. A gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards. {@link adminFormAction} makes that order structural for an action that reads a form and writes through the admin writer.
  * @param source.fetch - The action's request-scoped `fetch`.
  * @param source.locals - The action's `event.locals`, carrying this request's client and `safeGetSession`.
  * @returns The `ActionFailure` the action must return when the caller is rejected, or `undefined` when the caller is a verified admin.
@@ -40,11 +42,27 @@ export async function requireAdminAction({
 
   switch (verdict.outcome) {
     case 'unauthenticated':
-      // The message both actions already returned for this case, preserved verbatim so the page's rendering is unchanged for the one branch that existed before.
+      // The message the actions return for this case, kept verbatim so the pages render it unchanged.
       return fail(401, { type: 'error', error: 'Authentication required' });
     case 'forbidden':
-      return fail(403, { type: 'error', error: 'Administrator access required' });
+      return forbidden();
     case 'allowed':
       return undefined;
   }
+}
+
+/**
+ * An Admin App form action that runs {@link requireAdminAction} first, answers its refusal when there is one, and only then reads the form and builds the request's admin writer for the handler.
+ * @param handler - The action's body, given the event, the posted form and the writer.
+ * @returns The form action.
+ */
+export function adminFormAction<TEvent extends RequestEvent, TResult>(
+  handler: (event: TEvent, form: FormData, writer: ReturnType<typeof createAdminWriter>) => Promise<TResult>
+): (event: TEvent) => Promise<TResult | ActionFailure<AdminActionFailure>> {
+  return async (event) => {
+    const denied = await requireAdminAction(event);
+    if (denied) return denied;
+    const form = await event.request.formData();
+    return handler(event, form, createAdminWriter({ fetch: event.fetch, locals: event.locals }));
+  };
 }

@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "seed": "tsx src/cli/seed.ts",
-    "seed:teardown": "tsx src/cli/teardown.ts"
+    "seed:teardown": "tsx src/cli/teardown.ts",
+    "load-accounts": "tsx src/cli/load-accounts.ts"
   },
   "dependencies": {
     "@faker-js/faker": "catalog:",
