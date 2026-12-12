@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Nummännerung",
-      "placeholder": "Net confirméiert Partei",
+      "provisional": "Net confirméiert Partei",
       "requestedAlliance": "Gefrote Walallianz",
       "requestedParty": "Gefrote Partei",
       "unconfirmed": "Net confirméiert Nominatioun"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "Dës Wal verlaangt eng Partei: eng refuséiert Nominatioun muss eng aner kréien.",
-      "placeholder": "Dës Wal verlaangt eng Partei: dës Partei kann nëmme geläscht ginn, andeems se mat enger anerer fusionéiert gëtt."
+      "provisional": "Dës Wal verlaangt eng Partei: dës Partei kann nëmme geläscht ginn, andeems se mat enger anerer fusionéiert gëtt."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} Nominatiounen ënner dëser Partei"
           }
         }
-      ]
+      ],
+      "openParty": "D'Partei opmaachen, fir se ze bestätegen"
     },
     "readOnly": "Dir gesitt déi oppen Aufgaben, mee fir se ze léisen, braucht Dir eng Berechtegung, déi Dir net hutt.",
     "regionLabel": "Tabell vun den oppenen Aufgaben",
@@ -185,7 +186,7 @@
       "confirm": "Bestätegen",
       "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat a seng Partei bestätegt sinn.",
       "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
-      "confirmPartyBody": "D'Partei gëtt eng bestätegt Partei vum Projet.",
+      "confirmPartyBody": "D'Nominatioun vun der Partei an dëser Wal an dësem Wahlbezierk gëtt bestätegt. D'Wieler gesinn se, soubal d'Partei selwer bestätegt ass.",
       "confirmPartyPrompt": "Dës Partei bestätegen?",
       "delete": "Läschen",
       "deleteBody": "Hir Nominatioune bleiwen ouni Partei.",

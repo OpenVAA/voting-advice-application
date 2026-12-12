@@ -99,7 +99,7 @@ Limits:
 
 ### Consent
 
-No consent is asked for this record, and it does not follow the analytics consent or `Sec-GPC`:
+No consent is asked for this record, and it does not follow the analytics consent or `Sec-GPC`; the PostHog forward below does:
 
 1. The record holds no personal data: no identifier, no address, no user agent, no cookie and no text the application composes; a route id carries no values.
 2. The endpoint reads no client address or user agent, and the browser sends no cookie, so nothing in the record can be joined to a visitor.
@@ -110,7 +110,7 @@ Residual risk: an engine error message can still hold unquoted text that a visit
 
 ### PostHog
 
-On a deployment with `ANALYTICS_PROVIDER=posthog`, each accepted report is also sent to PostHog as an `$exception` event, through the analytics relay's queue and PostHog provider, with nothing else to configure. The event carries the record's fields and nothing that identifies the visitor: no visit id, a fresh random id per event, no person profile and no location. It is not sent for a request that carries `Sec-GPC`, nor for a record without a route id. With any other provider nothing goes to PostHog. The server log stays the complete record. Whether analytics as such needs consent is for the deployer to determine. Forwarding the log group to PostHog through a CloudWatch Logs subscription is the other route, and it is not built.
+On a deployment with `ANALYTICS_PROVIDER=posthog`, an accepted report can also be sent to PostHog as an `$exception` event, through the analytics relay's queue and PostHog provider, with nothing else to configure. It is sent only under the same policy as every other usage event: the browser marks each report with whether the visitor's events may be sent on the page, which requires `analytics.trackEvents` and, in the `gated` consent mode, a granted consent (on Contestant App pages, the contestant's own choice), and the server forwards only a report so marked whose request carries no `Sec-GPC`. Nor is it sent for a record without a route id. The server writes its log line either way. The event carries the record's fields and nothing that identifies the visitor: no visit id, a fresh random id per event, no person profile and no location. With any other provider nothing goes to PostHog. The server log stays the complete record. Forwarding the log group to PostHog through a CloudWatch Logs subscription is the other route, and it is not built.
 
 ### Reading them
 

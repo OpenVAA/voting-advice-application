@@ -95,11 +95,11 @@ export async function removeCreatedParties(): Promise<void> {
 }
 
 /**
- * Make a party with a nomination in the child's contest, made by the child's own editor, and set it as the child's parent, as a contestant who names a new party does. The editor must hold its entity editor grant alone, so the nomination is a placeholder: no privileged account made it.
+ * Make a party with a nomination in the child's contest, made by the child's own editor, and set it as the child's parent, as a contestant who names a new party does. The editor must hold its entity editor grant alone, so the nomination is provisional: no privileged account made it.
  *
  * @returns The party's name and its nomination's id.
  */
-export async function insertPlaceholder(
+export async function insertProvisional(
   parentType: 'organization',
   childNominationId: string,
   editor: { readonly id: string }
@@ -112,22 +112,22 @@ export async function insertPlaceholder(
     { scope: 'entity', role: 'editor', target_type: 'candidate' }
   ]);
   const [child] = await reviewRows('nominations', 'id', [childNominationId]);
-  const name = `${REVIEW_NAME_PREFIX} Placeholder ${crypto.randomUUID().slice(0, 8)}`;
+  const name = `${REVIEW_NAME_PREFIX} Provisional ${crypto.randomUUID().slice(0, 8)}`;
   const entity = { project_id: svc.project, name: { en: name }, confirmed: false };
   const party = ok<{ id: string }>(
     await svc.table(`${parentType}s`).insert(entity).select('id').single(),
     `inserting an ${parentType}`
   );
   const { election_id, constituency_id, election_round } = child;
-  const placeholder = {
+  const provisional = {
     project_id: svc.project,
     organization_id: party.id,
     election_id,
     constituency_id,
     election_round
   };
-  const insert = svc.table('nominations').insert({ ...placeholder, confirmed: false, created_by: editor.id });
-  const nomination = ok<{ id: string }>(await insert.select('id').single(), 'inserting a placeholder');
+  const insert = svc.table('nominations').insert({ ...provisional, confirmed: false, created_by: editor.id });
+  const nomination = ok<{ id: string }>(await insert.select('id').single(), 'inserting a provisional nomination');
   await svc.update('nominations', childNominationId, { parent_nomination_id: nomination.id, custom_data: null });
   return { name, nominationId: String(nomination.id) };
 }

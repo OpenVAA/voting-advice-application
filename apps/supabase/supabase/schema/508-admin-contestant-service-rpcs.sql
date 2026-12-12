@@ -11,7 +11,7 @@
 -- - admin_link_request() - which mail an administrator's sign-in or recovery link for an account or an invitation earns, under the shared link throttle
 -- - admin_address_change_check() - whether an editor account's address may be changed to a new one
 -- - admin_audit_record() - write one audit row for a named administrator
--- - admin_request_notice_claim() - claim the decided, unmailed request notices of one batch for mailing, with their recipients
+-- - admin_request_notice_claim() - claim the decided, unmailed request notices of a page of contestants of one batch for mailing, with their recipients
 --
 -- WHO CALLS THEM. The `contestant-admin` Edge Function, as the service role, after it has verified the caller's token, checked that the caller holds `project.edit_entities` on the project and that the project is the deployment's. Every argument is therefore trusted: the functions check nothing about their caller, and p_actor is the user id the Edge Function verified. They read auth.users and private.identity_match_values, which no API role may read, so the service role alone may execute them.
 --
@@ -22,7 +22,7 @@
 -- Depends on:
 -- - 102-entities.sql, 104-nominations.sql, 101-elections.sql (the listed rows)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (private.user_password_set)
+-- - 301-auth-functions.sql (private.user_password_set, private.entity_project_id)
 -- - 305-invitations.sql (public.invitations)
 -- - 506-invitation-rpcs.sql (private.identity_match_values, private.email_link_slots_take)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.is_placeholder_email, private.mask_identity_value)
@@ -83,7 +83,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_entity_in_project: is this a candidate or an organization of the project?
 --
--- False for every other entity type, for an id of another project and for a null argument.
+-- False for every other entity type, for an id of another project and for a null argument. The entity's project is private.entity_project_id's answer.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.admin_entity_in_project (
   p_project_id uuid,
@@ -92,15 +92,11 @@ CREATE OR REPLACE FUNCTION private.admin_entity_in_project (
 ) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN EXISTS (
-      SELECT 1 FROM public.candidates c WHERE c.id = p_entity_id AND c.project_id = p_project_id
-    )
-    WHEN 'organization' THEN EXISTS (
-      SELECT 1 FROM public.organizations o WHERE o.id = p_entity_id AND o.project_id = p_project_id
-    )
-    ELSE false
-  END;
+  SELECT COALESCE(
+    p_entity_type IN ('candidate', 'organization')
+      AND private.entity_project_id(p_entity_type, p_entity_id) = p_project_id,
+    false
+  );
 $$;
 
 --------------------------------------------------------------------------------
@@ -759,34 +755,55 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- admin_request_notice_claim: claim the decided, unmailed request notices of one batch for mailing
+-- admin_request_notice_claim: claim the decided, unmailed request notices of a page of contestants of one batch for mailing
 --
--- Arguments: the administrator the Edge Function verified, the project and the batch an admin_nomination_actions call answered. Sets `mailed_at` on every row of public.contestant_requests of the project and the batch that p_actor decided and that has not been mailed, and returns those rows, so a notice is claimed for mailing once, and only by the administrator who decided it. The claim is made before the mail is sent and is not undone when a send fails: the resolution stands, the in-app notice remains, and the Edge Function reports the failure.
+-- Arguments: the administrator the Edge Function verified, the project, the batch an admin_nomination_actions call answered, and p_limit, the most contestants one call claims, clamped to 1..100 and 1 when NULL. The notices of one batch are the rows of public.contestant_requests of the project and the batch that p_actor decided and that have not been mailed. The call takes the contestants those notices are about, oldest notice first, at most p_limit of them, sets `mailed_at` on every such notice of those contestants and returns them, so a notice is claimed for mailing once, and only by the administrator who decided it. The caller mails one page and asks for the next while `remaining` is above zero, so no single call claims more than it can mail. The claim is made before the mail is sent and is not undone when a send fails: the resolution stands, the in-app notice remains, and the Edge Function reports the failure.
 --
--- Returns an array with one entry per contestant, `{ "entity_type", "entity_id", "recipients", "notices" }`:
--- - `recipients`: the editor accounts of the entity (entity-scope `editor` grants), each `{ "email", "preferred_locale" }`, one per address compared trimmed and lower-cased, ordered by address. An address on the placeholder domain (private.is_placeholder_email) or a blank one is left out, so an entity may have none and its notices are in-app only. `preferred_locale` is the account's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`), as resolve_email_variables reads it, else null.
--- - `notices`: the claimed rows of the entity, the same notice once, each `{ "kind", "outcome", "requested", "parent_name", "reason" }`. A `parent` notice's outcome is its `details.outcome` (`linked`, `created`, `rejected` or `removed`), `requested` the name asked for and `parent_name` the localized name of the party or alliance it names, or null; a `name` notice's outcome is its status (`approved` or `rejected`), with `requested` and `parent_name` null. `reason` is the administrator's reason or null.
+-- Returns `{ "contestants", "remaining" }`. `remaining` is the number of contestants of the batch whose notices are still unclaimed after the call. `contestants` is an array with one entry per claimed contestant, `{ "entity_type", "entity_id", "recipients", "notices" }`:
+-- - `recipients`: the editor accounts of the entity (entity-scope `editor` grants), each `{ "email", "preferred_locale" }`, one per address compared trimmed and lower-cased, ordered by address. An address on the placeholder domain (private.is_placeholder_email) or a blank one is left out, so an entity may have none and its notices are in-app only. `preferred_locale` is the account's stored `preferred_locale` metadata as it is stored, or null; any user may write their own metadata, so the caller resolves it against the locales it mails in.
+-- - `notices`: the claimed rows of the entity, the same notice once, each `{ "kind", "outcome", "requested", "parent_name", "reason" }`. The outcome is the row's status (`approved`, `rejected` or `removed`), except that an approved `parent` notice answers `created` when its details mark the party as created by the approval and `linked` otherwise. A `parent` notice's `requested` is the name asked for and `parent_name` the localized name of the party or alliance it names, or null; a `name` notice's `requested` and `parent_name` are null. `reason` is the administrator's reason or null.
 --
--- An empty array when nothing is claimed: a batch already claimed, of another project, decided by another administrator, or a null argument.
+-- An empty `contestants` and a `remaining` of 0 when nothing is claimed: a batch already claimed, of another project, decided by another administrator, or a null argument.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_request_notice_claim (p_actor uuid, p_project_id uuid, p_batch_id uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.admin_request_notice_claim (
+  p_actor uuid,
+  p_project_id uuid,
+  p_batch_id uuid,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
-  v_result jsonb;
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 1), 1), 100);
+  v_contestants jsonb;
+  v_remaining integer;
 BEGIN
-  WITH claimed AS (
-    UPDATE public.contestant_requests r
-    SET mailed_at = now()
+  WITH page AS (
+    SELECT r.entity_type, r.entity_id
+    FROM public.contestant_requests r
     WHERE r.project_id = p_project_id
       AND r.batch_id = p_batch_id
       AND r.decided_by = p_actor
       AND r.decided_at IS NOT NULL
       AND r.mailed_at IS NULL
+    GROUP BY r.entity_type, r.entity_id
+    ORDER BY min(r.created_at), r.entity_type, r.entity_id
+    LIMIT v_limit
+  ), claimed AS (
+    UPDATE public.contestant_requests r
+    SET mailed_at = now()
+    FROM page
+    WHERE r.project_id = p_project_id
+      AND r.batch_id = p_batch_id
+      AND r.decided_by = p_actor
+      AND r.decided_at IS NOT NULL
+      AND r.mailed_at IS NULL
+      AND r.entity_type = page.entity_type
+      AND r.entity_id = page.entity_id
     RETURNING
       r.id,
       r.entity_type,
-      COALESCE(r.candidate_id, r.organization_id, r.faction_id, r.alliance_id) AS entity_id,
+      r.entity_id,
       r.kind,
       r.status,
       r.details,
@@ -803,7 +820,11 @@ BEGIN
     CROSS JOIN LATERAL (
       SELECT jsonb_build_object(
         'kind', c.kind,
-        'outcome', CASE WHEN c.kind = 'parent' THEN c.details ->> 'outcome' ELSE c.status END,
+        'outcome', CASE
+          WHEN c.kind = 'parent' AND c.status = 'approved' THEN
+            CASE WHEN c.details ->> 'created' = 'true' THEN 'created' ELSE 'linked' END
+          ELSE c.status
+        END,
         'requested', CASE WHEN c.kind = 'parent' THEN c.details ->> 'requested' END,
         'parent_name', CASE
           WHEN c.kind = 'parent' AND c.details ->> 'parent_entity_type' = 'organization' THEN (
@@ -845,10 +866,7 @@ BEGIN
             SELECT DISTINCT ON (lower(btrim(u.email)))
               lower(btrim(u.email)) AS address,
               btrim(u.email) AS email,
-              CASE
-                WHEN u.raw_user_meta_data ->> 'preferred_locale' ~ '^[a-z]{2,3}(-[A-Z]{2})?$'
-                  THEN u.raw_user_meta_data ->> 'preferred_locale'
-              END AS preferred_locale
+              u.raw_user_meta_data ->> 'preferred_locale' AS preferred_locale
             FROM public.grants g
             JOIN auth.users u ON u.id = g.user_id
             WHERE g.scope = 'entity'
@@ -866,10 +884,22 @@ BEGIN
     ),
     '[]'::jsonb
   )
-  INTO v_result
+  INTO v_contestants
   FROM entity;
 
-  RETURN v_result;
+  SELECT count(*)::integer
+  INTO v_remaining
+  FROM (
+    SELECT DISTINCT r.entity_type, r.entity_id
+    FROM public.contestant_requests r
+    WHERE r.project_id = p_project_id
+      AND r.batch_id = p_batch_id
+      AND r.decided_by = p_actor
+      AND r.decided_at IS NOT NULL
+      AND r.mailed_at IS NULL
+  ) pending;
+
+  RETURN jsonb_build_object('contestants', v_contestants, 'remaining', v_remaining);
 END;
 $$;
 
@@ -897,7 +927,7 @@ public.admin_audit_record (
   text,
   text[]
 ),
-public.admin_request_notice_claim (uuid, uuid, uuid)
+public.admin_request_notice_claim (uuid, uuid, uuid, integer)
 FROM
   PUBLIC,
   anon,
@@ -926,4 +956,4 @@ public.admin_audit_record (
   text,
   text[]
 ),
-public.admin_request_notice_claim (uuid, uuid, uuid) TO service_role;
+public.admin_request_notice_claim (uuid, uuid, uuid, integer) TO service_role;

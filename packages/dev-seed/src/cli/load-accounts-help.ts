@@ -30,10 +30,9 @@ Subcommands:
                    --email-domain, which teardown requires), with their grants
                    and terms rows. A user under the prefix at another domain is
                    kept. Prints accounts_removed=<n>.
-  drop-project     Delete the project's settings row and its project row; the
-                   project's content rows go with it. Refuses the default and
-                   the E2E project always. Prints settings_dropped=<n> and
-                   project_dropped=<n>.
+  drop-project     Delete the project row; its settings row and content rows
+                   go with it. Refuses the default and the E2E project always.
+                   Prints project_dropped=<n>.
   verify-clean     Read back the users <prefix><NNNN>@<domain> (--email-domain
                    required, as for teardown), the project's load_
                    candidates and its project row. Prints clean_users=,
@@ -61,7 +60,6 @@ Options:
       --served-project        The project is one a deployment serves: create
                               and teardown accept the default or E2E project,
                               and verify-clean does not read the project row.
-      --concurrency <n>       Account writes at once, 1 to 8. [default: 4]
       --allow-remote          Required for a non-local host, with
                               --confirm-ref.
       --confirm-ref <ref>     Required for a non-local host: the URL must be

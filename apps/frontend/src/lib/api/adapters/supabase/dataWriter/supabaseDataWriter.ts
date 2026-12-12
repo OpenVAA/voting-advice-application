@@ -579,24 +579,19 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     type,
     id,
     loadNominations,
-    locale,
-    asAdmin
+    locale
   }: GetEntityUserDataOptions<TNominations>): DWReturnType<EntityUserData<TNominations> | undefined> {
     const served = servedEntityType(type);
     const table = ENTITY_TABLES[served];
 
-    // The read answers with no row, and no error, for an entity that is not the caller's. That is a different fact from a failed read, so it resolves with no value rather than rejecting. The administrator's read answers the same way for an entity outside the projects the caller administers, and also states the entity's confirmation.
-    const { data: entityRow, error } = await (asAdmin
-      ? this.supabase
-          .rpc('admin_get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
-          .maybeSingle()
-      : this.supabase
-          .rpc('get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
-          .maybeSingle());
+    // The read answers the entity's editor and an administrator of the project alike, and with no row, and no error, anyone else. That is a different fact from a failed read, so it resolves with no value rather than rejecting.
+    const { data: entityRow, error } = await this.supabase
+      .rpc('get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
+      .maybeSingle();
     if (error) throw new Error(`Failed to load entity data: ${error.message}`);
     if (!entityRow) return undefined;
 
-    // The RPC takes this adapter's project as a required `p_project_id` and answers only for entities the caller holds an editor grant on in it. The returned row's own `project_id` is still compared here, as defence in depth: a mismatch stops the read rather than rendering another project's entity.
+    // The RPC takes this adapter's project as a required `p_project_id` and answers only for entities of it. The returned row's own `project_id` is still compared here, as defence in depth: a mismatch stops the read rather than rendering another project's entity.
     //
     // Neither uuid is interpolated. The message names the condition, which is what an operator needs to act on; the pair of ids is exactly what a deployment in this state should not be putting into logs and error reporters.
     if (entityRow.project_id !== this.projectId)
@@ -643,18 +638,12 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
     let nominations: Array<EntityNomination> | undefined;
     if (loadNominations) {
-      // The one read of an entity's nominations. It takes this adapter's project, and answers for an entity the caller edits in it and for no other.
-      const { data: listed, error: nominationsError } = await (asAdmin
-        ? this.supabase.rpc('admin_get_entity_nominations', {
-            p_project_id: this.projectId,
-            p_entity_type: served,
-            p_entity_id: entityRow.id
-          })
-        : this.supabase.rpc('get_entity_nominations', {
-            p_project_id: this.projectId,
-            p_entity_type: served,
-            p_entity_id: entityRow.id
-          }));
+      // The one read of an entity's nominations. It takes this adapter's project, and answers for an entity of it that the caller edits or whose nominations the caller administers, and for no other.
+      const { data: listed, error: nominationsError } = await this.supabase.rpc('get_entity_nominations', {
+        p_project_id: this.projectId,
+        p_entity_type: served,
+        p_entity_id: entityRow.id
+      });
       if (nominationsError) throw new Error(`Failed to load nominations: ${nominationsError.message}`);
 
       // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
@@ -874,28 +863,20 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   protected async _getNominationParentOptions({
     target: { type, id },
     contests,
-    locale,
-    asAdmin
+    locale
   }: GetNominationParentOptionsOptions): DWReturnType<Array<NominationParentOption> | undefined> {
     const served = servedEntityType(type);
-    // The one read of the options. It takes this adapter's project, and answers for an entity the caller edits in it, or with `asAdmin` for an entity of a project the caller administers, and for no other.
+    // The one read of the options. It takes this adapter's project, and answers for an entity of it that the caller edits or whose nominations the caller administers, and for no other.
     const pContests = contests.map(({ electionId, constituencyId }) => ({
       election_id: electionId,
       constituency_id: constituencyId
     }));
-    const { data, error } = await (asAdmin
-      ? this.supabase.rpc('admin_get_nomination_parent_options', {
-          p_project_id: this.projectId,
-          p_entity_type: served,
-          p_entity_id: id,
-          p_contests: pContests
-        })
-      : this.supabase.rpc('get_nomination_parent_options', {
-          p_project_id: this.projectId,
-          p_entity_type: served,
-          p_entity_id: id,
-          p_contests: pContests
-        }));
+    const { data, error } = await this.supabase.rpc('get_nomination_parent_options', {
+      p_project_id: this.projectId,
+      p_entity_type: served,
+      p_entity_id: id,
+      p_contests: pContests
+    });
     if (error) throw new Error(`getNominationParentOptions: ${error.message}`);
 
     // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
@@ -938,27 +919,19 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   /**
-   * Read an entity's pending name request and notices, as its editor or, with `asAdmin`, as an administrator of the project.
-   * @param opts - The entity and whether to read as an administrator.
-   * @returns The notices, or `undefined` for a refused read.
+   * Read an entity's pending name request and notices, as its editor or as an administrator of the project: the table's row-level security decides which rows either reads.
+   * @param opts - The entity.
+   * @returns The notices. A caller who may read none of the entity's rows reads `{ pending: null, notices: [] }`, as for an entity with nothing pending and no notice.
    * @throws Error when the read fails or its answer does not match the schema; the message names the paths, never a value.
    */
-  protected async _getNotices({ type, id, asAdmin }: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
-    const { data, error } = await (asAdmin
-      ? this.supabase.rpc('admin_get_entity_notices', {
-          p_project_id: this.projectId,
-          p_entity_type: type,
-          p_entity_id: id
-        })
-      : this.supabase.rpc('get_entity_notices', {
-          p_project_id: this.projectId,
-          p_entity_type: type,
-          p_entity_id: id
-        }));
+  protected async _getNotices({ type, id }: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+    const { data, error } = await this.supabase.rpc('get_entity_notices', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id
+    });
     if (error) throw new Error(`getNotices: ${error.message}`);
-    // A refused read is NULL, never an empty projection, so a caller does not show another entity's state as none.
-    if (data === null) return undefined;
-    return parseRpcAnswer(EntityNoticesSchema, data, asAdmin ? 'admin_get_entity_notices' : 'get_entity_notices');
+    return parseRpcAnswer(EntityNoticesSchema, data, 'get_entity_notices');
   }
 
   /**

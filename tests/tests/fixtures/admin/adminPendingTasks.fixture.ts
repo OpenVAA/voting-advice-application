@@ -4,7 +4,7 @@
  *   - `createReviewPersonas()` / `removeReviewPersonas()` — make or remove the spec's users: a project admin, a project editor, an admin of another project only, and the editor of each reserved candidate, whose language is stored as `EDITOR_LOCALES` names it.
  *   - `restoreReviewRows(personas?)` — put the reserved rows and their nominations back as the dataset seeds them, delete their outcome notices, the reserved party's nominations and every party a test created, and put the stored languages back.
  *   - `assertRowsRestored()` — no created party, logo, notice or added nomination is left, and every reserved candidate's names and confirmation and every reserved nomination are as seeded; `assertNothingLeft()` — that, and no user of the spec is left.
- *   - `reviewRows`, `nominationOf`, `entityIdOf`, `createdParties`, `removeCreatedParties`, `insertPlaceholder` — the service-role steps of `utils/adminNominationReviewRows.ts`, re-exported.
+ *   - `reviewRows`, `nominationOf`, `entityIdOf`, `createdParties`, `removeCreatedParties`, `insertProvisional` — the service-role steps of `utils/adminNominationReviewRows.ts`, re-exported.
  *   - `openQueue(page, query)` — open the Pending tasks page at a query and wait for its table.
  *   - `signInAs(page, editor, key)` — sign an editor in to the Contestant App and wait for its candidate's home; answers the candidate's id.
  *   - `openNominationsAs(page, editor, key)` — sign an editor in and open its candidate's nominations page.
@@ -25,7 +25,7 @@ import {
 import {
   createdParties,
   entityIdOf,
-  insertPlaceholder,
+  insertProvisional,
   leftoverLogos,
   nominationOf,
   ok,
@@ -41,7 +41,7 @@ import type { Page } from '@playwright/test';
 import type { ReviewCandidateKey } from '../../utils/adminNominationReviewData';
 import type { Persona } from './adminContestants.fixture';
 
-export { createdParties, entityIdOf, insertPlaceholder, nominationOf, removeCreatedParties, reviewRows };
+export { createdParties, entityIdOf, insertProvisional, nominationOf, removeCreatedParties, reviewRows };
 
 export type ReviewPersona = Persona & { readonly id: string };
 

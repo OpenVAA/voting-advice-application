@@ -9,7 +9,7 @@ const V1 = '2026-12-04T10:00:00.123456+00:00';
 const V2 = '2026-12-04T11:00:00.654321+00:00';
 
 type GroupRow = Extract<QueueRow, { kind: 'requested-party' }>;
-type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
+type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
 
 function group(id: string, overrides: Partial<GroupRow> = {}): GroupRow {
   return {
@@ -43,18 +43,19 @@ function group(id: string, overrides: Partial<GroupRow> = {}): GroupRow {
   };
 }
 
-function placeholder(id: string, parentRequired = false): PlaceholderRow {
+function provisional(id: string, parentRequired = false): ProvisionalRow {
   return {
-    kind: 'placeholder',
+    kind: 'provisional',
     id,
     sort_at: V1,
     nomination_id: id,
     version: V1,
     entity_type: 'organization',
     entity_id: 'o-1',
+    entity_confirmed: false,
     election: ELECTION,
     constituency: CONSTITUENCY,
-    name: { en: 'Placeholder' },
+    name: { en: 'Provisional' },
     children_count: 2,
     parent_required: parentRequired,
     created_at: V1
@@ -124,8 +125,8 @@ describe('planBulk — accept', () => {
     expect(plan.skipped).toEqual([{ rowId: 'g1', why: 'needs-choice' }]);
   });
 
-  it('confirms a placeholder and an unconfirmed nomination with their versions', () => {
-    const plan = planBulk([placeholder('p1', true), unconfirmed('u1')], 'accept');
+  it('confirms a provisional party and an unconfirmed nomination with their versions', () => {
+    const plan = planBulk([provisional('p1', true), unconfirmed('u1')], 'accept');
     expect(plan.actions).toEqual([
       { action: 'confirm', id: 'p1', version: V1 },
       { action: 'confirm', id: 'u1', version: V2 }
@@ -142,14 +143,14 @@ describe('planBulk — accept', () => {
   });
 
   it('sends no reason with an accept', () => {
-    const plan = planBulk([nameChange('r1'), placeholder('p1')], 'accept', 'Because');
+    const plan = planBulk([nameChange('r1'), provisional('p1')], 'accept', 'Because');
     for (const action of plan.actions) expect(action).not.toHaveProperty('reason');
   });
 });
 
 describe('planBulk — reject', () => {
-  it('never sends a plain reject for a parent-required row, neither a group nor a placeholder', () => {
-    const plan = planBulk([group('g1', { parent_required: true }), placeholder('p1', true)], 'reject', 'No');
+  it('never sends a plain reject for a parent-required row, neither a group nor a provisional party', () => {
+    const plan = planBulk([group('g1', { parent_required: true }), provisional('p1', true)], 'reject', 'No');
     expect(plan.actions).toEqual([]);
     expect(plan.skipped).toEqual([
       { rowId: 'g1', why: 'parent-required' },
@@ -173,8 +174,8 @@ describe('planBulk — reject', () => {
     expect(plan.counts.reject).toBe(1);
   });
 
-  it('deletes a placeholder that needs no parent, with the reason', () => {
-    const plan = planBulk([placeholder('p1')], 'reject', 'Duplicate');
+  it('deletes a provisional party that needs no parent, with the reason', () => {
+    const plan = planBulk([provisional('p1')], 'reject', 'Duplicate');
     expect(plan.actions).toEqual([{ action: 'delete', id: 'p1', version: V1, reason: 'Duplicate' }]);
     expect(plan.counts.delete).toBe(1);
   });
@@ -194,16 +195,16 @@ describe('planBulk — reject', () => {
   });
 
   it('sends one trimmed reason for every row, and none when it is blank', () => {
-    const withReason = planBulk([group('g1'), placeholder('p1'), nameChange('r1')], 'reject', '  Same  ');
+    const withReason = planBulk([group('g1'), provisional('p1'), nameChange('r1')], 'reject', '  Same  ');
     for (const action of withReason.actions) expect(action).toHaveProperty('reason', 'Same');
-    const blank = planBulk([group('g1'), placeholder('p1'), nameChange('r1')], 'reject', '   ');
+    const blank = planBulk([group('g1'), provisional('p1'), nameChange('r1')], 'reject', '   ');
     for (const action of blank.actions) expect(action).not.toHaveProperty('reason');
   });
 });
 
 describe('planBulk — the plan as a whole', () => {
   it('keeps the rows’ order, maps each action to its row, and answers actions the server schema accepts', () => {
-    const rows = [unconfirmed('u1'), group('g1'), placeholder('p1'), nameChange('r1')];
+    const rows = [unconfirmed('u1'), group('g1'), provisional('p1'), nameChange('r1')];
     for (const intent of ['accept', 'reject'] as const) {
       const plan = planBulk(rows, intent, 'Reason');
       expect(plan.actions.length).toBe(plan.rowIdOfAction.length);

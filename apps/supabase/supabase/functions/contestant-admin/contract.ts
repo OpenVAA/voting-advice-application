@@ -40,6 +40,9 @@ export const PAGE_SIZE = 50;
 /** The highest page a request may name; a higher one reads as this one. */
 export const MAX_PAGE = 10000;
 
+/** The most contestants one `notify` call claims and mails the notices of. A batch of more is mailed by calls repeated while the answer says `more`, so no call holds many sends. */
+export const NOTICE_CLAIM_LIMIT = 25;
+
 /** The longest search query, in characters, after trimming. */
 export const QUERY_MAX_LENGTH = 200;
 
@@ -268,10 +271,11 @@ export interface ContestantLinkCopy {
   link: string;
 }
 
-/** The answer of `notify`: how many mails the transport accepted and how many it did not. A mail that failed is not retried, and the resolution stands either way. */
+/** The answer of `notify`: how many mails the transport accepted and how many it did not, and whether contestants of the batch remain unmailed, for another call. A mail that failed is not retried, and the resolution stands either way. */
 export interface ContestantNotifyResult {
   mailed: number;
   failed: number;
+  more: boolean;
 }
 
 /** The result of each operation. */

@@ -3,10 +3,10 @@
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
-import { CONTESTANT_ADMIN_REFUSALS, PAGE_SIZE } from './contract.ts';
+import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { describeFailure } from '../_shared/failureDetail.ts';
 import {
   EMPTY_MAIL_SETTINGS,
@@ -303,15 +303,17 @@ async function notify(
   const claim = await deps.rpc('admin_request_notice_claim', {
     p_actor: actorId,
     p_project_id: request.projectId,
-    p_batch_id: request.batchId
+    p_batch_id: request.batchId,
+    p_limit: NOTICE_CLAIM_LIMIT
   });
   const refusal = refusalOf(claim);
   if (refusal !== undefined)
     return refusal === null ? unexpectedAnswer(deps, 'notify') : { ok: false, refused: refusal };
-  const contestants = claimedContestants(claim);
-  if (contestants === null) return unexpectedAnswer(deps, 'notify');
+  const claimed = claimedPage(claim);
+  if (claimed === null) return unexpectedAnswer(deps, 'notify');
+  const { contestants, more } = claimed;
   if (contestants.every(({ recipients }) => recipients.length === 0))
-    return { ok: true, result: { mailed: 0, failed: 0 } };
+    return { ok: true, result: { mailed: 0, failed: 0, more } };
 
   const settings = await readMailSettings(request.projectId, deps);
   let mailed = 0;
@@ -337,11 +339,20 @@ async function notify(
       }
     }
   }
-  return { ok: true, result: { mailed, failed } };
+  return { ok: true, result: { mailed, failed, more } };
+}
+
+/** The contestants of one claim and whether contestants of the batch remain, or null when the answer is not `{ contestants, remaining }` with a count of the remaining or a contestant is of another shape. */
+function claimedPage(answer: unknown): { contestants: Array<ClaimedContestant>; more: boolean } | null {
+  if (!isObject(answer)) return null;
+  const { remaining } = answer;
+  if (typeof remaining !== 'number' || !Number.isInteger(remaining) || remaining < 0) return null;
+  const contestants = claimedContestants(answer.contestants);
+  return contestants === null ? null : { contestants, more: remaining > 0 };
 }
 
 /**
- * The contestants of a notice claim, or null when the answer, any entry, recipient or notice is of another shape.
+ * The contestants of a notice claim, or null when the list, any entry, recipient or notice is of another shape.
  *
  * Each entry carries `entity_type`, `entity_id`, `recipients` (each a non-empty `email` and a `preferred_locale` that is text or null) and at least one notice: a `parent` notice `linked`, `created`, `rejected` or `removed`, or a `name` notice `approved` or `rejected`, with `requested` and `reason` text or null and `parent_name` an object or null.
  */

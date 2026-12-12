@@ -206,10 +206,9 @@ export class ContestantContextProvider implements ContestantContext {
   // Follows the route params alone, not `selectedEntity`: a URL that names an entity keeps its own home link whether or not the list holds that entity.
   #homeRoute = $derived(this.#getRoute.current(contestantHomeRoute(page.params)));
 
-  // userData composite producer — declared AFTER #answersLocked, #actAs + #locale because the getter-thunks read them. The thunks are lazy, so this is safe.
+  // userData composite producer — declared AFTER #answersLocked + #locale because the getter-thunks read them. The thunks are lazy, so this is safe.
   #userData = entityUserDataState({
     answersLocked: () => this.#answersLocked,
-    asAdmin: () => !!this.#actAs,
     dataWriter: prepareDataWriter,
     locale: () => this.#locale
   });
@@ -559,13 +558,7 @@ export class ContestantContextProvider implements ContestantContext {
     contests: ReadonlyArray<NominationContest>
   ): Promise<Array<NominationParentOption> | undefined> => {
     const target = this.#selectedEntityTarget();
-    const asAdmin = !!this.#actAs;
-    return prepareDataWriter().getNominationParentOptions({
-      target,
-      contests,
-      locale: this.#locale,
-      ...(asAdmin && { asAdmin })
-    });
+    return prepareDataWriter().getNominationParentOptions({ target, contests, locale: this.#locale });
   };
 
   /**

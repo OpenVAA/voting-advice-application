@@ -51,7 +51,8 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'nomination.merge',
   'nomination.delete',
   'entity.create',
-  'name.reject'
+  'name.reject',
+  'name.approve'
 ] as const;
 
 /** An action of the administrator audit log. */
@@ -185,10 +186,16 @@ export const ContestantAdminEnvelopeSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(false), refused: z.enum(CONTESTANT_ADMIN_REFUSALS) })
 ]);
 
-/** The reply of `admin_update_entity`: the row's version after the call and the columns whose value changed. */
+/** The reply of `update_entity_properties`, the one writer of an entity's properties: the row's version after the call and the columns the call set, as stored. */
 export const AdminEntityUpdateReplySchema = z.strictObject({
   updated_at: z.string().min(1),
-  changed: z.array(z.string())
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+  name: LocalizedTextSchema.nullable().optional(),
+  short_name: LocalizedTextSchema.nullable().optional(),
+  image: z.json().optional(),
+  color: z.json().optional(),
+  confirmed: z.boolean().optional()
 });
 
 /** The reply of `admin_replace_invitation` and `admin_create_invitation`: the new invitation, and its code once when it is a code invitation. */

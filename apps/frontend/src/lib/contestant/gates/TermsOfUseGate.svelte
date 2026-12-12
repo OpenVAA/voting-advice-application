@@ -50,6 +50,8 @@ None.
   let termsAccepted = $state(false);
   /** The id of the sentence that says why Continue is disabled. */
   const CONTINUE_REASON_ID = 'terms-of-use-continue-reason';
+  /** The sentence that says why Continue is disabled, or nothing while it is not. */
+  const continueReason = $derived(termsAccepted ? undefined : t('contestantApp.privacy.acceptTermsFirst'));
   // analyticsPolicy is a reactive handle: read via ctx.analyticsPolicy.current, never destructure.
   const showOptOut = $derived(shouldShowContestantOptOut(ctx.analyticsPolicy.current));
   // A refusal the Contestant App already stored in this browser starts the box ticked, so accepting the terms never turns it into a grant. On a Contestant route the send policy reads the Contestant App's own choice.
@@ -98,16 +100,16 @@ None.
     {/if}
   </div>
   {#snippet primaryActions()}
-    {#if !termsAccepted}
-      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid="terms-of-use-continue-reason">
-        {t('contestantApp.privacy.acceptTermsFirst')}
+    {#if continueReason}
+      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid={CONTINUE_REASON_ID}>
+        {continueReason}
       </p>
     {/if}
     <Button
       text={t('common.continue')}
       variant="main"
       disabled={!termsAccepted}
-      disabledReasonId={CONTINUE_REASON_ID}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
       onDisabledPress={() => document.querySelector<HTMLInputElement>('input[name="termsAccepted"]')?.focus()}
       loading={status === 'loading'}
       onclick={handleSubmit}

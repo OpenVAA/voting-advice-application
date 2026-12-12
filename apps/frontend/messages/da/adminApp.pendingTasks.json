@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Navneændring",
-      "placeholder": "Ubekræftet parti",
+      "provisional": "Ubekræftet parti",
       "requestedAlliance": "Anmodet valgforbund",
       "requestedParty": "Anmodet parti",
       "unconfirmed": "Ubekræftet nominering"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "Dette valg kræver et parti: en afvist nominering skal have et andet.",
-      "placeholder": "Dette valg kræver et parti: dette parti kan kun fjernes ved at lægge det sammen med et andet."
+      "provisional": "Dette valg kræver et parti: dette parti kan kun fjernes ved at lægge det sammen med et andet."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} nomineringer under dette parti"
           }
         }
-      ]
+      ],
+      "openParty": "Åbn partiet for at bekræfte det"
     },
     "readOnly": "Du kan se de ventende opgaver, men at løse dem kræver en tilladelse, du ikke har.",
     "regionLabel": "Tabel over ventende opgaver",
@@ -185,7 +186,7 @@
       "confirm": "Bekræft",
       "confirmNominationBody": "Vælgerne ser nomineringen, når kandidaten og dennes parti er bekræftet.",
       "confirmNominationPrompt": "Bekræft denne nominering?",
-      "confirmPartyBody": "Partiet bliver et bekræftet parti i projektet.",
+      "confirmPartyBody": "Partiets nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når partiet selv er bekræftet.",
       "confirmPartyPrompt": "Bekræft dette parti?",
       "delete": "Fjern",
       "deleteBody": "Dets nomineringer står uden parti.",

@@ -415,7 +415,7 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
     ['a candidate', CANDIDATE],
     ['an organization', ORGANIZATION]
   ] as const)(
-    "reads %s no list holds through the admin's reads, and resolves its user data and the question data",
+    'reads %s no list holds as the admin acting as it, and resolves its user data and the question data',
     async (_, entity) => {
       const entityData = entityDataFor(entity);
       getEntityUserData.mockResolvedValue(entityData);
@@ -427,8 +427,7 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
         type: entity.type,
         id: entity.id,
         loadNominations: true,
-        locale: 'en',
-        asAdmin: true
+        locale: 'en'
       });
       expect(getQuestionData).toHaveBeenCalledWith({ electionId: ['election-1'], locale: 'en' });
       expect(data).toEqual({ questionData: QUESTION_DATA, contestantUserData: entityData });

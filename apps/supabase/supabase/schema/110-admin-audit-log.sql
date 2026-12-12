@@ -1,8 +1,8 @@
 -- Admin audit log: one row per administrator action on a contestant
 --
--- Append-only. A row is written only through private.audit_record and private.audit_record_as, in the transaction of the action it records; no API role holds INSERT, UPDATE or DELETE, and no policy admits any of them. A row names the actor, the entity, the action and the names of the columns the action changed, and never a value of a personal field: not a name, an address, a link nor an identifier.
+-- Append-only. A row is written only through private.audit_record, private.audit_record_as and private.audit_acting_write, in the transaction of the action it records; no API role holds INSERT, UPDATE or DELETE, and no policy admits any of them. A row names the actor, the entity, the action and the names of the columns the action changed, and never a value of a personal field: not a name, an address, a link nor an identifier.
 --
--- The two helpers are defined in 507-admin-contestant-rpcs.sql, after 301-auth-functions.sql, whose blanket EXECUTE grant on the private schema reaches only the functions defined before it and must not reach them.
+-- The three helpers are defined in 507-admin-contestant-rpcs.sql, after 301-auth-functions.sql, whose blanket EXECUTE grant on the private schema reaches only the functions defined before it and must not reach them.
 --
 -- No automatic retention: the rows of a project go with the project. The row-level security, which lets a holder of `project.edit_entities` on the row's project read it, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
@@ -37,7 +37,8 @@ CREATE TABLE public.admin_audit_log (
       'nomination.merge',
       'nomination.delete',
       'entity.create',
-      'name.reject'
+      'name.reject',
+      'name.approve'
     )
   ),
   -- The names of the columns or fields the action changed, never their values.

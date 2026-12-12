@@ -7,10 +7,11 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 - The URL holds the kind, the election, the search and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
 - The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
-- A user who may resolve the tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
-- The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; a placeholder by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
+- A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
+- The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; an unconfirmed party by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
 - The resolve dialog is the page's, not the row's, so that a dialog still open after the queue reloads, such as one reporting a logo that was not saved, outlives its row. A created party's logo is posted to `?/uploadPartyImage` after the create.
-- A user who may read the queue but not resolve it is told so, and sees no checkbox and no action.
+- The nomination rows ask the right to resolve nominations and the name changes the right to decide names: a user with only one sees the actions of only those rows, and the bulk actions leave the other rows out. A user who may read the queue but resolve none of it is told so, and sees no checkbox and no action.
+- An unconfirmed party that is itself not confirmed says so, with a link to the party's page: confirming its nomination does not confirm the party.
 - An empty queue says that there are no pending tasks; a search or filter that finds nothing, or a page past the last, says that nothing matches; a queue that could not be read says so.
 -->
 
@@ -33,6 +34,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     pendingTasksPageCount,
     serializePendingTasksQuery
   } from '#lib/admin/pendingTasks/queueQuery.ts';
+  import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -65,11 +67,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   const searchId = `${uid}-search`;
 
   type GroupRow = Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>;
-  type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
+  type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
   type UnconfirmedRow = Extract<QueueRow, { kind: 'unconfirmed' }>;
   type NameChangeRow = Extract<QueueRow, { kind: 'name-change' }>;
 
   const queuePage = $derived(data.page);
+  /** Whether the user may resolve any kind of row, which brings the selection, the bulk actions and the Actions column. */
+  const mayResolveSome = $derived(mayResolveAny(data.mayResolve));
   const pageCount = $derived(queuePage ? pendingTasksPageCount(queuePage.total) : 1);
   const narrowed = $derived(!!data.query.q || !!data.query.kind || !!data.query.election);
   const narrowedByFilter = $derived(!!data.query.kind || !!data.query.election);
@@ -96,7 +100,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           };
       }
     }),
-    ...(data.mayResolve
+    ...(mayResolveSome
       ? [
           {
             id: 'actions',
@@ -131,7 +135,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   });
 
   const selection: AdminTableSelection<QueueRow> | undefined = $derived(
-    data.mayResolve
+    mayResolveSome
       ? {
           selected,
           label: (row) =>
@@ -328,7 +332,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 {#snippet subjectCell(row: QueueRow)}
   {#if row.kind === 'requested-party' || row.kind === 'requested-alliance'}
     {groupSummary(row)}
-  {:else if row.kind === 'placeholder'}
+  {:else if row.kind === 'provisional'}
     {@render contestantLink(row.entity_type, row.entity_id, textOf(row.name))}
   {:else if row.kind === 'unconfirmed'}
     {@render contestantLink(row.entity_type, row.entity_id, textOf(row.contestant_name))}
@@ -354,11 +358,20 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet placeholderDetails(row: PlaceholderRow)}
+{#snippet provisionalDetails(row: ProvisionalRow)}
+  {@const partyHref = contestantHref(row.entity_type, row.entity_id)}
   <p>{textOf(row.constituency.name)}</p>
-  <p>{t('adminApp.pendingTasks.placeholder.children', { count: row.children_count })}</p>
+  <p>{t('adminApp.pendingTasks.provisional.children', { count: row.children_count })}</p>
   {#if row.parent_required}
-    <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.placeholder')}</p>
+    <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.provisional')}</p>
+  {/if}
+  {#if !row.entity_confirmed}
+    <p data-testid="admin-pending-tasks-party-unconfirmed">
+      {t('adminApp.pendingTasks.unconfirmed.entityUnconfirmed')}
+      {#if partyHref}
+        <a class="link" href={partyHref}>{t('adminApp.pendingTasks.provisional.openParty')}</a>
+      {/if}
+    </p>
   {/if}
 {/snippet}
 
@@ -375,8 +388,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 {#snippet detailsCell(row: QueueRow)}
   {#if row.kind === 'requested-party' || row.kind === 'requested-alliance'}
     {@render groupDetails(row)}
-  {:else if row.kind === 'placeholder'}
-    {@render placeholderDetails(row)}
+  {:else if row.kind === 'provisional'}
+    {@render provisionalDetails(row)}
   {:else if row.kind === 'unconfirmed'}
     {@render unconfirmedDetails(row)}
   {:else}
@@ -388,7 +401,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   <RowActions
     {row}
     parents={data.parents}
-    mayResolve={data.mayResolve}
+    mayResolve={mayResolveRow(row, data.mayResolve)}
     pending={applying}
     onSubmit={(action) => applyOne(row, action)}
     onResolve={openResolve} />
@@ -402,7 +415,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   <p class="mb-md text-center">{t('adminApp.pendingTasks.description')}</p>
 
   <div class="gap-md flex w-full flex-col">
-    {#if queuePage && !data.mayResolve}
+    {#if queuePage && !mayResolveSome}
       <p class="text-center" data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
     {/if}
 
@@ -423,7 +436,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       {/key}
     {/if}
 
-    {#if data.mayResolve}
+    {#if mayResolveSome}
       <!-- bind: keep — applyForm is a $state single ref; submitted from the bar's callback -->
       <form method="POST" action="?/apply" hidden bind:this={applyForm} use:enhance={submit}>
         <input type="hidden" name="actions" value={applyField} />
@@ -486,8 +499,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         {t('adminApp.pendingTasks.pager.total', { total: queuePage.total })}
       </p>
       {#if queuePage.rows.length > 0}
-        {#if data.mayResolve}
-          <BulkActionBar rows={queuePage.rows} {selected} onApply={(plan) => void apply(plan)} pending={applying} />
+        {#if mayResolveSome}
+          <BulkActionBar
+            rows={queuePage.rows}
+            {selected}
+            mayResolve={data.mayResolve}
+            onApply={(plan) => void apply(plan)}
+            pending={applying} />
         {/if}
         <AdminTable
           rows={queuePage.rows}

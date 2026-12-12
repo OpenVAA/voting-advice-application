@@ -6,7 +6,7 @@ import type { BulkCounts, BulkSkipReason } from './bulkPlan';
 export const QUEUE_KIND_KEYS: Readonly<Record<QueueKind, TranslationKey>> = {
   'requested-party': 'adminApp.pendingTasks.kinds.requestedParty',
   'requested-alliance': 'adminApp.pendingTasks.kinds.requestedAlliance',
-  placeholder: 'adminApp.pendingTasks.kinds.placeholder',
+  provisional: 'adminApp.pendingTasks.kinds.provisional',
   unconfirmed: 'adminApp.pendingTasks.kinds.unconfirmed',
   'name-change': 'adminApp.pendingTasks.kinds.nameChange'
 };

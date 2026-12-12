@@ -12,11 +12,19 @@ function handle<TValue>(value: TValue): { current: TValue } {
 /** The bodies handed to the mocked transport, in order. */
 let sentBodies: Array<string> = [];
 
+/** The forward policies registered with the mocked client error reporter, in order. */
+let forwardPolicies: Array<() => boolean> = [];
+
 async function importTracking(browser: boolean) {
   vi.doMock('$app/env', () => ({ browser }));
   vi.doMock('./relayTransport', () => ({
     sendBatch: (body: string) => {
       sentBodies.push(body);
+    }
+  }));
+  vi.doMock('#lib/clientErrors/reporter.ts', () => ({
+    setClientErrorForwardPolicy: (policy: () => boolean) => {
+      forwardPolicies.push(policy);
     }
   }));
   const mod = await import('./trackingService.svelte');
@@ -90,6 +98,7 @@ describe('trackingService (pure-rune producer)', () => {
   beforeEach(() => {
     vi.resetModules();
     sentBodies = [];
+    forwardPolicies = [];
     clock = 1_000;
     vi.spyOn(performance, 'now').mockImplementation(() => clock);
   });
@@ -97,6 +106,7 @@ describe('trackingService (pure-rune producer)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.doUnmock('./relayTransport');
+    vi.doUnmock('#lib/clientErrors/reporter.ts');
     Reflect.deleteProperty(navigator, 'globalPrivacyControl');
   });
 
@@ -403,6 +413,44 @@ describe('trackingService (pure-rune producer)', () => {
         expect(svc.analyticsPolicy.current.consent).toBe('denied');
         route.current = null;
         expect(svc.analyticsPolicy.current.consent).toBe('denied');
+      });
+      cleanup();
+    });
+  });
+
+  describe('the client error forward policy', () => {
+    it('is registered in the browser and follows the event send policy', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        trackingService(inputs({ consent: 'granted' }));
+        trackingService(inputs({ consent: 'denied' }));
+        trackingService(inputs({ trackEvents: false, consent: 'granted' }));
+        expect(forwardPolicies.map((policy) => policy())).toEqual([true, false, false]);
+      });
+      cleanup();
+    });
+
+    it("reads the Contestant App's own consent on a Contestant route", async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        trackingService({
+          ...inputs(),
+          userPreferences: handle({
+            dataCollection: { consent: 'granted', date: '2026-10-19' },
+            contestantDataConsent: { consent: 'denied', date: '2026-10-19' }
+          } as UserPreferences),
+          routeId: () => '/contestant/(protected)'
+        });
+        expect(forwardPolicies.map((policy) => policy())).toEqual([false]);
+      });
+      cleanup();
+    });
+
+    it('is not registered on the server', async () => {
+      const { trackingService } = await importTracking(false);
+      const cleanup = $effect.root(() => {
+        trackingService(inputs({ consent: 'granted' }));
+        expect(forwardPolicies).toEqual([]);
       });
       cleanup();
     });

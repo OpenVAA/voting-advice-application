@@ -144,7 +144,7 @@ export interface ListContestantsOptions {
 /** The account or the open invitation a link is for: a recovery link for an account, a sign-in link for an invitation. */
 export type ContestantLinkTarget = { userId: string } | { invitationId: string };
 
-/** The columns an administrator may set on an entity through `admin_update_entity`. A candidate takes the person names, an organization `name`; both take the rest. */
+/** The columns an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties. A candidate takes the person names, an organization `name`; both take the rest. */
 export type AdminEntityChanges = {
   first_name?: string;
   last_name?: string;
@@ -154,12 +154,9 @@ export type AdminEntityChanges = {
   confirmed?: boolean;
 };
 
-/** The outcome of an admin entity write: saved with the row's new version and the columns that changed, refused because the row changed since it was read, refused for the caller, or failed. */
+/** The outcome of an admin entity write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
 export type AdminEntityUpdateOutcome =
-  | { type: 'saved'; version: string; changed: Array<string> }
-  | { type: 'changed' }
-  | { type: 'forbidden' }
-  | { type: 'failure' };
+  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
 
 /** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
 export type AdminContestantEntity =
@@ -541,21 +538,21 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     changes: AdminEntityChanges,
     expectedVersion: string
   ): Promise<AdminEntityUpdateOutcome> {
-    const { data, error } = await this.supabase.rpc('admin_update_entity', {
+    const { data, error } = await this.supabase.rpc('update_entity_properties', {
       p_entity_type: type,
       p_entity_id: id,
-      p_changes: changes,
+      p_properties: changes,
       p_expected_version: expectedVersion
     });
     if (error) {
       if (error.code === ADMIN_RPC_CODES.changed) return { type: 'changed' };
-      reportRpcFailure('admin_update_entity', error.code);
+      reportRpcFailure('update_entity_properties', error.code);
       if (error.code === ADMIN_RPC_CODES.forbidden) return { type: 'forbidden' };
       return { type: 'failure' };
     }
     const reply = AdminEntityUpdateReplySchema.safeParse(data);
-    if (!reply.success) return reportAnswerFailure('admin_update_entity', reply.error);
-    return { type: 'saved', version: reply.data.updated_at, changed: reply.data.changed };
+    if (!reply.success) return reportAnswerFailure('update_entity_properties', reply.error);
+    return { type: 'saved', version: reply.data.updated_at };
   }
 
   /**
@@ -727,14 +724,24 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
 
   /**
    * Mail the request outcomes a call of {@link nominationActions} recorded under its batch. The resolution stands whether or not a mail goes out.
+   *
+   * One call of the function mails the notices of a limited number of contestants and answers `more` while others remain, so the call is repeated until none do. Each call claims the notices it mails, so every repetition makes progress.
    * @param batchId - The batch the call answered.
-   * @returns The counts of mails accepted and failed, or a failure.
+   * @returns The counts of mails accepted and failed over every call, or a failure when a call fails.
    */
   async notifyOutcome(batchId: string): Promise<NotifyOutcome> {
-    const outcome = await this.#invokeContestantAdmin('notify', NotifyReplySchema, { batch_id: batchId });
-    if (outcome.type === 'ok') return { type: 'sent', ...outcome.result };
-    if (outcome.type === 'refused') reportRpcFailure('contestant-admin.notify', outcome.reason);
-    return { type: 'failure' };
+    let mailed = 0;
+    let failed = 0;
+    for (;;) {
+      const outcome = await this.#invokeContestantAdmin('notify', NotifyReplySchema, { batch_id: batchId });
+      if (outcome.type !== 'ok') {
+        if (outcome.type === 'refused') reportRpcFailure('contestant-admin.notify', outcome.reason);
+        return { type: 'failure' };
+      }
+      mailed += outcome.result.mailed;
+      failed += outcome.result.failed;
+      if (!outcome.result.more) return { type: 'sent', mailed, failed };
+    }
   }
 
   /**
@@ -763,27 +770,26 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * One entity's pending name request and its undismissed decided notices, as an administrator reads them.
+   * One entity's pending name request and its undismissed decided notices, read through `get_entity_notices`, whose rows the table's row-level security admits to an administrator of the project.
    * @param type - The entity type.
    * @param id - The entity.
-   * @returns The notices, `not-found`, or a failure.
+   * @returns The notices, or a failure. A caller who may read none of the entity's rows reads no pending request and no notice.
    */
   async getContestantNotices(
     type: ServedEntityType,
     id: string
   ): Promise<AdminEntityReadOutcome<{ notices: EntityNotices }>> {
-    const { data, error } = await this.supabase.rpc('admin_get_entity_notices', {
+    const { data, error } = await this.supabase.rpc('get_entity_notices', {
       p_project_id: this.projectId,
       p_entity_type: type,
       p_entity_id: id
     });
     if (error) {
-      reportRpcFailure('admin_get_entity_notices', error.code);
+      reportRpcFailure('get_entity_notices', error.code);
       return { type: 'failure' };
     }
-    if (data === null) return { type: 'not-found' };
     const parsed = EntityNoticesSchema.safeParse(data);
-    if (!parsed.success) return reportAnswerFailure('admin_get_entity_notices', parsed.error);
+    if (!parsed.success) return reportAnswerFailure('get_entity_notices', parsed.error);
     return { type: 'ok', notices: parsed.data };
   }
 

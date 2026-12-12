@@ -1420,11 +1420,11 @@ describe('the nominations page — what came of a requested parent', () => {
 
   type ParentNotice = Extract<EntityNotices['notices'][number], { kind: 'parent' }>;
 
+  /** What came of a requested parent, as the notice's status and `details.created` together say it. */
+  type ParentOutcome = 'linked' | 'created' | 'rejected' | 'removed';
+
   /** A decided parent notice of a nomination. */
-  function parentNotice(
-    outcome: ParentNotice['details']['outcome'],
-    overrides: Partial<ParentNotice> = {}
-  ): ParentNotice {
+  function parentNotice(outcome: ParentOutcome, overrides: Partial<ParentNotice> = {}): ParentNotice {
     return {
       kind: 'parent',
       id: `notice-${outcome}`,
@@ -1434,7 +1434,7 @@ describe('the nominations page — what came of a requested parent', () => {
       nomination_id: FIRST.id,
       details: {
         requested: outcome === 'removed' ? null : 'A Party I Typed',
-        outcome,
+        ...(outcome === 'created' && { created: true as const }),
         ...(outcome !== 'rejected' && { parent_entity_type: 'organization' as const, parent_entity_id: PARTY_ID })
       },
       ...overrides
@@ -1550,7 +1550,7 @@ describe('the nominations page — what came of a requested parent', () => {
     expect(refreshAll).not.toHaveBeenCalled();
   });
 
-  it('shows the notice read-only to an administrator acting as the entity, read as one', async () => {
+  it('shows the notice read-only to an administrator acting as the entity', async () => {
     getNotices.mockResolvedValue({ pending: null, notices: [parentNotice('rejected', { reason: 'Not registered' })] });
     const target = render({
       actAs: ACT_AS,
@@ -1560,7 +1560,7 @@ describe('the nominations page — what came of a requested parent', () => {
     });
     await settle();
 
-    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID, asAdmin: true });
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID });
     const notice = one(target, NOTICE);
     expect(textOf(one(notice, NOTICE_REASON))).toBe('Not registered');
     expect(count(target, NOTICE_DISMISS)).toBe(0);

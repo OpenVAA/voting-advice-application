@@ -1691,7 +1691,7 @@ describe('profile page — a name change request', () => {
     expect(dismissNotice).toHaveBeenCalledWith('notice-1');
   });
 
-  it('shows the pending request and the notice read-only to an administrator acting as the entity, read as one', async () => {
+  it('shows the pending request and the notice read-only to an administrator acting as the entity', async () => {
     getNotices.mockResolvedValue({
       pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'Lovelace' } },
       notices: [REJECTED_NOTICE]
@@ -1703,7 +1703,7 @@ describe('profile page — a name change request', () => {
     });
     await settle();
 
-    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID, asAdmin: true });
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID });
     expect(target.querySelector(PENDING)).not.toBeNull();
     expect(target.querySelector(NOTICE)).not.toBeNull();
     expect(target.querySelector(OPEN)).toBeNull();

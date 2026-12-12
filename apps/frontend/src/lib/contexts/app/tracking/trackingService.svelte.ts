@@ -1,3 +1,4 @@
+import { setClientErrorForwardPolicy } from '#lib/clientErrors/reporter.ts';
 import { browser } from '$app/env';
 import { buildBatch } from './batchBuilder';
 import { sendBatch } from './relayTransport';
@@ -41,6 +42,7 @@ export type TrackingServiceInputs = {
  *   - The event buffer holds the events buffered with `track` until the next flush.
  *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Events the send policy does not allow are discarded, never kept for a later flush.
  *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. Nothing is written to or read from a browser store.
+ *   - In the browser it registers `maySendEvents` over the send-policy input as the client error reporter's forward policy (`setClientErrorForwardPolicy`), so a browser error is forwarded to the analytics provider only when this visitor's events may be sent on the current route.
  *
  * ONE TYPE, ONE IMPLEMENTATION: this class implements `TrackingService` (`trackingService.type.ts`) directly.
  *
@@ -121,6 +123,8 @@ export class TrackingServiceImpl implements TrackingService {
         return mayFillVisitId(self.#policyValue) ? getVisitId() : undefined;
       }
     };
+
+    if (browser) setClientErrorForwardPolicy(() => maySendEvents(self.#policyValue));
   }
 
   ////////////////////////////////////////////////////////////////////

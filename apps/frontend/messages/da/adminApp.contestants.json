@@ -127,10 +127,13 @@
         "invitationReissue": "Invitation fornyet",
         "linkCopy": "Login-link kopieret",
         "linkSend": "Login-link sendt",
+        "nameApprove": "Godkendte en anmodning om navneændring",
         "nameReject": "Afviste en anmodning om navneændring",
         "nominationConfirm": "Bekræftede en opstilling",
-        "nominationDelete": "Slettede et midlertidigt parti",
-        "nominationMerge": "Sammenlagde et midlertidigt parti",
+        "nominationDeleteAlliance": "Slettede en ubekræftet valgalliance",
+        "nominationDeleteParty": "Slettede et ubekræftet parti",
+        "nominationMergeAlliance": "Sammenlagde en ubekræftet valgalliance",
+        "nominationMergeParty": "Sammenlagde et ubekræftet parti",
         "nominationParent": "Afgjorde en opstillings parti",
         "nominationSymbol": "Ændrede en opstillings symbol",
         "nominationUnconfirm": "Fjernede bekræftelsen af en opstilling",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Tilknyttet",
         "none": "Ingen tilknytning",
-        "placeholder": "Oprettet af kandidaten, endnu ikke bekræftet",
+        "provisional": "Oprettet af kandidaten, endnu ikke bekræftet",
         "requested": "Anmodet, afventer behandling"
       },
       "title": "Opstillinger"

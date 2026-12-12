@@ -127,10 +127,13 @@
         "invitationReissue": "Invitatioun erneiert",
         "linkCopy": "Login-Link kopéiert",
         "linkSend": "Login-Link geschéckt",
+        "nameApprove": "Huet eng Ufro fir en Nummwiessel guttgeheescht",
         "nameReject": "Huet eng Ufro fir en Nummwiessel ofgeleent",
         "nominationConfirm": "Huet eng Kandidatur bestätegt",
-        "nominationDelete": "Huet eng provisoresch Partei geläscht",
-        "nominationMerge": "Huet eng provisoresch Partei zesummegeluecht",
+        "nominationDeleteAlliance": "Huet eng net bestätegt Allianz geläscht",
+        "nominationDeleteParty": "Huet eng net bestätegt Partei geläscht",
+        "nominationMergeAlliance": "Huet eng net bestätegt Allianz zesummegeluecht",
+        "nominationMergeParty": "Huet eng net bestätegt Partei zesummegeluecht",
         "nominationParent": "Huet d'Partei vun enger Kandidatur festgeluecht",
         "nominationSymbol": "Huet de Symbol vun enger Kandidatur geännert",
         "nominationUnconfirm": "Huet d'Bestätegung vun enger Kandidatur ewechgeholl",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Verlinkt",
         "none": "Keng Zougehéieregkeet",
-        "placeholder": "Vum Kandidat ugeluecht, nach net confirméiert",
+        "provisional": "Vum Kandidat ugeluecht, nach net confirméiert",
         "requested": "Ugefrot, waart op Iwwerpréiwung"
       },
       "title": "Nominatiounen"

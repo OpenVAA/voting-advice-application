@@ -1,6 +1,6 @@
 {
   "elections": {
-    "selectFirst": "Valitse ainakin yhdet vaalit jatkaaksesi.",
+    "selectionRequired": "Valitse ainakin yhdet vaalit jatkaaksesi.",
     "title": "Valitse vaalit"
   }
 }

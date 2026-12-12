@@ -1,11 +1,11 @@
 /**
- * `RowActions.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the controls of each kind of row, the action each sends, the delete a parent-required placeholder is not offered, and nothing for a user who may not resolve.
+ * `RowActions.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the controls of each kind of row, the action each sends, the delete a parent-required provisional party is not offered, and nothing for a user who may not resolve.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
-import { groupRow, nameChangeRow, placeholderRow, unconfirmedRow, V1, V2 } from '../testRows.testUtils';
+import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow, V1, V2 } from '../testRows.testUtils';
 import type { NominationAction, NominationActionResult, QueueRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 
@@ -45,7 +45,7 @@ afterEach(() => {
 const ID = 'admin-pending-tasks-row';
 const PARENTS = {
   organization: [
-    { id: 'o-1', name: { en: 'Placeholder Party' } },
+    { id: 'o-1', name: { en: 'Provisional Party' } },
     { id: 'o-2', name: { en: 'Green Party' } }
   ],
   alliance: []
@@ -97,7 +97,7 @@ function renderActions(row: QueueRow, mayResolve = true) {
 
 describe('RowActions', () => {
   it('renders nothing for a user who may not resolve', () => {
-    for (const row of [groupRow('g1'), placeholderRow('p1'), unconfirmedRow('u1'), nameChangeRow('r1')]) {
+    for (const row of [groupRow('g1'), provisionalRow('p1'), unconfirmedRow('u1'), nameChangeRow('r1')]) {
       const { target } = renderActions(row, false);
       expect(target.querySelector('button')).toBeNull();
     }
@@ -111,16 +111,16 @@ describe('RowActions', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('confirms a placeholder after asking', async () => {
-    const { target, onSubmit } = renderActions(placeholderRow('p1'));
+  it('confirms a provisional party after asking', async () => {
+    const { target, onSubmit } = renderActions(provisionalRow('p1'));
     await press(target, `${ID}-confirm`);
     expect(onSubmit).not.toHaveBeenCalled();
     await press(target, `${ID}-confirm-confirm`);
     expect(onSubmit).toHaveBeenCalledWith({ action: 'confirm', id: 'p1', version: V1 });
   });
 
-  it('merges a placeholder into the party chosen from the others', async () => {
-    const { target, onSubmit } = renderActions(placeholderRow('p1'));
+  it('merges a provisional party into the party chosen from the others', async () => {
+    const { target, onSubmit } = renderActions(provisionalRow('p1'));
     await press(target, `${ID}-merge`);
     const select = one(target, `${ID}-merge-parent`) as HTMLSelectElement;
     expect([...select.options].map((option) => option.value)).toEqual(['', 'o-2']);
@@ -138,16 +138,16 @@ describe('RowActions', () => {
     expect(onSubmit).toHaveBeenCalledWith({ action: 'merge', id: 'p1', version: V1, parent_entity_id: 'o-2' });
   });
 
-  it('deletes a placeholder with the trimmed reason after asking', async () => {
-    const { target, onSubmit } = renderActions(placeholderRow('p1'));
+  it('deletes a provisional party with the trimmed reason after asking', async () => {
+    const { target, onSubmit } = renderActions(provisionalRow('p1'));
     await press(target, `${ID}-delete`);
     type(target, `${ID}-delete-reason`, ' Duplicate ');
     await press(target, `${ID}-delete-confirm`);
     expect(onSubmit).toHaveBeenCalledWith({ action: 'delete', id: 'p1', version: V1, reason: 'Duplicate' });
   });
 
-  it('offers no delete for a placeholder a child needs as its parent, but merge still', () => {
-    const { target } = renderActions(placeholderRow('p1', true));
+  it('offers no delete for a provisional party a child needs as its parent, but merge still', () => {
+    const { target } = renderActions(provisionalRow('p1', true));
     expect(has(target, `${ID}-delete`)).toBe(false);
     expect(has(target, `${ID}-merge`)).toBe(true);
     expect(has(target, `${ID}-confirm`)).toBe(true);

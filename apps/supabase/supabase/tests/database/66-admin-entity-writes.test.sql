@@ -1,13 +1,14 @@
 -- 66-admin-entity-writes.test.sql: the administrator's writes on contestants
 --
--- `admin_update_entity` renames a confirmed candidate or organization and sets its confirmation both ways for a holder of `project.edit_entities`, and refuses a save built on an older `updated_at` with SQLSTATE OV007, writing nothing. `admin_detach_entity_editor` removes one user's editor grant and nothing else, after which an identity provider's sign-in of that user finds the entity `gone`. `admin_replace_invitation` and `admin_create_invitation` replace and create entity-editor invitations. A candidate and another project's admin are refused by all four with 42501. Each write records its action in public.admin_audit_log with column names only. Every assertion's description begins with `ADMIN-WRITES: `.
+-- `update_entity_properties`, the one writer of an entity's properties, renames a confirmed candidate or organization, sets its image and sets its confirmation both ways for a holder of `project.edit_entities`, and refuses a save built on an older `updated_at` with SQLSTATE OV007, writing nothing. `admin_detach_entity_editor` removes one user's editor grant and nothing else, after which an identity provider's sign-in of that user finds the entity `gone`. `admin_replace_invitation` and `admin_create_invitation` replace and create entity-editor invitations. A candidate is refused a change of their own confirmation, and another project's admin every write. Each write by an administrator records its action in public.admin_audit_log with column names only. Every assertion's description begins with `ADMIN-WRITES: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 305-invitations.sql (public.invitations)
 -- - 506-invitation-rpcs.sql (create_invitations, identity_entity_find_or_create, private.identity_registrations)
--- - 507-admin-contestant-rpcs.sql (the four admin RPCs)
+-- - 503-entity-rpcs.sql (update_entity_properties)
+-- - 507-admin-contestant-rpcs.sql (admin_detach_entity_editor, admin_replace_invitation, admin_create_invitation, private.audit_acting_write)
 BEGIN;
 
 SET
@@ -134,7 +135,7 @@ SELECT
 
 SELECT
   is (
-    admin_update_entity (
+    update_entity_properties (
       'candidate',
       test_id ('candidate_a'),
       '{"first_name": "Renamedfirst"}',
@@ -146,9 +147,9 @@ SELECT
         WHERE
           id = test_id ('candidate_a')
       )
-    ) -> 'changed',
-    '["first_name"]'::jsonb,
-    'ADMIN-WRITES: an admin renames a confirmed candidate and the answer names the changed column'
+    ) ->> 'first_name',
+    'Renamedfirst',
+    'ADMIN-WRITES: an admin renames a confirmed candidate and the answer holds the stored name'
   );
 
 SELECT
@@ -185,7 +186,7 @@ SELECT
 
 SELECT
   is (
-    admin_update_entity (
+    update_entity_properties (
       'organization',
       test_id ('org_a'),
       '{"name": {"en": "Renamed party"}}',
@@ -197,8 +198,8 @@ SELECT
         WHERE
           id = test_id ('org_a')
       )
-    ) -> 'changed',
-    '["name"]'::jsonb,
+    ) -> 'name',
+    '{"en": "Renamed party"}'::jsonb,
     'ADMIN-WRITES: an admin renames a confirmed organization'
   );
 
@@ -235,7 +236,7 @@ SELECT
 
 SELECT
   is (
-    admin_update_entity (
+    update_entity_properties (
       'candidate',
       test_id ('candidate_a'),
       '{"confirmed": false}',
@@ -247,8 +248,8 @@ SELECT
         WHERE
           id = test_id ('candidate_a')
       )
-    ) -> 'changed',
-    '["confirmed"]'::jsonb,
+    ) -> 'confirmed',
+    'false'::jsonb,
     'ADMIN-WRITES: an admin unconfirms a candidate'
   );
 
@@ -270,7 +271,7 @@ SELECT
 
 SELECT
   is (
-    admin_update_entity (
+    update_entity_properties (
       'candidate',
       test_id ('candidate_a'),
       '{"confirmed": true}',
@@ -282,8 +283,8 @@ SELECT
         WHERE
           id = test_id ('candidate_a')
       )
-    ) -> 'changed',
-    '["confirmed"]'::jsonb,
+    ) -> 'confirmed',
+    'true'::jsonb,
     'ADMIN-WRITES: an admin confirms a candidate'
   );
 
@@ -305,7 +306,7 @@ SELECT
 
 SELECT
   is (
-    admin_update_entity (
+    update_entity_properties (
       'candidate',
       test_id ('candidate_a'),
       '{"image": {"path": "a/b.png"}}',
@@ -317,8 +318,8 @@ SELECT
         WHERE
           id = test_id ('candidate_a')
       )
-    ) -> 'changed',
-    '["image"]'::jsonb,
+    ) -> 'image',
+    '{"path": "a/b.png"}'::jsonb,
     'ADMIN-WRITES: an admin sets a candidate''s image'
   );
 
@@ -339,29 +340,40 @@ SELECT
   );
 
 SELECT
+  update_entity_properties (
+    'candidate',
+    test_id ('candidate_a'),
+    '{"first_name": "Renamedfirst"}',
+    (
+      SELECT
+        updated_at
+      FROM
+        public.candidates
+      WHERE
+        id = test_id ('candidate_a')
+    )
+  );
+
+SELECT
   is (
-    admin_update_entity (
-      'candidate',
-      test_id ('candidate_a'),
-      '{"first_name": "Renamedfirst"}',
-      (
-        SELECT
-          updated_at
-        FROM
-          public.candidates
-        WHERE
-          id = test_id ('candidate_a')
-      )
-    ) -> 'changed',
-    '[]'::jsonb,
-    'ADMIN-WRITES: a save that changes no value answers no changed column'
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.admin_audit_log
+      WHERE
+        entity_id = test_id ('candidate_a')
+        AND action = 'entity.update'
+    ),
+    1,
+    'ADMIN-WRITES: a save that changes no value records nothing'
   );
 
 SELECT
   throws_ok (
-    $$SELECT admin_update_entity ('candidate', test_id ('candidate_a'), '{"first_name": "Stalefirst"}', (SELECT updated_at - interval '1 second' FROM public.candidates WHERE id = test_id ('candidate_a')))$$,
+    $$SELECT update_entity_properties ('candidate', test_id ('candidate_a'), '{"first_name": "Stalefirst"}', (SELECT updated_at - interval '1 second' FROM public.candidates WHERE id = test_id ('candidate_a')))$$,
     'OV007',
-    'admin_update_entity: the entity has changed since it was read',
+    'update_entity_properties: the entity has changed since it was read',
     'ADMIN-WRITES: a save built on an older version is refused with OV007'
   );
 
@@ -381,7 +393,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_update_entity ('candidate', test_id ('candidate_a'), '{"answers": {}}', now())$$,
+    $$SELECT update_entity_properties ('candidate', test_id ('candidate_a'), '{"answers": {}}', now())$$,
     '22023',
     NULL,
     'ADMIN-WRITES: a key outside the candidate''s columns is refused with 22023'
@@ -389,7 +401,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_update_entity ('organization', test_id ('org_a'), '{"first_name": "X"}', now())$$,
+    $$SELECT update_entity_properties ('organization', test_id ('org_a'), '{"first_name": "X"}', now())$$,
     '22023',
     NULL,
     'ADMIN-WRITES: a candidate column on an organization is refused with 22023'
@@ -397,7 +409,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_update_entity ('candidate', test_id ('candidate_a'), '{"first_name": "X"}', NULL)$$,
+    $$SELECT update_entity_properties ('candidate', test_id ('candidate_a'), '{"first_name": "X"}', NULL)$$,
     '22023',
     NULL,
     'ADMIN-WRITES: a missing version is refused with 22023'
@@ -405,7 +417,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_update_entity ('alliance', test_id ('alliance_a'), '{}', now())$$,
+    $$SELECT update_entity_properties ('alliance', test_id ('alliance_a'), '{}', now())$$,
     '22023',
     NULL,
     'ADMIN-WRITES: an alliance is refused with 22023'
@@ -430,7 +442,7 @@ SELECT
 
 SELECT
   is (
-    admin_update_entity (
+    update_entity_properties (
       'candidate',
       test_id ('candidate_a'),
       '{"last_name": "Lockedlast"}',
@@ -442,8 +454,8 @@ SELECT
         WHERE
           id = test_id ('candidate_a')
       )
-    ) -> 'changed',
-    '["last_name"]'::jsonb,
+    ) ->> 'last_name',
+    'Lockedlast',
     'ADMIN-WRITES: under contestant editing locked an admin''s save still succeeds'
   );
 
@@ -454,11 +466,10 @@ SELECT
   set_test_user ('authenticated', test_user_id ('candidate_a'));
 
 SELECT
-  throws_ok (
-    $$SELECT admin_update_entity ('candidate', test_id ('candidate_a'), '{"confirmed": false}', (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a')))$$,
-    '42501',
-    NULL,
-    'ADMIN-WRITES: a candidate saving their own row with the current version is refused with 42501, not OV007'
+  throws_like (
+    $$SELECT update_entity_properties ('candidate', test_id ('candidate_a'), '{"confirmed": false}', (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a')))$$,
+    'Entity confirmation requires the entity.confirm permission%',
+    'ADMIN-WRITES: a candidate unconfirming their own row with the current version is refused by the confirmation gate, not OV007'
   );
 
 SELECT
@@ -489,10 +500,9 @@ SELECT
   set_test_user ('authenticated', test_user_id ('admin_b'));
 
 SELECT
-  throws_ok (
-    $$SELECT admin_update_entity ('candidate', test_id ('candidate_a'), '{"first_name": "Foreign"}', now())$$,
-    '42501',
-    NULL,
+  throws_matching (
+    $$SELECT update_entity_properties ('candidate', test_id ('candidate_a'), '{"first_name": "Foreign"}', now())$$,
+    'cannot be edited by the caller|not found or access denied',
     'ADMIN-WRITES: another project''s admin cannot update the entity'
   );
 
@@ -825,7 +835,7 @@ SELECT
     $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), (SELECT id FROM public.invitations WHERE email = 'new@example.org'), 'abc@bank-auth.placeholder')$$,
     '22023',
     NULL,
-    'ADMIN-WRITES: a placeholder address is refused with 22023'
+    'ADMIN-WRITES: a placeholder address is refused with 22023 by the invitation''s insert trigger'
   );
 
 SELECT

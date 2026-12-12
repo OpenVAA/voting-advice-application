@@ -1,13 +1,14 @@
 /**
- * The pending-tasks page's write side, mounted for real: the selection, the bulk bar and the row actions only for a user who may resolve, an applied plan's report, focus and reload, and a single row's action posted through the same form.
+ * The pending-tasks page's write side, mounted for real: the selection, the bulk bar and the row actions only for a user who may resolve, each row's actions by the right its kind asks, the note on an unconfirmed party that is itself not confirmed, an applied plan's report, focus and reload, and a single row's action posted through the same form.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { groupRow, placeholderRow, unconfirmedRow } from '#lib/admin/pendingTasks/testRows.testUtils.ts';
+import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow } from '#lib/admin/pendingTasks/testRows.testUtils.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
-import type { PendingTasksPage } from '@openvaa/app-shared';
+import type { PendingTasksPage, QueueRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
+import type { ResolveRights } from '#lib/admin/pendingTasks/resolveRights.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -62,15 +63,17 @@ afterEach(() => {
   mocks.refreshAll.mockClear();
 });
 
-const PLACEHOLDER = placeholderRow('p1');
+const PROVISIONAL = provisionalRow('p1');
 const UNCONFIRMED = unconfirmedRow('u1');
-const ROWS = [groupRow('g1'), PLACEHOLDER, UNCONFIRMED];
+const ROWS = [groupRow('g1'), PROVISIONAL, UNCONFIRMED];
 
-function render(mayResolve: boolean): HTMLElement {
+function render(may: boolean | ResolveRights, rows: Array<QueueRow> = ROWS): HTMLElement {
+  const mayResolve = typeof may === 'boolean' ? { nominations: may, names: may } : may;
   const queuePage: PendingTasksPage = {
-    rows: ROWS,
-    total: ROWS.length,
-    may_resolve: mayResolve,
+    rows,
+    total: rows.length,
+    may_resolve_nominations: mayResolve.nominations,
+    may_resolve_names: mayResolve.names,
     default_locale: 'en',
     elections: []
   };
@@ -108,7 +111,7 @@ describe('the pending-tasks page', () => {
     expect(boxes.length).toBe(4);
     expect(boxes.map((box) => box.getAttribute('aria-label'))).toContain('adminApp.pendingTasks.select.all');
     expect(boxes.map((box) => box.getAttribute('aria-label'))).toContain(
-      'adminApp.pendingTasks.select.row{"subject":"Placeholder Party"}'
+      'adminApp.pendingTasks.select.row{"subject":"Provisional Party"}'
     );
     expect(byTestId(target, 'admin-pending-tasks-bulk')).not.toBeNull();
   });
@@ -117,7 +120,7 @@ describe('the pending-tasks page', () => {
     const target = render(true);
     const box = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(
       (element) =>
-        element.getAttribute('aria-label') === 'adminApp.pendingTasks.select.row{"subject":"Placeholder Party"}'
+        element.getAttribute('aria-label') === 'adminApp.pendingTasks.select.row{"subject":"Provisional Party"}'
     );
     box?.click();
     flushSync();
@@ -135,7 +138,7 @@ describe('the pending-tasks page', () => {
     flushSync();
     byTestId(target, 'admin-pending-tasks-bulk-confirm')?.click();
     flushSync();
-    expect(JSON.parse(await posted)).toEqual([{ action: 'confirm', id: 'p1', version: PLACEHOLDER.version }]);
+    expect(JSON.parse(await posted)).toEqual([{ action: 'confirm', id: 'p1', version: PROVISIONAL.version }]);
 
     const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
     const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
@@ -150,7 +153,7 @@ describe('the pending-tasks page', () => {
     await tick();
 
     const report = byTestId(target, 'admin-pending-tasks-result');
-    expect(report?.textContent).toContain('Placeholder Party');
+    expect(report?.textContent).toContain('Provisional Party');
     expect(report?.textContent).toContain('adminApp.pendingTasks.outcomes.done');
     expect(byTestId(target, 'admin-pending-tasks-result-notice-failed')).not.toBeNull();
     expect(document.activeElement).toBe(byTestId(target, 'admin-pending-tasks-result-heading'));
@@ -188,10 +191,10 @@ describe('the pending-tasks page', () => {
     form.requestSubmit = () => {
       posts.push((form.querySelector('input[name="actions"]') as HTMLInputElement).value);
     };
-    const [, placeholder, unconfirmed] = [
+    const [, provisional, unconfirmed] = [
       ...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')
     ];
-    for (const row of [unconfirmed, placeholder]) {
+    for (const row of [unconfirmed, provisional]) {
       row.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm"]')?.click();
       flushSync();
       await tick();
@@ -248,5 +251,33 @@ describe('the pending-tasks page', () => {
     expect(report?.textContent).toContain('Carl C');
     expect(report?.textContent).toContain('adminApp.pendingTasks.outcomes.changed');
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the actions of a row only to a user with the right its kind asks', () => {
+    const rows = [provisionalRow('p1'), nameChangeRow('r1')];
+    const namesOnly = render({ nominations: false, names: true }, rows);
+    expect(byTestId(namesOnly, 'admin-pending-tasks-read-only')).toBeNull();
+    const [provisional, nameChange] = [
+      ...namesOnly.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')
+    ];
+    expect(provisional.querySelector('[data-testid="admin-pending-tasks-row-confirm"]')).toBeNull();
+    expect(nameChange.querySelector('[data-testid="admin-pending-tasks-row-approve"]')).not.toBeNull();
+
+    const nominationsOnly = render({ nominations: true, names: false }, rows);
+    const [provisionalRowElement, nameChangeElement] = [
+      ...nominationsOnly.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')
+    ];
+    expect(provisionalRowElement.querySelector('[data-testid="admin-pending-tasks-row-confirm"]')).not.toBeNull();
+    expect(nameChangeElement.querySelector('[data-testid="admin-pending-tasks-row-approve"]')).toBeNull();
+  });
+
+  it('says when an unconfirmed party is itself not confirmed, with a link to its page', () => {
+    const target = render(true, [provisionalRow('p1'), provisionalRow('p2', false, true)]);
+    const notes = [...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-party-unconfirmed"]')];
+    expect(notes).toHaveLength(1);
+    expect(notes[0].textContent).toContain('adminApp.pendingTasks.unconfirmed.entityUnconfirmed');
+    const link = notes[0].querySelector('a');
+    expect(link?.getAttribute('href')).toBe('/admin/contestants/x');
+    expect(link?.textContent).toBe('adminApp.pendingTasks.provisional.openParty');
   });
 });

@@ -77,7 +77,6 @@ const NAME_PROPERTIES = [
  */
 class EntityUserDataStateImpl implements EntityUserDataState {
   #answersLocked: () => boolean;
-  #asAdmin: () => boolean;
   // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
   #dataWriter: () => UniversalDataWriter;
   #locale: () => string;
@@ -142,9 +141,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     ) as EntityUserData<true>;
   });
 
-  constructor({ answersLocked, asAdmin, dataWriter, locale }: EntityUserDataStateOptions) {
+  constructor({ answersLocked, dataWriter, locale }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
-    this.#asAdmin = asAdmin ?? (() => false);
     this.#dataWriter = dataWriter;
     this.#locale = locale;
 
@@ -450,15 +448,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const { type, id } = saved.entity;
     const key = editedAnswersKey(saved.entity, this.#userId ?? '');
     const dataWriter = this.#dataWriter();
-    // Read untracked with the saved data: an administrator's grant changes with the page, not with this reload.
-    const asAdmin = untrack(() => this.#asAdmin());
-    const userData = await dataWriter.getEntityUserData({
-      type,
-      id,
-      loadNominations: false,
-      locale: this.#locale(),
-      ...(asAdmin && { asAdmin })
-    });
+    const userData = await dataWriter.getEntityUserData({ type, id, loadNominations: false, locale: this.#locale() });
     if (!userData) throw new Error('Failed to load user data');
     // The names by locale and the row's version are read with the entity and stored with it, so the forms of a name do not part and the next write carries the version read.
     if (this.#isLoaded(key)) {

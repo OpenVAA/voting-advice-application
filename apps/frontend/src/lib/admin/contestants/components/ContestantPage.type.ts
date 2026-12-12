@@ -4,6 +4,7 @@ import type {
   ContestantInvitationDetail,
   LocalizedText
 } from '@openvaa/app-shared';
+import type { EntityType } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { SubmitFunction } from '$app/forms';
 
@@ -57,6 +58,8 @@ export type InvitationListProps = SvelteHTMLElements['div'] & {
 export type ContestantHistoryProps = SvelteHTMLElements['div'] & {
   /** The audit entries, newest first. */
   history: ReadonlyArray<ContestantHistoryEntry>;
+  /** The type of the entity the entries were recorded on, which some action labels name. Default: `'organization'`. */
+  entityType?: EntityType;
 };
 
 export type EntityFieldsFormProps = SvelteHTMLElements['form'] & {

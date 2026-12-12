@@ -57,7 +57,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
   const STATUS_KEYS = {
     requested: 'adminApp.contestants.nominations.status.requested',
-    placeholder: 'adminApp.contestants.nominations.status.placeholder',
+    provisional: 'adminApp.contestants.nominations.status.provisional',
     linked: 'adminApp.contestants.nominations.status.linked',
     none: 'adminApp.contestants.nominations.status.none'
   } as const satisfies Record<NominationPanelElement['parent_status'], TranslationKey>;

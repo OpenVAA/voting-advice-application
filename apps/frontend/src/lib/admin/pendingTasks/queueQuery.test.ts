@@ -81,7 +81,7 @@ describe('serializePendingTasksQuery', () => {
   });
 
   it('writes the keys the parser reads and never a page size', () => {
-    const params = new URLSearchParams(serializePendingTasksQuery({ kind: 'placeholder', page: 2 }));
+    const params = new URLSearchParams(serializePendingTasksQuery({ kind: 'provisional', page: 2 }));
     expect([...params.keys()].sort()).toEqual(['kind', 'page']);
   });
 

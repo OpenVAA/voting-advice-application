@@ -18,10 +18,6 @@ export type EntityUserDataStateOptions = {
    */
   answersLocked: () => boolean;
   /**
-   * Whether the signed-in user edits the entity under an administrator's grant. While it answers `true` the entity is read again through the administrator's read. Absent, the entity is read as its own editor reads it.
-   */
-  asAdmin?: () => boolean;
-  /**
    * A getter returning a `UniversalDataWriter` built for the call that is about to be made.
    */
   dataWriter: () => UniversalDataWriter;

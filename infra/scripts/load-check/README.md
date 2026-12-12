@@ -9,12 +9,13 @@ candidate load test, whose figure is in **sessions per minute**, is described in
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `../load-check.sh`             | The wrapper: checks the target, the journey and the steps, runs k6 in its pinned image, prints the per-step lines. |
 | `voter-journey.js`             | The k6 2.4.0 script: replays the journey at stepped arrival rates and writes the summary.                          |
-| `journey.js`                   | The journey and step rules the wrapper, the k6 script and the extractor share; runs in Node and in k6 alike.       |
+| `journey.js`                   | The journey and step rules the wrappers, the k6 scripts and the extractor share; runs in Node and in k6 alike.     |
+| `thresholds.js`                | The per-step thresholds the k6 scripts set and `figure.mjs` reads; runs in Node and in k6 alike.                   |
 | `figure.mjs`                   | Reads the summary and prints one line per step and the figure.                                                     |
 | `journey-from-trace.mjs`       | Turns a Playwright trace of a voter run into a journey file.                                                       |
 | `local-journey.json`           | A one-page journey and one asset request against a local dev server, for a dry run of the method.                  |
 | `staging-journey.json`         | The recorded voter journey on staging, extracted with `journey-from-trace.mjs`, which a staging run replays.       |
-| `common.sh`                    | What the wrappers share: the pinned k6 image, the staging URL and Supabase ref, the target rule, the key check.    |
+| `common.sh`                    | What the wrappers share: the k6 image, the staging URL and ref, the Supabase origin rule, the key check.           |
 | `candidate-load-check.sh`      | The candidate wrapper: checks the target, the accounts file and the secrets, runs k6, prints the figure.           |
 | `candidate-journey.js`         | The k6 candidate session: sign-in, profile, question moves, at stepped arrival rates.                              |
 | `candidate-journey-shape.json` | The requests of one candidate session, measured in a browser; the script reads it.                                 |
@@ -67,10 +68,11 @@ The Supabase host of a journey is fixed by its base. For the staging base it is 
 host. The wrapper passes that origin to the script as `SUPABASE_ORIGIN`, and both refuse any other with the rules of
 `journey.js`.
 
-`common.sh` holds the pieces the load-check wrappers share: the pinned k6 image, the staging URL and Supabase ref, and
-the local base and Supabase origin. The voter wrapper checks its target with `scripts/lib/https-origin.sh` and its key
-with `scripts/lib/privileged-key.mjs`; the candidate wrapper takes the staging-only target rule and the key check of
-`common.sh`.
+`common.sh` holds the pieces the load-check wrappers share: the pinned k6 image, the staging URL and Supabase ref, the
+local base and Supabase origin, the Supabase origin admitted for a base, the key check over
+`scripts/lib/privileged-key.mjs`, and the self-test helpers. Both wrappers confirm their target with
+`scripts/lib/https-origin.sh` and check their steps with `parseSteps` of `journey.js`; the candidate wrapper admits
+only the staging URL and a local base.
 
 The committed `staging-journey.json` asks its 50 portraits at Storage's render endpoint,
 `/storage/v1/render/image/public/public-assets/<path>?width=100&height=100&resize=cover`, the thumbnail rendition the

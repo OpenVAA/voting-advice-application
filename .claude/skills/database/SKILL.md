@@ -384,9 +384,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      and, in USING and WITH CHECK, `private.project_contestant_editing(project_id) <> 'locked'` (contestant
      editing, below).
    - `nominations` carries three INSERT policies: `admin_insert_nominations`, `entity_insert_nominations`
-     and `entity_insert_parent_nominations` (the placeholder-parent path, with its guards), and two
+     and `entity_insert_parent_nominations` (the provisional-parent path, with its guards), and two
      DELETE policies: `admin_delete_nominations` and `entity_delete_nominations`, the entity's own
-     nomination, confirmed or not, under the member 'nomination.edit' on the entity. A placeholder the caller created for another
+     nomination, confirmed or not, under the member 'nomination.edit' on the entity. A provisional parent the caller created for another
      entity is not the caller's own; the foreign key on `parent_nomination_id` (NO ACTION) refuses the
      delete while a nomination is listed under the row.
    - **The parent policy pairs the row with the caller.** `entity_insert_parent_nominations` admits an
@@ -568,10 +568,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `set_entity_nominations`), `OV003` the changed writable nominations, `OV004` the pending-parent
        cap (`enforce_nomination_confirmation`), `OV005` listed-under, `OV006` contestant editing
        `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the entity row changed since it was
-       read (`admin_update_entity`, `upsert_answers`, `update_entity_properties`: raised only when the
+       read (`upsert_answers`, `update_entity_properties`: raised only when the
        row the caller sees has another `updated_at`; the lock `OV002` is asked first, and any other
        refused write is `42501`), and from the nomination review functions (item 12) `OV008` a request
-       rejected or a placeholder deleted where the election requires a parent, `OV009` a name-change
+       rejected or a provisional parent deleted where the election requires a parent, `OV009` a name-change
        request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
        several parties match (`admin_nomination_actions`, answered per action as `ambiguous`). The
        data writer exports them as `REFUSAL_CODES` (`OV007` as `REFUSAL_CODES.entityChanged`) and matches on the code alone, never on the message;
@@ -601,7 +601,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        created at the old contest.
      - `43-set-entity-nominations.test.sql` pins it; the frontend's one caller is the data writer's
        `setEntityNominations`, which maps `OV003`, `OV005`, `OV004`, `OV002` and `OV006` to the named
-       refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. Its answer and property writes (`setAnswers` over `upsert_answers`, the property write over `update_entity_properties`), and the admin writer's `updateEntity` over `admin_update_entity`, map `OV007` to `changed`. The call is listed as scoped by identity in
+       refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. Its answer and property writes (`setAnswers` over `upsert_answers`, the property write over `update_entity_properties`), and the admin writer's `updateEntity` over the same `update_entity_properties`, map `OV007` to `changed`. The call is listed as scoped by identity in
        `scripts/assert-project-scoped-queries.mjs`: the function takes no project.
    - The first two are SECURITY INVOKER, `LANGUAGE sql`, with no parameter default, refused to `anon` by
      privilege. Both resolve the caller's entities through
@@ -830,44 +830,46 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     grant reaching the project and no editor grant on that entity (`isActAs` in
     `apps/frontend/src/lib/auth/actAs.ts`; decided per request, nothing stored). The database side is
     migration `00020_admin_act_as.sql`, in `503-entity-rpcs.sql` and `110-admin-audit-log.sql`:
-    - **The three admin reads** answer what the editor reads answer, under an admin gate instead of
-      `private.caller_entity_ids`. `admin_get_entity_user_data(p_project_id, p_entity_type,
-      p_entity_id)` is `LANGUAGE sql` SECURITY INVOKER and returns `get_entity_user_data`'s row plus
-      `confirmed`, when `user_can('project', p_project_id, 'project.edit_entities')` and the row lies in
-      `p_project_id` (no row, never a raise, otherwise; the entity's own editor gets no row).
-      `admin_get_entity_nominations(p_project_id, p_entity_type, p_entity_id)` and
-      `admin_get_nomination_parent_options(p_project_id, p_entity_type, p_entity_id, p_contests)` are
-      plpgsql SECURITY DEFINER, gated by `project.edit_nominations` on the project and
-      `private.entity_project_id(type, id) = p_project_id`, and answer `NULL` otherwise. EXECUTE:
-      `authenticated` only. The options are the contestant's, not every entity an admin could name.
-    - **The private projections.** `private.entity_nominations_projection` and
-      `private.nomination_parent_options_projection` (the latter also checks `p_contests`) hold the one
-      projection both gates return; they ask no authority question, so EXECUTE is revoked from every
-      API role and only the four public readers call them, after their own gate.
+    - **One reader per question.** There is no admin twin of an editor read: the editor reads widen
+      their own gate. `get_entity_user_data(p_project_id, p_entity_type, p_entity_id)` (`LANGUAGE sql`,
+      SECURITY INVOKER) returns the row, `confirmed` and `updated_at` included, to the entity's editor
+      (`private.caller_entity_ids`) or to a holder of `project.edit_entities` on `p_project_id` when the
+      row lies there; no row, never a raise, otherwise. `get_entity_nominations` and
+      `get_nomination_parent_options` (plpgsql SECURITY DEFINER) admit the editor or a holder of
+      `project.edit_nominations` on `p_project_id` with `private.entity_project_id(type, id) =
+      p_project_id`, and answer `NULL` otherwise; the project-scope `user_can` takes no child-nominee
+      hop, so a parent organization's editor stays refused. The options are the contestant's, not
+      every entity an admin could name. EXECUTE: `authenticated` only.
     - **The audit inside the writers.** `upsert_answers`, `update_entity_properties` and
-      `set_entity_nominations` call `PERFORM private.audit_record(...)` after the landed write when the
-      changed list is not empty, the caller is not in `private.caller_entity_ids` (not the entity's own
-      editor), and the caller holds `project.edit_entities` (answers, profile) or both
-      `project.edit_nominations` and `project.edit_entities` (nominations). Actions: `answers.write`
-      (the question ids whose value changed, read under the version guard), `profile.write` (the
-      changed columns, in the writer's allowed-column order) and `nominations.write` (the deleted,
-      inserted and updated ids, both ids of a move, never a parent nomination the call created). No
-      client flag: a direct API call is recorded as the app's call is. An unchanged write adds no row,
-      one changing save adds one, so each autosave that changes something is its own row. A caller
-      without an admin grant never reaches a writer for an entity it does not edit (entity-scope reach
-      is equality), so the audit never refuses a write that would otherwise land.
-    - **`profile.write`** is the one action the CHECK `admin_audit_log_action_check` gained; it is
-      distinct from the admin page's `entity.update` / `entity.image`.
+      `set_entity_nominations` call `private.audit_acting_write(project, type, id, action, fields)`
+      (DEFINER, EXECUTE `authenticated` only) after the landed write. It is the one statement of when a
+      write is an administrator acting as the contestant: it records nothing for an empty field list,
+      for the entity's own editor (`private.caller_entity_ids`) or for a caller without
+      `project.edit_entities`; `set_entity_nominations` also asks `project.edit_nominations` before it
+      calls. Actions: `answers.write` (the question ids whose value changed, read under the version
+      guard), `nominations.write` (the deleted, inserted and updated ids, both ids of a move, never a
+      parent nomination the call created), and for `update_entity_properties` one call per kind of
+      column: `entity.update` (names), `entity.image`, `entity.confirm` / `entity.unconfirm` and
+      `profile.write` (the colour). No client flag: a direct API call is recorded as the app's call
+      is. An unchanged write adds no row, one changing save adds one.
+    - **`update_entity_properties` is the one writer of an entity's properties** (candidate
+      `first_name`, `last_name`, `short_name`, `image`, `color`, `confirmed`; organization `name`,
+      `short_name`, `image`, `color`, `confirmed`), for the contestant, the admin support page and the
+      name approval of `admin_nomination_actions` alike. A first or last name that is blank by
+      `private.blank_trimmed` is refused `22023`. Which caller may change which column is still decided
+      below it: the column grants and `enforce_entity_immutability` (`entity.confirm`,
+      `entity.edit_immutable`). It answers the columns given, as stored, and `updated_at`.
     - **The locks.** The writers already let a holder of the project's admin permission through
       `'locked'`, `'nominationsLocked'` and a closed Contestant App, for all four admin roles.
     - **Confirmation.** No SQL of its own: `enforce_nomination_confirmation` keys on
       `nomination.confirm`, so a global, account or project admin's edit keeps a nomination confirmed
       and a project editor's unconfirms it, as the contestant's own does.
-    - **`70-act-as.test.sql`** pins the reads and their refusals, the lock bypass for the four admin
+    - **`70-act-as.test.sql`** pins the widened reads and their refusals, the lock bypass for the four admin
       roles, one audit row per changing save and none for the editor or an unchanged save, the editor
       of an organization refused on a member candidate (`P0001` from `upsert_answers`, `42501` from
       `set_entity_nominations`), an admin with its own editor grant writing unaudited, and the
-      confirmation rule. `07-rpc-security.test.sql` lists the two DEFINER readers in its census.
+      confirmation rule. `07-rpc-security.test.sql` lists the two DEFINER readers in its census and pins
+      `private.audit_acting_write`'s hardening.
 
 12. **Admin nomination review: requests and notices in one table, one admin write RPC, one queue
     read.** Migrations `00021_contestant_requests.sql`, `00022_admin_nomination_actions.sql`,
@@ -876,65 +878,83 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     `302-rls.sql`, the functions in `509-admin-nomination-review-rpcs.sql` and the claim in `508`:
     - **`public.contestant_requests`** holds a contestant's pending name-change request (`kind 'name'`,
       `status 'pending'`) and the decided notices (`approved`, `rejected`, and for a parent `removed`),
-      one entity FK set (`entity_type` generated from it), `nomination_id` on a parent row only,
+      one entity FK set (`entity_type` and `entity_id` generated from it), `nomination_id` on a parent row only,
       `details` jsonb, the admin's `reason` (at most 1000 characters, never audited), `batch_id`,
       `decided_by`/`decided_at`, `dismissed_at`, `mailed_at`. One pending name request per entity
-      (unique partial index `contestant_requests_one_pending_name`). No API role writes it: no
+      (unique partial index `contestant_requests_one_pending_name` on `(entity_type, entity_id)`). A
+      decided row's outcome is its `status` alone; a parent approval that created its party carries
+      `details.created`. No API role writes it: no
       INSERT/UPDATE/DELETE policy or grant; SELECT for the project's `project.edit_entities` holders
       and for the entity's own editors (`private.caller_entity_ids`), no `anon` policy. Three
       AFTER UPDATE triggers over `private.contestant_notice_field_changed` (DEFINER) end a notice when
       its field changes: `cleanup_contestant_parent_notice` on `nominations` (parent or requested
       parent), `cleanup_contestant_name_notice` on `candidates` (first or last name) and on
       `organizations` (name or short name). A decider writes the field first and the notice after, so
-      its own notice survives.
+      its own notice survives. The same trigger deletes the entity's pending name request when the new
+      names are not the ones it asks for, so an administrator's edit or the editor's own withdraws the
+      request it has overtaken, while an approval, which writes exactly the requested names, keeps it.
     - **`private.requested_name_key(text)`** is the one comparison of requested names: NFKC, trimmed,
       inner white space collapsed, lower-cased, blank → NULL. The queue's grouping, its accept effect
-      and `accept` all use it, so they agree.
+      and `accept` all use it, so they agree. Which characters are blank is stated once, in
+      `private.blank_trimmed` and `private.blank_collapsed` (011); the symbol cap of 50 once, in
+      `private.nomination_symbol_checked` (503).
     - **The contestant's side.** `request_entity_name_change(p_project_id, p_entity_type,
       p_entity_id, p_names)` (DEFINER; 42501 without an editor grant on the entity, `OV002` under
       `'locked'`, `OV009` for an unconfirmed entity, 22023 on the shape, an organization's
       `short_name` null asking for it to be cleared; replaces the pending request
       and dismisses decided name notices; writes no entity row). `dismiss_contestant_notice(p_project_id,
       p_request_id)` (DEFINER; 42501 outside the entity's editors, 22023 for a pending row; no lock).
-      `get_entity_notices` (own editor grant, not `user_can`, so a parent organization's editor does not
-      read its candidates' reasons) and `admin_get_entity_notices` (`project.edit_entities`) return
-      `private.entity_notices_projection`: `{ pending, notices }`, NULL rather than a raise.
+      `get_entity_notices` (`LANGUAGE sql`, SECURITY INVOKER) returns `{ pending, notices }` of the rows
+      the two SELECT policies of the table let the caller read: the entity's own editor (editor grant,
+      not `user_can`, so a parent organization's editor does not read its candidates' reasons) and a
+      holder of `project.edit_entities`. Anyone else gets `{ pending: null, notices: [] }`, never a
+      raise.
     - **`admin_get_nomination_panel(p_project_id, p_entity_type, p_entity_id)`** (DEFINER,
-      `project.edit_nominations`, NULL otherwise): the act-as nominations projection plus
-      `parent_status` (`requested` / `placeholder` / `linked` / `none`), `parent_nomination_id`,
-      `parent_confirmed` and `parent_required`. A placeholder is `private.nomination_is_placeholder`:
+      `project.edit_nominations`, the entity in the project by `private.admin_entity_in_project`, NULL
+      otherwise): `get_entity_nominations` plus `parent_status` (`requested` / `provisional` /
+      `linked` / `none`), `parent_nomination_id`, `parent_confirmed` and `parent_required`. A
+      provisional parent is `private.nomination_is_provisional`:
       an unconfirmed organization or alliance nomination whose `created_by` holds no privileged grant
       on the project and no editor grant on the nominated entity itself (an organization's own
       nomination its editor made is not one, `00024`); it reads `grants`, so no API role executes it
       directly.
     - **`admin_nomination_actions(p_project_id, p_actions)`** is the one admin write: SECURITY
-      INVOKER, gate `nomination.confirm` first (42501, so a project editor is refused), whole-argument
-      shape check next (22023: 1 to 1000 actions, members, a reason over 1000, a symbol over 50).
+      INVOKER, gate `project.edit_entities` first (42501 for the whole call), whole-argument shape check
+      next (22023: 1 to 1000 actions, members, a reason over 1000, a symbol over 50). Every action but
+      `approve-name` and `reject-name` needs `nomination.confirm` too and answers `forbidden` without it,
+      so a project editor decides name requests and nothing else.
       Actions `link`, `create`, `accept`, `reject`, `confirm`, `unconfirm`, `symbol`, `merge`,
       `delete`, `approve-name` and `reject-name`, each in its own `BEGIN … EXCEPTION` block, guarded by
       the versions it carries, and ended with `SET CONSTRAINTS validate_nomination_parent_required
       IMMEDIATE` then `DEFERRED` so the parent rule fires inside its own action. Per-action outcomes:
       `done`, `changed` (OV007), `parent-required` (OV008 or the parent rule), `forbidden`,
       `duplicate` (23505), `ambiguous` (OV010), `not-found` (P0002), `failed`. Only `confirm`
-      confirms; a created party is confirmed. The notices and the placeholder test go through three
-      private DEFINER helpers that ask `nomination.confirm` themselves: `contestant_notice_record`,
-      `name_request_decided` (OV007 on a stale request) and `nomination_placeholder_checked`.
-      Answers `{ batch_id, results }`; the notices of one call share `batch_id`.
+      confirms; a created party is confirmed. The notices and the provisional test go through three
+      private DEFINER helpers that ask the action's permission themselves: `contestant_notice_record`
+      and `nomination_provisional_checked` (`nomination.confirm`) and `name_request_decided`
+      (`project.edit_entities`; OV007 on a stale request). A nomination write that wrote no row is
+      refused by `private.nomination_write_refused` (OV007 for a row with another version, 42501
+      otherwise). `approve-name` writes through `update_entity_properties`. Answers `{ batch_id,
+      results }`; the notices of one call share `batch_id`.
     - **The audit actions** the CHECK gained: `nomination.confirm`, `nomination.unconfirm`,
       `nomination.symbol`, `nomination.parent`, `nomination.merge`, `nomination.delete`, <!-- skill-link-allow: nomination.merge -->
-      `entity.create` and `name.reject` (an approval records `entity.update` through
-      `admin_update_entity`). Ids and column names only.
+      `entity.create`, `name.approve` and `name.reject` (an approval also records `entity.update`
+      through `update_entity_properties`). Ids and column names only.
     - **`admin_pending_tasks(p_project_id, p_kind, p_election_id, p_query, p_offset, p_limit)`**
       (DEFINER, STABLE, `project.edit_entities`, NULL otherwise, asked before the kind's 22023): one
       page of at most 50 rows, oldest first, of `requested-party` / `requested-alliance` groups (by
-      election and name key, with members, `parent_required` and `accept_effect`), `placeholder`,
-      `unconfirmed` and `name-change`; plus `total`, `may_resolve` (`nomination.confirm`),
-      `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
-    - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id)`** (508, service role only):
-      sets `mailed_at` on the batch's unmailed notices `p_actor` decided and returns them per entity
-      with the editors' addresses (placeholder and blank addresses left out) and well-formed
-      `preferred_locale`. The `contestant-admin` Edge Function's `notify` operation calls it and mails
-      one notice per recipient; the claim is not undone when a send fails.
+      election and name key, with members, `parent_required` and `accept_effect`), `provisional`
+      (with the party's own `entity_confirmed`), `unconfirmed` and `name-change`; plus `total`,
+      `may_resolve_nominations` (`nomination.confirm`), `may_resolve_names`
+      (`project.edit_entities`), `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
+    - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id, p_limit)`** (508, service role
+      only): sets `mailed_at` on the unmailed notices `p_actor` decided in the batch for the oldest
+      `p_limit` contestants (clamped to 1..100) and answers `{ contestants, remaining }`, each
+      contestant with the editors' addresses (placeholder and blank addresses left out) and the stored
+      `preferred_locale` as it is, the outcome derived from `status` and `details.created`. The
+      `contestant-admin` Edge Function's `notify` operation claims `NOTICE_CLAIM_LIMIT` contestants per
+      call and answers `more`, and the admin writer calls it again while `more` holds; the claim is not
+      undone when a send fails.
     - **pgTAP** `71-contestant-requests`, `72-admin-nomination-actions` and `73-admin-pending-tasks`;
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 

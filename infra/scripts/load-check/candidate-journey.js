@@ -39,17 +39,9 @@ import encoding from 'k6/encoding';
 import exec from 'k6/execution';
 import http from 'k6/http';
 import { Counter, Rate } from 'k6/metrics';
+import { LOCAL_SUPABASE_ORIGIN, parseSteps } from './journey.js';
+import { PAGE_P95_MS, SAVE_P95_MS, SIGNIN_P95_MS, SIGNIN_SUCCESS_RATE, STEP_ERROR_RATE } from './thresholds.js';
 
-/** The sign-in p95, in milliseconds, a step must stay under. */
-const SIGNIN_P95_MS = 2000;
-/** The save p95, in milliseconds, a step must stay under. */
-const SAVE_P95_MS = 1000;
-/** The page and `__data.json` p95, in milliseconds, a step must stay under. */
-const PAGE_P95_MS = 1000;
-/** The error rate a step must stay under. */
-const STEP_ERROR_RATE = 0.01;
-/** The share of sign-ins a step must complete. */
-const SIGNIN_SUCCESS_RATE = 0.99;
 /** The error rate of pages and saves over the whole run that aborts it, once it has held for `ABORT_DELAY`. A refused sign-in does not count toward it. */
 const ABORT_ERROR_RATE = 0.05;
 const ABORT_DELAY = '1m';
@@ -70,29 +62,19 @@ const FORM_POSTS = ['/contestant/login/email', '/auth/confirm'];
 const WRITE_RPCS = ['upsert_answers'];
 /** The only RPCs that read. */
 const READ_RPCS = ['get_entity_user_data', 'get_entity_notices'];
-const LOCAL_SUPABASE_ORIGIN = 'http://host.docker.internal:54321';
 const LOCAL_BASE = /^http:\/\/host\.docker\.internal:[1-9][0-9]{0,4}$/;
 const AUTH_COOKIE = /^sb-[a-z0-9]+-auth-token(?:\.([0-9]+))?$/;
-const LINK_TYPES = ['magiclink', 'recovery', 'email_change'];
 
 function fail(message) {
   throw new Error(`candidate-journey: ${message}`);
 }
 
-function parseSteps(value) {
-  const steps = String(value ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== '');
-  if (steps.length === 0) fail('STEPS is empty');
-  const rates = steps.map((entry) => {
-    if (!/^[1-9][0-9]*$/.test(entry)) fail(`STEPS holds ${entry}, not a positive whole number`);
-    return Number(entry);
-  });
-  rates.forEach((rate, index) => {
-    if (index > 0 && rate <= rates[index - 1]) fail('STEPS does not rise strictly');
-  });
-  return rates;
+function stepsOf(text) {
+  try {
+    return parseSteps(text);
+  } catch (error) {
+    return fail(error.message);
+  }
 }
 
 function wholeNumber(name, value, minimum) {
@@ -107,7 +89,7 @@ function parseOrigin(url) {
   return { origin: `${match[1]}://${match[2]}${match[3] ?? ''}`, path: match[4] ?? '/' };
 }
 
-const STEPS = parseSteps(__ENV.STEPS);
+const STEPS = stepsOf(__ENV.STEPS);
 const STEP_SECONDS = wholeNumber('STEP_SECONDS', __ENV.STEP_SECONDS, 1);
 const QUESTIONS = wholeNumber('QUESTIONS', __ENV.QUESTIONS, 1);
 const THINK_SECONDS = wholeNumber('THINK_SECONDS', __ENV.THINK_SECONDS, 0);
@@ -136,22 +118,9 @@ const ACCOUNTS_META = new SharedArray('accounts-meta', () => {
   const file = JSON.parse(open(__ENV.ACCOUNTS));
   return [{ projectId: file.projectId, questions: file.questions ?? {} }];
 })[0];
-if (ACCOUNT_LIST.length === 0) fail('the accounts file holds no account');
 const OPINION_IDS = ACCOUNTS_META.questions.opinion ?? [];
 const LONG_TEXT_ID = ACCOUNTS_META.questions.infoLongText?.[0];
 const INFO_ID = ACCOUNTS_META.questions.info?.[0];
-if (OPINION_IDS.length < QUESTIONS) fail('QUESTIONS is more than the opinion questions of the accounts file');
-if (LONG_TEXT_ID === undefined || INFO_ID === undefined) fail('the accounts file names no long-text or info question');
-/** Whether an account lacks a link token of a mailed type (a shared array has no `some`). */
-function hasAccountWithoutLink() {
-  for (let i = 0; i < ACCOUNT_LIST.length; i++) {
-    const entry = ACCOUNT_LIST[i];
-    if (!entry.tokenHash || !LINK_TYPES.includes(entry.linkType)) return true;
-  }
-  return false;
-}
-if (FIRST_SIGN_IN && hasAccountWithoutLink())
-  fail('FIRST_SIGN_IN needs a link token of a mailed type for every account');
 
 /** Checks one shape entry against the refusals; returns it. */
 function checked(entry, where) {

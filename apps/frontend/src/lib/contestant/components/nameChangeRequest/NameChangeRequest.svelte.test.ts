@@ -76,7 +76,7 @@ const PARENT: EntityNotice = {
   id: 'notice-3',
   status: 'rejected',
   nomination_id: 'nom-1',
-  details: { requested: 'Party', outcome: 'rejected' },
+  details: { requested: 'Party' },
   reason: null,
   decided_at: '2026-12-01T10:00:00Z'
 };

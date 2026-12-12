@@ -127,10 +127,13 @@
         "invitationReissue": "Invitation renouvelée",
         "linkCopy": "Lien de connexion copié",
         "linkSend": "Lien de connexion envoyé",
+        "nameApprove": "A approuvé une demande de changement de nom",
         "nameReject": "A refusé une demande de changement de nom",
         "nominationConfirm": "A confirmé une candidature",
-        "nominationDelete": "A supprimé un parti provisoire",
-        "nominationMerge": "A fusionné un parti provisoire",
+        "nominationDeleteAlliance": "A supprimé une alliance non confirmée",
+        "nominationDeleteParty": "A supprimé un parti non confirmé",
+        "nominationMergeAlliance": "A fusionné une alliance non confirmée",
+        "nominationMergeParty": "A fusionné un parti non confirmé",
         "nominationParent": "A résolu le parti d’une candidature",
         "nominationSymbol": "A modifié le symbole d’une candidature",
         "nominationUnconfirm": "A retiré la confirmation d’une candidature",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Rattaché",
         "none": "Aucun rattachement",
-        "placeholder": "Créé par le candidat, pas encore confirmé",
+        "provisional": "Créé par le candidat, pas encore confirmé",
         "requested": "Demandé, en attente d’examen"
       },
       "title": "Candidatures"

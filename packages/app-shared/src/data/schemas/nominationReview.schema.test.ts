@@ -44,8 +44,8 @@ function group(acceptEffect: Record<string, unknown>) {
   };
 }
 
-const PLACEHOLDER = {
-  kind: 'placeholder',
+const PROVISIONAL = {
+  kind: 'provisional',
   id: 'n9',
   sort_at: VERSION,
   nomination_id: 'n9',
@@ -53,6 +53,7 @@ const PLACEHOLDER = {
   entity_type: 'organization',
   entity_id: 'o9',
   name: { en: 'New party' },
+  entity_confirmed: false,
   election: ELECTION,
   constituency: CONSTITUENCY,
   children_count: 2,
@@ -90,12 +91,19 @@ const NAME_CHANGE = {
 
 /** A queue page holding the given rows. */
 function page(rows: Array<unknown>) {
-  return { rows, total: rows.length, may_resolve: true, default_locale: 'en', elections: [ELECTION] };
+  return {
+    rows,
+    total: rows.length,
+    may_resolve_nominations: true,
+    may_resolve_names: true,
+    default_locale: 'en',
+    elections: [ELECTION]
+  };
 }
 
 describe('QUEUE_KINDS and NOMINATION_ACTION_OUTCOMES', () => {
   it('name the five kinds and the eight outcomes', () => {
-    expect(QUEUE_KINDS).toEqual(['requested-party', 'requested-alliance', 'placeholder', 'unconfirmed', 'name-change']);
+    expect(QUEUE_KINDS).toEqual(['requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change']);
     expect(NOMINATION_ACTION_OUTCOMES).toEqual([
       'done',
       'changed',
@@ -118,7 +126,7 @@ describe('PendingTasksPageSchema', () => {
     expect(PendingTasksPageSchema.safeParse(page([group(effect)])).success).toBe(true);
   });
 
-  it('accepts an alliance group, a placeholder, an unconfirmed nomination and a name change', () => {
+  it('accepts an alliance group, a provisional parent, an unconfirmed nomination and a name change', () => {
     const alliance = { ...group({ type: 'create' }), kind: 'requested-alliance', id: 'group:e1:x:alliance' };
     const candidateName = {
       ...NAME_CHANGE,
@@ -127,12 +135,12 @@ describe('PendingTasksPageSchema', () => {
       requested: { first_name: 'Anna', last_name: 'Berg' }
     };
     const parsed = PendingTasksPageSchema.safeParse(
-      page([alliance, PLACEHOLDER, UNCONFIRMED, NAME_CHANGE, candidateName])
+      page([alliance, PROVISIONAL, UNCONFIRMED, NAME_CHANGE, candidateName])
     );
     expect(parsed.success).toBe(true);
     expect(parsed.data?.rows.map((row) => row.kind)).toEqual([
       'requested-alliance',
-      'placeholder',
+      'provisional',
       'unconfirmed',
       'name-change',
       'name-change'
@@ -147,6 +155,11 @@ describe('PendingTasksPageSchema', () => {
 
   it('refuses an extra key, a missing key and an unknown kind', () => {
     expect(PendingTasksPageSchema.safeParse({ ...page([]), extra: 1 }).success).toBe(false);
+    const { may_resolve_names: _names, ...noNames } = page([]);
+    expect(PendingTasksPageSchema.safeParse(noNames).success).toBe(false);
+    expect(PendingTasksPageSchema.safeParse({ ...noNames, may_resolve: true }).success).toBe(false);
+    const { entity_confirmed: _confirmed, ...noConfirmation } = PROVISIONAL;
+    expect(PendingTasksPageSchema.safeParse(page([noConfirmation])).success).toBe(false);
     expect(PendingTasksPageSchema.safeParse(page([{ ...UNCONFIRMED, extra: 1 }])).success).toBe(false);
     const { election_symbol: _, ...missing } = UNCONFIRMED;
     expect(PendingTasksPageSchema.safeParse(page([missing])).success).toBe(false);
@@ -248,7 +261,7 @@ describe('EntityNoticesSchema', () => {
     kind: 'parent',
     status: 'approved',
     nomination_id: 'n1',
-    details: { requested: 'Green', outcome: 'linked', parent_entity_type: 'organization', parent_entity_id: 'o1' },
+    details: { requested: 'Green', parent_entity_type: 'organization', parent_entity_id: 'o1' },
     reason: null,
     decided_at: VERSION
   };
@@ -262,9 +275,18 @@ describe('EntityNoticesSchema', () => {
           {
             ...PARENT_NOTICE,
             status: 'removed',
-            details: { requested: null, outcome: 'removed', parent_entity_type: 'organization', parent_entity_id: 'o9' }
+            details: { requested: null, parent_entity_type: 'organization', parent_entity_id: 'o9' }
           }
         ]
+      }).success
+    ).toBe(true);
+  });
+
+  it('accepts a parent approval that created its party', () => {
+    expect(
+      EntityNoticesSchema.safeParse({
+        pending: null,
+        notices: [{ ...PARENT_NOTICE, details: { ...PARENT_NOTICE.details, created: true } }]
       }).success
     ).toBe(true);
   });
@@ -287,6 +309,18 @@ describe('EntityNoticesSchema', () => {
     expect(
       EntityNoticesSchema.safeParse({ pending: null, notices: [{ ...PARENT_NOTICE, details: { outcome: 'linked' } }] })
         .success
+    ).toBe(false);
+    expect(
+      EntityNoticesSchema.safeParse({
+        pending: null,
+        notices: [{ ...PARENT_NOTICE, details: { ...PARENT_NOTICE.details, outcome: 'linked' } }]
+      }).success
+    ).toBe(false);
+    expect(
+      EntityNoticesSchema.safeParse({
+        pending: null,
+        notices: [{ ...PARENT_NOTICE, details: { ...PARENT_NOTICE.details, created: false } }]
+      }).success
     ).toBe(false);
   });
 });
@@ -317,7 +351,7 @@ describe('NominationPanelSchema', () => {
     };
   }
 
-  it.each(['requested', 'placeholder', 'linked', 'none'])('accepts an element whose parent is %s', (status) => {
+  it.each(['requested', 'provisional', 'linked', 'none'])('accepts an element whose parent is %s', (status) => {
     expect(NominationPanelSchema.safeParse([element(status)]).success).toBe(true);
   });
 
@@ -330,11 +364,12 @@ describe('NominationPanelSchema', () => {
 });
 
 describe('NotifyReplySchema', () => {
-  it('accepts the counts and refuses an extra key, a missing key and a negative count', () => {
-    expect(NotifyReplySchema.safeParse({ mailed: 2, failed: 0 }).success).toBe(true);
-    expect(NotifyReplySchema.safeParse({ mailed: 2, failed: 0, x: 1 }).success).toBe(false);
-    expect(NotifyReplySchema.safeParse({ mailed: 2 }).success).toBe(false);
-    expect(NotifyReplySchema.safeParse({ mailed: -1, failed: 0 }).success).toBe(false);
+  it('accepts the counts and whether more remain, and refuses an extra key, a missing key and a negative count', () => {
+    expect(NotifyReplySchema.safeParse({ mailed: 2, failed: 0, more: false }).success).toBe(true);
+    expect(NotifyReplySchema.safeParse({ mailed: 2, failed: 0, more: true }).success).toBe(true);
+    expect(NotifyReplySchema.safeParse({ mailed: 2, failed: 0, more: false, x: 1 }).success).toBe(false);
+    expect(NotifyReplySchema.safeParse({ mailed: 2, failed: 0 }).success).toBe(false);
+    expect(NotifyReplySchema.safeParse({ mailed: -1, failed: 0, more: false }).success).toBe(false);
   });
 });
 

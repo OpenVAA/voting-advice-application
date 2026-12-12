@@ -152,12 +152,18 @@ describe('contestantAdminAnswerSchema', () => {
 });
 
 describe('the admin RPC replies and entity rows', () => {
-  it('reads the update reply and refuses one without a version', () => {
+  it('reads the update reply with the columns set, and refuses one without a version or with another key', () => {
+    const version = '2026-12-01T10:00:00.1+00:00';
     expect(
-      AdminEntityUpdateReplySchema.safeParse({ updated_at: '2026-12-01T10:00:00.1+00:00', changed: ['image'] }).success
+      AdminEntityUpdateReplySchema.safeParse({ updated_at: version, image: { path: 'p/a.png' }, confirmed: true })
+        .success
     ).toBe(true);
-    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: '', changed: [] }).success).toBe(false);
-    expect(AdminEntityUpdateReplySchema.safeParse({ changed: [] }).success).toBe(false);
+    expect(
+      AdminEntityUpdateReplySchema.safeParse({ updated_at: version, name: { en: 'Party' }, short_name: null }).success
+    ).toBe(true);
+    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: '' }).success).toBe(false);
+    expect(AdminEntityUpdateReplySchema.safeParse({ confirmed: true }).success).toBe(false);
+    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: version, changed: ['image'] }).success).toBe(false);
   });
 
   it('reads an invitation reply with and without a code', () => {

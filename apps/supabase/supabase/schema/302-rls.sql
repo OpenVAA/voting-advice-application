@@ -588,7 +588,7 @@ ALTER TABLE public.candidates ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "candidates_deny_all" ON public.candidates;
 
--- Anon: three conjuncts, the same three as every other entity table, each load-bearing and each flipped alone against an otherwise-visible row in 16-anon-visibility.test.sql. The project is open for voters; the candidate is confirmed; a confirmed nomination links it in this project, so confirming a nomination alone cannot publish a placeholder identity.
+-- Anon: three conjuncts, the same three as every other entity table, each load-bearing and each flipped alone against an otherwise-visible row in 16-anon-visibility.test.sql. The project is open for voters; the candidate is confirmed; a confirmed nomination links it in this project, so confirming a nomination alone cannot publish a provisional identity.
 --
 -- Both helpers are SECURITY DEFINER because the inline lookups fail: anon cannot see `projects` rows under that table's own row-level security, and an inline entity/nomination lookup raises `infinite recursion detected in policy for relation "candidates"`.
 CREATE POLICY "anon_select_candidates" ON public.candidates FOR
@@ -1199,7 +1199,7 @@ WITH
 -- - Guard 3: no nomination exists for the row's own entity at that election, constituency and round. It is asked with the row's generated `entity_type` and its organization or alliance id, so an alliance's row is checked as an organization's is. The unique key includes the parent, so it does not see an organization already nominated under an alliance; the key only settles concurrent inserts.
 -- - Guard 4: the project's contestant editing is `open`.
 -- - Guard 5, the pairing: the caller already holds a nomination at that contest whose entity grants `nomination.create_parent` and is of a type that stands under the row's entity: a candidate or a faction for an organization's row, an organization for an alliance's. Without the types, a candidate's editor could create an alliance's row and an organization's editor another organization's. A faction's nomination always stands under its own organization's, so the organization's row a faction's editor can create is another organization's. The types are chosen by whether the row is an alliance's and by nothing else, so this guard does not silently do guard 1's job and mask guard 1's removal.
--- - Cap: the caller may have originated at most 10 unconfirmed organization and alliance nominations, so an editor cannot create placeholders for unrelated parties and alliances at will. `enforce_nomination_confirmation` raises the error that names the limit, because a policy refusal names only the policy.
+-- - Cap: the caller may have originated at most 10 unconfirmed organization and alliance nominations, so an editor cannot create provisional parents for unrelated parties and alliances at will. `enforce_nomination_confirmation` raises the error that names the limit, because a policy refusal names only the policy.
 -- - Project agreement: the row's entity belongs to the row's project. Its argument is the coalesced entity rather than `organization_id`, so it does not silently do guard 1's job and mask guard 1's removal. It is scoped to this policy rather than the table because 07-rpc-security.test.sql inserts such a row deliberately as a negative control.
 --
 -- Every lookup is a SECURITY DEFINER helper: three guards read `public.nominations` from a policy on `public.nominations`, and the inline form raises `infinite recursion detected in policy for relation "nominations"`.
@@ -1349,7 +1349,7 @@ CREATE POLICY "admin_delete_nominations" ON public.nominations FOR DELETE TO aut
 );
 
 -- Entity delete of its own nomination, confirmed or not: the `USING` clause of `entity_update_nominations`.
--- - `nomination.edit` on the row's entity, with the four entity foreign keys coalesced and the row's generated `entity_type` naming the type. A row the caller created for another entity is not the caller's own: the placeholder parent that `entity_insert_parent_nominations` admits nominates an organization the caller holds no permission on, and who created a row is not asked.
+-- - `nomination.edit` on the row's entity, with the four entity foreign keys coalesced and the row's generated `entity_type` naming the type. A row the caller created for another entity is not the caller's own: the provisional parent that `entity_insert_parent_nominations` admits nominates an organization the caller holds no permission on, and who created a row is not asked.
 -- - The project's contestant editing is `open`, read through `private.project_contestant_editing`, as the entity insert and update policies read it.
 --
 -- The foreign key on `parent_nomination_id` is ON DELETE NO ACTION, so it refuses the delete while a nomination is listed under the row, whoever asks.
@@ -1553,7 +1553,7 @@ CREATE POLICY "admin_delete_admin_jobs" ON public.admin_jobs FOR DELETE TO authe
 -- =====================================================================
 ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
 
--- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record and private.audit_record_as, and never changed or removed but with their project.
+-- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record, private.audit_record_as and private.audit_acting_write, and never changed or removed but with their project.
 CREATE POLICY "admin_select_admin_audit_log" ON public.admin_audit_log FOR
 SELECT
   TO authenticated USING (
@@ -1568,7 +1568,7 @@ SELECT
 -- =====================================================================
 ALTER TABLE public.contestant_requests ENABLE ROW LEVEL SECURITY;
 
--- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy and no anon policy: rows are written only through the definer functions of 509-admin-nomination-review-rpcs.sql and the trigger of 111-contestant-requests.sql, and a reason is never public.
+-- Read by whoever may administer the project's contestants. These two policies are the one statement of who reads a row: get_entity_notices (509-admin-nomination-review-rpcs.sql) runs with its caller's rights and reads through them. There is no INSERT, UPDATE or DELETE policy and no anon policy: rows are written only through the definer functions of 509-admin-nomination-review-rpcs.sql and the trigger of 111-contestant-requests.sql, and a reason is never public.
 CREATE POLICY "admin_select_contestant_requests" ON public.contestant_requests FOR
 SELECT
   TO authenticated USING (
@@ -1582,12 +1582,7 @@ SELECT
 CREATE POLICY "entity_select_contestant_requests" ON public.contestant_requests FOR
 SELECT
   TO authenticated USING (
-    COALESCE(
-      candidate_id,
-      organization_id,
-      faction_id,
-      alliance_id
-    ) IN (
+    entity_id IN (
       SELECT
         private.caller_entity_ids (project_id, entity_type)
     )

@@ -7,6 +7,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
 ### Properties
 
 - `history`: the audit entries, newest first.
+- `entityType`: the type of the entity the entries were recorded on, which some action labels name. Default: `'organization'`.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
@@ -22,14 +23,14 @@ The administrator actions recorded on a contestant, newest first: what was done,
   import { FIELD_KEYS, historyActionKey } from '../labels';
   import type { ContestantHistoryProps } from './ContestantPage.type';
 
-  let { history, ...restProps }: ContestantHistoryProps = $props();
+  let { history, entityType = 'organization', ...restProps }: ContestantHistoryProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t } = ctx;
 
   function actionLabel(action: string): string {
-    const key = historyActionKey(action);
+    const key = historyActionKey(action, entityType);
     return key ? t(key) : action;
   }
 

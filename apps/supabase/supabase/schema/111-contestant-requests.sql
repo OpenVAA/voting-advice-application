@@ -1,6 +1,6 @@
 -- Contestant requests: a contestant's pending name-change request, and the outcome notices of decided name and parent requests
 --
--- A row is either a request a contestant made of an administrator and is waiting for (`pending`, kind `name` only), or the outcome of one an administrator decided (`approved`, `rejected`, or for a parent `removed`, when the placeholder parent the nomination stood under was deleted), which the contestant reads as a notice until it is dismissed. A row names one entity through the one entity foreign key that is set, as public.nominations does, and a parent outcome names its nomination too. A row is removed with its entity, its nomination or its project.
+-- A row is either a request a contestant made of an administrator and is waiting for (`pending`, kind `name` only), or the outcome of one an administrator decided (`approved`, `rejected`, or for a parent `removed`, when the provisional parent the nomination stood under was deleted), which the contestant reads as a notice until it is dismissed. The status is the only outcome a row holds. A row names one entity through the one entity foreign key that is set, as public.nominations does, and `entity_type` and `entity_id`, generated from that key, name it in one place; a parent outcome names its nomination too. A row is removed with its entity, its nomination or its project.
 --
 -- No API role writes the table: it is written only through the definer functions of 509-admin-nomination-review-rpcs.sql and the trigger below, each with its own gate, so there is no INSERT, UPDATE or DELETE policy and no such grant. The two SELECT policies, one for the holders of `project.edit_entities` on the row's project and one for the editors of the row's entity, are in 302-rls.sql, because they call user_can and private.caller_entity_ids (301-auth-functions.sql). There is no anon policy: a reason is never public.
 --
@@ -29,7 +29,7 @@ CREATE TABLE public.contestant_requests (
   status text NOT NULL CHECK (
     status IN ('pending', 'approved', 'rejected', 'removed')
   ),
-  -- What was asked and what was decided. A name row of a candidate: `{ first_name, last_name }`; of an organization: `{ name: { <locale>: text }, short_name?: { <locale>: text } }`. A parent row: `{ requested, outcome: linked | created | rejected | removed, parent_entity_type?, parent_entity_id? }`.
+  -- What was asked, and for an approved parent what it was placed under. A name row of a candidate: `{ first_name, last_name }`; of an organization: `{ name: { <locale>: text }, short_name?: { <locale>: text } | null }`. A parent row: `{ requested, created?: true, parent_entity_type?, parent_entity_id? }`, where `created` marks an approval that created the party it names.
   details jsonb NOT NULL,
   -- The administrator's optional reason for the decision, shown to the contestant.
   reason text CHECK (
@@ -48,6 +48,15 @@ CREATE TABLE public.contestant_requests (
   mailed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  -- The id of the entity the row is about, generated from the one entity foreign key that is set, beside `entity_type`.
+  entity_id uuid NOT NULL GENERATED ALWAYS AS (
+    COALESCE(
+      candidate_id,
+      organization_id,
+      faction_id,
+      alliance_id
+    )
+  ) STORED,
   CONSTRAINT contestant_requests_one_entity_check CHECK (
     num_nonnulls (
       candidate_id,
@@ -72,14 +81,7 @@ CREATE TABLE public.contestant_requests (
 );
 
 -- One pending name request per entity: a new request replaces the old one.
-CREATE UNIQUE INDEX contestant_requests_one_pending_name ON public.contestant_requests (
-  COALESCE(
-    candidate_id,
-    organization_id,
-    faction_id,
-    alliance_id
-  )
-)
+CREATE UNIQUE INDEX contestant_requests_one_pending_name ON public.contestant_requests (entity_type, entity_id)
 WHERE
   kind = 'name'
   AND status = 'pending';
@@ -116,15 +118,18 @@ SELECT
   ON TABLE public.contestant_requests TO authenticated;
 
 --------------------------------------------------------------------------------
--- contestant_notice_field_changed: a decided notice ends when the contestant changes the field it is about
+-- contestant_notice_field_changed: a decided notice ends when the field it is about changes, and a pending name request when the names change to others
 --
--- An AFTER UPDATE trigger function. On public.nominations it sets `dismissed_at` on the undismissed decided parent rows of the updated nomination; on public.candidates and public.organizations, on the undismissed decided name rows of the updated entity. Each trigger's WHEN fires it only when the field's value changed. A writer that decides a request updates the nomination or the entity first and writes its row after, so its own row is never dismissed.
+-- An AFTER UPDATE trigger function. On public.nominations it sets `dismissed_at` on the undismissed decided parent rows of the updated nomination. On public.candidates and public.organizations it sets `dismissed_at` on the undismissed decided name rows of the updated entity, and deletes the entity's pending name request when the new names are not the ones it asks for: a candidate's `first_name` or `last_name`, an organization's `name`, or its `short_name` when the request names one. An approval writes exactly the requested names, so it keeps its own request; every other change of the names, an administrator's edit or the editor's own of an unconfirmed entity, withdraws the request it has overtaken. Each trigger's WHEN fires it only when the field's value changed. A writer that decides a request updates the nomination or the entity first and writes its row after, so its own row is never dismissed.
 --
 -- SECURITY DEFINER because no API role may update public.contestant_requests. EXECUTE is revoked from every API role in 509-admin-nomination-review-rpcs.sql, after the blanket grant of 301-auth-functions.sql; a trigger fires without it.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.contestant_notice_field_changed () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
+DECLARE
+  v_type public.entity_type;
+  v_new jsonb;
 BEGIN
   IF TG_TABLE_NAME = 'nominations' THEN
     UPDATE public.contestant_requests r
@@ -134,16 +139,34 @@ BEGIN
       AND r.status <> 'pending'
       AND r.dismissed_at IS NULL;
   ELSE
+    v_type := CASE TG_TABLE_NAME
+      WHEN 'candidates' THEN 'candidate'::public.entity_type
+      WHEN 'organizations' THEN 'organization'::public.entity_type
+    END;
+    -- The row as JSON, so one statement reads the columns of either table.
+    v_new := to_jsonb(NEW);
+
     UPDATE public.contestant_requests r
     SET dismissed_at = now()
-    WHERE COALESCE(r.candidate_id, r.organization_id, r.faction_id, r.alliance_id) = NEW.id
-      AND r.entity_type = CASE TG_TABLE_NAME
-        WHEN 'candidates' THEN 'candidate'::public.entity_type
-        WHEN 'organizations' THEN 'organization'::public.entity_type
-      END
+    WHERE r.entity_type = v_type
+      AND r.entity_id = NEW.id
       AND r.kind = 'name'
       AND r.status <> 'pending'
       AND r.dismissed_at IS NULL;
+
+    DELETE FROM public.contestant_requests r
+    WHERE r.entity_type = v_type
+      AND r.entity_id = NEW.id
+      AND r.kind = 'name'
+      AND r.status = 'pending'
+      AND CASE v_type
+        WHEN 'candidate' THEN
+          (v_new ->> 'first_name') IS DISTINCT FROM (r.details ->> 'first_name')
+          OR (v_new ->> 'last_name') IS DISTINCT FROM (r.details ->> 'last_name')
+        ELSE
+          (v_new -> 'name') IS DISTINCT FROM (r.details -> 'name')
+          OR (r.details ? 'short_name' AND (v_new -> 'short_name') IS DISTINCT FROM (r.details -> 'short_name'))
+      END;
   END IF;
   RETURN NULL;
 END;
@@ -176,18 +199,10 @@ EXECUTE FUNCTION private.contestant_notice_field_changed ();
 --------------------------------------------------------------------------------
 -- requested_name_key: the form in which two requested names are compared
 --
--- Applies Unicode NFKC, so full-width and compatibility forms compare equal, trims leading and trailing white space of any kind, collapses every inner run of white space to one space, and folds case. A blank name and NULL give NULL, which is "no request", as public.nomination_requests_parent reads it.
+-- Applies Unicode NFKC, so full-width and compatibility forms compare equal, trims leading and trailing blanks and collapses every inner run of them to one space (private.blank_collapsed), and folds case. A blank name and NULL give NULL, which is "no request", as public.nomination_requests_parent reads it.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.requested_name_key (p_name text) RETURNS text LANGUAGE sql IMMUTABLE
 SET
   search_path = '' AS $$
-  SELECT NULLIF(
-    lower(
-      regexp_replace(
-        regexp_replace(normalize(p_name, NFKC), '^[[:space:]]+|[[:space:]]+$', '', 'g'),
-        '[[:space:]]+', ' ', 'g'
-      )
-    ),
-    ''
-  );
+  SELECT NULLIF(lower(private.blank_collapsed(normalize(p_name, NFKC))), '');
 $$;

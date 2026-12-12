@@ -1,7 +1,7 @@
 /**
  * The voter app's constituency page, mounted for real against a fake voter context, with the real `MainContent`, `ConstituencySelector`, `Select` and `Button` below it.
  *
- * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held.
+ * What this file holds: while a constituency group is chosen first, Continue is disabled for a selected constituency in which none of the elections is held, nor in a constituency it lies in, and enabled, going on with the implied constituency, for one in which an election is held. The sentence that says why Continue is disabled is one status region, rendered before its text changes.
  *
  * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. A constituency is selected as a user selects it: the selector's field is focused and an option of its list is pressed. Messages are their keys, and a route is the options it was asked for.
  */
@@ -163,11 +163,23 @@ describe('while a constituency group is chosen first', () => {
     const button = one<HTMLButtonElement>(root, CONTINUE);
     expect(button.getAttribute('aria-disabled')).toBe('true');
     const reason = one<HTMLElement>(root, '[data-testid="voter-constituencies-continue-reason"]');
+    expect(reason.getAttribute('role')).toBe('status');
     expect(reason.textContent?.trim()).toBe('constituencies.noElectionHeld');
     expect(button.getAttribute('aria-describedby')).toBe(reason.id);
     button.click();
     await tick();
     expect(goto).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reason sentence rendered as a status region before a constituency is chosen, so the reason put into it is announced', async () => {
+    const root = render();
+
+    const reason = one<HTMLElement>(root, '[data-testid="voter-constituencies-continue-reason"]');
+    expect(reason.getAttribute('role')).toBe('status');
+    expect(reason.textContent?.trim()).toBe('constituencies.selectionRequired');
+    await choose(root, 'Municipality X');
+    expect(one<HTMLElement>(root, '[data-testid="voter-constituencies-continue-reason"]')).toBe(reason);
+    expect(reason.textContent?.trim()).toBe('constituencies.noElectionHeld');
   });
 
   it('enables Continue for a constituency that lies in one where the elections are held, and goes on with that one', async () => {
@@ -176,6 +188,8 @@ describe('while a constituency group is chosen first', () => {
 
     const button = one<HTMLButtonElement>(root, CONTINUE);
     expect(button.disabled).toBe(false);
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+    expect(one<HTMLElement>(root, '[data-testid="voter-constituencies-continue-reason"]').textContent?.trim()).toBe('');
     button.click();
     await tick();
     expect(goto).toHaveBeenCalledTimes(1);

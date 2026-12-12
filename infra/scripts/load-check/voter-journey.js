@@ -22,13 +22,8 @@
 import http from 'k6/http';
 import { Counter } from 'k6/metrics';
 import { journeyProblem, parseSteps } from './journey.js';
+import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './thresholds.js';
 
-/** The page p95, in milliseconds, a step must stay under. */
-const PAGE_P95_MS = 1000;
-/** The relay p95, in milliseconds, a step must stay under. */
-const RELAY_P95_MS = 300;
-/** The error rate a step must stay under. */
-const STEP_ERROR_RATE = 0.01;
 /** The error rate over the whole run that aborts it, once it has held for `ABORT_DELAY`. */
 const ABORT_ERROR_RATE = 0.05;
 const ABORT_DELAY = '1m';

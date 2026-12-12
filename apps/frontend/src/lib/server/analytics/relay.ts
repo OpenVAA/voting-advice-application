@@ -5,7 +5,7 @@
  *
  * ## What it reads
  *
- * Five request headers by name, `sec-gpc`, `sec-fetch-site`, `origin`, `content-type` and `content-length`, and the body. No other header is read and no client address is taken, so the visitor's address, software and credentials never reach an event, a log record or a provider. No hash of anything is computed.
+ * Five request headers by name, `sec-gpc`, `sec-fetch-site`, `origin`, `content-type` and `content-length`, and the body; all but `sec-gpc` are read by `readSameOriginJson`, the preamble every same-origin JSON endpoint shares. No other header is read and no client address is taken, so the visitor's address, software and credentials never reach an event, a log record or a provider. No hash of anything is computed.
  *
  * ## What it keeps
  *
@@ -27,8 +27,7 @@ import {
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
 import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
-import { readCappedBody } from '#lib/server/http/readCappedBody.ts';
-import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
+import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsApp } from '#lib/analytics/modes.ts';
@@ -71,23 +70,10 @@ export async function relay(
   // Nothing is kept, so nothing of the request is read.
   if (config.provider === 'none') return 204;
 
-  const { headers } = request;
-  if (headers.get('sec-gpc') !== null) return 204;
-  if (!isSameOriginRequest(headers, origin)) return 403;
-  if (!isJsonRequest(headers)) return 415;
-  const declaredLength = headers.get('content-length');
-  if (declaredLength !== null && Number(declaredLength) > MAX_BODY_BYTES) return 413;
-
-  const body = await readCappedBody(request, MAX_BODY_BYTES);
+  if (request.headers.get('sec-gpc') !== null) return 204;
+  const body = await readSameOriginJson(request, origin, MAX_BODY_BYTES);
   if ('status' in body) return body.status;
-
-  let json: unknown;
-  try {
-    json = JSON.parse(body.text);
-  } catch {
-    return 400;
-  }
-  const batch = parseBatch(json);
+  const batch = parseBatch(body.json);
   if (!batch.ok) return 400;
 
   const app = appOfRoute(batch.routeId);

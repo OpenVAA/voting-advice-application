@@ -32,6 +32,13 @@ Options:
                                     localhost, 127.0.0.0/8, [::1],
                                     host.docker.internal, kong and
                                     supabase_kong_<project>.
+      --confirm-ref <ref>           Required to seed the load or load-served
+                                    template into a non-local host: the URL
+                                    must be https://<ref>.supabase.co and <ref>
+                                    must equal both this value and the staging
+                                    project_ref in
+                                    infra/envs/staging/supabase/terraform.tfvars.
+                                    Every other hosted project is refused.
   -h, --help                        Show this help and exit.
 
 Built-in templates:

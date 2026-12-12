@@ -2,7 +2,7 @@
   "constituencies": {
     "multipleGroupsInfo": "Näissä vaaleissa on useampia erityyppisiä vaalipiirejä. Valitse vaalipiiri yhdestä tarjolla olevasta ryhmästä.",
     "noElectionHeld": "Valitussa vaalipiirissä ei järjestetä yhtäkään vaaleista. Valitse toinen jatkaaksesi.",
-    "selectFirst": "Valitse vaalipiirisi jatkaaksesi.",
+    "selectionRequired": "Valitse vaalipiirisi jatkaaksesi.",
     "selectPrompt": "Valitse vaalipiiri",
     "title": "Valitse vaalipiirisi"
   }

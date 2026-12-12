@@ -127,10 +127,13 @@
         "invitationReissue": "Invitation reissued",
         "linkCopy": "Sign-in link copied",
         "linkSend": "Sign-in link sent",
+        "nameApprove": "Approved a name-change request",
         "nameReject": "Rejected a name-change request",
         "nominationConfirm": "Confirmed a nomination",
-        "nominationDelete": "Deleted a placeholder parent",
-        "nominationMerge": "Merged a placeholder parent",
+        "nominationDeleteAlliance": "Deleted an unconfirmed alliance",
+        "nominationDeleteParty": "Deleted an unconfirmed party",
+        "nominationMergeAlliance": "Merged an unconfirmed alliance",
+        "nominationMergeParty": "Merged an unconfirmed party",
         "nominationParent": "Resolved a nomination's parent",
         "nominationSymbol": "Changed a nomination's symbol",
         "nominationUnconfirm": "Unconfirmed a nomination",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Linked",
         "none": "No parent",
-        "placeholder": "Created by the contestant, not yet confirmed",
+        "provisional": "Created by the contestant, not yet confirmed",
         "requested": "Requested, awaiting review"
       },
       "title": "Nominations"

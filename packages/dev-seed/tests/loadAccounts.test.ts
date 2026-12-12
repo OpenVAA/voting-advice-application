@@ -1,15 +1,13 @@
 /**
  * The load-test account tooling over a fake narrow client: no network.
  *
- * Covers account creation and its compensation, sign-in link tokens, the paged account teardown, dropping the load project, the clean read-back and the staging-target gate.
+ * Covers account creation and its compensation, sign-in link tokens, the paged account teardown, dropping the load project and the clean read-back.
  */
 
 import { describe, expect, it, vi } from 'vitest';
 import {
   accountEmail,
-  assertStagingTarget,
   AUTH_USERS_PAGE_SIZE,
-  parseStagingProjectRef,
   runCreate,
   runDropProject,
   runEnsureProject,
@@ -21,7 +19,6 @@ import type { CreateOptions, LoadAccountsClient, LoadQuestionRow } from '../src/
 const LOAD_PROJECT = '7d1f6a2e-5b3c-4e8a-9f10-2b4c6d8e0a1b';
 const DEFAULT_PROJECT = '00000000-0000-0000-0000-000000000001';
 const E2E_PROJECT = '00000000-0000-0000-0000-0000000000e2';
-const STAGING_REF = 'cofbsatfrdysyphajsky';
 const PASSWORD = 'not-a-real-password-123';
 
 interface FakeUser {
@@ -92,7 +89,6 @@ function makeFake(
       state.links.push(email);
       return { tokenHash: `hash-of-${email}`, linkType: 'magiclink' };
     }),
-    deleteAppSettings: vi.fn(async () => 1),
     deleteProjectRow: vi.fn(async () => 1),
     countLoadCandidates: vi.fn(async () => 0),
     projectExists: vi.fn(async () => false),
@@ -184,7 +180,7 @@ describe('runCreate', () => {
         if (candidateId === 'cand-1') throw new Error('insert grant failed: boom');
       })
     });
-    await expect(runCreate(createOptions({ concurrency: 1 }), client)).rejects.toThrow(/insert grant failed: boom/);
+    await expect(runCreate(createOptions(), client)).rejects.toThrow(/insert grant failed: boom/);
     expect(state.deletedUsers).toEqual(['user-1']);
     expect(state.users.map((user) => user.email)).not.toContain('load-207-0001@example.org');
   });
@@ -206,16 +202,15 @@ describe('runCreate', () => {
     expect(state.createdUsers).toEqual([]);
   });
 
-  it('refuses an empty password, a short prefix, the E2E mail domain and a concurrency above 8', async () => {
+  it('refuses an empty password, a short prefix and the E2E mail domain', async () => {
     const { client, state } = makeFake();
     await expect(runCreate(createOptions({ password: '' }), client)).rejects.toThrow(/LOAD_CANDIDATE_PASSWORD/);
     await expect(runCreate(createOptions({ prefix: 'load-' }), client)).rejects.toThrow(/at least 8 characters/);
     await expect(runCreate(createOptions({ domain: 'openvaa.test' }), client)).rejects.toThrow(/openvaa\.test/);
-    await expect(runCreate(createOptions({ concurrency: 9 }), client)).rejects.toThrow(/between 1 and 8/);
     expect(state.createdUsers).toEqual([]);
   });
 
-  it('never runs more creates at once than the concurrency', async () => {
+  it('never runs more than four creates at once', async () => {
     let running = 0;
     let peak = 0;
     const candidates = Array.from({ length: 12 }, (_, i) => ({ id: `cand-${i}`, external_id: `load_cand_${i}` }));
@@ -231,8 +226,8 @@ describe('runCreate', () => {
       },
       { candidates }
     );
-    await runCreate(createOptions({ count: 12, concurrency: 3 }), client);
-    expect(peak).toBe(3);
+    await runCreate(createOptions({ count: 12 }), client);
+    expect(peak).toBe(4);
   });
 });
 
@@ -322,22 +317,10 @@ describe('runEnsureProject and runDropProject', () => {
     expect(client.ensureProject).toHaveBeenCalledWith(LOAD_PROJECT);
   });
 
-  it('deletes the settings and then the project row of the id', async () => {
-    const order: Array<string> = [];
-    const { client } = makeFake({
-      deleteAppSettings: vi.fn(async () => {
-        order.push('settings');
-        return 1;
-      }),
-      deleteProjectRow: vi.fn(async () => {
-        order.push('project');
-        return 1;
-      })
-    });
-    expect(await runDropProject({ projectId: LOAD_PROJECT }, client)).toEqual({ settings: 1, projects: 1 });
-    expect(client.deleteAppSettings).toHaveBeenCalledWith(LOAD_PROJECT);
+  it('deletes the project row of the id, which takes its settings and content rows with it', async () => {
+    const { client } = makeFake();
+    expect(await runDropProject({ projectId: LOAD_PROJECT }, client)).toEqual({ projects: 1 });
     expect(client.deleteProjectRow).toHaveBeenCalledWith(LOAD_PROJECT);
-    expect(order).toEqual(['settings', 'project']);
   });
 
   it.each([DEFAULT_PROJECT, E2E_PROJECT])('refuses to ensure or drop %s, always', async (projectId) => {
@@ -345,7 +328,6 @@ describe('runEnsureProject and runDropProject', () => {
     await expect(runDropProject({ projectId }, client)).rejects.toThrow(/refuses/);
     await expect(runEnsureProject({ projectId }, client)).rejects.toThrow(/refuses/);
     expect(client.deleteProjectRow).not.toHaveBeenCalled();
-    expect(client.deleteAppSettings).not.toHaveBeenCalled();
     expect(client.ensureProject).not.toHaveBeenCalled();
   });
 });
@@ -390,50 +372,5 @@ describe('runVerifyClean', () => {
       )
     ).toEqual({ users: 0, candidates: 0, project: undefined });
     expect(client.projectExists).not.toHaveBeenCalled();
-  });
-});
-
-describe('assertStagingTarget', () => {
-  it('admits the staging URL when the confirmed ref equals its subdomain and the staging ref', () => {
-    expect(() => assertStagingTarget(`https://${STAGING_REF}.supabase.co`, STAGING_REF, STAGING_REF)).not.toThrow();
-  });
-
-  it('refuses another hosted project even when the confirmed ref equals its subdomain', () => {
-    expect(() =>
-      assertStagingTarget('https://abcdefghijklmnopqrst.supabase.co', 'abcdefghijklmnopqrst', STAGING_REF)
-    ).toThrow(/not the staging project/);
-  });
-
-  it('refuses the staging URL without a confirmed ref, or with a different one', () => {
-    expect(() => assertStagingTarget(`https://${STAGING_REF}.supabase.co`, undefined, STAGING_REF)).toThrow(
-      /--confirm-ref/
-    );
-    expect(() =>
-      assertStagingTarget(`https://${STAGING_REF}.supabase.co`, 'abcdefghijklmnopqrst', STAGING_REF)
-    ).toThrow(/--confirm-ref/);
-  });
-
-  it('refuses a host that is not a hosted Supabase project, or plain http', () => {
-    expect(() => assertStagingTarget(`https://${STAGING_REF}.example.org`, STAGING_REF, STAGING_REF)).toThrow();
-    expect(() => assertStagingTarget(`http://${STAGING_REF}.supabase.co`, STAGING_REF, STAGING_REF)).toThrow();
-    expect(() =>
-      assertStagingTarget(`https://${STAGING_REF}.supabase.co.evil.example`, STAGING_REF, STAGING_REF)
-    ).toThrow();
-  });
-
-  it('refuses when the staging ref could not be read', () => {
-    expect(() => assertStagingTarget(`https://${STAGING_REF}.supabase.co`, STAGING_REF, '')).toThrow();
-  });
-});
-
-describe('parseStagingProjectRef', () => {
-  it('reads project_ref from the tfvars text', () => {
-    expect(
-      parseStagingProjectRef('public_origin = "x"\n\nproject_ref     = "cofbsatfrdysyphajsky"\nregion = "r"\n')
-    ).toBe(STAGING_REF);
-  });
-
-  it('fails when the file names no project_ref', () => {
-    expect(() => parseStagingProjectRef('region = "r"\n')).toThrow(/project_ref/);
   });
 });

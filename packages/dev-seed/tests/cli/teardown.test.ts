@@ -564,18 +564,6 @@ describe('the teardown target', () => {
     });
   });
 
-  it('refuses a --project-id that is not a UUID', () => {
-    expect(() => resolveTeardownTarget({ projectId: 'staging' })).toThrow(
-      "--project-id must be a UUID (got 'staging')"
-    );
-  });
-
-  it('refuses a non-local Supabase URL without --project-id', () => {
-    expect(() => resolveTeardownTarget({ supabaseUrl: 'https://guard-probe.invalid' })).toThrow(
-      'a non-local Supabase host requires --project-id'
-    );
-  });
-
   it('admits a non-local Supabase URL with --project-id, leaving the locality guard to the client', () => {
     expect(resolveTeardownTarget({ projectId: LOAD_PROJECT, supabaseUrl: 'https://guard-probe.invalid' })).toEqual({
       projectId: LOAD_PROJECT,

@@ -12,6 +12,7 @@
 import { REGISTRATION_MODES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
+import { CLIENT_ERROR_KINDS } from '#lib/clientErrors/clientErrorReport.ts';
 import { ID_PATTERN, MAX_EVENT_AGE_MS } from './constants';
 import { isUuidV7 } from './uuidv7';
 
@@ -312,3 +313,53 @@ export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
 export function isSensitiveEvent(name: EventName): boolean {
   return SENSITIVE_EVENTS.has(name);
 }
+
+/**
+ * The name of the event the server builds from a client error report, for a provider that tracks errors.
+ *
+ * It is not a member of {@link EventSchema}: the browser never sends it, so the relay refuses it like any unknown name.
+ */
+export const EXCEPTION_EVENT = '$exception';
+
+/** One stack frame of an `$exception` event, in PostHog's raw frame form. */
+const ExceptionFrameSchema = z.strictObject({
+  platform: z.literal('web:javascript'),
+  /** The function name, `?` for an anonymous frame. */
+  function: z.string(),
+  /** The script's path from the origin's root. */
+  filename: z.string(),
+  lineno: z.number().int().min(0),
+  colno: z.number().int().min(0),
+  in_app: z.literal(true)
+});
+
+/** The one exception an `$exception` event carries. */
+const ExceptionSchema = z.strictObject({
+  /** The error's class name. */
+  type: z.string(),
+  /** The error's scrubbed message, empty when none was kept. */
+  value: z.string(),
+  mechanism: z.strictObject({ handled: z.literal(false), synthetic: z.literal(false) }),
+  stacktrace: z.strictObject({ type: z.literal('raw'), frames: z.array(ExceptionFrameSchema) }).optional()
+});
+
+/**
+ * The attributes of the `$exception` event: the scrubbed exception, the kind, the page route id, the status of a navigation error and the server's and the browser's build ids.
+ */
+export const ExceptionEventAttributesSchema = z.strictObject({
+  $exception_list: z.array(ExceptionSchema).length(1),
+  $exception_level: z.literal('error'),
+  kind: z.enum(CLIENT_ERROR_KINDS),
+  routeId: z.string(),
+  status: z.number().int().min(500).max(599).optional(),
+  /** The server's build id. */
+  build: z.string(),
+  /** The browser's build id, or `null` when it did not have the form of one. */
+  clientBuild: z.string().nullable()
+});
+
+/** One stack frame of the `$exception` event. */
+export type ExceptionFrame = z.output<typeof ExceptionFrameSchema>;
+
+/** The attributes of the `$exception` event. */
+export type ExceptionEventAttributes = z.output<typeof ExceptionEventAttributesSchema>;

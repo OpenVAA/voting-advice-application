@@ -2,20 +2,20 @@
 --
 -- Functions:
 -- - private.audit_record(), private.audit_record_as() - write one row of public.admin_audit_log, for the signed-in caller or for a named actor
+-- - private.audit_acting_write() - write one audit row for an entity writer's call, when the caller is an administrator acting as the entity's editor
 -- - private.is_placeholder_email() - whether an address is on the placeholder domain of identity-provider accounts
 -- - private.mask_identity_value() - an identifier with its middle replaced by a mask, under a display spec
--- - admin_update_entity() - an administrator's edit of a candidate's or an organization's names, image and confirmation, guarded by the row's version
 -- - admin_detach_entity_editor() - remove one user's editor grant on an entity
 -- - admin_replace_invitation() - replace an unclaimed entity-editor invitation, with a new address or the same one
 -- - admin_create_invitation() - invite an address to edit an entity
 --
--- Every write is authorized by `project.edit_entities` on the entity's project and recorded in public.admin_audit_log, in the same transaction, by private.audit_record.
+-- Every write is authorized by `project.edit_entities` on the entity's project and recorded in public.admin_audit_log, in the same transaction, by private.audit_record. An administrator's edit of an entity's names, image, colour and confirmation goes through update_entity_properties (503-entity-rpcs.sql), which records it through private.audit_acting_write.
 --
 -- Depends on:
 -- - 102-entities.sql (public.candidates, public.organizations)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (user_can, private.entity_project_id)
+-- - 301-auth-functions.sql (user_can, private.entity_project_id, private.caller_entity_ids)
 -- - 305-invitations.sql (public.invitations and its policies)
 -- - 506-invitation-rpcs.sql (create_invitations)
 --------------------------------------------------------------------------------
@@ -98,6 +98,45 @@ GRANT
 EXECUTE ON FUNCTION private.audit_record (uuid, public.entity_type, uuid, text, text[]) TO authenticated;
 
 --------------------------------------------------------------------------------
+-- audit_acting_write: write one audit row for an entity writer's call, when the caller is an administrator acting as the entity's editor
+--
+-- The one statement of which entity writes go into public.admin_audit_log. upsert_answers, update_entity_properties and set_entity_nominations (503-entity-rpcs.sql) call it after a write, with the action and the names of the fields or rows that changed. It writes the row, with `auth.uid()` as the actor, only when p_fields is not empty, the caller holds no editor grant on the entity (private.caller_entity_ids) and the caller holds `project.edit_entities` on p_project_id; otherwise it writes nothing and returns. So the entity's own editor is never recorded, a write that changed nothing is not recorded, and a caller without the permission, whom private.audit_record would refuse, never has its write refused by the audit. The caller's grants alone decide it, so a direct call is recorded as a call from the application is. The action CHECK refuses an unknown action with 23514.
+--
+-- SECURITY DEFINER because no API role may insert into public.admin_audit_log. The writers run with their caller's rights and call it, so `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.audit_acting_write (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_action text,
+  p_fields text[]
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF COALESCE(cardinality(p_fields), 0) = 0
+     OR p_entity_id = ANY (ARRAY(SELECT private.caller_entity_ids(p_project_id, p_entity_type)))
+     OR NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.admin_audit_log (project_id, actor_id, entity_type, entity_id, action, fields)
+  VALUES (p_project_id, auth.uid(), p_entity_type, p_entity_id, p_action, p_fields);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.audit_acting_write (uuid, public.entity_type, uuid, text, text[])
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION private.audit_acting_write (uuid, public.entity_type, uuid, text, text[]) TO authenticated;
+
+--------------------------------------------------------------------------------
 -- is_placeholder_email: is an address on the placeholder domain
 --
 -- True when the address, trimmed and lower-cased, has a non-empty part before its last `@` and the domain `bank-auth.placeholder` after it. NULL and every other address are false. The same rule as `isPlaceholderEmail` in the Edge Functions' `_shared/placeholderEmail.ts`, whose spec holds the domain literal of this copy equal to its own.
@@ -154,7 +193,7 @@ SET
   FROM spec, val;
 $$;
 
--- Pure functions. The admin RPCs below run with their caller's rights and call is_placeholder_email, so `authenticated` holds EXECUTE on both; PostgREST does not serve the private schema.
+-- Pure functions. The insert trigger of public.invitations (public.prepare_invitation, 305-invitations.sql) runs with its writer's rights and calls is_placeholder_email, so `authenticated` and `service_role` hold EXECUTE on both; PostgREST does not serve the private schema.
 REVOKE
 EXECUTE ON FUNCTION private.is_placeholder_email (text),
 private.mask_identity_value (text, jsonb)
@@ -166,157 +205,6 @@ GRANT
 EXECUTE ON FUNCTION private.is_placeholder_email (text),
 private.mask_identity_value (text, jsonb) TO authenticated,
 service_role;
-
---------------------------------------------------------------------------------
--- admin_update_entity: an administrator's edit of one candidate or organization
---
--- p_changes is an object of the columns to set. A candidate takes `first_name` and `last_name` (non-blank strings), `short_name` and `image` (an object or null) and `confirmed` (a boolean); an organization takes `name`, `short_name` and `image` (an object or null) and `confirmed`. A key the object does not hold keeps its stored value.
---
--- p_expected_version is the `updated_at` the caller read. The write is made only while the row still holds it: a row updated since is refused with SQLSTATE OV007 and `admin_update_entity: the entity has changed since it was read`, and nothing is written.
---
--- Returns `{ "updated_at", "changed" }`: the row's version after the call and the names of the columns whose value changed. A call that changes no value writes nothing and records nothing, and answers the stored version.
---
--- Refused with SQLSTATE 22023, before anything is read: a NULL version, changes that are not an object or hold a key the type does not take or a value of another shape, and an entity type other than candidate and organization. Refused with 42501: an entity the caller cannot read, a caller without `project.edit_entities` on the entity's project, and an update the row's policies refuse. The contestant editing lock does not bind an administrator. enforce_entity_immutability still applies; a holder of `project.edit_entities` holds `entity.confirm` and `entity.edit_immutable`.
---
--- Records, in the same transaction: `entity.update` with the changed name columns, `entity.image` when the image changed, and `entity.confirm` or `entity.unconfirm` when the confirmation changed.
---
--- SECURITY INVOKER: the row is read and written as the caller, so the entity tables' policies, column grants and triggers decide as they do for a direct update.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_update_entity (
-  p_entity_type public.entity_type,
-  p_entity_id uuid,
-  p_changes jsonb,
-  p_expected_version timestamptz
-) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
-SET
-  search_path = '' AS $$
-DECLARE
-  v_allowed text[];
-  v_key text;
-  v_old jsonb;
-  v_project uuid;
-  v_changed text[] := '{}'::text[];
-  v_names text[];
-  v_version timestamptz;
-BEGIN
-  IF p_expected_version IS NULL THEN
-    RAISE EXCEPTION 'admin_update_entity: p_expected_version is required'
-      USING ERRCODE = '22023';
-  END IF;
-
-  IF jsonb_typeof(p_changes) IS DISTINCT FROM 'object' THEN
-    RAISE EXCEPTION 'admin_update_entity: p_changes must be an object'
-      USING ERRCODE = '22023';
-  END IF;
-
-  v_allowed := CASE p_entity_type
-    WHEN 'candidate' THEN ARRAY['first_name', 'last_name', 'short_name', 'image', 'confirmed']
-    WHEN 'organization' THEN ARRAY['name', 'short_name', 'image', 'confirmed']
-  END;
-
-  IF v_allowed IS NULL THEN
-    RAISE EXCEPTION 'admin_update_entity: the entity type must be candidate or organization'
-      USING ERRCODE = '22023';
-  END IF;
-
-  FOR v_key IN SELECT jsonb_object_keys(p_changes) LOOP
-    IF NOT v_key = ANY (v_allowed) THEN
-      RAISE EXCEPTION 'admin_update_entity: % is not a column this function sets', v_key
-        USING ERRCODE = '22023';
-    END IF;
-
-    IF NOT (CASE
-      WHEN v_key IN ('first_name', 'last_name') THEN
-        jsonb_typeof(p_changes -> v_key) = 'string' AND btrim(p_changes ->> v_key) <> ''
-      WHEN v_key = 'confirmed' THEN jsonb_typeof(p_changes -> v_key) = 'boolean'
-      ELSE jsonb_typeof(p_changes -> v_key) IN ('object', 'null')
-    END) THEN
-      RAISE EXCEPTION 'admin_update_entity: the value of % has the wrong shape', v_key
-        USING ERRCODE = '22023';
-    END IF;
-  END LOOP;
-
-  v_old := CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT to_jsonb(c) FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT to_jsonb(o) FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-  v_project := (v_old ->> 'project_id')::uuid;
-
-  IF v_project IS NULL OR NOT COALESCE(public.user_can('project', v_project, 'project.edit_entities'), false) THEN
-    RAISE EXCEPTION 'admin_update_entity: the entity cannot be edited by the caller'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF (v_old ->> 'updated_at')::timestamptz IS DISTINCT FROM p_expected_version THEN
-    RAISE EXCEPTION 'admin_update_entity: the entity has changed since it was read'
-      USING ERRCODE = 'OV007';
-  END IF;
-
-  SELECT COALESCE(array_agg(k ORDER BY array_position(v_allowed, k)), '{}')
-  INTO v_changed
-  FROM jsonb_object_keys(p_changes) AS k
-  WHERE (p_changes -> k) IS DISTINCT FROM COALESCE(v_old -> k, 'null'::jsonb);
-
-  IF cardinality(v_changed) = 0 THEN
-    RETURN jsonb_build_object('updated_at', p_expected_version, 'changed', '[]'::jsonb);
-  END IF;
-
-  CASE p_entity_type
-    WHEN 'candidate' THEN
-      UPDATE public.candidates
-      SET
-        first_name = CASE WHEN p_changes ? 'first_name' THEN p_changes ->> 'first_name' ELSE first_name END,
-        last_name = CASE WHEN p_changes ? 'last_name' THEN p_changes ->> 'last_name' ELSE last_name END,
-        short_name = CASE WHEN p_changes ? 'short_name' THEN NULLIF(p_changes -> 'short_name', 'null'::jsonb) ELSE short_name END,
-        image = CASE WHEN p_changes ? 'image' THEN NULLIF(p_changes -> 'image', 'null'::jsonb) ELSE image END,
-        confirmed = CASE WHEN p_changes ? 'confirmed' THEN (p_changes ->> 'confirmed')::boolean ELSE confirmed END
-      WHERE id = p_entity_id
-        AND updated_at = p_expected_version
-      RETURNING updated_at INTO v_version;
-    WHEN 'organization' THEN
-      UPDATE public.organizations
-      SET
-        name = CASE WHEN p_changes ? 'name' THEN NULLIF(p_changes -> 'name', 'null'::jsonb) ELSE name END,
-        short_name = CASE WHEN p_changes ? 'short_name' THEN NULLIF(p_changes -> 'short_name', 'null'::jsonb) ELSE short_name END,
-        image = CASE WHEN p_changes ? 'image' THEN NULLIF(p_changes -> 'image', 'null'::jsonb) ELSE image END,
-        confirmed = CASE WHEN p_changes ? 'confirmed' THEN (p_changes ->> 'confirmed')::boolean ELSE confirmed END
-      WHERE id = p_entity_id
-        AND updated_at = p_expected_version
-      RETURNING updated_at INTO v_version;
-  END CASE;
-
-  IF v_version IS NULL THEN
-    -- No row was written: a newer version answers OV007, and a row that still holds the version was refused by a policy.
-    v_version := CASE p_entity_type
-      WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-      WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-    END;
-    IF v_version IS NOT NULL AND v_version <> p_expected_version THEN
-      RAISE EXCEPTION 'admin_update_entity: the entity has changed since it was read'
-        USING ERRCODE = 'OV007';
-    END IF;
-    RAISE EXCEPTION 'admin_update_entity: the entity cannot be edited by the caller'
-      USING ERRCODE = '42501';
-  END IF;
-
-  v_names := ARRAY(SELECT k FROM unnest(v_changed) AS k WHERE k IN ('first_name', 'last_name', 'name', 'short_name'));
-  IF cardinality(v_names) > 0 THEN
-    PERFORM private.audit_record(v_project, p_entity_type, p_entity_id, 'entity.update', v_names);
-  END IF;
-  IF 'image' = ANY (v_changed) THEN
-    PERFORM private.audit_record(v_project, p_entity_type, p_entity_id, 'entity.image', ARRAY['image']);
-  END IF;
-  IF 'confirmed' = ANY (v_changed) THEN
-    PERFORM private.audit_record(
-      v_project, p_entity_type, p_entity_id,
-      CASE WHEN (p_changes ->> 'confirmed')::boolean THEN 'entity.confirm' ELSE 'entity.unconfirm' END,
-      ARRAY['confirmed']
-    );
-  END IF;
-
-  RETURN jsonb_build_object('updated_at', v_version, 'changed', to_jsonb(v_changed));
-END;
-$$;
 
 --------------------------------------------------------------------------------
 -- admin_detach_entity_editor: remove one user's editor grant on an entity
@@ -383,7 +271,7 @@ EXECUTE ON FUNCTION public.admin_detach_entity_editor (public.entity_type, uuid,
 --
 -- Returns `{ "invitation_id", "code" }`, the code null for an email invitation.
 --
--- Refused with SQLSTATE 42501 for an invitation the caller cannot read, one that is not of p_project_id or not to the entity named by p_entity_type and p_entity_id, and one whose project the caller does not hold `project.edit_entities` on; with 22023 for a claimed invitation, one that is not an entity editor's, an address given for a code invitation, and a blank, malformed or placeholder address. Records `invitation.address` when the address changed and `invitation.reissue` otherwise, with no fields.
+-- Refused with SQLSTATE 42501 for an invitation the caller cannot read, one that is not of p_project_id or not to the entity named by p_entity_type and p_entity_id, and one whose project the caller does not hold `project.edit_entities` on; with 22023 for a claimed invitation, one that is not an entity editor's, an address given for a code invitation and a blank address. A malformed or placeholder address is refused with 22023 by the table's insert trigger (public.prepare_invitation), which binds every writer. Records `invitation.address` when the address changed and `invitation.reissue` otherwise, with no fields.
 --
 -- SECURITY INVOKER: the invitation is read, deleted and created as the caller, so the policies of public.invitations decide as they do for a direct delete and insert.
 --------------------------------------------------------------------------------
@@ -434,8 +322,8 @@ BEGIN
       RAISE EXCEPTION 'admin_replace_invitation: a code invitation takes no address'
         USING ERRCODE = '22023';
     END IF;
-    IF v_email IS NULL OR v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' OR private.is_placeholder_email(v_email) THEN
-      RAISE EXCEPTION 'admin_replace_invitation: the address is not one an invitation can be sent to'
+    IF v_email IS NULL THEN
+      RAISE EXCEPTION 'admin_replace_invitation: the address is blank'
         USING ERRCODE = '22023';
     END IF;
   END IF;
@@ -480,7 +368,7 @@ $$;
 --
 -- Creates one entity-editor invitation to p_email for the candidate or organization through create_invitations, expiring at p_expires_at (NULL: never), and confirms nothing. Returns `{ "invitation_id", "code" }`, the code always null.
 --
--- Refused with SQLSTATE 22023 for a blank, malformed or placeholder address and an entity type other than candidate and organization, and with 42501 for an entity the caller cannot read or whose project the caller does not hold `project.edit_entities` on. An open invitation of the same address to the same entity is refused by the table's unique index (23505). Records `invitation.create` with no fields.
+-- Refused with SQLSTATE 22023 for a blank address and an entity type other than candidate and organization, and with 42501 for an entity the caller cannot read or whose project the caller does not hold `project.edit_entities` on. A malformed or placeholder address is refused with 22023 by the table's insert trigger (public.prepare_invitation), and an open invitation of the same address to the same entity by the table's unique index (23505). Records `invitation.create` with no fields.
 --
 -- SECURITY INVOKER: the invitation is created as the caller, under the policies of public.invitations.
 --------------------------------------------------------------------------------
@@ -497,8 +385,8 @@ DECLARE
   v_project uuid;
   v_result jsonb;
 BEGIN
-  IF v_email IS NULL OR v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' OR private.is_placeholder_email(v_email) THEN
-    RAISE EXCEPTION 'admin_create_invitation: the address is not one an invitation can be sent to'
+  IF v_email IS NULL THEN
+    RAISE EXCEPTION 'admin_create_invitation: the address is blank'
       USING ERRCODE = '22023';
   END IF;
 
@@ -507,10 +395,7 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  v_project := CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.project_id FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.project_id FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
+  v_project := private.entity_project_id(p_entity_type, p_entity_id);
 
   IF v_project IS NULL OR NOT COALESCE(public.user_can('project', v_project, 'project.edit_entities'), false) THEN
     RAISE EXCEPTION 'admin_create_invitation: the entity cannot be edited by the caller'
@@ -536,10 +421,9 @@ BEGIN
 END;
 $$;
 
--- The three run with their caller's rights, so the tables' policies decide; only a signed-in user may call them.
+-- The two run with their caller's rights, so the tables' policies decide; only a signed-in user may call them.
 REVOKE
-EXECUTE ON FUNCTION public.admin_update_entity (public.entity_type, uuid, jsonb, timestamptz),
-public.admin_replace_invitation (
+EXECUTE ON FUNCTION public.admin_replace_invitation (
   uuid,
   public.entity_type,
   uuid,
@@ -553,8 +437,7 @@ FROM
   anon;
 
 GRANT
-EXECUTE ON FUNCTION public.admin_update_entity (public.entity_type, uuid, jsonb, timestamptz),
-public.admin_replace_invitation (
+EXECUTE ON FUNCTION public.admin_replace_invitation (
   uuid,
   public.entity_type,
   uuid,

@@ -939,6 +939,8 @@ test.describe('the contestant page', () => {
     const id = await entityIdOf(CANDIDATE_FIX.externalId);
     const path = contestantPageAddress('candidate', id);
     const unknownUser = crypto.randomUUID();
+    const versionOf = async (): Promise<string> =>
+      String((await new SupabaseAdminClient().findData('candidates', { id: { $eq: id } })).data?.[0]?.updated_at);
 
     // The controls: the project's admin is shown the page, an action of it answers past the gate, and an admin function answers past its own.
     await signInToAdminApp(page, personas.admin);
@@ -973,14 +975,16 @@ test.describe('the contestant page', () => {
       await outsiderSession.close();
       await context.close();
 
-      const version = String(
-        (await new SupabaseAdminClient().findData('candidates', { id: { $eq: id } })).data?.[0]?.updated_at
-      );
+      const version = await versionOf();
+      const write = await rpcAs(persona, 'update_entity_properties', {
+        p_entity_type: 'candidate',
+        p_entity_id: id,
+        p_properties: { first_name: 'X' },
+        p_expected_version: version
+      });
+      expect(write.code, 'update_entity_properties').toBe('P0001');
+      expect(await versionOf(), 'the refused write left the row as it was').toBe(version);
       const calls: Array<[string, Record<string, unknown>]> = [
-        [
-          'admin_update_entity',
-          { p_entity_type: 'candidate', p_entity_id: id, p_changes: { first_name: 'X' }, p_expected_version: version }
-        ],
         ['admin_detach_entity_editor', { p_entity_type: 'candidate', p_entity_id: id, p_user_id: unknownUser }],
         [
           'admin_create_invitation',
@@ -1441,7 +1445,7 @@ test.describe('acting as a contestant', () => {
     await signInToAdminApp(page, personas.admin);
     await page.goto(home, { waitUntil: 'domcontentloaded' });
     await createContestantActAsBanner(page).expectBanner(alphaName);
-    expect((await rpcAs(personas.admin, 'admin_get_entity_user_data', entity)).body).toEqual([
+    expect((await rpcAs(personas.admin, 'get_entity_user_data', entity)).body).toEqual([
       expect.objectContaining({ id })
     ]);
     const cookieName = await sessionCookieNameOf(page);
@@ -1457,13 +1461,13 @@ test.describe('acting as a contestant', () => {
       await createContestantActAsBanner(outsider).expectNoBanner();
       await context.close();
 
-      const userData = await rpcAs(persona, 'admin_get_entity_user_data', entity);
+      const userData = await rpcAs(persona, 'get_entity_user_data', entity);
       expect(userData.status).toBe(200);
       expect(userData.body).toEqual([]);
-      const nominations = await rpcAs(persona, 'admin_get_entity_nominations', entity);
+      const nominations = await rpcAs(persona, 'get_entity_nominations', entity);
       expect(nominations.status).toBe(200);
       expect(nominations.body).toBeNull();
-      const parentOptions = await rpcAs(persona, 'admin_get_nomination_parent_options', { ...entity, p_contests: [] });
+      const parentOptions = await rpcAs(persona, 'get_nomination_parent_options', { ...entity, p_contests: [] });
       expect(parentOptions.status).toBe(200);
       expect(parentOptions.body).toBeNull();
 

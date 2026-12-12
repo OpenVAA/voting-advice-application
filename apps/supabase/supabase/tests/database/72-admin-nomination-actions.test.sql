@@ -1,6 +1,6 @@
 -- 72-admin-nomination-actions.test.sql: the administrator's resolutions and corrections of nominations
 --
--- `admin_nomination_actions` answers one outcome per action and writes each action on its own: a refused row writes nothing and the rows beside it stand. Only a holder of `nomination.confirm` on the project calls it; a project editor, a candidate and another project's admin are refused the whole call with 42501, and a malformed argument with 22023. `link` resolves the chosen party's nomination at each member's own contest, `create` makes the party confirmed and links to it, `accept` links to the one party whose normalised name matches or creates one, and refuses the row `ambiguous` when several match, and `reject` leaves the nomination parentless, refused `parent-required` where the election needs a parent. None of them confirms. `confirm`, `unconfirm` and `symbol` correct one nomination. `merge` and `delete` act on a placeholder parent alone, through the gated `private.nomination_placeholder_checked`; a parent an administrator created is never one. `approve-name` and `reject-name` decide a pending name request. A stale version answers `changed`. Each landed row writes its audit rows, with ids or column names only, and the decided notices carry the call's batch id, the reason being only in the notice. Every assertion's description begins with `ACTIONS: `.
+-- `admin_nomination_actions` answers one outcome per action and writes each action on its own: a refused row writes nothing and the rows beside it stand. A holder of `project.edit_entities` on the project calls it, and every action but the two name decisions needs `nomination.confirm` too: a project editor's `confirm` answers `forbidden` and its `approve-name` lands. A candidate and another project's admin are refused the whole call with 42501, and a malformed argument with 22023. `link` resolves the chosen party's nomination at each member's own contest, `create` makes the party confirmed and links to it, `accept` links to the one party whose normalised name matches or creates one, and refuses the row `ambiguous` when several match, and `reject` leaves the nomination parentless, refused `parent-required` where the election needs a parent. None of them confirms. `confirm`, `unconfirm` and `symbol` correct one nomination. `merge` and `delete` act on a provisional parent alone, through the gated `private.nomination_provisional_checked`; a parent an administrator created is never one. `approve-name` and `reject-name` decide a pending name request, an approval writing the names through update_entity_properties and recording `name.approve`. A stale version answers `changed`. Each landed row writes its audit rows, with ids or column names only, and the decided notices carry the call's batch id, the reason being only in the notice. Every assertion's description begins with `ACTIONS: `.
 --
 -- `updated_at` is the transaction's start time for every row written here, so a version that differs from it is a stale one.
 --
@@ -8,8 +8,9 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 111-contestant-requests.sql (public.contestant_requests)
 -- - 503-entity-rpcs.sql (private.parent_nomination_resolved)
--- - 507-admin-contestant-rpcs.sql (private.audit_record, admin_update_entity)
--- - 509-admin-nomination-review-rpcs.sql (admin_nomination_actions, its private helpers, admin_get_nomination_panel, private.nomination_is_placeholder)
+-- - 503-entity-rpcs.sql (update_entity_properties)
+-- - 507-admin-contestant-rpcs.sql (private.audit_record)
+-- - 509-admin-nomination-review-rpcs.sql (admin_nomination_actions, its private helpers, admin_get_nomination_panel, private.nomination_is_provisional)
 BEGIN;
 
 SET
@@ -19,7 +20,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (97);
+  plan (100);
 
 SELECT
   create_test_data ();
@@ -104,7 +105,7 @@ VALUES
     test_id ('constituency_group_a')
   );
 
--- Organizations: a link target with a nomination in constituency A only, two whose names share one key, one with a Finnish name to match, a requesting organization, and five whose nominations are placeholders.
+-- Organizations: a link target with a nomination in constituency A only, two whose names share one key, one with a Finnish name to match, a requesting organization, and five whose nominations are provisional parents.
 INSERT INTO
   public.organizations (id, project_id, name, confirmed)
 VALUES
@@ -183,7 +184,7 @@ SELECT
 FROM
   generate_series(1, 17) AS i;
 
--- The parent nominations: the link target's in constituency A, and the five placeholders, created by candidate_a2, which holds no privileged grant. The fifth stands in the list election.
+-- The parent nominations: the link target's in constituency A, and the five provisional parents, created by candidate_a2, which holds no privileged grant. The fifth stands in the list election.
 INSERT INTO
   public.nominations (
     id,
@@ -281,7 +282,7 @@ VALUES
     false
   );
 
--- The candidates' nominations, nomination 4xx belonging to candidate 3xx. 01 and 02 ask for one new party in two constituencies of election A, 01 keeping another custom key. 03 is created a party, 05 matches a Finnish name, 06 matches nothing and 07 matches two parties. 08 is rejected, and 09 asks for a party in the list election, where a reject is impossible. 11 is a confirmed child of placeholder 205 (merged), 12 candidate_a's child of placeholder 207 (a duplicate merge), 13 a confirmed child of placeholder 208 (deleted) and 14 a child of placeholder 209 in the list election. 17 stands alone.
+-- The candidates' nominations, nomination 4xx belonging to candidate 3xx. 01 and 02 ask for one new party in two constituencies of election A, 01 keeping another custom key. 03 is created a party, 05 matches a Finnish name, 06 matches nothing and 07 matches two parties. 08 is rejected, and 09 asks for a party in the list election, where a reject is impossible. 11 is a confirmed child of provisional parent 205 (merged), 12 candidate_a's child of provisional parent 207 (a duplicate merge), 13 a confirmed child of provisional parent 208 (deleted) and 14 a child of provisional parent 209 in the list election. 17 stands alone.
 INSERT INTO
   public.nominations (
     id,
@@ -553,14 +554,16 @@ GRANT ALL ON reads TO authenticated;
 -- Authority and shape
 -- =====================================================================
 SELECT
-  throws_ok (
-    format(
-      $$SELECT pg_temp.act ('editor', %L)$$,
-      jsonb_build_array(pg_temp.one ('confirm', pg_temp.f ('417')))
+  is (
+    pg_temp.outcome (
+      pg_temp.act (
+        'editor',
+        jsonb_build_array(pg_temp.one ('confirm', pg_temp.f ('417')))
+      ),
+      0
     ),
-    '42501',
-    NULL,
-    'ACTIONS: a project editor is refused the whole call'
+    'forbidden',
+    'ACTIONS: a project editor''s confirm answers forbidden, since it needs nomination.confirm'
   );
 
 SELECT
@@ -589,7 +592,7 @@ SELECT
   is (
     (pg_temp.n (pg_temp.f ('417'))).confirmed,
     false,
-    'ACTIONS: a refused call writes nothing'
+    'ACTIONS: a refused action or call writes nothing'
   );
 
 SELECT
@@ -1040,7 +1043,7 @@ SELECT
     (
       SELECT
         array_agg(
-          r.details ->> 'outcome'
+          COALESCE(r.details ->> 'created', 'false')
           ORDER BY
             r.nomination_id
         )
@@ -1059,8 +1062,8 @@ SELECT
             name = 'link'
         )
     ),
-    ARRAY['linked', 'linked'],
-    'ACTIONS: link records an undismissed linked notice per member with the call''s batch id'
+    ARRAY['false', 'false'],
+    'ACTIONS: link records per member an undismissed approved notice, not marked created, with the call''s batch id'
   );
 
 SELECT
@@ -1074,8 +1077,6 @@ SELECT
     jsonb_build_object(
       'requested',
       'E2E Uusi Puolue',
-      'outcome',
-      'linked',
       'parent_entity_type',
       'organization',
       'parent_entity_id',
@@ -1084,7 +1085,7 @@ SELECT
     'ACTIONS: a linked notice names the request and the party'
   );
 
--- An admin-made parent is never a placeholder.
+-- An admin-made parent is never a provisional parent.
 SELECT
   is (
     (
@@ -1098,13 +1099,13 @@ SELECT
 
 SELECT
   is (
-    private.nomination_is_placeholder (
+    private.nomination_is_provisional (
       pg_temp.n (
         (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id
       )
     ),
     false,
-    'ACTIONS: the parent nomination link creates is not a placeholder'
+    'ACTIONS: the parent nomination link creates is not a provisional parent'
   );
 
 SELECT
@@ -1197,21 +1198,21 @@ SELECT
   );
 
 -- =====================================================================
--- The placeholder check, called directly
+-- The provisional check, called directly
 -- =====================================================================
 SELECT
   throws_ok (
     format(
       $$SELECT pg_temp.run_as ('editor', %L)$$,
       format(
-        'SELECT to_jsonb (private.nomination_placeholder_checked (%L, %L))',
+        'SELECT to_jsonb (private.nomination_provisional_checked (%L, %L))',
         test_id ('project_a'),
         pg_temp.f ('206')
       )
     ),
     '42501',
     NULL,
-    'ACTIONS: nomination_placeholder_checked refuses a project editor'
+    'ACTIONS: nomination_provisional_checked refuses a project editor'
   );
 
 SELECT
@@ -1219,14 +1220,14 @@ SELECT
     format(
       $$SELECT pg_temp.run_as ('candidate_a2', %L)$$,
       format(
-        'SELECT to_jsonb (private.nomination_placeholder_checked (%L, %L))',
+        'SELECT to_jsonb (private.nomination_provisional_checked (%L, %L))',
         test_id ('project_a'),
         pg_temp.f ('206')
       )
     ),
     '42501',
     NULL,
-    'ACTIONS: nomination_placeholder_checked refuses a candidate'
+    'ACTIONS: nomination_provisional_checked refuses a candidate'
   );
 
 SELECT
@@ -1234,14 +1235,14 @@ SELECT
     format(
       $$SELECT pg_temp.run_as ('admin_b', %L)$$,
       format(
-        'SELECT to_jsonb (private.nomination_placeholder_checked (%L, %L))',
+        'SELECT to_jsonb (private.nomination_provisional_checked (%L, %L))',
         test_id ('project_a'),
         pg_temp.f ('206')
       )
     ),
     '42501',
     NULL,
-    'ACTIONS: nomination_placeholder_checked refuses another project''s admin'
+    'ACTIONS: nomination_provisional_checked refuses another project''s admin'
   );
 
 SELECT
@@ -1249,13 +1250,13 @@ SELECT
     pg_temp.run_as (
       'admin_a',
       format(
-        'SELECT to_jsonb (private.nomination_placeholder_checked (%L, %L))',
+        'SELECT to_jsonb (private.nomination_provisional_checked (%L, %L))',
         test_id ('project_a'),
         pg_temp.f ('206')
       )
     ),
     'true'::jsonb,
-    'ACTIONS: nomination_placeholder_checked answers true for a placeholder'
+    'ACTIONS: nomination_provisional_checked answers true for a provisional parent'
   );
 
 SELECT
@@ -1263,7 +1264,7 @@ SELECT
     pg_temp.run_as (
       'admin_a',
       format(
-        'SELECT to_jsonb (private.nomination_placeholder_checked (%L, %L))',
+        'SELECT to_jsonb (private.nomination_provisional_checked (%L, %L))',
         test_id ('project_a'),
         (
           SELECT
@@ -1276,7 +1277,7 @@ SELECT
       )
     ),
     'false'::jsonb,
-    'ACTIONS: nomination_placeholder_checked answers false for an admin-made parent'
+    'ACTIONS: nomination_provisional_checked answers false for an admin-made parent'
   );
 
 SELECT
@@ -1284,14 +1285,14 @@ SELECT
     format(
       $$SELECT pg_temp.run_as ('admin_a', %L)$$,
       format(
-        'SELECT to_jsonb (private.nomination_placeholder_checked (%L, %L))',
+        'SELECT to_jsonb (private.nomination_provisional_checked (%L, %L))',
         test_id ('project_a'),
         test_id ('nomination_org_b')
       )
     ),
     'P0002',
     NULL,
-    'ACTIONS: nomination_placeholder_checked reads only the named project''s nominations'
+    'ACTIONS: nomination_provisional_checked reads only the named project''s nominations'
   );
 
 -- =====================================================================
@@ -1476,12 +1477,12 @@ SELECT
   is (
     (
       SELECT
-        r.details ->> 'outcome'
+        r.status || ',' || COALESCE(r.details ->> 'created', 'false')
       FROM
         pg_temp.notices (pg_temp.f ('403')) r
     ),
-    'created',
-    'ACTIONS: create records a created notice'
+    'approved,true',
+    'ACTIONS: create records an approved notice marked created'
   );
 
 SELECT
@@ -1579,12 +1580,12 @@ SELECT
   is (
     (
       SELECT
-        r.details ->> 'outcome'
+        r.status || ',' || COALESCE(r.details ->> 'created', 'false')
       FROM
         pg_temp.notices (pg_temp.f ('405')) r
     ),
-    'linked',
-    'ACTIONS: an accept that links records a linked notice'
+    'approved,false',
+    'ACTIONS: an accept that links records an approved notice not marked created'
   );
 
 SELECT
@@ -1625,12 +1626,12 @@ SELECT
   is (
     (
       SELECT
-        r.details ->> 'outcome'
+        r.status || ',' || COALESCE(r.details ->> 'created', 'false')
       FROM
         pg_temp.notices (pg_temp.f ('406')) r
     ),
-    'created',
-    'ACTIONS: an accept that creates records a created notice'
+    'approved,true',
+    'ACTIONS: an accept that creates records an approved notice marked created'
   );
 
 SELECT
@@ -1717,7 +1718,7 @@ SELECT
       SELECT
         r.status = 'rejected'
         AND r.reason = 'Not a registered party'
-        AND r.details = '{"requested": "Reject Me", "outcome": "rejected"}'::jsonb
+        AND r.details = '{"requested": "Reject Me"}'::jsonb
         AND r.decided_by = test_user_id ('admin_a')
         AND r.batch_id = (
           SELECT
@@ -1904,7 +1905,7 @@ SELECT
   );
 
 -- =====================================================================
--- Placeholders: confirm, merge, delete
+-- Provisional parents: confirm, merge, delete
 -- =====================================================================
 SELECT
   is (
@@ -1916,7 +1917,7 @@ SELECT
       0
     ),
     'done',
-    'ACTIONS: confirm on a placeholder answers done'
+    'ACTIONS: confirm on a provisional parent answers done'
   );
 
 SELECT
@@ -1930,7 +1931,7 @@ SELECT
       WHERE
         r.organization_id = pg_temp.f ('106')
     ),
-    'ACTIONS: a confirmed placeholder is a confirmed parent, and no notice is written'
+    'ACTIONS: a confirmed provisional parent is a confirmed parent, and no notice is written'
   );
 
 INSERT INTO
@@ -1960,7 +1961,7 @@ SELECT
       0
     ),
     'done',
-    'ACTIONS: merge answers done for a real placeholder'
+    'ACTIONS: merge answers done for a real provisional parent'
   );
 
 SELECT
@@ -1973,14 +1974,14 @@ SELECT
 SELECT
   ok (
     (pg_temp.n (pg_temp.f ('205'))).id IS NULL,
-    'ACTIONS: merge deletes the placeholder'
+    'ACTIONS: merge deletes the provisional parent'
   );
 
 SELECT
   ok (
     pg_temp.audits (pg_temp.f ('105'), 'nomination.merge') = jsonb_build_array(jsonb_build_array(pg_temp.f ('205')))
     AND pg_temp.audits (pg_temp.f ('311'), 'nomination.parent') = jsonb_build_array(jsonb_build_array(pg_temp.f ('411'))),
-    'ACTIONS: merge records nomination.merge on the placeholder''s party and nomination.parent on the child'
+    'ACTIONS: merge records nomination.merge on the provisional parent''s party and nomination.parent on the child'
   );
 
 SELECT
@@ -2051,7 +2052,7 @@ SELECT
       0
     ),
     'done',
-    'ACTIONS: delete answers done for a real placeholder'
+    'ACTIONS: delete answers done for a real provisional parent'
   );
 
 SELECT
@@ -2059,7 +2060,7 @@ SELECT
     (pg_temp.n (pg_temp.f ('208'))).id IS NULL
     AND (pg_temp.n (pg_temp.f ('413'))).parent_nomination_id IS NULL
     AND NOT (pg_temp.n (pg_temp.f ('413'))).confirmed,
-    'ACTIONS: delete removes the placeholder and leaves its child parentless and unconfirmed'
+    'ACTIONS: delete removes the provisional parent and leaves its child parentless and unconfirmed'
   );
 
 SELECT
@@ -2067,7 +2068,7 @@ SELECT
     (
       SELECT
         r.status = 'removed'
-        AND r.details ->> 'outcome' = 'removed'
+        AND NOT r.details ? 'outcome'
         AND r.details ->> 'parent_entity_id' = pg_temp.f ('108')::text
         AND r.reason = 'Party not standing'
         AND r.batch_id = (
@@ -2102,7 +2103,7 @@ SELECT
       0
     ),
     'parent-required',
-    'ACTIONS: delete of a placeholder whose child needs a parent answers parent-required'
+    'ACTIONS: delete of a provisional parent whose child needs a parent answers parent-required'
   );
 
 SELECT
@@ -2279,6 +2280,13 @@ SELECT
   );
 
 SELECT
+  is (
+    pg_temp.audits (pg_temp.f ('315'), 'name.approve'),
+    '[[]]'::jsonb,
+    'ACTIONS: approve-name records name.approve with no fields'
+  );
+
+SELECT
   ok (
     (
       SELECT
@@ -2335,6 +2343,88 @@ SELECT
     ),
     'not-found',
     'ACTIONS: a decided name request answers not-found'
+  );
+
+-- A project editor, who holds project.edit_entities and not nomination.confirm, decides a name request.
+INSERT INTO
+  public.contestant_requests (
+    id,
+    project_id,
+    candidate_id,
+    kind,
+    status,
+    details
+  )
+VALUES
+  (
+    'ffffffff-0000-0000-0000-000000000517',
+    test_id ('project_a'),
+    'ffffffff-0000-0000-0000-000000000315',
+    'name',
+    'pending',
+    '{"first_name": "Editor", "last_name": "Approved"}'::jsonb
+  );
+
+SELECT
+  is (
+    pg_temp.outcome (
+      pg_temp.act (
+        'editor',
+        jsonb_build_array(
+          jsonb_build_object(
+            'action',
+            'approve-name',
+            'request_id',
+            pg_temp.f ('517'),
+            'request_version',
+            (
+              SELECT
+                to_jsonb(r.updated_at) #>> '{}'
+              FROM
+                public.contestant_requests r
+              WHERE
+                r.id = pg_temp.f ('517')
+            ),
+            'entity_version',
+            (
+              SELECT
+                to_jsonb(c.updated_at) #>> '{}'
+              FROM
+                public.candidates c
+              WHERE
+                c.id = pg_temp.f ('315')
+            )
+          )
+        )
+      ),
+      0
+    ),
+    'done',
+    'ACTIONS: a project editor''s approve-name answers done'
+  );
+
+SELECT
+  ok (
+    (
+      SELECT
+        c.first_name = 'Editor'
+        AND c.last_name = 'Approved'
+      FROM
+        public.candidates c
+      WHERE
+        c.id = pg_temp.f ('315')
+    )
+    AND (
+      SELECT
+        r.status = 'approved'
+        AND r.decided_by = 'cccccccc-cccc-cccc-cccc-0000000000e1'::uuid
+      FROM
+        public.contestant_requests r
+      WHERE
+        r.id = pg_temp.f ('517')
+    )
+    AND pg_temp.audits (pg_temp.f ('315'), 'name.approve') = '[[], []]'::jsonb,
+    'ACTIONS: the project editor''s approval writes the names, marks the request approved by the editor and records name.approve'
   );
 
 SELECT

@@ -7,7 +7,7 @@ import type { TranslationKey } from '#types/index.ts';
  * - `kind`: the task's kind, always first.
  * - `subject`: what the task is about: a requested name, a party, a contestant or a current name.
  * - `election`: the election the task belongs to.
- * - `details`: the rest a decision needs: a group's nominations, a placeholder's, a nomination's constituency, a requested name.
+ * - `details`: the rest a decision needs: a group's nominations, a provisional party's, a nomination's constituency, a requested name.
  * - `requested`: since when the task has waited.
  */
 export type QueueColumnId = 'kind' | 'subject' | 'election' | 'details' | 'requested';
@@ -45,7 +45,7 @@ const ALL_KINDS_COLUMNS: ReadonlyArray<QueueColumn> = [
 export const QUEUE_COLUMNS: Record<QueueKind, ReadonlyArray<QueueColumn>> = {
   'requested-party': GROUP_COLUMNS,
   'requested-alliance': GROUP_COLUMNS,
-  placeholder: [
+  provisional: [
     KIND,
     { id: 'subject', label: 'adminApp.pendingTasks.columns.party' },
     ELECTION,

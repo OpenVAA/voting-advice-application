@@ -92,9 +92,7 @@ const PAGE_ADDRESS = 'http://localhost/route/ContestantAppEntityHome';
 const { navigationBox, storeBox } = vi.hoisted(() => ({
   navigationBox: { goto: vi.fn() },
   storeBox: {
-    reset: (() => undefined) as () => void,
-    // What the provider built the store with, so that a case can call the getters it handed over.
-    options: undefined as { asAdmin?: () => boolean } | undefined
+    reset: (() => undefined) as () => void
   }
 }));
 
@@ -177,10 +175,9 @@ vi.mock('../utils/inheritContextMembers', () => ({
   inheritContextMembers: (target: object, source: object) => Object.assign(target, source)
 }));
 
-// The user data store is constructed in a field initializer. The stub answers its three reads from the box, so construction reaches neither the data writer nor the persisted state, and keeps the options it was built with.
+// The user data store is constructed in a field initializer. The stub answers its three reads from the box, so construction reaches neither the data writer nor the persisted state.
 vi.mock('./entityUserDataState.svelte', () => ({
-  entityUserDataState: (options: { asAdmin?: () => boolean }) => {
-    storeBox.options = options;
+  entityUserDataState: () => {
     return {
       get current() {
         return world.userData;
@@ -1683,7 +1680,6 @@ describe('contestantContext — an administrator acting as the entity', () => {
     cleanup?.();
     cleanup = undefined;
     writerBox.writer = undefined;
-    storeBox.options = undefined;
     resetWorld();
   });
 
@@ -1802,19 +1798,7 @@ describe('contestantContext — an administrator acting as the entity', () => {
     expect(built.provider.entities).toEqual([]);
   });
 
-  it('builds the store with an asAdmin getter that follows actAs', async () => {
-    const page = $state<FakePage>(actAsPage());
-    pageBox.page = page;
-    const built = await construct();
-    cleanup = built.cleanup;
-
-    expect(storeBox.options?.asAdmin?.()).toBe(true);
-    page.data = { entities: [LISTED] };
-    flushSync();
-    expect(storeBox.options?.asAdmin?.()).toBe(false);
-  });
-
-  it('getNominationParentOptions asks through the administrator read in act-as', async () => {
+  it('getNominationParentOptions asks for the options of the entity acted as', async () => {
     const writer = { getNominationParentOptions: vi.fn(async () => []) };
     writerBox.writer = writer;
     pageBox.page = actAsPage();
@@ -1826,8 +1810,7 @@ describe('contestantContext — an administrator acting as the entity', () => {
     expect(writer.getNominationParentOptions).toHaveBeenCalledWith({
       target: { type: 'organization', id: ENTITY_ID },
       contests: CONTESTS,
-      locale: 'en',
-      asAdmin: true
+      locale: 'en'
     });
   });
 });

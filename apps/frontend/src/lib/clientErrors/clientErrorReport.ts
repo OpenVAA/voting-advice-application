@@ -92,4 +92,6 @@ export type WireReport = {
   status?: number;
   /** The reported error. */
   error: WireError;
+  /** Whether the server may forward the report to the analytics provider; absent means it may not. */
+  forward?: boolean;
 };

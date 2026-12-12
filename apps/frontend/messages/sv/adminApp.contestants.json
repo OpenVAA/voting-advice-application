@@ -127,10 +127,13 @@
         "invitationReissue": "Inbjudan förnyad",
         "linkCopy": "Inloggningslänk kopierad",
         "linkSend": "Inloggningslänk skickad",
+        "nameApprove": "Godkände en begäran om namnändring",
         "nameReject": "Avslog en begäran om namnändring",
         "nominationConfirm": "Bekräftade en nominering",
-        "nominationDelete": "Tog bort ett tillfälligt parti",
-        "nominationMerge": "Slog ihop ett tillfälligt parti",
+        "nominationDeleteAlliance": "Tog bort en obekräftad valallians",
+        "nominationDeleteParty": "Tog bort ett obekräftat parti",
+        "nominationMergeAlliance": "Slog ihop en obekräftad valallians",
+        "nominationMergeParty": "Slog ihop ett obekräftat parti",
         "nominationParent": "Avgjorde en nominerings parti",
         "nominationSymbol": "Ändrade en nominerings symbol",
         "nominationUnconfirm": "Tog bort bekräftelsen av en nominering",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Kopplad",
         "none": "Ingen moder",
-        "placeholder": "Skapad av kandidaten, ännu inte bekräftad",
+        "provisional": "Skapad av kandidaten, ännu inte bekräftad",
         "requested": "Begärd, väntar på behandling"
       },
       "title": "Nomineringar"

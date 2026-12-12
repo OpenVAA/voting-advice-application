@@ -41,7 +41,7 @@ export function rowSubject(row: QueueRow, locale: string, noName: string): strin
     case 'requested-party':
     case 'requested-alliance':
       return `${row.requested_name} · ${nameText(row.election.name, locale, noName)}`;
-    case 'placeholder':
+    case 'provisional':
       return nameText(row.name, locale, noName);
     case 'unconfirmed':
       return nameText(row.contestant_name, locale, noName);

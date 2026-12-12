@@ -12,7 +12,7 @@ export type RowActionsProps = SvelteHTMLElements['div'] & {
    */
   parents: ParentChoices;
   /**
-   * Whether the user may resolve the tasks. Without it nothing is rendered.
+   * Whether the user may resolve this row, by its kind: a name change with the right to decide names, every other row with the right to resolve nominations. Without it nothing is rendered.
    */
   mayResolve: boolean;
   /**

@@ -236,39 +236,32 @@ const NON_PROJECT_SCOPED_TABLES = {
  * it is held to check 4.
  *
  * `get_entity_nominations` returns the nominations of one entity the caller edits in one project,
- * each with the names of its election, its constituency and the entity it is nominated under, and
- * NULL for every other entity. It takes the project as a required argument beside the entity's type
+ * or that lies in a project where the caller holds `project.edit_nominations`, each with the names
+ * of its election, its constituency and the entity it is nominated under, and NULL for every other
+ * entity. It takes the project as a required argument beside the entity's type
  * and id, and reads nominations of that project alone, so it is held to check 4.
  *
  * `get_nomination_parent_options` returns the organizations or the alliances of one project that a
- * nomination of one entity the caller edits in that project may be placed under, each with its type,
+ * nomination of one entity the caller edits in that project, or administers there with
+ * `project.edit_nominations`, may be placed under, each with its type,
  * names, colour and image and the contests asked about at which it is nominated, and NULL for every
  * other entity. It takes the project as a required argument beside the entity's type and id, and
  * reads entities and nominations of that project alone, so it is held to check 4.
  *
- * `admin_get_entity_user_data` returns the editable row of one candidate or organization of one
- * project, with its confirmation, to a caller who holds `project.edit_entities` on that project, and
- * no row to anyone else. It takes the project as a required argument beside the entity's type and
- * id, and returns a row only when the entity lies in that project, so it is held to check 4.
- *
- * `admin_get_entity_nominations` returns the nominations of one candidate or organization of one
- * project, as `get_entity_nominations` does, to a caller who holds `project.edit_nominations` on
- * that project, and NULL for an entity of another project and to anyone else. It takes the project
- * as a required argument beside the entity's type and id, so it is held to check 4.
- *
- * `admin_get_nomination_parent_options` returns the parents one candidate or organization of one
- * project may stand under, as `get_nomination_parent_options` does, to a caller who holds
- * `project.edit_nominations` on that project, and NULL for an entity of another project and to
- * anyone else. It takes the project as a required argument beside the entity's type and id, so it is
- * held to check 4.
+ * `get_entity_user_data` returns the editable row of one candidate or organization of one project,
+ * with its confirmation and version, to the entity's editor and to a holder of
+ * `project.edit_entities` on that project, and no row to anyone else. It takes the project as a
+ * required argument beside the entity's type and id, and returns a row only when the entity lies in
+ * that project, so it is held to check 4.
  *
  * `request_entity_name_change`, `dismiss_contestant_notice` and `get_entity_notices` record, end and
  * read the name-change request and the outcome notices of one entity the caller edits in one
  * project: each takes the project as a required argument and asks the caller's editor grant on an
- * entity of that project, so each is held to check 4. `admin_get_entity_notices` answers the same
- * notices, and the admin nomination panel read the nominations of one candidate or organization with
- * their parent status, to a holder of the project's admin permission when the entity lies in that
- * project, so both are held to check 4.
+ * entity of that project, so each is held to check 4; `get_entity_notices` also answers a holder of
+ * `project.edit_entities` on the project, through the table's row-level security. The admin
+ * nomination panel reads the nominations of one candidate or organization with their parent
+ * status, to a holder of the project's admin permission when the entity lies in that project, so it
+ * is held to check 4.
  *
  * `get_caller_account_state` returns, to the signed-in caller alone, two facts about the caller's
  * own account: whether it holds a password, and whether the address it is changing to is another
@@ -282,11 +275,6 @@ const NON_PROJECT_SCOPED_TABLES = {
  * nomination to the project of its entity, its election and its constituency. It is dispositioned by
  * identity, as `upsert_answers` is.
  *
- * `admin_update_entity` writes the names, image and confirmation of the one candidate or
- * organization named by its type and id. It takes no project: it runs with the caller's own rights,
- * reads the entity's project through the caller's row-level security and refuses a caller who does
- * not hold `project.edit_entities` there, so it is dispositioned by identity.
- *
  * `admin_create_invitation` creates an editor invitation for the one entity named by its type and
  * id, in the entity's own project, read and written under the caller's row-level security. It is
  * dispositioned by identity.
@@ -298,13 +286,13 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_replace_invitation` replaces the one invitation named by its id, read and written under the
  * caller's row-level security, in the invitation's own project. It is dispositioned by identity.
  *
- * `update_entity_properties` writes the names, image and colour of the one candidate or organization
- * named by its type and id. It takes no project: it runs with the caller's own rights, and the
- * entity tables' row-level security admits only an entity the caller edits, so it is dispositioned
- * by identity, as `upsert_answers` is.
+ * `update_entity_properties` writes the names, image, colour and confirmation of the one candidate
+ * or organization named by its type and id. It takes no project: it runs with the caller's own
+ * rights, and the entity tables' row-level security admits only an entity the caller edits or whose
+ * project the caller holds `project.edit_entities` on, so it is dispositioned by identity, as
+ * `upsert_answers` is.
  */
 const PROJECT_SCOPED_RPCS = {
-  admin_update_entity: 'scoped-by-identity: entity type + entity id + RLS',
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
   admin_detach_entity_editor: "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
   admin_replace_invitation: 'scoped-by-identity: invitation id + RLS',
@@ -315,10 +303,6 @@ const PROJECT_SCOPED_RPCS = {
   get_entity_user_data: 'requires p_project_id',
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',
-  admin_get_entity_user_data: 'requires p_project_id',
-  admin_get_entity_nominations: 'requires p_project_id',
-  admin_get_nomination_parent_options: 'requires p_project_id',
-  admin_get_entity_notices: 'requires p_project_id',
   admin_get_nomination_panel: 'requires p_project_id',
   admin_nomination_actions: 'requires p_project_id',
   admin_pending_tasks: 'requires p_project_id',

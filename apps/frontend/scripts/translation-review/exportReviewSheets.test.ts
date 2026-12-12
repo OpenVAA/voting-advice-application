@@ -3,12 +3,13 @@
  * The review sheet export: one row per in-scope string of a locale with where it is shown, its width limit and its notes, in sections and in the candidate's flow order; the two optional inputs and their fixed formats; and, against the real catalogues and source, that no in-scope string is missing and none appears twice.
  */
 
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readCsv } from './csv.ts';
+import { readCsv, ReviewInputError } from './csv.ts';
 import {
   buildReviewRows,
   COLUMNS,
@@ -240,6 +241,62 @@ describe('exportReviewSheets', () => {
     expect(Object.values(counts).reduce((sum, count) => sum + count, 0)).toBe(twin.rows.length);
     expect(counts[2]).toBe(2);
   });
+
+  it('exports no Admin App drafts without a revision to read them against', async () => {
+    await sandbox();
+    const counts = await exportReviewSheets({
+      locale: 'fi',
+      outDir: path.join(root, 'out'),
+      messagesDir: path.join(root, 'messages'),
+      srcDir: path.join(root, 'src'),
+      mailTemplates: MAILS
+    });
+    expect(counts[3]).toBe(0);
+  });
+});
+
+describe('readDraftKeys', () => {
+  /** Run git in the sandbox repository. */
+  function git(...args: Array<string>): string {
+    return execFileSync('git', ['-c', 'user.name=review', '-c', 'user.email=review@example.org', ...args], {
+      cwd: root,
+      encoding: 'utf8'
+    });
+  }
+
+  /** A sandbox repository with one committed Admin App file, then that file changed and a second one added. */
+  async function repository(): Promise<string> {
+    const localeDir = path.join(root, 'messages', 'fi');
+    await mkdir(localeDir, { recursive: true });
+    git('init', '--quiet');
+    await writeFile(
+      path.join(localeDir, 'adminApp.jobs.json'),
+      JSON.stringify({ adminApp: { jobs: { kept: 'Pidetty', changed: 'Vanha' } } })
+    );
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'base');
+    await writeFile(
+      path.join(localeDir, 'adminApp.jobs.json'),
+      JSON.stringify({ adminApp: { jobs: { kept: 'Pidetty', changed: 'Uusi', added: 'Lisätty' } } })
+    );
+    await writeFile(
+      path.join(localeDir, 'adminApp.users.json'),
+      JSON.stringify({ adminApp: { users: { title: 'Käyttäjät' } } })
+    );
+    return path.join(root, 'messages');
+  }
+
+  it('holds the strings changed or added since the revision, a file new since then whole', async () => {
+    const messagesDir = await repository();
+    expect(readDraftKeys('fi', messagesDir, 'HEAD')).toEqual(
+      new Set(['adminApp.jobs.changed', 'adminApp.jobs.added', 'adminApp.users.title'])
+    );
+  });
+
+  it('refuses a revision git does not know', async () => {
+    const messagesDir = await repository();
+    expect(() => readDraftKeys('fi', messagesDir, 'no-such-revision')).toThrow(ReviewInputError);
+  });
 });
 
 describe('the real catalogues', () => {
@@ -257,7 +314,7 @@ describe('the real catalogues', () => {
 
   for (const locale of REVIEW_LOCALES) {
     it(`exports every in-scope ${locale} string once`, () => {
-      const draftKeys = readDraftKeys(locale, messagesDir);
+      const draftKeys = readDraftKeys(locale, messagesDir, 'HEAD');
       const sheet = buildReviewRows({ locale, messagesDir, mailTemplates: MAIL_TEMPLATES, keyUsage, draftKeys });
       const ids = sheet.map((row) => row.id);
       expect(new Set(ids).size, 'no id twice').toBe(ids.length);

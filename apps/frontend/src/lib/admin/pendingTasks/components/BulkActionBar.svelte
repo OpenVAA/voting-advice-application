@@ -13,6 +13,7 @@ The bar above the pending-tasks queue that accepts or rejects the selected rows 
 
 - `rows`: the rows of the page.
 - `selected`: the ids of the selected rows; an id of a row not on the page is ignored.
+- `mayResolve`: which kinds of row the user may resolve; a selected row of another kind is left out, as if it were not selected.
 - `onApply`: called with the plan the admin confirmed.
 - `pending`: whether an earlier plan is still being applied. @default false
 - Any valid attributes of a `<div>` element.
@@ -22,7 +23,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
 ### Usage
 
 ```tsx
-<BulkActionBar rows={page.rows} {selected} onApply={apply} pending={applying} />
+<BulkActionBar rows={page.rows} {selected} mayResolve={rights} onApply={apply} pending={applying} />
 ```
 -->
 
@@ -33,11 +34,12 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   import { concatClass } from '#lib/utils/components.ts';
   import { planBulk } from '../bulkPlan';
   import { BULK_COUNT_KEYS, SKIP_REASON_KEYS } from '../labels';
+  import { mayResolveRow } from '../resolveRights';
   import { rowSubject } from '../subject';
   import type { BulkCounts, BulkIntent } from '../bulkPlan';
   import type { BulkActionBarProps } from './BulkActionBar.type';
 
-  let { rows, selected, onApply, pending = false, ...restProps }: BulkActionBarProps = $props();
+  let { rows, selected, mayResolve, onApply, pending = false, ...restProps }: BulkActionBarProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -50,7 +52,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   const uid = $props.id();
   const reasonId = `${uid}-reason`;
 
-  const selectedRows = $derived(rows.filter(({ id }) => selected.has(id)));
+  const selectedRows = $derived(rows.filter((row) => selected.has(row.id) && mayResolveRow(row, mayResolve)));
   const acceptPlan = $derived(planBulk(selectedRows, 'accept'));
   const rejectPlan = $derived(planBulk(selectedRows, 'reject'));
 

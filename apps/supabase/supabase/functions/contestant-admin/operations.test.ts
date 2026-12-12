@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { PAGE_SIZE } from './contract.ts';
+import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
@@ -635,14 +635,19 @@ describe('notify', () => {
     }
   ];
 
+  /** The claim's answer: these contestants, and this many of the batch remaining. */
+  function page(contestants: unknown, remaining = 0) {
+    return { contestants, remaining };
+  }
+
   it('claims the batch as the verified caller and mails each recipient once, in their locale, else the project default', async () => {
     const { deps, calls, mails } = fake({
-      rpc: { admin_request_notice_claim: claim },
+      rpc: { admin_request_notice_claim: page(claim) },
       settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi' }
     });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 3, failed: 0 }
+      result: { mailed: 3, failed: 0, more: false }
     });
     expect(names(calls)).toEqual([
       'rpc:admin_request_notice_claim',
@@ -654,7 +659,8 @@ describe('notify', () => {
     expect(rpcArgs(calls, 'admin_request_notice_claim')).toStrictEqual({
       p_actor: ACTOR,
       p_project_id: PROJECT,
-      p_batch_id: BATCH
+      p_batch_id: BATCH,
+      p_limit: NOTICE_CLAIM_LIMIT
     });
     expect(mails.map(({ to, locale }) => [to, locale])).toEqual([
       [EDITOR, 'sv'],
@@ -672,20 +678,20 @@ describe('notify', () => {
     const twice = [
       { ...claim[0], recipients: [claim[0].recipients[0], { email: EDITOR.toUpperCase(), preferred_locale: 'en' }] }
     ];
-    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: twice } });
+    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: page(twice) } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 1, failed: 0 }
+      result: { mailed: 1, failed: 0, more: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([EDITOR]);
   });
 
   it('counts a send that fails, logs it without an address, and still mails the others', async () => {
     const one = [claim[0]];
-    const { deps, logs, mails } = fake({ rpc: { admin_request_notice_claim: one }, sendFailsTo: [EDITOR] });
+    const { deps, logs, mails } = fake({ rpc: { admin_request_notice_claim: page(one) }, sendFailsTo: [EDITOR] });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 1, failed: 1 }
+      result: { mailed: 1, failed: 1, more: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([OTHER_EDITOR]);
     expect(logs).toHaveLength(1);
@@ -696,10 +702,10 @@ describe('notify', () => {
   it('sends nothing for a contestant with no recipient, and answers an empty claim with nothing mailed', async () => {
     const silent = [{ ...claim[1], recipients: [] }];
     for (const answer of [silent, []]) {
-      const { deps, calls } = fake({ rpc: { admin_request_notice_claim: answer } });
+      const { deps, calls } = fake({ rpc: { admin_request_notice_claim: page(answer) } });
       expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
         ok: true,
-        result: { mailed: 0, failed: 0 }
+        result: { mailed: 0, failed: 0, more: false }
       });
       expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
     }
@@ -720,17 +726,37 @@ describe('notify', () => {
     expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
   });
 
+  it('answers more while contestants of the batch remain unclaimed', async () => {
+    const { deps } = fake({ rpc: { admin_request_notice_claim: page([claim[1]], 3) } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 1, failed: 0, more: true }
+    });
+    const silent = fake({ rpc: { admin_request_notice_claim: page([{ ...claim[1], recipients: [] }], 1) } });
+    expect(await runContestantAdminOperation(request, ACTOR, silent.deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 0, failed: 0, more: true }
+    });
+  });
+
   it.each([
-    ['a claim that is not a list', { rows: claim }],
+    ['a claim that is a bare list', claim],
+    ['a claim whose contestants are not a list', page({ rows: claim })],
     ['a claim of null', null],
-    ['an entry with no recipient list', [{ ...claim[0], recipients: undefined }]],
-    ['a recipient with no address', [{ ...claim[0], recipients: [{ email: '', preferred_locale: null }] }]],
-    ['an entry with no notice', [{ ...claim[0], notices: [] }]],
-    ['an unknown outcome', [{ ...claim[0], notices: [{ ...claim[0].notices[0], outcome: 'merged' }] }]],
-    ['an outcome of the other kind', [{ ...claim[1], notices: [{ ...claim[1].notices[0], outcome: 'linked' }] }]],
-    ['a reason that is not text', [{ ...claim[0], notices: [{ ...claim[0].notices[0], reason: 42 }] }]],
-    ['a party name that is not an object', [{ ...claim[0], notices: [{ ...claim[0].notices[0], parent_name: 'X' }] }]],
-    ['a malformed second entry', [claim[0], { ...claim[1], entity_id: 7 }]]
+    ['a claim with no remaining count', { contestants: claim }],
+    ['a remaining count that is not a whole number', page(claim, 1.5)],
+    ['a negative remaining count', page(claim, -1)],
+    ['an entry with no recipient list', page([{ ...claim[0], recipients: undefined }])],
+    ['a recipient with no address', page([{ ...claim[0], recipients: [{ email: '', preferred_locale: null }] }])],
+    ['an entry with no notice', page([{ ...claim[0], notices: [] }])],
+    ['an unknown outcome', page([{ ...claim[0], notices: [{ ...claim[0].notices[0], outcome: 'merged' }] }])],
+    ['an outcome of the other kind', page([{ ...claim[1], notices: [{ ...claim[1].notices[0], outcome: 'linked' }] }])],
+    ['a reason that is not text', page([{ ...claim[0], notices: [{ ...claim[0].notices[0], reason: 42 }] }])],
+    [
+      'a party name that is not an object',
+      page([{ ...claim[0], notices: [{ ...claim[0].notices[0], parent_name: 'X' }] }])
+    ],
+    ['a malformed second entry', page([claim[0], { ...claim[1], entity_id: 7 }])]
   ])('answers the internal error for %s and sends nothing', async (_name, answer) => {
     const { deps, calls } = fake({ rpc: { admin_request_notice_claim: answer } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
@@ -738,10 +764,13 @@ describe('notify', () => {
   });
 
   it('mails the shipped texts when the mail settings cannot be read', async () => {
-    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: [claim[1]] }, settings: new Error('down') });
+    const { deps, mails } = fake({
+      rpc: { admin_request_notice_claim: page([claim[1]]) },
+      settings: new Error('down')
+    });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 1, failed: 0 }
+      result: { mailed: 1, failed: 0, more: false }
     });
     expect(mails.map(({ locale }) => locale)).toEqual(['en']);
   });

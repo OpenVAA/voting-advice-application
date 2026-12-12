@@ -51,9 +51,8 @@ export async function load({ depends, fetch, locals, params, parent }) {
 
   // Stage 3: the entity. No row and a failed read are different facts at the writer, and different outcomes here.
   const options = { type: target.type, id: target.id, loadNominations: true as const, locale: lang };
-  const read = await (
-    actAs ? dataWriter.getEntityUserData({ ...options, asAdmin: true }) : dataWriter.getEntityUserData(options)
-  )
+  const read = await dataWriter
+    .getEntityUserData(options)
     .then((value) => ({ failed: false as const, value }))
     .catch((e) => {
       log.error(`Error fetching user data: ${e?.message ?? 'No error message'}`, { err: e });

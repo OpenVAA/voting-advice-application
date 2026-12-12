@@ -1,6 +1,6 @@
 -- 73-admin-pending-tasks.test.sql: the administrators' queue of pending tasks and the claim of decided notices for mailing
 --
--- `admin_pending_tasks` answers every holder of `project.edit_entities` on the project one page of its pending tasks, oldest first: requested parties and requested alliances grouped per election and requested-name key, with the members, `parent_required` and what an accept would do (link to the one matching party, create one, or ambiguous); placeholder parent nominations a contestant created; unconfirmed nominations that ask for no parent, an administrator's parent nomination among them; and pending name-change requests. Only nominations of an election's current round are listed. `may_resolve` is true for the project's, the account's and the global administrator and false for a project editor; everyone else reads NULL. The kind, election and search filters narrow the rows and the total, and the page size is clamped to 1..50. `admin_request_notice_claim`, for the service role alone, marks the decided, unmailed notices of one batch that the actor decided as mailed and returns them per contestant, deduplicated, with the editors' real addresses and well-formed stored locales; a second claim returns nothing. Every assertion's description begins with `QUEUE: `.
+-- `admin_pending_tasks` answers every holder of `project.edit_entities` on the project one page of its pending tasks, oldest first: requested parties and requested alliances grouped per election and requested-name key, with the members, `parent_required` and what an accept would do (link to the one matching party, create one, or ambiguous); provisional parent nominations a contestant created, each with its party's own confirmation; unconfirmed nominations that ask for no parent, an administrator's parent nomination among them; and pending name-change requests. Only nominations of an election's current round are listed. `may_resolve_nominations` is true for the project's, the account's and the global administrator and false for a project editor, and `may_resolve_names` true for all four; everyone else reads NULL. The kind, election and search filters narrow the rows and the total, and the page size is clamped to 1..50. `admin_request_notice_claim`, for the service role alone, marks the decided, unmailed notices of one batch that the actor decided as mailed and returns them per contestant, deduplicated, with the editors' real addresses and stored locales as stored, for at most the contestants a call asks for, answering how many remain; a second claim returns nothing. Every assertion's description begins with `QUEUE: `.
 --
 -- `created_at` is set explicitly on every listed row, because every row written in one transaction has the same `now()`.
 --
@@ -8,7 +8,7 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 111-contestant-requests.sql (public.contestant_requests, private.requested_name_key)
 -- - 508-admin-contestant-service-rpcs.sql (admin_request_notice_claim)
--- - 509-admin-nomination-review-rpcs.sql (admin_pending_tasks, admin_nomination_actions, private.nomination_is_placeholder)
+-- - 509-admin-nomination-review-rpcs.sql (admin_pending_tasks, admin_nomination_actions, private.nomination_is_provisional)
 BEGIN;
 
 SET
@@ -18,7 +18,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (91);
+  plan (94);
 
 SELECT
   create_test_data ();
@@ -31,7 +31,7 @@ CREATE FUNCTION pg_temp.e (p_suffix text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
   SELECT format('eeeeeeee-0000-0000-0000-000000000%s', p_suffix)::uuid;
 $fn$;
 
--- The project editor of project A, and the editor accounts of candidates 320, 319 and 321: one with a stored locale, one whose stored locale is malformed and one on the placeholder domain.
+-- The project editor of project A, and the editor accounts of candidates 320, 319 and 321: one with a stored locale, one whose stored locale is malformed and one on the placeholder address domain.
 INSERT INTO
   auth.users (
     id,
@@ -157,7 +157,7 @@ VALUES
     test_id ('constituency_group_a')
   );
 
--- Organizations: a placeholder's party, an administrator's party, a link target and an organization that asks for an alliance.
+-- Organizations: a provisional parent's party, an administrator's party, a link target and an organization that asks for an alliance.
 INSERT INTO
   public.organizations (id, project_id, name, confirmed)
 VALUES
@@ -229,7 +229,7 @@ VALUES
     'editor'
   );
 
--- Parent nominations: the placeholder 205 created by candidate_a2, which holds no privileged grant; 206 created by admin_a; and 404, the organization's nomination asking for an alliance.
+-- Parent nominations: the provisional parent 205 created by candidate_a2, which holds no privileged grant; 206 created by admin_a; and 404, the organization's nomination asking for an alliance.
 INSERT INTO
   public.nominations (
     id,
@@ -281,7 +281,7 @@ VALUES
     now() - interval '7 days'
   );
 
--- Candidate nominations, 4xx belonging to candidate 3xx. 401-403 ask for one party in election A under three spellings, 402 in the second constituency; 405 asks for it in election two, 406 in the list election; 407 is unconfirmed and asks for nothing, 408 is confirmed, 409 asks for another party, 410 stands in a round that is not the current one, 411 is the placeholder's child, 412 is confirmed, 420 and 421 are the two nominations of candidate 320 that ask for one party, and 422 and 423 ask for it too, for candidates 321 and 319.
+-- Candidate nominations, 4xx belonging to candidate 3xx. 401-403 ask for one party in election A under three spellings, 402 in the second constituency; 405 asks for it in election two, 406 in the list election; 407 is unconfirmed and asks for nothing, 408 is confirmed, 409 asks for another party, 410 stands in a round that is not the current one, 411 is the provisional parent's child, 412 is confirmed, 420 and 421 are the two nominations of candidate 320 that ask for one party, and 422 and 423 ask for it too, for candidates 321 and 319.
 INSERT INTO
   public.nominations (
     id,
@@ -605,17 +605,27 @@ CREATE FUNCTION pg_temp.act (p_actions jsonb) RETURNS jsonb LANGUAGE sql AS $fn$
   );
 $fn$;
 
--- Claims a batch's notices as the service role, and returns to the owner.
-CREATE FUNCTION pg_temp.claim (p_actor uuid, p_project uuid, p_batch uuid) RETURNS jsonb LANGUAGE plpgsql AS $fn$
+-- Claims the notices of at most p_limit contestants of a batch as the service role, and returns to the owner with the whole answer.
+CREATE FUNCTION pg_temp.claim_page (
+  p_actor uuid,
+  p_project uuid,
+  p_batch uuid,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql AS $fn$
 DECLARE
   v_answer jsonb;
 BEGIN
   PERFORM set_config('role', 'service_role', true);
-  EXECUTE format('SELECT public.admin_request_notice_claim (%L::uuid, %L::uuid, %L::uuid)', p_actor, p_project, p_batch)
+  EXECUTE format('SELECT public.admin_request_notice_claim (%L::uuid, %L::uuid, %L::uuid, %s)', p_actor, p_project, p_batch, p_limit)
     INTO v_answer;
   PERFORM reset_role ();
   RETURN v_answer;
 END;
+$fn$;
+
+-- The contestants of one claim of up to 100 contestants, the most a call claims.
+CREATE FUNCTION pg_temp.claim (p_actor uuid, p_project uuid, p_batch uuid) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT pg_temp.claim_page (p_actor, p_project, p_batch, 100) -> 'contestants';
 $fn$;
 
 -- The entry of a claim for one entity.
@@ -691,9 +701,9 @@ SELECT
 
 SELECT
   is (
-    pg_temp.q () -> 'may_resolve',
+    pg_temp.q () -> 'may_resolve_nominations',
     'true'::jsonb,
-    'QUEUE: the project admin may resolve'
+    'QUEUE: the project admin may resolve nominations'
   );
 
 SELECT
@@ -706,9 +716,9 @@ SELECT
       NULL,
       0,
       50
-    ) -> 'may_resolve',
+    ) -> 'may_resolve_nominations',
     'true'::jsonb,
-    'QUEUE: the account admin may resolve'
+    'QUEUE: the account admin may resolve nominations'
   );
 
 SELECT
@@ -721,9 +731,9 @@ SELECT
       NULL,
       0,
       50
-    ) -> 'may_resolve',
+    ) -> 'may_resolve_nominations',
     'true'::jsonb,
-    'QUEUE: the global admin may resolve'
+    'QUEUE: the global admin may resolve nominations'
   );
 
 SELECT
@@ -736,9 +746,24 @@ SELECT
       NULL,
       0,
       50
-    ) -> 'may_resolve',
+    ) -> 'may_resolve_nominations',
     'false'::jsonb,
-    'QUEUE: the project editor may not resolve'
+    'QUEUE: the project editor may not resolve nominations'
+  );
+
+SELECT
+  is (
+    pg_temp.queue (
+      'editor',
+      test_id ('project_a'),
+      NULL,
+      NULL,
+      NULL,
+      0,
+      50
+    ) -> 'may_resolve_names',
+    'true'::jsonb,
+    'QUEUE: the project editor may resolve name requests'
   );
 
 SELECT
@@ -927,7 +952,7 @@ SELECT
       WHERE
         name = 'all'
     ),
-    'unconfirmed,placeholder,requested-party,requested-alliance,requested-party,requested-party,unconfirmed,requested-party,unconfirmed,requested-party,requested-party,name-change',
+    'unconfirmed,provisional,requested-party,requested-alliance,requested-party,requested-party,unconfirmed,requested-party,unconfirmed,requested-party,requested-party,name-change',
     'QUEUE: the rows come oldest first, a group at its oldest member'
   );
 
@@ -972,9 +997,9 @@ SELECT
 
 SELECT
   is (
-    (pg_temp.q ('placeholder') ->> 'total')::integer,
+    (pg_temp.q ('provisional') ->> 'total')::integer,
     1,
-    'QUEUE: the placeholder filter keeps the one placeholder'
+    'QUEUE: the provisional filter keeps the one provisional parent'
   );
 
 SELECT
@@ -1256,7 +1281,7 @@ SELECT
   );
 
 -- =====================================================================
--- Placeholders and unconfirmed nominations
+-- Provisional parents and unconfirmed nominations
 -- =====================================================================
 SELECT
   is (
@@ -1267,7 +1292,7 @@ SELECT
     ) - 'sort_at' - 'created_at' - 'version' - 'election' - 'constituency',
     jsonb_build_object(
       'kind',
-      'placeholder',
+      'provisional',
       'id',
       pg_temp.e ('205'),
       'nomination_id',
@@ -1278,12 +1303,14 @@ SELECT
       pg_temp.e ('105'),
       'name',
       '{"en": "Placeholder Party"}'::jsonb,
+      'entity_confirmed',
+      false,
       'children_count',
       1,
       'parent_required',
       false
     ),
-    'QUEUE: a contestant''s unconfirmed parent nomination is a placeholder with its child count'
+    'QUEUE: a contestant''s unconfirmed parent nomination is a provisional parent with its child count'
   );
 
 SELECT
@@ -1294,7 +1321,7 @@ SELECT
       pg_temp.e ('205')::text
     ) ->> 'version',
     pg_temp.v (pg_temp.e ('205')),
-    'QUEUE: a placeholder row carries the nomination''s version'
+    'QUEUE: a provisional parent row carries the nomination''s version'
   );
 
 SELECT
@@ -1305,7 +1332,7 @@ SELECT
       pg_temp.e ('205')::text
     ),
     0,
-    'QUEUE: a placeholder is not also listed as unconfirmed'
+    'QUEUE: a provisional parent is not also listed as unconfirmed'
   );
 
 SELECT
@@ -1322,12 +1349,12 @@ SELECT
 SELECT
   is (
     pg_temp.count_by (
-      pg_temp.q ('placeholder'),
+      pg_temp.q ('provisional'),
       'nomination_id',
       pg_temp.e ('206')::text
     ),
     0,
-    'QUEUE: an unconfirmed parent nomination an admin created is not a placeholder'
+    'QUEUE: an unconfirmed parent nomination an admin created is not a provisional parent'
   );
 
 SELECT
@@ -1488,7 +1515,7 @@ SELECT
       pg_temp.q (NULL, NULL, 'placeholder party') ->> 'total'
     )::integer,
     2,
-    'QUEUE: the search finds a placeholder and its child by the party''s name'
+    'QUEUE: the search finds a provisional parent and its child by the party''s name'
   );
 
 SELECT
@@ -1608,12 +1635,12 @@ SELECT
 SELECT
   is (
     pg_temp.count_by (
-      pg_temp.q ('placeholder'),
+      pg_temp.q ('provisional'),
       'entity_id',
       pg_temp.e ('107')::text
     ),
     0,
-    'QUEUE: the parent nomination the link created is not a placeholder'
+    'QUEUE: the parent nomination the link created is not a provisional parent'
   );
 
 SELECT
@@ -1641,7 +1668,7 @@ SELECT
   ok (
     NOT has_function_privilege(
       'anon',
-      'public.admin_request_notice_claim(uuid, uuid, uuid)',
+      'public.admin_request_notice_claim(uuid, uuid, uuid, integer)',
       'EXECUTE'
     ),
     'QUEUE: anon may not execute admin_request_notice_claim'
@@ -1651,7 +1678,7 @@ SELECT
   ok (
     NOT has_function_privilege(
       'authenticated',
-      'public.admin_request_notice_claim(uuid, uuid, uuid)',
+      'public.admin_request_notice_claim(uuid, uuid, uuid, integer)',
       'EXECUTE'
     ),
     'QUEUE: authenticated may not execute admin_request_notice_claim'
@@ -1661,7 +1688,7 @@ SELECT
   ok (
     has_function_privilege(
       'service_role',
-      'public.admin_request_notice_claim(uuid, uuid, uuid)',
+      'public.admin_request_notice_claim(uuid, uuid, uuid, integer)',
       'EXECUTE'
     ),
     'QUEUE: the service role may execute admin_request_notice_claim'
@@ -1736,12 +1763,13 @@ SELECT
     'QUEUE: an admin rejects two nominations of one candidate'
   );
 
+-- The batch's three contestants are claimed two at a time.
 INSERT INTO
   reads (name, value)
 VALUES
   (
-    'claim',
-    pg_temp.claim (
+    'claim_page',
+    pg_temp.claim_page (
       test_user_id ('admin_a'),
       test_id ('project_a'),
       (
@@ -1751,8 +1779,83 @@ VALUES
           reads
         WHERE
           name = 'reject'
-      )
+      ),
+      2
     )
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_array(
+          jsonb_array_length(value -> 'contestants'),
+          value -> 'remaining'
+        )
+      FROM
+        reads
+      WHERE
+        name = 'claim_page'
+    ),
+    '[2, 1]'::jsonb,
+    'QUEUE: a claim of two contestants at most answers two and the one that remains'
+  );
+
+INSERT INTO
+  reads (name, value)
+VALUES
+  (
+    'claim_rest',
+    pg_temp.claim_page (
+      test_user_id ('admin_a'),
+      test_id ('project_a'),
+      (
+        SELECT
+          (value ->> 'batch_id')::uuid
+        FROM
+          reads
+        WHERE
+          name = 'reject'
+      ),
+      2
+    )
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_array(
+          jsonb_array_length(value -> 'contestants'),
+          value -> 'remaining'
+        )
+      FROM
+        reads
+      WHERE
+        name = 'claim_rest'
+    ),
+    '[1, 0]'::jsonb,
+    'QUEUE: the next claim answers the last contestant and none remaining'
+  );
+
+INSERT INTO
+  reads (name, value)
+SELECT
+  'claim',
+  (
+    SELECT
+      value -> 'contestants'
+    FROM
+      reads
+    WHERE
+      name = 'claim_page'
+  ) || (
+    SELECT
+      value -> 'contestants'
+    FROM
+      reads
+    WHERE
+      name = 'claim_rest'
   );
 
 SELECT
@@ -1853,8 +1956,8 @@ SELECT
       WHERE
         name = 'claim'
     ),
-    '[{"email": "claimant-other@test.com", "preferred_locale": null}]'::jsonb,
-    'QUEUE: a malformed stored locale is answered as null'
+    '[{"email": "claimant-other@test.com", "preferred_locale": "<b>fi</b>"}]'::jsonb,
+    'QUEUE: a stored locale is answered as stored, a malformed one included, for the mailer to judge'
   );
 
 SELECT

@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Name change",
-      "placeholder": "Unconfirmed party",
+      "provisional": "Unconfirmed party",
       "requestedAlliance": "Requested alliance",
       "requestedParty": "Requested party",
       "unconfirmed": "Unconfirmed nomination"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "This election requires a party: a rejected nomination must be given another one.",
-      "placeholder": "This election requires a party: this party can be removed only by merging it into another."
+      "provisional": "This election requires a party: this party can be removed only by merging it into another."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} nominations under this party"
           }
         }
-      ]
+      ],
+      "openParty": "Open the party to confirm it"
     },
     "readOnly": "You can see the pending tasks, but resolving them needs a permission you do not have.",
     "regionLabel": "Pending tasks table",
@@ -185,7 +186,7 @@
       "confirm": "Confirm",
       "confirmNominationBody": "Voters see the nomination once the contestant and its party are confirmed.",
       "confirmNominationPrompt": "Confirm this nomination?",
-      "confirmPartyBody": "The party becomes a confirmed party of the project.",
+      "confirmPartyBody": "The party's nomination in this election and constituency is confirmed. Voters see it once the party itself is confirmed.",
       "confirmPartyPrompt": "Confirm this party?",
       "delete": "Remove",
       "deleteBody": "Its nominations are left without a party.",

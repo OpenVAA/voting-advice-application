@@ -14,11 +14,8 @@ export const CONTESTANT_FILE_PREFIX = 'contestantApp.';
 /** The shared catalogue files in scope whole: the candidate flow shows some of their keys, and the rest are sorted into the last section. */
 export const SHARED_FILES = ['dynamic.json', 'common.json', 'components.json', 'authConfirm.json'] as const;
 
-/** The Admin App catalogue files whose leaves added or changed since {@link ADMIN_DRAFT_BASE} are in scope. */
+/** The Admin App catalogue files whose leaves added or changed since the export's `--since` revision are in scope. */
 export const ADMIN_FILE_PREFIX = 'adminApp.';
-
-/** The commit before the Admin App's contestant-management drafts were written. */
-export const ADMIN_DRAFT_BASE = 'a79b22bff';
 
 /** The voters' app keys whose Swedish text was machine-translated and approved unread; in scope for `sv` only. */
 export const VOTER_SV_KEYS = [

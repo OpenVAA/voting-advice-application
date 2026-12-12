@@ -3,19 +3,18 @@
  *
  * Run it from `apps/frontend`:
  *
- *   yarn workspace @openvaa/frontend translation-review:export --locale fi --out <dir> [--shortened <file.md>] [--widths <file.json>]
+ *   yarn workspace @openvaa/frontend translation-review:export --locale fi --out <dir> [--since <rev>] [--shortened <file.md>] [--widths <file.json>]
  *
- * A relative path is resolved against `apps/frontend`, the directory `yarn workspace` runs the script in; pass absolute paths from elsewhere. `--shortened` is a markdown file holding either the single line `none` or a table with the header `| key | locale | old | new | why |`, its separator row and one row per string shortened to fit a phone width (`|` in a text written `\|`). `--widths` is a JSON file `{ viewportWidth, measuredAt, kinds: { button|tab|radio|h1: { boxPx, avgGlyphPx } } }` of measured label boxes. Any other shape of either exits with 2.
+ * A relative path is resolved against `apps/frontend`, the directory `yarn workspace` runs the script in; pass absolute paths from elsewhere. `--shortened` is a markdown file holding either the single line `none` or a table with the header `| key | locale | old | new | why |`, its separator row and one row per string shortened to fit a phone width (`|` in a text written `\|`). `--widths` is a JSON file `{ viewportWidth, measuredAt, kinds: { button|tab|radio|h1: { boxPx, avgGlyphPx } } }` of measured label boxes. Any other shape of either exits with 2. `--since` names the git revision the Admin App drafts are read against: the Admin App strings added or changed since it form the sheet's section 3, and a revision git does not know exits with 2. Without it the sheet has no section 3.
  */
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CannotDecideError, writeCsv } from './csv.ts';
+import { ReviewInputError, writeCsv } from './csv.ts';
 import { buildKeyUsage, WIDTH_KINDS } from './keyUsage.ts';
 import {
-  ADMIN_DRAFT_BASE,
   ADMIN_FILE_PREFIX,
   CONTESTANT_FILE_PREFIX,
   FLOW_ORDER,
@@ -249,20 +248,29 @@ function readStrings(file: string): Array<[string, string]> {
 
 function assertReviewLocale(locale: string): asserts locale is ReviewLocale {
   if (!(REVIEW_LOCALES as ReadonlyArray<string>).includes(locale))
-    throw new CannotDecideError(
+    throw new ReviewInputError(
       `The locale "${locale}" is not reviewed here: a sheet is made for ${REVIEW_LOCALES.join(' or ')} only.`
     );
 }
 
 /**
- * The Admin App strings of a locale added or changed since the draft base commit, read with `git show`.
+ * The Admin App strings of a locale added or changed since a git revision, read with `git show`.
  * @param locale - The locale.
  * @param messagesDir - `apps/frontend/messages` of a git working tree.
- * @param base - The commit to compare with.
+ * @param since - The revision to compare with.
  * @returns The keys, plural variant suffix included.
+ * @throws A {@link ReviewInputError} when git does not know the revision.
  */
-export function readDraftKeys(locale: ReviewLocale, messagesDir: string, base = ADMIN_DRAFT_BASE): Set<string> {
+export function readDraftKeys(locale: ReviewLocale, messagesDir: string, since: string): Set<string> {
   const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: messagesDir, encoding: 'utf8' }).trim();
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${since}^{commit}`], {
+      cwd: repoRoot,
+      stdio: 'ignore'
+    });
+  } catch {
+    throw new ReviewInputError(`The revision "${since}" given with --since is not a commit of this repository.`);
+  }
   const localeDir = path.join(messagesDir, locale);
   const keys = new Set<string>();
   for (const file of fs.readdirSync(localeDir).filter((name) => name.startsWith(ADMIN_FILE_PREFIX))) {
@@ -271,19 +279,27 @@ export function readDraftKeys(locale: ReviewLocale, messagesDir: string, base = 
     let before = new Map<string, string>();
     try {
       const old: Array<[string, string]> = [];
-      const content = execFileSync('git', ['show', `${base}:${relative}`], {
+      const content = execFileSync('git', ['show', `${since}:${relative}`], {
         cwd: repoRoot,
         encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore']
+        stdio: ['ignore', 'pipe', 'pipe']
       });
       collectStrings(JSON.parse(content), '', old);
       before = new Map(old);
-    } catch {
-      // The file did not exist at the base commit, so every string of it is a draft.
+    } catch (error) {
+      if (!isMissingAtRevision(error)) throw error;
     }
     for (const [key, text] of readStrings(full)) if (before.get(key) !== text) keys.add(key);
   }
   return keys;
+}
+
+/**
+ * Whether a failed `git show <rev>:<path>` failed because the file did not exist at the revision, so every string of it is a draft.
+ */
+function isMissingAtRevision(error: unknown): boolean {
+  const stderr = String((error as { stderr?: unknown }).stderr ?? '');
+  return stderr.includes('does not exist in') || stderr.includes('exists on disk, but not in');
 }
 
 /** The header row of a `--shortened` table. */
@@ -293,7 +309,7 @@ const SHORTENED_HEADER = '| key | locale | old | new | why |';
  * Read a `--shortened` file.
  * @param text - The file's text.
  * @returns The shortened strings; none for the single line `none`.
- * @throws A {@link CannotDecideError} for any other shape.
+ * @throws A {@link ReviewInputError} for any other shape.
  */
 export function parseShortened(text: string): Array<ShortenedEntry> {
   const lines = text
@@ -302,16 +318,16 @@ export function parseShortened(text: string): Array<ShortenedEntry> {
     .filter(Boolean);
   if (lines.length === 1 && lines[0] === 'none') return [];
   if (lines[0] !== SHORTENED_HEADER || !/^\|(\s*:?-+:?\s*\|){5}$/.test(lines[1] ?? ''))
-    throw new CannotDecideError(
+    throw new ReviewInputError(
       `The shortened-strings file must be the single line "none" or a table headed "${SHORTENED_HEADER}" and its separator row.`
     );
   return lines.slice(2).map((line, index) => {
     const cells = line.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
     if (cells.length !== 7 || cells[0] !== '' || cells[6] !== '')
-      throw new CannotDecideError(`Row ${index + 1} of the shortened-strings table does not have five cells.`);
+      throw new ReviewInputError(`Row ${index + 1} of the shortened-strings table does not have five cells.`);
     const [key, locale, old, now, why] = cells.slice(1, 6);
     if (locale !== 'en' && locale !== 'fi' && locale !== 'sv')
-      throw new CannotDecideError(`Row ${index + 1} of the shortened-strings table names the locale "${locale}".`);
+      throw new ReviewInputError(`Row ${index + 1} of the shortened-strings table names the locale "${locale}".`);
     return { key, locale, old, new: now, why };
   });
 }
@@ -320,14 +336,14 @@ export function parseShortened(text: string): Array<ShortenedEntry> {
  * Read a `--widths` file.
  * @param text - The file's text.
  * @returns The measured widths.
- * @throws A {@link CannotDecideError} for any other shape.
+ * @throws A {@link ReviewInputError} for any other shape.
  */
 export function parseWidths(text: string): Widths {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    throw new CannotDecideError('The widths file is not JSON.');
+    throw new ReviewInputError('The widths file is not JSON.');
   }
   const record = value as Partial<Widths> | null;
   if (
@@ -338,15 +354,15 @@ export function parseWidths(text: string): Widths {
     typeof record.kinds !== 'object' ||
     record.kinds === null
   )
-    throw new CannotDecideError(
+    throw new ReviewInputError(
       'The widths file must hold a number viewportWidth, a string measuredAt and an object kinds.'
     );
   for (const [kind, box] of Object.entries(record.kinds as Record<string, unknown>)) {
     if (!(WIDTH_KINDS as ReadonlyArray<string>).includes(kind))
-      throw new CannotDecideError(`The widths file names the kind "${kind}"; the kinds are ${WIDTH_KINDS.join(', ')}.`);
+      throw new ReviewInputError(`The widths file names the kind "${kind}"; the kinds are ${WIDTH_KINDS.join(', ')}.`);
     const { boxPx, avgGlyphPx } = (box ?? {}) as { boxPx?: unknown; avgGlyphPx?: unknown };
     if (typeof boxPx !== 'number' || typeof avgGlyphPx !== 'number' || boxPx <= 0 || avgGlyphPx <= 0)
-      throw new CannotDecideError(`The widths of "${kind}" must be positive numbers boxPx and avgGlyphPx.`);
+      throw new ReviewInputError(`The widths of "${kind}" must be positive numbers boxPx and avgGlyphPx.`);
   }
   return record as Widths;
 }
@@ -359,7 +375,9 @@ export interface ExportReviewSheetsOptions {
   messagesDir?: string;
   srcDir?: string;
   mailTemplates?: MailTemplates;
-  /** The Admin App drafts; read with {@link readDraftKeys} when not given. */
+  /** The git revision the Admin App drafts are read against with {@link readDraftKeys}; without it and without `draftKeys` there are none. */
+  since?: string;
+  /** The Admin App drafts, given instead of `since`. */
   draftKeys?: ReadonlySet<string>;
   shortened?: ReadonlyArray<ShortenedEntry>;
   widths?: Widths;
@@ -376,6 +394,7 @@ export async function exportReviewSheets({
   messagesDir = path.join(FRONTEND_DIR, 'messages'),
   srcDir = path.join(FRONTEND_DIR, 'src'),
   mailTemplates = MAIL_TEMPLATES,
+  since,
   draftKeys,
   shortened,
   widths
@@ -386,7 +405,7 @@ export async function exportReviewSheets({
     messagesDir,
     mailTemplates,
     keyUsage: buildKeyUsage({ srcDir, messagesDir }),
-    draftKeys: draftKeys ?? readDraftKeys(locale, messagesDir),
+    draftKeys: draftKeys ?? (since ? readDraftKeys(locale, messagesDir, since) : new Set()),
     shortened,
     widths
   });
@@ -425,7 +444,7 @@ function readFlags(argv: ReadonlyArray<string>): Map<string, string> {
   const flags = new Map<string, string>();
   for (let i = 0; i < argv.length; i += 2) {
     if (!argv[i].startsWith('--') || argv[i + 1] === undefined)
-      throw new CannotDecideError(`Unexpected argument "${argv[i]}": every flag takes a value.`);
+      throw new ReviewInputError(`Unexpected argument "${argv[i]}": every flag takes a value.`);
     flags.set(argv[i].slice(2), argv[i + 1]);
   }
   return flags;
@@ -436,13 +455,16 @@ async function main(): Promise<void> {
   const locale = flags.get('locale') ?? '';
   const out = flags.get('out');
   if (!out)
-    throw new CannotDecideError('Usage: --locale fi|sv --out <dir> [--shortened <file.md>] [--widths <file.json>]');
+    throw new ReviewInputError(
+      'Usage: --locale fi|sv --out <dir> [--since <rev>] [--shortened <file.md>] [--widths <file.json>]'
+    );
   assertReviewLocale(locale);
   const shortenedFile = flags.get('shortened');
   const widthsFile = flags.get('widths');
   const counts = await exportReviewSheets({
     locale,
     outDir: path.resolve(out),
+    since: flags.get('since'),
     shortened: shortenedFile ? parseShortened(fs.readFileSync(path.resolve(shortenedFile), 'utf8')) : [],
     widths: widthsFile ? parseWidths(fs.readFileSync(path.resolve(widthsFile), 'utf8')) : undefined
   });
@@ -456,6 +478,6 @@ async function main(): Promise<void> {
 if (isMainModule()) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(error instanceof CannotDecideError ? 2 : 1);
+    process.exit(error instanceof ReviewInputError ? 2 : 1);
   });
 }

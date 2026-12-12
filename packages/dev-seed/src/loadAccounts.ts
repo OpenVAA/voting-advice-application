@@ -27,11 +27,8 @@ export const MIN_EMAIL_PREFIX_LENGTH = 8;
 /** Users per page when listing the Auth users. A page shorter than this is the last. */
 export const AUTH_USERS_PAGE_SIZE = 1000;
 
-/** Account writes run at once unless the operator names another number. */
-export const DEFAULT_CONCURRENCY = 4;
-
-/** The most account writes that run at once. */
-export const MAX_CONCURRENCY = 8;
+/** How many account writes run at once. */
+const ACCOUNT_WRITE_CONCURRENCY = 4;
 
 /** Rows per page when reading candidates, below PostgREST's default row limit. */
 const ROWS_PAGE_SIZE = 1000;
@@ -82,9 +79,7 @@ export interface LoadAccountsClient {
   insertTermsOfUseAcceptance(userId: string, projectId: string): Promise<void>;
   /** Mint a sign-in link for the address without sending any mail. */
   generateSignInLink(email: string): Promise<{ tokenHash: string; linkType: string }>;
-  /** Delete the project's settings row; returns how many rows went. */
-  deleteAppSettings(projectId: string): Promise<number>;
-  /** Delete the project row, and with it every content row that references it; returns how many rows went. */
+  /** Delete the project row, and with it its settings row and every content row that references it; returns how many rows went. */
   deleteProjectRow(projectId: string): Promise<number>;
   /** How many `load_` candidates the project has. */
   countLoadCandidates(projectId: string): Promise<number>;
@@ -132,7 +127,6 @@ export interface CreateOptions {
   password: string;
   /** Also mint one sign-in link token per account. */
   linkTokens?: boolean;
-  concurrency?: number;
 }
 
 /** The counts {@link runVerifyClean} reads; `project` is `undefined` for a served project, whose row is kept. */
@@ -159,7 +153,7 @@ export function accountEmail(prefix: string, index: number, domain: string): str
  * @param prefix - the address prefix.
  * @throws Error when it is shorter than {@link MIN_EMAIL_PREFIX_LENGTH}.
  */
-export function assertEmailPrefix(prefix: string): void {
+function assertEmailPrefix(prefix: string): void {
   if (prefix.length < MIN_EMAIL_PREFIX_LENGTH) {
     throw new Error(
       `the address prefix must be at least ${MIN_EMAIL_PREFIX_LENGTH} characters (got '${prefix}'), so that it cannot name other users.`
@@ -168,22 +162,11 @@ export function assertEmailPrefix(prefix: string): void {
 }
 
 /**
- * Throw unless the concurrency is a whole number from 1 to {@link MAX_CONCURRENCY}.
- *
- * @param concurrency - the number of writes to run at once.
- */
-export function assertConcurrency(concurrency: number): void {
-  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > MAX_CONCURRENCY) {
-    throw new Error(`--concurrency must be a whole number between 1 and ${MAX_CONCURRENCY} (got ${concurrency}).`);
-  }
-}
-
-/**
  * Throw when the address domain is empty, holds an `@`, or is the E2E suite's.
  *
  * @param domain - the address domain.
  */
-export function assertEmailDomain(domain: string): void {
+function assertEmailDomain(domain: string): void {
   if (domain.trim() === '' || domain.includes('@')) {
     throw new Error(`the address domain must be a domain such as ${DEFAULT_LOAD_EMAIL_DOMAIN} (got '${domain}').`);
   }
@@ -294,11 +277,9 @@ export async function runEnsureProject(
 export async function runCreate(options: CreateOptions, client: LoadAccountsClient): Promise<LoadAccountsFile> {
   const { projectId, count, prefix, domain, password } = options;
   const offset = options.offset ?? 0;
-  const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
   if (password === '') throw new Error('LOAD_CANDIDATE_PASSWORD is empty: set the password the accounts get.');
   assertEmailPrefix(prefix);
   assertEmailDomain(domain);
-  assertConcurrency(concurrency);
   if (!Number.isInteger(count) || count < 1) throw new Error(`--count must be a positive whole number (got ${count}).`);
   if (!Number.isInteger(offset) || offset < 0) throw new Error(`--offset must be a whole number (got ${offset}).`);
 
@@ -318,7 +299,7 @@ export async function runCreate(options: CreateOptions, client: LoadAccountsClie
   }));
   const made = new Map<string, LoadAccount>();
 
-  const failure = await runPool(planned, concurrency, async ({ email, entityId }) => {
+  const failure = await runPool(planned, ACCOUNT_WRITE_CONCURRENCY, async ({ email, entityId }) => {
     const { id: userId } = await client.createUser({ email, password, email_confirm: true });
     try {
       await client.insertEntityEditorGrant(userId, entityId);
@@ -370,21 +351,19 @@ export async function runCreate(options: CreateOptions, client: LoadAccountsClie
  *
  * @param options.prefix - the address prefix, at least {@link MIN_EMAIL_PREFIX_LENGTH} characters, compared without regard to case.
  * @param options.domain - the address domain the accounts were created under.
- * @param options.concurrency - deletions at once.
  * @param client - the narrow client.
  * @returns how many users were removed.
  * @throws Error when the prefix is too short or the domain missing, before any listing, or when a listing or a deletion fails.
  */
 export async function runTeardown(
-  { prefix, domain, concurrency = DEFAULT_CONCURRENCY }: { prefix: string; domain: string; concurrency?: number },
+  { prefix, domain }: { prefix: string; domain: string },
   client: LoadAccountsClient
 ): Promise<{ removed: number }> {
   assertEmailPrefix(prefix);
   assertEmailDomain(domain);
-  assertConcurrency(concurrency);
   const users = loadAccountUsers(await listAllUsers(client), prefix, domain);
   let removed = 0;
-  const failure = await runPool(users, concurrency, async (user) => {
+  const failure = await runPool(users, ACCOUNT_WRITE_CONCURRENCY, async (user) => {
     await client.deleteUser(user.id);
     removed += 1;
   });
@@ -393,21 +372,20 @@ export async function runTeardown(
 }
 
 /**
- * Drop the load project: its settings row, then its project row, whose deletion cascades to every content row of the project.
+ * Drop the load project by deleting its project row, whose deletion cascades to its settings row and every content row of the project.
  *
  * @param options.projectId - the load project's id.
  * @param client - the narrow client.
- * @returns the rows deleted from each table.
+ * @returns the project rows deleted.
  * @throws Error for the default or the E2E project, whatever else is given, or when a delete fails.
  */
 export async function runDropProject(
   { projectId }: { projectId: string },
   client: LoadAccountsClient
-): Promise<{ settings: number; projects: number }> {
+): Promise<{ projects: number }> {
   assertDisposableProject(projectId, 'drop');
-  const settings = await client.deleteAppSettings(projectId);
   const projects = await client.deleteProjectRow(projectId);
-  return { settings, projects };
+  return { projects };
 }
 
 /**
@@ -445,63 +423,6 @@ export async function runVerifyClean(
  */
 export function isClean(counts: CleanCounts): boolean {
   return counts.users === 0 && counts.candidates === 0 && (counts.project ?? 0) === 0;
-}
-
-/** A hosted Supabase project's API host: the project ref, then `.supabase.co`. */
-const HOSTED_PROJECT_HOST = /^([a-z0-9]+)\.supabase\.co$/;
-
-/** A Supabase project ref. */
-const PROJECT_REF_SHAPE = /^[a-z0-9]{20}$/;
-
-/**
- * Throw unless a non-local Supabase URL is the staging project and the operator confirmed it by its ref.
- *
- * The URL must be `https://<ref>.supabase.co`, its `<ref>` must equal `stagingRef`, the staging project's ref as committed in the infrastructure, and `confirmRef` must equal both. Any other hosted project, production included, is refused, whatever else the operator passes. The messages name the host and the refs only.
- *
- * @param url - the Supabase URL.
- * @param confirmRef - the `--confirm-ref` value, if given.
- * @param stagingRef - the staging project's ref.
- * @throws Error when any of the three disagree, or when the URL is not a hosted project's.
- */
-export function assertStagingTarget(url: string, confirmRef: string | undefined, stagingRef: string): void {
-  let parsed: URL | undefined;
-  try {
-    parsed = new URL(url);
-  } catch {
-    parsed = undefined;
-  }
-  const subdomain = parsed?.protocol === 'https:' ? HOSTED_PROJECT_HOST.exec(parsed.hostname)?.[1] : undefined;
-  if (subdomain === undefined) {
-    const host = parsed ? `'${parsed.host}'` : '(an unparseable URL)';
-    throw new Error(
-      `refusing non-local host ${host}: load-accounts reaches only a local stack or the staging project at https://<ref>.supabase.co.`
-    );
-  }
-  if (!PROJECT_REF_SHAPE.test(stagingRef)) {
-    throw new Error(`the staging project ref could not be read (got '${stagingRef}'); refusing a hosted run.`);
-  }
-  if (subdomain !== stagingRef) {
-    throw new Error(`host '${parsed!.host}' is not the staging project (${stagingRef}); refusing a hosted run.`);
-  }
-  if (confirmRef === undefined || confirmRef === '') {
-    throw new Error(`a hosted run needs --confirm-ref ${stagingRef}, naming the staging project it reaches.`);
-  }
-  if (confirmRef !== stagingRef) {
-    throw new Error(`--confirm-ref '${confirmRef}' does not name the staging project (${stagingRef}); refusing.`);
-  }
-}
-
-/**
- * Read `project_ref` out of the staging Supabase root's tfvars text.
- *
- * @param tfvars - the content of `infra/envs/staging/supabase/terraform.tfvars`.
- * @returns the ref.
- * @throws Error when the text names no `project_ref`.
- */
-export function parseStagingProjectRef(tfvars: string): string {
-  const match = /^\s*project_ref\s*=\s*"([^"]*)"\s*$/m.exec(tfvars);
-  if (!match) throw new Error('the staging tfvars name no project_ref; refusing a hosted run.');
-  return match[1];
 }
 
 function failed(operation: string, error: { message: string } | null): void {
@@ -625,15 +546,6 @@ export function createLoadAccountsClient(
       failed('generating the sign-in link', error);
       if (!data.properties) throw new Error('generating the sign-in link returned no link');
       return { tokenHash: data.properties.hashed_token, linkType: data.properties.verification_type };
-    },
-
-    async deleteAppSettings(projectId) {
-      const { count, error } = await supabase
-        .from('app_settings')
-        .delete({ count: 'exact' })
-        .eq('project_id', projectId);
-      failed('deleting the settings row', error);
-      return count ?? 0;
     },
 
     async deleteProjectRow(projectId) {

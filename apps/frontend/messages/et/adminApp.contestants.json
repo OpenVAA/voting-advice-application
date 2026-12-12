@@ -127,10 +127,13 @@
         "invitationReissue": "Kutse uuendatud",
         "linkCopy": "Sisselogimislink kopeeritud",
         "linkSend": "Sisselogimislink saadetud",
+        "nameApprove": "Kiitis nimemuutmise taotluse heaks",
         "nameReject": "Lükkas nimemuutmise taotluse tagasi",
         "nominationConfirm": "Kinnitas kandideerimise",
-        "nominationDelete": "Kustutas ajutise erakonna",
-        "nominationMerge": "Ühendas ajutise erakonna",
+        "nominationDeleteAlliance": "Kustutas kinnitamata valimisliidu",
+        "nominationDeleteParty": "Kustutas kinnitamata erakonna",
+        "nominationMergeAlliance": "Ühendas kinnitamata valimisliidu",
+        "nominationMergeParty": "Ühendas kinnitamata erakonna",
         "nominationParent": "Lahendas kandideerimise erakonna",
         "nominationSymbol": "Muutis kandideerimise sümbolit",
         "nominationUnconfirm": "Eemaldas kandideerimise kinnituse",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Seotud",
         "none": "Kuuluvus puudub",
-        "placeholder": "Kandidaadi loodud, veel kinnitamata",
+        "provisional": "Kandidaadi loodud, veel kinnitamata",
         "requested": "Taotletud, ootab menetlemist"
       },
       "title": "Kandideerimised"

@@ -33,8 +33,8 @@ function writerOf({
   return { getNotices: vi.fn(read), dismissNotice: vi.fn(dismiss) };
 }
 
-const EDITOR: NoticesTarget = { type: 'candidate', id: 'e1', asAdmin: false };
-const ADMIN: NoticesTarget = { type: 'candidate', id: 'e1', asAdmin: true };
+const EDITOR: NoticesTarget = { type: 'candidate', id: 'e1', actAs: false };
+const ADMIN: NoticesTarget = { type: 'candidate', id: 'e1', actAs: true };
 
 describe('createEntityNotices', () => {
   it('reads as the entity’s editor', async () => {
@@ -49,13 +49,13 @@ describe('createEntityNotices', () => {
     expect(notices.failed).toBeUndefined();
   });
 
-  it('reads as an administrator while one acts as the entity', async () => {
+  it('reads the entity it acts as while an administrator acts as one', async () => {
     const writer = writerOf();
     const notices = createEntityNotices(() => ADMIN, { writer: () => writer });
 
     await notices.load();
 
-    expect(writer.getNotices).toHaveBeenCalledWith({ type: 'candidate', id: 'e1', asAdmin: true });
+    expect(writer.getNotices).toHaveBeenCalledWith({ type: 'candidate', id: 'e1' });
     expect(notices.current).toEqual(NOTICES);
   });
 
@@ -174,7 +174,7 @@ describe('parentNoticeOf', () => {
       id,
       status: 'rejected',
       nomination_id: nominationId,
-      details: { requested: 'Party', outcome: 'rejected' },
+      details: { requested: 'Party' },
       reason: null,
       decided_at: decidedAt
     };

@@ -127,10 +127,13 @@
         "invitationReissue": "Kutsu uusittu",
         "linkCopy": "Kirjautumislinkki kopioitu",
         "linkSend": "Kirjautumislinkki lähetetty",
+        "nameApprove": "Hyväksyi nimenmuutospyynnön",
         "nameReject": "Hylkäsi nimenmuutospyynnön",
         "nominationConfirm": "Vahvisti ehdokkuuden",
-        "nominationDelete": "Poisti väliaikaisen puolueen",
-        "nominationMerge": "Yhdisti väliaikaisen puolueen",
+        "nominationDeleteAlliance": "Poisti vahvistamattoman vaaliliiton",
+        "nominationDeleteParty": "Poisti vahvistamattoman puolueen",
+        "nominationMergeAlliance": "Yhdisti vahvistamattoman vaaliliiton",
+        "nominationMergeParty": "Yhdisti vahvistamattoman puolueen",
         "nominationParent": "Ratkaisi ehdokkuuden puolueen",
         "nominationSymbol": "Muutti ehdokkuuden tunnusta",
         "nominationUnconfirm": "Poisti ehdokkuuden vahvistuksen",
@@ -224,7 +227,7 @@
       "status": {
         "linked": "Linkitetty",
         "none": "Ei taustayhteisöä",
-        "placeholder": "Ehdokkaan luoma, ei vielä vahvistettu",
+        "provisional": "Ehdokkaan luoma, ei vielä vahvistettu",
         "requested": "Pyydetty, odottaa käsittelyä"
       },
       "title": "Asettamiset"

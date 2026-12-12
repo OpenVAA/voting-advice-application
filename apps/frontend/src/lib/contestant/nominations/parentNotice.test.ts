@@ -5,13 +5,17 @@ import type { ParentNotice } from './parentNotice';
 const PARTY_ID = '22222222-2222-4222-8222-222222222222';
 
 /** A decided parent notice of `nomination-1`. */
-function notice(details: ParentNotice['details'], overrides: Partial<ParentNotice> = {}): ParentNotice {
+function notice(
+  status: ParentNotice['status'],
+  details: ParentNotice['details'],
+  overrides: Partial<ParentNotice> = {}
+): ParentNotice {
   return {
     kind: 'parent',
     id: 'notice-1',
     reason: null,
     decided_at: '2026-12-01T10:00:00+00:00',
-    status: details.outcome === 'rejected' ? 'rejected' : details.outcome === 'removed' ? 'removed' : 'approved',
+    status,
     nomination_id: 'nomination-1',
     details,
     ...overrides
@@ -23,9 +27,8 @@ const PARENT = { entityType: 'organization' as const, entityId: PARTY_ID, name: 
 describe('parentNoticeSentence', () => {
   it.each(['candidate', 'organization'] as const)('names the party a request was linked to, for a %s', (type) => {
     const sentence = parentNoticeSentence(
-      notice({
+      notice('approved', {
         requested: 'Typed Party',
-        outcome: 'linked',
         parent_entity_type: 'organization',
         parent_entity_id: PARTY_ID
       }),
@@ -40,9 +43,9 @@ describe('parentNoticeSentence', () => {
 
   it('names the party a request was added as', () => {
     const sentence = parentNoticeSentence(
-      notice({
+      notice('approved', {
         requested: 'Typed Party',
-        outcome: 'created',
+        created: true,
         parent_entity_type: 'organization',
         parent_entity_id: PARTY_ID
       }),
@@ -57,9 +60,8 @@ describe('parentNoticeSentence', () => {
 
   it('names the party by its short name when it has no name', () => {
     const sentence = parentNoticeSentence(
-      notice({
+      notice('approved', {
         requested: 'Typed Party',
-        outcome: 'linked',
         parent_entity_type: 'organization',
         parent_entity_id: PARTY_ID
       }),
@@ -74,9 +76,8 @@ describe('parentNoticeSentence', () => {
     ['the nomination stands under nothing', { parent: undefined }]
   ])('says the request was accepted, naming what was asked, where %s', (_, nomination) => {
     const sentence = parentNoticeSentence(
-      notice({
+      notice('approved', {
         requested: 'Typed Party',
-        outcome: 'linked',
         parent_entity_type: 'organization',
         parent_entity_id: PARTY_ID
       }),
@@ -90,7 +91,7 @@ describe('parentNoticeSentence', () => {
   });
 
   it('names what was asked for in a rejection', () => {
-    const sentence = parentNoticeSentence(notice({ requested: 'Typed Party', outcome: 'rejected' }), {}, 'candidate');
+    const sentence = parentNoticeSentence(notice('rejected', { requested: 'Typed Party' }), {}, 'candidate');
     expect(sentence).toEqual({
       key: 'contestantApp.nominations.parentNotice.rejected.candidate',
       values: { requested: 'Typed Party' }
@@ -99,7 +100,7 @@ describe('parentNoticeSentence', () => {
 
   it('says a removed party leaves the nomination under nothing', () => {
     const sentence = parentNoticeSentence(
-      notice({ requested: null, outcome: 'removed', parent_entity_type: 'organization', parent_entity_id: PARTY_ID }),
+      notice('removed', { requested: null, parent_entity_type: 'organization', parent_entity_id: PARTY_ID }),
       {},
       'candidate'
     );

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey } from './labels';
+import { ALLIANCE_ACTION_KEYS, FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey } from './labels';
 
 /** The schema file whose check constraint lists the actions the audit log records. */
 const AUDIT_LOG_SCHEMA = fileURLToPath(
@@ -31,7 +31,8 @@ describe('HISTORY_ACTION_KEYS', () => {
   });
 
   it.each(CONTESTANT_AUDIT_ACTIONS)('gives %s a key of the history actions', (action) => {
-    expect(historyActionKey(action)).toMatch(/^adminApp\.contestants\.history\.actions\./);
+    expect(historyActionKey(action, 'organization')).toMatch(/^adminApp\.contestants\.history\.actions\./);
+    expect(historyActionKey(action, 'alliance')).toMatch(/^adminApp\.contestants\.history\.actions\./);
   });
 
   it('lists exactly the actions the database check constraint admits', () => {
@@ -41,18 +42,39 @@ describe('HISTORY_ACTION_KEYS', () => {
     expect(checked).toHaveLength(CONTESTANT_AUDIT_ACTIONS.length);
   });
 
-  it('labels a name-change rejection and a party creation', () => {
-    expect(historyActionKey('name.reject')).toBe('adminApp.contestants.history.actions.nameReject');
-    expect(historyActionKey('entity.create')).toBe('adminApp.contestants.history.actions.entityCreate');
+  it('labels a name-change approval and rejection and a party creation', () => {
+    expect(historyActionKey('name.approve', 'candidate')).toBe('adminApp.contestants.history.actions.nameApprove');
+    expect(historyActionKey('name.reject', 'candidate')).toBe('adminApp.contestants.history.actions.nameReject');
+    expect(historyActionKey('entity.create', 'organization')).toBe('adminApp.contestants.history.actions.entityCreate');
   });
 
   it('labels a profile write', () => {
-    expect(historyActionKey('profile.write')).toBe('adminApp.contestants.history.actions.profileWrite');
+    expect(historyActionKey('profile.write', 'candidate')).toBe('adminApp.contestants.history.actions.profileWrite');
+  });
+
+  it('names the type of the unconfirmed parent a merge or delete was done on', () => {
+    expect(historyActionKey('nomination.delete', 'organization')).toBe(
+      'adminApp.contestants.history.actions.nominationDeleteParty'
+    );
+    expect(historyActionKey('nomination.merge', 'organization')).toBe(
+      'adminApp.contestants.history.actions.nominationMergeParty'
+    );
+    expect(historyActionKey('nomination.delete', 'alliance')).toBe(
+      'adminApp.contestants.history.actions.nominationDeleteAlliance'
+    );
+    expect(historyActionKey('nomination.merge', 'alliance')).toBe(
+      'adminApp.contestants.history.actions.nominationMergeAlliance'
+    );
+  });
+
+  it('gives an alliance its own label only for an action whose wording names the type', () => {
+    expect(Object.keys(ALLIANCE_ACTION_KEYS).sort()).toEqual(['nomination.delete', 'nomination.merge']);
+    expect(historyActionKey('entity.update', 'alliance')).toBe(HISTORY_ACTION_KEYS['entity.update']);
   });
 
   it('knows no action outside the list, nor a name every object inherits', () => {
-    expect(historyActionKey('entity.delete')).toBeUndefined();
-    expect(historyActionKey('toString')).toBeUndefined();
+    expect(historyActionKey('entity.delete', 'organization')).toBeUndefined();
+    expect(historyActionKey('toString', 'alliance')).toBeUndefined();
   });
 });
 

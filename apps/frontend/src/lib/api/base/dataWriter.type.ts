@@ -167,7 +167,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   getUserEntities: (opts?: GetUserEntitiesOptions) => DWReturnType<Array<UserEntity>, TType>;
 
   /**
-   * Get the editable data of one entity the signed-in user edits in the project this adapter serves.
+   * Get the editable data of one entity the signed-in user edits, or administers through the project, in the project this adapter serves.
    * @param type - The type of the entity.
    * @param id - The id of the entity.
    * @param loadNominations - If `true`, the entity’s nominations are also loaded. When updating the user data after initial load, nominations need not be reloaded.
@@ -180,7 +180,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   ) => DWReturnType<EntityUserData<TNominations> | undefined, TType>;
 
   /**
-   * List the entities one of an entity's nominations may be placed under, in the project this adapter serves: the organizations for a candidate, the alliances for an organization. The entity is one the signed-in user edits.
+   * List the entities one of an entity's nominations may be placed under, in the project this adapter serves: the organizations for a candidate, the alliances for an organization. The entity is one the signed-in user edits or administers through the project.
    * @param target.type - The type of the entity whose nominations are being edited.
    * @param target.id - The id of that entity.
    * @param contests - The contests to say of each option whether it is nominated there.
@@ -205,7 +205,6 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * Read an entity's pending name request and its undismissed decided notices, in the project this adapter serves.
    * @param type - The type of the entity.
    * @param id - The id of the entity.
-   * @param asAdmin - Read as an administrator of the project rather than as the entity's editor.
    * @returns A `Promise` resolving to the notices, or to `undefined` when the backend refuses the read, or a `Response` containing either.
    * @throws An error if the read fails or its answer does not have the expected shape. A failed read is never reported as `undefined`.
    */
@@ -446,7 +445,7 @@ export type LocalizedOrganizationData = OrganizationData & {
  */
 export type LocalizedEntityData = (LocalizedCandidateData | LocalizedOrganizationData) & {
   /**
-   * Whether the entity has been confirmed by an administrator. Stated only by an administrator's read of the entity, `getEntityUserData` with `asAdmin`; the entity's own editor's read leaves it out.
+   * Whether the entity has been confirmed by an administrator.
    */
   confirmed?: boolean;
 };
@@ -794,10 +793,6 @@ export type SetEntityNominationsOptions = WithTargetEntity & {
 export type GetNominationParentOptionsOptions = WithTargetEntity & {
   contests: ReadonlyArray<NominationContest>;
   locale: string;
-  /**
-   * Read as an administrator of the project rather than as the entity's editor. The backend answers only a caller whose grants let it edit the project's nominations, and the answer has the same shape.
-   */
-  asAdmin?: boolean;
 };
 
 /** What a name-change request carries: the entity and the names asked for. */
@@ -819,8 +814,6 @@ export type RequestNameChangeResult =
 export type GetNoticesOptions = {
   type: ServedEntityType;
   id: Id;
-  /** Read as an administrator of the project rather than as the entity's editor. */
-  asAdmin?: boolean;
 };
 
 /** The outcome of dismissing a notice. */
@@ -874,10 +867,6 @@ export type GetEntityUserDataOptions<TNominations extends boolean | undefined> =
   id: Id;
   loadNominations?: TNominations;
   locale?: string;
-  /**
-   * Read as an administrator of the project rather than as the entity's editor. The backend answers only a caller whose grants let it edit the project's entities, the answer has the same shape, and the entity also states whether it is `confirmed`.
-   */
-  asAdmin?: boolean;
 };
 
 export type WithTargetId = {

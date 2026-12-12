@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Nimenmuutos",
-      "placeholder": "Vahvistamaton puolue",
+      "provisional": "Vahvistamaton puolue",
       "requestedAlliance": "Pyydetty vaaliliitto",
       "requestedParty": "Pyydetty puolue",
       "unconfirmed": "Vahvistamaton ehdokkuus"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "Tässä vaalissa puolue on pakollinen: hylätylle ehdokkuudelle on annettava toinen.",
-      "placeholder": "Tässä vaalissa puolue on pakollinen: tämän puolueen voi poistaa vain yhdistämällä sen toiseen."
+      "provisional": "Tässä vaalissa puolue on pakollinen: tämän puolueen voi poistaa vain yhdistämällä sen toiseen."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} ehdokkuutta tämän puolueen alla"
           }
         }
-      ]
+      ],
+      "openParty": "Avaa puolue vahvistaaksesi sen"
     },
     "readOnly": "Näet odottavat tehtävät, mutta niiden ratkaiseminen vaatii oikeuden, jota sinulla ei ole.",
     "regionLabel": "Odottavien tehtävien taulukko",
@@ -185,7 +186,7 @@
       "confirm": "Vahvista",
       "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas ja sen puolue on vahvistettu.",
       "confirmNominationPrompt": "Vahvistetaanko tämä ehdokasasettelu?",
-      "confirmPartyBody": "Puolueesta tulee projektin vahvistettu puolue.",
+      "confirmPartyBody": "Puolueen ehdokasasettelu tässä vaalissa ja vaalipiirissä vahvistetaan. Äänestäjät näkevät sen, kun itse puolue on vahvistettu.",
       "confirmPartyPrompt": "Vahvistetaanko tämä puolue?",
       "delete": "Poista",
       "deleteBody": "Sen ehdokasasettelut jäävät ilman puoluetta.",

@@ -444,7 +444,8 @@ export const testIds = {
       selector: 'election-selector',
       label: 'election-selector-option-label',
       option: 'election-selector-option',
-      continue: 'voter-elections-continue'
+      continue: 'voter-elections-continue',
+      continueReason: 'voter-elections-continue-reason'
     },
     constituencies: {
       list: 'voter-constituencies-list',

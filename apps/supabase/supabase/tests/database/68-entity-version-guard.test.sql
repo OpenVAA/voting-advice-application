@@ -7,7 +7,6 @@
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 503-entity-rpcs.sql (upsert_answers, update_entity_properties, get_entity_user_data)
--- - 507-admin-contestant-rpcs.sql (admin_update_entity)
 BEGIN;
 
 SET
@@ -397,25 +396,25 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"confirmed": true}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"answers": {}}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
     '22023',
-    'update_entity_properties: confirmed is not a column this function sets',
+    'update_entity_properties: answers is not a column this function sets',
     'VERSION-GUARD: a property the type does not take is refused with 22023'
   );
 
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"short_name": {"en": "B"}}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"first_name": " \u00a0 "}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
     '22023',
-    'update_entity_properties: short_name is not a column this function sets',
-    'VERSION-GUARD: a candidate''s short name, which the application does not write, is refused with 22023'
+    'update_entity_properties: the value of first_name has the wrong shape',
+    'VERSION-GUARD: a first name of blanks alone, a no-break space among them, is refused with 22023'
   );
 
 SELECT
@@ -523,7 +522,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.admin_update_entity ('organization', %L, '{"short_name": {"en": "OA"}}'::jsonb, %L::timestamptz)$$,
+      $$SELECT public.update_entity_properties ('organization', %L, '{"short_name": {"en": "OA"}}'::jsonb, %L::timestamptz)$$,
       test_id ('org_a'),
       (
         SELECT

@@ -20,7 +20,7 @@ export type ParentNoticeSentence = {
 /**
  * The sentence of a decided parent notice.
  *
- * A request that was linked to a party or added as one names the party the nomination stands under now, when it is the party the notice is about. Where it is not, the sentence says the request was accepted and names what was asked for. A rejection names what was asked for, and a removed party is not named, because it no longer exists.
+ * An approved request, linked to a party or added as one (`details.created`), names the party the nomination stands under now, when it is the party the notice is about. Where it is not, the sentence says the request was accepted and names what was asked for. A rejection names what was asked for, and a removed party is not named, because it no longer exists.
  * @param notice - The notice.
  * @param nomination - The nomination the notice is about, with the parent it stands under now.
  * @param type - The type of the entity, whose sentences are used.
@@ -31,13 +31,13 @@ export function parentNoticeSentence(
   nomination: Pick<EntityNomination, 'parent'>,
   type: ServedEntityType
 ): ParentNoticeSentence {
-  const { outcome, requested, parent_entity_id } = notice.details;
+  const { created, requested, parent_entity_id } = notice.details;
   const requestedName = requested ?? '';
-  switch (outcome) {
-    case 'linked':
-    case 'created': {
+  switch (notice.status) {
+    case 'approved': {
       const parent = nomination.parent;
       const party = parent && parent.entityId === parent_entity_id ? parent.name || parent.shortName : undefined;
+      const outcome = created ? 'created' : 'linked';
       return party
         ? { key: `contestantApp.nominations.parentNotice.${outcome}.${type}`, values: { party } }
         : { key: `contestantApp.nominations.parentNotice.accepted.${type}`, values: { requested: requestedName } };

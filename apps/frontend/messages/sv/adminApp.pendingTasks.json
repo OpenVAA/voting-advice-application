@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Namnändring",
-      "placeholder": "Obekräftat parti",
+      "provisional": "Obekräftat parti",
       "requestedAlliance": "Begärt valförbund",
       "requestedParty": "Begärt parti",
       "unconfirmed": "Obekräftad nominering"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "I detta val krävs ett parti: en avvisad nominering måste få ett annat.",
-      "placeholder": "I detta val krävs ett parti: detta parti kan tas bort endast genom att slå samman det med ett annat."
+      "provisional": "I detta val krävs ett parti: detta parti kan tas bort endast genom att slå samman det med ett annat."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} nomineringar under detta parti"
           }
         }
-      ]
+      ],
+      "openParty": "Öppna partiet för att bekräfta det"
     },
     "readOnly": "Du kan se de väntande uppgifterna, men för att lösa dem krävs en behörighet som du inte har.",
     "regionLabel": "Tabell över väntande uppgifter",
@@ -185,7 +186,7 @@
       "confirm": "Bekräfta",
       "confirmNominationBody": "Väljarna ser nomineringen när kandidaten och dess parti har bekräftats.",
       "confirmNominationPrompt": "Bekräfta den här nomineringen?",
-      "confirmPartyBody": "Partiet blir ett bekräftat parti i projektet.",
+      "confirmPartyBody": "Partiets nominering i detta val och denna valkrets bekräftas. Väljarna ser den när partiet självt har bekräftats.",
       "confirmPartyPrompt": "Bekräfta det här partiet?",
       "delete": "Ta bort",
       "deleteBody": "Dess nomineringar blir utan parti.",

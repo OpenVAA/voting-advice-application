@@ -2,7 +2,7 @@
 
 # Row actions
 
-The actions of one pending-tasks row that resolve it on its own, for a user who may resolve the tasks. Nothing is rendered for anyone else.
+The actions of one pending-tasks row that resolve it on its own, for a user who may resolve a row of its kind. Nothing is rendered for anyone else.
 
 - A requested-parent group: Resolve, which opens the dialog that links, creates or rejects.
 - An unconfirmed party: Confirm; Merge, which moves its nominations under a party chosen from the others and removes it; and Remove, with an optional reason shown to the contestants. Remove is not offered when the election requires a party, since a nomination under it would be left without one.
@@ -14,7 +14,7 @@ The actions of one pending-tasks row that resolve it on its own, for a user who 
 
 - `row`: the queue row.
 - `parents`: the project's parties and alliances, or null when they could not be read.
-- `mayResolve`: whether the user may resolve the tasks.
+- `mayResolve`: whether the user may resolve this row.
 - `onSubmit`: sends one action.
 - `onResolve`: opens the dialog that resolves a group.
 - `pending`: whether an action is being applied. @default false
@@ -25,7 +25,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 ### Usage
 
 ```tsx
-<RowActions {row} parents={data.parents} mayResolve={data.mayResolve} onSubmit={submitOne} onResolve={openResolve} />
+<RowActions {row} parents={data.parents} mayResolve={mayResolveRow(row, data.mayResolve)} onSubmit={submitOne} onResolve={openResolve} />
 ```
 -->
 
@@ -51,7 +51,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
   const uid = $props.id();
 
-  type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
+  type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
 
   let mergeRef = $state<Modal | undefined>();
   let mergeChoice = $state('');
@@ -60,9 +60,9 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
   const noName = $derived(t('adminApp.pendingTasks.noName'));
 
-  /** The parties a placeholder can merge into: those of its type, but itself. */
+  /** The parties a provisional party can merge into: those of its type, but itself. */
   const mergeChoices = $derived.by(() => {
-    if (row.kind !== 'placeholder' || !parents) return null;
+    if (row.kind !== 'provisional' || !parents) return null;
     const list = row.entity_type === 'alliance' ? parents.alliance : parents.organization;
     return list.filter(({ id }) => id !== row.entity_id);
   });
@@ -82,13 +82,13 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
     mergeRef?.openModal();
   }
 
-  function merge(placeholder: PlaceholderRow): void {
+  function merge(provisional: ProvisionalRow): void {
     if (!mergeChoice) return;
     mergeRef?.closeModal();
     send({
       action: 'merge',
-      id: placeholder.nomination_id,
-      version: placeholder.version,
+      id: provisional.nomination_id,
+      version: provisional.version,
       parent_entity_id: mergeChoice
     });
   }
@@ -117,15 +117,15 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         disabled={pending}
         onclick={() => onResolve(row)}
         data-testid="{TEST_ID}-resolve" />
-    {:else if row.kind === 'placeholder'}
-      {@const placeholder = row}
+    {:else if row.kind === 'provisional'}
+      {@const provisional = row}
       <ButtonWithConfirmation
         confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
         modalTitle={t('adminApp.pendingTasks.row.confirmPartyPrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
         disabled={pending}
-        onConfirm={() => send({ action: 'confirm', id: placeholder.nomination_id, version: placeholder.version })}
+        onConfirm={() => send({ action: 'confirm', id: provisional.nomination_id, version: provisional.version })}
         data-testid="{TEST_ID}-confirm">
         <p>{t('adminApp.pendingTasks.row.confirmPartyBody')}</p>
       </ButtonWithConfirmation>
@@ -135,7 +135,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         disabled={pending}
         onclick={openMerge}
         data-testid="{TEST_ID}-merge" />
-      {#if !placeholder.parent_required}
+      {#if !provisional.parent_required}
         <ButtonWithConfirmation
           confirmationType="inline"
           color="warning"
@@ -147,8 +147,8 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
           onConfirm={() =>
             send({
               action: 'delete',
-              id: placeholder.nomination_id,
-              version: placeholder.version,
+              id: provisional.nomination_id,
+              version: provisional.version,
               ...reasonOf(deleteReason)
             })}
           data-testid="{TEST_ID}-delete">
@@ -165,7 +165,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
       <!-- bind: keep — mergeRef is a $state single ref; read in event handlers -->
       <Modal
         bind:this={mergeRef}
-        title={t('adminApp.pendingTasks.row.mergeTitle', { name: nameText(placeholder.name, ctx.locale, noName) })}
+        title={t('adminApp.pendingTasks.row.mergeTitle', { name: nameText(provisional.name, ctx.locale, noName) })}
         closeOnBackdropClick={false}
         data-testid="{TEST_ID}-merge-dialog">
         <div class="gap-md flex flex-col">
@@ -203,7 +203,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
               disabled={pending || !mergeChoice}
               disabledReasonId={mergeChoices && !mergeChoice ? `${uid}-merge-reason` : undefined}
               onDisabledPress={() => document.getElementById(`${uid}-merge-parent`)?.focus()}
-              onclick={() => merge(placeholder)}
+              onclick={() => merge(provisional)}
               data-testid="{TEST_ID}-merge-confirm" />
             <Button
               type="button"

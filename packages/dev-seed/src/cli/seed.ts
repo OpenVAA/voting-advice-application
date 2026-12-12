@@ -6,7 +6,7 @@
  *   1. parseArgs — node:util built-in (keygen.ts precedent, NOT commander/yargs).
  *   2. --help short-circuit => print USAGE => exit 0.
  *   3. resolveTemplate(--template) => validated Template.
- *   4. Apply --seed / --external-id-prefix / --project-id overrides to the template. A non-local SUPABASE_URL requires `--project-id`, whichever opt-out is used, so a remote seed always names its project.
+ *   4. Apply --seed / --external-id-prefix / --project-id overrides to the template. A non-local SUPABASE_URL requires `--project-id`, whichever opt-out is used, so a remote seed always names its project. A non-local seed of a template in `STAGING_ONLY_TEMPLATES` must also reach the staging project and name its ref with `--confirm-ref` (`../stagingTarget.ts`), before the Writer builds a client.
  *   5. new Writer({ projectId: template.projectId }) — throws with messages on missing env, and refuses a non-local SUPABASE_URL unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out; CLI catches.
  *   6. runPipeline(template) — the generator orchestrator.
  *   7. fanOutLocales(rows, template, seed) — no-op if the flag is off.
@@ -17,6 +17,7 @@
  * error handling:
  *   - Missing env => Writer constructor throws with exact message; CLI prints + exit(1).
  *   - Non-local SUPABASE_URL without --project-id => CLI prints + exit(1) before connecting, whichever opt-out is set.
+ *   - Non-local SUPABASE_URL with a staging-only template, other than the staging project confirmed by --confirm-ref => CLI prints + exit(1) before connecting.
  *   - Non-local SUPABASE_URL without an opt-out => the admin client refuses it before connecting; CLI prints + exit(1).
  *   - Template not found => resolveTemplate throws with built-in list + path suggestion; CLI prints + exit(1).
  *   - Template validation failed => field-path message from validateTemplate; CLI prints + exit(1).
@@ -24,29 +25,21 @@
  *   - Any other error => re-raised as `Error: ${err.message}`.
  */
 
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { describeCliError, loadRepoEnv, parseProjectIdFlag } from './cliEnv';
 import { USAGE } from './help';
 import { resolveTemplate } from './resolve-template';
 import { formatSummary } from './summary';
 import { fanOutLocales } from '../locales';
 import { isLocalSupabaseUrl } from '../localSupabaseUrl';
 import { runPipeline } from '../pipeline';
-import { UUID_SHAPE } from '../template/schema';
+import { assertStagingTarget, parseStagingProjectRef, STAGING_TFVARS_PATH } from '../stagingTarget';
 import { Writer } from '../writer';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
 
-// Load repo-root .env if present (Node 22+ built-in). Silent no-op if missing.
-// The monorepo convention keeps Supabase URL/keys in the root .env, shared with the frontend. SvelteKit exposes them as PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY; server-only tools use SUPABASE_URL / SUPABASE_SECRET_KEY. URL is identical between the two namespaces.
-try {
-  process.loadEnvFile(new URL('../../../../.env', import.meta.url).pathname);
-} catch {
-  // no .env at repo root — env must be exported manually
-}
-// Fall back to PUBLIC_SUPABASE_URL when SUPABASE_URL is absent — the URL is not sensitive, only the secret key is. Dev ergonomics: the single `.env` shared with the frontend works for seed too.
-if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
-  process.env.SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL;
-}
+loadRepoEnv();
 
 const { values } = parseArgs({
   options: {
@@ -55,6 +48,7 @@ const { values } = parseArgs({
     'external-id-prefix': { type: 'string' },
     'project-id': { type: 'string' },
     'allow-remote': { type: 'boolean' },
+    'confirm-ref': { type: 'string' },
     help: { type: 'boolean', short: 'h' }
   },
   strict: true,
@@ -69,16 +63,23 @@ if (values.help) {
 const templateArg = values.template ?? 'default';
 
 const supabaseUrl = process.env.SUPABASE_URL;
-if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && values['project-id'] === undefined) {
-  process.stderr.write(
-    "Error: a non-local Supabase host requires --project-id <uuid>: name the deployment's public_project_id.\n"
-  );
+let projectIdArg: string | undefined;
+try {
+  projectIdArg = parseProjectIdFlag(values['project-id'], supabaseUrl);
+} catch (err) {
+  process.stderr.write(`Error: ${describeCliError(err, supabaseUrl)}\n`);
   process.exit(1);
 }
 
 try {
   // Lazy-load the built-in template map + per-template overrides map; `loadBuiltIns` tolerates an absent module via its catch.
   const builtIns = await loadBuiltIns();
+
+  // A load template reaches no hosted project but the staging one, confirmed by its ref; checked before the Writer builds a client.
+  if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && builtIns.stagingOnly.includes(templateArg)) {
+    const tfvars = readFileSync(new URL(`../../../../${STAGING_TFVARS_PATH}`, import.meta.url), 'utf8');
+    assertStagingTarget(supabaseUrl, values['confirm-ref'], parseStagingProjectRef(tfvars));
+  }
   const template = await resolveTemplate(templateArg, builtIns.templates);
 
   // Apply --seed override (parse string to int; reject non-integer). Validate the FULL token first — `Number.parseInt('12abc', 10)` returns 12, silently accepting a typo'd seed as a different-but-valid deterministic dataset.
@@ -97,14 +98,8 @@ try {
     (template as Template & { externalIdPrefix?: string }).externalIdPrefix = values['external-id-prefix'];
   }
 
-  // Apply --project-id override. The template schema's UUID-shape check is not re-run after resolveTemplate, so the flag is checked here.
-  if (values['project-id'] !== undefined) {
-    if (!UUID_SHAPE.test(values['project-id'])) {
-      process.stderr.write(`Error: --project-id must be a UUID (got '${values['project-id']}').\n`);
-      process.exit(1);
-    }
-    template.projectId = values['project-id'];
-  }
+  // Apply --project-id override, checked by parseProjectIdFlag above: the template schema's UUID-shape check is not re-run after resolveTemplate.
+  if (projectIdArg !== undefined) template.projectId = projectIdArg;
 
   const seed = (template as Template & { seed?: number }).seed ?? 42;
 
@@ -143,8 +138,7 @@ try {
   );
   process.exit(0);
 } catch (err) {
-  const message = normalizeError(err);
-  process.stderr.write(`Error: ${message}\n`);
+  process.stderr.write(`Error: ${describeCliError(err, process.env.SUPABASE_URL)}\n`);
   process.exit(1);
 }
 
@@ -155,6 +149,7 @@ try {
 async function loadBuiltIns(): Promise<{
   templates: Record<string, Template>;
   overrides: Record<string, Overrides>;
+  stagingOnly: ReadonlyArray<string>;
 }> {
   try {
     // `.js` extension for ESM resolution at runtime (tsx transforms .ts to .js at load time).
@@ -164,10 +159,12 @@ async function loadBuiltIns(): Promise<{
     const mod = (await import(/* @vite-ignore */ modulePath)) as {
       BUILT_IN_TEMPLATES?: Record<string, Template>;
       BUILT_IN_OVERRIDES?: Record<string, Overrides>;
+      STAGING_ONLY_TEMPLATES?: ReadonlyArray<string>;
     };
     return {
       templates: mod.BUILT_IN_TEMPLATES ?? {},
-      overrides: mod.BUILT_IN_OVERRIDES ?? {}
+      overrides: mod.BUILT_IN_OVERRIDES ?? {},
+      stagingOnly: mod.STAGING_ONLY_TEMPLATES ?? []
     };
   } catch (err) {
     // The registry failed to load. Fall back to empty built-ins so a filesystem-path template still works — but REPORT THE CAUSE first.
@@ -176,7 +173,7 @@ async function loadBuiltIns(): Promise<{
       `Warning: could not load the built-in template registry (${(err as Error)?.message ?? String(err)}). ` +
         'Built-in template names will not resolve; filesystem-path templates still will.\n'
     );
-    return { templates: {}, overrides: {} };
+    return { templates: {}, overrides: {}, stagingOnly: [] };
   }
 }
 
@@ -199,14 +196,4 @@ function extractPortraitCount(result: unknown): number {
     if (typeof p === 'number' && Number.isFinite(p)) return p;
   }
   return 0;
-}
-
-function normalizeError(err: unknown): string {
-  const msg = (err as Error)?.message ?? String(err);
-  // Rephrase supabase-js fetch failures into actionable form.
-  if (/fetch failed|ECONNREFUSED|ENOTFOUND/.test(msg)) {
-    const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
-    return `Cannot reach Supabase at ${url}. Is 'supabase start' running?`;
-  }
-  return msg;
 }

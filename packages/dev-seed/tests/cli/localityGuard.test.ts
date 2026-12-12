@@ -197,6 +197,18 @@ describe('seed CLI locality guard', SPAWNS_SEED_CLI, () => {
     expect(run.stderr).not.toContain(REFUSAL_MARKER);
   });
 
+  it('refuses a load template on a hosted project other than staging, before connecting', () => {
+    const run = runCli(
+      SEED_CLI,
+      ['--template', 'load-served', '--allow-remote', '--project-id', PROBE_PROJECT_ID],
+      'https://abcdefghijklmnopqrst.supabase.co'
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('not the staging project');
+    expect(run.stderr).not.toContain('Cannot reach Supabase');
+    expect(run.stdout + run.stderr).not.toContain(DUMMY_KEY);
+  });
+
   it('lets a local host through', () => {
     const run = seed(UNREACHABLE_LOCAL);
     expect(run.status).toBe(1);

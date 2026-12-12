@@ -204,7 +204,7 @@ Which fields a profile has, and every text that differs between the two entity t
   /** The entity's pending name request and decided notices, read as its editor or, in act-as, as an administrator. */
   const notices = createEntityNotices(() => {
     const entity = contestantCtx.selectedEntity;
-    return entity && { type: entity.type, id: entity.id, asAdmin: !!contestantCtx.actAs };
+    return entity && { type: entity.type, id: entity.id, actAs: !!contestantCtx.actAs };
   });
 
   // Read again whenever the selected entity or the act-as state changes.

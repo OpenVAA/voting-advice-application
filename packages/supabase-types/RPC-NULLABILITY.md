@@ -43,7 +43,7 @@ apps/supabase/supabase/schema/502-email-helpers.sql:29  resolve_email_variables 
    4. default_locale    text
    5. variables         jsonb
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS TABLE at :38, 31 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:31  get_nominations  (RETURNS TABLE at :37, 31 columns)
    1. id                    uuid
    2. name                  jsonb
    3. short_name            jsonb
@@ -76,23 +76,7 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:32  get_nominations  (RETURNS 
   30. entity_first_name     text
   31. entity_last_name      text
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:323  get_entity_user_data  (RETURNS TABLE at :327, 14 columns)
-   1. id           uuid
-   2. project_id   uuid
-   3. name         jsonb
-   4. short_name   jsonb
-   5. info         jsonb
-   6. color        jsonb
-   7. image        jsonb
-   8. sort_order   integer
-   9. subtype      text
-  10. custom_data  jsonb
-  11. answers      jsonb
-  12. first_name   text
-  13. last_name    text
-  14. updated_at   timestamptz
-
-apps/supabase/supabase/schema/503-entity-rpcs.sql:659  admin_get_entity_user_data  (RETURNS TABLE at :663, 15 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:324  get_entity_user_data  (RETURNS TABLE at :328, 15 columns)
    1. id           uuid
    2. project_id   uuid
    3. name         jsonb
@@ -207,7 +191,7 @@ Three of these dispositions are non-obvious and would otherwise be "fixed" by th
 | 30  | `entity_first_name`    | `text`               | `string`     | **Yes**                | **SQL body** — `c.first_name AS entity_first_name` reads through the `LEFT JOIN public.candidates c`, which does not match on an organization, faction or alliance row. The table Row is `NOT NULL` and would mislead.            | **OVERRIDE**                                                                                                                                                |
 | 31  | `entity_last_name`     | `text`               | `string`     | **Yes**                | **SQL body** — `c.last_name AS entity_last_name`, through the same `LEFT JOIN public.candidates c`. The table Row is `NOT NULL` and would mislead.                                                                                | **OVERRIDE**                                                                                                                                                |
 
-## 3. `get_entity_user_data` — 14 columns, 4 overridden, 10 no-change
+## 3. `get_entity_user_data` — 15 columns, 4 overridden, 11 no-change
 
 Declared in `apps/supabase/supabase/schema/503-entity-rpcs.sql` as `public.get_entity_user_data
 (p_project_id, p_entity_type, p_entity_id)`; generated `Returns` under `get_entity_user_data` in
@@ -222,45 +206,14 @@ are widened by that pair, and the `candidates` table Row would have said the opp
 candidate-to-organization association is not part of this shape: it is stated once, on the nomination
 edge.
 
-**Whole-RPC disposition: 4 columns widened, 10 dispositioned "no change needed"** — 7 of those are
-`jsonb`/`Json` and already nullable by type, and 3 are scalars both branches select from a real row.
+**Whole-RPC disposition: 4 columns widened, 11 dispositioned "no change needed"** — 7 of those are
+`jsonb`/`Json` and already nullable by type, and 4 are scalars both branches select from a real row.
+The function answers the entity's editor and a holder of `project.edit_entities` on the project
+alike; the gate decides which rows come back, not what a column of a returned row may hold.
 
 `get_user_entities` and `get_caller_account_state` have no section here: each returns one `jsonb`
 object, is not a `RETURNS TABLE` function, and has the generated type `Json`, which already includes
 `null`. The frontend narrows each answer with `parseRpcAnswer`.
-
-| #   | Column        | SQL type      | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                  | Disposition                                                    |
-| --- | ------------- | ------------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1   | `id`          | `uuid`        | `string`     | No                     | **SQL body** — both branches select a real primary key (`c.id` and `o.id`); **Table Row** `id: string` on `candidates` and on `organizations` agrees.                                     | No change needed — a primary key on both branches.             |
-| 2   | `project_id`  | `uuid`        | `string`     | No                     | **SQL body** — both branches select it (`c.project_id` and `o.project_id`); **Table Row** `project_id: string` on both tables agrees.                                                     | No change needed — required on both branches.                  |
-| 3   | `name`        | `jsonb`       | `Json`       | n/a                    | **SQL body** — the candidate branch selects `NULL::jsonb` in the third position, so it really is null on that branch; `Json` already includes `null` (`src/database.ts:1`).               | No change needed — nullable by type, and the body confirms it. |
-| 4   | `short_name`  | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 5   | `info`        | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 6   | `color`       | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 7   | `image`       | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 8   | `sort_order`  | `integer`     | `number`     | **Yes**                | **Table Row** — `sort_order: number \| null` on `candidates` and on `organizations`; both branches project it unchanged (`c.sort_order`, `o.sort_order`).                                 | **OVERRIDE**                                                   |
-| 9   | `subtype`     | `text`        | `string`     | **Yes**                | **Table Row** — `subtype: string \| null` on `candidates` and on `organizations`; both branches project it unchanged (`c.subtype`, `o.subtype`).                                          | **OVERRIDE**                                                   |
-| 10  | `custom_data` | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 11  | `answers`     | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 12  | `first_name`  | `text`        | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the twelfth position. The table Row is misleading here: `candidates` declares `first_name: string`, `NOT NULL`. The body wins. | **OVERRIDE** — evidence is the SQL body, not the table.        |
-| 13  | `last_name`   | `text`        | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the thirteenth position. Same misleading table Row: `candidates` declares `last_name: string`, `NOT NULL`.                     | **OVERRIDE** — evidence is the SQL body, not the table.        |
-| 14  | `updated_at`  | `timestamptz` | `string`     | No                     | **SQL body** — both branches select it (`c.updated_at` and `o.updated_at`); **Table Row** `updated_at: string`, `NOT NULL`, on both tables agrees.                                        | No change needed — required on both branches.                  |
-
-## 4. `admin_get_entity_user_data` — 15 columns, 4 overridden, 11 no-change
-
-Declared in `apps/supabase/supabase/schema/503-entity-rpcs.sql` as `public.admin_get_entity_user_data
-(p_project_id, p_entity_type, p_entity_id)`; generated `Returns` under `admin_get_entity_user_data`
-in `src/database.ts`; the `candidates` and `organizations` table `Row` types in the same file. Every
-citation in this section is by content, not by line number.
-
-**The decisive body fact.** The function selects the columns of `get_entity_user_data` (§ 3) in the
-same order, from the same two `UNION ALL` branches, and appends `confirmed` (`c.confirmed` and
-`o.confirmed`). Only the gate differs. The organization branch selects the same `NULL::text,
-NULL::text` pair in the `first_name` and `last_name` positions, so columns 1 to 14 take § 3's
-dispositions unchanged, and the override in `src/database.overrides.ts` widens the same four.
-
-**Whole-RPC disposition: 4 columns widened, 11 dispositioned "no change needed"**: columns 1 to 14
-as in § 3, whose rows are repeated below because the branches are the same, and `confirmed`.
 
 | #   | Column        | SQL type      | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                  | Disposition                                                    |
 | --- | ------------- | ------------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |

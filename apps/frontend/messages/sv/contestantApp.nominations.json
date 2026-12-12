@@ -10,7 +10,7 @@
         "candidate": "Inget val som du kan nomineras i hålls i den här valkretsen.",
         "organization": "Inget val som ditt parti kan nomineras i hålls i den här valkretsen."
       },
-      "selectFirst": "Välj en valkrets för varje val för att fortsätta.",
+      "selectionRequired": "Välj en valkrets för varje val för att fortsätta.",
       "severalKept": "Du har flera nomineringar i det här valet. De behålls som de är; du kan ändra deras uppgifter i nästa steg.",
       "title": {
         "candidate": "Vilken är din valkrets?",

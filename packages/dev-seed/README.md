@@ -274,7 +274,7 @@ with anything but digits after the prefix, is never touched. Results print as
 | `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                         | `project_ensured=`                                    |
 | `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)                      | `accounts_created=`, `out=`                           |
 | `teardown`       | Pages through every Auth user and deletes those `<prefix><NNNN>@<domain>`, with their grants and terms | `accounts_removed=`                                   |
-| `drop-project`   | Deletes the settings row and the project row; the content rows cascade                                 | `settings_dropped=`, `project_dropped=`               |
+| `drop-project`   | Deletes the project row; the settings row and the content rows cascade                                 | `project_dropped=`                                    |
 | `verify-clean`   | Reads back users `<prefix><NNNN>@<domain>`, `load_` candidates and the project row; exit 1 unless 0    | `clean_users=`, `clean_candidates=`, `clean_project=` |
 
 The accounts file lies outside the repository and must not exist yet. It holds
@@ -290,13 +290,15 @@ staging `project_ref` in `infra/envs/staging/supabase/terraform.tfvars`, read at
 run time. `DEV_SEED_ALLOW_REMOTE` does not stand in for the flags here. A hosted
 run also needs `--project-id`. `ensure-project` and `drop-project` refuse the
 default and the E2E project always; `create` and `teardown` accept them only
-with `--served-project`.
+with `--served-project`. The seed of `load` or `load-served` into a non-local
+host is held to the same staging project: `yarn db:seed` refuses it without
+`--confirm-ref <ref>` naming that project.
 
 A run in a project of its own, locally (set `SUPABASE_URL` and
 `SUPABASE_SECRET_KEY` from `supabase status -o env`, or let the repo-root
 `.env` supply them) or on staging (add
 `--allow-remote --confirm-ref <staging ref>` to every `load-accounts` call and
-`--allow-remote` to the seed and teardown calls):
+to the seed call, and `--allow-remote` to the teardown call):
 
 ```bash
 L=$(node -e "console.log(crypto.randomUUID())")

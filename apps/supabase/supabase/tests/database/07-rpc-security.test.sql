@@ -439,8 +439,8 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'admin_detach_entity_editor,admin_get_entity_nominations,admin_get_entity_notices,admin_get_nomination_panel,admin_get_nomination_parent_options,admin_pending_tasks,claim_invitations,dismiss_contestant_notice,get_entity_basic_data,get_entity_nominations,get_entity_notices,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_default_locale,project_open_for_voters,request_entity_name_change,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same seven plus admin_detach_entity_editor, admin_get_entity_nominations, admin_get_entity_notices, admin_get_nomination_panel, admin_get_nomination_parent_options, admin_pending_tasks, claim_invitations, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_entity_notices, get_nomination_parent_options, get_user_project_grants and request_entity_name_change'
+    'admin_detach_entity_editor,admin_get_nomination_panel,admin_pending_tasks,claim_invitations,dismiss_contestant_notice,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_default_locale,project_open_for_voters,request_entity_name_change,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same seven plus admin_detach_entity_editor, admin_get_nomination_panel, admin_pending_tasks, claim_invitations, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_nomination_parent_options, get_user_project_grants and request_entity_name_change'
   );
 
 -- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused.
@@ -483,11 +483,12 @@ SELECT
       FROM
         pg_proc p
       WHERE
-        p.oid = 'private.nomination_is_placeholder(public.nominations)'::regprocedure
+        p.oid = 'private.nomination_is_provisional(public.nominations)'::regprocedure
     ),
-    'private.nomination_is_placeholder is SECURITY DEFINER with an empty search_path, and no API role can execute it'
+    'private.nomination_is_provisional is SECURITY DEFINER with an empty search_path, and no API role can execute it'
   );
 
+-- The audit of an administrator's write through the three entity writers runs as its definer, so the writer's caller need not insert into the log; only authenticated, the writers' caller, executes it.
 SELECT
   ok (
     (
@@ -495,17 +496,17 @@ SELECT
         p.prosecdef
         AND p.proconfig @> ARRAY['search_path=""']
         AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
-        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
         AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
       FROM
         pg_proc p
       WHERE
-        p.oid = 'private.entity_notices_projection(uuid, public.entity_type, uuid)'::regprocedure
+        p.oid = 'private.audit_acting_write(uuid, public.entity_type, uuid, text, text[])'::regprocedure
     ),
-    'private.entity_notices_projection is SECURITY DEFINER with an empty search_path, and no API role can execute it'
+    'private.audit_acting_write is SECURITY DEFINER with an empty search_path, and only authenticated can execute it'
   );
 
--- The private definer helpers admin_nomination_actions calls as its caller: each asks `nomination.confirm` on the project itself, so authenticated and service_role execute them and anon does not.
+-- The private definer helpers admin_nomination_actions calls as its caller: each asks the permission of its own action on the project itself, so authenticated and service_role execute them and anon does not.
 SELECT
   ok (
     (
@@ -524,10 +525,10 @@ SELECT
         p.oid IN (
           'private.contestant_notice_record(uuid, public.entity_type, uuid, uuid, text, jsonb, text, uuid)'::regprocedure,
           'private.name_request_decided(uuid, uuid, timestamptz, text, text, uuid)'::regprocedure,
-          'private.nomination_placeholder_checked(uuid, uuid)'::regprocedure
+          'private.nomination_provisional_checked(uuid, uuid)'::regprocedure
         )
     ),
-    'private.contestant_notice_record, private.name_request_decided and private.nomination_placeholder_checked are SECURITY DEFINER with an empty search_path, executable by authenticated and service_role and not by anon'
+    'private.contestant_notice_record, private.name_request_decided and private.nomination_provisional_checked are SECURITY DEFINER with an empty search_path, executable by authenticated and service_role and not by anon'
   );
 
 -- =====================================================================

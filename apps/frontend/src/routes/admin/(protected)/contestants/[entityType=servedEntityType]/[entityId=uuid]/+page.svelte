@@ -320,7 +320,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
 
       <section aria-labelledby="{uid}-history" class="gap-md flex flex-col" data-testid="admin-contestant-history">
         <h2 id="{uid}-history">{t('adminApp.contestants.summary.history')}</h2>
-        <ContestantHistory history={contestant.summary.history} />
+        <ContestantHistory history={contestant.summary.history} entityType={entity.entityType} />
       </section>
     {/if}
   </div>

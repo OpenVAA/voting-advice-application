@@ -1,4 +1,5 @@
 import type { ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
+import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -20,7 +21,7 @@ export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey
   duplicate: 'adminApp.contestants.refusals.duplicate'
 };
 
-/** The label of each audit action. */
+/** The label of each audit action. A nomination merge or delete is labelled here as done on a party; `ALLIANCE_ACTION_KEYS` labels it on an alliance. */
 export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, TranslationKey>> = {
   'entity.update': 'adminApp.contestants.history.actions.entityUpdate',
   'entity.confirm': 'adminApp.contestants.history.actions.entityConfirm',
@@ -41,10 +42,17 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'nomination.unconfirm': 'adminApp.contestants.history.actions.nominationUnconfirm',
   'nomination.symbol': 'adminApp.contestants.history.actions.nominationSymbol',
   'nomination.parent': 'adminApp.contestants.history.actions.nominationParent',
-  'nomination.merge': 'adminApp.contestants.history.actions.nominationMerge',
-  'nomination.delete': 'adminApp.contestants.history.actions.nominationDelete',
+  'nomination.merge': 'adminApp.contestants.history.actions.nominationMergeParty',
+  'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteParty',
   'entity.create': 'adminApp.contestants.history.actions.entityCreate',
+  'name.approve': 'adminApp.contestants.history.actions.nameApprove',
   'name.reject': 'adminApp.contestants.history.actions.nameReject'
+};
+
+/** The labels of the actions whose wording names the entity's type, for an entry recorded on an alliance. */
+export const ALLIANCE_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction, TranslationKey>>> = {
+  'nomination.merge': 'adminApp.contestants.history.actions.nominationMergeAlliance',
+  'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteAlliance'
 };
 
 /** The label of each entity column an audit entry can name. */
@@ -71,10 +79,12 @@ export function refusalKey(reason: unknown): TranslationKey {
 /**
  * The label key of an audit action, or `undefined` for an action this list does not know.
  * @param action - The action as the history carries it.
+ * @param entityType - The type of the entity the entry was recorded on.
  * @returns The key, or `undefined`.
  */
-export function historyActionKey(action: string): TranslationKey | undefined {
-  return isKeyOf(HISTORY_ACTION_KEYS, action) ? HISTORY_ACTION_KEYS[action] : undefined;
+export function historyActionKey(action: string, entityType: EntityType): TranslationKey | undefined {
+  if (!isKeyOf(HISTORY_ACTION_KEYS, action)) return undefined;
+  return (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ?? HISTORY_ACTION_KEYS[action];
 }
 
 /** Whether `key` is an own key of `record`, so a name every object inherits is none. */

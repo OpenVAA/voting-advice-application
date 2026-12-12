@@ -9,8 +9,7 @@ import {
   CLIENT_ERROR_DROPPED_LOG_MESSAGE,
   CLIENT_ERROR_LOG_MESSAGE,
   CLIENT_ERROR_PATH,
-  CLIENT_ERROR_REFILL_PER_SECOND,
-  MAX_CLIENT_ERROR_BODY_BYTES
+  CLIENT_ERROR_REFILL_PER_SECOND
 } from '#lib/clientErrors/clientErrorReport.ts';
 import { handleClientError } from './handler';
 import { createTokenBucket } from './rateLimit';
@@ -34,6 +33,9 @@ const CLEAN_REPORT = {
   build: 'client-build-1',
   error: { type: 'TypeError', message: 'x is not a function', frames: ['load /_app/immutable/x.js:10:20'] }
 };
+
+/** The clean report, with the browser's send policy allowing the forward. */
+const FORWARDABLE_REPORT = { ...CLEAN_REPORT, forward: true };
 
 /**
  * A POST to the client error path. It is same-origin and JSON unless the headers say otherwise; a header given as `undefined` is left out.
@@ -189,22 +191,17 @@ describe('a report holding personal data, sent raw', () => {
 
 describe('a refused request writes nothing', () => {
   it.each([
-    ['403 for a cross-site request', post(CLEAN_REPORT, { 'sec-fetch-site': 'cross-site' }), 403],
-    ['415 for a body that is not JSON', post(CLEAN_REPORT, { 'content-type': 'text/plain' }), 415],
-    ['413 for a declared length over the cap', post(CLEAN_REPORT, { 'content-length': '5000' }), 413],
-    ['413 for a streamed body over the cap', post({ ...CLEAN_REPORT, pad: 'a'.repeat(5000) }), 413],
-    ['400 for invalid JSON', post('{"kind": '), 400],
+    [
+      'the status of the same-origin JSON preamble, 403 for a cross-site request',
+      post(CLEAN_REPORT, { 'sec-fetch-site': 'cross-site' }),
+      403
+    ],
     ['400 for an unknown key', post({ ...CLEAN_REPORT, url: '/en/elections' }), 400],
     ['400 for a body of null', post('null'), 400]
   ])('answers %s', async (_name, request, expected) => {
     const { status, lines } = await call(request);
     expect(status).toBe(expected);
     expect(lines).toEqual([]);
-  });
-
-  it('the streamed oversize case declares no length', () => {
-    const request = post({ ...CLEAN_REPORT, pad: 'a'.repeat(MAX_CLIENT_ERROR_BODY_BYTES) });
-    expect(request.headers.get('content-length')).toBeNull();
   });
 });
 
@@ -253,25 +250,36 @@ describe('the forward', () => {
     return { ...outcome, forwarded };
   }
 
-  it('hands the record the line was written from to the forward', async () => {
-    const { status, lines, forwarded } = await callWithForward(post(CLEAN_REPORT));
+  it('hands the record the line was written from to the forward when the browser allowed it', async () => {
+    const { status, lines, forwarded } = await callWithForward(post(FORWARDABLE_REPORT));
     expect(status).toBe(204);
     expect(forwarded).toHaveLength(1);
     expect(`${JSON.stringify(forwarded[0])}\n`).toBe(lines[0]);
+    expect(lines[0]).not.toContain('forward');
+  });
+
+  it.each([
+    ['without a forward member', CLEAN_REPORT],
+    ['with forward false', { ...CLEAN_REPORT, forward: false }]
+  ])('writes the line but does not forward a report %s', async (_name, report) => {
+    const { status, lines, forwarded } = await callWithForward(post(report));
+    expect(status).toBe(204);
+    expect(lines).toHaveLength(1);
+    expect(forwarded).toEqual([]);
   });
 
   it('writes the line but does not forward a request that carries Sec-GPC', async () => {
-    const { status, lines, forwarded } = await callWithForward(post(CLEAN_REPORT, { 'sec-gpc': '1' }));
+    const { status, lines, forwarded } = await callWithForward(post(FORWARDABLE_REPORT, { 'sec-gpc': '1' }));
     expect(status).toBe(204);
     expect(lines).toHaveLength(1);
     expect(forwarded).toEqual([]);
   });
 
   it.each([
-    ['403', post(CLEAN_REPORT, { 'sec-fetch-site': 'cross-site' })],
-    ['415', post(CLEAN_REPORT, { 'content-type': 'text/plain' })],
-    ['413', post(CLEAN_REPORT, { 'content-length': '5000' })],
-    ['400', post({ ...CLEAN_REPORT, url: '/x' })]
+    ['403', post(FORWARDABLE_REPORT, { 'sec-fetch-site': 'cross-site' })],
+    ['415', post(FORWARDABLE_REPORT, { 'content-type': 'text/plain' })],
+    ['413', post(FORWARDABLE_REPORT, { 'content-length': '5000' })],
+    ['400', post({ ...FORWARDABLE_REPORT, url: '/x' })]
   ])('forwards nothing for a request answered %s', async (_status, request) => {
     const { forwarded } = await callWithForward(request);
     expect(forwarded).toEqual([]);
@@ -279,21 +287,21 @@ describe('the forward', () => {
 
   it('forwards nothing for a report the bucket refuses', async () => {
     const refusing: TokenBucket = { take: () => false, takeDropped: () => 0 };
-    const { status, forwarded } = await callWithForward(post(CLEAN_REPORT), { limiter: refusing });
+    const { status, forwarded } = await callWithForward(post(FORWARDABLE_REPORT), { limiter: refusing });
     expect(status).toBe(429);
     expect(forwarded).toEqual([]);
   });
 
   it('forwards only the report, never the drop-count line', async () => {
     const counting: TokenBucket = { take: () => true, takeDropped: () => 2 };
-    const { lines, forwarded } = await callWithForward(post(CLEAN_REPORT), { limiter: counting });
+    const { lines, forwarded } = await callWithForward(post(FORWARDABLE_REPORT), { limiter: counting });
     expect(lines).toHaveLength(2);
     expect(forwarded).toHaveLength(1);
     expect(forwarded[0].msg).toBe(CLIENT_ERROR_LOG_MESSAGE);
   });
 
   it('answers 204 after writing the line when the forward throws', async () => {
-    const { status, lines } = await call(post(CLEAN_REPORT), {
+    const { status, lines } = await call(post(FORWARDABLE_REPORT), {
       forward: () => {
         throw new Error('queue gone');
       }

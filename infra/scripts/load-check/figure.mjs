@@ -61,19 +61,16 @@
 
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {
+  PAGE_P95_MS,
+  RELAY_P95_MS,
+  SAVE_P95_MS,
+  SIGNIN_P95_MS,
+  SIGNIN_SUCCESS_RATE,
+  STEP_ERROR_RATE
+} from './thresholds.js';
 
-/** The page p95, in milliseconds, a step must stay under. */
-export const PAGE_P95_MS = 1000;
-/** The relay p95, in milliseconds, a step must stay under. */
-export const RELAY_P95_MS = 300;
-/** The error rate a step must stay under. */
-export const STEP_ERROR_RATE = 0.01;
-/** The sign-in p95, in milliseconds, a candidate step must stay under. */
-export const SIGNIN_P95_MS = 2000;
-/** The save p95, in milliseconds, a candidate step must stay under. */
-export const SAVE_P95_MS = 1000;
-/** The share of sign-ins a candidate step must complete. */
-export const SIGNIN_SUCCESS_RATE = 0.99;
+export { PAGE_P95_MS, RELAY_P95_MS, SAVE_P95_MS, SIGNIN_P95_MS, SIGNIN_SUCCESS_RATE, STEP_ERROR_RATE };
 
 /**
  * A number of a metric's values, or `undefined` when the summary does not hold it.

@@ -5,9 +5,9 @@ import type { Id } from '@openvaa/core';
 import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
 
 /**
- * The entity whose notices are read: its type, its id, and whether an administrator acting as it reads them.
+ * The entity whose notices are read: its type, its id, and whether an administrator is acting as it.
  */
-export type NoticesTarget = { type: ServedEntityType; id: Id; asAdmin: boolean };
+export type NoticesTarget = { type: ServedEntityType; id: Id; actAs: boolean };
 
 /**
  * The two writer calls the notices use.
@@ -37,12 +37,12 @@ export type EntityNoticesState = {
 const LOG_LABEL = '[Contestant entity notices]';
 
 /**
- * Hold an entity's pending name request and decided notices, read through the editor's read or, while an administrator acts as the entity, the administrator's.
+ * Hold an entity's pending name request and decided notices, read by the entity's editor or by an administrator acting as the entity.
  *
  * ```ts
  * const notices = createEntityNotices(() => {
  *   const entity = contestantCtx.selectedEntity;
- *   return entity && { type: entity.type, id: entity.id, asAdmin: !!contestantCtx.actAs };
+ *   return entity && { type: entity.type, id: entity.id, actAs: !!contestantCtx.actAs };
  * });
  * $effect(() => {
  *   notices.load();
@@ -70,11 +70,7 @@ export function createEntityNotices(
       return;
     }
     try {
-      const answer = await writer().getNotices({
-        type: target.type,
-        id: target.id,
-        ...(target.asAdmin && { asAdmin: true })
-      });
+      const answer = await writer().getNotices({ type: target.type, id: target.id });
       if (read !== latestRead) return;
       current = answer;
       if (failed === 'load') failed = undefined;
@@ -87,7 +83,7 @@ export function createEntityNotices(
 
   async function dismiss(id: Id): Promise<boolean> {
     const target = getTarget();
-    if (!target || target.asAdmin || dismissing) return false;
+    if (!target || target.actAs || dismissing) return false;
     dismissing = id;
     try {
       const result = await writer()

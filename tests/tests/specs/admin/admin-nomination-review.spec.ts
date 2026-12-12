@@ -13,7 +13,7 @@ import {
   createdParties,
   createReviewPersonas,
   entityIdOf,
-  insertPlaceholder,
+  insertProvisional,
   nominationOf,
   openNominationsAs,
   openQueue,
@@ -71,7 +71,7 @@ import type { ReviewCandidateKey } from '../../utils/adminNominationReviewData';
  * - `queue:` a party a contestant made is confirmed, merged into the reserved party and removed from its row; removing it tells A and mails A's editor.
  * - `queue:` a bulk Accept over D's and E's unconfirmed nominations confirms both, and D and E stay unconfirmed.
  * - `queue:` a project editor sees the queue with no checkbox, bar or action; a candidate and another project's admin are shown no queue and their action call is refused, beside the admin who is shown the bar and whose call is answered.
- * - `panel:` A's requested, B's placeholder and D's parentless nomination are listed with their status, symbol and confirmation, A's after a link as linked, and Edit nominations opens A's nominations acting as A.
+ * - `panel:` A's requested, B's provisional and D's parentless nomination are listed with their status, symbol and confirmation, A's after a link as linked, and Edit nominations opens A's nominations acting as A.
  * - `panel:` on D, the admin saves a symbol, confirms and unconfirms the nomination after a prompt that says what voters will see, and confirms all; A's requested nomination offers no confirm; the history lists the symbol and the confirmations by the admin.
  * - `panel:` a project editor sees D's nomination with no symbol field, no confirm and no Confirm all, beside the admin who is shown them.
  * - `conflict:` with D's or A's nomination editor opened before, a symbol saved in the panel, a confirm in the panel and a link in Pending tasks each refuse the editor's save, which then shows the admin's version.
@@ -169,7 +169,7 @@ const LINK_DRAFT = 'https://example.org/renamed';
 const NAME_ENTITY = { entityType: 'candidate' as const, externalId: REVIEW_CANDIDATES.name.externalId };
 const STATUS = {
   requested: 'Requested, awaiting review',
-  placeholder: 'Created by the contestant, not yet confirmed',
+  provisional: 'Created by the contestant, not yet confirmed',
   linked: 'Linked',
   none: 'No parent'
 };
@@ -547,15 +547,15 @@ test.describe("the Admin App's Pending tasks queue", () => {
     const mailsOfA = (await mailsTo(personas.editors.a)).length;
     await signInToAdminApp(page, personas.admin);
 
-    const confirmed = await insertPlaceholder('organization', nominationOfA, personas.editors.a);
-    await openQueue(page, { kind: 'placeholder', q: confirmed.name });
+    const confirmed = await insertProvisional('organization', nominationOfA, personas.editors.a);
+    await openQueue(page, { kind: 'provisional', q: confirmed.name });
     await rowOf(page, confirmed.name).getByTestId(T.rowConfirm).click();
     await page.getByTestId(`${T.rowConfirm}-confirm`).click();
     await expectAllDone(page, 1);
     expect((await reviewRows('nominations', 'id', [confirmed.nominationId]))[0].confirmed).toBe(true);
 
-    const merged = await insertPlaceholder('organization', nominationOfA, personas.editors.a);
-    await openQueue(page, { kind: 'placeholder', q: merged.name });
+    const merged = await insertProvisional('organization', nominationOfA, personas.editors.a);
+    await openQueue(page, { kind: 'provisional', q: merged.name });
     await rowOf(page, merged.name).getByTestId(T.rowMerge).click();
     const mergeDialog = page.getByTestId(T.mergeDialog);
     await mergeDialog.getByTestId(T.mergeParent).selectOption({ label: REVIEW_PARTY_NAME });
@@ -567,8 +567,8 @@ test.describe("the Admin App's Pending tasks queue", () => {
     expect((await nominationOf('a')).parent_nomination_id).toBe(partyNomination.id);
     expect(await mailsTo(personas.editors.a)).toHaveLength(mailsOfA);
 
-    const removed = await insertPlaceholder('organization', nominationOfA, personas.editors.a);
-    await openQueue(page, { kind: 'placeholder', q: removed.name });
+    const removed = await insertProvisional('organization', nominationOfA, personas.editors.a);
+    await openQueue(page, { kind: 'provisional', q: removed.name });
     await rowOf(page, removed.name).getByTestId(T.rowDelete).click();
     await page.getByTestId(T.deleteReason).fill(REASON);
     await page.getByTestId(`${T.rowDelete}-confirm`).click();
@@ -727,16 +727,16 @@ test.describe("the Admin App's Pending tasks queue", () => {
       routeId: 'AdminAppPendingTasks',
       contentTestId: T.mergeDialog,
       open: async (page) => {
-        const placeholder = await insertPlaceholder(
+        const provisional = await insertProvisional(
           'organization',
           String((await nominationOf('a')).id),
           personas.editors.a
         );
-        mergedName = placeholder.name;
+        mergedName = provisional.name;
         await signInToAdminApp(page, personas.admin);
       },
       reach: async (page) => {
-        await openQueue(page, { kind: 'placeholder', q: mergedName });
+        await openQueue(page, { kind: 'provisional', q: mergedName });
         await rowOf(page, mergedName).getByTestId(T.rowMerge).click();
       },
       proveReach: async (page) => {
@@ -836,7 +836,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
     test('panel: lists the parent status, symbol and confirmation of each nomination, and Edit nominations opens them acting as the contestant', async ({
       page
     }) => {
-      const placeholder = await insertPlaceholder(
+      const provisional = await insertProvisional(
         'organization',
         String((await nominationOf('b')).id),
         personas.editors.b
@@ -844,7 +844,7 @@ test.describe("the Admin App's Nominations panel and name change requests", () =
       await signInToAdminApp(page, personas.admin);
       const expected: Array<[ReviewCandidateKey, string, string]> = [
         ['a', STATUS.requested, REVIEW_PARTY_NAME],
-        ['b', STATUS.placeholder, placeholder.name],
+        ['b', STATUS.provisional, provisional.name],
         ['d', STATUS.none, 'None']
       ];
       for (const [key, status, parent] of expected) {

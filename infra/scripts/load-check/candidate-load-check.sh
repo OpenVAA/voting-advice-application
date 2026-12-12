@@ -15,12 +15,12 @@
 # k6 exits 99 when a threshold was crossed, which is expected at a step above the capacity, and also when the run was aborted at page or save errors above 5 % for a minute. The method is written in `README.md` beside this script.
 #
 # What it refuses, each with exit 2 before anything is run:
-#   - a base URL that is neither https://staging.openvaa.org nor http://host.docker.internal:<port>, the staging URL without --confirm-target, or a --confirm-target that is not the base URL (`check_base_and_target` of `common.sh`);
-#   - a --supabase-url that is not the one admitted for the base: https://<STAGING_SUPABASE_REF>.supabase.co for staging, http://host.docker.internal:54321 for a local base;
-#   - steps that do not rise strictly, or a step above --max-rate;
+#   - a base URL that is neither https://staging.openvaa.org nor http://host.docker.internal:<port>, the staging URL without --confirm-target, or a --confirm-target that is not the base URL (`confirmed_target` of `scripts/lib/https-origin.sh`);
+#   - a --supabase-url that is not the one admitted for the base (`admitted_supabase_origin` of `common.sh`): https://<STAGING_SUPABASE_REF>.supabase.co for staging, http://host.docker.internal:54321 for a local base;
+#   - steps that do not rise strictly, or a step above --max-rate (`parseSteps` of `journey.js`);
 #   - an accounts file that is missing, that lies inside this repository, that is not an accounts file of `load-accounts create`, that holds fewer accounts than the run starts sessions, or fewer opinion questions than --questions; with --first-sign-in, an account without a link token;
 #   - an empty LOAD_CANDIDATE_PASSWORD, unless --first-sign-in;
-#   - an empty SUPABASE_PUBLISHABLE_KEY, a shell that sets only the retired SUPABASE_ANON_KEY, and a key that bypasses row-level security (`KEY_CHECK_JS` of `common.sh`);
+#   - an empty SUPABASE_PUBLISHABLE_KEY, a shell that sets only the retired SUPABASE_ANON_KEY, and a key that bypasses row-level security (`check_publishable_key` of `common.sh`);
 #   - an --out that already exists.
 # The k6 script itself refuses a request to /auth/v1/, /functions/v1/, /storage/v1/ or /api/usage, a post to any frontend path but the two sign-in forms, and any RPC but `upsert_answers`, `get_entity_user_data` and `get_entity_notices`.
 #
@@ -67,6 +67,8 @@ USAGE_LINE="--base-url <url> --supabase-url <url> --accounts <file> --steps <lis
 . "$SCRIPT_DIR/../../../scripts/lib/cli.sh"
 # shellcheck source=../../../scripts/lib/self-test.sh
 . "$SCRIPT_DIR/../../../scripts/lib/self-test.sh"
+# shellcheck source=../../../scripts/lib/https-origin.sh
+. "$SCRIPT_DIR/../../../scripts/lib/https-origin.sh"
 # shellcheck source=common.sh
 . "$SCRIPT_DIR/common.sh"
 
@@ -105,6 +107,19 @@ if (firstSignIn === "1" && data.accounts.some((a) => typeof a.tokenHash !== "str
   stop("--first-sign-in needs a link token for every account: create the accounts with --link-tokens");
 '
 
+# Checks the steps with parseSteps of journey.js, the rule k6 applies them with again. Prints nothing on success and one reason on failure, exit 1.
+STEPS_CHECK_JS='
+import { pathToFileURL } from "node:url";
+const [rules, steps, maxRate] = process.argv.slice(1);
+const { parseSteps } = await import(pathToFileURL(rules).href);
+try {
+  parseSteps(steps, Number(maxRate));
+} catch (error) {
+  process.stderr.write(error.message + "\n");
+  process.exit(1);
+}
+'
+
 # The sessions the steps start, as the k6 script counts them: each step its rate times its length in minutes, rounded up, and one more.
 planned_sessions() {
   local step total=0
@@ -120,10 +135,13 @@ repo_root() {
 }
 
 check_arguments() {
-  local rate_re='^[1-9][0-9]*$' count_re='^[0-9]+$' step previous="" reason admitted root accounts_real
+  local rate_re='^[1-9][0-9]*$' count_re='^[0-9]+$' reason admitted root accounts_real
 
-  check_base_and_target
-  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then admitted="$LOCAL_SUPABASE_ORIGIN"; else admitted="https://$STAGING_SUPABASE_REF.supabase.co"; fi
+  [ -n "$BASE_URL" ] || usage_error "--base-url is required"
+  [ "${BASE_URL%/}" = "$STAGING_URL" ] || [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]] ||
+    usage_error "--base-url must be $STAGING_URL or http://host.docker.internal:<port>"
+  BASE_URL="$(confirmed_target "$BASE_URL" "$CONFIRM_TARGET" "$LOCAL_BASE_RE" 'http://host.docker.internal:<port>')"
+  admitted="$(admitted_supabase_origin)"
   [ -n "$SUPABASE_URL" ] || usage_error "--supabase-url is required"
   [ "$SUPABASE_URL" = "$admitted" ] || usage_error "--supabase-url must be $admitted for this base"
 
@@ -134,13 +152,9 @@ check_arguments() {
   [[ "$THINK_SECONDS" =~ $count_re ]] || usage_error "--think-seconds must be a whole number"
   [[ "$AUTOSAVES" =~ $count_re ]] || usage_error "--autosaves must be a whole number"
   [ -n "$STEPS" ] || usage_error "--steps is required"
-  [[ "$STEPS" =~ ^[0-9]+(,[0-9]+)*$ ]] || usage_error "--steps must be comma-separated whole numbers"
-  for step in ${STEPS//,/ }; do
-    [[ "$step" =~ $rate_re ]] || usage_error "--steps holds $step, not a positive whole number"
-    [ "$step" -le "$MAX_RATE" ] || usage_error "--steps holds $step, above --max-rate $MAX_RATE"
-    [ -z "$previous" ] || [ "$step" -gt "$previous" ] || usage_error "--steps must rise strictly; $step follows $previous"
-    previous="$step"
-  done
+  command -v node > /dev/null 2>&1 || usage_error "node is not on the PATH"
+  reason="$(node --input-type=module -e "$STEPS_CHECK_JS" "$SCRIPT_DIR/journey.js" "$STEPS" "$MAX_RATE" 2>&1)" ||
+    usage_error "$reason"
 
   [ -n "$OUT" ] || usage_error "--out is required"
   [ ! -e "$OUT" ] || usage_error "--out already exists; give a new directory"
@@ -158,12 +172,11 @@ check_arguments() {
     usage_error "LOAD_CANDIDATE_PASSWORD is empty: export the password the accounts were created with"
   fi
 
-  command -v node > /dev/null 2>&1 || usage_error "node is not on the PATH"
   if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ] && [ -n "${SUPABASE_ANON_KEY:-}" ]; then
     usage_error "SUPABASE_ANON_KEY is no longer read: give the key as SUPABASE_PUBLISHABLE_KEY"
   fi
   [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ] || usage_error "SUPABASE_PUBLISHABLE_KEY is empty"
-  reason="$(node -e "$KEY_CHECK_JS" 2>&1)" || usage_error "key refused: $reason"
+  check_publishable_key
   reason="$(node -e "$ACCOUNTS_CHECK_JS" "$accounts_real" "$(planned_sessions)" "$QUESTIONS" "$FIRST_SIGN_IN" 2>&1)" \
     || usage_error "accounts refused: $reason"
   ACCOUNTS="$accounts_real"
@@ -212,44 +225,11 @@ run_check() {
 # Self-test. A stand-in docker on the PATH records whether it was called and its arguments; no container runs.
 # ---------------------------------------------------------------------------------------------------
 
-ST_CASES=0
-ST_FAILED=0
-ST=""
-
-st_cleanup() {
-  [ -z "$ST" ] || rm -rf "$ST"
-}
-
-# Runs the script with the stand-in docker first on the PATH; sets ST_STATUS and ST_CALLED (yes when docker was run).
-st_run() {
-  ST_STATUS=0
-  rm -f "$ST/docker-called" "$ST/docker-args"
-  PATH="$ST/bin:$PATH" bash "$SCRIPT_PATH" "$@" > "$ST/run.out" 2>&1 || ST_STATUS=$?
-  if [ -e "$ST/docker-called" ]; then ST_CALLED=yes; else ST_CALLED=no; fi
-}
-
-# A refusal: exit 2, the expected reason in the output, and docker never called.
-st_refused() {
-  local name="$1" reason="$2"
-  shift 2
-  st_run "$@"
-  if [ "$ST_STATUS" -eq 2 ] && [ "$ST_CALLED" = "no" ] && grep -qF -- "$reason" "$ST/run.out"; then
-    st_result "$name" pass
-  else
-    st_result "$name" fail
-  fi
-}
-
 # Passes when the last run called docker and the condition (the remaining arguments, a command) holds.
 st_check() {
   local name="$1"
   shift
   if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ] && "$@"; then st_result "$name" pass; else st_result "$name" fail; fi
-}
-
-# A JWT-shaped value of the given payload text; the signature is not checked.
-st_jwt() {
-  printf '%s.%s.c2ln' "$(printf '{"alg":"HS256"}' | base64 | tr '+/' '-_' | tr -d '=\n')" "$(printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '=\n')"
 }
 
 # An accounts file of $2 accounts, with link tokens when $3 is yes.
@@ -276,17 +256,10 @@ self_test() {
   # Each case sets the secrets it needs; none is taken from the calling shell.
   unset SUPABASE_PUBLISHABLE_KEY SUPABASE_ANON_KEY LOAD_CANDIDATE_PASSWORD
 
-  ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-candidate-load-check-test.XXXXXX")"
-  trap st_cleanup EXIT
+  st_begin candidate-load-check node || return 1
   # The wrapper mounts the canonical path of the accounts file, so the cases compare against the canonical scratch path (a symlinked TMPDIR such as macOS's /var/folders resolves to /private/var/folders).
   ST="$(cd "$ST" && pwd -P)"
   mkdir "$ST/bin" "$ST/runs"
-
-  if ! command -v node > /dev/null 2>&1; then
-    st_result "node-on-path" fail
-    echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-    return 1
-  fi
 
   # The stand-in docker records that it ran and its arguments, and writes a one-step candidate summary where /out is mounted.
   cat > "$ST/bin/docker" << 'STUB'
@@ -396,8 +369,7 @@ STUB
   fi
   st_check "step-line-counts-failed-journeys" grep -qE '^step=1 .* save_changed=0 journey_failed=0 dropped=0 met=no$' "$ST/run.out"
 
-  echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-  [ "$ST_FAILED" -eq 0 ]
+  st_finish
 }
 
 # ---------------------------------------------------------------------------------------------------

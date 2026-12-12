@@ -7,7 +7,7 @@ import { analyticsConfig } from './env';
 import { createProvider } from './providers';
 import { createQueue, registerShutdownFlush } from './queue';
 import { relay } from './relay';
-import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { AnalyticsEvent, ExceptionEvent } from '#lib/analytics/analyticsEvent.type.ts';
 
 /** Puts events in the queue without waiting and returns how many were kept. */
 type Enqueue = (events: ReadonlyArray<AnalyticsEvent>) => number;
@@ -34,11 +34,12 @@ function createEnqueue(): Enqueue {
 const enqueue = createEnqueue();
 
 /**
- * Put client error events in the analytics queue without waiting, when the provider is `posthog`, and return how many were kept.
+ * Put client error events in the analytics queue without waiting, when the provider is `posthog`, and return how many were kept. It accepts the `$exception` event only.
  *
  * With any other provider it keeps nothing: with `none` there is no queue, and with `log` the log provider would write a second line for an error the client error handler has already written as one line on the error stream.
  */
-export const enqueueClientErrorEvents: Enqueue = analyticsConfig.provider === 'posthog' ? enqueue : () => 0;
+export const enqueueClientErrorEvents: (events: ReadonlyArray<ExceptionEvent>) => number =
+  analyticsConfig.provider === 'posthog' ? enqueue : () => 0;
 
 /**
  * Judge one usage request with the relay and queue what it carries.

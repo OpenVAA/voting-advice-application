@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Nimemuutus",
-      "placeholder": "Kinnitamata erakond",
+      "provisional": "Kinnitamata erakond",
       "requestedAlliance": "Taotletud valimisliit",
       "requestedParty": "Taotletud erakond",
       "unconfirmed": "Kinnitamata kandideerimine"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "Nendel valimistel on erakond kohustuslik: tagasi lükatud kandideerimisele tuleb anda teine.",
-      "placeholder": "Nendel valimistel on erakond kohustuslik: selle erakonna saab eemaldada ainult teisega liites."
+      "provisional": "Nendel valimistel on erakond kohustuslik: selle erakonna saab eemaldada ainult teisega liites."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} kandideerimist selle erakonna all"
           }
         }
-      ]
+      ],
+      "openParty": "Ava erakond, et see kinnitada"
     },
     "readOnly": "Sa näed ootel ülesandeid, kuid nende lahendamiseks on vaja õigust, mida sul ei ole.",
     "regionLabel": "Ootel ülesannete tabel",
@@ -185,7 +186,7 @@
       "confirm": "Kinnita",
       "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat ja tema erakond on kinnitatud.",
       "confirmNominationPrompt": "Kas kinnitada see kandideerimine?",
-      "confirmPartyBody": "Erakonnast saab projekti kinnitatud erakond.",
+      "confirmPartyBody": "Erakonna kandideerimine nendel valimistel ja selles valimisringkonnas kinnitatakse. Valijad näevad seda, kui erakond ise on kinnitatud.",
       "confirmPartyPrompt": "Kas kinnitada see erakond?",
       "delete": "Eemalda",
       "deleteBody": "Selle kandideerimised jäävad erakonnata.",

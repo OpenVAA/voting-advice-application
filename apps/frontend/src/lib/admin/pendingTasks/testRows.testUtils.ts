@@ -9,7 +9,7 @@ export const V1 = '2026-12-04T10:00:00.123456+00:00';
 export const V2 = '2026-12-04T11:00:00.654321+00:00';
 
 type GroupRow = Extract<QueueRow, { kind: 'requested-party' }>;
-type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
+type ProvisionalRow = Extract<QueueRow, { kind: 'provisional' }>;
 type UnconfirmedRow = Extract<QueueRow, { kind: 'unconfirmed' }>;
 type NameChangeRow = Extract<QueueRow, { kind: 'name-change' }>;
 
@@ -46,19 +46,20 @@ export function groupRow(id: string, overrides: Partial<GroupRow> = {}): GroupRo
   };
 }
 
-/** An unconfirmed party with two nominations under it. */
-export function placeholderRow(id: string, parentRequired = false): PlaceholderRow {
+/** An unconfirmed party with two nominations under it, itself not confirmed unless `entityConfirmed` says so. */
+export function provisionalRow(id: string, parentRequired = false, entityConfirmed = false): ProvisionalRow {
   return {
-    kind: 'placeholder',
+    kind: 'provisional',
     id,
     sort_at: V1,
     nomination_id: id,
     version: V1,
     entity_type: 'organization',
     entity_id: 'o-1',
+    entity_confirmed: entityConfirmed,
     election: ELECTION,
     constituency: CONSTITUENCY,
-    name: { en: 'Placeholder Party' },
+    name: { en: 'Provisional Party' },
     children_count: 2,
     parent_required: parentRequired,
     created_at: V1

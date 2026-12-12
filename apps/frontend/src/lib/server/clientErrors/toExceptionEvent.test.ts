@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { VALID_EXCEPTION_EVENT } from '#lib/analytics/events.fixtures.ts';
+import { EventSchema, ExceptionEventAttributesSchema } from '#lib/analytics/events.schema.ts';
 import { CLIENT_ERROR_DROPPED_LOG_MESSAGE, CLIENT_ERROR_LOG_MESSAGE } from '#lib/clientErrors/clientErrorReport.ts';
 import { toExceptionEvent } from './toExceptionEvent';
 import type { LogRecord } from '@openvaa/app-shared';
@@ -72,6 +74,25 @@ describe('toExceptionEvent', () => {
       attributes: { ...RECORD.attributes, kind: 'navigation', status: 503 }
     });
     expect(event!.attributes.status).toBe(503);
+  });
+
+  it('builds the event of the vocabulary fixture from the matching record', () => {
+    const event = toExceptionEvent({
+      ...RECORD,
+      attributes: { ...RECORD.attributes, kind: 'navigation', status: 503 }
+    });
+    expect(event).toEqual(VALID_EXCEPTION_EVENT);
+    expect(ExceptionEventAttributesSchema.safeParse(event!.attributes).success).toBe(true);
+  });
+
+  it('maps nothing for a record whose attributes are outside the vocabulary', () => {
+    expect(toExceptionEvent({ ...RECORD, attributes: { ...RECORD.attributes, kind: 'unknown' } })).toBeUndefined();
+    expect(toExceptionEvent({ ...RECORD, attributes: { ...RECORD.attributes, build: 7 } })).toBeUndefined();
+  });
+
+  it('is refused by the vocabulary the relay admits from browsers', () => {
+    const { name, attributes } = VALID_EXCEPTION_EVENT;
+    expect(EventSchema.safeParse({ name, ago: 0, attributes }).success).toBe(false);
   });
 
   it('gives a record without a stack no stacktrace', () => {

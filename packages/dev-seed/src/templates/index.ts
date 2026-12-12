@@ -48,6 +48,11 @@ import type { Template } from '../template/types';
 import type { Overrides } from '../types';
 
 /**
+ * The built-in templates a non-local seed may write only to the staging project, confirmed by `--confirm-ref`: their thousands of synthetic, voter-visible candidates belong in no other hosted project.
+ */
+export const STAGING_ONLY_TEMPLATES = ['load', 'load-served'] as const;
+
+/**
  * Built-in template name → Template. The canonical e2e base dataset is registered under the `e2e/base` invocation name. The perm-* minimal-data templates cover the election + constituency permutations test family. The `perm-*` invocation KEYS stay FLAT even though the perm template files live
  * under `e2e/perm/*`.
  */

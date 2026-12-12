@@ -71,8 +71,8 @@ const CONFIRMED = nomination({
   constituency_name: { en: 'Espoo' },
   confirmed: true,
   updated_at: V2,
-  parent: { entity_type: 'organization', entity_id: 'o-2', name: { en: 'Placeholder Party' }, short_name: null },
-  parent_status: 'placeholder',
+  parent: { entity_type: 'organization', entity_id: 'o-2', name: { en: 'Provisional Party' }, short_name: null },
+  parent_status: 'provisional',
   parent_confirmed: false
 });
 const REQUESTED = nomination({
@@ -150,12 +150,12 @@ describe('NominationsPanel', () => {
     expect(heading?.textContent).toContain('adminApp.contestants.nominations.title');
     expect(section.getAttribute('aria-labelledby')).toBe(heading?.id);
 
-    const [linked, placeholder, requested] = rows(root);
+    const [linked, provisional, requested] = rows(root);
     expect(rows(root)).toHaveLength(3);
     for (const text of ['Parliament', 'Helsinki', 'Green Party', 'nominations.status.linked', 'confirmed.no'])
       expect(linked.textContent).toContain(text);
-    for (const text of ['Municipal', 'Espoo', 'Placeholder Party', 'nominations.status.placeholder', 'confirmed.yes'])
-      expect(placeholder.textContent).toContain(text);
+    for (const text of ['Municipal', 'Espoo', 'Provisional Party', 'nominations.status.provisional', 'confirmed.yes'])
+      expect(provisional.textContent).toContain(text);
     for (const text of ['New Party', 'nominations.status.requested']) expect(requested.textContent).toContain(text);
   });
 

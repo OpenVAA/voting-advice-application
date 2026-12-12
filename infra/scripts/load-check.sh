@@ -100,31 +100,6 @@ const problem = journeyProblem(journey, baseUrl, keyPresent === "yes", supabaseO
 if (problem !== null) stop(`journey refused: ${problem}`);
 '
 
-# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security, by privilegedKeyProblem of scripts/lib/privileged-key.mjs, the module the hosted probe refuses keys with. It replaces the KEY_CHECK_JS of common.sh.
-KEY_CHECK_JS='
-import { pathToFileURL } from "node:url";
-const [rules] = process.argv.slice(1);
-const { privilegedKeyProblem } = await import(pathToFileURL(rules).href);
-const problem = privilegedKeyProblem(
-  process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
-  "SUPABASE_PUBLISHABLE_KEY",
-  "the load check never takes a key that bypasses row-level security"
-);
-if (problem !== null) {
-  process.stderr.write(problem + "\n");
-  process.exit(1);
-}
-'
-
-# The one Supabase origin a journey may ask for the base URL: the local Supabase API for a local base, the pinned staging project for the staging base, and nothing, which admits any one <ref>.supabase.co host, for any other https origin.
-admitted_supabase_origin() {
-  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then
-    printf '%s\n' "$LOCAL_SUPABASE_ORIGIN"
-  elif [ "$BASE_URL" = "$STAGING_URL" ]; then
-    printf 'https://%s.supabase.co\n' "$STAGING_SUPABASE_REF"
-  fi
-}
-
 check_arguments() {
   local rate_re='^[1-9][0-9]*$' reason key_present=no
 
@@ -150,8 +125,7 @@ check_arguments() {
   fi
   if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
     key_present=yes
-    reason="$(node --input-type=module -e "$KEY_CHECK_JS" "$SCRIPT_DIR/../../scripts/lib/privileged-key.mjs" 2>&1)" ||
-      usage_error "key refused: $reason"
+    check_publishable_key
   fi
   reason="$(node --input-type=module -e "$PLAN_CHECK_JS" "$K6_DIR/journey.js" "$JOURNEY" "$STEPS" "$MAX_RATE" "$BASE_URL" "$key_present" "$SUPABASE_ORIGIN" 2>&1)" ||
     usage_error "$reason"
@@ -194,31 +168,6 @@ run_check() {
 # ---------------------------------------------------------------------------------------------------
 # Self-test. A stand-in docker on the PATH records whether it was called; no container runs.
 # ---------------------------------------------------------------------------------------------------
-
-# Runs the script with the stand-in docker first on the PATH; sets ST_STATUS and ST_CALLED (yes when docker was run).
-st_run() {
-  ST_STATUS=0
-  rm -f "$ST/docker-called" "$ST/docker-args"
-  PATH="$ST/bin:$PATH" bash "$SCRIPT_PATH" "$@" > "$ST/run.out" 2>&1 || ST_STATUS=$?
-  if [ -e "$ST/docker-called" ]; then ST_CALLED=yes; else ST_CALLED=no; fi
-}
-
-# A refusal: exit 2, the expected reason in the output, and docker never called.
-st_refused() {
-  local name="$1" reason="$2"
-  shift 2
-  st_run "$@"
-  if [ "$ST_STATUS" -eq 2 ] && [ "$ST_CALLED" = "no" ] && grep -qF -- "$reason" "$ST/run.out"; then
-    st_result "$name" pass
-  else
-    st_result "$name" fail
-  fi
-}
-
-# A JWT-shaped value of the given payload text; the signature is not checked.
-st_jwt() {
-  printf '%s.%s.c2ln' "$(printf '{"alg":"HS256"}' | base64 | tr '+/' '-_' | tr -d '=\n')" "$(printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '=\n')"
-}
 
 st_journey() {
   local file="$1" base="$2"

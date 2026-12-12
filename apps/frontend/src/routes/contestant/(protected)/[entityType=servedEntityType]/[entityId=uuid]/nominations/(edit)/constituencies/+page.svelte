@@ -269,7 +269,7 @@ Everything that differs between entity types is a text whose key the page builds
         class="small-info mt-sm text-center"
         id={SELECT_FIRST_ID}
         data-testid="contestant-nomination-constituencies-select-first">
-        {t('contestantApp.nominations.constituencies.selectFirst')}
+        {t('contestantApp.nominations.constituencies.selectionRequired')}
       </p>
     {/if}
     {#if noElectionHeld}

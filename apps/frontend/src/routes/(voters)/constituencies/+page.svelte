@@ -73,11 +73,13 @@ See `+page.ts` for possible redirects.
   let canSubmit = $derived(selectionComplete && constituencyId.length > 0);
   /** The id of the sentence that says why Continue is disabled. */
   const CONTINUE_REASON_ID = 'voter-constituencies-continue-reason';
-  /** The key of the sentence that says why Continue is disabled, or nothing while it is not. */
-  const continueBlockedReason = $derived.by((): TranslationKey | undefined => {
-    if (!selectionComplete) return 'constituencies.selectFirst';
-    if (constituencyId.length === 0) return 'constituencies.noElectionHeld';
-    return undefined;
+  /** The sentence that says why Continue is disabled, or nothing while it is not or there is nothing to select. */
+  const continueReason = $derived.by((): string | undefined => {
+    if (!elections.length) return undefined;
+    let key: TranslationKey | undefined;
+    if (!selectionComplete) key = 'constituencies.selectionRequired';
+    else if (constituencyId.length === 0) key = 'constituencies.noElectionHeld';
+    return key && t(key);
   });
 
   async function handleSubmit(): Promise<void> {
@@ -131,15 +133,20 @@ See `+page.ts` for possible redirects.
   {/if}
 
   {#snippet primaryActions()}
-    {#if continueBlockedReason && elections.length}
-      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid={CONTINUE_REASON_ID}>
-        {t(continueBlockedReason)}
+    {#if elections.length}
+      <!-- Always rendered, so that the reason put into it is announced. -->
+      <p
+        id={CONTINUE_REASON_ID}
+        role="status"
+        class={continueReason ? 'mb-md text-center' : undefined}
+        data-testid={CONTINUE_REASON_ID}>
+        {continueReason ?? ''}
       </p>
     {/if}
     <Button
       onclick={handleSubmit}
       disabled={!canSubmit}
-      disabledReasonId={continueBlockedReason && elections.length ? CONTINUE_REASON_ID : undefined}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
       onDisabledPress={() =>
         document
           .querySelector<HTMLElement>('[data-testid="voter-constituencies-list"] :is(select, input):not([disabled])')

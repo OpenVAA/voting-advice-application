@@ -299,7 +299,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
   /** The entity's decided notices, read as its editor or, in act-as, as an administrator. */
   const notices = createEntityNotices(() => {
     const entity = contestantCtx.selectedEntity;
-    return entity && { type: entity.type, id: entity.id, asAdmin: !!contestantCtx.actAs };
+    return entity && { type: entity.type, id: entity.id, actAs: !!contestantCtx.actAs };
   });
 
   // Read again whenever the selected entity or the act-as state changes.

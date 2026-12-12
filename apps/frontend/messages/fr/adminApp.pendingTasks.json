@@ -104,7 +104,7 @@
     },
     "kinds": {
       "nameChange": "Changement de nom",
-      "placeholder": "Parti non confirmé",
+      "provisional": "Parti non confirmé",
       "requestedAlliance": "Alliance demandée",
       "requestedParty": "Parti demandé",
       "unconfirmed": "Candidature non confirmée"
@@ -141,9 +141,9 @@
     },
     "parentRequired": {
       "group": "Cette élection exige un parti : une candidature refusée doit en recevoir un autre.",
-      "placeholder": "Cette élection exige un parti : ce parti ne peut être supprimé qu’en le fusionnant avec un autre."
+      "provisional": "Cette élection exige un parti : ce parti ne peut être supprimé qu’en le fusionnant avec un autre."
     },
-    "placeholder": {
+    "provisional": {
       "children": [
         {
           "declarations": ["input count"],
@@ -154,7 +154,8 @@
             "count=*": "{count} candidatures sous ce parti"
           }
         }
-      ]
+      ],
+      "openParty": "Ouvrir le parti pour le confirmer"
     },
     "readOnly": "Vous voyez les tâches en attente, mais les traiter nécessite une autorisation que vous n’avez pas.",
     "regionLabel": "Tableau des tâches en attente",
@@ -185,7 +186,7 @@
       "confirm": "Confirmer",
       "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat et son parti sont confirmés.",
       "confirmNominationPrompt": "Confirmer cette candidature ?",
-      "confirmPartyBody": "Le parti devient un parti confirmé du projet.",
+      "confirmPartyBody": "La candidature du parti dans cette élection et cette circonscription est confirmée. Les électeurs la voient dès que le parti lui-même est confirmé.",
       "confirmPartyPrompt": "Confirmer ce parti ?",
       "delete": "Supprimer",
       "deleteBody": "Ses candidatures restent sans parti.",

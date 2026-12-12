@@ -1,6 +1,7 @@
 import type { QueueRow } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { BulkPlan } from '../bulkPlan';
+import type { ResolveRights } from '../resolveRights';
 
 export type BulkActionBarProps = SvelteHTMLElements['div'] & {
   /**
@@ -11,6 +12,10 @@ export type BulkActionBarProps = SvelteHTMLElements['div'] & {
    * The ids of the selected rows. An id of a row not on the page is ignored.
    */
   selected: ReadonlySet<string>;
+  /**
+   * Which kinds of row the user may resolve. A selected row of another kind is left out of both actions.
+   */
+  mayResolve: ResolveRights;
   /**
    * Called with the plan the admin confirmed, which holds at least one action.
    */

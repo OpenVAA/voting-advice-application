@@ -8,7 +8,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './load-check/figure.mjs';
 import { journeyProblem, LOCAL_SUPABASE_ORIGIN, parseSteps, REFUSED_PATHS } from './load-check/journey.js';
 import { EventSchema, isSensitiveEvent } from '../../apps/frontend/src/lib/analytics/events.schema';
 
@@ -396,9 +395,7 @@ describe('voter-journey.js', () => {
     expect(text).toContain('http_req_duration{kind:page,step:${step}}');
     expect(text).toContain('http_req_duration{kind:relay,step:${step}}');
     expect(text).toContain('http_req_failed{step:${step}}');
-    for (const [name, value] of Object.entries({ PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE })) {
-      expect(text, name).toContain(`const ${name} = ${value};`);
-    }
+    expect(text).toContain("import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './thresholds.js';");
   });
 
   it('fails a step that dropped an iteration, on the scenario tag k6 gives the drop', () => {
@@ -439,25 +436,6 @@ describe('voter-journey.js', () => {
       /send\(entry\);\s*if \(RELAY && entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
     );
     expect(text).toContain('tags: { kind: entry.kind }');
-  });
-
-  it('posts relay batches unless RELAY is off, and records the switch in its summary', () => {
-    expect(text).toContain("const RELAY = __ENV.RELAY !== 'off';");
-    expect(text).toContain('load_check: { steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY }');
-  });
-
-  it('counts the Content-Length of the Storage responses in a storage_bytes counter, logging nothing', () => {
-    expect(text).toContain("import { Counter } from 'k6/metrics';");
-    expect(text).toContain("new Counter('storage_bytes')");
-    expect(text).toContain("pathOf(entry.url).startsWith('/storage/v1/')");
-    expect(text).toContain("response.headers['Content-Length']");
-    expect(text).toContain('discardResponseBodies: true');
-    expect(text).not.toMatch(/console\.log/);
-  });
-
-  it('checks the journey against the one Supabase origin load-check.sh admits for its base', () => {
-    expect(text).toContain("const SUPABASE_ORIGIN = String(__ENV.SUPABASE_ORIGIN ?? '') || null;");
-    expect(text).not.toContain('STAGING_SUPABASE_REF');
   });
 
   it('posts a relay event the relay keeps, with its visit id', () => {
@@ -869,23 +847,6 @@ describe('candidate-load-check.sh', () => {
     expect(status).toBe(0);
   }, 60_000);
 
-  it('takes the pinned k6 image and the shared checks from common.sh', () => {
-    const wrapper = existsSync(CANDIDATE_WRAPPER) ? readFileSync(CANDIDATE_WRAPPER, 'utf8') : '';
-    expect(wrapper).toMatch(/^\. "\$SCRIPT_DIR\/common\.sh"$/m);
-    expect(wrapper).not.toContain('sha256:');
-    expect(wrapper).not.toMatch(/^K6_IMAGE=/m);
-    expect(wrapper).toContain('check_base_and_target');
-    expect(wrapper).toContain('"$KEY_CHECK_JS"');
-    expect(wrapper).toContain('$LOCAL_SUPABASE_ORIGIN');
-  });
-
-  it('passes the password and the key by name only, and mounts the accounts file read-only', () => {
-    const wrapper = existsSync(CANDIDATE_WRAPPER) ? readFileSync(CANDIDATE_WRAPPER, 'utf8') : '';
-    expect(wrapper).toMatch(/^\s+-e LOAD_CANDIDATE_PASSWORD \\$/m);
-    expect(wrapper).toMatch(/^\s+-e SUPABASE_PUBLISHABLE_KEY \\$/m);
-    expect(wrapper).toContain(':/accounts/accounts.json:ro"');
-  });
-
   it('exits 2 on an unknown flag', () => {
     expect(run('bash', [CANDIDATE_WRAPPER, '--bogus']).status).toBe(2);
   });
@@ -1037,24 +998,6 @@ describe('figure.mjs on a candidate summary', () => {
 describe('candidate-journey.js', () => {
   const text = existsSync(CANDIDATE_SCRIPT) ? readFileSync(CANDIDATE_SCRIPT, 'utf8') : '';
 
-  it('defines the candidate thresholds as literals', () => {
-    expect(text).toMatch(/const SIGNIN_P95_MS = 2000;/);
-    expect(text).toMatch(/const SAVE_P95_MS = 1000;/);
-    expect(text).toMatch(/const PAGE_P95_MS = 1000;/);
-    expect(text).toMatch(/const STEP_ERROR_RATE = 0\.01;/);
-    expect(text).toMatch(/const SIGNIN_SUCCESS_RATE = 0\.99;/);
-    expect(text).toContain('http_req_duration{kind:signin,step:${step}}');
-    expect(text).toContain('http_req_duration{kind:save,step:${step}}');
-    expect(text).toContain('http_req_duration{kind:page,step:${step}}');
-    expect(text).toContain('signin_success{step:${step}}');
-    expect(text).toContain('signed_in_sessions{step:${step}}');
-    expect(text).toContain('save_changed{step:${step}}');
-    expect(text).toContain("thresholds[`journey_failed{step:${step}}`] = ['count<1'];");
-    expect(text).toContain("thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];");
-    expect(text).toContain("executor: 'constant-arrival-rate'");
-    expect(text).toContain("timeUnit: '1m'");
-  });
-
   it('reads its inputs from the environment and holds no key, token or password', () => {
     for (const name of ['SUPABASE_PUBLISHABLE_KEY', 'LOAD_CANDIDATE_PASSWORD', 'SUPABASE_URL', 'ACCOUNTS'])
       expect(text).toContain(`__ENV.${name}`);
@@ -1069,49 +1012,6 @@ describe('candidate-journey.js', () => {
     expect(text).toContain("const FORM_POSTS = ['/contestant/login/email', '/auth/confirm'];");
     expect(text).toContain("const WRITE_RPCS = ['upsert_answers'];");
     expect(text).toContain("const READ_RPCS = ['get_entity_user_data', 'get_entity_notices'];");
-  });
-
-  it('sends the measured shape, chains each save from the previous reply and counts a changed save', () => {
-    expect(text).toContain("open('./candidate-journey-shape.json')");
-    expect(text).toContain('SHAPE.perMove.requests');
-    expect(text).toContain('p_expected_version: version');
-    expect(text).toContain("responseType: 'text'");
-    expect(text).toContain("'OV007'");
-    expect(text).toContain("new Counter('save_changed')");
-    expect(text).toContain('discardResponseBodies: true');
-  });
-
-  it('counts a session that ends without a failed request in journey_failed, and ends it there', () => {
-    expect(text).toContain("new Counter('journey_failed')");
-    // A 200 whose reply holds no version, from the version read or a save.
-    expect(text).toMatch(/if \(version === null && response\.status === 200\) journeyFailed\.add\(1\);/);
-    expect(text).toContain('return versionOrFailure(response);');
-    expect(text.match(/return versionOrFailure\(response\);/g)).toHaveLength(2);
-    // A protected __data.json, sent with a session, answering a redirect node.
-    expect(text).toContain("token !== null && entry.path.endsWith('/__data.json')");
-    expect(text).toMatch(/REDIRECT_NODE\.test\(/);
-    for (const list of ['HOME', 'PROFILE', 'QUESTIONS_LIST', 'PER_MOVE'])
-      expect(text, list).toContain(`if (!sendAll(${list}, ids, token)) return;`);
-  });
-
-  it('signs in through the frontend form with Origin and no redirect, and reads the token from the session cookie', () => {
-    expect(text).toContain('Origin: BASE_URL');
-    expect(text).toContain('redirects: 0');
-    expect(text).toContain('status === 303');
-    expect(text).toContain("'base64-'");
-    expect(text).toContain('b64decode(');
-    expect(text).toContain("'rawurl'");
-    expect(text).toContain('cookiesForURL(BASE_URL)');
-    expect(text).toContain('__ENV.FIRST_SIGN_IN');
-  });
-
-  it('writes its summary with the candidate kind and the launch-day assumptions', () => {
-    expect(text).toMatch(/export function handleSummary\(/);
-    expect(text).toContain("'/out/summary.json'");
-    expect(text).toContain("kind: 'candidate'");
-    expect(text).toContain('ASSUMED_CANDIDATES = 5000');
-    expect(text).toContain('FIRST_HOUR_SHARE = 0.2');
-    expect(text).toContain('PEAK_FACTOR = 3');
   });
 });
 

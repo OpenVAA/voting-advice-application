@@ -23,24 +23,14 @@
  */
 
 import { parseArgs } from 'node:util';
+import { describeCliError, loadRepoEnv, parseProjectIdFlag } from './cliEnv';
 import { TEARDOWN_USAGE } from './teardown-help';
 import { planTeardownDeletes } from '../bulkCalls';
-import { isLocalSupabaseUrl } from '../localSupabaseUrl';
 import { SupabaseAdminClient } from '../supabaseAdminClient';
-import { UUID_SHAPE } from '../template/schema';
 import type { TeardownRow } from '../bulkCalls';
 import type { LocalityGuardOptions } from '../localSupabaseUrl';
 
-// Load repo-root .env if present (Node 22+ built-in). Silent no-op if missing.
-try {
-  process.loadEnvFile(new URL('../../../../.env', import.meta.url).pathname);
-} catch {
-  // no .env at repo root — env must be exported manually
-}
-// Fall back to PUBLIC_SUPABASE_URL when SUPABASE_URL is absent (URL is not sensitive; only the secret key is). Dev ergonomics: root .env shared with the frontend works for teardown too.
-if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
-  process.env.SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL;
-}
+loadRepoEnv();
 
 /**
  * Build the teardown CLI's service-role client from the environment as it is when this is called.
@@ -69,7 +59,7 @@ export interface TeardownTarget {
 /**
  * Decide the teardown CLI's target before any client is built.
  *
- * Without a project id the CLI clears the default project and reopens it, as it always has. With one it clears that project only and never reopens it, so tearing down a project that was never open, such as a load-test project, cannot open it to voters. A non-local Supabase URL requires a project id, as the seed CLI does, so a hosted run never falls back to the default project.
+ * Without a project id the CLI clears the default project and reopens it. With one it clears that project only and never reopens it, so tearing down a project that was never open, such as a load-test project, cannot open it to voters. The project id is checked by {@link parseProjectIdFlag}, so a hosted run never falls back to the default project.
  *
  * @param args.projectId - the `--project-id` value, if given.
  * @param args.supabaseUrl - the Supabase URL the client will use, if set.
@@ -83,13 +73,8 @@ export function resolveTeardownTarget({
   projectId?: string;
   supabaseUrl?: string;
 }): TeardownTarget {
-  if (projectId !== undefined && !UUID_SHAPE.test(projectId)) {
-    throw new Error(`--project-id must be a UUID (got '${projectId}').`);
-  }
-  if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && projectId === undefined) {
-    throw new Error('a non-local Supabase host requires --project-id <uuid>: name the project to clear.');
-  }
-  return { projectId, reopenProject: projectId === undefined };
+  const target = parseProjectIdFlag(projectId, supabaseUrl);
+  return { projectId: target, reopenProject: target === undefined };
 }
 
 /**
@@ -286,11 +271,7 @@ if (isDirectInvocation) {
     );
     process.exit(0);
   } catch (err) {
-    const message = (err as Error)?.message ?? String(err);
-    const rephrased = /fetch failed|ECONNREFUSED|ENOTFOUND/.test(message)
-      ? `Cannot reach Supabase at ${process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'}. Is 'supabase start' running?`
-      : message;
-    process.stderr.write(`Error: ${rephrased}\n`);
+    process.stderr.write(`Error: ${describeCliError(err, process.env.SUPABASE_URL)}\n`);
     process.exit(1);
   }
 }

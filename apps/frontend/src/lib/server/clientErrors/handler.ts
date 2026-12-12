@@ -5,7 +5,7 @@
  *
  * ## What it reads
  *
- * Five request headers by name, `sec-fetch-site`, `origin`, `content-type`, `content-length` and `sec-gpc`, and the body; `sec-gpc` is read only to decide the forward. No other header is read and no client address or cookie is taken, so the visitor's address, software and session never reach the line.
+ * Five request headers by name, `sec-fetch-site`, `origin`, `content-type`, `content-length` and `sec-gpc`, and the body; `sec-gpc` is read only to decide the forward. The first four and the body are read by `readSameOriginJson`, the preamble every same-origin JSON endpoint shares. No other header is read and no client address or cookie is taken, so the visitor's address, software and session never reach the line.
  *
  * ## What it keeps
  *
@@ -13,7 +13,7 @@
  *
  * ## Where it goes
  *
- * The line is always written. The record it was written from is then handed to the optional `forward`, only when the request carries no `Sec-GPC`; the drop-count line is never forwarded.
+ * The line is always written. The record it was written from is then handed to the optional `forward` only when the report says the browser's send policy allows it, which takes the analytics consent and the `trackEvents` setting of the page's app into account, and the request carries no `Sec-GPC`. The drop-count line is never forwarded.
  *
  * ## When it answers
  *
@@ -27,8 +27,7 @@ import {
   MAX_CLIENT_ERROR_BODY_BYTES
 } from '#lib/clientErrors/clientErrorReport.ts';
 import { parseWireReport } from '#lib/clientErrors/scrub.ts';
-import { readCappedBody } from '#lib/server/http/readCappedBody.ts';
-import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
+import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { ScrubbedReport } from '#lib/clientErrors/scrub.ts';
 import type { TokenBucket } from './rateLimit';
@@ -51,7 +50,7 @@ export type ClientErrorDeps = {
   build: string;
   /** The handler's clock in epoch milliseconds; `Date.now` by default. */
   now?: () => number;
-  /** Receives the record of each accepted report whose request carries no `Sec-GPC`, after its line is written. */
+  /** Receives the record of each accepted report that the browser allowed to be forwarded and whose request carries no `Sec-GPC`, after its line is written. */
   forward?: (record: LogRecord) => void;
 };
 
@@ -61,32 +60,19 @@ export type ClientErrorStatus = 204 | 400 | 403 | 413 | 415 | 429;
 /**
  * Judge one client error report and write it as one JSON line.
  *
- * The steps run in order and each returns as soon as it decides: same origin, media type, size, the body, the vocabulary, the rate limit, the line.
+ * The steps run in order and each returns as soon as it decides: same origin, media type, size, the body, the vocabulary, the rate limit, the line, the forward.
  *
  * @param input - The request and the server's own origin.
- * @param deps - The limiter, the writer, the server's build id and an optional clock.
+ * @param deps - The limiter, the writer, the server's build id, an optional clock and the optional forward.
  * @returns The status to answer with. It never throws for anything a client sends.
  */
 export async function handleClientError(
   { request, origin }: ClientErrorInput,
   { limiter, write, build, now = Date.now, forward }: ClientErrorDeps
 ): Promise<ClientErrorStatus> {
-  const { headers } = request;
-  if (!isSameOriginRequest(headers, origin)) return 403;
-  if (!isJsonRequest(headers)) return 415;
-  const declaredLength = headers.get('content-length');
-  if (declaredLength !== null && Number(declaredLength) > MAX_CLIENT_ERROR_BODY_BYTES) return 413;
-
-  const body = await readCappedBody(request, MAX_CLIENT_ERROR_BODY_BYTES);
+  const body = await readSameOriginJson(request, origin, MAX_CLIENT_ERROR_BODY_BYTES);
   if ('status' in body) return body.status;
-
-  let json: unknown;
-  try {
-    json = JSON.parse(body.text);
-  } catch {
-    return 400;
-  }
-  const parsed = parseWireReport(json);
+  const parsed = parseWireReport(body.json);
   if (!parsed.ok) return 400;
 
   if (!limiter.take()) return 429;
@@ -109,7 +95,7 @@ export async function handleClientError(
   // The count only: the caught error may quote the line it could not write.
   if (failed > 0) log.warn('Client error handler could not write lines', { failed });
 
-  if (forward !== undefined && headers.get('sec-gpc') === null) {
+  if (forward !== undefined && parsed.report.forward === true && request.headers.get('sec-gpc') === null) {
     try {
       forward(record);
     } catch {

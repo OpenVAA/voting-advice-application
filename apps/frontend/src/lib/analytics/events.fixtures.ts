@@ -3,6 +3,7 @@
  *
  * The object is checked against `Record<EventName, WireEvent>`, so a name added to the vocabulary without a sample here does not compile. Every sample carries each optional attribute its event admits, so that a test which breaks one attribute starts from a value where that attribute is present.
  */
+import type { ExceptionEvent } from './analyticsEvent.type';
 import type { EventName, WireEvent } from './events.schema';
 
 /** A fixed UUIDv7, used as the visit id of every sample that may carry one. */
@@ -150,3 +151,41 @@ export const VALID_EVENTS = {
     }
   }
 } satisfies Record<EventName, WireEvent>;
+
+/**
+ * A valid `$exception` event, as the server builds it from a voter's navigation error report with two frames. Every optional attribute is present.
+ */
+export const VALID_EXCEPTION_EVENT: ExceptionEvent = {
+  name: '$exception',
+  time: 1_792_400_000_000,
+  app: 'voter',
+  attributes: {
+    $exception_list: [
+      {
+        type: 'TypeError',
+        value: 'x is not a function',
+        mechanism: { handled: false, synthetic: false },
+        stacktrace: {
+          type: 'raw',
+          frames: [
+            { platform: 'web:javascript', function: 'fn', filename: '/_app/x.js', lineno: 2, colno: 3, in_app: true },
+            {
+              platform: 'web:javascript',
+              function: 'new Foo',
+              filename: '/_app/y.js',
+              lineno: 10,
+              colno: 20,
+              in_app: true
+            }
+          ]
+        }
+      }
+    ],
+    $exception_level: 'error',
+    kind: 'navigation',
+    routeId: '/(voters)/elections',
+    status: 503,
+    build: 'server-1',
+    clientBuild: 'client-1'
+  }
+};
