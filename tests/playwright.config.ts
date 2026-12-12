@@ -58,7 +58,7 @@ if (fs.existsSync(probesDir)) {
  * Scoped deliberately to a single file, `voter-journey.spec.ts`. Adding a file here is a deliberate budget decision for that file, not a quiet widening of this table.
  */
 const SOFT_ASSERTION_BUDGETS: Record<string, number> = {
-  'specs/voter/voter-journey.spec.ts': 136
+  'specs/voter/voter-journey.spec.ts': 139
 };
 
 /**

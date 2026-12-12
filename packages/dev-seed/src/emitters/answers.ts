@@ -8,6 +8,8 @@
  * shape-valid ONLY. Subdimension projection / MISSING_VALUE handling stays in `@openvaa/matching`. This emitter does NOT produce correlated or clustered answers — the latent-factor emitter does that.
  */
 
+import { getCustomDataBounds } from '@openvaa/app-shared';
+import { getEffectiveSelectionBounds } from '@openvaa/data';
 import type { Faker } from '@faker-js/faker';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../ctx';
@@ -41,6 +43,7 @@ type QuestionType = Enums<'question_type'>;
  *  - `image` — `null` (opaque JSONB; the upload path lives in the writer).
  *  - `singleChoiceOrdinal` / `singleChoiceCategorical` — random choice id from `q.choices[].id`.
  *  - `multipleChoiceCategorical` — random non-empty subset of `q.choices[].id`.
+ *  - `preferenceOrder` — random ranking of distinct `q.choices[].id` whose length lies in the effective bounds (see `rankingBoundsOf`).
  */
 export function defaultRandomValidEmit(
   _candidate: TablesInsert<'candidates'>,
@@ -82,6 +85,8 @@ function emitValueFor(q: TablesInsert<'questions'>, faker: Faker, refDate: Date)
       return pickOneChoiceId(q, faker);
     case 'multipleChoiceCategorical':
       return pickMultipleChoiceIds(q, faker);
+    case 'preferenceOrder':
+      return pickRanking(q, faker);
     default: {
       // Exhaustiveness guardrail — if a new question_type is added to the DB enum, this branch fires at compile time via `never`. Runtime fallback to null keeps the generator running; the DB upsert will surface the error with a clearer message than a throw from here would.
       const _exhaustive: never = type;
@@ -107,9 +112,7 @@ const NUMBER_FALLBACK_RANGE = { min: 0, max: 100 } as const;
  * ONE `faker.number.int` draw whatever the range — the pinned-seed determinism contract depends on the number of faker reads per question staying fixed.
  */
 function emitNumberInDeclaredRange(q: TablesInsert<'questions'>, faker: Faker): number {
-  const customData = (q.custom_data ?? {}) as { min?: unknown; max?: unknown };
-  const min = typeof customData.min === 'number' ? customData.min : NUMBER_FALLBACK_RANGE.min;
-  const max = typeof customData.max === 'number' ? customData.max : NUMBER_FALLBACK_RANGE.max;
+  const { min = NUMBER_FALLBACK_RANGE.min, max = NUMBER_FALLBACK_RANGE.max } = getCustomDataBounds(q.custom_data);
   return faker.number.int({ min, max });
 }
 
@@ -131,6 +134,30 @@ function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Arra
     picked.push(choices[faker.number.int({ min: 0, max: choices.length - 1 })]);
   }
   return picked;
+}
+
+/**
+ * One `faker.helpers.arrayElements` call: a random subset in random order, which is a ready-made ranking.
+ */
+function pickRanking(q: TablesInsert<'questions'>, faker: Faker): Array<string> | null {
+  const choices = extractChoiceIds(q);
+  if (choices.length === 0) return null;
+  const { min, max } = rankingBoundsOf(choices.length, q.custom_data);
+  return faker.helpers.arrayElements(choices, { min, max });
+}
+
+/**
+ * The effective bounds of a ranking (`preferenceOrder`) question: how many choices an answer must rank at least and may rank at most.
+ *
+ * Reads the numeric `custom_data.minSelections` and `custom_data.maxSelections` and applies `getEffectiveSelectionBounds` of `@openvaa/data`, the one rule shared with the data model: when neither bound is set, the answer ranks every choice; otherwise it ranks from `minSelections` (default 1) to `maxSelections` (default every choice). Only a number counts as set. The database refuses a question whose bound lies above its choice count, so the data model's clamp of such a bound never applies to a seeded question.
+ *
+ * @param choiceCount - The number of choices the question has.
+ * @param customData - The question's `custom_data`.
+ * @returns The effective `{ min, max }`.
+ */
+export function rankingBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
+  const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
+  return getEffectiveSelectionBounds(choiceCount, min, max);
 }
 
 function extractChoiceIds(q: TablesInsert<'questions'>): Array<string> {

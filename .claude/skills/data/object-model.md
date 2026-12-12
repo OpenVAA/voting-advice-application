@@ -16,7 +16,7 @@ Do NOT duplicate these diagrams -- always refer to the README as the single sour
 
 ## Object Type Hierarchy
 
-All 21 concrete types organized by inheritance chain. Values in parentheses are `OBJECT_TYPE` string values from `packages/data/src/core/objectTypes.ts`.
+All 22 concrete types organized by inheritance chain. Values in parentheses are `OBJECT_TYPE` string values from `packages/data/src/core/objectTypes.ts`.
 
 ```
 Updatable (abstract)
@@ -40,6 +40,7 @@ Updatable (abstract)
             SingleChoiceCategoricalQuestion ('singleChoiceCategoricalQuestion')
           MultipleChoiceQuestion (abstract)
             MultipleChoiceCategoricalQuestion ('multipleChoiceCategoricalQuestion')
+            PreferenceOrderQuestion ('preferenceOrderQuestion')
     Entity (abstract)
       Candidate ('candidate')
       Organization ('organization')
@@ -101,7 +102,7 @@ Source: `packages/data/src/objects/questions/base/questionTypes.ts`
 
 - **SIMPLE_QUESTION_TYPE:** Text, Number, Boolean, Image, Date, MultipleText
 - **SINGLE_CHOICE_QUESTION_TYPE:** SingleChoiceOrdinal, SingleChoiceCategorical
-- **MULTIPLE_CHOICE_QUESTION_TYPE:** MultipleChoiceCategorical
+- **MULTIPLE_CHOICE_QUESTION_TYPE:** MultipleChoiceCategorical, PreferenceOrder
 - **CHOICE_QUESTION_TYPE** = SINGLE_CHOICE + MULTIPLE_CHOICE (auto-derived via spread)
 - **QUESTION_TYPE** = SIMPLE + CHOICE (auto-derived via spread)
 
@@ -112,10 +113,10 @@ Source: `packages/data/src/objects/questions/base/questionTypes.ts`
 - Boolean -- maps true/false to coordinate
 - Number -- matchable if `min` and `max` are defined in data
 - Date -- matchable if `min` and `max` dates are defined
+- MultipleChoiceCategorical -- one binary subdimension per choice
+- PreferenceOrder -- one subdimension per choice pair, a single one for two choices
 
-**Not matchable:** Text, Image, MultipleText, MultipleChoiceCategorical (not yet implemented).
-
-**Not implemented:** PreferenceOrder (planned, based on MultipleChoiceCategorical).
+**Not matchable:** Text, Image, MultipleText.
 
 ## Question Category Types
 

@@ -41,7 +41,7 @@ Follow these steps in order.
    - `isQuestion()` uses `.endsWith('Question')` -- no change needed
    - If ChoiceQuestion subtype: add to `isChoiceQuestion()` condition
    - If SingleChoiceQuestion: add to `isSingleChoiceQuestion()` condition
-   - If MultipleChoiceQuestion: add to `isMultipleChoiceQuestion()` condition
+   - `isMultipleChoiceCategoricalQuestion()` matches the categorical multiple-choice question only; a new `MultipleChoiceQuestion` subtype joins `isChoiceQuestion()` and gets its own guard, as `PreferenceOrderQuestion` does with `isPreferenceOrderQuestion()`
 
 6. **Update QuestionVariant** `objects/questions/variants/variants.ts`
    - Add to `QUESTION_VARIANT` map: `[QUESTION_TYPE.{Name}]: {Name}Question`

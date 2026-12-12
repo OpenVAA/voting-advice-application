@@ -60,9 +60,6 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
 - The constructors for the `Entity`, `Nomination` and `Question` variants require a redundant `type` to be passed in the arguments, although this could be added by default. This could be changed in the future.
 - Currently no way to define the internals of the `customData` property all [`DataObjectData`](./src/core/dataObject.type.ts) share
 - Currently no way to extend the model with new subclasses _ad hoc_. This could perhaps be remedied by making provision methods of objects user-definable such that their return types would be used to type the `children` collections.
-- Question types not fully implemented:
-  - [`MultipleChoiceCategoricalQuestion`](./src/objects/questions/variants/multipleChoiceCategoricalQuestion.ts) – not matchable yet
-  - `PreferenceOrderQuestion` – not implemented at all (this can be based on [`MultipleChoiceCategoricalQuestion`](./src/objects/questions/variants/multipleChoiceCategoricalQuestion.ts) because the logic for the matching algorithm is the same)
 - Data passed to the provision methods is only partially validated with [`checkObject`](./src/root/dataRoot.ts).
 - The [`OrganizationNomination.allianceNomination`](./src/objects/nominations/variants/organizationNomination.ts) getter may need to be called for all [`OrganizationNomination`](./src/objects/nominations/variants/organizationNomination.ts)s. It calls the [`DataRoot.getAllianceNominationForOrganizationNomination`](./src/root/dataRoot.ts) method each time it’s accessed, so it could be useful to cache the results or save the `allianceNominationId` directly in the [`OrganizationNomination`](./src/objects/nominations/variants/organizationNomination.ts) object.
 - An object is only added to the [`DataRoot`](./src/root/dataRoot.ts)’s collection when using the data provision methods. Thus, it’s possible to create dangling objects by just using the [`DataObject`](./src/core/dataObject.ts) constructors. An option would be to register each object with [`DataRoot`](./src/root/dataRoot.ts) directly in the [`DataObject`](./src/core/dataObject.ts) constructor.
@@ -480,6 +477,7 @@ classDiagram
     class MultipleChoiceQuestion {
       <<Abstract>>
       A base class for all ChoiceQuestions for which multiple values can be selected
+      A valid Answer selects between minSelections and maxSelections Choices
     }
   }
 
@@ -500,7 +498,7 @@ classDiagram
     }
 
     class MultipleChoiceCategoricalQuestion {
-      A (currently) nonmatchable Question whose Answer.value is a possibly ordered array of Choice ids
+      A matchable Question whose Answer.value is a possibly ordered array of Choice ids
       The Choices are categorical, meaning that they cannot be numerically compared in terms of matching
       E.g. "Pick one or more of your favourite colors"
     }
@@ -512,6 +510,12 @@ classDiagram
     class NumberQuestion {
       A possibly matchable Question whose Answer.value is a number
       Matchable if it has a defined min and max range
+    }
+
+    class PreferenceOrderQuestion {
+      A matchable Question whose Answer.value is an array of Choice ids in rank order, best first
+      It may rank only some of the Choices, within the question's minSelections and maxSelections
+      E.g. "Rank the policy areas by their importance to you"
     }
 
     class SingleChoiceCategoricalQuestion {
@@ -543,6 +547,7 @@ classDiagram
   ChoiceQuestion <|-- MultipleChoiceQuestion
   ChoiceQuestion <|-- SingleChoiceQuestion
   MultipleChoiceQuestion <|-- MultipleChoiceCategoricalQuestion
+  MultipleChoiceQuestion <|-- PreferenceOrderQuestion
   SingleChoiceQuestion <|-- SingleChoiceCategoricalQuestion
   SingleChoiceQuestion <|-- SingleChoiceOrdinalQuestion
 

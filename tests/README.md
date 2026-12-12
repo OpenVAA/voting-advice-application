@@ -645,7 +645,7 @@ The same settings on an **open** project are asserted on the base dataset, in `c
 
 #### The contestant scan
 
-`contestant-a11y-scan` runs [`contestant-a11y.spec.ts`](./tests/specs/a11y/contestant-a11y.spec.ts) over the scan core it shares with `a11y-smoke` ([`tests/utils/axeScan.ts`](./tests/utils/axeScan.ts)): nineteen surfaces, each in the light and the dark theme, 38 scans. Every scan first proves its reach: the settled URL is inside the Contestant App and is not the login page, and a marker only that surface renders is on the page. The project also runs three measurements axe does not make, each in both themes: the edge of a profile field, the border of the terms checkbox, and the placeholder of the compact open-answer field against its fill (4.5:1).
+`contestant-a11y-scan` runs [`contestant-a11y.spec.ts`](./tests/specs/a11y/contestant-a11y.spec.ts) over the scan core it shares with `a11y-smoke` ([`tests/utils/axeScan.ts`](./tests/utils/axeScan.ts)): twenty-one surfaces, each in the light and the dark theme, 42 scans. Every scan first proves its reach: the settled URL is inside the Contestant App and is not the login page, and a marker only that surface renders is on the page. The project also runs three measurements axe does not make, each in both themes: the edge of a profile field, the border of the terms checkbox, and the placeholder of the compact open-answer field against its fill (4.5:1).
 
 The surfaces are grouped by the stored session that reaches them. Each session other than the project's own is selected by a `describe` of the spec, with `test.use({ storageState })`:
 
@@ -746,7 +746,7 @@ Lives in [`packages/dev-seed/src/templates/e2e/base.ts`](../packages/dev-seed/sr
 
 - 2 elections + multi-constituency hierarchy (region / municipality)
 - The candidate rows consumed by the journey + permutation specs
-- Mixed opinion question types (Likert-5 + categorical + boolean + number) and info questions
+- Every opinion question type the walks answer: Likert (5/4/7), single-choice categorical, boolean, number, multi-choice (a 2..3 window and an exact-1 window) and a 2..3 ranking, plus info questions of every type including an unbounded ranking
 - An `app_settings.fixed[0].settings` block that suppresses intermediate pages (questions intro, category intros, popups) by default — settings-mutating specs re-enable them transiently
 - A `contestantApp` settings root that serves **both** entity types: `servedEntityTypes: { candidate: { registrationModes: ['email', 'code'] }, organization: { registrationModes: ['email', 'code'] } }`. The contestant app therefore names itself with `dynamic.contestantAppName.candidateAndOrganization` under this dataset, and the login page offers the same registration entries as a candidates-only project, because organizations are allowed the two modes candidates are
 - Three rows reserved for entity-selection tests: the candidates `test-e2e-base-ca-sel-a` and `test-e2e-base-ca-sel-b` and the organization `test-e2e-base-or-sel`. Each is seeded `confirmed: false` with one nomination in the regional election (constituency `test-e2e-base-co-reg-n`) and no editor grant. Unconfirmed rows and their nominations are invisible to voters, so a test may write to these three without moving a voter assertion; a test that edits one grants its own editor and removes it again. The two candidates carry the answers of `test-e2e-base-ca-aa-1` and differ from each other on `test-e2e-base-qu-opin-base-1-likert5` alone

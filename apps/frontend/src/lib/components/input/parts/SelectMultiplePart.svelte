@@ -229,7 +229,7 @@ See `SelectMultiplePart.type.ts`.
           <Button
             type="button"
             variant="icon"
-            icon="collapse"
+            icon="moveUp"
             text={t('components.input.moveOptionUp', name)}
             disabled={index === 0}
             data-testid="input-option-move-up"
@@ -239,7 +239,7 @@ See `SelectMultiplePart.type.ts`.
           <Button
             type="button"
             variant="icon"
-            icon="expand"
+            icon="moveDown"
             text={t('components.input.moveOptionDown', name)}
             disabled={index === selectedOptions.length - 1}
             data-testid="input-option-move-down"

@@ -9,6 +9,7 @@
  * 4. **Answers locked.** No main button and no Cancel, and a Return button to the list.
  * 5. **A write the answers lock refuses.** The page says that answers can no longer be edited for the question, and reads its data again: when the write rejects with the answers-locked error, and when any other failed write is followed by a read of the lock alone that finds answers locked. A failed write after which the lock is read as open runs no load again, and the status line says the write failed.
  * 6. **The open answer.** It can be written while the question is unanswered; the main button stays disabled but in the Tab order, the sentence that says why is beside it and describes it, and a press of it moves focus to the answer. What is written is held by the page and stored with the answer once one is chosen, never on its own. An open answer of an answered question is stored as it is typed, for the question it was typed for even when the page has moved on.
+ * 7. **Emptying a ranking.** An emptied ranking whose answer is stored deletes it at once through the autosave; the main button is then enabled, reads "Return" and leads to the questions list without asking, and the open answer is held for the next ranking, which is stored with it. With no stored answer the draft is dropped and the main button stays disabled. A ranking its bounds do not accept is not stored, the reason beside the main button says so, and a press of it moves focus into the ranking through the input's own focus.
  *
  * The fake context is the shared `fakeContestantContext`, and its task state is the real `taskStateOf` over the facts of its raw state box, behind a getter of this file's own, as the real accessor is a derived value over the store. The store's `setAnswer` writes the box's answers, as the real one writes the draft. Messages are their keys, and a route is its name, followed by the question's id where it has one.
  */
@@ -32,6 +33,10 @@ type FakeQuestion = {
   category: { id: string };
   customData: object;
   choices?: Array<{ id: string; label: string }>;
+  minSelections?: number | null;
+  maxSelections?: number | null;
+  effectiveMinSelections?: number;
+  effectiveMaxSelections?: number;
 };
 
 /** Everything a case decides of what the page reads from the contestant context. */
@@ -95,6 +100,7 @@ vi.mock('$app/state', async (importOriginal) => ({
 const {
   getQuestion,
   setAnswer,
+  resetAnswer,
   save,
   saveAnswers,
   resetUnsaved,
@@ -108,6 +114,7 @@ const {
   readAnswersLocked: vi.fn(),
   getQuestion: vi.fn(),
   setAnswer: vi.fn(),
+  resetAnswer: vi.fn(),
   save: vi.fn(),
   saveAnswers: vi.fn(),
   resetUnsaved: vi.fn(),
@@ -146,6 +153,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
       return held.current.hasUnsaved && held.current.unsavedQuestionIds.length === 0 ? ['image'] : [];
     },
     setAnswer,
+    resetAnswer,
     save,
     saveAnswers,
     /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
@@ -221,11 +229,13 @@ vi.mock('#lib/contestant/utils/entityRefresh.ts', () => ({ getEntityRefresh: () 
 
 // The heading reads the app's contexts and the answer input a question of the data model. Each is replaced by a component that renders nothing.
 vi.mock('#lib/dynamic-components/questionHeading/index.ts', () => ({ QuestionHeading: () => undefined }));
-/** The props the page last handed the answer input, through which a case chooses an answer, and the number of radio buttons the stub puts into the page. */
+/** The props the page last handed the answer input, through which a case chooses an answer, the number of radio buttons the stub puts into the page, and the `focus` the stub exports, as the real input does. */
 const answerInput = vi.hoisted(() => ({
   props: undefined as
-    { onChange: (change: { value: unknown; question: unknown }) => void; warnUnmetConstraint?: boolean } | undefined,
-  radios: 0
+    | { onChange: (change: { value: unknown; question: unknown }) => void; warnUnmetConstraint?: boolean; valid?: boolean }
+    | undefined,
+  radios: 0,
+  focus: vi.fn()
 }));
 vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -238,6 +248,7 @@ vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
       radio.dataset.testid = 'stub-choice';
       anchor.before(radio);
     }
+    return { focus: answerInput.focus };
   }
 }));
 
@@ -566,7 +577,10 @@ describe('question page — a chosen answer is stored at once', () => {
   /** A multiple-choice question that takes exactly one of its three choices. */
   const EXACT = question('q-exact', {
     objectType: OBJECT_TYPE.MultipleChoiceCategoricalQuestion,
-    customData: { minSelections: 1, maxSelections: 1 },
+    minSelections: 1,
+    maxSelections: 1,
+    effectiveMinSelections: 1,
+    effectiveMaxSelections: 1,
     choices: ['a', 'b', 'c'].map((id) => ({ id, label: id }))
   });
 
@@ -916,5 +930,127 @@ describe('question page — its guard across a route change', () => {
     } finally {
       for (const fn of teardown.splice(0).reverse()) fn();
     }
+  });
+});
+
+describe('question page — emptying a ranking', () => {
+  /** A ranking opinion question that takes a ranking of both its choices and an open answer in one text field. */
+  const RANKED = question('q-rank', {
+    objectType: OBJECT_TYPE.PreferenceOrderQuestion,
+    customData: { allowOpen: true, disableMultilingual: true },
+    choices: ['a', 'b'].map((id) => ({ id, label: id })),
+    minSelections: null,
+    maxSelections: null,
+    effectiveMinSelections: 2,
+    effectiveMaxSelections: 2
+  });
+  const RANKED_QUESTIONS = [RANKED, SECOND];
+  const STORED = { value: ['a', 'b'], info: 'why' };
+  const COMMENT = '[data-testid="contestant-questions-comment"]';
+  const CONTINUE_REASON = '[data-testid="contestant-questions-save-reason"]';
+
+  beforeEach(() => {
+    getQuestion.mockImplementation((id: string) => {
+      const found = RANKED_QUESTIONS.find((candidate) => candidate.id === id);
+      if (!found) throw new Error(`Question with id ${id} not found`);
+      return found;
+    });
+    // The real store drops the draft, leaving the saved answer as the current one.
+    resetAnswer.mockImplementation((id: string) => {
+      const { [id]: _dropped, ...answers } = box.current.answers;
+      const saved = box.current.savedAnswers[id];
+      box.set({
+        answers: saved === undefined ? answers : { ...answers, [id]: saved },
+        unsavedQuestionIds: box.current.unsavedQuestionIds.filter((candidate) => candidate !== id)
+      });
+    });
+  });
+
+  /** Mount the page of the ranking question, every other question answered unless `state` says otherwise. */
+  function renderRanked(state: Partial<Box> = {}): HTMLElement {
+    return render(RANKED, {
+      opinionQuestions: RANKED_QUESTIONS,
+      unansweredOpinionQuestions: [],
+      answers: { [RANKED.id]: STORED },
+      savedAnswers: { [RANKED.id]: STORED },
+      ...state
+    });
+  }
+
+  /** Report a ranking from the input, with the validity the real input sets before it reports. */
+  function rank(value: Array<string>, valid: boolean): void {
+    answerInput.props!.valid = valid;
+    choose(RANKED, value);
+  }
+
+  it('deletes a stored ranking at once once it is emptied, and the main button, reading "Return", leads to the questions list without asking', async () => {
+    const target = renderRanked();
+
+    rank([], false);
+
+    expect(setAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id, null);
+    expect(saveAnswers).toHaveBeenCalledWith([RANKED.id]);
+    const main = mainOf(target);
+    expect(main.getAttribute('aria-disabled')).not.toBe('true');
+    expect(main.textContent).toContain(RETURN_LABEL);
+    expect(target.querySelector(CONTINUE_REASON)).toBeNull();
+
+    const guardedAtNavigation: Array<boolean> = [];
+    goto.mockImplementation(async () => {
+      guardedAtNavigation.push(hasActiveNavigationGuard());
+    });
+    main.click();
+    await settle();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(goto).toHaveBeenCalledExactlyOnceWith(LIST_ROUTE);
+    expect(guardedAtNavigation).toEqual([false]);
+  });
+
+  it('holds the open answer of the deleted ranking and stores it with the next ranking', () => {
+    const target = renderRanked();
+
+    rank([], false);
+
+    expect(target.querySelector<HTMLTextAreaElement>(COMMENT)?.value).toBe('why');
+    rank(['b', 'a'], true);
+
+    expect(setAnswer).toHaveBeenLastCalledWith(RANKED.id, { value: ['b', 'a'], info: 'why' });
+    expect(hasActiveNavigationGuard()).toBe(false);
+  });
+
+  it('drops the draft of an emptied ranking with no stored answer, writes nothing and keeps the main button disabled', () => {
+    const target = renderRanked({
+      answers: { [RANKED.id]: { value: ['a'] } },
+      savedAnswers: {},
+      unsavedQuestionIds: [RANKED.id],
+      unansweredOpinionQuestions: [RANKED]
+    });
+
+    rank([], false);
+
+    expect(resetAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id);
+    expect(saveAnswers).not.toHaveBeenCalled();
+    expect(mainOf(target).getAttribute('aria-disabled')).toBe('true');
+    expect(target.querySelector(CONTINUE_REASON)?.textContent?.trim()).toBe(
+      'contestantApp.questions.answerQuestionFirst'
+    );
+  });
+
+  it('stores no ranking its bounds do not accept, says so beside the main button, and a press of it moves focus into the ranking', async () => {
+    const target = renderRanked();
+
+    rank(['a'], false);
+
+    expect(saveAnswers).not.toHaveBeenCalled();
+    expect(hasActiveNavigationGuard()).toBe(true);
+    expect(mainOf(target).getAttribute('aria-disabled')).toBe('true');
+    expect(target.querySelector(CONTINUE_REASON)?.textContent?.trim()).toBe(
+      'contestantApp.questions.rankingOutOfLimits'
+    );
+    mainOf(target).click();
+    await settle();
+    expect(goto).not.toHaveBeenCalled();
+    expect(answerInput.focus).toHaveBeenCalledOnce();
   });
 });

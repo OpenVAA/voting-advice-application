@@ -79,6 +79,27 @@ The application uses the commonly used Manhattan or ‘city block’ metric. The
 
 If you’re unsure, it’s best not to change the metric.
 
+### Ranking questions
+
+A ranking question is matched by comparing the two rankings pair by pair. Each pair of options is one subdimension of the question: it records which of the two options the respondent ranked higher, or that neither was ranked. An option that was ranked counts as higher than one that was not. With four options there are six pairs; with five, ten.
+
+For every pair the two respondents ordered the same way, the distance is 0; for every pair they ordered the opposite ways, it is 1; and for a pair one respondent ordered and the other left both options unranked, it is ½. The question’s distance is the mean over all its pairs, so the whole question weighs as much as any other question.
+
+For two complete rankings, this is the normalised Kendall tau distance: the share of pairs the two rankings order differently. For partial rankings, it is Fagin’s Kendall distance with the neutral penalty of ½, divided by the number of pairs. For example, with the voter’s ranking A > B > C > D:
+
+- B > A > C > D orders 1 of the 6 pairs differently: a distance of 1/6, about 0.17
+- D > C > B > A orders every pair differently: a distance of 1
+- the top-2 ranking A > B agrees on every pair it orders and leaves C and D unordered: a distance of 0.5/6, about 0.08
+
+A partial ranking cannot disagree with another as much as a complete one can. When both respondents rank only their top _k_ of _n_ options, the largest possible distance is:
+
+| Options (_n_) | Top 1 | Top 2 | Top 3 | All but one |
+| ------------- | ----- | ----- | ----- | ----------- |
+| 5             | 0.400 | 0.700 | 0.900 | 1.000       |
+| 10            | 0.200 | 0.378 | 0.533 | 1.000       |
+
+A ‘pick your favourite’ ranking, where only one option is ranked, reaches at most 2/_n_, exactly like a categorical question with _n_ options. Such a question therefore affects the match scores less than a Likert question does. The matching algorithm accepts a weight for each question, and a weight of about _n_/2 makes a ‘pick your favourite’ question count as much as the other questions, as it does for categorical questions. The application does not set per-question weights today, so using them requires a change to its source code.
+
 ## Should matches be calculated for statement categories?
 
 <ResearchQuote
@@ -132,3 +153,5 @@ It is also possible to allow candidates to leave some answers empty, in which ca
 ## How should party scores be computed from candidate answers?
 
 If candidates answer your VAA but you also want to show party scores, these can be computed from their candidates’ answers. Note that the best way would be to get the answers directly from the parties, because their candidates (especially those having answered the VAA) may not have followed the party line in their answers.
+
+For a ranking question, a party without its own answer gets a ranking computed from its candidates’ rankings by a Borda count: each candidate gives every option points by its place in their ranking, options a candidate left unranked share the points of the remaining places, and the options are ranked by their total points. The party’s ranking stops before the first option whose total does not exceed every option below it, or the points an option no candidate ranked would get, so it never asserts an order its candidates’ rankings do not support, and it ranks no more options than the question allows.

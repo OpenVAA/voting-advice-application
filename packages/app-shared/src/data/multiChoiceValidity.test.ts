@@ -7,7 +7,7 @@ import {
 } from './multiChoiceValidity';
 
 /**
- * Builds a multi-choice categorical question with `choiceCount` choices and the given selection bounds in its custom data.
+ * Builds a multi-choice categorical question with `choiceCount` choices and the given selection bounds in its data.
  */
 function makeQuestion({
   choiceCount,
@@ -18,9 +18,6 @@ function makeQuestion({
   minSelections?: number | null;
   maxSelections?: number | null;
 }): MultipleChoiceCategoricalQuestion {
-  const customData: Record<string, unknown> = {};
-  if (minSelections !== undefined) customData.minSelections = minSelections;
-  if (maxSelections !== undefined) customData.maxSelections = maxSelections;
   return new MultipleChoiceCategoricalQuestion({
     data: {
       type: QUESTION_TYPE.MultipleChoiceCategorical,
@@ -28,7 +25,8 @@ function makeQuestion({
       categoryId: 'category-1',
       id: 'question-multi',
       choices: Array.from({ length: choiceCount }, (_, i) => ({ id: `choice-${i + 1}`, label: `Choice ${i + 1}` })),
-      customData
+      ...(minSelections === undefined ? {} : { minSelections }),
+      ...(maxSelections === undefined ? {} : { maxSelections })
     },
     root: new DataRoot()
   });

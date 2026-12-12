@@ -1,4 +1,5 @@
 import { log } from '@openvaa/app-shared';
+import { isEmptyValue } from '@openvaa/data';
 import { untrack } from 'svelte';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
 import { normalizeLocalizedName, sameLocalizedName } from '#lib/utils/localizedText.ts';
@@ -97,7 +98,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   // The tail of the write queue: every write of the store starts once the one before it has settled, so replies arrive in the order the writes were made.
   #writes: Promise<unknown> = Promise.resolve();
 
-  // The stored answers this store has written since the loaded entity was entered, by question id. An `init` of the same entity lays them over the data it is given, because a read that began before one of these writes finished holds the older answer.
+  // The stored answers this store has written since the loaded entity was entered, by question id, `null` for an answer it deleted. An `init` of the same entity lays them over the data it is given, because a read that began before one of these writes finished holds the older answer.
   #written: LocalizedAnswers = {};
 
   // The version of the loaded entity's row that this store's last write answered, kept over an `init` of the same entity for the reason `#written` is, as long as the read is older than it. A reload replaces it.
@@ -243,19 +244,21 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
-   * A utility for merging updated `answers` into the existing `entity` without replacing the whole entity. This preserves the entity's `id` and all static fields (its name, `image`, etc.), which the answer setters do NOT return — they return only the updated `LocalizedAnswers`.
+   * Apply a stored write's reply to the saved entity without replacing the whole entity, which keeps its `id` and static fields (its name, `image`, etc.): the answer setters reply with the stored answers, not the entity. The reply's answers are laid over the saved ones, and an answer sent as `null` that the reply does not hold was deleted, and is removed. The stored value of each sent answer, or `null` for a deleted one, is recorded in `#written`.
+   * @param updated - The answers the reply holds.
+   * @param sent - The answers the write sent.
    */
-  #mergeEntityAnswers(answers: LocalizedAnswers): void {
+  #applyWrite(updated: LocalizedAnswers, sent: LocalizedAnswers): void {
     if (!this.#savedData) throw new Error('Cannot update entity data before user data is loaded');
-    const mergedAnswers = {
-      ...(this.#savedData.entity.answers ?? {}),
-      ...answers
-      // `LocalizedEntityData.answers` resolves to `Answers & LocalizedAnswers` (the EntityData base intersected with the LocalizedAnswers override). The merge yields a valid `LocalizedAnswers`; cast to the field type.
-    } as LocalizedEntityData['answers'];
+    const deleted: LocalizedAnswers = Object.fromEntries(deletedQuestionIds(updated, sent).map((id) => [id, null]));
     this.#updateEntityData({
       ...this.#savedData.entity,
-      answers: mergedAnswers
+      // `LocalizedEntityData.answers` resolves to `Answers & LocalizedAnswers` (the EntityData base intersected with the LocalizedAnswers override). The merge yields a valid `LocalizedAnswers`; cast to the field type.
+      answers: layAnswers(this.#savedData.entity.answers, { ...updated, ...deleted }) as LocalizedEntityData['answers']
     });
+    for (const questionId of Object.keys(sent))
+      if (questionId in updated) this.#written[questionId] = updated[questionId];
+    Object.assign(this.#written, deleted);
   }
 
   /**
@@ -280,14 +283,6 @@ class EntityUserDataStateImpl implements EntityUserDataState {
         return answers;
       })
     );
-  }
-
-  /**
-   * Record the stored value of each sent answer that a write's reply holds.
-   */
-  #recordWritten(updatedAnswers: LocalizedAnswers, sent: LocalizedAnswers): void {
-    for (const questionId of Object.keys(sent))
-      if (questionId in updatedAnswers) this.#written[questionId] = updatedAnswers[questionId];
   }
 
   /**
@@ -358,14 +353,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       this.#written = {};
       this.#writtenVersion = undefined;
     } else {
-      if (Object.keys(this.#written).length > 0)
-        data = {
-          ...data,
-          entity: {
-            ...data.entity,
-            answers: { ...data.entity.answers, ...this.#written } as LocalizedEntityData['answers']
-          }
-        };
+      if (Object.keys(this.#written).length > 0) {
+        const answers = layAnswers(data.entity.answers, this.#written);
+        data = { ...data, entity: { ...data.entity, answers: answers as LocalizedEntityData['answers'] } };
+      }
       if (this.#writtenVersion !== undefined) data = { ...data, version: this.#writtenVersion };
     }
     this.#savedData = data;
@@ -407,6 +398,11 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       answers[questionId] = answer;
       return answers;
     });
+  };
+
+  deleteAnswer = (questionId: Id): void => {
+    if (isEmptyValue(this.#savedData?.entity.answers?.[questionId]?.value)) this.resetAnswer(questionId);
+    else this.setAnswer(questionId, null);
   };
 
   resetAnswer = (questionId: Id): void => {
@@ -492,7 +488,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   /**
    * Write answers of an entity over the version given and take in what the write answered.
    *
-   * A write refused because the row changed since it was read reads the entity again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, merges the updated answers into it, preserving its id and static fields, and records them as written.
+   * A write refused because the row changed since it was read reads the entity again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
    * @param key - The key the entity's draft is stored under.
    * @param target - The entity written.
    * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
@@ -516,8 +512,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     }
     this.#recordVersion(key, result.version);
     if (this.#isLoaded(key)) {
-      this.#mergeEntityAnswers(result.answers);
-      this.#recordWritten(result.answers, sent);
+      this.#applyWrite(result.answers, sent);
     }
     return { type: 'saved', version: result.version };
   }
@@ -658,6 +653,26 @@ function versionInstant(version: string): { ms: number; subMs: number } | null {
   const ms = Date.parse(`${seconds}.${digits.slice(0, 3)}${zone}`);
   if (Number.isNaN(ms)) return null;
   return { ms, subMs: Number(digits.slice(3)) };
+}
+
+/**
+ * Lay one set of answers over another, leaving out each answer that `over` holds as `null`.
+ * @param base - The answers laid over.
+ * @param over - The answers laid on top, `null` for an answer to leave out.
+ */
+function layAnswers(base: LocalizedAnswers | null | undefined, over: LocalizedAnswers): LocalizedAnswers {
+  const answers: LocalizedAnswers = { ...base, ...over };
+  for (const [questionId, answer] of Object.entries(over)) if (answer === null) delete answers[questionId];
+  return answers;
+}
+
+/**
+ * The questions a stored write deleted: each one it sent as `null` and its reply does not hold.
+ * @param updatedAnswers - The answers the reply holds.
+ * @param sent - The answers the write sent.
+ */
+function deletedQuestionIds(updatedAnswers: LocalizedAnswers, sent: LocalizedAnswers): Array<Id> {
+  return Object.keys(sent).filter((questionId) => sent[questionId] === null && !(questionId in updatedAnswers));
 }
 
 function givenProperties(properties: StagedProps): Array<EditableEntityProperty> {

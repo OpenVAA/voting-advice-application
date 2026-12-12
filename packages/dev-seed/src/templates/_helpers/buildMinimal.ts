@@ -23,6 +23,8 @@
  * JSONB-undefined safety: the deep-merge utility strips `undefined` values before merging. JSONB drops `undefined` keys at write time and the post-seed `toMatchObject` assertion in `setupFromTemplate` fails if an undefined key leaks into the merged settings tree.
  */
 
+import { getCustomDataBounds } from '@openvaa/app-shared';
+import { rankingBoundsOf } from '../../emitters/answers';
 import {
   buildCandidate,
   buildElectionConstituencyNoms,
@@ -128,6 +130,7 @@ function deepMerge<TRow extends Record<string, unknown>>(
  *   - opinion (`singleChoiceOrdinal` / Likert5) → `{ value: choices[middle].id }` (median; Likert-5 resolves to `'3'`)
  *   - opinion (`boolean`) → `{ value: true }`
  *   - opinion categorical → `{ value: <first-category-id> }`
+ *   - ranking (`preferenceOrder`) → `{ value: <the first min choice ids, in choice order> }`, `min` the effective lower bound (`rankingBoundsOf`); `{ value: null }` when there are no choices, because an empty ranking is refused
  */
 export function defaultAnswerForQuestion(question: Record<string, unknown>, fullExtId: string): AnswerEntry {
   const type = question.type as string;
@@ -147,11 +150,10 @@ export function defaultAnswerForQuestion(question: Record<string, unknown>, full
   }
   if (type === 'number') {
     // The backend validate_answer_value 'number' branch requires a JSON number. Return the midpoint of the question's min/max (read from custom_data, falling back to top-level min/max), else 0. Never a string.
-    const cd = (question.custom_data ?? {}) as Record<string, unknown>;
-    const min =
-      typeof cd.min === 'number' ? cd.min : typeof question.min === 'number' ? (question.min as number) : undefined;
-    const max =
-      typeof cd.max === 'number' ? cd.max : typeof question.max === 'number' ? (question.max as number) : undefined;
+    const declared = getCustomDataBounds(question.custom_data);
+    const topLevel = getCustomDataBounds(question);
+    const min = declared.min ?? topLevel.min;
+    const max = declared.max ?? topLevel.max;
     if (min !== undefined && max !== undefined) {
       return { value: Math.round((min + max) / 2) };
     }
@@ -167,6 +169,14 @@ export function defaultAnswerForQuestion(question: Record<string, unknown>, full
       return { value: mcChoices.slice(0, take).map((c) => c.id) };
     }
     return { value: [] };
+  }
+  if (type === 'preferenceOrder') {
+    const rankingChoices = question.choices as Array<{ id: string }> | undefined;
+    if (Array.isArray(rankingChoices) && rankingChoices.length > 0) {
+      const { min } = rankingBoundsOf(rankingChoices.length, question.custom_data);
+      return { value: rankingChoices.slice(0, min).map((c) => c.id) };
+    }
+    return { value: null };
   }
   // Categorical (or any other choice-based question): pick the first choice's id when available; otherwise fall back to empty string.
   const choices = question.choices as Array<{ id: string }> | undefined;

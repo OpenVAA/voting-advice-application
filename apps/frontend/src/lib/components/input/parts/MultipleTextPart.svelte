@@ -275,12 +275,10 @@ See `MultipleTextPart.type.ts`.
                 oninput={(e) => handleInput(index, locale, e)} />
               {#if localeIndex === 0}
                 <div class="ms-auto flex flex-shrink-0 items-center gap-2">
-                  <!-- Reorder: `collapse`/`expand` are the up/down chevrons
-                       (expand_less / expand_more); vertical stack, buttons not drag. -->
                   <Button
                     type="button"
                     variant="icon"
-                    icon="collapse"
+                    icon="moveUp"
                     text={t('components.multipleTextInput.moveUp', { position })}
                     data-testid="multiple-text-move-up"
                     data-row-part="move-up"
@@ -290,7 +288,7 @@ See `MultipleTextPart.type.ts`.
                   <Button
                     type="button"
                     variant="icon"
-                    icon="expand"
+                    icon="moveDown"
                     text={t('components.multipleTextInput.moveDown', { position })}
                     data-testid="multiple-text-move-down"
                     data-row-part="move-down"

@@ -1,14 +1,22 @@
-import { ENTITY_TYPE } from '@openvaa/data';
+import {
+  DataRoot,
+  ENTITY_TYPE,
+  OBJECT_TYPE,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE,
+  SingleChoiceOrdinalQuestion
+} from '@openvaa/data';
+import { DISTANCE_METRIC, Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { describe, expect, it, vi } from 'vitest';
 import { matchState } from './matchState.svelte';
-import type { AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
-import type { MatchingAlgorithm } from '@openvaa/matching';
+import type { HasAnswers, Id } from '@openvaa/core';
+import type { Answer, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
 import type { AnswerState } from './answerState.type';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 
 type Method = AppSettings['matching']['organizationMatching'];
 
-const question = { id: 'q1', category: { id: 'c1' } } as unknown as AnyQuestionVariant;
+const question = { id: 'q1', category: { id: 'c1' }, normalizeValue: () => 0.5 } as unknown as AnyQuestionVariant;
 
 function nominations(prefix: string): Array<AnyNominationVariant> {
   return [{ id: `${prefix}-1` }, { id: `${prefix}-2` }] as unknown as Array<AnyNominationVariant>;
@@ -63,5 +71,118 @@ describe('matchState organizationMatching', () => {
       expect(election[type]!.every(isMatch), `${type} must be matched`).toBe(true);
     }
     expect(match).toHaveBeenCalledTimes(4);
+  });
+});
+
+/**
+ * A voter's ranking moves the results through the real chain: real questions, the algorithm as the voter context builds it, and, for parties under `'impute'`, the Borda imputation of `imputeParentAnswers`. The nominations are minimal fakes with the shape the algorithm and the imputation read.
+ */
+describe('matchState with ranking questions', () => {
+  const root = new DataRoot();
+  const likert = new SingleChoiceOrdinalQuestion({
+    root,
+    data: {
+      id: 'likert',
+      type: QUESTION_TYPE.SingleChoiceOrdinal,
+      name: 'Agree?',
+      categoryId: 'category',
+      choices: [1, 2, 3, 4, 5].map((n) => ({ id: `l${n}`, label: String(n), normalizableValue: n }))
+    }
+  });
+  const ranking = new PreferenceOrderQuestion({
+    root,
+    data: {
+      id: 'ranking',
+      type: QUESTION_TYPE.PreferenceOrder,
+      name: 'Rank',
+      categoryId: 'category',
+      choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id.toUpperCase() }))
+    }
+  });
+  const VOTER_RANKING = ['a', 'b', 'c', 'd'];
+  const REVERSED = ['d', 'c', 'b', 'a'];
+
+  type StoredAnswers = Record<string, { value: unknown }>;
+
+  /** A candidate nomination answering the voter's Likert answer and `rankingValue`. */
+  function candidate(id: Id, rankingValue: Array<Id>) {
+    const answers: StoredAnswers = { likert: { value: 'l4' }, ranking: { value: rankingValue } };
+    return {
+      id,
+      answers,
+      entity: {
+        getAnswer: (question: AnyQuestionVariant) => question.ensureAnswer(answers[question.id] as Answer)
+      }
+    };
+  }
+
+  /** An organization nomination with no answers of its own, whose candidates are `candidates`. */
+  function party(id: Id, candidates: Array<ReturnType<typeof candidate>>) {
+    return {
+      id,
+      objectType: OBJECT_TYPE.OrganizationNomination,
+      answers: {},
+      hasFactions: false,
+      candidateNominations: candidates,
+      entity: { getAnswer: () => undefined }
+    };
+  }
+
+  /** The scores of the matched nominations of `entityType`, by nomination id. */
+  function scores(
+    questions: Array<AnyQuestionVariant>,
+    nominationsByType: Partial<Record<'candidate' | 'organization', Array<unknown>>>,
+    entityType: 'candidate' | 'organization'
+  ): Record<Id, number> {
+    const tree = {
+      e1: Object.fromEntries(
+        Object.entries(nominationsByType).map(([type, nominations]) => [
+          type,
+          { infoQuestions: [], opinionQuestions: questions, nominations }
+        ])
+      )
+    } as unknown as NominationAndQuestionTree;
+    const state = matchState({
+      answers: {
+        answers: { likert: { value: 'l4' }, ranking: { value: VOTER_RANKING } }
+      } as unknown as AnswerState,
+      nominationsAndQuestions: () => tree,
+      algorithm: new MatchingAlgorithm({
+        distanceMetric: DISTANCE_METRIC.Manhattan,
+        missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
+      }),
+      minAnswers: () => 1,
+      calcSubmatches: () => [],
+      parentMatchingMethod: () => 'impute'
+    });
+    const matches = state.value.e1![entityType] as unknown as Array<Match<HasAnswers & { id: Id }>>;
+    expect(
+      matches.every((match) => match instanceof Match),
+      `every ${entityType} is matched`
+    ).toBe(true);
+    return Object.fromEntries(matches.map((match) => [match.target.id, match.score]));
+  }
+
+  it('scores a candidate who ranked as the voter above one who ranked in reverse', () => {
+    const result = scores(
+      [likert, ranking],
+      { [ENTITY_TYPE.Candidate]: [candidate('X', VOTER_RANKING), candidate('Y', REVERSED)] },
+      ENTITY_TYPE.Candidate
+    );
+    expect(result.X).toBeGreaterThan(result.Y);
+  });
+
+  it("scores a party by its candidates' imputed ranking under 'impute'", () => {
+    const result = scores(
+      [likert, ranking],
+      {
+        [ENTITY_TYPE.Organization]: [
+          party('P1', [candidate('P1-1', VOTER_RANKING), candidate('P1-2', ['a', 'b'])]),
+          party('P2', [candidate('P2-1', REVERSED), candidate('P2-2', REVERSED)])
+        ]
+      },
+      ENTITY_TYPE.Organization
+    );
+    expect(result.P1).toBeGreaterThan(result.P2);
   });
 });

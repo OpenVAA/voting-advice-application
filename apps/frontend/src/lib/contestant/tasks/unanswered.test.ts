@@ -4,6 +4,8 @@ import {
   isEmptyValue,
   MultipleTextQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE,
   TextQuestion
 } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
@@ -199,6 +201,31 @@ describe('unansweredQuestionsOf', () => {
       { title: 'a stored image with an empty path', question: imageQuestion, entry: { value: { path: '' } } }
     ])('counts a question whose saved value is $title as unanswered', ({ question, entry }) => {
       expect(unansweredQuestionsOf([question], { [question.id]: entry })).toStrictEqual([question]);
+    });
+  });
+
+  describe('a ranking', () => {
+    const root = new DataRoot();
+    /** A ranking of two or three of its four choices. */
+    const bounded = new PreferenceOrderQuestion({
+      root,
+      data: {
+        id: 'bounded',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Bounded ranking',
+        categoryId: 'category',
+        choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })),
+        minSelections: 2,
+        maxSelections: 3
+      }
+    });
+
+    it('counts a question whose saved ranking is below its minimum as unanswered', () => {
+      expect(unansweredQuestionsOf([bounded], { bounded: { value: ['a'] } })).toStrictEqual([bounded]);
+    });
+
+    it('counts a question whose saved ranking is within its bounds as answered', () => {
+      expect(unansweredQuestionsOf([bounded], { bounded: { value: ['a', 'b'] } })).toStrictEqual([]);
     });
   });
 

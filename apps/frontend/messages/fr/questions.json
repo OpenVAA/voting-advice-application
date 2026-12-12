@@ -5,6 +5,7 @@
       "bothHaventAnswered": "Ni vous ni {entity} n’avez répondu à cette question",
       "entityHasntAnswered": "{entity} n’a pas répondu à cette question",
       "youHaventAnswered": "Vous n’avez pas répondu à cette question",
+      "yourAndOtherAnswer": "Vous & {other}",
       "yourAnswer": "Vous"
     },
     "arguments": {

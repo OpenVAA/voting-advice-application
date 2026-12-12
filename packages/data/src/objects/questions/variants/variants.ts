@@ -5,6 +5,7 @@ import {
   MultipleChoiceCategoricalQuestion,
   MultipleTextQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
   QUESTION_TYPE,
   SingleChoiceCategoricalQuestion,
   SingleChoiceOrdinalQuestion,
@@ -53,8 +54,8 @@ export const QUESTION_VARIANT: {
   [QUESTION_TYPE.MultipleText]: MultipleTextQuestion,
   [QUESTION_TYPE.SingleChoiceOrdinal]: SingleChoiceOrdinalQuestion,
   [QUESTION_TYPE.SingleChoiceCategorical]: SingleChoiceCategoricalQuestion,
-  [QUESTION_TYPE.MultipleChoiceCategorical]: MultipleChoiceCategoricalQuestion
-  // [QUESTION_TYPE.PreferenceOrder]: PreferenceOrderQuestion, // TODO: Implement
+  [QUESTION_TYPE.MultipleChoiceCategorical]: MultipleChoiceCategoricalQuestion,
+  [QUESTION_TYPE.PreferenceOrder]: PreferenceOrderQuestion
 } as const;
 
 /**
@@ -77,6 +78,7 @@ export type QuestionVariant = {
   [QUESTION_TYPE.SingleChoiceOrdinal]: SingleChoiceOrdinalQuestion;
   [QUESTION_TYPE.SingleChoiceCategorical]: SingleChoiceCategoricalQuestion;
   [QUESTION_TYPE.MultipleChoiceCategorical]: MultipleChoiceCategoricalQuestion;
+  [QUESTION_TYPE.PreferenceOrder]: PreferenceOrderQuestion;
 };
 
 /**
@@ -97,6 +99,7 @@ export type QuestionVariantData = {
   [QUESTION_TYPE.SingleChoiceOrdinal]: ConstructorParameters<typeof SingleChoiceOrdinalQuestion>[0]['data'];
   [QUESTION_TYPE.SingleChoiceCategorical]: ConstructorParameters<typeof SingleChoiceCategoricalQuestion>[0]['data'];
   [QUESTION_TYPE.MultipleChoiceCategorical]: ConstructorParameters<typeof MultipleChoiceCategoricalQuestion>[0]['data'];
+  [QUESTION_TYPE.PreferenceOrder]: ConstructorParameters<typeof PreferenceOrderQuestion>[0]['data'];
 };
 
 /**

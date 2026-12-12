@@ -173,6 +173,30 @@ describe('buildMinimal', () => {
     expect(typeof entry.value).toBe('number');
   });
 
+  it.each([
+    { label: 'neither bound', custom_data: undefined, expected: ['a', 'b', 'c', 'd'] },
+    { label: 'minSelections 2', custom_data: { minSelections: 2 }, expected: ['a', 'b'] },
+    { label: 'maxSelections 2', custom_data: { maxSelections: 2 }, expected: ['a'] }
+  ])(
+    'defaultAnswerForQuestion: preferenceOrder with $label ranks the first min choice ids in order',
+    ({ custom_data, expected }) => {
+      const entry = defaultAnswerForQuestion(
+        {
+          type: 'preferenceOrder',
+          choices: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+          ...(custom_data !== undefined ? { custom_data } : {})
+        },
+        'e2e-rank-qu-ranking-1'
+      );
+      expect(entry).toEqual({ value: expected });
+    }
+  );
+
+  it('defaultAnswerForQuestion: preferenceOrder without choices returns { value: null }', () => {
+    const entry = defaultAnswerForQuestion({ type: 'preferenceOrder' }, 'e2e-rank-qu-ranking-2');
+    expect(entry).toEqual({ value: null });
+  });
+
   it('defaultAnswerForQuestion: multipleChoiceCategorical returns an array of choice ids respecting minSelections', () => {
     const entry = defaultAnswerForQuestion(
       {

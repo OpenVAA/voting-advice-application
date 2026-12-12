@@ -8,8 +8,8 @@ The full pipeline that `MatchingAlgorithm.match()` follows (source: `algorithms/
 
 1. **Receive inputs:** questions (`MatchableQuestion[]`), reference entity (voter), targets array (candidates), and optional `MatchingOptions` (questionGroups, questionWeights).
 2. **Validate:** Throw if questions or targets are empty, or if duplicate question ids exist.
-3. **Filter questions:** Keep only questions where the reference has a non-`MISSING_VALUE` answer. If none remain, throw. This means the reference's unanswered questions are excluded entirely -- they never reach distance measurement.
-4. **Create MatchingSpace:** Call `MatchingSpace.fromQuestions(questions, questionWeights?)`. The space's shape is derived from each question's `normalizedDimensions` (1 for ordinal, N for categorical with N>2 choices). Weights default to 1 for all dimensions.
+3. **Filter questions:** Keep only questions where the reference has an answer that `normalizeValue` turns into at least one non-missing coordinate -- the exported predicate `hasMatchableAnswer(question, value)`, which the voter app's minimum-answers count uses too. An unanswered question, or an answer normalising to all-missing (an empty ranking or multiple-choice selection, a stale choice id), drops its question -- it never reaches distance measurement. A partly missing vector is kept and throws in the distance step, and errors from `normalizeValue` propagate. If none remain, throw.
+4. **Create MatchingSpace:** Call `MatchingSpace.fromQuestions(questions, questionWeights?)`. The space's shape is derived from each question's `normalizedDimensions` (1 for ordinal, N for categorical with N>2 choices, N(N-1)/2 for a `PreferenceOrderQuestion` with N choices, 1 for two choices). Weights default to 1 for all dimensions.
 5. **Project to positions:** For each entity (reference + all targets), iterate over filtered questions. Call `question.normalizeValue(entity.answers[question.id]?.value)` for each. The results are assembled into `PositionCoordinates` (flat or nested arrays) and wrapped in `Position` objects bound to the MatchingSpace.
 6. **Optional projection:** If a `MatchingSpaceProjector` was provided, call `projector.project(positions)` to transform all Positions to a lower-dimensional space (e.g., 2D political compass). The projector returns new Positions in a new MatchingSpace.
 7. **Measure distances:** For each target, call `measureDistance(reference, target, options, subspaces?)`:
@@ -75,7 +75,7 @@ The optional `space` parameter allows measuring distance in a different Matching
 
 ### MatchingSpace (source: `space/matchingSpace.ts`)
 
-- `shape: Shape` -- array of numbers where each element is the number of subdimensions for that question. `OrdinalQuestion` contributes `1`, `CategoricalQuestion` with N>2 choices contributes `N`, binary CategoricalQuestion contributes `1`.
+- `shape: Shape` -- array of numbers where each element is the number of subdimensions for that question. `OrdinalQuestion` contributes `1`, `CategoricalQuestion` with N>2 choices contributes `N`, binary CategoricalQuestion contributes `1`, `PreferenceOrderQuestion` with N choices contributes `N(N-1)/2` (1 for two choices).
 - `weights: number[]` -- array (same length as shape), default all `1`. Set via `questionWeights` option in `MatchingOptions`.
 - `fromQuestions(questions, weights?)` -- static factory that builds shape from `question.normalizedDimensions` (defaulting to 1 if undefined) and validates weights length.
 - `isCompatible(target)` -- checks shape equality between this space and another space, Position, or coordinates.
@@ -182,6 +182,16 @@ These are standalone matching question implementations for testing and direct us
 - Constructor: `{ id, values: { id }[] }`
 - Maximum disagreement for N>2 is limited to `2/n` due to the multi-dimensional model (non-selected choices "agree" on absence). Weight compensation of `n/2` partially corrects this relative to ordinal questions.
 - Returns `MISSING_VALUE` (single or array matching dimensions) for null/undefined values
+
+### PreferenceOrderQuestion (source: `question/preferenceOrderQuestion.ts`)
+
+- `normalizedDimensions` = `N(N-1)/2` for N choices, `1` for two choices
+- `normalizeValue` delegates to `normalizePreferenceOrder` from `@openvaa/core`
+- Constructor: `{ id, values: { id }[] }`
+- Throws on a non-array, a non-string item, an unknown id or a repeated id
+- Returns all `MISSING_VALUE` for a missing value or `[]`
+- Unranked pairs are `COORDINATE.Neutral`, so a partial ranking is a complete vector: Manhattan gives the normalised Kendall tau distance for complete rankings and Fagin's `K^(1/2)` / pairs for partial ones
+- Compressed range: both sides ranking only a top `k` of `n` reach at most 0.400 / 0.700 / 0.900 (`n = 5`, `k` = 1 / 2 / 3) and 0.200 / 0.378 / 0.533 (`n = 10`); `k = 1` gives `2/n`, as a categorical question. Remedy: `questionWeights` (about `n/2` for `k = 1`); the frontend sets none
 
 ### MatchableQuestionGroup (source: `question/matchableQuestionGroup.ts`)
 

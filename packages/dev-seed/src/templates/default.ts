@@ -5,8 +5,8 @@
  *   - 1 election, 1 constituency_group, 5 constituencies
  *   - 8 invented organizations with Finnish-cultural flavor
  *   - 327 candidates non-uniformly distributed via `defaultOverrides.candidates` (`ORGANIZATION_WEIGHTS` sum 327; pairs with `candidates.count: 327`)
- *   - 26 questions (18 ordinal + 5 categorical + 1 boolean + 1 number + 1 multipleChoiceCategorical) via `defaultOverrides.questions`
- *   - 4 categories
+ *   - 29 questions (18 ordinal + 5 categorical + 1 boolean + 1 number + 1 multipleChoiceCategorical + 2 ranking opinion questions + 1 ranking info question) via `defaultOverrides.questions`
+ *   - 5 categories (4 opinion + 1 info)
  *   - generateTranslationsForAllLocales: true
  *   - seed: 42 (determinism)
  *
@@ -143,7 +143,7 @@ export const defaultTemplate: Template = {
     ]
   },
 
-  // 4 opinion categories covering standard policy axes. `category_type: 'opinion'` matches the QuestionCategoriesGenerator default and signals "these questions drive matching" to the frontend.
+  // 4 opinion categories covering standard policy axes, and 1 info category, last. `category_type: 'opinion'` matches the QuestionCategoriesGenerator default and signals "these questions drive matching" to the frontend; the questions override assigns opinion questions only to the opinion categories.
   question_categories: {
     count: 0,
     fixed: [
@@ -170,13 +170,19 @@ export const defaultTemplate: Template = {
         name: { en: 'Foreign & Defence' },
         category_type: 'opinion',
         sort_order: 3
+      },
+      {
+        external_id: 'cat_info',
+        name: { en: 'Background' },
+        category_type: 'info',
+        sort_order: 4
       }
     ]
   },
 
-  // Exact shape via defaultOverrides.questions — override replaces the class-based QuestionsGenerator and emits the 18 ordinal / 5 categorical / 1 boolean / 1 number / 1 multi-choice mix.
+  // Exact shape via defaultOverrides.questions — override replaces the class-based QuestionsGenerator and emits the 18 ordinal / 5 categorical / 1 boolean / 1 number / 1 multi-choice / 2 ranking opinion questions and the 1 ranking info question.
   questions: {
-    count: 26
+    count: 29
   },
 
   // Exact shape via defaultOverrides.candidates — override replaces the class-based CandidatesGenerator and emits 327 candidates non-uniformly distributed across the 8 organizations per ORGANIZATION_WEIGHTS = [61, 56, 49, 43, 38, 33, 26, 21]. Row sums of `ORGANIZATION_CONSTITUENCY_MATRIX` in nominations-override.

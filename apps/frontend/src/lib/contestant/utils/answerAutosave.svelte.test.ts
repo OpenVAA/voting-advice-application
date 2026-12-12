@@ -1,5 +1,5 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the report of each stored write, the refusal of a write over an entity changed elsewhere and its one re-save, which drafts the helper covers, and whether anything else is unsaved. Then the stager over the autosave: the open answer it holds before an answer and stores with it, the selection outside its limits it does not store, and what it says it holds.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the entity it is made to and when a draft changed since the last stage skips it, the failure path, the report of each stored write, the refusal of a write over an entity changed elsewhere and its one re-save, which drafts the helper covers, and whether anything else is unsaved. Then the stager over the autosave: the open answer it holds before an answer and stores with it, the selection outside its limits it does not store, the emptied ranking it deletes, and what it says it holds.
  *
  * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are. Its writes, through `saveAnswers` or a saver from `answerSaver`, return promises the cases settle by hand, and each records the entity it is made to: the one loaded when `saveAnswers` is called, the one loaded when `answerSaver` was called for a saver.
  */
@@ -14,7 +14,7 @@ import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { AnswerAutosave } from './answerAutosave.svelte';
 
-type Answers = Record<string, LocalizedAnswer>;
+type Answers = Record<string, LocalizedAnswer | null>;
 type WriteResult = { type: 'success' } | { type: 'failure' } | { type: 'changed' };
 
 /** A promise a case settles by hand. */
@@ -52,6 +52,8 @@ function setup(
 ) {
   let draft = $state<Answers>({});
   let properties = $state<Array<string>>([]);
+  /** The answers the fake store holds as stored. */
+  let saved = $state<Answers>({});
   /** The entity the fake store has loaded, `undefined` once it is left. */
   let loaded: string | undefined = 'A';
   const writes = new Array<ReturnType<typeof deferred<WriteResult>>>();
@@ -71,7 +73,7 @@ function setup(
   }
   const userData = {
     get current() {
-      return { entity: { answers: { ...draft } } };
+      return { entity: { type: 'candidate', id: loaded, answers: { ...draft } } };
     },
     get unsavedQuestionIds() {
       return Object.keys(draft);
@@ -79,10 +81,17 @@ function setup(
     get unsavedProperties() {
       return properties;
     },
-    setAnswer: vi.fn((id: string, answer: LocalizedAnswer) => {
+    get savedEntityData() {
+      return { answers: { ...saved } };
+    },
+    setAnswer: vi.fn((id: string, answer: LocalizedAnswer | null) => {
       draft = { ...draft, [id]: answer };
     }),
     saveAnswers: (questionIds: ReadonlyArray<string>) => writeTo(loaded, questionIds),
+    resetAnswer: vi.fn((id: string) => {
+      const { [id]: _removed, ...rest } = draft;
+      draft = rest;
+    }),
     answerSaver: vi.fn(() => {
       const bound = loaded;
       return (questionIds: ReadonlyArray<string>) => writeTo(bound, questionIds);
@@ -102,6 +111,8 @@ function setup(
     load: (entity: string | undefined) => (loaded = entity),
     /** Replace a question's draft, as another edit would. */
     setDraft: (id: string, answer: LocalizedAnswer) => (draft = { ...draft, [id]: answer }),
+    /** Replace a question's stored answer. */
+    setSaved: (id: string, answer: LocalizedAnswer) => (saved = { ...saved, [id]: answer }),
     /** Replace the staged properties, as an edit of a property would. */
     setProperties: (names: Array<string>) => (properties = names),
     /** Remove a question's draft, as a stored write does. */
@@ -215,6 +226,22 @@ describe('createAnswerAutosave', () => {
     expect(saveAnswers).toHaveBeenCalledTimes(2);
   });
 
+  it('stages the deletion of a stored answer as null, covers it while drafted and says saving and then saved', async () => {
+    const { autosave, userData, saveAnswers, writes, clearDraft } = setup();
+    autosave.stage('q', null);
+    flushSync();
+    expect(userData.setAnswer).toHaveBeenCalledWith('q', null);
+    expect(saveAnswers).toHaveBeenCalledExactlyOnceWith(['q']);
+    expect(autosave.status('q')).toBe('saving');
+    expect(autosave.covers('q')).toBe(true);
+    expect(autosave.coveredIds).toEqual(['q']);
+    clearDraft('q');
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+    expect(autosave.coveredIds).toEqual([]);
+  });
+
   it('covers a draft only while it is what was last staged', async () => {
     const { autosave, setDraft, writes } = setup();
     expect(autosave.covers('q')).toBe(false);
@@ -261,6 +288,31 @@ describe('createAnswerAutosave', () => {
     writes[0].resolve({ type: 'success' });
     await settle();
     expect(autosave.coveredIds).toEqual([]);
+  });
+
+  it('makes no more write when the draft was deleted after the last stage while its entity is still loaded', async () => {
+    const { autosave, userData, saveAnswers, writes } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    userData.setAnswer('q', null);
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(autosave.covers('q')).toBe(false);
+    expect(userData.current.entity.answers).toEqual({ q: null });
+  });
+
+  it('still makes the one more write when the draft changed after the last stage once another entity is loaded', async () => {
+    const { autosave, userData, writes, writtenEntities, load } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    load('B');
+    userData.setAnswer('q', null);
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(writtenEntities).toEqual(['A', 'A']);
+    writes[1].resolve({ type: 'success' });
+    await settle();
   });
 
   it('says changed and keeps the draft when the entity changed elsewhere, and writes nothing more on its own', async () => {
@@ -359,7 +411,21 @@ describe('createOpinionAnswerStager', () => {
     id: 'm',
     objectType: OBJECT_TYPE.MultipleChoiceCategoricalQuestion,
     choices: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
-    customData: { minSelections: 2, maxSelections: 3 }
+    minSelections: 2,
+    maxSelections: 3,
+    effectiveMinSelections: 2,
+    effectiveMaxSelections: 3
+  } as unknown as AnyQuestionVariant;
+  /** A ranking question that takes a ranking of all its three choices and an open answer, as the stager reads it. */
+  const RANKING = {
+    id: 'r',
+    objectType: OBJECT_TYPE.PreferenceOrderQuestion,
+    choices: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    minSelections: null,
+    maxSelections: null,
+    effectiveMinSelections: 3,
+    effectiveMaxSelections: 3,
+    customData: { allowOpen: true }
   } as unknown as AnyQuestionVariant;
   /** A single-choice question. */
   const SINGLE = { id: 'q', objectType: OBJECT_TYPE.SingleChoiceOrdinalQuestion } as unknown as AnyQuestionVariant;
@@ -433,6 +499,44 @@ describe('createOpinionAnswerStager', () => {
     expect(stager.stageValue(MULTI, ['a', 'b'])).toBe(true);
     flushSync();
     expect(stage).toHaveBeenCalledExactlyOnceWith('m', { value: ['a', 'b'] });
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('stores a complete ranking at once, and holds an incomplete one unstored', () => {
+    const { stager, stage } = stagerSetup();
+    expect(stager.stageValue(RANKING, ['b', 'a'])).toBe(false);
+    flushSync();
+    expect(stage).not.toHaveBeenCalled();
+    expect(stager.holds('r')).toBe(true);
+
+    expect(stager.stageValue(RANKING, ['b', 'a', 'c'])).toBe(true);
+    flushSync();
+    expect(stage).toHaveBeenCalledExactlyOnceWith('r', { value: ['b', 'a', 'c'] });
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('deletes the stored answer of an emptied ranking and holds its open answer for the next ranking', () => {
+    const { stager, stage, setSaved, setDraft } = stagerSetup();
+    setSaved('r', { value: ['a', 'b', 'c'], info: 'because' });
+    setDraft('r', { value: ['a', 'b', 'c'], info: 'because' });
+    expect(stager.stageValue(RANKING, [])).toBe(true);
+    flushSync();
+    expect(stage).toHaveBeenCalledExactlyOnceWith('r', null);
+    expect(stager.heldInfo('r')).toBe('because');
+
+    stager.stageValue(RANKING, ['c', 'b', 'a']);
+    flushSync();
+    expect(stage).toHaveBeenLastCalledWith('r', { value: ['c', 'b', 'a'], info: 'because' });
+    expect(stager.holds()).toBe(false);
+  });
+
+  it('drops the draft of an emptied ranking that has no stored answer, and stores nothing', () => {
+    const { stager, stage, userData } = stagerSetup();
+    stager.stageValue(RANKING, ['a']);
+    expect(stager.stageValue(RANKING, [])).toBe(false);
+    flushSync();
+    expect(stage).not.toHaveBeenCalled();
+    expect(userData.resetAnswer).toHaveBeenCalledExactlyOnceWith('r');
     expect(stager.holds()).toBe(false);
   });
 

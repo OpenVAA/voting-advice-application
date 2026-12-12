@@ -78,7 +78,7 @@ See `packages/filters/README.md` for basic usage examples.
 4. Barrel exports updated at each directory level (`index.ts` in the filter subdirectory,
    `filter/index.ts`, `src/index.ts`)
 5. `multipleValues` flag matches actual question type (ChoiceQuestionFilter auto-detects via
-   `isMultipleChoiceQuestion()`, TextQuestionFilter via
+   `isMultipleChoiceCategoricalQuestion()`, TextQuestionFilter via
    `isObjectType(question, OBJECT_TYPE.MultipleTextQuestion)`)
 6. Tests added or updated in `tests/filter.test.ts` covering the new or changed behavior
 
@@ -104,7 +104,7 @@ implement `HasAnswers`.
 
 Filters consume `FilterableQuestion` union (TextQuestion, MultipleTextQuestion, NumberQuestion,
 ChoiceQuestion variants) from `@openvaa/data`. ChoiceQuestionFilter uses
-`isMultipleChoiceQuestion()` from data. The data skill documents question type details.
+`isMultipleChoiceCategoricalQuestion()` from data. The data skill documents question type details.
 
 `MISSING_FILTER_VALUE` is completely separate from `@openvaa/core`'s `MISSING_VALUE`. Core's is
 `undefined` (matching imputation sentinel). Filters' is an object with `toString()` (display

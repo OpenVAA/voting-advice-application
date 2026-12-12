@@ -4,7 +4,7 @@
 
 Shows the opinion questions the entity the user edits is asked, under their categories, for answering on this page. Each question's heading leads to the question's own page, which also shows its background information.
 
-While answers are not locked, each question shows its answering input, and a chosen answer is stored at once, one question at a time, with a status line under the question. A multiple-choice selection is stored only while the number chosen is inside its limits, and the sentence stating them is drawn in the warning colour while it is not. Under the input of a question that takes an open answer is its field: the full field while the answer holds text, otherwise a single row that grows into the full field once something is typed into it. An open answer is stored as it is typed, once typing pauses and when the field is left. One written before an answer is chosen is held by the page and stored with the answer once one is. Leaving the page while it holds such an open answer, or a multiple-choice selection outside its limits, asks first.
+While answers are not locked, each question shows its answering input, and a chosen answer is stored at once, one question at a time, with a status line under the question. A multiple-choice selection is stored only while the number chosen is inside its limits, and the sentence stating them is drawn in the warning colour while it is not; a ranking is stored only while its bounds accept it. Emptying a ranking deletes its stored answer at once, and the question then counts as unanswered; the open answer of a ranking that takes one is held by the page and stored with the next ranking. Under the input of a question that takes an open answer is its field: the full field while the answer holds text, otherwise a single row that grows into the full field once something is typed into it. An open answer is stored as it is typed, once typing pauses and when the field is left. One written before an answer is chosen is held by the page and stored with the answer once one is. Leaving the page while it holds an open answer, a multiple-choice selection outside its limits or a ranking its bounds do not accept asks first.
 
 A write refused because the entity was changed elsewhere since it was read says so in the question's status line, which offers a button that saves it again. When a write is not stored and answers turn out to be locked, the page reads its data again and shows the note that answers can no longer be edited. While answers are locked each question shows its answer and open answer without inputs.
 
@@ -111,14 +111,14 @@ A write refused because the entity was changed elsewhere since it was read says 
   /** The autosave every answer of the page is stored through, one question at a time. */
   const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite, onSaved: handleSaved });
 
-  /** What the page holds back from the autosave: open answers written before an answer, and selections outside their limits. */
+  /** What the page holds back from the autosave: open answers written before an answer or kept from a deleted ranking, and selections or rankings outside their limits. */
   const stager = createOpinionAnswerStager(autosave, userData);
 
   /** Whether leaving would lose something the page holds unstored. */
   const holdsUnstored = $derived(stager.holds());
 
   /**
-   * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits is not stored.
+   * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits, or a non-empty ranking its bounds do not accept, is not stored. An emptied ranking deletes the stored answer, or one whose write is staged, and the page holds its open answer where the question takes one; with neither, its draft is dropped.
    */
   function handleValueChange({ value, question }: { value: unknown; question: AnyQuestionVariant }): void {
     if (answersLocked) return;

@@ -91,7 +91,8 @@ export function defaultProject(
       case 'number':
       case 'boolean':
       case 'date':
-      case 'image': {
+      case 'image':
+      case 'preferenceOrder': {
         // fallback — reuse the per-type stub one question at a time. The candidate argument is unused by `defaultRandomValidEmit`; pass a minimal TablesInsert<'candidates'> shell.
         const fallback = defaultRandomValidEmit({} as TablesInsert<'candidates'>, [q], ctx);
         out[qExtId] = fallback[qExtId];

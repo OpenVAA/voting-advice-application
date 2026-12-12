@@ -1,5 +1,11 @@
 import { COORDINATE, isMissingValue, MISSING_VALUE, MultipleChoiceQuestion, OBJECT_TYPE } from '../../../internal';
-import type { AnswerValue, CoordinateOrMissing, MissingValue, QUESTION_TYPE } from '../../../internal';
+import type {
+  AnswerValue,
+  CoordinateOrMissing,
+  MissingValue,
+  QUESTION_TYPE,
+  SelectionBoundsRules
+} from '../../../internal';
 
 /**
  * Used for all questions which allow choosing multiple answering choices and whose values [cannot be ordered numerically](https://en.wikipedia.org/wiki/Nominal_category), i.e. the data is categorical or nominal. The answers selected may form an ordered or unordered list.
@@ -30,6 +36,28 @@ export class MultipleChoiceCategoricalQuestion extends MultipleChoiceQuestion<
   undefined
 > {
   readonly objectType = OBJECT_TYPE.MultipleChoiceCategoricalQuestion;
+
+  /**
+   * The least number of choices a valid answer selects, as set in the data. A set 0 counts as 1, so an empty selection is never an answer.
+   */
+  get minSelections(): number | null {
+    const min = super.minSelections;
+    return min != null && min < 1 ? 1 : min;
+  }
+
+  /**
+   * A valid answer selects at least one choice and at most every choice unless the data sets `minSelections` or `maxSelections`.
+   */
+  protected get defaultSelectionBounds(): { min: number; max: number } {
+    return { min: 1, max: this.choices.length };
+  }
+
+  /**
+   * A set `minSelections` of 0 is valid, and a set bound above the choice count is clamped to it rather than invalid.
+   */
+  protected get selectionBoundsRules(): SelectionBoundsRules {
+    return { lowestMinSelections: 0 };
+  }
 
   get isMatchable(): boolean {
     return true;

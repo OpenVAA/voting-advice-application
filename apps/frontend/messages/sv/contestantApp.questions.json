@@ -21,6 +21,7 @@
     "notAnswered": "Du besvarade inte denna fråga.",
     "openAnswerPrompt": "Argument",
     "orAnswerAllInOneGo": "eller besvara alla på en gång",
+    "rankingOutOfLimits": "Rangordna så många alternativ som frågan ber om för att spara ditt svar.",
     "selectionOutOfLimits": "Välj så många alternativ som frågan tillåter för att spara ditt svar.",
     "start": "Ange dina åsikter",
     "tip": "Du kan se alla dina svar på denna sida när du kommer tillbaka senare.",

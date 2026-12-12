@@ -5,6 +5,7 @@
       "bothHaventAnswered": "Hverken du eller {entity} har besvaret dette spørgsmål",
       "entityHasntAnswered": "{entity} har ikke besvaret dette spørgsmål",
       "youHaventAnswered": "Du har ikke besvaret dette spørgsmål",
+      "yourAndOtherAnswer": "Du & {other}",
       "yourAnswer": "Du"
     },
     "arguments": {

@@ -5,6 +5,7 @@ import {
   ENTITY_TYPE,
   MultipleChoiceCategoricalQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
   QUESTION_CATEGORY_TYPE
 } from '../internal';
 import { ENTITY_NOMINATIONS, getTestData, getTestDataRoot, NOMINATION_COUNTS } from '../testUtils';
@@ -180,6 +181,32 @@ describe('formatAnswer', () => {
         answer: { value: ['choice-3', 'choice-1', 'choice-2'] }
       })
     ).toBe('Choice 3, Choice 1, Choice 2');
+  });
+
+  test('Should format a ranking answer in rank order', () => {
+    const question = new PreferenceOrderQuestion({
+      data: {
+        type: 'preferenceOrder',
+        name: 'Ranking',
+        categoryId: 'X',
+        id: 'question-ranking',
+        choices: [
+          { id: 'choice-1', label: 'Choice 1' },
+          { id: 'choice-2', label: '  Choice 2' },
+          { id: 'choice-3', label: '  Choice 3  ' }
+        ]
+      },
+      root
+    });
+    expect(root.formatAnswer({ question, answer: { value: ['choice-3', 'choice-1', 'choice-2'] } })).toBe(
+      'Choice 3, Choice 1, Choice 2'
+    );
+    expect(root.formatAnswer({ question, answer: { value: ['choice-2'] } })).toBe('Choice 2');
+    expect(root.formatAnswer({ question, answer: { value: ['gone', 'choice-1'] } })).toBe('Choice 1');
+    expect(
+      root.formatAnswer({ question, answer: { value: ['choice-3', 'choice-1', 'choice-2'] }, separator: ' > ' })
+    ).toBe('Choice 3 > Choice 1 > Choice 2');
+    expect(root.formatAnswer({ question, answer: { value: [] } })).toBe(root.formatAnswer({ question, answer: null }));
   });
 });
 

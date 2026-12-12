@@ -19,7 +19,8 @@ CREATE TYPE public.question_type AS ENUM(
   'multipleText',
   'singleChoiceOrdinal',
   'singleChoiceCategorical',
-  'multipleChoiceCategorical'
+  'multipleChoiceCategorical',
+  'preferenceOrder'
 );
 
 CREATE TYPE public.entity_type AS ENUM(

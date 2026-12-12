@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { isObjectType, OBJECT_TYPE } from '@openvaa/data';
 import { Match } from '@openvaa/matching';
+import { borda } from './borda';
 import { MatchingProxy } from './imputeParentAnswers.type';
 import { median } from './median';
 import { mode } from './mode';
@@ -97,7 +98,7 @@ export function imputeParentAnswers<
       if (answers.length === 0) continue;
 
       // Impute the answer based on the question type
-      let value: Id | number | undefined;
+      let value: Id | number | Array<Id> | undefined;
 
       try {
         // 1. Ordinal questions use median (assuming the choices are in the correct order) NB. We do not consider the possible uneven spacing of the choices’ normalizedValues NB. In case of ties, the first encountered choice is used
@@ -113,8 +114,16 @@ export function imputeParentAnswers<
           // 3. Number questions use median NB. An option to use mean could be provided
         } else if (isObjectType(question, OBJECT_TYPE.NumberQuestion)) {
           value = median(answers.filter((v) => typeof v === 'number'));
+          // 4. Preference order questions use the Borda count NB. In case of ties, the first choice in the question's order is used. Child values that ensure to missing are skipped and stale ids dropped
+        } else if (isObjectType(question, OBJECT_TYPE.PreferenceOrderQuestion)) {
+          const rankings = answers.map((a) => question.ensureValue(a)).filter((v) => Array.isArray(v));
+          const ranking = borda({
+            choiceIds: question.choices.map((c) => c.id),
+            rankings,
+            maxLength: question.effectiveMaxSelections
+          });
+          if (ranking.length > 0) value = ranking;
         }
-        // TODO: For preference order questions, use the Borda count (https://en.wikipedia.org/wiki/Borda_count)
       } catch (e) {
         log.error(`Matching.imputeParentAnswers: Error imputing answer for question ${question.id}`, { err: e });
         continue;

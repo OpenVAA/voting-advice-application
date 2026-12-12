@@ -1,4 +1,4 @@
-import { isMultipleChoiceQuestion } from '@openvaa/data';
+import { isMultipleChoiceCategoricalQuestion } from '@openvaa/data';
 import { EnumeratedFilter } from './enumeratedFilter';
 import { MISSING_VALUE } from '../../missingValue';
 import { FILTER_TYPE } from '../base';
@@ -43,7 +43,7 @@ export class ChoiceQuestionFilter<TEntity extends MaybeWrappedEntity = MaybeWrap
       name,
       entityGetter,
       type: 'string',
-      multipleValues: isMultipleChoiceQuestion(question)
+      multipleValues: isMultipleChoiceCategoricalQuestion(question)
     });
   }
 

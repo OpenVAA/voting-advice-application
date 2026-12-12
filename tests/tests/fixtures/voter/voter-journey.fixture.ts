@@ -31,6 +31,7 @@ import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/rout
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
+import { voterQuestionRanking } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import { followCategoryStart, resolveVoterStage, STAGE_BUDGET, walkVoterStages } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
@@ -111,8 +112,9 @@ async function walkUntilQuestionsIntro(page: Page): Promise<void> {
  *     'max' → keyboard End (exact max). Does not auto-advance — Next clicked
  *     explicitly.
  *   - MultipleChoiceCategorical (checkbox multi-select): clicks choices from index 0 upward until the app reports the selection VALID (constraint-agnostic, so both the 2..3 and the exact-1 seeded questions are answered correctly); does not auto-advance — Next clicked explicitly.
+ *   - Ranking (preferenceOrder): presses the pool's first button until the delete button enables, the smallest valid ranking; does not auto-advance — Next clicked explicitly.
  *
- * All three answer-input families share the question-choice testid + name=questionChoices-{id} scoping contract EXCEPT the slider (which has no question-choice options — detected by a scoped choice count of 0). Both branches are inert against a seed that surfaces no number or multi-choice OPINION question.
+ * The choice families share the question-choice testid + name=questionChoices-{id} scoping contract; the slider and the ranking list do not (they have no question-choice options — detected by a scoped choice count of 0). Both branches are inert against a seed that surfaces no number or multi-choice OPINION question.
  */
 async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, answerCount?: number): Promise<void> {
   // 5b. Leave the questions intro, if it is the page showing, for the first category intro or question.
@@ -122,18 +124,21 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
   //    (continue) or a question (answer per mode). Terminates on /results.
   // A NUMBER-scale opinion question renders ONLY a native range slider (question-number-slider) and carries NO question-choice options, so the answer-surface wait below races the slider in beside the scoped choices.
   const numberSlider = page.getByTestId(testIds.voter.questions.numberSlider);
+  // A ranking question renders neither choices nor a slider: its ranked list is its answer surface.
+  const ranking = voterQuestionRanking(page);
+  const rankingList = ranking.list;
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   const heading = page.getByTestId(testIds.voter.questions.heading);
   const terminal = /\/results/;
   let answered = 0;
-  // The heading text of the NUMBER-scale question the PREVIOUS iteration answered, or `undefined` when it answered something else. Read by the loop's answer-surface wait below; see the note there.
-  let answeredSliderHeading: string | undefined;
+  // The heading text of the question the PREVIOUS iteration answered through a surface not scoped to its question id (a number slider or a ranking list), or `undefined` otherwise. Read by the loop's answer-surface wait below; see the note there.
+  let answeredUnscopedHeading: string | undefined;
   const cap = answerCount ?? Number.POSITIVE_INFINITY;
   const maxIterations = 50; // generous ceiling — base dataset has ≤9 reachable opinion questions
   for (let iter = 0; iter < maxIterations; iter++) {
     if (terminal.test(page.url())) break;
     const urlBefore = page.url();
-    // Resolve the page that is showing: a category intro, or a question with a choice or a number slider. Both are matched on their route, so the outgoing page's content never counts.
+    // Resolve the page that is showing: a category intro, or a question with a choice, a number slider or a ranking list. Both are matched on their route, so the outgoing page's content never counts.
     const stage = await resolveVoterStage(page, ['category-intro', 'question']);
 
     if (stage === 'category-intro') {
@@ -141,14 +146,14 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
       await followCategoryStart(page);
       await requireNavigation(page, urlBefore, 'following the category-intro start link');
       // Reaching here means the category-intro page RENDERED (we waited for its start link), so any question-page slider is long unmounted — the next iteration may safely race the slider again.
-      answeredSliderHeading = undefined;
+      answeredUnscopedHeading = undefined;
       continue;
     }
 
     // Question page — pick by answerMode.
     if (answered >= cap) {
       // Use Skip to advance past remaining questions when answerCount is capped.
-      answeredSliderHeading = undefined;
+      answeredUnscopedHeading = undefined;
       await nextButton.click();
       await requireNavigation(page, urlBefore, 'clicking Skip on a capped walk');
       continue;
@@ -157,52 +162,64 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
     //
     // Anchor to the CURRENT question deterministically: each choice's `name` is `questionChoices-<questionId>` and the questionId is the last `/questions/` path segment. Scope the option locator to that questionId so the count + `.nth()` only ever see the INCOMING question's options. Mirrors the voter-journey spec's SETTLE-BEFORE-COUNT rationale (specs/voter/voter-journey.spec.ts) — a deterministic settle, NOT a View-Transition workaround (reduced-motion does not fix this and the Playwright option does not reach the app's matchMedia anyway).
     let questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? '';
-    // The first-question alias (`/questions/__first__`) renders the first question under a placeholder id, so the choices carry the real id. No question precedes it, so nothing stale can be mounted: resolve its surface and read the real id off a rendered choice. A number question has no choice to read and keeps the alias, which the slider branch below handles.
+    // The first-question alias (`/questions/__first__`) renders the first question under a placeholder id, so the choices carry the real id. No question precedes it, so nothing stale can be mounted: resolve its surface and read the real id off a rendered choice. A number or ranking question has no choice to read and keeps the alias, which the slider branch below handles.
     if (questionId === FIRST_QUESTION_ID) {
       const anyChoice = page.getByTestId(testIds.voter.questions.answerOption).first();
-      await expect(anyChoice.or(numberSlider.first()).first()).toBeVisible({ timeout: STAGE_BUDGET });
+      await expect(anyChoice.or(numberSlider.first()).or(rankingList.first()).first()).toBeVisible({
+        timeout: STAGE_BUDGET
+      });
       const name = await anyChoice.getAttribute('name', { timeout: TIMEOUTS.element }).catch(() => null);
       if (name?.startsWith('questionChoices-')) questionId = name.slice('questionChoices-'.length);
     }
     // reason: locale-stable composite selector — the `question-choice` testid is ambiguous across the outgoing+incoming questions mounted simultaneously during a param-only Q→Q nav; scoping by the `questionChoices-<id>` name attribute disambiguates to the CURRENT question. No getByTestId/getByRole form expresses a testid+attribute conjunction.
     // eslint-disable-next-line playwright/no-restricted-locators
     const currentChoices = page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]`);
-    // Wait until the incoming question's own ANSWER SURFACE is present (not the stale outgoing one), then read a stable choice count. The surface is the scoped choices, or the number slider on a NUMBER-scale question, which renders no choices.
+    // Wait until the incoming question's own ANSWER SURFACE is present (not the stale outgoing one), then read a stable choice count. The surface is the scoped choices, or the number slider on a NUMBER-scale question or the ranking list on a ranking question, which render no choices.
     //
     // The slider carries no question-id-scoped attribute, so on the iteration right after a slider question an unscoped slider match could be the OUTGOING question's, still mounted during the page-reuse DOM lag; reading `choiceCount === 0` off it would re-answer the previous question. Two adjacent number questions even share one slider element, because the input remounts only at a question-type boundary. So after a slider question the wait first requires the question heading to differ from the answered question's, which it does once the layout renders the incoming question, and then its surface. Otherwise a visible slider can only be this question's. Both waits end when the surface renders, however late.
-    if (answeredSliderHeading !== undefined) {
-      const previousHeading = answeredSliderHeading;
+    if (answeredUnscopedHeading !== undefined) {
+      const previousHeading = answeredUnscopedHeading;
       await expect
         .poll(
           async () =>
             (await heading.allInnerTexts()).join('\n') !== previousHeading &&
-            ((await currentChoices.count()) > 0 || (await numberSlider.first().isVisible())),
+            ((await currentChoices.count()) > 0 ||
+              (await numberSlider.first().isVisible()) ||
+              (await rankingList.first().isVisible())),
           {
-            message: `voter-journey: question ${questionId} did not replace the number question answered before it`,
+            message: `voter-journey: question ${questionId} did not replace the question answered before it`,
             timeout: STAGE_BUDGET
           }
         )
         .toBe(true);
     } else {
-      await expect(currentChoices.first().or(numberSlider.first()).first()).toBeVisible({ timeout: STAGE_BUDGET });
+      await expect(currentChoices.first().or(numberSlider.first()).or(rankingList.first()).first()).toBeVisible({
+        timeout: STAGE_BUDGET
+      });
     }
     const choiceCount = await currentChoices.count();
     if (choiceCount === 0) {
       // Slider branch: a matchable NUMBER opinion question renders a native range (question-number-slider) and carries NO question-choice options, so the scoped choice count is 0. The surface wait above has already resolved, so a question with neither choices nor a visible slider fails here: skipping it would silently change the answer set. Number questions do NOT auto-advance (the questions layout's `handleAnswer` jumps only for single-choice and boolean inputs), so drive the answer by keyboard — native range Home/End land the EXACT min/max value per answerMode (the keyboard contract) — then click Next explicitly and settle the URL like the radio path.
+      // A ranking question carries no choices either; like a slider it does not auto-advance and stays mounted until the next question renders.
+      const isRanking = await rankingList.first().isVisible();
       const slider = numberSlider.first();
-      if (!(await slider.isVisible())) {
-        throw new Error(
-          `voter-journey: question ${questionId} rendered neither choices nor a number slider at ${page.url()}`
-        );
+      if (isRanking) {
+        await ranking.answer();
+      } else {
+        if (!(await slider.isVisible())) {
+          throw new Error(
+            `voter-journey: question ${questionId} rendered neither choices, a number slider nor a ranking at ${page.url()}`
+          );
+        }
+        await slider.focus();
+        await slider.press(answerMode === 'max' ? 'End' : 'Home');
       }
-      await slider.focus();
-      await slider.press(answerMode === 'max' ? 'End' : 'Home');
       answered++;
-      // The next iteration's answer-surface wait must NOT race an unscoped slider — this one stays mounted through the page-reuse DOM lag.
-      answeredSliderHeading = (await heading.allInnerTexts()).join('\n');
+      // The next iteration's answer-surface wait must NOT race an unscoped slider or ranking list — this one stays mounted through the page-reuse DOM lag.
+      answeredUnscopedHeading = (await heading.allInnerTexts()).join('\n');
       await nextButton.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
       await nextButton.click();
-      await requireNavigation(page, urlBefore, 'clicking Next on a number-scale question');
+      await requireNavigation(page, urlBefore, `clicking Next on a ${isRanking ? 'ranking' : 'number-scale'} question`);
       continue;
     }
     // Checkbox branch: MultipleChoiceCategorical opinion questions render CHECKBOX inputs that reuse the question-choice testid + name=questionChoices-{id} contract, while single-choice / boolean / Likert render RADIOS.
@@ -219,14 +236,14 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
         validWhenEnabled: page.getByTestId(testIds.shared.questionDelete)
       });
       answered++;
-      answeredSliderHeading = undefined;
+      answeredUnscopedHeading = undefined;
       await nextButton.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
       await nextButton.click();
       await requireNavigation(page, urlBefore, 'clicking Next on a multi-choice question');
       continue;
     }
     // Radio path (single-choice / boolean / Likert).
-    answeredSliderHeading = undefined;
+    answeredUnscopedHeading = undefined;
     const pickIndex = answerMode === 'min' ? 0 : choiceCount - 1;
     await currentChoices.nth(pickIndex).click();
     answered++;

@@ -1,5 +1,6 @@
 export * from './data/argumentType';
 export * from './data/customData.type';
+export * from './data/customDataBounds';
 export * from './data/extendedData.type';
 export * from './data/getCustomData';
 export * from './data/getLocalized';

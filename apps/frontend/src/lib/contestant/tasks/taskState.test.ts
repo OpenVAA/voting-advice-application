@@ -1419,6 +1419,15 @@ describe('questionContinueTarget', () => {
     expect(afterTheSave.tasks.find((task) => task.id === 'questions')).not.toHaveProperty('count');
     expect(questionContinueTarget(afterTheSave, { wasUnanswered })).toStrictEqual({ route: HOME, continues: true });
   });
+
+  it('leads back to the questions list after an answer that deletes the stored one, though a question is unanswered', () => {
+    const state = taskStateOf(input({ unansweredOpinionCount: 1, firstUnansweredOpinionId: 'q-4' }));
+    expect(questionsResumeRoute(state)).toStrictEqual(question('q-4'));
+    expect(questionContinueTarget(state, { wasUnanswered: false, deletesAnswer: true })).toStrictEqual({
+      route: QUESTIONS_LIST,
+      continues: false
+    });
+  });
 });
 
 describe('nominationsViewTarget', () => {

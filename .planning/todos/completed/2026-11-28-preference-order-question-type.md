@@ -6,6 +6,8 @@ tags: [voter, contestant, frontend, data, matching, ui, feat]
 keywords: [preference-order, ranked-question, question-type, drag-reorder, matching-metric]
 source: "GitHub issue #98"
 github_issues: [98]
+resolves_phase: 211-216 (milestone v2.19, workstream `preference-order`)
+resolved: 2026-12-11 by milestone v2.19 Preference-Order Question Type (archived in .planning/milestones/v2.19-ROADMAP.md); 24/25 requirements met, INPUT-05 partial with its VoiceOver/touch walk deferred to todo 2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md
 files:
   - packages/data/src/objects/questions/base/questionTypes.ts
   - packages/data/src/objects/questions/base/answer.type.ts

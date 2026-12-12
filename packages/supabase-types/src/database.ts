@@ -1697,7 +1697,12 @@ export type Database = {
       };
       user_has_account_grant: { Args: { p_account_id: string }; Returns: boolean };
       validate_answer_value: {
-        Args: { p_answer_val: Json; p_q_type: Database['public']['Enums']['question_type']; p_valid_choices?: Json };
+        Args: {
+          p_answer_val: Json;
+          p_custom_data?: Json;
+          p_q_type: Database['public']['Enums']['question_type'];
+          p_valid_choices?: Json;
+        };
         Returns: undefined;
       };
       validate_image: { Args: { p_val: Json }; Returns: undefined };
@@ -1743,7 +1748,8 @@ export type Database = {
         | 'multipleText'
         | 'singleChoiceOrdinal'
         | 'singleChoiceCategorical'
-        | 'multipleChoiceCategorical';
+        | 'multipleChoiceCategorical'
+        | 'preferenceOrder';
       storage_verb: 'read' | 'write';
     };
     CompositeTypes: {
@@ -1900,7 +1906,8 @@ export const Constants = {
         'multipleText',
         'singleChoiceOrdinal',
         'singleChoiceCategorical',
-        'multipleChoiceCategorical'
+        'multipleChoiceCategorical',
+        'preferenceOrder'
       ],
       storage_verb: ['read', 'write']
     }

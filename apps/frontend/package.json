@@ -29,6 +29,7 @@
     "@types/node": "catalog:",
     "@types/qs": "^6.15.0",
     "@typescript-eslint/parser": "catalog:",
+    "axe-core": "~4.13.0",
     "daisyui": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-svelte": "catalog:",

@@ -21,6 +21,7 @@
     "notAnswered": "Sa ei vastanud sellele küsimusele.",
     "openAnswerPrompt": "Põhjendused",
     "orAnswerAllInOneGo": "või vasta kõigile korraga",
+    "rankingOutOfLimits": "Vastuse salvestamiseks järjesta nii palju valikuid, kui küsimus palub.",
     "selectionOutOfLimits": "Vastuse salvestamiseks vali nii palju valikuid, kui küsimus lubab.",
     "start": "Avalda oma arvamus",
     "tip": "Näed kõiki oma vastuseid sellel lehel, kui siia hiljem tagasi tuled.",

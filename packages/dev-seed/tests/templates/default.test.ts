@@ -1,13 +1,14 @@
 /**
  * Default-template test suite, covering:
  *   - candidatesOverride: non-uniform distribution + per-locale faker cycling
- *   - questionsOverride: type mix (18 ordinal + 5 categorical + 1 boolean + 1 number + 1 MC)
+ *   - questionsOverride: type mix (18 ordinal + 5 categorical + 1 boolean + 1 number + 1 MC + 2 opinion rankings + 1 info ranking)
  *   - defaultTemplate shape: counts, flags, frontmatter constants
  *   - End-to-end pipeline integration: runPipeline(defaultTemplate, defaultOverrides)
  *
  * Pure I/O: no Supabase imports, no `createClient`, no `.rpc`.
  */
 
+import { getEffectiveSelectionBounds } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { runPipeline } from '../../src/pipeline';
 import { validateTemplate } from '../../src/template/schema';
@@ -30,8 +31,24 @@ function eightOrganizations(): Array<{ external_id: string }> {
   return Array.from({ length: 8 }, (_, i) => ({ external_id: `seed_org_${i}` }));
 }
 
-function fourCategories(): Array<{ external_id: string }> {
-  return Array.from({ length: 4 }, (_, i) => ({ external_id: `seed_cat_${i}` }));
+function fourCategories(): Array<{ external_id: string; category_type: string }> {
+  return Array.from({ length: 4 }, (_, i) => ({ external_id: `seed_cat_${i}`, category_type: 'opinion' }));
+}
+
+/** The four opinion categories with an info category appended last, as `default.ts` declares them. */
+function fiveCategories(): Array<{ external_id: string; category_type: string }> {
+  return [...fourCategories(), { external_id: 'seed_cat_info', category_type: 'info' }];
+}
+
+function rowsWith(categories: Array<{ external_id: string; category_type: string }> = fiveCategories()) {
+  return questionsOverride({}, makeCtx({ refs: { ...makeCtx().refs, question_categories: categories } })) as Array<{
+    type?: string;
+    choices?: Array<{ id: string }>;
+    custom_data?: { minSelections?: unknown; maxSelections?: unknown };
+    category?: { external_id: string };
+    required?: boolean;
+    allow_open?: boolean;
+  }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -153,17 +170,17 @@ describe('candidatesOverride — non-uniform distribution + locale cycling', () 
 // ---------------------------------------------------------------------------
 
 describe('questionsOverride — type mix', () => {
-  it('Test 11: produces exactly 26 question rows', () => {
+  it('Test 11: produces exactly 29 question rows', () => {
     const ctx = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const rows = questionsOverride({}, ctx);
-    expect(rows).toHaveLength(26);
+    expect(rows).toHaveLength(29);
   });
 
-  it('Test 12: type mix is 18 singleChoiceOrdinal + 5 singleChoiceCategorical + 1 boolean + 1 number + 1 multipleChoiceCategorical', () => {
+  it('Test 12: type mix is 18 singleChoiceOrdinal + 5 singleChoiceCategorical + 1 boolean + 1 number + 1 multipleChoiceCategorical + 3 preferenceOrder', () => {
     const ctx = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const rows = questionsOverride({}, ctx);
     const counts: Record<string, number> = {};
@@ -176,11 +193,12 @@ describe('questionsOverride — type mix', () => {
     expect(counts.boolean).toBe(1);
     expect(counts.number).toBe(1);
     expect(counts.multipleChoiceCategorical).toBe(1);
+    expect(counts.preferenceOrder).toBe(3);
   });
 
   it('Test 13: every question has a category ref', () => {
     const ctx = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const rows = questionsOverride({}, ctx);
     for (const row of rows) {
@@ -190,9 +208,9 @@ describe('questionsOverride — type mix', () => {
     }
   });
 
-  it('Test 14: each of the 4 categories receives >=1 question', () => {
+  it('Test 14: each of the 5 categories receives >=1 question', () => {
     const ctx = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const rows = questionsOverride({}, ctx);
     const catCounts: Record<string, number> = {};
@@ -200,14 +218,14 @@ describe('questionsOverride — type mix', () => {
       const cat = (row as { category?: { external_id: string } }).category!.external_id;
       catCounts[cat] = (catCounts[cat] ?? 0) + 1;
     }
-    for (const c of fourCategories()) {
+    for (const c of fiveCategories()) {
       expect(catCounts[c.external_id] ?? 0).toBeGreaterThanOrEqual(1);
     }
   });
 
   it('Test 15: no question has a forbidden type (text/date/image/multipleText)', () => {
     const ctx = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const rows = questionsOverride({}, ctx);
     // number and multipleChoiceCategorical are intentional demo types; text/date/image/multipleText are excluded from the default template.
@@ -220,14 +238,51 @@ describe('questionsOverride — type mix', () => {
 
   it('Test 16: deterministic output at same seed', () => {
     const ctxA = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const ctxB = makeCtx({
-      refs: { ...makeCtx().refs, question_categories: fourCategories() }
+      refs: { ...makeCtx().refs, question_categories: fiveCategories() }
     });
     const rowsA = questionsOverride({}, ctxA);
     const rowsB = questionsOverride({}, ctxB);
     expect(JSON.stringify(rowsA)).toEqual(JSON.stringify(rowsB));
+  });
+
+  it('Test 16a: the opinion rankings include a partial ranking and a complete one', () => {
+    const rankings = rowsWith().filter((r) => r.type === 'preferenceOrder');
+    const opinionRankings = rankings.filter((r) => r.category?.external_id !== 'seed_cat_info');
+    expect(
+      opinionRankings.some(
+        (r) =>
+          typeof r.custom_data?.maxSelections === 'number' && r.custom_data.maxSelections < (r.choices?.length ?? 0)
+      )
+    ).toBe(true);
+    expect(
+      opinionRankings.some(
+        (r) => r.custom_data?.minSelections === undefined && r.custom_data?.maxSelections === undefined
+      )
+    ).toBe(true);
+  });
+
+  it('Test 16b: the single info ranking is complete and optional; every row outside the info category is in an opinion category', () => {
+    const rows = rowsWith();
+    const infoRankings = rows.filter(
+      (r) => r.type === 'preferenceOrder' && r.category?.external_id === 'seed_cat_info'
+    );
+    expect(infoRankings).toHaveLength(1);
+    const [info] = infoRankings;
+    expect(info.custom_data?.minSelections).toBeUndefined();
+    expect(info.custom_data?.maxSelections).toBeUndefined();
+    expect(info.required).toBe(false);
+    expect(info.allow_open).toBe(false);
+    const opinionIds = new Set(fourCategories().map((c) => c.external_id));
+    for (const row of rows.filter((r) => r.category?.external_id !== 'seed_cat_info'))
+      expect(opinionIds.has(row.category!.external_id)).toBe(true);
+  });
+
+  it('Test 16d: throws when there is no opinion category, or no info category for the info ranking', () => {
+    expect(() => rowsWith([{ external_id: 'only_info', category_type: 'info' }])).toThrow(/opinion/);
+    expect(() => rowsWith(fourCategories())).toThrow(/info/);
   });
 });
 
@@ -261,12 +316,14 @@ describe('defaultTemplate — shape & frontmatter constants', () => {
     expect(defaultTemplate.constituencies?.fixed).toHaveLength(5);
   });
 
-  it('Test 23: question_categories.fixed has 4 entries', () => {
-    expect(defaultTemplate.question_categories?.fixed).toHaveLength(4);
+  it('Test 23: question_categories.fixed has 4 opinion entries and 1 info entry, the info one last', () => {
+    const cats = defaultTemplate.question_categories?.fixed as Array<{ category_type?: string }>;
+    expect(cats).toHaveLength(5);
+    expect(cats.map((c) => c.category_type)).toEqual(['opinion', 'opinion', 'opinion', 'opinion', 'info']);
   });
 
-  it('Test 24: questions.count === 26', () => {
-    expect(defaultTemplate.questions?.count).toBe(26);
+  it('Test 24: questions.count === 29', () => {
+    expect(defaultTemplate.questions?.count).toBe(29);
   });
 
   it('Test 25: candidates.count === 327 (manual-smoke densification)', () => {
@@ -289,12 +346,47 @@ describe('defaultTemplate — shape & frontmatter constants', () => {
     expect(rows.organizations).toHaveLength(8);
     // 2 hand-authored alliances (Progressive Front + Conservative Bloc).
     expect(rows.alliances).toHaveLength(2);
-    expect(rows.question_categories).toHaveLength(4);
-    expect(rows.questions).toHaveLength(26);
+    expect(rows.question_categories).toHaveLength(5);
+    expect(rows.questions).toHaveLength(29);
     expect(rows.candidates).toHaveLength(327);
     // 327 candidate noms + 8 × 5 = 40 organization noms (matrix is dense, every cell ≥ 1)
     // + 10 alliance noms (2 alliances × 5 constituencies)
     expect(rows.nominations).toHaveLength(327 + 40 + 10);
+  });
+
+  it('Test 28: every emitted answer to the three rankings is a valid ranking', () => {
+    const rows = runPipeline(defaultTemplate, defaultOverrides);
+    const rankings = (
+      rows.questions as Array<{ external_id?: string; type?: string; choices?: unknown; custom_data?: unknown }>
+    ).filter((q) => q.type === 'preferenceOrder');
+    expect(rankings).toHaveLength(3);
+    const candidates = rows.candidates as Array<{
+      external_id?: string;
+      answersByExternalId?: Record<string, { value: unknown }>;
+    }>;
+    for (const q of rankings) {
+      const choiceIds = (q.choices as Array<{ id: string }>).map((c) => c.id);
+      const cd = (q.custom_data ?? {}) as { minSelections?: unknown; maxSelections?: unknown };
+      const bounds = getEffectiveSelectionBounds(
+        choiceIds.length,
+        typeof cd.minSelections === 'number' ? cd.minSelections : undefined,
+        typeof cd.maxSelections === 'number' ? cd.maxSelections : undefined
+      );
+      let answered = 0;
+      for (const c of candidates) {
+        const answer = c.answersByExternalId?.[q.external_id!];
+        if (!answer) continue;
+        const label = `${c.external_id} -> ${q.external_id}`;
+        const ranking = answer.value as Array<string>;
+        expect(Array.isArray(ranking), label).toBe(true);
+        expect(new Set(ranking).size, label).toBe(ranking.length);
+        for (const id of ranking) expect(choiceIds, label).toContain(id);
+        expect(ranking.length, label).toBeGreaterThanOrEqual(bounds.min);
+        expect(ranking.length, label).toBeLessThanOrEqual(bounds.max);
+        answered++;
+      }
+      expect(answered, q.external_id).toBeGreaterThan(0);
+    }
   });
 
   // ---------------------------------------------------------------------------

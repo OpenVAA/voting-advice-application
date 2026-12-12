@@ -61,6 +61,7 @@ const EXAMPLES: Record<InputType, Record<string, unknown>> = {
   'text-multilingual': { value: { en: 'x' } },
   'textarea-multilingual': { value: { en: 'x' } },
   'select-multiple': { value: ['a'], options: OPTIONS },
+  ranking: { value: ['a'], options: OPTIONS },
   'multiple-text': { value: ['x'] },
   'multiple-text-multilingual': { value: [{ en: 'x' }] }
 };
@@ -123,6 +124,7 @@ describe('ownership warnings on mount', () => {
     'text-multilingual',
     'textarea-multilingual',
     'select-multiple',
+    'ranking',
     'multiple-text',
     'multiple-text-multilingual'
   ])('logs no ownership warning on mount of a %s input, whose part holds the field that takes focus', (type) => {

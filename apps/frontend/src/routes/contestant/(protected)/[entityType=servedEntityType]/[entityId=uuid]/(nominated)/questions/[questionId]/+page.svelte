@@ -4,9 +4,11 @@
 
 Display a question for answering, or for display while answers are locked.
 
-A chosen answer is stored at once through the page's autosave, as on the questions list, with a status line under the answer. A multiple-choice selection is stored only while the number chosen is inside its limits. The open answer of a question that allows one is stored as it is typed, once typing pauses and when the field is left, while the question has an answer. Text still pending when the page moves to another question is stored for the question it was typed for. An open answer written before an answer is chosen is held by the page and stored with the answer once one is: nothing ever stores an open answer with no answer. Leaving the page while it holds such an open answer, or a multiple-choice selection outside its limits, asks first, and Cancel drops either.
+A chosen answer is stored at once through the page's autosave, as on the questions list, with a status line under the answer. A multiple-choice selection is stored only while the number chosen is inside its limits, and a ranking only while its bounds accept it. The open answer of a question that allows one is stored as it is typed, once typing pauses and when the field is left, while the question has an answer. Text still pending when the page moves to another question is stored for the question it was typed for. An open answer written before an answer is chosen is held by the page and stored with the answer once one is: nothing ever stores an open answer with no answer. Leaving the page while it holds such an open answer, or a multiple-choice selection or ranking outside its limits, asks first, and Cancel drops either.
 
-The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. A press of it first reads the entity's data again, showing that it is loading, and leads where that data says, so that a nomination removed elsewhere meanwhile leads to the entity's home. A navigation that begins while it reads, through a link, the browser's history or a redirect of the load, wins: the main button then leads nowhere. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
+Emptying a ranking whose answer is stored deletes that answer at once, after which the question counts as unanswered, and the main button reads Return and leads to the questions list. The open answer of the emptied ranking is held by the page, as one written before an answer, and stored with the next ranking; the main button drops it with the deleted answer, so it leads on without asking. Emptying a ranking with no stored answer drops its draft.
+
+The main button only leads on: to the first opinion question that is still unanswered while one remains; once this question has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which, Continue or Return. A press of it first reads the entity's data again, showing that it is loading, and leads where that data says, so that a nomination removed elsewhere meanwhile leads to the entity's home. A navigation that begins while it reads, through a link, the browser's history or a redirect of the load, wins: the main button then leads nowhere. It stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits or a ranking is one its bounds do not accept, unless the page has just deleted the question's answer. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer: its chosen option, its first, or, for a ranking, the ranking's first unranked choice.
 
 Beside the main button, Cancel drops what the page holds unstored and returns to the questions list. It is disabled while the main button reads the entity's data. With nothing held, it is a Return to the list while the main button leads on, and it is not shown while the main button itself returns to the list.
 
@@ -34,7 +36,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 <script lang="ts">
   import { getCustomData, log } from '@openvaa/app-shared';
-  import { isEmptyValue } from '@openvaa/data';
+  import { isEmptyValue, isPreferenceOrderQuestion } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { onDestroy } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
@@ -89,7 +91,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   /** The autosave every answer of the page is stored through, one question at a time. */
   const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite, onSaved: handleSaved });
 
-  /** What the page holds back from the autosave: an open answer written before the answer, and a selection outside its limits. */
+  /** What the page holds back from the autosave: an open answer written before the answer or kept from a deleted ranking, and a selection or ranking outside its limits. */
   const stager = createOpinionAnswerStager(autosave, userData);
 
   /**
@@ -118,7 +120,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   let bypassPreventNavigation = $state(false);
   let errorMessage = $state<string | undefined>(undefined);
   let status = $state<'idle' | 'error'>('idle');
-  // Validity surfaced by `OpinionQuestionInput`. The `{#key question.id}` remount around the input resets it per question; only the multi-choice branch ever sets it false (selection outside min/max). ANDed into `canContinue` so the main button is gated while a multi-choice selection is out of range.
+  // Validity surfaced by `OpinionQuestionInput`. The `{#key question.id}` remount around the input resets it per question; only the multi-choice and ranking branches ever set it false (a selection outside min/max, a ranking its bounds do not accept). ANDed into `canContinue` so the main button is gated while either is out of range.
   let answerValid = $state(true);
   /** The element around the answer input, in which `focusAnswer` looks for the answer's controls. */
   let answerArea = $state<HTMLElement>();
@@ -166,6 +168,8 @@ A write refused because the entity was changed elsewhere since it was read says 
 
   /** The questions answered on this page that had no stored answer before, by id. Storing the answer takes a question out of the unanswered ones, so this keeps what the page read before. */
   let answeredHere = $state.raw<Record<Id, true>>({});
+  /** The questions whose stored answer was deleted on this page, as emptying a ranking deletes it, by id. */
+  let deletedHere = $state.raw<Record<Id, true>>({});
 
   /** Whether this question had no stored answer before it was answered on this page. */
   const wasUnanswered = $derived(
@@ -177,7 +181,7 @@ A write refused because the entity was changed elsewhere since it was read says 
    */
   const prospectiveTarget = $derived.by(() => {
     const saved = contestantCtx.taskState;
-    const facts = { wasUnanswered };
+    const facts = { wasUnanswered, deletesAnswer: deletesStoredAnswer };
     if (!saved.known) return questionContinueTarget(saved, facts);
     const stillUnanswered = contestantCtx.unansweredOpinionQuestions.filter((q) => q.id !== question.id);
     const unansweredRequiredInfoCount = contestantCtx.unansweredRequiredInfoQuestions.length;
@@ -207,7 +211,10 @@ A write refused because the entity was changed elsewhere since it was read says 
   /** Whether the question has no answer, which keeps the main button disabled. An open answer alone is not an answer. */
   const answerMissing = $derived(isEmptyValue(userData.current?.entity.answers?.[question.id]?.value));
 
-  const canContinue = $derived(!answerMissing && answerValid);
+  /** Whether the answer the question had was deleted on this page, as emptying a ranking deletes it, and the question has none since. */
+  const deletesStoredAnswer = $derived(!!deletedHere[question.id] && answerMissing);
+
+  const canContinue = $derived(deletesStoredAnswer || (!answerMissing && answerValid));
 
   /** Whether the page holds something unstored for the question of the route: an open answer written before the answer, or a selection outside its limits. It reads the route rather than the question because the page's guard reads it across a route change, and the question throws on a route that names none. */
   const holdsUnstored = $derived.by(() => {
@@ -221,15 +228,26 @@ A write refused because the entity was changed elsewhere since it was read says 
 
   /** Why the main button cannot lead on, as the key of the sentence that says so, or nothing while it can. */
   const continueBlockedReason = $derived.by((): TranslationKey | undefined => {
+    if (deletesStoredAnswer) return undefined;
     if (answerMissing) return 'contestantApp.questions.answerQuestionFirst';
-    if (!answerValid) return 'contestantApp.questions.selectionOutOfLimits';
+    if (!answerValid)
+      return isPreferenceOrderQuestion(question)
+        ? 'contestantApp.questions.rankingOutOfLimits'
+        : 'contestantApp.questions.selectionOutOfLimits';
     return undefined;
   });
 
+  /** The answer's input, through which focus moves to a ranking. */
+  let answerInput = $state<OpinionQuestionInput>();
+
   /**
-   * Move focus to the answer: its chosen option, or its first.
+   * Move focus to the answer: its chosen option, its first, or, for a ranking, the ranking's first unranked choice.
    */
   function focusAnswer(): void {
+    if (isPreferenceOrderQuestion(question)) {
+      answerInput?.focus();
+      return;
+    }
     const inputs = [...(answerArea?.querySelectorAll<HTMLInputElement>('input:not([disabled])') ?? [])];
     (inputs.find((input) => input.checked) ?? inputs[0])?.focus();
   }
@@ -252,7 +270,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   }
 
   /**
-   * Store an answer chosen in `OpinionQuestionInput`, with an open answer the page holds for it. A multiple-choice selection outside its limits is not stored.
+   * Store an answer chosen in `OpinionQuestionInput`, with an open answer the page holds for it. A multiple-choice selection or ranking outside its limits is not stored, and an emptied ranking deletes the stored answer.
    */
   function handleValueChange({
     value,
@@ -269,8 +287,14 @@ A write refused because the entity was changed elsewhere since it was read says 
     }
     if (lockedFor(question.id)) return refuseLocked();
     const wasUnansweredBefore = contestantCtx.unansweredOpinionQuestions.some((q) => q.id === question.id);
+    const deletes = isPreferenceOrderQuestion(inputQuestion) && Array.isArray(value) && value.length === 0;
+    if (!deletes && deletedHere[question.id]) {
+      const { [question.id]: _answered, ...rest } = deletedHere;
+      deletedHere = rest;
+    }
     if (!stager.stageValue(inputQuestion, value)) return;
-    if (wasUnansweredBefore) answeredHere = { ...answeredHere, [question.id]: true };
+    if (deletes) deletedHere = { ...deletedHere, [question.id]: true };
+    else if (wasUnansweredBefore) answeredHere = { ...answeredHere, [question.id]: true };
     status = 'idle';
   }
 
@@ -306,6 +330,8 @@ A write refused because the entity was changed elsewhere since it was read says 
       refreshing = false;
       // The refresh gives up without a word when a navigation begins while it loads, and the page and its params change only once that navigation completes, so the flag is what tells that one began.
       if (destroyed || navigatedWhileRefreshing || parseParams(page).questionId !== questionId) return;
+      // The open answer held from a deleted ranking goes with the deleted answer, so leading on does not ask about it.
+      if (deletesStoredAnswer) stager.drop();
       await goto(getRoute.current(prospectiveTarget.route)).catch((e) =>
         log.error(`[Contestant app question page] Error leading on from the question: ${(e as Error)?.message}`)
       );
@@ -383,6 +409,7 @@ A write refused because the entity was changed elsewhere since it was read says 
               onShadedBg
               warnUnmetConstraint
               bind:valid={answerValid}
+              bind:this={answerInput}
               onChange={handleValueChange}
               data-testid="contestant-questions-answer" />
           </div>
@@ -394,7 +421,7 @@ A write refused because the entity was changed elsewhere since it was read says 
             <Input
               type={customData.disableMultilingual ? 'textarea' : 'textarea-multilingual'}
               label={t('contestantApp.questions.openAnswerPrompt')}
-              value={answer?.info}
+              value={answer?.info ?? stager.heldInfo(question.id)}
               locked={answersLocked}
               onShadedBg
               commitOn="input"

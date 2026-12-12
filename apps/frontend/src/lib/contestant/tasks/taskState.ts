@@ -148,6 +148,8 @@ export type NominationsViewTarget = ContinueTarget & {
 export type QuestionContinueFacts = {
   /** Whether the question had no stored answer before it was answered on the page. Storing the answer takes the question out of the unanswered ones, so the state read after it cannot tell. */
   wasUnanswered: boolean;
+  /** Whether the answer chosen on the page deleted the question's stored answer, which leaves it unanswered. */
+  deletesAnswer?: boolean;
 };
 
 /**
@@ -327,12 +329,14 @@ export function questionsResumeRoute(state: TaskState): TaskRoute | undefined {
 /**
  * Where a question page's main button leads, once the question's answer is chosen and stored.
  *
- * While a question is unanswered it leads to the first unanswered one. When none is left it depends on the question answered on the page: if that question had no answer before, its answer finished the questions and the button leads to the first incomplete task or, with none, to the entity's home; if it had one, the answer was an edit and the button leads back to the questions list.
+ * An answer that deleted the question's stored answer leads back to the questions list, since the question is unanswered again. Otherwise, while a question is unanswered it leads to the first unanswered one. When none is left it depends on the question answered on the page: if that question had no answer before, its answer finished the questions and the button leads to the first incomplete task or, with none, to the entity's home; if it had one, the answer was an edit and the button leads back to the questions list.
  * @param state - The entity's task state, as it is once the answer is stored.
  * @param facts - What the page read before the answer was stored.
  * @returns The target and whether it continues.
  */
 export function questionContinueTarget(state: TaskState, facts: QuestionContinueFacts): ContinueTarget {
+  if (facts.deletesAnswer) return { route: { route: 'ContestantAppQuestions' }, continues: false };
+
   // While a question is unanswered the user keeps answering: the button leads to the first unanswered question, whatever else is incomplete and whether or not the question on the page had an answer before.
   const resume = questionsResumeRoute(state);
   if (resume) return { route: resume, continues: true };

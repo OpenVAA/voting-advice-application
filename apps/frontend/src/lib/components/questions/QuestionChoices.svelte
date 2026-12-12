@@ -72,7 +72,7 @@ The same component can also be used to display the answers of the voter and anot
     hasAuthoredSelectionBounds,
     isMultiChoiceCountValid
   } from '@openvaa/app-shared';
-  import { isMultipleChoiceQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
+  import { isMultipleChoiceCategoricalQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
@@ -125,7 +125,7 @@ The same component can also be used to display the answers of the voter and anot
   ////////////////////////////////////////////////////////////////////
 
   // Checkbox multi-select mode is used for a `MultipleChoiceCategoricalQuestion`, and radio buttons for every other question.
-  let multiMode = $derived(isMultipleChoiceQuestion(question));
+  let multiMode = $derived(isMultipleChoiceCategoricalQuestion(question));
 
   // For convenience. `explicitChoices` wins when provided (required for `BooleanQuestion`, which has no native `.choices`; caller synthesizes them).
   let choices = $derived(explicitChoices ?? ('choices' in question ? question.choices : undefined));
@@ -224,7 +224,7 @@ The same component can also be used to display the answers of the voter and anot
    * The bounds come from `getEffectiveSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept.
    */
   let multiConstraints = $derived(
-    isMultipleChoiceQuestion(question) && hasAuthoredSelectionBounds(question)
+    isMultipleChoiceCategoricalQuestion(question) && hasAuthoredSelectionBounds(question)
       ? getEffectiveSelectionBounds(question)
       : undefined
   );
@@ -236,7 +236,7 @@ The same component can also be used to display the answers of the voter and anot
   const constraintUnmet = $derived(
     warnUnmetConstraint &&
       showConstraint &&
-      isMultipleChoiceQuestion(question) &&
+      isMultipleChoiceCategoricalQuestion(question) &&
       !isMultiChoiceCountValid(question, selectedMulti.length)
   );
 
@@ -372,7 +372,7 @@ The same component can also be used to display the answers of the voter and anot
         {@const style = `grid-${vertical ? 'row' : 'column'}: ${i + 1};`}
         {#if voterSelected && entitySelected}
           <div class={displayLabelClass} {style}>
-            {t('questions.answers.yourAnswer')} & {otherLabel}
+            {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
           </div>
         {:else if voterSelected}
           <div class={displayLabelClass} {style}>{t('questions.answers.yourAnswer')}</div>
@@ -421,7 +421,7 @@ The same component can also be used to display the answers of the voter and anot
         {@const style = `grid-${vertical ? 'row' : 'column'}: ${i + 1};`}
         {#if selectedId == id && otherSelected == id}
           <div class={displayLabelClass} {style}>
-            {t('questions.answers.yourAnswer')} & {otherLabel}
+            {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
           </div>
         {:else if selectedId == id}
           <div class={displayLabelClass} {style}>{t('questions.answers.yourAnswer')}</div>

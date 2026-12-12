@@ -1,0 +1,56 @@
+{
+  "desktop": {
+    "value": "[\"economy\",\"climate\",\"health\",\"education\"]",
+    "numberCellsLeft": [
+      "282/10"
+    ],
+    "poolNumberCell": [
+      "282/10"
+    ],
+    "rankedCardLeft": 300,
+    "poolCardLeft": 300,
+    "iconsLoaded": "16/16",
+    "compareRows": [
+      "11 5 | [both] Economy",
+      "22 5 | Security | Climate",
+      "33 5 | [both] Healthcare",
+      "44 5 |  | Education, research and lifelong learning for all ages"
+    ],
+    "compareHead": [
+      "Rank",
+      "Virtanen",
+      "You"
+    ],
+    "axe": [
+      "scrollable-region-focusable: 1 .max-h-48"
+    ],
+    "errors": []
+  },
+  "mobile": {
+    "value": "[\"economy\",\"climate\",\"health\",\"education\"]",
+    "numberCellsLeft": [
+      "20/10"
+    ],
+    "poolNumberCell": [
+      "20/10"
+    ],
+    "rankedCardLeft": 38,
+    "poolCardLeft": 38,
+    "iconsLoaded": "16/16",
+    "compareRows": [
+      "11 5 | [both] Economy",
+      "22 5 | Security | Climate",
+      "33 5 | [both] Healthcare",
+      "44 5 |  | Education, research and lifelong learning for all ages"
+    ],
+    "compareHead": [
+      "Rank",
+      "Virtanen",
+      "You"
+    ],
+    "axe": [
+      "scrollable-region-focusable: 1 .max-h-48"
+    ],
+    "errors": []
+  }
+}
