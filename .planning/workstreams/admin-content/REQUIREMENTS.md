@@ -98,5 +98,41 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| KIT-01 | Phase 240 | Pending |
+| KIT-02 | Phase 241 | Pending |
+| KIT-03 | Phase 241 | Pending |
+| KIT-04 | Phase 241 | Pending |
+| KIT-05 | Phase 240 | Pending |
+| KIT-06 | Phase 241 | Pending |
+| MODEL-01 | Phase 242 | Pending |
+| MODEL-02 | Phase 242 | Pending |
+| MODEL-03 | Phase 242 | Pending |
+| MODEL-04 | Phase 242 | Pending |
+| MODEL-05 | Phase 243 | Pending |
+| MODEL-06 | Phase 243 | Pending |
+| MANAGE-01 | Phase 245 | Pending |
+| MANAGE-02 | Phase 245 | Pending |
+| MANAGE-03 | Phase 245 | Pending |
+| MANAGE-04 | Phase 245 | Pending |
+| MANAGE-05 | Phase 245 | Pending |
+| MANAGE-06 | Phase 245 | Pending |
+| EDIT-01 | Phase 246 | Pending |
+| EDIT-02 | Phase 246 | Pending |
+| EDIT-03 | Phase 246 | Pending |
+| EDIT-04 | Phase 246 | Pending |
+| EDIT-05 | Phase 246 | Pending |
+| EDIT-06 | Phase 246 | Pending |
+| IO-01 | Phase 244 | Pending |
+| IO-02 | Phase 247 | Pending |
+| IO-03 | Phase 247 | Pending |
+| IO-04 | Phase 247 | Pending |
+| IO-05 | Phase 247 | Pending |
+| IO-06 | Phase 247 | Pending |
+| IO-07 | Phase 247 | Pending |
+| IO-08 | Phase 247 | Pending |
+| CLOSE-01 | Phase 248 | Pending |
+| CLOSE-02 | Phase 248 | Pending |
+| CLOSE-03 | Phase 248 | Pending |
+| CLOSE-04 | Phase 248 | Pending |
 
-**Coverage:** 36 v1 requirements; mapped by the roadmap.
+**Coverage:** 36 v1 requirements; 36 mapped to phases 240–248 (`ROADMAP.md`), none unmapped, none mapped twice.

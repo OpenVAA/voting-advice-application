@@ -1,0 +1,211 @@
+# Roadmap: OpenVAA
+
+This file is the roadmap of the `admin-content` workstream (branch `feat/admin-content-editing`). It holds one milestone, v2.21. The roadmap at the top of `.planning/` and the other workstreams' roadmaps are not repeated here. Phase numbers are shared across the workstreams: 201 to 216 belong to earlier workstreams and 217 to 229 to v2.20 (workstream `voter-production`, `feat/voter-production-readiness`). **Phases 240 and up are reserved for `admin-content`**, so this milestone starts at 240 and does not continue from the highest phase number of the shared roadmap.
+
+## v2.21 Admin App — Component Harmonisation & Question Editing
+
+**Phases 240 to 248, planned, in five parallel waves (A to E).**
+
+**Milestone goal:** an admin edits a project's questions and question categories in the Admin App, and moves them in and out in bulk as a table or JSON keyed by external ids, on Admin App components that share one consistent, accessible kit. The milestone has 36 requirements (KIT 6, MODEL 6, MANAGE 6, EDIT 6, IO 8, CLOSE 4) in 9 phases.
+
+**Sources.** `REQUIREMENTS.md` in this directory is the source of truth; `research/SUMMARY.md` (with `STACK.md`, `FEATURES.md`, `ARCHITECTURE.md`, `PITFALLS.md`) is the research. SUMMARY's phase sketch (240–247) was the starting point; it is re-cut here by the operator rulings of 2026-12-12.
+
+**Operator rulings that shape this roadmap (2026-12-12).**
+
+- **D1 drafts:** a `draft` boolean on both `questions` and `question_categories`, default published; a question is public only when neither it nor its category is a draft. The checklist's "no per-row publication column" line is amended in the same change (Phase 242).
+- **D2 formats:** CSV and JSON; XLSX is the final, separable plan of Phase 247.
+- **D3 audit:** question and category edits are not audited. No phase touches `admin_audit_log`.
+- **D4 library:** decided by the audit of Phase 240 on evidence; default native HTML + DaisyUI, at most headless `bits-ui`, never its Dialog.
+- **D5 choices in CSV:** one JSON cell per row. JSON stays the lossless format.
+- **D6 import default:** new question rows are imported as drafts; updated rows keep their status; categories the file names but the project lacks are created as drafts.
+- **D7 no server dry run:** there is no `import_questions` RPC with a rolled-back dry run. The preview is built in the browser (parse + zod), re-validated on the server against the stored rows; the commit is one all-or-nothing `bulk_import` transaction whose refusal is reported in the admin's language. SUMMARY's Phase 243 is therefore cut down to the interchange format and the `bulk_import` link keys (Phase 244 here), and the import logic (merge, preview, draft categories, commit) lives in the import phase (247).
+
+**Standing rules, inherited by every phase below.**
+
+- The cardinal E2E rule holds: no failing E2E test, a test that did not run counts as failed, a void run is not evidence, and there is no known-flaky exemption. Within a phase, plans make targeted per-project runs (each new or rewritten test red first, then green, plus one targeted green run per affected project after the plan's last code commit) and record their per-project test-count deltas and title pins. **Every phase below changes product code, so every phase's final plan, or its verification, makes one complete full-suite run** judged against the last full run with the summed deltas (CLAUDE.md, operator ruling of 2026-11-09). The baseline at the branch's cut is `tests/e2e-runs/v2.19-debt-full`, 1027/1027 at `36e24477b`.
+- Every user-facing string this milestone adds ships in all seven locales (`da, en, et, fi, fr, lb, sv`), in new namespaced Admin message files (`adminApp.questions.json`, `adminApp.import.json`, a kit file), never in `adminApp.common.json`, which v2.20 also edits.
+- Every new or changed Admin surface passes the WCAG 2.1 AA axe gate; once Phase 241 lands, the admin axe E2E project covers it in light and dark scheme.
+- A guard, test or check this milestone adds counts once it has been seen failing (a negative control).
+- A schema change is an appended, numbered migration with `yarn db:types`, `yarn db:lint:sql`, the `migrations.manifest.json` entry and pgTAP tests for each new refusal. At most one migration per phase, written late; two phases of one wave that both append a migration take their numbers at merge, in wave order. A `bulk_import` change updates dev-seed's `permittedKeys` and its SQL-reading parity test in the same commit.
+- Admin writes go through `requireAdminAction`, zod validation from `@openvaa/app-shared` and `SupabaseAdminWriter` on the admin's own session, never the service role; the database's triggers and RLS decide. The editor edits raw rows, never `DataRoot` objects.
+- Comment hygiene and the Svelte 5 context destructuring rule apply to every touched file.
+
+**Contact with v2.20 (`voter-production`, same base).**
+
+- v2.20 owns the Admin front page (`routes/admin/(protected)/+page.svelte`, its FRONT-04), the shared top bar (`Header.svelte`, `Layout.svelte`, its BAR-01) and the Admin branding editor (its BRAND-05). This milestone does not restructure them: `AdminNav.svelte` gets only the two audit fixes (240) and the Questions entry (245), and the front page gets one card, added late in Phase 245.
+- Kit components use DaisyUI semantic colours only, so v2.20's runtime branding reaches them (KIT-04).
+- Migration numbers collide with v2.20's after `00026`; each phase re-checks both branches' `migrations/` before it closes, and Phase 248 re-checks after the last rebase (CLOSE-04). Rebases use `git rebase --onto <new-base> <old-base>`, the old base tip recorded in STATE.md.
+- No editor settings are added to `app_settings` without coordination.
+
+**UI hint.** Phases 240, 241, 245, 246 and 247 carry it.
+
+## Phases
+
+- [ ] **Phase 240: Admin Component Audit and Library Decision** - Every Admin component and hand-written control is inventoried with its kit replacement, the `bits-ui` question is decided on evidence with a budget, and the two AdminNav defects are fixed (KIT-01, KIT-05)
+- [ ] **Phase 241: Admin Kit and Existing Pages Migrated** - The Admin kit exists with unit axe tests, the existing Admin pages use it, it takes runtime branding, and an admin axe E2E project scans every Admin page in both schemes (KIT-02, KIT-03, KIT-04, KIT-06)
+- [ ] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
+- [ ] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06)
+- [ ] **Phase 244: Question Interchange Format** - One versioned zod format in `@openvaa/app-shared` describes categories and questions by external id, `bulk_import` accepts its election and constituency references, and dev-seed loads a file in it (IO-01)
+- [ ] **Phase 245: Category and Question Management** - An admin lists questions by category with filters and answer counts, manages categories, reorders, publishes and unpublishes, and deletes with stated consequences, reached from the Admin navigation and front page (MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06)
+- [ ] **Phase 246: Question Editor** - An admin creates and edits a question of every type in every locale, with stable choice ids, answer-aware confirmations, localised refusals, conflict handling and an unsaved-changes guard (EDIT-01, EDIT-02, EDIT-03, EDIT-04, EDIT-05, EDIT-06)
+- [ ] **Phase 247: Question Import and Export** - An admin exports JSON and CSV (and XLSX as the final, separable plan), previews an import's changes and errors, and commits it all-or-nothing with merge semantics and missing categories created as drafts (IO-02, IO-03, IO-04, IO-05, IO-06, IO-07, IO-08)
+- [ ] **Phase 248: Question Management End to End — Sign-off and Docs** - E2E drives management, the editor and a CSV/JSON round trip and proves drafts never reach voters or candidates; strings, docs and skills are complete; the milestone closes on a green full run (CLOSE-01, CLOSE-02, CLOSE-03, CLOSE-04)
+
+## Parallel waves
+
+A wave's phases have no dependency on each other and can run at the same time. A phase can start as soon as the phases on its **Depends on** line are complete; the waves are the earliest schedule when every phase takes the same time.
+
+| Wave | Phases | Why they can run together | Overlap watched |
+|------|--------|---------------------------|-----------------|
+| A | 240, 242 | 240 reads the Admin UI and touches only `AdminNav.svelte`; 242 is schema, RLS, `get_questions`, the answer-write path and the two data providers. | None in files. 242 takes the milestone's first migration number. |
+| B | 241, 243, 244 | 241 is `lib/admin/components/**` and the existing Admin pages; 243 the question triggers, an answer-count RPC and the version guard; 244 `@openvaa/app-shared`, `bulk_import`'s link keys and dev-seed. | 243 and 244 both append a migration and both touch question SQL (243 the triggers, 244 `bulk_import`); numbers are taken at merge, 243 first. |
+| C | 245 | Needs the kit (241), drafts (242) and answer counts (243). | Adds the AdminNav entry and the front-page card; v2.20's front-page phase is re-checked first. |
+| D | 246, 247 | 246 is the editor routes under `routes/admin/(protected)/questions/**`; 247 the import and export routes and `lib/admin/questions/` import code. | Both extend `SupabaseAdminWriter` and `adminApp.questions.json`; plans name the methods and keys each owns. |
+| E | 248 | Needs every phase. | — |
+
+## Phase Details
+
+### Phase 240: Admin Component Audit and Library Decision
+**Goal**: The kit's scope and the external-library question are settled on measured evidence before any kit component is built, and the two navigation defects the audit finds are gone.
+**Depends on**: Nothing (first phase)
+**Requirements**: KIT-01, KIT-05
+**Success Criteria** (what must be TRUE):
+  1. An audit record lists every component and hand-written control on the Admin App's pages (`routes/admin/**`, `lib/admin/**`), and for each pattern the kit component that replaces it; a reader can find any Admin control in it.
+  2. The `bits-ui` decision (adopt for named controls, or none) is written with the evidence behind it and a CSS and voter-bundle budget; if adopted, the ESLint boundary limiting it to `lib/admin/components/**` is decided and its Dialog/AlertDialog is excluded.
+  3. An admin sees the "Jobs Monitoring" navigation label in their own locale, in all seven locales, and the navigation no longer offers a link to the missing factor-analysis page.
+  4. The v2.20 boundary (front page, top bar, `adminApp.common.json`, migration numbers) is recorded in STATE.md with a single owner per shared file, and the phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 241: Admin Kit and Existing Pages Migrated
+**Goal**: The Admin App's pages share one consistent, accessible kit that takes a project's runtime branding, and no Admin page assembles its own controls.
+**Depends on**: Phase 240
+**Requirements**: KIT-02, KIT-03, KIT-04, KIT-06
+**Success Criteria** (what must be TRUE):
+  1. The kit in `apps/frontend/src/lib/admin/components/` offers a form field with label, hint and error; a localized field across the project's locales; an error summary; a native `<dialog>` dialog and a confirm dialog with type-to-confirm; a persistent `aria-live` status banner; an empty state; and pagination and sorting on `AdminTable`, each with a unit test that includes an axe check.
+  2. An admin moving through the existing Admin pages meets one button, input and select style and kit dialogs everywhere; a check finds no raw `btn`/`input`/`select` markup outside the kit and no hand-assembled dialog.
+  3. Kit components change colour with a project's DaisyUI theme variables (semantic colours only); any external library is importable only from `lib/admin/components/**`, a lint rule refuses it elsewhere (seen failing), and the voter app's chunks and global CSS are unchanged by it.
+  4. An E2E axe project scans every Admin App page in light and dark scheme and reports no violation, and the phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 242: Draft Questions and Categories
+**Goal**: A question or category can exist as a draft that no voter, candidate or organization editor ever sees, while existing writers keep publishing unchanged.
+**Depends on**: Nothing (database work, parallel with Phase 240)
+**Requirements**: MODEL-01, MODEL-02, MODEL-03, MODEL-04
+**Success Criteria** (what must be TRUE):
+  1. `questions` and `question_categories` carry a draft flag defaulting to published: `bulk_import`, the dev-seed templates and the E2E datasets publish exactly as before, and the full E2E run is green with no change to their fixtures.
+  2. A draft question, and every question in a draft category, is absent for anonymous voters, candidates and organization editors through the read policies, `get_questions`, the Supabase data provider and the server-side local adapter; a pgTAP matrix over anon, candidate, party editor, project editor, project admin and another project's admin proves it, and the voter app never meets a question whose category is missing.
+  3. A holder of `project.edit_questions` reads draft questions and categories through their own session, yet an admin signed in and viewing the voter app sees exactly the questions an anonymous voter sees (`get_questions` excludes drafts for every caller). The Admin App has no voter-preview route today; MODEL-03's "voter preview" is read as the voter app viewed by a signed-in admin.
+  4. Saving an answer to a draft question is refused by the database; answers stored before a question returned to draft are still there after it is published again.
+  5. `.agents/code-review-checklist.md`'s "no per-row publication column" line is amended in the same change (drafts are an editorial state; public visibility otherwise stays the section-3.4 all-of rule), and the phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 243: Question Integrity Guards
+**Goal**: The database refuses the question edits that would corrupt references or stored answers, and an admin can see how many answers an edit touches and is protected from overwriting another admin's work.
+**Depends on**: Phase 242 (same question schema files and pgTAP suites; its migration follows 242's)
+**Requirements**: MODEL-05, MODEL-06
+**Success Criteria** (what must be TRUE):
+  1. Saving a question that names a category of another project is refused by the database, by UUID and by external id, pinned by pgTAP.
+  2. Tightening a multiple-choice question's selection bounds so that stored answers would break them is refused, as it already is for ranking questions; a pgTAP test shows the refusal and the allowed loosening.
+  3. For any question, an admin's session reads how many candidates and how many parties have answered it.
+  4. A save carrying a stale version of a question or category is refused as a conflict instead of overwriting another admin's newer edit, and the phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 244: Question Interchange Format
+**Goal**: Questions and categories have one versioned, tested interchange format keyed by external ids that the import, the export and dev-seed all share.
+**Depends on**: Phase 242 (the format carries the draft flag)
+**Requirements**: IO-01
+**Success Criteria** (what must be TRUE):
+  1. A zod schema in `@openvaa/app-shared`, with a format version, describes question categories and questions of every type, every reference (a question's category, elections, constituencies) given by external id; a file naming a UUID reference or an unknown version is refused with a coded error.
+  2. `bulk_import` accepts the format's election and constituency references by external id, with dev-seed's `permittedKeys` parity test updated in the same commit.
+  3. The format's table form flattens to one row per question or category with one column per localized field and locale and choices in one JSON cell, and unflattens back; round-trip tests per question type, with info sections and `custom_data` present, show no loss.
+  4. The CSV reader (BOM, CRLF, `,` and `;` delimiters) lives in `@openvaa/app-shared` and returns error codes, not English strings; dev-seed loads a file in the format into a project, and the phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 245: Category and Question Management
+**Goal**: An admin oversees and organises a project's questions and categories in the Admin App: lists, categories, order, publication and deletion.
+**Depends on**: Phase 241, Phase 242, Phase 243
+**Requirements**: MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06
+**Success Criteria** (what must be TRUE):
+  1. An admin opens question management from the Admin navigation and the front page and sees the project's questions grouped by category, filters them by election, constituency, entity type, category type and draft state, and sees each question's answer count.
+  2. An admin creates, edits and deletes a question category, filling every localized field in every project locale.
+  3. An admin reorders categories and questions both by dragging and by keyboard alone, and after a reload the new order stands; a failed save leaves the old order whole.
+  4. An admin publishes and unpublishes a question or category; publishing an unready item (missing names, choices or translations) is refused with the reason, and publishing a draft category states how many questions it makes public.
+  5. Deleting a question names how many answers it removes, requires type-to-confirm and offers unpublishing instead; deleting a category that still holds questions is impossible and the dialog says why. An `admin-questions` E2E project covers these flows, mutating only rows it owns, and the phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 246: Question Editor
+**Goal**: An admin creates and edits any question, of any type and in every locale, without silently changing what candidates' stored answers mean.
+**Depends on**: Phase 245 (routes, writer methods, list), Phase 243 (version guard, bounds refusal, answer counts)
+**Requirements**: EDIT-01, EDIT-02, EDIT-03, EDIT-04, EDIT-05, EDIT-06
+**Success Criteria** (what must be TRUE):
+  1. An admin creates and edits a question of every question type, each with its own fields (choices, scale, bounds, ranking settings); choices are edited with stable ids and an explicit `normalizableValue`, and reordering choices changes neither.
+  2. An admin edits every localized field in every project locale and sees each missing translation before publishing; a new question gets an external id on creation that is read-only afterwards; election, constituency, entity-type and category assignment are editable, and `custom_data` written by the admin jobs survives a save.
+  3. Changing an answered question's type, category type, choice meaning or scope asks for confirmation naming the answer count; an edit the database refuses appears as a localised message that names no candidate.
+  4. Leaving the editor with unsaved changes asks first, and a save that conflicts with another admin's newer edit offers to reload the current version. The `admin-questions` E2E project drives the editor, and the phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 247: Question Import and Export
+**Goal**: An admin moves a project's questions and categories out and back in as JSON or a spreadsheet table, seeing exactly what an import will change before anything is written.
+**Depends on**: Phase 244 (format, link keys, CSV reader), Phase 245 (routes, list, writer)
+**Requirements**: IO-02, IO-03, IO-04, IO-05, IO-06, IO-07, IO-08
+**Success Criteria** (what must be TRUE):
+  1. An admin exports the project's questions and categories as JSON, losslessly, and as CSV with one row per item, one column per localized field and locale and choices in one JSON cell, with formula-like cells neutralised; importing an unchanged export reports no changes and writes nothing.
+  2. An admin imports a CSV saved by Nordic Excel (byte-order mark, `;` delimiters) or a JSON file and sees a preview of rows to create, update and leave alone, the field-level changes and every row's errors; nothing is written until a valid preview is committed.
+  3. An import upserts by external id: absent columns and empty cells leave stored values unchanged, localized fields and `custom_data` are merged with the stored row, new questions arrive as drafts and updated rows keep their status.
+  4. A question naming a category external id the project lacks creates that category as a draft in the same transaction; the preview lists each such category with the closest existing external id. The server re-validates the normalised data, stamps the project and accepts only external-id references, and a refused commit writes nothing and is reported in the admin's language.
+  5. As the phase's final, separable plan, an admin exports and imports XLSX in the same column layout as CSV, with the reader and writer lazy-loaded in the browser and never npm `xlsx`. The phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 248: Question Management End to End — Sign-off and Docs
+**Goal**: The milestone is proven end to end, documented, and closed on a green full suite with the v2.20 boundary intact.
+**Depends on**: Phase 240, Phase 241, Phase 242, Phase 243, Phase 244, Phase 245, Phase 246, Phase 247
+**Requirements**: CLOSE-01, CLOSE-02, CLOSE-03, CLOSE-04
+**Success Criteria** (what must be TRUE):
+  1. An E2E project drives category and question management, the editor and a CSV and JSON round trip, mutating only rows it owns; voter and contestant E2E specs prove a draft question, and a question in a draft category, never appears to a voter or a candidate.
+  2. Every user-facing string the milestone added exists in all seven locales in the namespaced Admin message files; no Admin page shows an English literal in fi or sv.
+  3. The docs site and the project skills (`database`, `components`, and wherever the draft rule and the interchange format belong) describe question management, the interchange format and the draft rule.
+  4. After the last rebase, the migration numbers and the v2.20 boundary are re-checked against `feat/voter-production-readiness`, and one complete full E2E run (`tests/scripts/e2e-run.sh`, not void) is green with 0 failed and 0 did-not-run, judged against the last full run with the milestone's summed test-count deltas.
+**Plans**: TBD
+
+## Coverage
+
+| Category | Requirements | Phase |
+|----------|--------------|-------|
+| KIT | KIT-01, KIT-05 | 240 |
+| KIT | KIT-02, KIT-03, KIT-04, KIT-06 | 241 |
+| MODEL | MODEL-01, MODEL-02, MODEL-03, MODEL-04 | 242 |
+| MODEL | MODEL-05, MODEL-06 | 243 |
+| IO | IO-01 | 244 |
+| MANAGE | MANAGE-01 to MANAGE-06 | 245 |
+| EDIT | EDIT-01 to EDIT-06 | 246 |
+| IO | IO-02 to IO-08 | 247 |
+| CLOSE | CLOSE-01 to CLOSE-04 | 248 |
+
+36 of 36 v1 requirements mapped, each to exactly one phase.
+
+## Research flags for planning
+
+- **240:** measure the component inventory and the CSS and voter-chunk budget.
+- **242:** draft RLS through the category (inline `EXISTS` or a SECURITY DEFINER helper); whether `DataRoot` throws on the Supabase path for a dangling category.
+- **243:** version guard on `version` or `updated_at`; confirm the cross-project category reference by pgTAP first.
+- **246:** per-type rules and the mapping of trigger refusals to localised messages.
+- **247:** Excel coercion fixtures (fi-FI `;` BOM file, multiline `info`, `007` ids, formula injection); merge-before-write against stored rows; the cost of `validate_question_type_change` on a 200-question import against 2,000 candidates; XLSX behaviour of `read-excel-file`/`write-excel-file` under the 7-day age gate.
+
+## Progress
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 240. Admin Component Audit and Library Decision | v2.21 | 0/TBD | Not started | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 0/TBD | Not started | - |
+| 242. Draft Questions and Categories | v2.21 | 0/TBD | Not started | - |
+| 243. Question Integrity Guards | v2.21 | 0/TBD | Not started | - |
+| 244. Question Interchange Format | v2.21 | 0/TBD | Not started | - |
+| 245. Category and Question Management | v2.21 | 0/TBD | Not started | - |
+| 246. Question Editor | v2.21 | 0/TBD | Not started | - |
+| 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
+| 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
