@@ -31,6 +31,7 @@
   import { initI18nContext } from '#lib/contexts/i18n/index.ts';
   import { initLayoutContext } from '#lib/contexts/layout/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
+  import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
@@ -241,8 +242,8 @@
 
 <svelte:head>
   <title>{documentTitle}</title>
-  <meta name="theme-color" content={staticSettings.colors.light['base-300']} media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content={staticSettings.colors.dark['base-300']} media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content={STATIC_THEME.light['base-300']} media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content={STATIC_THEME.dark['base-300']} media="(prefers-color-scheme: dark)" />
   {#if fontUrl.indexOf('fonts.googleapis') !== -1}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />

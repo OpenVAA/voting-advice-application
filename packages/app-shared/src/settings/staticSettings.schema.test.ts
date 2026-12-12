@@ -43,21 +43,46 @@ describe('StaticSettingsSchema', () => {
     expectTypeOf<z.infer<typeof StaticSettingsSchema>>().toMatchTypeOf<StaticSettings>();
   });
 
-  it('leaves the optional seams absent in the shipped settings', () => {
+  it('holds the brand colour inputs of each scheme in the shipped settings', () => {
+    const inputKeys = ['primary', 'secondary', 'accent', 'neutral', 'base-100', 'warning', 'tint'];
+    expect(Object.keys(staticSettings.colors.light).sort()).toEqual([...inputKeys].sort());
+    expect(Object.keys(staticSettings.colors.dark ?? {}).sort()).toEqual([...inputKeys].sort());
     expect('logo' in staticSettings).toBe(false);
-    expect('primary-content' in staticSettings.colors.light).toBe(false);
-    expect('primary-content' in staticSettings.colors.dark).toBe(false);
   });
 
-  it('accepts the optional content colours and logo when valid', () => {
+  it('accepts overrides and a logo when valid', () => {
     const result = parseWith({
       colors: {
-        light: { 'primary-content': '#000000', 'warning-content': '#FFFFFF' },
-        dark: { 'base-content': '#eeeeee' }
+        light: { overrides: { 'base-200': '#eeeeee', 'primary-content': '#FFFFFF' } },
+        dark: { overrides: { 'line-color': '#333333' } }
       },
       logo: { url: '/images/logo.svg', urlDark: 'https://example.org/logo-dark.svg' }
     });
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
+  });
+
+  it('refuses a derived colour at the top level of a scheme', () => {
+    const result = parseWith({ colors: { light: { 'base-200': '#eeeeee' } } });
+    expect(result.success).toBe(false);
+    expect(issueMessages(result)).toMatch(/Unrecognized key/);
+    expect(issuePaths(result)).toEqual([['colors', 'light']]);
+  });
+
+  it('refuses a palette that fails a contrast pair, naming the scheme, the pair and the ratio', () => {
+    const result = parseWith({ colors: { light: { secondary: '#707070' } } });
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)).toEqual([
+      ['colors', 'light'],
+      ['colors', 'light']
+    ]);
+    expect(issueMessages(result)).toMatch(/the light scheme fails 'secondary' on 'base-300': \d\.\d\d:1, below 4\.5:1/);
+  });
+
+  it('refuses a failing override, naming it', () => {
+    const result = parseWith({ colors: { dark: { overrides: { 'base-300': '#a0a0a0' } } } });
+    expect(result.success).toBe(false);
+    expect(issuePaths(result)?.every((path) => path.join('.') === 'colors.dark')).toBe(true);
+    expect(issueMessages(result)).toMatch(/the dark scheme fails .*\(override 'base-300'\)/);
   });
 
   describe('rejects an unknown key at every level', () => {
@@ -87,10 +112,10 @@ describe('StaticSettingsSchema', () => {
     expect(issuePaths(result)).toEqual([['colors', 'light', 'accent']]);
   });
 
-  it('rejects an invalid optional content colour', () => {
-    const result = parseWith({ colors: { dark: { 'primary-content': 'white' } } });
+  it('rejects an invalid override, reporting the format only', () => {
+    const result = parseWith({ colors: { dark: { overrides: { 'primary-content': 'white' } } } });
     expect(result.success).toBe(false);
-    expect(issuePaths(result)).toEqual([['colors', 'dark', 'primary-content']]);
+    expect(issuePaths(result)).toEqual([['colors', 'dark', 'overrides', 'primary-content']]);
   });
 
   it('rejects two default locales', () => {

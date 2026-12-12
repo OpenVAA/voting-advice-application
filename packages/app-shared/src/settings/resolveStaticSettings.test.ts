@@ -27,6 +27,14 @@ describe('resolveStaticSettings', () => {
     expect(resolved.colors.dark).toEqual(staticSettings.colors.dark);
   });
 
+  it('fails an overlay whose colour breaks a contrast pair, naming the source, the scheme, the pair and the ratio', () => {
+    expect(() =>
+      resolveStaticSettings({ base: staticSettings, overlay: { colors: { light: { secondary: '#707070' } } } })
+    ).toThrow(
+      /^instance\/staticSettings\.json does not produce valid StaticSettings:[\s\S]*the light scheme fails 'secondary' on 'base-300': \d\.\d\d:1, below 4\.5:1[\s\S]*at colors\.light/
+    );
+  });
+
   it('replaces the locale list whole', () => {
     const supportedLocales = [{ code: 'fi', name: 'Suomi', isDefault: true }];
     const resolved = resolveStaticSettings({ base: staticSettings, overlay: { supportedLocales } });

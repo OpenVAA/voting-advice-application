@@ -1,10 +1,10 @@
-import { staticSettings } from '@openvaa/app-shared';
 import { adjustContrast } from './adjustContrast';
+import { STATIC_THEME } from './staticTheme';
 import { HEX_COLOR } from './toHexColor';
 import type { Colors } from '@openvaa/data';
 
-const bg = staticSettings.colors?.light?.['base-300'] ?? 'd1ebee';
-const bgDark = staticSettings.colors?.dark?.['base-300'] ?? '1f2324';
+const bg = STATIC_THEME.light['base-300'];
+const bgDark = STATIC_THEME.dark['base-300'];
 
 /**
  * Ensure that a colour pair has a sufficient contrast ratio on the background of each theme, and that nothing but a colour is returned. Each member is parsed and adjusted, and a member that is absent or cannot be parsed counts as absent: the normal colour is then the empty string, and the dark colour is constructed from the normal one, or is the empty string when there is none. A returned member is therefore a hex colour or the empty string and never the text that was passed in, so it is safe to write into a `style` attribute.

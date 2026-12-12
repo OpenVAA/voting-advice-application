@@ -1,10 +1,10 @@
 import { z } from 'zod';
+import { formatContrastFailure } from './theme/contrastPairs';
+import { deriveTheme, ThemeContrastError } from './theme/deriveTheme';
+import { ThemeInputSchema } from './theme/themeInput.schema';
+import type { DeepRequired, Expect, MutuallyAssignable } from './schemaParity.type';
 import type { StaticSettings } from './staticSettings.type';
-
-/**
- * A six-digit hex colour, e.g. `#2546a8`, the form the shipped settings use. The values are written into CSS, so this format is also what keeps a colour from escaping its declaration.
- */
-const HexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a six-digit hex colour, e.g. #2546a8');
+import type { ThemeInput } from './theme/themeKeys';
 
 /**
  * Characters that may not appear in an asset URL, because the URL is written into HTML attributes and CSS `url()` values.
@@ -30,27 +30,6 @@ const FontNameSchema = z
   .string()
   .regex(/^[A-Za-z0-9 _-]+$/, 'Expected an unquoted font family name of letters, digits, spaces, _ and -')
   .refine((name) => name.trim() === name, 'Expected no leading or trailing whitespace');
-
-/**
- * The colours of one theme: the nine required keys and the six optional `*-content` keys.
- */
-const ThemeColorsSchema = z.strictObject({
-  primary: HexColorSchema,
-  secondary: HexColorSchema,
-  accent: HexColorSchema,
-  neutral: HexColorSchema,
-  'base-100': HexColorSchema,
-  'base-200': HexColorSchema,
-  'base-300': HexColorSchema,
-  warning: HexColorSchema,
-  'line-color': HexColorSchema,
-  'primary-content': HexColorSchema.optional(),
-  'secondary-content': HexColorSchema.optional(),
-  'accent-content': HexColorSchema.optional(),
-  'neutral-content': HexColorSchema.optional(),
-  'base-content': HexColorSchema.optional(),
-  'warning-content': HexColorSchema.optional()
-});
 
 /**
  * One element of `supportedLocales`.
@@ -96,13 +75,8 @@ export const StaticSettingsSchema = z.strictObject({
       pageSize: z.number().int().positive()
     })
   ]),
-  /** The light and dark theme colours. */
-  colors: z.strictObject({
-    /** The light (default) theme. */
-    light: ThemeColorsSchema,
-    /** The dark theme. */
-    dark: ThemeColorsSchema
-  }),
+  /** The brand colour inputs of the light and dark schemes, checked for contrast by `deriveTheme`. */
+  colors: ThemeInputSchema.superRefine(reportContrastFailures),
   /** The main font. */
   font: z.strictObject({
     /** The plain font family name. */
@@ -133,32 +107,32 @@ export const StaticSettingsSchema = z.strictObject({
 });
 
 /**
- * Whether two types are assignable to each other.
- */
-type MutuallyAssignable<TA, TB> = [TA] extends [TB] ? ([TB] extends [TA] ? true : false) : false;
-
-/**
- * `TValue` with every property at every depth made required, so that comparing two such types also compares their optional keys: a type with an optional key and one without it are assignable to each other, but their required forms are not.
- */
-type DeepRequired<TValue> =
-  TValue extends ReadonlyArray<infer TElement>
-    ? ReadonlyArray<DeepRequired<TElement>>
-    : TValue extends object
-      ? { [TKey in keyof TValue]-?: DeepRequired<TValue[TKey]> }
-      : TValue;
-
-/**
- * Compiles only when `TValue` is `true`.
- */
-type Expect<TValue extends true> = TValue;
-
-/**
  * A compile-time check that {@link StaticSettingsSchema} describes exactly {@link StaticSettings}: a member added to, removed from or retyped in only one of the two, optional members included, fails `typecheck` here.
  */
 export type StaticSettingsSchemaParity = [
   Expect<MutuallyAssignable<z.infer<typeof StaticSettingsSchema>, StaticSettings>>,
   Expect<MutuallyAssignable<DeepRequired<z.infer<typeof StaticSettingsSchema>>, DeepRequired<StaticSettings>>>
 ];
+
+/**
+ * Add one issue per contrast failure of the theme `colors` derive, at the path of the failing scheme. Colours that fail the shape or hex checks are left to those checks' own issues.
+ * @param colors - The colour inputs.
+ * @param context - The refinement context.
+ */
+function reportContrastFailures(colors: ThemeInput, context: z.RefinementCtx): void {
+  if (!ThemeInputSchema.safeParse(colors).success) return;
+  try {
+    deriveTheme(colors);
+  } catch (error) {
+    if (!(error instanceof ThemeContrastError)) throw error;
+    for (const failure of error.failures)
+      context.addIssue({
+        code: 'custom',
+        path: [failure.scheme === 'light' ? 'light' : 'dark'],
+        message: formatContrastFailure(failure)
+      });
+  }
+}
 
 /**
  * Whether `url` is a same-origin absolute path or an `https:` URL containing none of {@link UNSAFE_URL_CHARACTERS}.

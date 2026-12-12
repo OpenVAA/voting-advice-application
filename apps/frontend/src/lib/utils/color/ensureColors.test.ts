@@ -1,8 +1,8 @@
-import { staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { calcContrast } from './adjustContrast';
 import { ensureColors } from './ensureColors';
 import { parseColorString } from './parseColorString';
+import { STATIC_THEME } from './staticTheme';
 import type { Colors } from '@openvaa/data';
 
 /** What a returned member is when it holds a colour. */
@@ -11,8 +11,8 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/;
 /** The contrast a returned colour must reach on its background. The util aims a little higher, so this is the WCAG AA floor itself. */
 const MIN_CONTRAST = 4.5;
 
-const LIGHT_BACKGROUND = staticSettings.colors?.light?.['base-300'] ?? 'd1ebee';
-const DARK_BACKGROUND = staticSettings.colors?.dark?.['base-300'] ?? '1f2324';
+const LIGHT_BACKGROUND = STATIC_THEME.light['base-300'];
+const DARK_BACKGROUND = STATIC_THEME.dark['base-300'];
 
 /** Values that are not a colour the parser reads: names, a hex code followed by further CSS, CSS functions, a hex code of the wrong length, and nothing. */
 const UNPARSABLE: ReadonlyArray<string> = [

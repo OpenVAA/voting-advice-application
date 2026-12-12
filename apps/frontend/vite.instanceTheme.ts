@@ -1,35 +1,16 @@
 import { resolve } from 'node:path';
-import type { StaticSettings } from '@openvaa/app-shared';
+import { deriveTheme, THEME_VARIABLES, themeDeclarations } from '@openvaa/app-shared';
+import type { StaticSettings, ThemeScheme } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
 
 /** The settings the theme transform reads. */
 type ThemeSettings = Pick<StaticSettings, 'colors' | 'font'>;
 
-/** The two DaisyUI themes `app.css` defines. */
-type ThemeName = keyof StaticSettings['colors'];
+/** The prefix of the daisyUI colour variables, which live in the `@plugin 'daisyui/theme'` blocks. */
+const DAISYUI_PREFIX = '--color-';
 
-/** A colour key of one theme in `StaticSettings.colors`. */
-type ColorKey = keyof StaticSettings['colors']['light'];
-
-/**
- * The DaisyUI theme variables each colour key of `StaticSettings.colors` sets. Every variable listed here must occur exactly once in each `@plugin 'daisyui/theme'` block of `app.css`.
- */
-const THEME_DECLARATIONS: Readonly<Record<Exclude<ColorKey, 'line-color'>, ReadonlyArray<string>>> = {
-  primary: ['--color-primary', '--color-success'],
-  'primary-content': ['--color-primary-content', '--color-success-content'],
-  secondary: ['--color-secondary'],
-  'secondary-content': ['--color-secondary-content'],
-  accent: ['--color-accent', '--color-info'],
-  'accent-content': ['--color-accent-content', '--color-info-content'],
-  neutral: ['--color-neutral'],
-  'neutral-content': ['--color-neutral-content'],
-  'base-100': ['--color-base-100'],
-  'base-200': ['--color-base-200'],
-  'base-300': ['--color-base-300'],
-  'base-content': ['--color-base-content'],
-  warning: ['--color-warning', '--color-error'],
-  'warning-content': ['--color-warning-content', '--color-error-content']
-};
+/** The selector of the rule holding the dark custom variables when the system prefers dark and no theme is set, the condition daisyUI's `prefersdark` theme applies under. */
+const PREFERS_DARK_ROOT = ':root:not([data-theme])';
 
 /** The fallback families written after the first family of `--font-base` for a serif font, before the emoji families. */
 const SERIF_FALLBACK = "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif, ";
@@ -51,27 +32,32 @@ export type ApplyThemeToAppCssOptions = {
 };
 
 /**
- * Write the colours and font of `settings` into the text of `app.css`: both DaisyUI theme blocks, the `--line-color` of the `[data-theme]` blocks and the first family and fallback list of `--font-base`.
+ * Write the theme derived from `settings.colors` and the font of `settings` into the text of `app.css`.
  *
- * Only the value of a known declaration is replaced, so with settings equal to the literals in `app.css` the result is the input unchanged. A mapped declaration that is missing or duplicated throws, naming the declaration and the theme, so a change to `app.css` that the transform no longer understands fails the build. The values are spliced in as they are: the function relies on `StaticSettingsSchema` having validated every colour as six-digit hex and the font name against its character set.
+ * The palette of each scheme comes from `deriveTheme` and is written through `THEME_VARIABLES`: the `--color-*` variables into the scheme's `@plugin 'daisyui/theme'` block, and the custom variables into its `[data-theme='<scheme>']` rule and, for the dark scheme, also into the `:root:not([data-theme])` rule of the `@media (prefers-color-scheme: dark)` block. The font's family and fallback list are written into `--font-base`.
+ *
+ * Only the value of a known declaration is replaced, so with settings whose derived palette equals the literals in `app.css` the result is the input unchanged. Each mapped declaration must occur exactly once in each of its blocks, and a daisyUI block may declare no `--color-*` variable outside the map; otherwise the function throws, naming the declaration and the scheme, so a change to `app.css` that the transform no longer understands fails the build. The font name is spliced in as it is: the function relies on `StaticSettingsSchema` having validated it against its character set.
  * @param options - The CSS and the settings.
  * @returns The CSS with the settings' values written in.
+ * @throws A `ThemeContrastError` when the derived palette fails a contrast pair.
  */
 export function applyThemeToAppCss({ css, settings }: ApplyThemeToAppCssOptions): string {
+  const theme = deriveTheme(settings.colors);
   let out = css;
-  for (const theme of ['light', 'dark'] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
+    const declarations = themeDeclarations(theme[scheme]);
+    const daisyui = declarations.filter(([name]) => name.startsWith(DAISYUI_PREFIX));
+    const custom = declarations.filter(([name]) => !name.startsWith(DAISYUI_PREFIX));
+    const block = findThemeBlock(out, scheme);
+    assertOnlyMapped(out.slice(block.start, block.end), scheme);
+    out = replaceInBlock({ css: out, block, scheme, values: daisyui });
     out = replaceInBlock({
       css: out,
-      block: findThemeBlock(out, theme),
-      theme,
-      values: themeValues(settings.colors[theme])
+      block: findSelectorBlock(out, `[data-theme='${scheme}']`, scheme),
+      scheme,
+      values: custom
     });
-    out = replaceInBlock({
-      css: out,
-      block: findSelectorBlock(out, `[data-theme='${theme}']`, theme),
-      theme,
-      values: [['--line-color', settings.colors[theme]['line-color']]]
-    });
+    if (scheme === 'dark') out = replaceInBlock({ css: out, block: findPrefersDarkBlock(out), scheme, values: custom });
   }
   return applyFont(out, settings.font);
 }
@@ -104,14 +90,39 @@ export function instanceTheme({ appCssPath, settings }: InstanceThemeOptions): P
 }
 
 /**
- * The declarations of one theme with the value each gets, `undefined` for an optional colour that is not set. Every mapped declaration is listed, set or not, so that each is checked for drift.
- * @param colors - The colours of the theme.
- * @returns Pairs of a declaration name and its value.
+ * Require every `--color-*` declaration of a daisyUI theme block to be one the map sets.
+ * @param body - The block body.
+ * @param scheme - The scheme, for the error message.
  */
-function themeValues(colors: StaticSettings['colors'][ThemeName]): Array<[string, string | undefined]> {
-  return (
-    Object.entries(THEME_DECLARATIONS) as Array<[keyof typeof THEME_DECLARATIONS, ReadonlyArray<string>]>
-  ).flatMap(([key, names]) => names.map((name): [string, string | undefined] => [name, colors[key]]));
+function assertOnlyMapped(body: string, scheme: ThemeScheme): void {
+  const mapped = new Set(Object.values(THEME_VARIABLES));
+  for (const [, name] of body.matchAll(/(?<![\w-])(--color-[\w-]+)\s*:/g))
+    if (!mapped.has(name))
+      throw new Error(
+        `app.css declares ${name} in the '${scheme}' theme, which the theme variable map does not set: add it to THEME_VARIABLES or remove it`
+      );
+}
+
+/**
+ * Find the body of the single `:root:not([data-theme])` rule inside a `@media (prefers-color-scheme: dark)` block.
+ * @param css - The CSS to search.
+ * @returns The span of the rule body.
+ */
+function findPrefersDarkBlock(css: string): Span {
+  const blocks = [
+    ...css.matchAll(
+      new RegExp(
+        `(@media \\(prefers-color-scheme: dark\\)\\s*\\{\\s*${escapeRegExp(PREFERS_DARK_ROOT)}\\s*\\{)([^}]*)\\}`,
+        'g'
+      )
+    )
+  ];
+  if (blocks.length !== 1)
+    throw new Error(
+      `app.css must have exactly one ${PREFERS_DARK_ROOT} rule inside @media (prefers-color-scheme: dark) for the 'dark' theme, found ${blocks.length}`
+    );
+  const start = (blocks[0].index ?? 0) + blocks[0][1].length;
+  return { start, end: start + blocks[0][2].length };
 }
 
 /**
@@ -120,7 +131,7 @@ function themeValues(colors: StaticSettings['colors'][ThemeName]): Array<[string
  * @param theme - The theme name.
  * @returns The span of the block body.
  */
-function findThemeBlock(css: string, theme: ThemeName): Span {
+function findThemeBlock(css: string, theme: ThemeScheme): Span {
   const blocks = [...css.matchAll(/@plugin 'daisyui\/theme' \{([^}]*)\}/g)].filter((m) =>
     m[1].includes(`name: '${theme}';`)
   );
@@ -136,7 +147,7 @@ function findThemeBlock(css: string, theme: ThemeName): Span {
  * @param theme - The theme the rule belongs to, for the error message.
  * @returns The span of the rule body.
  */
-function findSelectorBlock(css: string, selector: string, theme: ThemeName): Span {
+function findSelectorBlock(css: string, selector: string, theme: ThemeScheme): Span {
   const blocks = [...css.matchAll(new RegExp(`${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, 'g'))];
   if (blocks.length !== 1)
     throw new Error(`app.css must have exactly one ${selector} block for the '${theme}' theme, found ${blocks.length}`);
@@ -155,31 +166,31 @@ function bodySpan(match: RegExpExecArray | RegExpMatchArray): Span {
 
 /**
  * Replace the values of declarations inside one block, requiring each declaration to occur exactly once there.
- * @param options - The CSS, the block span, the theme for error messages, and the declaration values; an `undefined` value is checked but left as it is.
+ * @param options - The CSS, the block span, the scheme for error messages, and the declaration values.
  * @returns The CSS with the values replaced.
  */
 function replaceInBlock({
   css,
   block,
-  theme,
+  scheme,
   values
 }: {
   css: string;
   block: Span;
-  theme: ThemeName;
-  values: ReadonlyArray<[string, string | undefined]>;
+  scheme: ThemeScheme;
+  values: ReadonlyArray<[string, string]>;
 }): string {
   let body = css.slice(block.start, block.end);
   for (const [name, value] of values) {
     const matches = [...body.matchAll(new RegExp(`(?<![\\w-])${escapeRegExp(name)}:\\s*([^;]*);`, 'g'))];
     if (matches.length !== 1)
       throw new Error(
-        `app.css must declare ${name} exactly once in the '${theme}' theme, found ${matches.length}: the instance theme transform cannot set it`
+        `app.css must declare ${name} exactly once in each '${scheme}' theme block, found ${matches.length}: the instance theme transform cannot set it`
       );
     const [match] = matches;
     const valueEnd = (match.index ?? 0) + match[0].length - 1;
     const valueStart = valueEnd - match[1].length;
-    if (value === undefined || match[1] === value) continue;
+    if (match[1] === value) continue;
     body = body.slice(0, valueStart) + value + body.slice(valueEnd);
   }
   return css.slice(0, block.start) + body + css.slice(block.end);

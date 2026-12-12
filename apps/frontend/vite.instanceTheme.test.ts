@@ -3,10 +3,10 @@
 // The node environment is required: this file imports `vite`, which loads esbuild, and esbuild asserts `new TextEncoder().encode('') instanceof Uint8Array`. Under jsdom the encoder comes from another realm, the assertion fails and the suite does not collect.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { mergeSettings, staticSettings } from '@openvaa/app-shared';
+import { mergeSettings, staticSettings, THEME_VARIABLES, ThemeContrastError } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { applyThemeToAppCss, instanceTheme } from './vite.instanceTheme';
-import type { DeepPartial, StaticSettings } from '@openvaa/app-shared';
+import type { DeepPartial, StaticSettings, ThemeColorInput } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
 
 const appCssPath = fileURLToPath(new URL('./src/app.css', import.meta.url));
@@ -15,8 +15,13 @@ const appCss = readFileSync(appCssPath, 'utf8');
 const SERIF_FALLBACK = "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif";
 const EMOJI_FAMILIES = "'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'";
 
+/** A partial settings override whose colour schemes may each be partial too. */
+type SettingsOverride = DeepPartial<Omit<StaticSettings, 'colors'>> & {
+  colors?: { light?: Partial<ThemeColorInput>; dark?: Partial<ThemeColorInput> };
+};
+
 /** The shipped settings with `override` merged over them. */
-function withOverride(override: DeepPartial<StaticSettings>): StaticSettings {
+function withOverride(override: SettingsOverride): StaticSettings {
   return mergeSettings(staticSettings, override) as StaticSettings;
 }
 
@@ -50,6 +55,29 @@ function transform(plugin: Plugin, code: string, id: string): unknown {
   return handler.call({} as never, code, id);
 }
 
+/** The `--color-*` names declared in a block, in order. */
+function colorNames(block: string): Array<string> {
+  return [...block.matchAll(/(?<![\w-])(--color-[\w-]+)\s*:/g)].map(([, name]) => name);
+}
+
+/** The text of the single rule whose selector list ends with `selector`. */
+function selectorBlock(css: string, selector: string): string {
+  const blocks = css.match(new RegExp(`${selector.replace(/[[\]()]/g, '\\$&')}\\s*\\{[^}]*\\}`, 'g')) ?? [];
+  expect(blocks).toHaveLength(1);
+  return blocks[0] ?? '';
+}
+
+/** The text of the `:root:not([data-theme])` rule inside `@media (prefers-color-scheme: dark)`. */
+function prefersDarkBlock(css: string): string {
+  const blocks =
+    css.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme\]\)\s*\{[^}]*\}\s*\}/g) ?? [];
+  expect(blocks).toHaveLength(1);
+  return blocks[0] ?? '';
+}
+
+const MAPPED_COLORS = Object.values(THEME_VARIABLES).filter((name) => name.startsWith('--color-'));
+const MAPPED_CUSTOM = Object.values(THEME_VARIABLES).filter((name) => !name.startsWith('--color-'));
+
 describe('applyThemeToAppCss', () => {
   it('returns app.css byte-for-byte unchanged with the shipped settings', () => {
     expect(applyThemeToAppCss({ css: appCss, settings: staticSettings })).toBe(appCss);
@@ -65,43 +93,63 @@ describe('applyThemeToAppCss', () => {
     expect(themeBlock(out, 'dark')).toBe(themeBlock(appCss, 'dark'));
   });
 
-  it('maps accent to --color-accent and --color-info, and warning to --color-warning and --color-error', () => {
+  it('sets a light neutral on the neutral, base-content and light progress colours only', () => {
     const out = applyThemeToAppCss({
       css: appCss,
-      settings: withOverride({ colors: { dark: { accent: '#111111', warning: '#222222' } } })
-    });
-    expect(changedLines(appCss, out).sort()).toEqual(
-      [
-        '  --color-accent: #111111;',
-        '  --color-info: #111111;',
-        '  --color-warning: #222222;',
-        '  --color-error: #222222;'
-      ].sort()
-    );
-    expect(themeBlock(out, 'light')).toBe(themeBlock(appCss, 'light'));
-  });
-
-  it('sets a dark line-color only in the dark data-theme block', () => {
-    const out = applyThemeToAppCss({
-      css: appCss,
-      settings: withOverride({ colors: { dark: { 'line-color': '#abcdef' } } })
-    });
-    expect(changedLines(appCss, out)).toEqual(['  --line-color: #abcdef;']);
-    expect(out).toMatch(/\[data-theme='dark'\] \{\n {2}--line-color: #abcdef;/);
-    expect(out).toContain('--line-color: #d9d9d9;');
-  });
-
-  it('sets an optional content colour on both of its declarations and leaves them when absent', () => {
-    const out = applyThemeToAppCss({
-      css: appCss,
-      settings: withOverride({ colors: { light: { 'warning-content': '#000000' } } })
+      settings: withOverride({ colors: { light: { neutral: '#222222' } } })
     });
     expect(changedLines(appCss, out)).toEqual([
-      '  --color-warning-content: #000000;',
-      '  --color-error-content: #000000;'
+      '  --color-neutral: #222222;',
+      '  --color-base-content: #222222;',
+      '  --progress-color: #222222;',
+      '  --progress-label-color: #222222;'
     ]);
+    expect(selectorBlock(out, "[data-theme='light']")).toContain('--progress-color: #222222;');
     expect(themeBlock(out, 'dark')).toBe(themeBlock(appCss, 'dark'));
-    expect(themeBlock(appCss, 'light')).toContain('--color-warning-content: #ffffff;');
+  });
+
+  it('derives the dark ladder and both dark line colours from a dark base-100, leaving light alone', () => {
+    const out = applyThemeToAppCss({
+      css: appCss,
+      settings: withOverride({ colors: { dark: { 'base-100': '#0a0a0a' } } })
+    });
+    const changed = changedLines(appCss, out);
+    expect(changed.map((line) => line.trim().split(':')[0])).toEqual([
+      '--color-base-100',
+      '--color-base-200',
+      '--color-base-300',
+      '--line-color',
+      '--line-color'
+    ]);
+    expect(changed[0]).toBe('  --color-base-100: #0a0a0a;');
+    expect(themeBlock(out, 'light')).toBe(themeBlock(appCss, 'light'));
+    expect(selectorBlock(out, "[data-theme='light']")).toBe(selectorBlock(appCss, "[data-theme='light']"));
+  });
+
+  it('writes an override of a derived colour and nothing else', () => {
+    const out = applyThemeToAppCss({
+      css: appCss,
+      settings: withOverride({ colors: { light: { overrides: { 'base-300': '#d6edf0' } } } })
+    });
+    expect(changedLines(appCss, out)).toEqual(['  --color-base-300: #d6edf0;']);
+    expect(themeBlock(out, 'light')).toContain('--color-base-300: #d6edf0;');
+  });
+
+  it('writes a dark line-color override into both dark custom blocks', () => {
+    const out = applyThemeToAppCss({
+      css: appCss,
+      settings: withOverride({ colors: { dark: { overrides: { 'line-color': '#abcdef' } } } })
+    });
+    expect(changedLines(appCss, out)).toEqual(['  --line-color: #abcdef;', '    --line-color: #abcdef;']);
+    expect(selectorBlock(out, "[data-theme='dark']")).toContain('--line-color: #abcdef;');
+    expect(prefersDarkBlock(out)).toContain('--line-color: #abcdef;');
+    expect(selectorBlock(out, "[data-theme='light']")).toContain('--line-color: #d9d9d9;');
+  });
+
+  it('throws a ThemeContrastError for settings whose palette fails a contrast pair', () => {
+    expect(() =>
+      applyThemeToAppCss({ css: appCss, settings: withOverride({ colors: { light: { secondary: '#707070' } } }) })
+    ).toThrow(ThemeContrastError);
   });
 
   it('replaces only the first family of --font-base for a sans font', () => {
@@ -138,9 +186,62 @@ describe('applyThemeToAppCss', () => {
     expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--color-accent.*dark/);
   });
 
-  it('throws when a line-color declaration is missing from a data-theme block', () => {
-    const drifted = appCss.replace('  --line-color: #262626;\n', '');
+  it('throws naming a --color-* declaration the map does not set', () => {
+    const drifted = appCss.replace(
+      '  --color-accent: #11a8a0;\n',
+      '  --color-accent: #11a8a0;\n  --color-extra: #000000;\n'
+    );
+    expect(drifted).not.toBe(appCss);
+    expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--color-extra.*dark/);
+  });
+
+  it('throws when a custom declaration is missing from the dark data-theme rule', () => {
+    const drifted = appCss.replace("[data-theme='dark'] {\n  --line-color: #272727;\n", "[data-theme='dark'] {\n");
+    expect(drifted).not.toBe(appCss);
     expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--line-color.*dark/);
+  });
+
+  it('throws when a custom declaration is missing from the prefers-dark rule', () => {
+    const drifted = appCss.replace(
+      ':root:not([data-theme]) {\n    --line-color: #272727;\n',
+      ':root:not([data-theme]) {\n'
+    );
+    expect(drifted).not.toBe(appCss);
+    expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--line-color.*dark/);
+  });
+
+  it('throws when the prefers-dark rule is missing', () => {
+    const drifted = appCss.replace('@media (prefers-color-scheme: dark) {', '@media (prefers-contrast: more) {');
+    expect(drifted).not.toBe(appCss);
+    expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(
+      /:root:not\(\[data-theme\]\).*prefers-color-scheme: dark/
+    );
+  });
+});
+
+describe('app.css and the theme variable map', () => {
+  it.each(['light', 'dark'] as const)(
+    'the %s daisyUI block declares exactly the mapped colours, once each',
+    (scheme) => {
+      const names = colorNames(themeBlock(appCss, scheme));
+      expect([...names].sort()).toEqual([...MAPPED_COLORS].sort());
+      expect(new Set(names).size).toBe(names.length);
+    }
+  );
+
+  it.each([
+    ["[data-theme='light']", () => selectorBlock(appCss, "[data-theme='light']")],
+    ["[data-theme='dark']", () => selectorBlock(appCss, "[data-theme='dark']")],
+    ['the prefers-dark rule', () => prefersDarkBlock(appCss)]
+  ])('%s declares each custom variable once', (_, block) => {
+    for (const name of MAPPED_CUSTOM)
+      expect(block().match(new RegExp(`(?<![\\w-])${name}:`, 'g')) ?? []).toHaveLength(1);
+  });
+
+  it('places the prefers-dark rule after the dark data-theme rule', () => {
+    expect(appCss.indexOf('@media (prefers-color-scheme: dark)')).toBeGreaterThan(
+      appCss.indexOf("[data-theme='dark'] {")
+    );
   });
 });
 

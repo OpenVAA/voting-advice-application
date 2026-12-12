@@ -23,10 +23,8 @@ export const staticSettings: StaticSettings = {
       accent: '#0a716b',
       neutral: '#333333',
       'base-100': '#ffffff',
-      'base-200': '#e8f5f6',
-      'base-300': '#d1ebee',
       warning: '#a82525',
-      'line-color': '#d9d9d9'
+      tint: '#d1ebee'
     },
     dark: {
       primary: '#6887e3',
@@ -34,10 +32,8 @@ export const staticSettings: StaticSettings = {
       accent: '#11a8a0',
       neutral: '#cccccc',
       'base-100': '#000000',
-      'base-200': '#101212',
-      'base-300': '#1f2324',
       warning: '#e16060',
-      'line-color': '#262626'
+      tint: '#1f2324'
     }
   },
   font: {

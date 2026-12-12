@@ -20,8 +20,8 @@
   --color-neutral: #333333;
   --color-neutral-content: #ffffff;
   --color-base-100: #ffffff;
-  --color-base-200: #e8f5f6;
-  --color-base-300: #d1ebee;
+  --color-base-200: #e8f6f7;
+  --color-base-300: #d1ebed;
   --color-base-content: #333333;
   --color-info: #0a716b;
   --color-info-content: #ffffff;
@@ -51,8 +51,8 @@
   --color-neutral: #cccccc;
   --color-neutral-content: #000000;
   --color-base-100: #000000;
-  --color-base-200: #101212;
-  --color-base-300: #1f2324;
+  --color-base-200: #0f1111;
+  --color-base-300: #1a1e1f;
   --color-base-content: #cccccc;
   --color-info: #11a8a0;
   --color-info-content: #000000;
@@ -68,19 +68,26 @@
   --border: 0px;
 }
 
-/* Custom non-DaisyUI variables per theme */
+/* Custom non-DaisyUI variables per theme. The instance theme plugin writes their values from the derived palette; the dark values apply under the dark `data-theme` and, as daisyUI's own dark theme does, when the system prefers dark and no theme is set. */
 :root,
 [data-theme='light'] {
   --line-color: #d9d9d9;
-  --progress-color: var(--color-neutral);
-  --progress-label-color: var(--color-neutral);
+  --progress-color: #333333;
+  --progress-label-color: #333333;
   /* The edge of a form control. It follows the light and the dark theme through `--color-secondary`. */
   --control-edge-color: var(--color-secondary);
 }
 [data-theme='dark'] {
-  --line-color: #262626;
-  --progress-color: var(--color-neutral);
-  --progress-label-color: var(--color-neutral);
+  --line-color: #272727;
+  --progress-color: #cccccc;
+  --progress-label-color: #cccccc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --line-color: #272727;
+    --progress-color: #cccccc;
+    --progress-label-color: #cccccc;
+  }
 }
 
 /* rem-based custom screen breakpoint */
