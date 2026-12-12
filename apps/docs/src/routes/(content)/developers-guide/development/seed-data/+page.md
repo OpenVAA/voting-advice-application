@@ -63,6 +63,7 @@ The built-in templates are the keys of `BUILT_IN_TEMPLATES` in [`packages/dev-se
 - **`default`**: a demo election for people working on the app: constituencies, organizations, candidates with portraits, and questions with answers clustered by organization, translated into every supported locale. Its records' `external_id`s start with `seed_`.
 - **`e2e/base`**: the dataset the Playwright specs depend on, in one locale.
 - **`smoke`**: 1001 candidates with one nomination each, no auth user, prefix `smoke_`, for seeding a hosted project once with `--allow-remote --project-id` set to the deployment's `public_project_id` ([the package README's `smoke` section](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/dev-seed/README.md#smoke)).
+- **`load`** and **`load-served`**: 5,000 candidates in one election, without portraits, prefix `load_`, for the load test; `load-served` writes no settings row, for the project a deployment serves ([the package README's `load` and `load-served` section](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/dev-seed/README.md#load-and-load-served)).
 - **`perm-*`** and **`show-feedback-survey`**: small datasets for individual E2E specs, each covering one permutation of the app settings or of the election and constituency layout (for example `perm-1e1cg1co`, `perm-access-disable` and `perm-closed-project`).
 
 ### Custom templates
@@ -73,7 +74,7 @@ A template's app settings are checked against `StoredSettingsSchema`, the schema
 
 ### Teardown
 
-`yarn db:seed:teardown` deletes every record whose `external_id` starts with a prefix, `seed_` by default, from the content tables, and removes the seeded candidates' portraits from the `public-assets` bucket. It keeps the accounts, projects, app settings and storage settings, and it reopens the default project to voters. Pass `--prefix <str>` (at least two characters) to remove the records of a template that uses another prefix. The prefix is the only check: anything else that shares it is deleted too.
+`yarn db:seed:teardown` deletes every record whose `external_id` starts with a prefix, `seed_` by default, from the content tables, and removes the seeded candidates' portraits from the `public-assets` bucket. It keeps the accounts, projects, app settings and storage settings. Without `--project-id` it clears the default project and reopens it to voters. With `--project-id <uuid>` it clears that project and never reopens a project. A Supabase URL that is not local requires `--project-id`. Pass `--prefix <str>` (at least two characters) to remove the records of a template that uses another prefix. The prefix is the only check: anything else that shares it is deleted too.
 
 ### Election-scale datasets
 

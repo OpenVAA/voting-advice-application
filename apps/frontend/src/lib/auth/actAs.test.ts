@@ -1,7 +1,7 @@
 /**
  * The act-as decision and the lock an admin acting as an entity works past.
  *
- * `isActAs` is true for each grant shape that opens the Admin App on a route naming an entity, and false when the route names none, when no such grant reaches the project, or when the user holds the editor grant of that very entity. `contestantLockOf` names the lock that holds for the entity's own users, the closed app winning over the editing lock.
+ * `isActAs` is true for each grant shape that opens the Admin App on a route naming an entity, and false when the route names none, when no such grant reaches the project, or when the user holds the editor grant of that very entity. `contestantLockOf` names the lock that holds for the entity's own users, `open` for none, the closed app winning over the editing lock.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -68,8 +68,8 @@ describe('contestantLockOf', () => {
     ['closed with editing open', { access: { contestantApp: false, contestantEditing: 'open' } }, 'closed'],
     ['locked', { access: { contestantApp: true, contestantEditing: 'locked' } }, 'locked'],
     ['nominationsLocked', { access: { contestantEditing: 'nominationsLocked' } }, 'nominationsLocked'],
-    ['open', { access: { contestantApp: true, contestantEditing: 'open' } }, null],
-    ['nothing stored', {}, null]
+    ['open', { access: { contestantApp: true, contestantEditing: 'open' } }, 'open'],
+    ['nothing stored', {}, 'open']
   ] as const)('answers %s', (_kind, settings, expected) => {
     expect(contestantLockOf(settings)).toBe(expected);
   });

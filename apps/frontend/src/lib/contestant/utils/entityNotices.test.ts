@@ -25,7 +25,7 @@ const NOTICES: EntityNotices = {
 
 function writerOf({
   read = async () => structuredClone(NOTICES),
-  dismiss = async () => ({ type: 'ok' })
+  dismiss = async () => ({ type: 'success' })
 }: {
   read?: (opts: GetNoticesOptions) => Promise<EntityNotices | undefined>;
   dismiss?: (id: string) => Promise<DismissNoticeResult>;

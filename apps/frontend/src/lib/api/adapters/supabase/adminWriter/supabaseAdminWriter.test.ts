@@ -474,7 +474,7 @@ describe('SupabaseAdminWriter', () => {
         filters: { state: 'invited', confirmed: false, election: ENTITY, constituency: USER },
         locale: 'fi'
       });
-      expect(result).toEqual({ type: 'ok', page: PAGE });
+      expect(result).toEqual({ type: 'success', page: PAGE });
       expect(invokedBody()).toEqual({
         operation: 'list',
         project_id: PROJECT_ID,
@@ -500,31 +500,31 @@ describe('SupabaseAdminWriter', () => {
           () => writer.getContestantAccount('candidate', ENTITY, 'en'),
           { operation: 'account', entity_id: ENTITY, locale: 'en' },
           { accounts: [], invitations: [], history: [] },
-          { type: 'ok', summary: { accounts: [], invitations: [], history: [] } }
+          { type: 'success', summary: { accounts: [], invitations: [], history: [] } }
         ],
         [
           () => writer.revealIdentifier('candidate', ENTITY, USER),
           { operation: 'reveal', entity_id: ENTITY, user_id: USER },
           { value: '010190-123A' },
-          { type: 'ok', value: '010190-123A' }
+          { type: 'success', value: '010190-123A' }
         ],
         [
           () => writer.changeAddress('candidate', ENTITY, USER, 'new@example.test'),
           { operation: 'change-address', entity_id: ENTITY, user_id: USER, email: 'new@example.test' },
           { email: 'new@example.test', noticeFailed: false, auditFailed: false },
-          { type: 'ok', email: 'new@example.test', noticeFailed: false, auditFailed: false }
+          { type: 'success', email: 'new@example.test', noticeFailed: false, auditFailed: false }
         ],
         [
           () => writer.sendSignInLink('organization', ENTITY, { userId: USER }),
           { operation: 'send-link', entity_id: ENTITY, user_id: USER },
           { mail: 'recovery' },
-          { type: 'ok', mail: 'recovery' }
+          { type: 'success', mail: 'recovery' }
         ],
         [
           () => writer.copySignInLink('organization', ENTITY, { invitationId: INVITATION }),
           { operation: 'copy-link', entity_id: ENTITY, invitation_id: INVITATION },
           { mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' },
-          { type: 'ok', mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' }
+          { type: 'success', mail: 'sign-in', link: 'https://example.test/auth/confirm?token_hash=t' }
         ]
       ];
       for (const [call, expectedBody, answer, expected] of calls) {
@@ -597,13 +597,29 @@ describe('SupabaseAdminWriter', () => {
       });
     });
 
+    it('sends the changed properties under their column names', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: { updated_at: NEXT_VERSION }, error: null });
+      await writer.updateEntity(
+        'candidate',
+        ENTITY,
+        { firstName: 'Anna', lastName: 'Aalto', shortName: { en: 'AA' }, confirmed: false },
+        VERSION
+      );
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('update_entity_properties', {
+        p_entity_type: 'candidate',
+        p_entity_id: ENTITY,
+        p_properties: { first_name: 'Anna', last_name: 'Aalto', short_name: { en: 'AA' }, confirmed: false },
+        p_expected_version: VERSION
+      });
+    });
+
     it.each([
       ['OV007', { type: 'changed' }],
       ['42501', { type: 'forbidden' }],
       ['22023', { type: 'failure' }]
     ])('maps SQLSTATE %s', async (code, expected) => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'refused' } });
-      await expect(writer.updateEntity('organization', ENTITY, { short_name: null }, VERSION)).resolves.toEqual(
+      await expect(writer.updateEntity('organization', ENTITY, { shortName: null }, VERSION)).resolves.toEqual(
         expected
       );
     });
@@ -631,7 +647,7 @@ describe('SupabaseAdminWriter', () => {
       };
       const result = await writer.getContestantEntity('candidate', ENTITY);
       expect(result).toMatchObject({
-        type: 'ok',
+        type: 'success',
         entity: { entityType: 'candidate', firstName: 'Anna', version: VERSION }
       });
       expect(tablesReached(mockSupabase)).toEqual(['candidates']);
@@ -661,7 +677,7 @@ describe('SupabaseAdminWriter', () => {
         error: null
       };
       const result = await writer.getContestantEntity('organization', ENTITY);
-      expect(result.type === 'ok' && result.entity.imageUrl).toMatch(
+      expect(result.type === 'success' && result.entity.imageUrl).toMatch(
         /\/storage\/v1\/object\/public\/public-assets\/p\/organizations\/e\/portrait\.png$/
       );
       mockSupabase._mockResponses.organizations = {
@@ -677,7 +693,7 @@ describe('SupabaseAdminWriter', () => {
         error: null
       };
       const none = await writer.getContestantEntity('organization', ENTITY);
-      expect(none.type === 'ok' && none.entity.imageUrl).toBeNull();
+      expect(none.type === 'success' && none.entity.imageUrl).toBeNull();
     });
 
     it('uploads an image, then writes it with the expected version, and keeps the file when saved', async () => {
@@ -721,7 +737,7 @@ describe('SupabaseAdminWriter', () => {
 
     it('detaches an editor by the entity and user pair', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
-      await expect(writer.detachEditor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'ok' });
+      await expect(writer.detachEditor('candidate', ENTITY, USER)).resolves.toEqual({ type: 'success' });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_detach_entity_editor', {
         p_entity_type: 'candidate',
         p_entity_id: ENTITY,
@@ -739,7 +755,7 @@ describe('SupabaseAdminWriter', () => {
     it('replaces an invitation and returns its code once', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: { invitation_id: INVITATION, code: 'K7QP-3M9R' }, error: null });
       await expect(writer.replaceInvitation('candidate', ENTITY, INVITATION)).resolves.toEqual({
-        type: 'ok',
+        type: 'success',
         invitationId: INVITATION,
         code: 'K7QP-3M9R'
       });
@@ -766,7 +782,7 @@ describe('SupabaseAdminWriter', () => {
     it('creates an invitation, and answers invalid for a refused address and duplicate for an open one', async () => {
       mockSupabase.rpc.mockResolvedValueOnce({ data: { invitation_id: INVITATION, code: null }, error: null });
       await expect(writer.createInvitation('organization', ENTITY, 'a@example.test')).resolves.toEqual({
-        type: 'ok',
+        type: 'success',
         invitationId: INVITATION
       });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_create_invitation', {
@@ -795,7 +811,6 @@ describe('SupabaseAdminWriter', () => {
       default_locale: 'en',
       elections: []
     };
-    const NOTICES = { pending: null, notices: [] };
     const PANEL_ELEMENT = {
       id: 'n1',
       election_id: 'e1',
@@ -820,7 +835,7 @@ describe('SupabaseAdminWriter', () => {
         mockSupabase.rpc.mockResolvedValue({ data: EMPTY_PAGE, error: null });
         await expect(
           writer.listPendingTasks({ kind: 'provisional', electionId: ENTITY, search: 'green', page: 3 })
-        ).resolves.toEqual({ type: 'ok', page: EMPTY_PAGE });
+        ).resolves.toEqual({ type: 'success', page: EMPTY_PAGE });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks', {
           p_project_id: PROJECT_ID,
           p_kind: 'provisional',
@@ -872,7 +887,7 @@ describe('SupabaseAdminWriter', () => {
         ];
         mockSupabase.rpc.mockResolvedValue({ data: { batch_id: BATCH, results }, error: null });
         await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({
-          type: 'done',
+          type: 'success',
           batchId: BATCH,
           results
         });
@@ -884,7 +899,7 @@ describe('SupabaseAdminWriter', () => {
 
       it.each([
         ['42501', { type: 'forbidden' }],
-        ['22023', { type: 'bad-input' }],
+        ['22023', { type: 'invalid' }],
         ['XX000', { type: 'failure' }]
       ])('maps the call-level SQLSTATE %s', async (code, expected) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'refused' } });
@@ -913,7 +928,7 @@ describe('SupabaseAdminWriter', () => {
           data: { ok: true, result: { mailed: 2, failed: 1, more: false } },
           error: null
         });
-        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'sent', mailed: 2, failed: 1 });
+        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'success', mailed: 2, failed: 1 });
         expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('contestant-admin', {
           body: { operation: 'notify', project_id: PROJECT_ID, batch_id: BATCH }
         });
@@ -925,7 +940,7 @@ describe('SupabaseAdminWriter', () => {
           .mockResolvedValueOnce({ data: { ok: true, result: { mailed: 2, failed: 1, more: true } }, error: null })
           .mockResolvedValueOnce({ data: { ok: true, result: { mailed: 3, failed: 0, more: true } }, error: null })
           .mockResolvedValueOnce({ data: { ok: true, result: { mailed: 1, failed: 1, more: false } }, error: null });
-        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'sent', mailed: 6, failed: 2 });
+        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'success', mailed: 6, failed: 2 });
         expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(3);
         for (const [, options] of mockSupabase.functions.invoke.mock.calls)
           expect(options).toEqual({ body: { operation: 'notify', project_id: PROJECT_ID, batch_id: BATCH } });
@@ -954,11 +969,11 @@ describe('SupabaseAdminWriter', () => {
       });
     });
 
-    describe('the panel and notice reads', () => {
-      it('reads the nomination panel with the project and answers ok, not-found or failure', async () => {
+    describe('the panel read', () => {
+      it('reads the nomination panel with the project and answers success, not-found or failure', async () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: [PANEL_ELEMENT], error: null });
         await expect(writer.getNominationPanel('candidate', ENTITY)).resolves.toEqual({
-          type: 'ok',
+          type: 'success',
           nominations: [PANEL_ELEMENT]
         });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_get_nomination_panel', {
@@ -973,35 +988,16 @@ describe('SupabaseAdminWriter', () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
         await expect(writer.getNominationPanel('candidate', ENTITY)).resolves.toEqual({ type: 'failure' });
       });
-
-      it("reads an entity's notices through get_entity_notices with the project and answers ok or failure", async () => {
-        mockSupabase.rpc.mockResolvedValueOnce({ data: NOTICES, error: null });
-        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({
-          type: 'ok',
-          notices: NOTICES
-        });
-        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('get_entity_notices', {
-          p_project_id: PROJECT_ID,
-          p_entity_type: 'organization',
-          p_entity_id: ENTITY
-        });
-        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({ type: 'failure' });
-        mockSupabase.rpc.mockResolvedValueOnce({ data: { pending: null, notices: [] }, error: null });
-        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({
-          type: 'ok',
-          notices: { pending: null, notices: [] }
-        });
-        mockSupabase.rpc.mockResolvedValueOnce({ data: { pending: null }, error: null });
-        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({ type: 'failure' });
-      });
     });
 
     describe('listParentEntities', () => {
       it("lists the project's parties through the scoped table", async () => {
         const parties = [{ id: 'o1', name: { en: 'Green' } }];
         mockSupabase._mockResponses.organizations = { data: parties, error: null };
-        await expect(writer.listParentEntities('organization')).resolves.toEqual({ type: 'ok', entities: parties });
+        await expect(writer.listParentEntities('organization')).resolves.toEqual({
+          type: 'success',
+          entities: parties
+        });
         expect(tablesReached(mockSupabase)).toEqual(['organizations']);
         const [{ chain }] = mockSupabase._chains;
         expect(chain.select).toHaveBeenCalledWith('id, name');
@@ -1010,7 +1006,7 @@ describe('SupabaseAdminWriter', () => {
 
       it("lists the project's alliances, and answers failure for an error or a malformed row", async () => {
         mockSupabase._mockResponses.alliances = { data: [], error: null };
-        await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'ok', entities: [] });
+        await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'success', entities: [] });
         expect(tablesReached(mockSupabase)).toEqual(['alliances']);
         mockSupabase._mockResponses.alliances = { data: null, error: { code: '42501', message: 'x' } };
         await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'failure' });

@@ -52,7 +52,10 @@ const LOCALES: ReadonlyArray<string> = staticSettings.supportedLocales.map(({ co
 
 /** The admin writer, its entity and its outcomes, as the writer declares them. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
-type AdminContestantEntity = Extract<Awaited<ReturnType<AdminWriter['getContestantEntity']>>, { type: 'ok' }>['entity'];
+type AdminContestantEntity = Extract<
+  Awaited<ReturnType<AdminWriter['getContestantEntity']>>,
+  { type: 'success' }
+>['entity'];
 type AdminEntityChanges = Parameters<AdminWriter['updateEntity']>[2];
 type AdminEntityUpdateOutcome = Awaited<ReturnType<AdminWriter['updateEntity']>>;
 type ContestantLinkTarget = Parameters<AdminWriter['sendSignInLink']>[2];
@@ -76,7 +79,7 @@ export async function load({ fetch, locals, params, parent }) {
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
     error(404, 'Not found');
-  if (entity.type !== 'ok' || account.type !== 'ok') {
+  if (entity.type !== 'success' || account.type !== 'success') {
     log.error(`${LOG_PREFIX} The contestant could not be read.`, { entity: entity.type, account: account.type });
     return { contestant: null, failed: true as const };
   }
@@ -99,7 +102,7 @@ export const actions = {
 
     const stored = await writer.getContestantEntity(type, id);
     if (stored.type === 'not-found') return refused('not-found');
-    if (stored.type !== 'ok') return internalError('saveFields.read');
+    if (stored.type !== 'success') return internalError('saveFields.read');
     if (stored.entity.version !== expectedVersion)
       return fail(409, { type: 'changed' as const, current: stored.entity });
 
@@ -139,7 +142,7 @@ export const actions = {
     const userId = uuidOf(form.get('userId'));
     if (!userId) return badInput();
     const outcome = await writer.detachEditor(type, id, userId);
-    if (outcome.type === 'ok') return { type: 'done' as const, notice: 'detached' as const };
+    if (outcome.type === 'success') return { type: 'done' as const, notice: 'detached' as const };
     if (outcome.type === 'not-found') return refused('not-found');
     return rpcRefusal(outcome.type, 'detach');
   },
@@ -152,7 +155,7 @@ export const actions = {
     const email = emailOf(form.get('email'));
     if (!email) return badInput();
     const outcome = await writer.createInvitation(type, id, email);
-    if (outcome.type === 'ok') return { type: 'done' as const, notice: 'invitationCreated' as const };
+    if (outcome.type === 'success') return { type: 'done' as const, notice: 'invitationCreated' as const };
     if (outcome.type === 'duplicate') return refused('duplicate');
     return rpcRefusal(outcome.type, 'createInvitation');
   },
@@ -167,7 +170,7 @@ export const actions = {
     const email = rawEmail === null || rawEmail === '' ? undefined : emailOf(rawEmail);
     if (!invitationId || email === null) return badInput();
     const outcome = await writer.replaceInvitation(type, id, invitationId, email === undefined ? {} : { email });
-    if (outcome.type === 'ok')
+    if (outcome.type === 'success')
       return { type: 'done' as const, notice: 'invitationReplaced' as const, code: outcome.code };
     return rpcRefusal(outcome.type, 'replaceInvitation');
   },
@@ -181,7 +184,7 @@ export const actions = {
     const email = emailOf(form.get('email'));
     if (!userId || !email) return badInput();
     const outcome = await writer.changeAddress(type, id, userId, email);
-    if (outcome.type !== 'ok') return functionRefusal(outcome, 'changeAddress');
+    if (outcome.type !== 'success') return functionRefusal(outcome, 'changeAddress');
     return {
       type: 'done' as const,
       notice: outcome.auditFailed
@@ -200,7 +203,7 @@ export const actions = {
     const linkTarget = linkTargetOf(form);
     if (!linkTarget) return badInput();
     const outcome = await writer.sendSignInLink(type, id, linkTarget);
-    if (outcome.type !== 'ok') return functionRefusal(outcome, 'sendLink');
+    if (outcome.type !== 'success') return functionRefusal(outcome, 'sendLink');
     return { type: 'done' as const, notice: 'linkSent' as const };
   },
 
@@ -212,7 +215,7 @@ export const actions = {
     const linkTarget = linkTargetOf(form);
     if (!linkTarget) return badInput();
     const outcome = await writer.copySignInLink(type, id, linkTarget);
-    if (outcome.type !== 'ok') return functionRefusal(outcome, 'copyLink');
+    if (outcome.type !== 'success') return functionRefusal(outcome, 'copyLink');
     return { type: 'link' as const, link: outcome.link };
   },
 
@@ -224,7 +227,7 @@ export const actions = {
     const userId = uuidOf(form.get('userId'));
     if (!userId) return badInput();
     const outcome = await writer.revealIdentifier(type, id, userId);
-    if (outcome.type !== 'ok') return functionRefusal(outcome, 'reveal');
+    if (outcome.type !== 'success') return functionRefusal(outcome, 'reveal');
     return { type: 'revealed' as const, userId, value: outcome.value };
   },
 
@@ -304,7 +307,7 @@ async function entityWriteAnswer(
       return { type: 'saved' as const, version: outcome.version };
     case 'changed': {
       const current = await writer.getContestantEntity(type, id);
-      if (current.type !== 'ok') return internalError('entity.reread');
+      if (current.type !== 'success') return internalError('entity.reread');
       return fail(409, { type: 'changed' as const, current: current.entity });
     }
     case 'forbidden':
@@ -317,7 +320,7 @@ async function entityWriteAnswer(
 /** The nominations of the entity for the panel, or null when they could not be read. */
 async function readNominations(writer: AdminWriter, type: ServedEntityType, id: string) {
   const panel = await writer.getNominationPanel(type, id);
-  return panel.type === 'ok' ? panel.nominations : null;
+  return panel.type === 'success' ? panel.nominations : null;
 }
 
 /**
@@ -335,7 +338,7 @@ async function nominationWriteAnswer(
   notice: 'nominationConfirmed' | 'nominationUnconfirmed' | 'symbolSaved' | 'nominationsConfirmed'
 ) {
   if (outcome.type === 'forbidden') return forbidden();
-  if (outcome.type === 'bad-input') return badInput();
+  if (outcome.type === 'invalid') return badInput();
   if (outcome.type === 'failure') return internalError('nominationActions');
 
   if (outcome.batchId !== null) await mailOutcome(writer, outcome.batchId);
@@ -356,7 +359,7 @@ async function nominationWriteAnswer(
 async function mailOutcome(writer: AdminWriter, batchId: string): Promise<void> {
   try {
     const sent = await writer.notifyOutcome(batchId);
-    if (sent.type !== 'sent' || sent.failed > 0)
+    if (sent.type !== 'success' || sent.failed > 0)
       log.error(`${LOG_PREFIX} An outcome notice was not sent.`, { batchId });
   } catch {
     log.error(`${LOG_PREFIX} An outcome notice was not sent.`, { batchId });
@@ -507,14 +510,14 @@ function fieldChanges(stored: AdminContestantEntity, form: FormData): AdminEntit
   const shortNameInputs = localizedInputs(form, 'short_name');
   if (!shortNameInputs) return null;
   const shortName = mergeLocalizedField(stored.shortName, shortNameInputs, LOCALES);
-  if (!sameLocalized(shortName, stored.shortName)) changes.short_name = shortName;
+  if (!sameLocalized(shortName, stored.shortName)) changes.shortName = shortName;
 
   if (stored.entityType === 'candidate') {
     const firstName = nameOf(form.get('first_name'));
     const lastName = nameOf(form.get('last_name'));
     if (!firstName || !lastName) return null;
-    if (firstName !== stored.firstName) changes.first_name = firstName;
-    if (lastName !== stored.lastName) changes.last_name = lastName;
+    if (firstName !== stored.firstName) changes.firstName = firstName;
+    if (lastName !== stored.lastName) changes.lastName = lastName;
     return changes;
   }
 

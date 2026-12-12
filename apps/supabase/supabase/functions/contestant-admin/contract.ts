@@ -7,6 +7,7 @@
  */
 
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
+import type { MailKind } from '../_shared/linkEligibility.ts';
 
 /** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries and the mailing of resolved requests' outcomes. */
 export const CONTESTANT_ADMIN_OPERATIONS = [
@@ -258,17 +259,14 @@ export interface ContestantAddressChange {
   auditFailed: boolean;
 }
 
-/** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */
-export type ContestantLinkMail = 'recovery' | 'sign-in';
-
 /** The answer of `send-link`. */
 export interface ContestantLinkSent {
-  mail: ContestantLinkMail;
+  mail: MailKind;
 }
 
 /** The answer of `copy-link`: the link, given once and stored nowhere. */
 export interface ContestantLinkCopy {
-  mail: ContestantLinkMail;
+  mail: MailKind;
   link: string;
 }
 

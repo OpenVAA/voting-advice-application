@@ -30,8 +30,8 @@
       "hideTranslationsLabel": "Masquer les traductions",
       "imageInfo": "La taille maximale de l’image est de {maxFilesize} Mo. Veuillez patienter lors de l’enregistrement, le chargement peut prendre un moment.",
       "itemPosition": "élément {position} sur {count}",
-      "moveOptionDown": "Descendre {option}",
-      "moveOptionUp": "Monter {option}",
+      "moveOptionDown": "Descendre {option}, {position}, {field}",
+      "moveOptionUp": "Monter {option}, {position}, {field}",
       "multilingualInfo": "Vous pouvez saisir votre réponse dans toutes les langues de l’application si vous le souhaitez.",
       "noColor": "Aucune couleur",
       "noImage": "Aucune image",
@@ -39,6 +39,7 @@
       "optionAdded": "{option} ajouté. {selection}",
       "optionMoved": "{option} déplacé en position {position} sur {count}",
       "optionRemoved": "{option} retiré. {selection}",
+      "removeOptionInField": "Désélectionner {option}, {position}, {field}",
       "requiredLocaleInfo": "Langue obligatoire : {language}. Les autres langues sont facultatives.",
       "selectAnother": "Sélectionner une autre",
       "selectFirst": "Sélectionner d’abord",
@@ -54,11 +55,11 @@
       "add": "Ajouter un élément",
       "itemMoved": "Élément déplacé en position {position} sur {count}",
       "itemRemoved": "Élément {position} supprimé",
-      "moveDown": "Déplacer vers le bas",
-      "moveUp": "Déplacer vers le haut",
+      "moveDown": "Déplacer vers le bas, {position}",
+      "moveUp": "Déplacer vers le haut, {position}",
       "namedItemMoved": "« {text} » déplacé en position {position} sur {count}",
       "namedItemRemoved": "« {text} » supprimé",
-      "remove": "Supprimer l'élément"
+      "remove": "Supprimer l'élément, {position}"
     },
     "passwordInput": {
       "password": "Mot de passe",

@@ -703,7 +703,7 @@ export function createContestantProfilePage(page: Page) {
         const list = q.getByRole('listbox');
         await expect(list).toBeVisible({ timeout: TIMEOUTS.page });
         await list.getByRole('option', { name: option, exact: true }).click();
-        await expect(q.getByTestId(testIds.shared.inputOptionChosen).filter({ hasText: option })).toHaveCount(1);
+        await expect(q.getByTestId(testIds.shared.inputOptionSelected).filter({ hasText: option })).toHaveCount(1);
         await expect(combobox).toHaveValue('');
       }
     },
@@ -712,7 +712,7 @@ export function createContestantProfilePage(page: Page) {
      * Assert the chosen options of the question matching `label`, in the order shown.
      */
     async expectChosenOrder(label: string | RegExp, options: Array<string>): Promise<void> {
-      await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionChosen)).toHaveText(options, {
+      await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionSelected)).toHaveText(options, {
         timeout: TIMEOUTS.page
       });
     },
@@ -747,7 +747,7 @@ export function createContestantProfilePage(page: Page) {
      * Assert what the live region of the moves of the question matching `label` says.
      */
     async expectMoveAnnounced(label: string | RegExp, text: string): Promise<void> {
-      await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionMoveStatus)).toHaveText(text);
+      await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionStatus)).toHaveText(text);
     },
 
     /**
@@ -755,7 +755,7 @@ export function createContestantProfilePage(page: Page) {
      */
     async expectNoMoveButtons(label: string | RegExp): Promise<void> {
       const q = questionLocator(label).first();
-      await expect(q.getByTestId(testIds.shared.inputOptionChosen).first()).toBeVisible();
+      await expect(q.getByTestId(testIds.shared.inputOptionSelected).first()).toBeVisible();
       await expect(q.getByTestId(testIds.shared.inputOptionMoveUp)).toHaveCount(0);
       await expect(q.getByTestId(testIds.shared.inputOptionMoveDown)).toHaveCount(0);
     },
@@ -765,7 +765,7 @@ export function createContestantProfilePage(page: Page) {
      */
     async expectChosenRowsFit(label: string | RegExp): Promise<void> {
       const q = questionLocator(label).first();
-      const chosen = q.getByTestId(testIds.shared.inputOptionChosen);
+      const chosen = q.getByTestId(testIds.shared.inputOptionSelected);
       const count = await chosen.count();
       expect(count, 'the question should list chosen options').toBeGreaterThan(1);
       for (let i = 0; i < count; i += 1) {

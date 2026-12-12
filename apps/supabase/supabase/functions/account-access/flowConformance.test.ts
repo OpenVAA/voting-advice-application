@@ -1,14 +1,14 @@
 /**
  * Source-level conformance of the account-access handler: the hazards its source must not hold.
  *
- * `index.ts` imports `nodemailer` through an `npm:` specifier, takes its clients from `_shared/clients.ts`, which imports `@supabase/supabase-js` the same way, and names the Deno global, so vitest cannot import it and none of these properties has a runtime to observe here. They are asserted against the module's source text, with comments removed wherever the assertion is about code.
+ * `index.ts` takes its mail transport from `_shared/mailer.ts`, which imports `nodemailer` through an `npm:` specifier, and its clients from `_shared/clients.ts`, which imports `@supabase/supabase-js` the same way, and names the Deno global, so vitest cannot import it and none of these properties has a runtime to observe here. They are asserted against the module's source text, with comments removed wherever the assertion is about code.
  *
  * Each case forbids one named hazard: an `await` before the uniform answer, a user created by a direct call, an address confirmed on the service's word, a header a caller could steer a link with, a project other than the deployment's, state about a caller kept by a worker, a secret in a log line. A test that ran the handler against stubs would show what the stubs were handed, not what the source can do. Where a property is about every occurrence of something, two counts of the source are compared rather than a count and a constant.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { REDIRECT_CHECK_TTL_MS, SIGN_UP_CHECK_TTL_MS } from './deploymentChecks.ts';
+import { REDIRECT_CHECK_TTL_MS, SIGN_UP_CHECK_TTL_MS } from '../_shared/deploymentChecks.ts';
 
 const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const LINK_ISSUE_SOURCE = readFileSync(new URL('./linkIssue.ts', import.meta.url), 'utf8');
@@ -16,6 +16,10 @@ const CONFIRMATION_SOURCE = readFileSync(new URL('./addressConfirmation.ts', imp
 const SEND_EMAIL_SOURCE = readFileSync(new URL('../send-email/index.ts', import.meta.url), 'utf8');
 const CLIENTS_SOURCE = readFileSync(new URL('../_shared/clients.ts', import.meta.url), 'utf8');
 const FAILURE_DETAIL_SOURCE = readFileSync(new URL('../_shared/failureDetail.ts', import.meta.url), 'utf8');
+const MAILER_SOURCE = readFileSync(new URL('../_shared/mailer.ts', import.meta.url), 'utf8');
+const SIGN_IN_LINK_SOURCE = readFileSync(new URL('../_shared/signInLink.ts', import.meta.url), 'utf8');
+const LINK_MINTER_SOURCE = readFileSync(new URL('../_shared/linkMinter.ts', import.meta.url), 'utf8');
+const DEPLOYMENT_CHECKS_SOURCE = readFileSync(new URL('../_shared/deploymentChecks.ts', import.meta.url), 'utf8');
 
 /** A source with its block comments and its whole-line comments removed. */
 function codeOf(source: string): string {
@@ -26,11 +30,18 @@ const CODE = codeOf(INDEX_SOURCE);
 const LINK_ISSUE_CODE = codeOf(LINK_ISSUE_SOURCE);
 const CONFIRMATION_CODE = codeOf(CONFIRMATION_SOURCE);
 const FAILURE_DETAIL_CODE = codeOf(FAILURE_DETAIL_SOURCE);
+const MAILER_CODE = codeOf(MAILER_SOURCE);
+const SIGN_IN_LINK_CODE = codeOf(SIGN_IN_LINK_SOURCE);
+const LINK_MINTER_CODE = codeOf(LINK_MINTER_SOURCE);
+const DEPLOYMENT_CHECKS_CODE = codeOf(DEPLOYMENT_CHECKS_SOURCE);
 
-/** The code of every module of the function that is not a test, by file name. */
-const SOURCES = readdirSync(new URL('.', import.meta.url))
-  .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-  .map((name) => [name, codeOf(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'))] as const);
+/** The code of every module of the function that is not a test, by file name, and of the shared module that mints its links. */
+const SOURCES = [
+  ...readdirSync(new URL('.', import.meta.url))
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+    .map((name) => [name, codeOf(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8'))] as const),
+  ['../_shared/linkMinter.ts', LINK_MINTER_CODE] as const
+];
 
 /** How many times a text holds another. */
 function count(haystack: string, needle: string): number {
@@ -82,11 +93,13 @@ describe('account-access flow conformance', () => {
     expect(CODE).toContain('parseAccountAccessRequest(');
   });
 
-  it('cannot drift from send-email’s remote dependencies: its `npm:` imports are send-email’s, at the same versions, and it imports nothing by URL', () => {
-    const mine = npmImports(INDEX_SOURCE);
-    expect(mine.length).toBeGreaterThan(0);
-    expect(mine).toEqual(npmImports(SEND_EMAIL_SOURCE));
+  it('cannot drift from send-email’s remote dependencies: it imports nothing through `npm:` or by URL, and the shared mailer it sends with imports send-email’s, at the same versions', () => {
+    expect(npmImports(INDEX_SOURCE)).toEqual([]);
     expect(INDEX_SOURCE).not.toMatch(/from\s*['"`](https?:\/\/|jsr:)/);
+    expect(CODE).toMatch(/^import \{ sendMail \} from '\.\.\/_shared\/mailer\.ts';$/m);
+    const mailer = npmImports(MAILER_SOURCE);
+    expect(mailer.length).toBeGreaterThan(0);
+    expect(mailer).toEqual(npmImports(SEND_EMAIL_SOURCE));
   });
 
   describe.each(LINK_OPERATIONS)('the uniform answer of $operation', ({ operation, background, issuer }) => {
@@ -118,18 +131,23 @@ describe('account-access flow conformance', () => {
       }
     });
 
-    it('creates no account for a recovery request: the recovery arm of the issue never calls the account-creating dependency', () => {
-      const start = LINK_ISSUE_CODE.indexOf("if (mail === 'recovery') {");
+    it('creates no account for a recovery request: the recovery arm of the shared issue never calls the account-creating dependency, and the link issue mints only through it', () => {
+      const issue = functionBody('issueSignInLink', SIGN_IN_LINK_CODE);
+      const start = issue.indexOf("if (mail === 'recovery') {");
       expect(start).toBeGreaterThan(-1);
-      const end = LINK_ISSUE_CODE.indexOf('} else {', start);
+      const end = issue.indexOf('} else {', start);
       expect(end).toBeGreaterThan(start);
-      const arm = LINK_ISSUE_CODE.slice(start, end);
-      expect(arm).toContain('deps.mintRecoveryToken(');
+      const arm = issue.slice(start, end);
+      expect(arm).toContain('minter.mintRecoveryToken(');
       expect(arm).not.toContain('createPasswordlessUser');
+      for (const effect of ['createPasswordlessUser(', 'mintMagicLink(', 'mintRecoveryToken(']) {
+        expect(LINK_ISSUE_CODE, effect).not.toContain(`deps.${effect}`);
+      }
+      expect(CODE).toContain('...linkMinter(admin),');
     });
 
     it('mails no token of an invite: the call that creates the user reads no data of its answer', () => {
-      const invite = CODE.split('\n').filter((line) => line.includes("type: 'invite'"));
+      const invite = LINK_MINTER_CODE.split('\n').filter((line) => line.includes("type: 'invite'"));
       expect(invite.length).toBeGreaterThan(0);
       for (const line of invite) {
         expect(line).not.toMatch(/\bdata\b/);
@@ -205,15 +223,17 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the mail', () => {
-    it('cannot bypass the configured transport: every transport and every send is in the one sendMail function', () => {
-      const send = functionBody('sendMail');
+    it('cannot bypass the configured transport: the function makes no transport, and every transport and every send of the shared mailer is in its one sendMail function', () => {
+      expect(count(CODE, 'createTransport(')).toBe(0);
+      expect(count(CODE, '.sendMail(')).toBe(0);
+      const send = functionBody('sendMail', MAILER_CODE);
       expect(count(send, 'createTransport(')).toBeGreaterThan(0);
-      expect(count(send, 'createTransport(')).toBe(count(CODE, 'createTransport('));
-      expect(count(send, '.sendMail(')).toBe(count(CODE, '.sendMail('));
+      expect(count(send, 'createTransport(')).toBe(count(MAILER_CODE, 'createTransport('));
+      expect(count(send, '.sendMail(')).toBe(count(MAILER_CODE, '.sendMail('));
     });
 
     it('cannot send as a sender a caller chose, or to a recipient it did not name: the sender is the configured one, and there is no copy', () => {
-      const send = functionBody('sendMail');
+      const send = functionBody('sendMail', MAILER_CODE);
       expect(send).toMatch(/from: configuredSender\(/);
       expect(send).not.toContain('request');
       expect(send).not.toMatch(/\b(cc|bcc|replyTo)\b/);
@@ -229,7 +249,11 @@ describe('account-access flow conformance', () => {
       const headerReads = Array.from(CODE.matchAll(/(\w+)\.headers\.get\(\s*'([^']*)'\s*\)/g)).map(
         (match) => `${match[1]}:${match[2]}`
       );
-      expect(headerReads.sort()).toEqual(['req:Authorization', 'response:location']);
+      expect(headerReads.sort()).toEqual(['req:Authorization']);
+      const checkReads = Array.from(DEPLOYMENT_CHECKS_CODE.matchAll(/(\w+)\.headers\.get\(\s*'([^']*)'\s*\)/g)).map(
+        (match) => `${match[1]}:${match[2]}`
+      );
+      expect(checkReads).toEqual(['response:location']);
       expect(CODE).toMatch(/admitWitness\(\s*parsed,\s*authorization,\s*secretKey\s*\)/);
       expect(count(CODE, '.headers.get(')).toBe(headerReads.length);
       expect(CODE).not.toMatch(/\breq\s*\[/);
@@ -358,16 +382,7 @@ describe('account-access flow conformance', () => {
         (match) => match[1]
       );
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
-      expect([...new Set(literalReads)].sort()).toEqual([
-        'PUBLIC_PROJECT_ID',
-        'SITE_URL',
-        'SMTP_FROM',
-        'SMTP_HOST',
-        'SMTP_PASS',
-        'SMTP_PORT',
-        'SMTP_USER',
-        'SUPABASE_URL'
-      ]);
+      expect([...new Set(literalReads)].sort()).toEqual(['PUBLIC_PROJECT_ID', 'SITE_URL', 'SUPABASE_URL']);
     });
 
     it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {
@@ -377,8 +392,8 @@ describe('account-access flow conformance', () => {
       expect(CODE).toMatch(/import \{[^}]*\bsecretClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
       expect(functionBody('codeSignIn')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
       expect(functionBody('addressConfirmationDeps')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
-      for (const deps of ['linkIssueDeps', 'addressConfirmationDeps']) {
-        expect(functionBody(deps), deps).toContain('apikey: publishableKey()');
+      for (const asker of ['authService', 'addressConfirmationDeps']) {
+        expect(functionBody(asker), asker).toContain('apikey: publishableKey()');
       }
     });
 
@@ -436,11 +451,11 @@ describe('account-access flow conformance', () => {
     /** Every module-level `const` with an initialiser, as `[name, the start of its initialiser]`. */
     const moduleConstants = Array.from(CODE.matchAll(/^const (\w+) = (.*)$/gm)).map((match) => [match[1], match[2]]);
 
-    it('keeps no state about a caller at module level: every module constant is a literal, the frozen header set or an expiring memory of a deployment check', () => {
+    it('keeps no state about a caller at module level: every module constant is a literal, the frozen header set, the logger or a deployment check with its expiring memory', () => {
       expect(moduleConstants.length).toBeGreaterThan(0);
       for (const [name, initialiser] of moduleConstants) {
         expect(initialiser, `the module-level constant ${name}`).toMatch(
-          /^('[^']*';|\d+;|Object\.freeze\(\{|createExpiringPositive\((SIGN_UP|REDIRECT)_CHECK_TTL_MS, )/
+          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\(LOG_PREFIX\);|create(SignUp|Redirect)Check\(\{ access: authService \}\);)/
         );
       }
     });
@@ -454,9 +469,12 @@ describe('account-access flow conformance', () => {
     it('cannot keep a reopened sign-up closed: a memory forgets within its bounded lifetime and remembers only a positive answer', () => {
       expect(SIGN_UP_CHECK_TTL_MS).toBeLessThanOrEqual(60000);
       expect(REDIRECT_CHECK_TTL_MS).toBeLessThanOrEqual(600000);
-      const remembered = count(CODE, 'Memory.remember(');
-      expect(remembered).toBeGreaterThan(0);
-      expect(Array.from(CODE.matchAll(/if \((closed|admitted)\) \w+Memory\.remember\(/g))).toHaveLength(remembered);
+      expect(count(CODE, '.remember(')).toBe(0);
+      const remembered = count(DEPLOYMENT_CHECKS_CODE, 'memory.remember(');
+      expect(remembered).toBe(2);
+      expect(Array.from(DEPLOYMENT_CHECKS_CODE.matchAll(/if \((closed|admitted)\) memory\.remember\(/g))).toHaveLength(
+        remembered
+      );
     });
   });
 
@@ -480,10 +498,14 @@ describe('account-access flow conformance', () => {
       'link'
     ];
 
-    it('cannot be written around its prefix: every console call is in the one log function', () => {
-      expect(count(functionBody('log'), 'console.')).toBeGreaterThan(0);
-      expect(count(functionBody('log'), 'console.')).toBe(count(CODE, 'console.'));
-      expect(functionBody('log')).toContain('${LOG_PREFIX}');
+    it('cannot be written around its prefix: no console call but in the shared logger, made once with the function’s prefix', () => {
+      expect(count(CODE, 'console.')).toBe(0);
+      expect(CODE).toMatch(/^const log = makeLog\(LOG_PREFIX\);$/m);
+      expect(count(CODE, 'makeLog(')).toBe(1);
+      const logger = functionBody('makeLog', FAILURE_DETAIL_CODE);
+      expect(count(logger, 'console.')).toBe(1);
+      expect(count(FAILURE_DETAIL_CODE, 'console.')).toBe(1);
+      expect(logger).toContain('${prefix} ${message}');
     });
 
     it('cannot carry a value: it is called with a fixed message and, at most, the name and code of a caught failure', () => {

@@ -179,7 +179,7 @@ describe('ReadFailure — an administrator acting as the entity', () => {
     actAsHolder.current = {
       entityType: 'candidate',
       entityId: '11111111-1111-4111-8111-111111111111',
-      contestantLock: null
+      contestantLock: 'open'
     };
     const target = render();
 

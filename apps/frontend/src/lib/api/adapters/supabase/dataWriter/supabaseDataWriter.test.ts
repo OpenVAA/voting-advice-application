@@ -4214,7 +4214,7 @@ describe('SupabaseDataWriter', () => {
             id: ENTITY,
             names: { name: { en: 'Green Party' }, short_name: { en: 'GP' } }
           })
-        ).resolves.toEqual({ type: 'ok', id: REQUEST, version: NEW_VERSION });
+        ).resolves.toEqual({ type: 'success', id: REQUEST, version: NEW_VERSION });
         expect(mockSupabase.rpc).toHaveBeenCalledWith('request_entity_name_change', {
           p_project_id: PROJECT_ID,
           p_entity_type: 'organization',
@@ -4282,7 +4282,7 @@ describe('SupabaseDataWriter', () => {
     describe('dismissNotice', () => {
       it('dismisses the notice in the project and answers ok, or failure for an error', async () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-        await expect(writer.dismissNotice(REQUEST)).resolves.toEqual({ type: 'ok' });
+        await expect(writer.dismissNotice(REQUEST)).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenCalledWith('dismiss_contestant_notice', {
           p_project_id: PROJECT_ID,
           p_request_id: REQUEST

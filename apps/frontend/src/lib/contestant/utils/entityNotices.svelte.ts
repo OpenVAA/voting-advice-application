@@ -92,7 +92,7 @@ export function createEntityNotices(
           log.warn(`${LOG_LABEL} The notice could not be dismissed: ${e instanceof Error ? e.message : String(e)}`);
           return { type: 'failure' } as const;
         });
-      if (result.type !== 'ok') {
+      if (result.type !== 'success') {
         failed = 'dismiss';
         return false;
       }

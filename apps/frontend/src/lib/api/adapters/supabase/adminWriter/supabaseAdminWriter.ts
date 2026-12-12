@@ -10,7 +10,6 @@ import {
   ContestantLinkCopySchema,
   ContestantLinkSentSchema,
   ContestantListPageSchema,
-  EntityNoticesSchema,
   log,
   NominationActionsReplySchema,
   NominationPanelSchema,
@@ -22,7 +21,8 @@ import {
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
-import { uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
+import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
+import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { REFUSAL_CODES } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
@@ -36,7 +36,6 @@ import type {
   ContestantAdminResults,
   ContestantLinkMail,
   ContestantListPage,
-  EntityNotices,
   LocalizedText,
   NominationAction,
   NominationActionResult,
@@ -88,9 +87,6 @@ const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin contestant answer did not m
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
 const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
 
-/** The event name of an uploaded image file that could not be removed after its write did not land. */
-const ORPHAN_IMAGE_MESSAGE = 'An uploaded entity image could not be removed after its write did not land.';
-
 /** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
 const ADMIN_ENTITY_TABLES = {
   candidate: 'candidates',
@@ -98,12 +94,14 @@ const ADMIN_ENTITY_TABLES = {
 } as const satisfies Record<ServedEntityType, EntityImageTable>;
 
 /**
- * What a `contestant-admin` operation resolves to: its result spread into the `ok` arm, a refusal with its reason, or a failure.
+ * What a `contestant-admin` operation resolves to: its result spread into the `success` arm, a refusal with its reason, or a failure.
  *
  * A failure is an invocation that did not answer 2xx (`status` is then its HTTP status, when the client reported one), or an answer that did not match its schema. Nothing of the request or the answer is carried on it.
  */
 export type ContestantAdminOutcome<TOk extends object> =
-  ({ type: 'ok' } & TOk) | { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
+  | ({ type: 'success' } & TOk)
+  | { type: 'refused'; reason: ContestantAdminRefusal }
+  | { type: 'failure'; status?: number };
 
 /** The list's filters as the list query holds them. An absent filter does not narrow the list. */
 export interface ContestantListFilters {
@@ -131,12 +129,12 @@ export interface ListContestantsOptions {
 /** The account or the open invitation a link is for: a recovery link for an account, a sign-in link for an invitation. */
 export type ContestantLinkTarget = { userId: string } | { invitationId: string };
 
-/** The columns an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties. A candidate takes the person names, an organization `name`; both take the rest. */
+/** The properties an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties, mapped to their columns on the way. A candidate takes the person names, an organization `name`; both take the rest. */
 export type AdminEntityChanges = {
-  first_name?: string;
-  last_name?: string;
+  firstName?: string;
+  lastName?: string;
   name?: LocalizedText;
-  short_name?: LocalizedText | null;
+  shortName?: LocalizedText | null;
   image?: StoredImage | null;
   confirmed?: boolean;
 };
@@ -164,20 +162,21 @@ interface AdminEntityFields {
 
 /** The outcome of reading an entity for the admin page. `not-found` is an entity the caller's row-level security does not show in this project. */
 export type AdminContestantEntityOutcome =
-  { type: 'ok'; entity: AdminContestantEntity } | { type: 'not-found' } | { type: 'failure' };
+  { type: 'success'; entity: AdminContestantEntity } | { type: 'not-found' } | { type: 'failure' };
 
 /** The refusals every admin write RPC can answer besides its own. */
 type AdminRpcRefusal = { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
 
 /** The outcome of detaching an editor. `not-found`: the user is no editor of the entity. */
-export type AdminDetachOutcome = { type: 'ok' } | { type: 'not-found' } | AdminRpcRefusal;
+export type AdminDetachOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
 
 /** The outcome of replacing an invitation: the new invitation, and its code once for a code invitation. */
-export type AdminReplaceInvitationOutcome = { type: 'ok'; invitationId: string; code: string | null } | AdminRpcRefusal;
+export type AdminReplaceInvitationOutcome =
+  { type: 'success'; invitationId: string; code: string | null } | AdminRpcRefusal;
 
 /** The outcome of creating an invitation. `duplicate`: the address already holds an open invitation to the entity. */
 export type AdminCreateInvitationOutcome =
-  { type: 'ok'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
+  { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
 
 /** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
 export const PENDING_TASKS_PAGE_SIZE = 50;
@@ -194,28 +193,28 @@ export interface PendingTasksQuery {
 }
 
 /** The outcome of reading one page of the pending-tasks queue. */
-export type PendingTasksOutcome = { type: 'ok'; page: PendingTasksPage } | { type: 'failure' };
+export type PendingTasksOutcome = { type: 'success'; page: PendingTasksPage } | { type: 'failure' };
 
 /**
- * The outcome of applying a list of nomination actions: `done` with the batch the call's notices share (null when it recorded none) and one result per action in their order, or a refusal of the whole call.
+ * The outcome of applying a list of nomination actions: `success` with the batch the call's notices share (null when it recorded none) and one result per action in their order, or a refusal of the whole call.
  *
- * `forbidden`: the caller may not resolve nominations in the project. `bad-input`: an argument of another shape, which nothing was read for.
+ * `forbidden`: the caller may not resolve nominations in the project. `invalid`: an argument of another shape, which nothing was read for.
  */
 export type NominationActionsOutcome =
-  | { type: 'done'; batchId: string | null; results: Array<NominationActionResult> }
+  | { type: 'success'; batchId: string | null; results: Array<NominationActionResult> }
   | { type: 'forbidden' }
-  | { type: 'bad-input' }
+  | { type: 'invalid' }
   | { type: 'failure' };
 
 /** The outcome of mailing a batch's request outcomes: how many mails the transport accepted and how many it did not, or a failure. */
-export type NotifyOutcome = { type: 'sent'; mailed: number; failed: number } | { type: 'failure' };
+export type NotifyOutcome = { type: 'success'; mailed: number; failed: number } | { type: 'failure' };
 
 /** The outcome of an admin read of one entity. `not-found`: the entity is not the project's, or the caller may not read it. */
 export type AdminEntityReadOutcome<TOk extends object> =
-  ({ type: 'ok' } & TOk) | { type: 'not-found' } | { type: 'failure' };
+  ({ type: 'success' } & TOk) | { type: 'not-found' } | { type: 'failure' };
 
 /** The outcome of listing a project's parties or alliances. */
-export type ParentEntitiesOutcome = { type: 'ok'; entities: Array<ParentEntity> } | { type: 'failure' };
+export type ParentEntitiesOutcome = { type: 'success'; entities: Array<ParentEntity> } | { type: 'failure' };
 
 /**
  * Supabase implementation of admin-specific write operations.
@@ -225,7 +224,7 @@ export type ParentEntitiesOutcome = { type: 'ok'; entities: Array<ParentEntity> 
  * - Admin job result storage (admin_jobs table)
  * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
- * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel, the notices and the parent list
+ * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
@@ -376,7 +375,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       page,
       locale
     });
-    return outcome.type === 'ok' ? { type: 'ok', page: outcome.result } : outcome;
+    return outcome.type === 'success' ? { type: 'success', page: outcome.result } : outcome;
   }
 
   /**
@@ -396,7 +395,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       entity_id: id,
       locale
     });
-    return outcome.type === 'ok' ? { type: 'ok', summary: outcome.result } : outcome;
+    return outcome.type === 'success' ? { type: 'success', summary: outcome.result } : outcome;
   }
 
   /**
@@ -416,7 +415,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       entity_id: id,
       user_id: userId
     });
-    return outcome.type === 'ok' ? { type: 'ok', ...outcome.result } : outcome;
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }
 
   /**
@@ -439,7 +438,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       user_id: userId,
       email
     });
-    return outcome.type === 'ok' ? { type: 'ok', ...outcome.result } : outcome;
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }
 
   /**
@@ -459,11 +458,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       ContestantLinkSentSchema,
       linkBody(type, id, target)
     );
-    return outcome.type === 'ok' ? { type: 'ok', ...outcome.result } : outcome;
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }
 
   /**
-   * Make the link {@link sendSignInLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `ok` arm and is never logged here.
+   * Make the link {@link sendSignInLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `success` arm and is never logged here.
    * @param type - The entity type.
    * @param id - The entity.
    * @param target - The account or the invitation.
@@ -479,7 +478,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       ContestantLinkCopySchema,
       linkBody(type, id, target)
     );
-    return outcome.type === 'ok' ? { type: 'ok', ...outcome.result } : outcome;
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
   }
 
   /**
@@ -528,7 +527,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     const { data, error } = await this.supabase.rpc('update_entity_properties', {
       p_entity_type: type,
       p_entity_id: id,
-      p_properties: changes,
+      p_properties: mapRowToDb(changes) as Json,
       p_expected_version: expectedVersion
     });
     if (error) {
@@ -572,7 +571,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       return { type: 'failure' };
     }
     const outcome = await this.updateEntity(type, id, { image: { path } }, expectedVersion);
-    if (outcome.type !== 'saved') await this.#removeUploadedImage(path);
+    if (outcome.type !== 'saved') await removeUploadedEntityImages(this.supabase, [path]);
     return outcome;
   }
 
@@ -581,7 +580,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @param type - The entity type.
    * @param id - The entity.
    * @param userId - The editor.
-   * @returns `ok`, `not-found` when the user is no editor of the entity, `forbidden`, `invalid` or a failure.
+   * @returns `success`, `not-found` when the user is no editor of the entity, `forbidden`, `invalid` or a failure.
    */
   async detachEditor(type: ServedEntityType, id: string, userId: string): Promise<AdminDetachOutcome> {
     const { error } = await this.supabase.rpc('admin_detach_entity_editor', {
@@ -589,7 +588,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       p_entity_id: id,
       p_user_id: userId
     });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     reportRpcFailure('admin_detach_entity_editor', error.code);
     if (error.code === REFUSAL_CODES.notFound) return { type: 'not-found' };
     return rpcRefusalOf(error.code);
@@ -624,7 +623,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_replace_invitation', reply.error);
-    return { type: 'ok', invitationId: reply.data.invitation_id, code: reply.data.code };
+    return { type: 'success', invitationId: reply.data.invitation_id, code: reply.data.code };
   }
 
   /**
@@ -654,7 +653,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     }
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_create_invitation', reply.error);
-    return { type: 'ok', invitationId: reply.data.invitation_id };
+    return { type: 'success', invitationId: reply.data.invitation_id };
   }
 
   /**
@@ -680,13 +679,13 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     }
     const parsed = PendingTasksPageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_pending_tasks', parsed.error);
-    return { type: 'ok', page: parsed.data };
+    return { type: 'success', page: parsed.data };
   }
 
   /**
    * Apply a list of nomination actions. Each action is written on its own, so its result is its own; versions are passed exactly as they were read.
    * @param actions - The actions, 1 to 1000.
-   * @returns `done` with one result per action, or `forbidden`, `bad-input` or a failure for the whole call.
+   * @returns `success` with one result per action, or `forbidden`, `invalid` or a failure for the whole call.
    */
   async nominationActions(actions: Array<NominationAction>): Promise<NominationActionsOutcome> {
     const { data, error } = await this.supabase.rpc('admin_nomination_actions', {
@@ -696,7 +695,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (error) {
       reportRpcFailure('admin_nomination_actions', error.code);
       if (error.code === REFUSAL_CODES.forbidden) return { type: 'forbidden' };
-      if (error.code === REFUSAL_CODES.invalid) return { type: 'bad-input' };
+      if (error.code === REFUSAL_CODES.invalid) return { type: 'invalid' };
       return { type: 'failure' };
     }
     const reply = NominationActionsReplySchema.safeParse(data);
@@ -706,7 +705,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       reportRpcFailure('admin_nomination_actions', 'results');
       return { type: 'failure' };
     }
-    return { type: 'done', batchId: reply.data.batch_id, results };
+    return { type: 'success', batchId: reply.data.batch_id, results };
   }
 
   /**
@@ -721,13 +720,13 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     let failed = 0;
     for (;;) {
       const outcome = await this.#invokeContestantAdmin('notify', NotifyReplySchema, { batch_id: batchId });
-      if (outcome.type !== 'ok') {
+      if (outcome.type !== 'success') {
         if (outcome.type === 'refused') reportRpcFailure('contestant-admin.notify', outcome.reason);
         return { type: 'failure' };
       }
       mailed += outcome.result.mailed;
       failed += outcome.result.failed;
-      if (!outcome.result.more) return { type: 'sent', mailed, failed };
+      if (!outcome.result.more) return { type: 'success', mailed, failed };
     }
   }
 
@@ -753,31 +752,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (data === null) return { type: 'not-found' };
     const parsed = NominationPanelSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_get_nomination_panel', parsed.error);
-    return { type: 'ok', nominations: parsed.data };
-  }
-
-  /**
-   * One entity's pending name request and its undismissed decided notices, read through `get_entity_notices`, whose rows the table's row-level security admits to an administrator of the project.
-   * @param type - The entity type.
-   * @param id - The entity.
-   * @returns The notices, or a failure. A caller who may read none of the entity's rows reads no pending request and no notice.
-   */
-  async getContestantNotices(
-    type: ServedEntityType,
-    id: string
-  ): Promise<AdminEntityReadOutcome<{ notices: EntityNotices }>> {
-    const { data, error } = await this.supabase.rpc('get_entity_notices', {
-      p_project_id: this.projectId,
-      p_entity_type: type,
-      p_entity_id: id
-    });
-    if (error) {
-      reportRpcFailure('get_entity_notices', error.code);
-      return { type: 'failure' };
-    }
-    const parsed = EntityNoticesSchema.safeParse(data);
-    if (!parsed.success) return reportAnswerFailure('get_entity_notices', parsed.error);
-    return { type: 'ok', notices: parsed.data };
+    return { type: 'success', nominations: parsed.data };
   }
 
   /**
@@ -797,7 +772,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     }
     const parsed = ParentEntityListSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure(`${table}.select`, parsed.error);
-    return { type: 'ok', entities: parsed.data };
+    return { type: 'success', entities: parsed.data };
   }
 
   /**
@@ -816,7 +791,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     resultSchema: z.ZodType<TResult>,
     fields: Record<string, unknown>
   ): Promise<
-    | { type: 'ok'; result: TResult }
+    | { type: 'success'; result: TResult }
     | { type: 'refused'; reason: ContestantAdminRefusal }
     | { type: 'failure'; status?: number }
   > {
@@ -833,7 +808,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!envelope.data.ok) return { type: 'refused', reason: envelope.data.refused };
     const result = resultSchema.safeParse(envelope.data.result);
     if (!result.success) return reportAnswerFailure(`contestant-admin.${operation}`, result.error);
-    return { type: 'ok', result: result.data };
+    return { type: 'success', result: result.data };
   }
 
   /** Map an entity read to its outcome; `toEntity` answers undefined for a row out of shape. */
@@ -853,17 +828,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       reportRpcFailure(`${ADMIN_ENTITY_TABLES[type]}.select`, 'reply');
       return { type: 'failure' };
     }
-    return { type: 'ok', entity };
-  }
-
-  /** Remove an uploaded file no row names, best effort: a failure is logged by kind only. */
-  async #removeUploadedImage(path: string): Promise<void> {
-    try {
-      const { error } = await this.supabase.storage.from('public-assets').remove([path]);
-      if (error) log.warn(ORPHAN_IMAGE_MESSAGE, { step: 'remove' });
-    } catch {
-      log.warn(ORPHAN_IMAGE_MESSAGE, { step: 'remove' });
-    }
+    return { type: 'success', entity };
   }
 }
 
@@ -913,13 +878,10 @@ function rpcRefusalOf(code: string | undefined): AdminRpcRefusal {
   return { type: 'failure' };
 }
 
-/** A candidate row as the admin page edits it. */
-function candidateEntity(row: AdminCandidateRow): AdminContestantEntity {
+/** The fields a candidate and an organization row share, as the admin page edits them. */
+function adminEntityFields(row: AdminCandidateRow | AdminOrganizationRow): AdminEntityFields {
   return {
-    entityType: 'candidate',
     id: row.id,
-    firstName: row.first_name,
-    lastName: row.last_name,
     shortName: row.short_name,
     image: row.image,
     imageUrl: parseStoredImage(row.image, constants.PUBLIC_SUPABASE_URL)?.url ?? null,
@@ -929,17 +891,12 @@ function candidateEntity(row: AdminCandidateRow): AdminContestantEntity {
   };
 }
 
+/** A candidate row as the admin page edits it. */
+function candidateEntity(row: AdminCandidateRow): AdminContestantEntity {
+  return { entityType: 'candidate', ...adminEntityFields(row), firstName: row.first_name, lastName: row.last_name };
+}
+
 /** An organization row as the admin page edits it. */
 function organizationEntity(row: AdminOrganizationRow): AdminContestantEntity {
-  return {
-    entityType: 'organization',
-    id: row.id,
-    name: row.name,
-    shortName: row.short_name,
-    image: row.image,
-    imageUrl: parseStoredImage(row.image, constants.PUBLIC_SUPABASE_URL)?.url ?? null,
-    confirmed: row.confirmed,
-    externalId: row.external_id,
-    version: row.updated_at
-  };
+  return { entityType: 'organization', ...adminEntityFields(row), name: row.name };
 }

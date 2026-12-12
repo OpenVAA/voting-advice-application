@@ -104,28 +104,11 @@ export function sumImportResults(results: Array<Record<string, unknown>>): Recor
   return sum;
 }
 
-/**
- * The order a split teardown deletes its tables in.
- *
- * `bulk_delete` deletes questions before candidates and organizations, and deleting a question rewrites the `answers` of every entity that answered it: at election scale that is one update per question per candidate, which alone outlasts a hosted `statement_timeout`. A split teardown therefore deletes the answering entities first. The order respects every foreign key between the tables: nominations before the entities and the election structure they name, factions before their organizations, questions before their categories.
- */
-export const SPLIT_DELETE_ORDER = [
-  'nominations',
-  'candidates',
-  'factions',
-  'alliances',
-  'organizations',
-  'questions',
-  'question_categories',
-  'constituencies',
-  'constituency_groups',
-  'elections'
-] as const;
-
-/** A row a teardown is to delete: its id, and for a nomination the nomination it stands under. */
+/** A row a teardown is to delete: its id, for a nomination the nomination it stands under, and for a candidate its image. */
 export interface TeardownRow {
   id: string;
   parent_nomination_id?: string | null;
+  image?: unknown;
 }
 
 /** The argument of one `bulk_delete` call. */
@@ -137,9 +120,9 @@ export type BulkDeleteCollections = Record<
 /**
  * Plan the `bulk_delete` calls that remove a prefix's rows.
  *
- * At most `maxRows` rows in all: one call naming every table by the prefix, the call a teardown has always made. More: calls of at most `maxRows` ids each, one table at a time in {@link SPLIT_DELETE_ORDER}, a table's nominations ordered by {@link orderNominationsForDelete}.
+ * At most `maxRows` rows in all: one call naming every table by the prefix, one transaction. More: calls of at most `maxRows` ids each, one table at a time in the order of `tables`, a table's nominations ordered by {@link orderNominationsForDelete}.
  *
- * @param tables - the tables to clear, each named in the single call.
+ * @param tables - the tables to clear, each named in the single call, in the order a split teardown deletes them.
  * @param rowsByTable - the rows of each table that match the prefix.
  * @param prefix - the external id prefix.
  * @param maxRows - the most rows of a call; {@link BULK_CALL_MAX_ROWS} when absent.
@@ -158,12 +141,8 @@ export function planTeardownDeletes(
     return [collections];
   }
 
-  const ordered = [
-    ...SPLIT_DELETE_ORDER.filter((table) => tables.includes(table)),
-    ...tables.filter((table) => !(SPLIT_DELETE_ORDER as ReadonlyArray<string>).includes(table))
-  ];
   const calls: Array<BulkDeleteCollections> = [];
-  for (const table of ordered) {
+  for (const table of tables) {
     const rows = rowsByTable[table] ?? [];
     const ids = table === 'nominations' ? orderNominationsForDelete(rows) : rows.map((row) => row.id);
     for (let i = 0; i < ids.length; i += maxRows) {

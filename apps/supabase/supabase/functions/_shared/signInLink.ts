@@ -7,6 +7,7 @@
  */
 
 import { MAIL_LOCALES } from './mailTemplates.ts';
+import type { MailKind } from './linkEligibility.ts';
 import type { MailLocale } from './mailTemplates.ts';
 
 /** The apps a link can land in. A request that names none is the Contestant App's. */
@@ -95,6 +96,51 @@ export function buildSignInLink({
   const next = APP_NEXT[app];
   if (typeof next === 'string') url.searchParams.set('next', next);
   return url.toString();
+}
+
+/** The three effects on the auth service a mailed or copied link is minted with. */
+export interface LinkMinter {
+  /** Make sure a user exists for the address, created without a password when there was none. */
+  createPasswordlessUser(address: string): Promise<void>;
+  /** Mint a single-use sign-in token for the address and return its hash. */
+  mintMagicLink(address: string): Promise<string>;
+  /** Mint a single-use recovery token for the existing account of the address and return its hash. It creates no account. */
+  mintRecoveryToken(address: string): Promise<string>;
+}
+
+/**
+ * Mint the token of a link and build the link.
+ *
+ * For a recovery link the token is minted for the account that exists, and no user is created. For a sign-in link the user is created without a password first, so nobody is given a password they did not choose, and a sign-in token is minted.
+ *
+ * @param minter - The auth service's effects
+ * @param siteUrl - The configured site origin
+ * @param address - The address the database named
+ * @param mail - Which of the two mails the address earns
+ * @param locale - One of the locales the mail exists in
+ * @param app - The app the link lands in
+ * @returns The link, as {@link buildSignInLink} builds it, of the type `recovery` or `magiclink`
+ * @throws {Error} When the auth service issued no token hash, when a minter effect rejects, and as {@link buildSignInLink} does
+ */
+export async function issueSignInLink(
+  minter: LinkMinter,
+  {
+    siteUrl,
+    address,
+    mail,
+    locale,
+    app
+  }: { siteUrl: string; address: string; mail: MailKind; locale: MailLocale; app: LinkApp }
+): Promise<string> {
+  let tokenHash: string;
+  if (mail === 'recovery') {
+    tokenHash = await minter.mintRecoveryToken(address);
+  } else {
+    await minter.createPasswordlessUser(address);
+    tokenHash = await minter.mintMagicLink(address);
+  }
+  if (typeof tokenHash !== 'string' || tokenHash === '') throw new Error('The auth service issued no token hash.');
+  return buildSignInLink({ siteUrl, locale, tokenHash, type: mail === 'recovery' ? 'recovery' : 'magiclink', app });
 }
 
 /**

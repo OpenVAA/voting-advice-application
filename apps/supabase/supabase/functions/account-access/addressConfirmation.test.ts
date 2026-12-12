@@ -22,7 +22,7 @@ import type {
   EmailChangeTokens
 } from './addressConfirmation.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
-import type { OutgoingMail } from './linkIssue.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';

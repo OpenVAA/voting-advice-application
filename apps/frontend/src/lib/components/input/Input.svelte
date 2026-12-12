@@ -17,7 +17,7 @@ Multilingual features are only available if the `locales` store contains more th
   - `number`: A numeric input.
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
   - `select`: A combobox (`Select` with autocomplete) offering the options. While nothing is chosen, it shows a prompt (the `placeholder`). A choice cannot be cleared.
-  - `select-multiple`: A combobox offering the options not yet chosen, from which multiple options can be selected, and the list of the chosen ones. See also the `ordered` prop.
+  - `select-multiple`: A combobox offering the options not yet selected, from which multiple options can be selected, and the list of the selected ones. See also the `ordered` prop.
   - `text`: A single-line text input.
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
@@ -42,7 +42,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
 - `options`: The options to show for a `select` or `select-multiple` input.
-- `ordered`: If `true`, the chosen values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
+- `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
@@ -107,6 +107,7 @@ Multilingual features are only available if the `locales` store contains more th
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
   import MultipleTextPart from './parts/MultipleTextPart.svelte';
+  import { swapAdjacent } from './parts/reorder';
   import SelectMultiplePart from './parts/SelectMultiplePart.svelte';
   import {
     iconBadgeClass,
@@ -608,7 +609,7 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   /**
-   * Called when an option is chosen in the combobox of `select-multiple`: adds it, last when `ordered`, else in the order of `options`.
+   * Called when an option is selected in the combobox of `select-multiple`: adds it, last when `ordered`, else in the order of `options`.
    */
   function handleAddOption(id: Id): void {
     const ids = [...selectedOptions.map((o) => o.id), id];
@@ -618,24 +619,23 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   /**
-   * Called when an option is deleted in `select-multiple`. The part moves focus and announces the removal.
+   * Called when a selected option is removed in `select-multiple`. The part moves focus and announces the removal.
    */
-  function handleDeleteOption(id: Id): void {
+  function handleRemoveOption(id: Id): void {
     value = selectedOptions.filter((o) => o.id !== id).map((o) => o.id);
+    error = undefined;
     onChange?.(value);
   }
 
   /**
-   * Called when a chosen option of an ordered `select-multiple` is moved: swaps it with its neighbour in that direction. Does nothing at an end or for an unordered input.
+   * Called when a selected option of an ordered `select-multiple` is moved: swaps it with its neighbour in that direction. Does nothing at an end or for an unordered input.
    */
   function handleMoveOption(id: Id, direction: 'up' | 'down'): void {
     if (!ordered) return;
     const ids = selectedOptions.map((o) => o.id);
-    const from = ids.indexOf(id);
-    const to = direction === 'up' ? from - 1 : from + 1;
-    if (from < 0 || to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
-    value = ids;
+    const next = swapAdjacent(ids, ids.indexOf(id), direction);
+    if (!next) return;
+    value = next;
     error = undefined;
     onChange?.(value);
   }
@@ -759,7 +759,7 @@ Multilingual features are only available if the `locales` store contains more th
       {restProps}
       {onShadedBg}
       onAddOption={handleAddOption}
-      onDeleteOption={handleDeleteOption}
+      onRemoveOption={handleRemoveOption}
       onMoveOption={handleMoveOption} />
 
     <!-- 5. Image input -->

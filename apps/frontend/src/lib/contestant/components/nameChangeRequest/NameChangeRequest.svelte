@@ -80,7 +80,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   const sendReasonId = `${introId}-send-reason`;
 
   /** The sentence a refused request shows, by the backend's answer. */
-  const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'ok'>, TranslationKey> = {
+  const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'success'>, TranslationKey> = {
     locked: 'contestantApp.basicInfo.nameRequest.refused.locked',
     notConfirmed: 'contestantApp.basicInfo.nameRequest.refused.notConfirmed',
     forbidden: 'contestantApp.basicInfo.nameRequest.refused.failure',
@@ -210,7 +210,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     problem = undefined;
     try {
       const result = await requestNameChange(namesOf(values)).catch(() => ({ type: 'failure' }) as const);
-      if (result.type === 'ok') {
+      if (result.type === 'success') {
         close();
         await notices.load();
         return;

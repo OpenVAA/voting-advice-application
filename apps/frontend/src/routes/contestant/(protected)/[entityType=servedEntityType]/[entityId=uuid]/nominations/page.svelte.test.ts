@@ -1416,7 +1416,7 @@ describe('the nominations page — what came of a requested parent', () => {
   const NOTICE_DISMISS_FAILED = '[data-testid="nomination-parent-notice-dismiss-failed"]';
   const NOTICES_LOAD_FAILED = '[data-testid="contestant-nominations-notices-load-failed"]';
   const PARTY_ID = '22222222-2222-4222-8222-222222222222';
-  const ACT_AS: ActAsState = { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null };
+  const ACT_AS: ActAsState = { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' };
 
   type ParentNotice = Extract<EntityNotices['notices'][number], { kind: 'parent' }>;
 

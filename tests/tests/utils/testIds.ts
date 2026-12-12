@@ -673,11 +673,11 @@ export const testIds = {
     multilingualToggle: 'multilingual-toggle',
     // testid on the inline ErrorMessage in Input.svelte. Shared across every input type, so selecting it page-wide is only safe when exactly one Input can be in error at that moment; otherwise chain it inside the owning Input's containerProps testid. Consumed unscoped by the contestant-journey invalidUrl step (single Input in error there) and chained inside `contestant.profile.imageUpload` by the contestantProfilePage fixture's portrait-upload assertion, where sibling Inputs can also carry errors.
     inputError: 'input-error',
-    // The select-multiple input's chosen rows: the label of each chosen option, the Move up and Move down buttons of an ordered choice, and the polite live region that announces a move.
-    inputOptionChosen: 'input-option-chosen',
+    // The select-multiple input's selected rows: the label of each selected option, the Move up and Move down buttons of an ordered choice, and the assertive live region that announces an addition, a removal or a move.
+    inputOptionSelected: 'input-option-selected',
     inputOptionMoveUp: 'input-option-move-up',
     inputOptionMoveDown: 'input-option-move-down',
-    inputOptionMoveStatus: 'input-option-move-status',
+    inputOptionStatus: 'input-option-status',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.

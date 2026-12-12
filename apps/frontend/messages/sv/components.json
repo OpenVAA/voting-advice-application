@@ -30,8 +30,8 @@
       "hideTranslationsLabel": "Dölja översättningar",
       "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",
       "itemPosition": "objekt {position} av {count}",
-      "moveOptionDown": "Flytta ned {option}",
-      "moveOptionUp": "Flytta upp {option}",
+      "moveOptionDown": "Flytta ned {option}, {position}, {field}",
+      "moveOptionUp": "Flytta upp {option}, {position}, {field}",
       "multilingualInfo": "Du kan skriva in ditt svar på alla valkomatens språk om du vill.",
       "noColor": "Ingen färg",
       "noImage": "Ingen bild",
@@ -39,6 +39,7 @@
       "optionAdded": "{option} tillagd. {selection}",
       "optionMoved": "{option} flyttad till plats {position} av {count}",
       "optionRemoved": "{option} borttagen. {selection}",
+      "removeOptionInField": "Välj bort {option}, {position}, {field}",
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
       "selectFirst": "Välj först",
@@ -54,11 +55,11 @@
       "add": "Lägg till objekt",
       "itemMoved": "Objektet flyttat till plats {position} av {count}",
       "itemRemoved": "Objekt {position} borttaget",
-      "moveDown": "Flytta ner",
-      "moveUp": "Flytta upp",
+      "moveDown": "Flytta ner, {position}",
+      "moveUp": "Flytta upp, {position}",
       "namedItemMoved": "”{text}” flyttat till plats {position} av {count}",
       "namedItemRemoved": "”{text}” borttaget",
-      "remove": "Ta bort objekt"
+      "remove": "Ta bort objekt, {position}"
     },
     "passwordInput": {
       "password": "Lösenord",

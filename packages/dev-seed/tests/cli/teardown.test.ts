@@ -221,7 +221,6 @@ import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
 
 interface FakeClient {
   bulkDelete: ReturnType<typeof vi.fn>;
-  listCandidateIdsByPrefix: ReturnType<typeof vi.fn>;
   listTeardownRows: ReturnType<typeof vi.fn>;
   listCandidatePortraitPaths: ReturnType<typeof vi.fn>;
   removePortraitStorageObjects: ReturnType<typeof vi.fn>;
@@ -242,7 +241,6 @@ function makeFakeClient(overrides: Partial<FakeClient> = {}): FakeClient {
       constituency_groups: { deleted: 0 },
       elections: { deleted: 0 }
     }),
-    listCandidateIdsByPrefix: vi.fn().mockResolvedValue([]),
     listTeardownRows: vi.fn().mockResolvedValue([]),
     listCandidatePortraitPaths: vi.fn().mockResolvedValue([]),
     removePortraitStorageObjects: vi.fn().mockResolvedValue(0),
@@ -298,11 +296,11 @@ describe('runTeardown (CLI-03)', () => {
     }
   });
 
-  it('collects candidate UUIDs BEFORE bulkDelete, lists+removes portraits AFTER', async () => {
+  it('reads the rows BEFORE bulkDelete, lists+removes portraits AFTER', async () => {
     const order: Array<string> = [];
     const client = makeFakeClient({
-      listCandidateIdsByPrefix: vi.fn().mockImplementation(async () => {
-        order.push('listCandidateIdsByPrefix');
+      listTeardownRows: vi.fn().mockImplementation(async () => {
+        order.push('listTeardownRows');
         return [];
       }),
       bulkDelete: vi.fn().mockImplementation(async () => {
@@ -321,22 +319,30 @@ describe('runTeardown (CLI-03)', () => {
 
     await runTeardown('seed_', client as unknown as SupabaseAdminClient);
     expect(order).toEqual([
-      'listCandidateIdsByPrefix',
+      ...ALLOWED_TEARDOWN_TABLES.map(() => 'listTeardownRows'),
       'bulkDelete',
       'listCandidatePortraitPaths',
       'removePortraitStorageObjects'
     ]);
   });
 
-  it('scopes listCandidatePortraitPaths to the UUIDs returned by listCandidateIdsByPrefix (prefix isolation)', async () => {
+  it("scopes listCandidatePortraitPaths to the prefix's candidates that have an image (prefix isolation)", async () => {
     const client = makeFakeClient({
-      listCandidateIdsByPrefix: vi.fn().mockResolvedValue(['uuid-1', 'uuid-2'])
+      listTeardownRows: vi.fn(async (table: string) =>
+        table === 'candidates'
+          ? [
+              { id: 'uuid-1', image: { path: 'p/candidates/uuid-1/a.jpg' } },
+              { id: 'uuid-2', image: null },
+              { id: 'uuid-3', image: { path: 'p/candidates/uuid-3/b.jpg' } }
+            ]
+          : []
+      )
     });
 
     await runTeardown('uat_', client as unknown as SupabaseAdminClient);
 
-    expect(client.listCandidateIdsByPrefix).toHaveBeenCalledWith('uat_');
-    expect(client.listCandidatePortraitPaths).toHaveBeenCalledWith(['uuid-1', 'uuid-2']);
+    expect(client.listTeardownRows).toHaveBeenCalledWith('candidates', 'uat_');
+    expect(client.listCandidatePortraitPaths).toHaveBeenCalledWith(['uuid-1', 'uuid-3']);
   });
 
   it('passes the listed paths through to removePortraitStorageObjects', async () => {

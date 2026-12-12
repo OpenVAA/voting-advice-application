@@ -30,8 +30,8 @@
       "hideTranslationsLabel": "Piilota käännökset",
       "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",
       "itemPosition": "kohde {position}/{count}",
-      "moveOptionDown": "Siirrä {option} alas",
-      "moveOptionUp": "Siirrä {option} ylös",
+      "moveOptionDown": "Siirrä {option} alas, {position}, {field}",
+      "moveOptionUp": "Siirrä {option} ylös, {position}, {field}",
       "multilingualInfo": "Voit syöttää vastauksesi halutessasi kaikilla vaalikoneen kielillä.",
       "noColor": "Ei väriä",
       "noImage": "Ei kuvaa",
@@ -39,6 +39,7 @@
       "optionAdded": "{option} lisätty. {selection}",
       "optionMoved": "{option} siirretty sijalle {position}/{count}",
       "optionRemoved": "{option} poistettu. {selection}",
+      "removeOptionInField": "Poista valinta: {option}, {position}, {field}",
       "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
       "selectAnother": "Valitse lisää",
       "selectFirst": "Valitse ensimmäinen",
@@ -54,11 +55,11 @@
       "add": "Lisää kohde",
       "itemMoved": "Kohde siirretty sijalle {position}/{count}",
       "itemRemoved": "Kohde {position} poistettu",
-      "moveDown": "Siirrä alas",
-      "moveUp": "Siirrä ylös",
+      "moveDown": "Siirrä alas, {position}",
+      "moveUp": "Siirrä ylös, {position}",
       "namedItemMoved": "”{text}” siirretty sijalle {position}/{count}",
       "namedItemRemoved": "”{text}” poistettu",
-      "remove": "Poista kohde"
+      "remove": "Poista kohde, {position}"
     },
     "passwordInput": {
       "password": "Salasana",

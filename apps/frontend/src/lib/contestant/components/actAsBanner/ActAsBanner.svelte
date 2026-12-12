@@ -49,7 +49,7 @@ Accesses `ContestantContext`.
   // What the banner says
   ////////////////////////////////////////////////////////////////////
 
-  const LOCK_MESSAGE: Record<NonNullable<ContestantLock>, TranslationKey> = {
+  const LOCK_MESSAGE: Record<Exclude<ContestantLock, 'open'>, TranslationKey> = {
     closed: 'contestantApp.actAs.lock.closed',
     locked: 'contestantApp.actAs.lock.locked',
     nominationsLocked: 'contestantApp.actAs.lock.nominationsLocked'
@@ -65,7 +65,7 @@ Accesses `ContestantContext`.
     return entityType ? t(`common.${entityType}.singular`) : '';
   });
 
-  const lock = $derived(contestantCtx.actAs?.contestantLock ?? null);
+  const lock = $derived(contestantCtx.actAs?.contestantLock ?? 'open');
 
   const exitHref = $derived.by(() => {
     const actAs = contestantCtx.actAs;
@@ -79,7 +79,7 @@ Accesses `ContestantContext`.
   aria-labelledby={headingId}
   data-testid="contestant-act-as-banner">
   <h2 id={headingId} class="text-lg">{t('contestantApp.actAs.title', { name })}</h2>
-  {#if lock}
+  {#if lock !== 'open'}
     <p data-testid="contestant-act-as-lock" data-lock={lock}>{t(LOCK_MESSAGE[lock])}</p>
   {/if}
   <p>{t('contestantApp.actAs.names')}</p>

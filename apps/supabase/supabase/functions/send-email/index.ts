@@ -3,10 +3,10 @@ import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
+import { smtpEnv } from '../_shared/mailer.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
 import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
-import type { SmtpEnv } from '../_shared/mailTransport.ts';
 
 interface SendEmailRequest {
   templates: Record<string, { subject: string; body: string }>;
@@ -269,18 +269,6 @@ async function handleRequest(req: Request): Promise<Response> {
     console.error('send-email error:', err);
     return jsonAnswer({ error: 'Internal server error' }, 500);
   }
-}
-
-/** The five `SMTP_*` values of the environment. */
-function smtpEnv(): SmtpEnv {
-  return {
-    host: Deno.env.get('SMTP_HOST'),
-    port: Deno.env.get('SMTP_PORT'),
-    // These two are optional and carry no default: the credentialed and the uncredentialed transport are both deliberate.
-    user: Deno.env.get('SMTP_USER'),
-    pass: Deno.env.get('SMTP_PASS'),
-    sender: Deno.env.get('SMTP_FROM')
-  };
 }
 
 Deno.serve(handleRequest);

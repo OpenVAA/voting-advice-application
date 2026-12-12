@@ -15,35 +15,20 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { describeFailure, say } from '../_shared/failureDetail.ts';
-import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
+import { eligibility } from '../_shared/linkEligibility.ts';
+import { confirmPageUrl, issueSignInLink as issueLink } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
-import type { MailLocale, MailSettings } from '../_shared/mailTemplates.ts';
+import type { LinkEligibility } from '../_shared/linkEligibility.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { LinkMinter } from '../_shared/signInLink.ts';
 
 /** Whether a mail was handed to the transport. */
 export type LinkIssueOutcome = 'sent' | 'not-sent';
 
-/** Which of the two mails an address earns. */
-export type MailKind = 'recovery' | 'sign-in';
-
-/** What the database answers a recovery request it lets through: the address to mail, and which mail. */
-export interface RecoveryEligibility {
-  address: string;
-  mail: MailKind;
-}
-
-/** A mail ready for the transport. */
-export interface OutgoingMail {
-  to: string;
-  /** The locale the mail was rendered in, sent as its `Content-Language`. */
-  locale: MailLocale;
-  subject: string;
-  text: string;
-  html: string;
-}
-
-/** Every effect a link issue has. */
-export interface LinkIssueDeps {
+/** Every effect a link issue has: the minting effects of {@link LinkMinter} and the rest. */
+export interface LinkIssueDeps extends LinkMinter {
   /** The configured site origin the mailed link points at. */
   siteUrl: string;
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
@@ -55,13 +40,7 @@ export interface LinkIssueDeps {
   /** The address a sign-in mail may go to, or null for "do nothing". A non-null answer has taken the address's slot. */
   requestEligibility(request: { projectId: string; email: string | null; code: string | null }): Promise<string | null>;
   /** The address a recovery request's mail may go to and which mail it is, or null for "do nothing". A non-null answer has taken the address's slot. */
-  recoveryEligibility(request: { projectId: string; email: string }): Promise<RecoveryEligibility | null>;
-  /** Make sure a user exists for the address, created without a password when there was none. */
-  createPasswordlessUser(address: string): Promise<void>;
-  /** Mint a single-use sign-in token for the address and return its hash. */
-  mintToken(address: string): Promise<string>;
-  /** Mint a single-use recovery token for the existing account of the address and return its hash. It creates no account. */
-  mintRecoveryToken(address: string): Promise<string>;
+  recoveryEligibility(request: { projectId: string; email: string }): Promise<LinkEligibility | null>;
   /** Hand one mail to the transport. Resolves once the transport has accepted it. */
   sendMail(mail: OutgoingMail): Promise<void>;
   /** Give back the slot the eligibility answer took. */
@@ -76,7 +55,7 @@ export interface LinkIssueDeps {
 type IssueRequest = Pick<RequestLinkRequest, 'projectId' | 'locale' | 'witness'> & Pick<RequestRecoveryRequest, 'app'>;
 
 /** Whom a mail goes to, which mail it is, and the code the address's slot is given back with. */
-interface Recipient extends RecoveryEligibility {
+interface Recipient extends LinkEligibility {
   code: string | null;
 }
 
@@ -170,21 +149,7 @@ async function attempt(
   const { address, mail, code } = recipient;
 
   try {
-    let tokenHash: string;
-    if (mail === 'recovery') {
-      tokenHash = await deps.mintRecoveryToken(address);
-    } else {
-      await deps.createPasswordlessUser(address);
-      tokenHash = await deps.mintToken(address);
-    }
-    if (typeof tokenHash !== 'string' || tokenHash === '') throw new Error('The auth service issued no token hash.');
-    const link = buildSignInLink({
-      siteUrl: deps.siteUrl,
-      locale,
-      tokenHash,
-      type: mail === 'recovery' ? 'recovery' : 'magiclink',
-      app: request.app
-    });
+    const link = await issueLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: request.app });
     const rendered =
       mail === 'recovery' ? renderRecoveryMail(locale, link, settings) : renderSignInMail(locale, link, settings);
     await deps.sendMail({ to: address, ...rendered });
@@ -213,23 +178,4 @@ export function isMissingFunction(error: unknown): boolean {
   if (typeof error !== 'object' || error === null || !Object.hasOwn(error, 'code')) return false;
   const { code } = error as { code?: unknown };
   return typeof code === 'string' && MISSING_FUNCTION_CODES.includes(code);
-}
-
-/** An eligibility answer as the two things it must be, or null: an address that is a non-empty string and one of the two kinds of mail. */
-function eligibility(address: unknown, mail: unknown): RecoveryEligibility | null {
-  if (typeof address !== 'string' || address === '') return null;
-  if (mail !== 'recovery' && mail !== 'sign-in') return null;
-  return { address, mail };
-}
-
-/**
- * Read the database's answer to a recovery request.
- *
- * @param answer - What `recovery_link_request` returned, of any shape
- * @returns The address and the kind of mail when the answer is an object whose `email` is a non-empty string and whose `mail` is exactly `recovery` or `sign-in`, and null for anything else
- */
-export function readRecoveryEligibility(answer: unknown): RecoveryEligibility | null {
-  if (typeof answer !== 'object' || answer === null) return null;
-  const { email, mail } = answer as { email?: unknown; mail?: unknown };
-  return eligibility(email, mail);
 }

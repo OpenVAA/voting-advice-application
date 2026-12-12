@@ -789,7 +789,7 @@ export type RequestNameChangeOptions = {
 
 /** The outcome of a name-change request; see `DataWriter.requestNameChange`. `version` is the request's `updated_at` as the backend gave it. */
 export type RequestNameChangeResult =
-  | { type: 'ok'; id: Id; version: string }
+  | { type: 'success'; id: Id; version: string }
   | { type: 'locked' }
   | { type: 'notConfirmed' }
   | { type: 'forbidden' }
@@ -802,7 +802,7 @@ export type GetNoticesOptions = {
 };
 
 /** The outcome of dismissing a notice. */
-export type DismissNoticeResult = { type: 'ok' } | { type: 'failure' };
+export type DismissNoticeResult = { type: 'success' } | { type: 'failure' };
 
 export type SetQuestionOptions = WithTargetId & { data: TemporarySetQuestionData };
 

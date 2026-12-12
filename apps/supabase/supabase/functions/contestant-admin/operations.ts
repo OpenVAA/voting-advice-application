@@ -3,7 +3,7 @@
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is asked of the database only on a deployment whose auth service has public sign-up closed and admits the confirm page of the project's default locale as a redirect target, the two checks `account-access` asks before a contestant's own link; on any other deployment the request is answered with the internal error and takes no slot. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. One call claims the notices of at most {@link NOTICE_CLAIM_LIMIT} contestants and answers `more` while others of the batch remain. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
@@ -17,10 +17,13 @@ import {
   renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
-import { buildSignInLink } from '../_shared/signInLink.ts';
+import { readLinkEligibility } from '../_shared/linkEligibility.ts';
+import { confirmPageUrl, issueSignInLink } from '../_shared/signInLink.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
-import type { MailSettings, RenderedMail, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
+import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,
   ChangeAddressRequest,
@@ -29,7 +32,6 @@ import type {
   ContestantAdminErrorBody,
   ContestantAdminRefusal,
   ContestantAdminRequest,
-  ContestantLinkMail,
   ContestantListFilters,
   ContestantListPage,
   LinkRequest,
@@ -48,13 +50,8 @@ export type ContestantAdminRpc =
   | 'admin_audit_record'
   | 'admin_request_notice_claim';
 
-/** A mail ready for the transport. */
-export interface OutgoingMail extends RenderedMail {
-  to: string;
-}
-
-/** Every effect an operation has. */
-export interface ContestantAdminDeps {
+/** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
+export interface ContestantAdminDeps extends LinkMinter {
   /** The configured site origin every link points at. */
   siteUrl: string;
   /** How identifiers are masked in the list and the account summary. */
@@ -65,12 +62,10 @@ export interface ContestantAdminDeps {
   updateUserEmail(userId: string, email: string): Promise<'updated' | 'email-exists'>;
   /** The locale an account stored as its preferred one, or null. */
   accountLocale(userId: string): Promise<string | null>;
-  /** Make sure a user exists for the address, created without a password when there was none. */
-  createPasswordlessUser(email: string): Promise<void>;
-  /** Mint a single-use sign-in token for the address and return its hash. */
-  mintMagicLink(email: string): Promise<string>;
-  /** Mint a single-use recovery token for the existing account of the address and return its hash. */
-  mintRecoveryToken(email: string): Promise<string>;
+  /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
+  signUpClosed(): Promise<boolean>;
+  /** Whether the auth service admits the confirm page URL as a redirect target. */
+  redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
   /** Hand one mail to the transport. Resolves once the transport has accepted it. */
   sendMail(mail: OutgoingMail): Promise<void>;
   /** Give back the link slots a link request took for the address. */
@@ -227,6 +222,21 @@ async function changeAddress(
 }
 
 async function link(request: LinkRequest, actorId: string, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
+  // Both deployment checks come before the database is asked, so a deployment that must not issue links takes no slot.
+  if ((await deps.signUpClosed()) !== true) {
+    say(deps, 'public sign-up is not disabled on this deployment; no link issued');
+    return { ...INTERNAL };
+  }
+  const settings = await readMailSettings(request.projectId, deps);
+  const projectConfirmPage = confirmPageUrl({
+    siteUrl: deps.siteUrl,
+    locale: resolveMailLocale(null, settings.defaultLocale)
+  });
+  if ((await deps.redirectAdmitted(projectConfirmPage)) !== true) {
+    say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
+    return { ...INTERNAL };
+  }
+
   const answer = await deps.rpc('admin_link_request', {
     p_project_id: request.projectId,
     p_entity_type: request.entityType,
@@ -238,7 +248,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   const refusal = refusalOf(answer);
   if (refusal !== undefined)
     return refusal === null ? unexpectedAnswer(deps, request.operation) : { ok: false, refused: refusal };
-  const eligible = linkEligibility(answer);
+  const eligible = readLinkEligibility(answer);
   // An answer of no known shape took no slot this function could name, so there is nothing to give back.
   if (eligible === null) return unexpectedAnswer(deps, request.operation);
   const { address, mail } = eligible;
@@ -253,24 +263,9 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
 
   let url: string;
   try {
-    const settings = await readMailSettings(request.projectId, deps);
     const preferred = request.userId === null ? null : await deps.accountLocale(request.userId).catch(() => null);
     const locale = resolveMailLocale(preferred, settings.defaultLocale);
-    let tokenHash: string;
-    if (mail === 'recovery') {
-      tokenHash = await deps.mintRecoveryToken(address);
-    } else {
-      await deps.createPasswordlessUser(address);
-      tokenHash = await deps.mintMagicLink(address);
-    }
-    if (typeof tokenHash !== 'string' || tokenHash === '') throw new Error('The auth service issued no token hash.');
-    url = buildSignInLink({
-      siteUrl: deps.siteUrl,
-      locale,
-      tokenHash,
-      type: mail === 'recovery' ? 'recovery' : 'magiclink',
-      app: 'contestant'
-    });
+    url = await issueSignInLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
       const rendered =
         mail === 'recovery' ? renderRecoveryMail(locale, url, settings) : renderSignInMail(locale, url, settings);
@@ -469,15 +464,6 @@ function refusalOf(answer: unknown): ContestantAdminRefusal | null | undefined {
   return typeof refused === 'string' && (CONTESTANT_ADMIN_REFUSALS as ReadonlyArray<string>).includes(refused)
     ? (refused as ContestantAdminRefusal)
     : null;
-}
-
-/** The address and the kind of mail of an eligible link answer, or null for an answer of another shape. */
-function linkEligibility(answer: unknown): { address: string; mail: ContestantLinkMail } | null {
-  if (!isPlainObject(answer)) return null;
-  const { email, mail } = answer;
-  if (typeof email !== 'string' || email === '') return null;
-  if (mail !== 'recovery' && mail !== 'sign-in') return null;
-  return { address: email, mail };
 }
 
 function unexpectedAnswer(deps: ContestantAdminDeps, operation: string): ContestantAdminErrorBody {

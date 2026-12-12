@@ -161,4 +161,20 @@ describe('AutosaveStatus — the saved state and the floating form', () => {
     const line = renderFloating(status);
     expect(line.classList.contains('h-0')).toBe(false);
   });
+
+  it.each(['saving', 'saved'] as const)('uses the label style while %s', (status) => {
+    const line = render(status);
+    expect(line.classList.contains('small-label')).toBe(true);
+    expect(line.classList.contains('text-warning')).toBe(false);
+  });
+
+  it.each(['failed', 'changed'] as const)(
+    'sets the sentence in sentence-case small text in the warning colour while %s',
+    (status) => {
+      const line = render(status);
+      expect(line.classList.contains('small-label')).toBe(false);
+      expect(line.classList.contains('text-sm')).toBe(true);
+      expect(line.classList.contains('text-warning')).toBe(true);
+    }
+  );
 });

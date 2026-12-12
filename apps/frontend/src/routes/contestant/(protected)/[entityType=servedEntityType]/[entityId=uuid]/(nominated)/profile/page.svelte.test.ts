@@ -696,7 +696,7 @@ describe('profile page — an administrator acting as the entity', () => {
     ['a confirmed candidate', { ...CANDIDATE, confirmed: true }]
   ] as const)('locks the names of %s without a name sentence', (_, entity) => {
     const target = render({
-      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' },
       selectedEntity: entity,
       current: candidateData()
     });
@@ -1697,7 +1697,7 @@ describe('profile page — a name change request', () => {
       notices: [REJECTED_NOTICE]
     });
     const target = render({
-      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' },
       selectedEntity: { ...CANDIDATE, confirmed: true },
       current: candidateData()
     });

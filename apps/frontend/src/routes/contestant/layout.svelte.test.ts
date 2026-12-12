@@ -39,7 +39,7 @@ const state = $state({ routeId: PROTECTED_ROUTE as string | null, data: {} as { 
 const ACT_AS: ActAsState = {
   entityType: 'candidate',
   entityId: '11111111-1111-4111-8111-111111111111',
-  contestantLock: null
+  contestantLock: 'open'
 };
 
 /** The app settings the layout reads, set by a case before it mounts the layout. */

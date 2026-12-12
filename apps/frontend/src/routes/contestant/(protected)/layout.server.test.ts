@@ -374,7 +374,7 @@ describe('routes/contestant/(protected)/+layout.server.ts — an admin acting as
         gate: null,
         user,
         entities: [],
-        actAs: { entityType: 'candidate', entityId: 'candidate-x', contestantLock: null }
+        actAs: { entityType: 'candidate', entityId: 'candidate-x', contestantLock: 'open' }
       });
       expect(getProjectGrants).toHaveBeenCalledTimes(1);
       expect(getUserEntities).not.toHaveBeenCalled();
@@ -388,7 +388,7 @@ describe('routes/contestant/(protected)/+layout.server.ts — an admin acting as
     ['closed', { access: { contestantApp: false, contestantEditing: 'locked' } }],
     ['locked', { access: { contestantEditing: 'locked' } }],
     ['nominationsLocked', { access: { contestantEditing: 'nominationsLocked' } }],
-    [null, { access: { contestantEditing: 'open' } }]
+    ['open', { access: { contestantEditing: 'open' } }]
   ] as const)("names the lock %s the settings put on the entity's own users", async (lock, access) => {
     getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
     getAppSettings.mockResolvedValue({ ...settingsServing(['candidate']), ...access });

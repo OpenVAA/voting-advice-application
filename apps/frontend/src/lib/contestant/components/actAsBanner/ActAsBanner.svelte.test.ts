@@ -72,7 +72,7 @@ function render(
 
 describe('ActAsBanner', () => {
   it('is a section labelled by its heading, which names the contestant, and is no alert', () => {
-    const root = render(null);
+    const root = render('open');
 
     expect(root.tagName).toBe('SECTION');
     expect(root.getAttribute('data-testid')).toBe('contestant-act-as-banner');
@@ -88,7 +88,7 @@ describe('ActAsBanner', () => {
   });
 
   it('states no lock when none holds for the contestant', () => {
-    const root = render(null);
+    const root = render('open');
 
     expect(root.querySelector(LOCK)).toBeNull();
   });
@@ -107,7 +107,7 @@ describe('ActAsBanner', () => {
   });
 
   it('says where names and confirmation are edited', () => {
-    const root = render(null);
+    const root = render('open');
 
     expect(root.textContent).toContain('contestantApp.actAs.names');
   });
@@ -126,7 +126,7 @@ describe('ActAsBanner', () => {
   });
 
   it('names the entity by its type while the entity could not be read', () => {
-    const root = render(null, {}, null);
+    const root = render('open', {}, null);
 
     const heading = document.getElementById(root.getAttribute('aria-labelledby')!);
     expect(heading!.textContent).toContain('common.candidate.singular');
@@ -134,7 +134,7 @@ describe('ActAsBanner', () => {
   });
 
   it('merges the caller’s class into its root and spreads the other attributes', () => {
-    const root = render(null, { class: 'mb-lg', 'data-extra': 'x' });
+    const root = render('open', { class: 'mb-lg', 'data-extra': 'x' });
 
     expect(root.classList).toContain('mb-lg');
     expect(root.classList).toContain('bg-base-300');

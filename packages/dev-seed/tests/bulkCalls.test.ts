@@ -14,7 +14,6 @@ import {
   orderNominationsForDelete,
   planImportCalls,
   planTeardownDeletes,
-  SPLIT_DELETE_ORDER,
   sumImportResults
 } from '../src/bulkCalls';
 import { ALLOWED_TEARDOWN_TABLES } from '../src/cli/teardown';
@@ -67,15 +66,16 @@ describe('planImportCalls', () => {
     expect(calls.map(rowCount)).toEqual([BULK_CALL_MAX_ROWS, 1]);
   });
 
-  it('keeps every built-in template except the election-scale ones in one call', () => {
+  it('keeps default and every E2E template in one atomic call', () => {
     const skip = new Set(['accounts', 'projects', 'feedback', 'app_settings']);
     const split: Array<string> = [];
     for (const [name, template] of Object.entries(BUILT_IN_TEMPLATES)) {
+      if (name !== 'default' && !name.startsWith('e2e/')) continue;
       const output = runPipeline(template, BUILT_IN_OVERRIDES[name] ?? {});
       const payload = Object.fromEntries(Object.entries(output).filter(([collection]) => !skip.has(collection)));
       if (planImportCalls(payload).length > 1) split.push(name);
     }
-    expect(split.sort()).toEqual(['load', 'load-served', 'smoke']);
+    expect(split).toEqual([]);
   });
 
   it('sends every row once, in collection order and in array order, at most BULK_CALL_MAX_ROWS a call', () => {
@@ -140,14 +140,10 @@ describe('sumImportResults', () => {
   });
 });
 
-describe('SPLIT_DELETE_ORDER', () => {
-  it('names exactly the tables a teardown clears', () => {
-    expect([...SPLIT_DELETE_ORDER].sort()).toEqual([...ALLOWED_TEARDOWN_TABLES].sort());
-  });
-
-  it('deletes the answering entities before the questions', () => {
+describe('ALLOWED_TEARDOWN_TABLES', () => {
+  it('lists the answering entities before the questions', () => {
     for (const entity of ['candidates', 'organizations', 'factions', 'alliances'] as const) {
-      expect(SPLIT_DELETE_ORDER.indexOf(entity)).toBeLessThan(SPLIT_DELETE_ORDER.indexOf('questions'));
+      expect(ALLOWED_TEARDOWN_TABLES.indexOf(entity)).toBeLessThan(ALLOWED_TEARDOWN_TABLES.indexOf('questions'));
     }
   });
 });
@@ -164,7 +160,7 @@ describe('planTeardownDeletes', () => {
     expect(planTeardownDeletes(tables, {}, 'seed_')).toHaveLength(1);
   });
 
-  it('splits at one row more, by ids, one table a call, in SPLIT_DELETE_ORDER', () => {
+  it('splits at one row more, by ids, one table a call, in the order of ALLOWED_TEARDOWN_TABLES', () => {
     const rowsByTable = {
       questions: idRows('q', 1),
       candidates: idRows('c', BULK_CALL_MAX_ROWS),

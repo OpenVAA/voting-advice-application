@@ -623,6 +623,7 @@ export type TranslationKey =
   | 'components.input.optionAdded'
   | 'components.input.optionMoved'
   | 'components.input.optionRemoved'
+  | 'components.input.removeOptionInField'
   | 'components.input.requiredLocaleInfo'
   | 'components.input.selectAnother'
   | 'components.input.selectFirst'

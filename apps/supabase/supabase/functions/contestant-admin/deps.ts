@@ -4,20 +4,27 @@
  * The service-role client is made by the handler only after the caller's authority on the project was confirmed, and is passed in here.
  */
 
-import nodemailer from 'npm:nodemailer@10.6.1';
+import { publishableKey } from '../_shared/apiKeys.ts';
+import { createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
+import { makeLog } from '../_shared/failureDetail.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
+import { linkMinter } from '../_shared/linkMinter.ts';
+import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
-import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
-import type { LogDetail } from '../_shared/failureDetail.ts';
-import type { SmtpEnv } from '../_shared/mailTransport.ts';
-import type { ContestantAdminDeps, OutgoingMail } from './operations.ts';
+import type { AuthServiceAccess } from '../_shared/deploymentChecks.ts';
+import type { ContestantAdminDeps } from './operations.ts';
 
 /** A client holding the service role, made for one request and keeping no session. */
 export type AdminClient = SupabaseClient;
 
-const LOG_PREFIX = 'contestant-admin:';
+/** The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure, from `describeFailure`. */
+export const log = makeLog('contestant-admin:');
+
+// A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
+const signUpClosed = createSignUpCheck({ access: authService });
+const redirectAdmitted = createRedirectCheck({ access: authService });
 
 /**
  * Build the effects of one request.
@@ -56,24 +63,11 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
       return typeof preferred === 'string' ? preferred : null;
     },
 
-    async createPasswordlessUser(email) {
-      // An invite creates the user with no password. Its token is discarded: the token handed on is minted next, as a magiclink, which leaves the password unset when it is verified.
-      const { error } = await admin.auth.admin.generateLink({ type: 'invite', email });
-      // A confirmed user already exists for the address. That is the one answer that is not a failure here.
-      if (error && error.code !== 'email_exists') throw error;
-    },
+    signUpClosed,
 
-    async mintMagicLink(email) {
-      const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-      if (error) throw error;
-      return data.properties.hashed_token;
-    },
+    redirectAdmitted,
 
-    async mintRecoveryToken(email) {
-      const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email });
-      if (error) throw error;
-      return data.properties.hashed_token;
-    },
+    ...linkMinter(admin),
 
     sendMail,
 
@@ -88,39 +82,7 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
   };
 }
 
-/**
- * The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure.
- *
- * @param message - A fixed message
- * @param detail - The name and code of a failure, from `describeFailure`
- */
-export function log(message: string, detail?: LogDetail): void {
-  const suffix = detail && Object.keys(detail).length > 0 ? ` ${JSON.stringify(detail)}` : '';
-  console.error(`${LOG_PREFIX} ${message}${suffix}`);
-}
-
-/** Hand one mail to the configured transport. Resolves once the transport has accepted it. */
-async function sendMail({ to, locale, subject, text, html }: OutgoingMail): Promise<void> {
-  const smtp = smtpEnv();
-  const transport = nodemailer.createTransport(smtpTransportConfig(smtp));
-  await transport.sendMail({
-    from: configuredSender(smtp),
-    to,
-    subject,
-    text,
-    html,
-    headers: { 'Content-Language': locale }
-  });
-}
-
-/** The five `SMTP_*` values of the environment. */
-function smtpEnv(): SmtpEnv {
-  return {
-    host: Deno.env.get('SMTP_HOST'),
-    port: Deno.env.get('SMTP_PORT'),
-    // These two are optional and carry no default: the credentialed and the uncredentialed transport are both deliberate.
-    user: Deno.env.get('SMTP_USER'),
-    pass: Deno.env.get('SMTP_PASS'),
-    sender: Deno.env.get('SMTP_FROM')
-  };
+/** Where the deployment checks ask the auth service, and the publishable key they ask with. */
+function authService(): AuthServiceAccess {
+  return { url: Deno.env.get('SUPABASE_URL')!, apikey: publishableKey() };
 }

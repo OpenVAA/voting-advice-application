@@ -89,8 +89,8 @@ The line is always rendered, empty while nothing has been staged, so that what i
 
   const classes = $derived(
     cn(
-      'small-label mx-md',
-      notSaved ? 'text-warning' : 'text-secondary',
+      'mx-md',
+      notSaved ? 'text-sm text-warning' : 'small-label',
       floating && !notSaved && 'h-0 self-stretch flex justify-end items-start gap-xs overflow-visible whitespace-nowrap'
     )
   );

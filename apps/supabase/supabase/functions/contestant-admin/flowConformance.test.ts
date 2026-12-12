@@ -1,7 +1,7 @@
 /**
  * Source-level conformance of contestant-admin's gate: the order of the checks before the service-role client, the permission asked, the actor passed on, the optional mask, and the one logger.
  *
- * `index.ts` and `deps.ts` import npm packages through `npm:` specifiers, which only Deno resolves, so vitest cannot import them and the properties are asserted against their source text, with comments removed.
+ * `index.ts` and `deps.ts` import, through the shared clients and mailer, npm packages by `npm:` specifiers, which only Deno resolves, so vitest cannot import them and the properties are asserted against their source text, with comments removed.
  */
 
 import { readFileSync } from 'node:fs';
@@ -79,9 +79,9 @@ describe('contestant-admin flow conformance', () => {
   it('writes to the console only in the logger, and logs only describeFailure output', () => {
     expect(INDEX).not.toContain('console.');
     expect(OPERATIONS).not.toContain('console.');
-    expect(DEPS.match(/console\./g)).toHaveLength(1);
-    const logger = DEPS.slice(at(DEPS, 'export function log(message: string, detail?: LogDetail): void {'));
-    expect(logger.slice(0, logger.indexOf('\n}\n'))).toContain('console.error(');
+    expect(DEPS).not.toContain('console.');
+    expect(DEPS).toMatch(/^export const log = makeLog\('contestant-admin:'\);$/m);
+    expect(DEPS).toMatch(/^import \{ makeLog \} from '\.\.\/_shared\/failureDetail\.ts';$/m);
     for (const call of INDEX.matchAll(/\blog\(([^)]*\)?)\)/g)) {
       expect(call[1]).toMatch(/^'[^'$]*'(, describeFailure\(error\))?$/);
     }
@@ -92,6 +92,15 @@ describe('contestant-admin flow conformance', () => {
     for (const call of INDEX.matchAll(/refuse\(([^)]*)\)/g)) {
       expect(call[1]).toMatch(/^('[a-z-]+'|outcome\.error|error: ContestantAdminError)$/);
     }
+  });
+
+  it('asks both deployment checks before the database is asked for a link', () => {
+    const order = ['deps.signUpClosed()', 'deps.redirectAdmitted(', "deps.rpc('admin_link_request'"].map((fragment) =>
+      at(OPERATIONS, fragment)
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(DEPS).toMatch(/^const signUpClosed = createSignUpCheck\(/m);
+    expect(DEPS).toMatch(/^const redirectAdmitted = createRedirectCheck\(/m);
   });
 
   it('builds every link for the Contestant App', () => {

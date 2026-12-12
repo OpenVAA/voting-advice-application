@@ -89,9 +89,9 @@ beforeEach(() => {
   ])
     mock.mockReset();
   mocks.createAdminWriter.mockClear();
-  mocks.getContestantEntity.mockResolvedValue({ type: 'ok', entity: ENTITY });
-  mocks.getContestantAccount.mockResolvedValue({ type: 'ok', summary: SUMMARY });
-  mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: PANEL });
+  mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ENTITY });
+  mocks.getContestantAccount.mockResolvedValue({ type: 'success', summary: SUMMARY });
+  mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: PANEL });
   mocks.callerMayOnProject.mockResolvedValue(true);
   mocks.requireAdminAction.mockResolvedValue(undefined);
 });
@@ -213,11 +213,11 @@ describe('the nomination actions', () => {
 
   it('setNominationConfirmed sends one confirm with the version as received, and answers done with the nominations read again', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('setNominationConfirmed', {
       nominationId: NOMINATION,
       version: VERSION,
@@ -230,7 +230,7 @@ describe('the nomination actions', () => {
 
   it('setNominationConfirmed sends one unconfirm for confirmed=false', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
@@ -245,7 +245,7 @@ describe('the nomination actions', () => {
 
   it('saveNominationSymbol sends one symbol, trimmed, and a blank symbol as null', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
@@ -266,18 +266,18 @@ describe('the nomination actions', () => {
 
   it('answers a changed row with 409 and the nominations read again', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'changed' }]
     });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('saveNominationSymbol', { nominationId: NOMINATION, version: VERSION, symbol: '7' });
     expect(answer).toMatchObject({ status: 409, data: { type: 'changed', nominations: REREAD } });
   });
 
   it('answers a refused row with 422 and its outcome', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'failed' }]
     });
@@ -294,7 +294,7 @@ describe('the nomination actions', () => {
 
   it('answers a row outcome of forbidden with 403', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'forbidden' }]
     });
@@ -308,7 +308,7 @@ describe('the nomination actions', () => {
 
   it.each([
     ['forbidden', 403],
-    ['bad-input', 400],
+    ['invalid', 400],
     ['failure', 500]
   ])('answers a call the writer answers %s with %i', async (type, status) => {
     mocks.nominationActions.mockResolvedValue({ type });
@@ -322,7 +322,7 @@ describe('the nomination actions', () => {
 
   it('answers done with null nominations when the read after a landed write fails', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
@@ -337,11 +337,11 @@ describe('the nomination actions', () => {
 
   it('mails the batch when a call recorded notices', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: BATCH,
       results: [{ index: 0, outcome: 'done' }]
     });
-    mocks.notifyOutcome.mockResolvedValue({ type: 'sent', mailed: 1, failed: 0 });
+    mocks.notifyOutcome.mockResolvedValue({ type: 'success', mailed: 1, failed: 0 });
     await post('setNominationConfirmed', { nominationId: NOMINATION, version: VERSION, confirmed: 'true' });
     expect(mocks.notifyOutcome).toHaveBeenCalledWith(BATCH);
   });
@@ -352,14 +352,14 @@ describe('the nomination actions', () => {
       { id: OTHER_NOMINATION, version: OTHER_VERSION }
     ];
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [
         { index: 0, outcome: 'done' },
         { index: 1, outcome: 'done' }
       ]
     });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('confirmAllNominations', { nominations: JSON.stringify(entries) });
     expect(mocks.nominationActions).toHaveBeenCalledWith([
       { action: 'confirm', id: NOMINATION, version: VERSION },
@@ -373,8 +373,8 @@ describe('the nomination actions', () => {
       { index: 0, outcome: 'done' },
       { index: 1, outcome: 'changed' }
     ];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: null, results });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: null, results });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('confirmAllNominations', {
       nominations: JSON.stringify([
         { id: NOMINATION, version: VERSION },
@@ -386,7 +386,7 @@ describe('the nomination actions', () => {
 
   it('confirmAllNominations answers 409 when every row had changed', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'changed' }]
     });

@@ -22,7 +22,7 @@ import {
 } from './template/permittedKeys';
 import type { Enums } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { TeardownRow } from './bulkCalls';
+import type { BulkDeleteCollections, TeardownRow } from './bulkCalls';
 import type { TeardownTable } from './cli/teardown';
 import type { LocalityGuardOptions } from './localSupabaseUrl';
 import type { JsonbRefTable, LinkPlanEntry } from './template/linkSentinels';
@@ -500,9 +500,7 @@ export class SupabaseAdminClient {
    * @returns The bulk_delete result JSON with deleted counts per collection
    * @throws Error if the RPC call fails
    */
-  async bulkDelete(
-    collections: Record<string, { prefix?: string; ids?: Array<string>; external_ids?: Array<string> }>
-  ): Promise<Record<string, unknown>> {
+  async bulkDelete(collections: BulkDeleteCollections): Promise<Record<string, unknown>> {
     const { data: result, error } = await this.client.rpc('bulk_delete', {
       p_data: {
         project_id: this.projectId,
@@ -1021,7 +1019,7 @@ export class SupabaseAdminClient {
   /**
    * Return candidate UUIDs whose `external_id` matches the given prefix.
    *
-   * Used by `runTeardown` to scope storage cleanup to exactly the candidates being deleted. Must be called BEFORE `bulkDelete` — once the DB rows are gone, this query returns an empty list.
+   * Must be called BEFORE `bulkDelete` — once the DB rows are gone, this query returns an empty list.
    */
   async listCandidateIdsByPrefix(prefix: string): Promise<Array<string>> {
     const { data, error } = await this.client.from('candidates').select('id').like('external_id', `${prefix}%`);
@@ -1034,15 +1032,15 @@ export class SupabaseAdminClient {
   /**
    * The rows of a table in this client's project whose `external_id` matches the prefix, read page by page.
    *
-   * The match is `bulk_delete`'s own, `external_id LIKE prefix || '%'`. Nominations come with the nomination each stands under, so that a split teardown can delete children before parents.
+   * The match is `bulk_delete`'s own, `external_id LIKE prefix || '%'`. Nominations come with the nomination each stands under, so that a split teardown can delete children before parents; candidates come with their `image`, so that the portrait cleanup lists only the candidates that have one.
    *
    * @param table - a table `bulk_delete` clears.
    * @param prefix - the external id prefix.
-   * @returns the rows' ids, and for nominations their `parent_nomination_id`.
+   * @returns the rows' ids, for nominations their `parent_nomination_id`, and for candidates their `image`.
    * @throws Error if a read fails.
    */
   async listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>> {
-    const columns = table === 'nominations' ? 'id, parent_nomination_id' : 'id';
+    const columns = table === 'nominations' ? 'id, parent_nomination_id' : table === 'candidates' ? 'id, image' : 'id';
     return fetchAllRows<TeardownRow>(
       (from, to) =>
         this.client

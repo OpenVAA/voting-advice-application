@@ -9,12 +9,20 @@ import {
   buildSignInLink,
   confirmPageUrl,
   isRedirectAdmitted,
+  issueSignInLink,
+  LINK_APPS,
   LINK_TYPES as MODULE_LINK_TYPES
 } from './signInLink.ts';
 import type { MailLocale } from './mailTemplates.ts';
-import type { LinkApp, LinkType } from './signInLink.ts';
+import type { LinkApp, LinkMinter, LinkType } from './signInLink.ts';
 
 const SITE_URL = 'http://localhost:5173';
+
+describe('LINK_APPS', () => {
+  it('names two apps, the Contestant App and the Admin App', () => {
+    expect([...LINK_APPS]).toEqual(['contestant', 'admin']);
+  });
+});
 
 describe('confirmPageUrl', () => {
   it.each(MAIL_LOCALES.map((locale) => [locale]))('points at the confirm page of %s', (locale) => {
@@ -257,5 +265,70 @@ describe('isRedirectAdmitted', () => {
 
   it('is false when the requested URL itself is not a URL', () => {
     expect(isRedirectAdmitted({ requested: 'not a url', location: 'http://localhost:5173/' })).toBe(false);
+  });
+});
+
+describe('issueSignInLink', () => {
+  const ADDRESS = 'person@example.org';
+
+  /** A minter that records its calls in order and answers each mint with the given hash. */
+  function minter(hash: unknown) {
+    const calls: Array<[string, string]> = [];
+    const effects: LinkMinter = {
+      async createPasswordlessUser(address) {
+        calls.push(['createPasswordlessUser', address]);
+      },
+      async mintMagicLink(address) {
+        calls.push(['mintMagicLink', address]);
+        return hash as string;
+      },
+      async mintRecoveryToken(address) {
+        calls.push(['mintRecoveryToken', address]);
+        return hash as string;
+      }
+    };
+    return { calls, effects };
+  }
+
+  it('mints a recovery token for the account and creates no user, for a recovery link', async () => {
+    const { calls, effects } = minter('tokenhash0123');
+    const link = await issueSignInLink(effects, {
+      siteUrl: SITE_URL,
+      address: ADDRESS,
+      mail: 'recovery',
+      locale: 'fi',
+      app: 'admin'
+    });
+    expect(calls).toEqual([['mintRecoveryToken', ADDRESS]]);
+    expect(link).toBe(`${SITE_URL}/fi/auth/confirm?token_hash=tokenhash0123&type=recovery&next=%2Fadmin`);
+  });
+
+  it('creates the passwordless user before minting the token, for a sign-in link', async () => {
+    const { calls, effects } = minter('tokenhash0123');
+    const link = await issueSignInLink(effects, {
+      siteUrl: SITE_URL,
+      address: ADDRESS,
+      mail: 'sign-in',
+      locale: 'en',
+      app: 'contestant'
+    });
+    expect(calls).toEqual([
+      ['createPasswordlessUser', ADDRESS],
+      ['mintMagicLink', ADDRESS]
+    ]);
+    expect(link).toBe(`${SITE_URL}/en/auth/confirm?token_hash=tokenhash0123&type=magiclink`);
+  });
+
+  it.each([[''], [null], [undefined]])('throws when the auth service issued the token hash %j', async (hash) => {
+    const { effects } = minter(hash);
+    await expect(
+      issueSignInLink(effects, {
+        siteUrl: SITE_URL,
+        address: ADDRESS,
+        mail: 'sign-in',
+        locale: 'en',
+        app: 'contestant'
+      })
+    ).rejects.toThrow('The auth service issued no token hash.');
   });
 });

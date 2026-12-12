@@ -30,8 +30,8 @@
       "hideTranslationsLabel": "Hide translations",
       "imageInfo": "The maximum size is for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
       "itemPosition": "item {position} of {count}",
-      "moveOptionDown": "Move {option} down",
-      "moveOptionUp": "Move {option} up",
+      "moveOptionDown": "Move {option} down, {position}, {field}",
+      "moveOptionUp": "Move {option} up, {position}, {field}",
       "multilingualInfo": "You can enter your answer in all the languages of the application if you wish.",
       "noColor": "No colour",
       "noImage": "No image",
@@ -39,6 +39,7 @@
       "optionAdded": "{option} added. {selection}",
       "optionMoved": "{option} moved to position {position} of {count}",
       "optionRemoved": "{option} removed. {selection}",
+      "removeOptionInField": "Deselect {option}, {position}, {field}",
       "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
       "selectAnother": "Select another",
       "selectFirst": "Select first",
@@ -54,11 +55,11 @@
       "add": "Add item",
       "itemMoved": "Item moved to position {position} of {count}",
       "itemRemoved": "Item {position} removed",
-      "moveDown": "Move down",
-      "moveUp": "Move up",
+      "moveDown": "Move down, {position}",
+      "moveUp": "Move up, {position}",
       "namedItemMoved": "“{text}” moved to position {position} of {count}",
       "namedItemRemoved": "“{text}” removed",
-      "remove": "Remove item"
+      "remove": "Remove item, {position}"
     },
     "passwordInput": {
       "password": "Password",

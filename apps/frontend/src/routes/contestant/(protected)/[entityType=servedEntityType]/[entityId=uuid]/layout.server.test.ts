@@ -407,7 +407,7 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
       gate: null,
       user: USER,
       entities: [],
-      actAs: { entityType: entity.type, entityId: entity.id, contestantLock: null }
+      actAs: { entityType: entity.type, entityId: entity.id, contestantLock: 'open' }
     };
   }
 

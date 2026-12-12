@@ -109,7 +109,7 @@ function fakeNotices(initial: EntityNotices | undefined) {
 
 function render(props: Partial<NameChangeRequestProps> & { notices: EntityNoticesState }) {
   const requestNameChange = vi.fn(async (): Promise<RequestNameChangeResult> => ({
-    type: 'ok',
+    type: 'success',
     id: 'r1',
     version: 'v1'
   }));

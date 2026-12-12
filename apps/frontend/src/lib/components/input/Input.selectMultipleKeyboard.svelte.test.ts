@@ -1,7 +1,7 @@
 /**
- * Adding and deleting the chosen options of a `select-multiple` `Input` from the keyboard, and what a screen reader is told.
+ * Adding and removing the selected options of a `select-multiple` `Input` from the keyboard, and what a screen reader is told.
  *
- * The options not yet chosen are offered by the combobox of `Select`: the arrow keys move its highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter or a click chooses one. The combobox is then emptied for the next choice.
+ * The options not yet selected are offered by the combobox of `Select`: the arrow keys move its highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter or a click selects one. The combobox is then emptied for the next selection.
  *
  * The mocked `t` answers a key followed by its parameters as JSON, so names and announcements can be read back.
  */
@@ -30,8 +30,8 @@ const OPTIONS = [
   { id: 'b', label: 'B' },
   { id: 'c', label: 'C' }
 ];
-const DELETE = '[data-testid="input-option-delete"]';
-const STATUS = '[data-testid="input-option-move-status"]';
+const REMOVE = '[data-testid="input-option-remove"]';
+const STATUS = '[data-testid="input-option-status"]';
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -61,9 +61,9 @@ function combobox(): HTMLInputElement {
   return target.querySelector<HTMLInputElement>(`#${ID}`)!;
 }
 
-/** The labels of the chosen rows, in order. */
-function chosen(): Array<string | undefined> {
-  return [...target.querySelectorAll('[data-testid="input-option-chosen"]')].map((span) => span.textContent?.trim());
+/** The labels of the selected rows, in order. */
+function selected(): Array<string | undefined> {
+  return [...target.querySelectorAll('[data-testid="input-option-selected"]')].map((span) => span.textContent?.trim());
 }
 
 /** The labels of the options the open list offers. */
@@ -110,7 +110,7 @@ async function expectAnnounced(text: string): Promise<void> {
 }
 
 describe('Input select-multiple — the combobox', () => {
-  it('is a combobox named by the label, prompting for the first choice with its list closed', () => {
+  it('is a combobox named by the label, prompting for the first selection with its list closed', () => {
     render({ value: [] });
 
     expect(combobox().getAttribute('role')).toBe('combobox');
@@ -129,7 +129,7 @@ describe('Input select-multiple — the combobox', () => {
     );
   });
 
-  it('offers only the options not yet chosen', async () => {
+  it('offers only the options not yet selected', async () => {
     render({ value: ['b'] });
 
     await open();
@@ -152,7 +152,7 @@ describe('Input select-multiple — adding an option', () => {
 
     expect(highlighted()).toBe('B');
     expect(onChange).not.toHaveBeenCalled();
-    expect(chosen()).toEqual([]);
+    expect(selected()).toEqual([]);
     expect(offered()).toEqual(['A', 'B', 'C']);
   });
 
@@ -167,7 +167,7 @@ describe('Input select-multiple — adding an option', () => {
 
     expect(enter.defaultPrevented).toBe(true);
     expect(onChange).toHaveBeenLastCalledWith(['a', 'c']);
-    expect(chosen()).toEqual(['A', 'C']);
+    expect(selected()).toEqual(['A', 'C']);
     expect(combobox().value).toBe('');
     expect(combobox().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(combobox());
@@ -185,7 +185,7 @@ describe('Input select-multiple — adding an option', () => {
     await settle();
 
     expect(onChange).toHaveBeenLastCalledWith(['b']);
-    expect(chosen()).toEqual(['B']);
+    expect(selected()).toEqual(['B']);
     expect(combobox().value).toBe('');
     await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection('B') })}`);
   });
@@ -201,56 +201,71 @@ describe('Input select-multiple — adding an option', () => {
   });
 });
 
-describe('Input select-multiple — deleting an option', () => {
-  /** The delete button of the chosen row at `index`. */
-  function deleteButton(index: number): HTMLButtonElement {
-    return target.querySelectorAll<HTMLButtonElement>(DELETE)[index];
+describe('Input select-multiple — removing an option', () => {
+  /** The Remove button of the selected row at `index`. */
+  function removeButton(index: number): HTMLButtonElement {
+    return target.querySelectorAll<HTMLButtonElement>(REMOVE)[index];
   }
 
-  it('names each delete button after its option, its position and the label', () => {
+  it('names each Remove button after its option, its position and the label', () => {
     render({ value: ['a', 'b'] });
 
-    expect(deleteButton(1).textContent?.trim()).toBe(
-      `components.input.deleteOption:${JSON.stringify({ option: 'B' })}, components.input.itemPosition:${JSON.stringify({ position: '2', count: '2' })}, ${LABEL}`
+    expect(removeButton(1).getAttribute('aria-label')).toBe(
+      `components.input.removeOptionInField:${JSON.stringify({
+        option: 'B',
+        position: `components.input.itemPosition:${JSON.stringify({ position: '2', count: '2' })}`,
+        field: LABEL
+      })}`
     );
   });
 
-  it('moves focus to the previous option’s delete button and announces the removal', async () => {
+  it('clears the error shown when an option is removed', async () => {
+    const error = 'Too many';
+    render({ value: ['a', 'b'], error } as Partial<InputProps>);
+    expect(target.querySelector('[data-testid="input-error"]')).not.toBeNull();
+
+    removeButton(1).click();
+    await settle();
+
+    expect(target.querySelector('[data-testid="input-error"]')).toBeNull();
+  });
+
+  it('moves focus to the previous option’s Remove button and announces the removal', async () => {
     const onChange = vi.fn();
     render({ value: ['a', 'b', 'c'], onChange });
-    deleteButton(2).focus();
+    removeButton(2).focus();
 
-    deleteButton(2).click();
+    removeButton(2).click();
     await settle();
 
     expect(onChange).toHaveBeenLastCalledWith(['a', 'b']);
-    expect(chosen()).toEqual(['A', 'B']);
-    expect(document.activeElement).toBe(deleteButton(1));
+    expect(selected()).toEqual(['A', 'B']);
+    expect(document.activeElement).toBe(removeButton(1));
     await expectAnnounced(
       `components.input.optionRemoved:${JSON.stringify({ option: 'C', selection: selection('A', 'B') })}`
     );
   });
 
-  it('moves focus to the next option’s delete button when the first is deleted', async () => {
+  it('moves focus to the next option’s Remove button when the first is removed', async () => {
     render({ value: ['a', 'b', 'c'] });
-    deleteButton(0).focus();
+    removeButton(0).focus();
 
-    deleteButton(0).click();
+    removeButton(0).click();
     await settle();
 
-    expect(chosen()).toEqual(['B', 'C']);
-    expect(document.activeElement).toBe(deleteButton(0));
-    expect(deleteButton(0).dataset.optionId).toBe('b');
+    expect(selected()).toEqual(['B', 'C']);
+    expect(document.activeElement).toBe(removeButton(0));
+    expect(removeButton(0).dataset.optionId).toBe('b');
   });
 
-  it('moves focus to the combobox when the only chosen option is deleted', async () => {
+  it('moves focus to the combobox when the only selected option is removed', async () => {
     render({ value: ['b'] });
-    deleteButton(0).focus();
+    removeButton(0).focus();
 
-    deleteButton(0).click();
+    removeButton(0).click();
     await settle();
 
-    expect(chosen()).toEqual([]);
+    expect(selected()).toEqual([]);
     expect(document.activeElement).toBe(combobox());
     await expectAnnounced(
       `components.input.optionRemoved:${JSON.stringify({ option: 'B', selection: 'components.input.noneSelected' })}`

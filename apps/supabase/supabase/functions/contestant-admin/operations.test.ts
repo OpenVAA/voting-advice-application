@@ -8,7 +8,8 @@ import { runContestantAdminOperation } from './operations.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
-import type { ContestantAdminDeps, ContestantAdminRpc, OutgoingMail } from './operations.ts';
+import type { ContestantAdminDeps, ContestantAdminRpc } from './operations.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const ENTITY = '11111111-1111-1111-1111-111111111111';
@@ -43,6 +44,8 @@ interface FakeOptions {
   mintFails?: boolean;
   sendFailsTo?: Array<string>;
   settings?: MailSettings | Error;
+  signUpClosed?: boolean;
+  redirectAdmitted?: boolean;
 }
 
 function fake(options: FakeOptions = {}): Fake {
@@ -72,6 +75,14 @@ function fake(options: FakeOptions = {}): Fake {
     async accountLocale(userId) {
       calls.push(['accountLocale', userId]);
       return options.accountLocale ?? null;
+    },
+    async signUpClosed() {
+      calls.push(['signUpClosed']);
+      return options.signUpClosed ?? true;
+    },
+    async redirectAdmitted(confirmPageUrl) {
+      calls.push(['redirectAdmitted', confirmPageUrl]);
+      return options.redirectAdmitted ?? true;
     },
     async createPasswordlessUser(email) {
       calls.push(['createPasswordlessUser', email]);
@@ -120,6 +131,16 @@ function rpcArgs(calls: Array<Call>, rpcName: string): Record<string, unknown> |
 }
 
 const MINTING = ['createPasswordlessUser', 'mintMagicLink', 'mintRecoveryToken', 'sendMail'];
+
+/** The calls a link request makes before it asks the database: the two deployment checks and the mail settings their confirm page's locale comes from. */
+const LINK_CHECKS = ['signUpClosed', 'mailSettings', 'redirectAdmitted'];
+
+/** The names of the calls after the deployment checks of a link request. */
+function afterChecks(calls: Array<Call>): Array<string> {
+  const all = names(calls);
+  expect(all.slice(0, LINK_CHECKS.length)).toEqual(LINK_CHECKS);
+  return all.slice(LINK_CHECKS.length);
+}
 
 function changeAddress(overrides: Partial<ChangeAddressRequest> = {}): ChangeAddressRequest {
   return {
@@ -533,13 +554,13 @@ describe('send-link and copy-link', () => {
   ])('passes a privileged refusal for %s through and mints and mails nothing', async (_label, request) => {
     const { deps, calls } = fake({ rpc: { admin_link_request: { refused: 'privileged' } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ ok: false, refused: 'privileged' });
-    expect(names(calls)).toEqual(['rpc:admin_link_request']);
+    expect(afterChecks(calls)).toEqual(['rpc:admin_link_request']);
   });
 
   it.each(['throttled', 'no-address', 'not-found'] as const)('passes %s through and mints nothing', async (refused) => {
     const { deps, calls } = fake({ rpc: { admin_link_request: { refused } } });
     expect(await runContestantAdminOperation(linkRequest(), ACTOR, deps)).toStrictEqual({ ok: false, refused });
-    expect(names(calls)).toEqual(['rpc:admin_link_request']);
+    expect(afterChecks(calls)).toEqual(['rpc:admin_link_request']);
   });
 
   it('gives the slot back and answers the internal error when minting fails', async () => {
@@ -555,6 +576,61 @@ describe('send-link and copy-link', () => {
     });
     expect(await runContestantAdminOperation(linkRequest(), ACTOR, deps)).toStrictEqual({ error: 'internal' });
     expect(calls.at(-1)).toEqual(['release', { projectId: PROJECT, address: OLD }]);
+  });
+
+  it.each([
+    ['send-link', linkRequest()],
+    ['copy-link', linkRequest({ operation: 'copy-link' })]
+  ])(
+    'answers %s with the internal error and asks the database nothing while public sign-up is open',
+    async (_label, request) => {
+      const { deps, calls, logs } = fake({
+        rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+        signUpClosed: false
+      });
+      expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+      expect(names(calls)).toEqual(['signUpClosed']);
+      expect(logs).toEqual([['public sign-up is not disabled on this deployment; no link issued']]);
+    }
+  );
+
+  it.each([
+    ['send-link', linkRequest()],
+    ['copy-link', linkRequest({ operation: 'copy-link' })]
+  ])(
+    'answers %s with the internal error and asks the database nothing while the redirect allowlist refuses the confirm page',
+    async (_label, request) => {
+      const { deps, calls, logs } = fake({
+        rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+        redirectAdmitted: false
+      });
+      expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+      expect(names(calls)).toEqual(LINK_CHECKS);
+      expect(logs).toEqual([['SITE_URL is not admitted by the auth redirect allowlist; no link issued']]);
+    }
+  );
+
+  it('asks the redirect allowlist about the confirm page of the project’s default locale, whatever the account’s locale', async () => {
+    const { deps, calls } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'sv' },
+      accountLocale: 'da'
+    });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    expect(calls.filter(([name]) => name === 'redirectAdmitted')).toEqual([
+      ['redirectAdmitted', 'https://vaa.example.test/sv/auth/confirm']
+    ]);
+  });
+
+  it('asks about the confirm page in English when the project’s settings cannot be read', async () => {
+    const { deps, calls } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      settings: new Error('down')
+    });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    expect(calls.filter(([name]) => name === 'redirectAdmitted')).toEqual([
+      ['redirectAdmitted', 'https://vaa.example.test/en/auth/confirm']
+    ]);
   });
 
   it('answers the internal error for an eligible answer of another shape, and mints nothing', async () => {

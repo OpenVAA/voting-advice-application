@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { describeFailure, say } from './failureDetail.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describeFailure, makeLog, say } from './failureDetail.ts';
 
 describe('describeFailure', () => {
   it('keeps a name and a code that are short tokens, and never the message', () => {
@@ -33,5 +33,30 @@ describe('say', () => {
       }
     };
     expect(() => say(deps, 'a line', { name: 'Error' })).not.toThrow();
+  });
+});
+
+describe('makeLog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('writes the prefix and the message, and nothing after them without a detail', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const log = makeLog('some-function:');
+    log('a fixed message');
+    log('another fixed message', {});
+    expect(error.mock.calls).toStrictEqual([
+      ['some-function: a fixed message'],
+      ['some-function: another fixed message']
+    ]);
+  });
+
+  it('writes the name and the code of a failure after the message, as JSON', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    makeLog('some-function:')('a fixed message', { name: 'AuthApiError', code: 'email_exists' });
+    expect(error.mock.calls).toStrictEqual([
+      ['some-function: a fixed message {"name":"AuthApiError","code":"email_exists"}']
+    ]);
   });
 });

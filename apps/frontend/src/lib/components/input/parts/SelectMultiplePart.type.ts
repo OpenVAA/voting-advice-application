@@ -13,7 +13,7 @@ export type SelectMultiplePartProps = {
    */
   id: string;
   /**
-   * The label shown inside the combobox row, which names the combobox, and read out with each chosen option's buttons.
+   * The label shown inside the combobox row, which names the combobox, and read out with each selected option's buttons.
    */
   label: string;
   /**
@@ -25,7 +25,7 @@ export type SelectMultiplePartProps = {
    */
   disabled?: boolean;
   /**
-   * If `locked`, a lock badge is shown and the per-option delete buttons are withheld. @default false
+   * If `locked`, a lock badge is shown and the per-option Remove buttons are withheld. @default false
    */
   locked?: boolean;
   /**
@@ -57,7 +57,7 @@ export type SelectMultiplePartProps = {
    */
   unselectedOptions: ReadonlyArray<AnyChoice>;
   /**
-   * Whether the chosen options can be moved: each chosen row gets a Move up and a Move down button while two or more are chosen and the input is neither locked nor disabled. @default false
+   * Whether the selected options can be moved: each selected row gets a Move up and a Move down button while two or more are selected and the input is neither locked nor disabled. @default false
    */
   ordered?: boolean;
   /**
@@ -69,17 +69,17 @@ export type SelectMultiplePartProps = {
    */
   onShadedBg?: boolean;
   /**
-   * Event handler triggered when an option is chosen in the combobox, to be added to the selection.
+   * Event handler triggered when an option is selected in the combobox, to be added to the selection.
    * @param id - The id of the option to add.
    */
   onAddOption?: (id: Id) => void;
   /**
-   * Event handler triggered when a selected option's delete button is pressed.
+   * Event handler triggered when a selected option's Remove button is pressed.
    * @param id - The id of the option to remove.
    */
-  onDeleteOption?: (id: Id) => void;
+  onRemoveOption?: (id: Id) => void;
   /**
-   * Event handler triggered when a chosen option's Move up or Move down button is pressed.
+   * Event handler triggered when a selected option's Move up or Move down button is pressed.
    * @param id - The id of the option to move.
    * @param direction - Which way to move it.
    */

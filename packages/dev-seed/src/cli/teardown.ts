@@ -8,7 +8,7 @@
  *   3. Prefix length guard — `--prefix ''` or a single char would `LIKE %` against effectively every external_id; refuse.
  *   3b. {@link resolveTeardownTarget}: a `--project-id` that is not a UUID is refused, and so is a non-local Supabase URL without one, both before any client is built.
  *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset `SUPABASE_URL` falls through to the local default in supabaseAdminClient.ts; an unset `SUPABASE_SECRET_KEY` throws, naming the variable. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
- *   5. Read the prefix's rows of the 10 tables, then `bulkDelete` them: at most `BULK_CALL_MAX_ROWS` rows in all go in one call naming each table by the prefix, and the RPC enforces reverse-dependency order server-side; more go in calls of ids planned by `planTeardownDeletes` (`../bulkCalls`), each its own transaction.
+ *   5. Read the prefix's rows of the 10 tables, candidates with their `image`, then `bulkDelete` them: at most `BULK_CALL_MAX_ROWS` rows in all go in one call naming each table by the prefix, and the RPC enforces reverse-dependency order server-side; more go in calls of ids planned by `planTeardownDeletes` (`../bulkCalls`), each its own transaction.
  *   6. Storage Path 2 cleanup: list + remove portraits (authoritative — the pg_net trigger, Path 1, is async-racy).
  *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
  *   7. Print summary to stdout (rows deleted + storage objects removed +
@@ -27,7 +27,7 @@ import { describeCliError, loadRepoEnv, parseProjectIdFlag } from './cliEnv';
 import { TEARDOWN_USAGE } from './teardown-help';
 import { planTeardownDeletes } from '../bulkCalls';
 import { SupabaseAdminClient } from '../supabaseAdminClient';
-import type { TeardownRow } from '../bulkCalls';
+import type { BulkDeleteCollections, TeardownRow } from '../bulkCalls';
 import type { LocalityGuardOptions } from '../localSupabaseUrl';
 
 loadRepoEnv();
@@ -82,18 +82,18 @@ export function resolveTeardownTarget({
  *
  * NOT `accounts` / `projects` / `feedback` — not in schema's `allowed_collections`. NOT `app_settings` — writer merges it, doesn't insert; `db:reset` handles that path.
  *
- * Order listed here doesn't matter: the RPC orders a single call server-side, and `planTeardownDeletes` orders a split teardown.
+ * Listed in the order a split teardown deletes them; the RPC orders a single call server-side. `bulk_delete` deletes questions before candidates and organizations, and deleting a question rewrites the `answers` of every entity that answered it: at election scale that is one update per question per candidate, which alone outlasts a hosted `statement_timeout`. A split teardown therefore deletes the answering entities first. The order respects every foreign key between the tables: nominations before the entities and the election structure they name, factions before their organizations, questions before their categories.
  *
  * Exported so the row-count probe in `tests/` iterates the SAME ten tables `bulk_delete` clears. A second hand-maintained copy under `tests/` would be a duplicated fact free to drift from this one.
  */
 export const ALLOWED_TEARDOWN_TABLES = [
   'nominations',
-  'questions',
-  'question_categories',
   'candidates',
   'factions',
   'alliances',
   'organizations',
+  'questions',
+  'question_categories',
   'constituencies',
   'constituency_groups',
   'elections'
@@ -106,10 +106,7 @@ export type TeardownTable = (typeof ALLOWED_TEARDOWN_TABLES)[number];
  * Minimal interface of the admin client `runTeardown` relies on — lets tests substitute a lightweight fake without constructing a full `SupabaseAdminClient` (which would try to `createClient`).
  */
 interface TeardownClient {
-  bulkDelete(
-    collections: Record<string, { prefix?: string; ids?: Array<string>; external_ids?: Array<string> }>
-  ): Promise<Record<string, unknown>>;
-  listCandidateIdsByPrefix(prefix: string): Promise<Array<string>>;
+  bulkDelete(collections: BulkDeleteCollections): Promise<Record<string, unknown>>;
   listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>>;
   listCandidatePortraitPaths(candidateIds?: Array<string>): Promise<Array<string>>;
   removePortraitStorageObjects(paths: Array<string>): Promise<number>;
@@ -164,21 +161,21 @@ export async function runTeardown(
 ): Promise<TeardownResult> {
   assertTeardownPrefix(prefix, 'runTeardown');
 
-  // Step 1: collect the candidate UUIDs matching the prefix BEFORE we delete the DB rows. After bulkDelete runs, `candidates.external_id LIKE $prefix%` returns nothing, so we'd have no way to scope the storage cleanup — and enumerating all portraits under `${projectId}/candidates/` would wipe every seeded prefix's portraits, not just this one's. Running with a non-default prefix against a DB that already has rows of another prefix would silently destroy the other prefix's portraits.
-  const candidateIds = await client.listCandidateIdsByPrefix(prefix);
-
-  // Step 2: bulkDelete rows with the configured prefix (guardrail above), in one call or, at election scale, in several.
+  // Step 1: read the prefix's rows BEFORE deleting them. After bulkDelete runs, `external_id LIKE $prefix%` returns nothing, so the candidates read here are what scopes the storage cleanup — enumerating all portraits under `${projectId}/candidates/` would wipe every seeded prefix's portraits, not just this one's.
   const rowsByTable: Partial<Record<TeardownTable, Array<TeardownRow>>> = {};
   for (const table of ALLOWED_TEARDOWN_TABLES) {
     rowsByTable[table] = await client.listTeardownRows(table, prefix);
   }
+  const candidateIds = (rowsByTable.candidates ?? []).filter((row) => row.image != null).map((row) => row.id);
+
+  // Step 2: bulkDelete rows with the configured prefix (guardrail above), in one call or, at election scale, in several.
   let rowsDeleted = 0;
   for (const collections of planTeardownDeletes(ALLOWED_TEARDOWN_TABLES, rowsByTable, prefix)) {
     rowsDeleted += countDeletedRows(await client.bulkDelete(collections));
   }
 
   // Step 3: Storage Path 2 — explicit list + remove; this is the primary path.
-  // Path 1 (AFTER-DELETE trigger + pg_net) fires asynchronously; we do NOT rely on it for deterministic teardown. The UUID list from step 1 scopes the cleanup to exactly the candidates this prefix owned.
+  // Path 1 (AFTER-DELETE trigger + pg_net) fires asynchronously; we do NOT rely on it for deterministic teardown. The candidates from step 1 that have an image scope the cleanup to exactly the portraits this prefix owned.
   const portraitPaths = await client.listCandidatePortraitPaths(candidateIds);
   const storageRemoved = await client.removePortraitStorageObjects(portraitPaths);
 

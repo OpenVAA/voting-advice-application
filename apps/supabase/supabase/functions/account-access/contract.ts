@@ -14,9 +14,6 @@ import { isPlainObject, isUuid } from '../_shared/guards.ts';
 import { LINK_APPS } from '../_shared/signInLink.ts';
 import type { LinkApp } from '../_shared/signInLink.ts';
 
-export { LINK_APPS };
-export type { LinkApp };
-
 /** The three words a code check can answer. */
 export type CodeStatus = 'valid' | 'used' | 'unknown';
 

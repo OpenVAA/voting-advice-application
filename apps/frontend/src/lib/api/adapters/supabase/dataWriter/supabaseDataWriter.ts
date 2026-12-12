@@ -869,7 +869,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   /**
    * Record a name-change request of a confirmed entity the caller edits.
    * @param opts - The entity and the names asked for.
-   * @returns `ok` with the request's id and exact version, `locked`, `notConfirmed`, `forbidden`, or a failure.
+   * @returns `success` with the request's id and exact version, `locked`, `notConfirmed`, `forbidden`, or a failure.
    */
   protected async _requestNameChange({
     type,
@@ -891,7 +891,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     }
     const reply = NameChangeRequestReplySchema.safeParse(data);
     if (!reply.success) return reportReplyFailure('request_entity_name_change', reply.error);
-    return { type: 'ok', id: reply.data.id, version: reply.data.updated_at };
+    return { type: 'success', id: reply.data.id, version: reply.data.updated_at };
   }
 
   /**
@@ -913,14 +913,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   /**
    * Dismiss one decided notice of an entity the caller edits.
    * @param requestId - The notice.
-   * @returns `ok`, or a failure for a refused or failed write.
+   * @returns `success`, or a failure for a refused or failed write.
    */
   protected async _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult> {
     const { error } = await this.supabase.rpc('dismiss_contestant_notice', {
       p_project_id: this.projectId,
       p_request_id: requestId
     });
-    if (!error) return { type: 'ok' };
+    if (!error) return { type: 'success' };
     log.warn(NOTICE_CALL_FAILURE_MESSAGE, { call: 'dismiss_contestant_notice', code: error.code });
     return { type: 'failure' };
   }

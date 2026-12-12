@@ -48,3 +48,16 @@ export function say(
     // Nothing can be done about a logger that fails, and the outcome does not depend on it.
   }
 }
+
+/**
+ * The one writer of a function's log lines. A caller passes a fixed message and, at most, the name and code of a failure from {@link describeFailure}.
+ *
+ * @param prefix - The function's prefix, written before every message
+ * @returns A logger that writes `<prefix> <message>` to the console's error stream, followed by the detail as JSON when it holds a name or a code
+ */
+export function makeLog(prefix: string): (message: string, detail?: LogDetail) => void {
+  return (message, detail) => {
+    const suffix = detail && Object.keys(detail).length > 0 ? ` ${JSON.stringify(detail)}` : '';
+    console.error(`${prefix} ${message}${suffix}`);
+  };
+}

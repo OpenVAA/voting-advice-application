@@ -47,7 +47,8 @@ export async function load({ fetch, locals, parent, url }) {
 
   const writer = createAdminWriter({ fetch, locals });
   const outcome = await writer.listPendingTasks(writerQueryOf(query));
-  if (outcome.type !== 'ok') return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, parents: null, error: true };
+  if (outcome.type !== 'success')
+    return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, parents: null, error: true };
   const mayResolve = resolveRightsOf(outcome.page);
 
   let parents: ParentLists | null = null;
@@ -56,7 +57,7 @@ export async function load({ fetch, locals, parent, url }) {
       writer.listParentEntities('organization'),
       writer.listParentEntities('alliance')
     ]);
-    if (organization.type === 'ok' && alliance.type === 'ok')
+    if (organization.type === 'success' && alliance.type === 'success')
       parents = { organization: organization.entities, alliance: alliance.entities };
   }
   return { query, page: outcome.page, mayResolve, parents, error: false };
@@ -77,11 +78,11 @@ export const actions = {
     switch (outcome.type) {
       case 'forbidden':
         return fail(403, { type: 'error' as const, error: 'Administrator access required' });
-      case 'bad-input':
+      case 'invalid':
         return badInput();
       case 'failure':
         return internalError('nominationActions');
-      case 'done': {
+      case 'success': {
         const noticeFailed = outcome.batchId === null ? false : !(await mailed(writer, outcome.batchId));
         const results: Array<NominationActionResult> = outcome.results;
         return { type: 'done' as const, results, noticeFailed };
@@ -128,7 +129,7 @@ function isAcceptedImage(value: FormDataEntryValue | null): value is File {
 async function mailed(writer: ReturnType<typeof createAdminWriter>, batchId: string): Promise<boolean> {
   try {
     const outcome = await writer.notifyOutcome(batchId);
-    if (outcome.type === 'sent' && outcome.failed === 0) return true;
+    if (outcome.type === 'success' && outcome.failed === 0) return true;
   } catch {
     // Reported below as a failed mail; the resolution has landed either way.
   }

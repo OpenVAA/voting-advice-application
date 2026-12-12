@@ -23,7 +23,7 @@ import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale }
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
-import type { OutgoingMail } from './linkIssue.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 /** What the operation reads of the account the caller's access token names. */

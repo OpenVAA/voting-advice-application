@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { isMissingFunction, issueRecoveryLink, issueSignInLink, readRecoveryEligibility } from './linkIssue.ts';
+import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
 import {
   EMPTY_MAIL_SETTINGS,
   parseMailSettings,
@@ -13,7 +13,8 @@ import {
   renderSignInMail
 } from '../_shared/mailTemplates.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
-import type { LinkIssueDeps, LinkIssueOutcome, OutgoingMail } from './linkIssue.ts';
+import type { LinkIssueDeps, LinkIssueOutcome } from './linkIssue.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -32,7 +33,7 @@ type Step =
   | 'requestEligibility'
   | 'recoveryEligibility'
   | 'createPasswordlessUser'
-  | 'mintToken'
+  | 'mintMagicLink'
   | 'mintRecoveryToken'
   | 'sendMail'
   | 'release'
@@ -52,7 +53,7 @@ interface Behaviour {
   eligibility?: () => Promise<string | null>;
   /** What the database answers a recovery request. Without it the answer is the recovery mail for the address. */
   recovery?: () => Promise<{ address: string; mail: 'recovery' | 'sign-in' } | null>;
-  failAt?: 'createPasswordlessUser' | 'mintToken' | 'mintRecoveryToken' | 'sendMail';
+  failAt?: 'createPasswordlessUser' | 'mintMagicLink' | 'mintRecoveryToken' | 'sendMail';
   tokenHash?: string;
   recoveryTokenHash?: string;
   releaseRejects?: boolean;
@@ -106,9 +107,9 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
       record('createPasswordlessUser', address);
       failIf('createPasswordlessUser');
     },
-    async mintToken(address) {
-      record('mintToken', address);
-      failIf('mintToken');
+    async mintMagicLink(address) {
+      record('mintMagicLink', address);
+      failIf('mintMagicLink');
       return behaviour.tokenHash ?? TOKEN_HASH;
     },
     async mintRecoveryToken(address) {
@@ -178,7 +179,7 @@ const PATHS: Array<[string, Behaviour, LinkIssueOutcome]> = [
   ['a confirm page URL the auth service refuses', { redirectAdmitted: async () => false }, 'not-sent'],
   ['an address the database calls ineligible', { eligibility: async () => null }, 'not-sent'],
   ['a failed user creation', { failAt: 'createPasswordlessUser' }, 'not-sent'],
-  ['a failed token issue', { failAt: 'mintToken' }, 'not-sent'],
+  ['a failed token issue', { failAt: 'mintMagicLink' }, 'not-sent'],
   ['a failed send', { failAt: 'sendMail' }, 'not-sent']
 ];
 
@@ -192,7 +193,7 @@ describe('a successful issue', () => {
       'redirectAdmitted',
       'requestEligibility',
       'createPasswordlessUser',
-      'mintToken',
+      'mintMagicLink',
       'sendMail'
     ]);
   });
@@ -222,7 +223,7 @@ describe('a successful issue', () => {
     const { deps, recorded } = harness({ eligibility: async () => claimant });
     await issueSignInLink(request({ email: 'someone.else@example.org' }), deps);
     expect(callsOf(recorded, 'createPasswordlessUser')[0].args).toEqual([claimant]);
-    expect(callsOf(recorded, 'mintToken')[0].args).toEqual([claimant]);
+    expect(callsOf(recorded, 'mintMagicLink')[0].args).toEqual([claimant]);
     expect(recorded.mails).toHaveLength(1);
     expect(recorded.mails[0].to).toBe(claimant);
   });
@@ -339,8 +340,8 @@ describe('an address the database calls ineligible', () => {
 describe('a slot that was taken and mailed nothing is given back', () => {
   it.each([
     ['createPasswordlessUser', ['createPasswordlessUser', 'release']],
-    ['mintToken', ['createPasswordlessUser', 'mintToken', 'release']],
-    ['sendMail', ['createPasswordlessUser', 'mintToken', 'sendMail', 'release']]
+    ['mintMagicLink', ['createPasswordlessUser', 'mintMagicLink', 'release']],
+    ['sendMail', ['createPasswordlessUser', 'mintMagicLink', 'sendMail', 'release']]
   ] as Array<[NonNullable<Behaviour['failAt']>, Array<Step>]>)(
     'calls release exactly once with the project, the address and the code when %s fails, and resolves not-sent',
     async (failAt, tail) => {
@@ -367,7 +368,7 @@ describe('a slot that was taken and mailed nothing is given back', () => {
   });
 
   it('releases with a null code for a request that named an address only', async () => {
-    const { deps, recorded } = harness({ failAt: 'mintToken' });
+    const { deps, recorded } = harness({ failAt: 'mintMagicLink' });
     await issueSignInLink(request({ code: null }), deps);
     expect(callsOf(recorded, 'release')[0].args).toEqual([{ projectId: PROJECT, address: ADDRESS, code: null }]);
   });
@@ -465,7 +466,7 @@ describe('the log', () => {
   });
 
   it('carries the name and the code of a failure and nothing else of it', async () => {
-    const { deps, recorded } = harness({ failAt: 'mintToken' });
+    const { deps, recorded } = harness({ failAt: 'mintMagicLink' });
     await issueSignInLink(request(), deps);
     expect(recorded.logs).toEqual([
       [
@@ -535,7 +536,7 @@ const RECOVERY_PATHS: Array<[string, Behaviour, LinkIssueOutcome]> = [
     { recovery: signInAnswer, failAt: 'createPasswordlessUser' },
     'not-sent'
   ],
-  ['a failed token issue on the sign-in arm', { recovery: signInAnswer, failAt: 'mintToken' }, 'not-sent'],
+  ['a failed token issue on the sign-in arm', { recovery: signInAnswer, failAt: 'mintMagicLink' }, 'not-sent'],
   ['a failed send of the sign-in mail', { recovery: signInAnswer, failAt: 'sendMail' }, 'not-sent']
 ];
 
@@ -557,7 +558,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
     const { deps, recorded } = harness();
     await issueRecoveryLink(recoveryRequest({ witness: WITNESS }), deps);
     expect(callsOf(recorded, 'createPasswordlessUser')).toEqual([]);
-    expect(callsOf(recorded, 'mintToken')).toEqual([]);
+    expect(callsOf(recorded, 'mintMagicLink')).toEqual([]);
     expect(callsOf(recorded, 'requestEligibility')).toEqual([]);
   });
 
@@ -632,7 +633,7 @@ describe('issueRecoveryLink: an address the database answers sign-in for', () =>
       'redirectAdmitted',
       'recoveryEligibility',
       'createPasswordlessUser',
-      'mintToken',
+      'mintMagicLink',
       'sendMail'
     ]);
     expect(callsOf(recorded, 'mintRecoveryToken')).toEqual([]);
@@ -646,7 +647,7 @@ describe('issueRecoveryLink: an address the database answers sign-in for', () =>
     const mail = onlyMail(recorded);
     const link = `${SITE_URL}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
     expect(onlyCall(recorded, 'createPasswordlessUser').args).toEqual([invitee]);
-    expect(onlyCall(recorded, 'mintToken').args).toEqual([invitee]);
+    expect(onlyCall(recorded, 'mintMagicLink').args).toEqual([invitee]);
     expect(mail.to).toBe(invitee);
     expect(mail.subject).toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
@@ -732,8 +733,8 @@ describe('issueRecoveryLink: a slot that was taken and mailed nothing is given b
     ['mintRecoveryToken', {}, ['mintRecoveryToken', 'release']],
     ['sendMail', {}, ['mintRecoveryToken', 'sendMail', 'release']],
     ['createPasswordlessUser', { recovery: signInAnswer }, ['createPasswordlessUser', 'release']],
-    ['mintToken', { recovery: signInAnswer }, ['createPasswordlessUser', 'mintToken', 'release']],
-    ['sendMail', { recovery: signInAnswer }, ['createPasswordlessUser', 'mintToken', 'sendMail', 'release']]
+    ['mintMagicLink', { recovery: signInAnswer }, ['createPasswordlessUser', 'mintMagicLink', 'release']],
+    ['sendMail', { recovery: signInAnswer }, ['createPasswordlessUser', 'mintMagicLink', 'sendMail', 'release']]
   ] as Array<[NonNullable<Behaviour['failAt']>, Behaviour, Array<Step>]>)(
     'calls release exactly once with the project, the address and no code when %s fails, and resolves not-sent (%j)',
     async (failAt, behaviour, tail) => {
@@ -877,36 +878,6 @@ describe('issueRecoveryLink: the log', () => {
     await expect(issueRecoveryLink(recoveryRequest({ witness: WITNESS }), failing.deps)).resolves.toBe('not-sent');
     expect(callsOf(failing.recorded, 'release')).toHaveLength(1);
     expect(callsOf(failing.recorded, 'completeWitness')).toHaveLength(1);
-  });
-});
-
-describe('readRecoveryEligibility: what the database’s answer to a recovery request is read as', () => {
-  it.each([['recovery'], ['sign-in']] as Array<['recovery' | 'sign-in']>)(
-    'reads the address and the kind of mail of an answer naming %s',
-    (mail) => {
-      expect(readRecoveryEligibility({ email: ADDRESS, mail })).toEqual({ address: ADDRESS, mail });
-    }
-  );
-
-  it('reads the two members it knows and no other', () => {
-    const read = readRecoveryEligibility({ email: ADDRESS, mail: 'recovery', user_id: 'x', reason: 'holder' });
-    expect(Object.keys(read ?? {}).sort()).toEqual(['address', 'mail']);
-  });
-
-  it.each([
-    ['null', null],
-    ['undefined', undefined],
-    ['a bare address', ADDRESS],
-    ['a number', 7],
-    ['an array', [ADDRESS, 'recovery']],
-    ['an object with a blank address', { email: '', mail: 'recovery' }],
-    ['an object with no address', { mail: 'recovery' }],
-    ['an object whose address is not a string', { email: 7, mail: 'recovery' }],
-    ['an object naming a third kind of mail', { email: ADDRESS, mail: 'invite' }],
-    ['an object naming no kind of mail', { email: ADDRESS }],
-    ['an object naming its kind in another case', { email: ADDRESS, mail: 'Recovery' }]
-  ])('reads %s as null', (_label, answer) => {
-    expect(readRecoveryEligibility(answer)).toBeNull();
   });
 });
 

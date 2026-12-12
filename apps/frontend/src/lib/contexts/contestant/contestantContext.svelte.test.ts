@@ -891,7 +891,7 @@ describe('contestantContext — taskState.allComplete and the required name fiel
       pageBox.page = {
         data: {
           user: { id: 'admin-1' },
-          actAs: { entityType: loaded.type, entityId: ENTITY_ID, contestantLock: null },
+          actAs: { entityType: loaded.type, entityId: ENTITY_ID, contestantLock: 'open' },
           contestantUserData: { ...userData, entity: { ...userData.entity, confirmed: false } }
         },
         params: { entityType: loaded.type, entityId: ENTITY_ID }
@@ -1766,7 +1766,7 @@ describe('contestantContext — an administrator acting as the entity', () => {
   it('builds a candidate from its first and last name', async () => {
     pageBox.page = {
       data: {
-        actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+        actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' },
         contestantUserData: {
           entity: { type: 'candidate', id: ENTITY_ID, firstName: 'A', lastName: 'B', confirmed: false, answers: {} }
         }

@@ -69,7 +69,7 @@ beforeEach(() => {
   mocks.requireAdminAction.mockReset();
   mocks.createAdminWriter.mockClear();
   mocks.listParentEntities.mockImplementation(async (kind: string) => ({
-    type: 'ok',
+    type: 'success',
     entities: kind === 'organization' ? PARTIES : ALLIANCES
   }));
 });
@@ -87,7 +87,7 @@ describe('the pending-tasks load', () => {
   });
 
   it('passes the parsed query to the writer and answers the page with its rights', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: { ...PAGE, may_resolve_nominations: false } });
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: { ...PAGE, may_resolve_nominations: false } });
     const data = await run(`?kind=name-change&election=${ELECTION}&q=Uusi&page=2`, true);
     expect(mocks.listPendingTasks).toHaveBeenCalledWith({
       kind: 'name-change',
@@ -106,14 +106,14 @@ describe('the pending-tasks load', () => {
   });
 
   it('answers both rights when the database does, with the parties and alliances to link or merge to', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
     const data = await run('', true);
     expect(data.mayResolve).toEqual({ nominations: true, names: true });
     expect(data.parents).toEqual({ organization: PARTIES, alliance: ALLIANCES });
   });
 
   it('reads no parent lists for a user who may decide names but not resolve nominations', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: { ...PAGE, may_resolve_nominations: false } });
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: { ...PAGE, may_resolve_nominations: false } });
     const data = await run('', true);
     expect(data.mayResolve).toEqual({ nominations: false, names: true });
     expect(data.parents).toBeNull();
@@ -121,8 +121,8 @@ describe('the pending-tasks load', () => {
   });
 
   it('answers no parent lists when either could not be read, and the page still', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
-    mocks.listParentEntities.mockResolvedValueOnce({ type: 'ok', entities: PARTIES });
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
+    mocks.listParentEntities.mockResolvedValueOnce({ type: 'success', entities: PARTIES });
     mocks.listParentEntities.mockResolvedValueOnce({ type: 'failure' });
     const data = await run('', true);
     expect(data.page).toEqual(PAGE);
@@ -130,7 +130,7 @@ describe('the pending-tasks load', () => {
   });
 
   it('never lets an unknown or hostile parameter reach the writer', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
     await run('?kind=bogus&election=x&page=-1&limit=1000&offset=9&p_project_id=other', true);
     expect(mocks.listPendingTasks).toHaveBeenCalledWith({ page: 1 });
   });
@@ -213,7 +213,7 @@ describe('the apply action', () => {
   });
 
   it('answers 400 for an argument the database refuses and 500 for a failure', async () => {
-    mocks.nominationActions.mockResolvedValueOnce({ type: 'bad-input' });
+    mocks.nominationActions.mockResolvedValueOnce({ type: 'invalid' });
     expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 400 });
     mocks.nominationActions.mockResolvedValueOnce({ type: 'failure' });
     expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 500 });
@@ -221,7 +221,7 @@ describe('the apply action', () => {
 
   it('applies the actions as posted and answers done without mailing when no notice was recorded', async () => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: null, results });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: null, results });
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: false });
     expect(mocks.nominationActions).toHaveBeenCalledWith([CONFIRM]);
     expect(mocks.notifyOutcome).not.toHaveBeenCalled();
@@ -229,8 +229,8 @@ describe('the apply action', () => {
 
   it('mails the batch once after a call that recorded notices', async () => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
-    mocks.notifyOutcome.mockResolvedValue({ type: 'sent', mailed: 1, failed: 0 });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: BATCH, results });
+    mocks.notifyOutcome.mockResolvedValue({ type: 'success', mailed: 1, failed: 0 });
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: false });
     expect(mocks.notifyOutcome).toHaveBeenCalledTimes(1);
     expect(mocks.notifyOutcome).toHaveBeenCalledWith(BATCH);
@@ -238,17 +238,17 @@ describe('the apply action', () => {
 
   it.each([
     ['the mail call failed', { type: 'failure' }],
-    ['a mail was not accepted', { type: 'sent', mailed: 1, failed: 1 }]
+    ['a mail was not accepted', { type: 'success', mailed: 1, failed: 1 }]
   ])('answers done with noticeFailed when %s, and the resolution stands', async (_, notify) => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: BATCH, results });
     mocks.notifyOutcome.mockResolvedValue(notify);
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
   });
 
   it('answers done with noticeFailed when the mail call throws', async () => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: BATCH, results });
     mocks.notifyOutcome.mockRejectedValue(new Error('network'));
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
   });

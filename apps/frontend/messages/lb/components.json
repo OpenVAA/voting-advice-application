@@ -30,8 +30,8 @@
       "hideTranslationsLabel": "Iwwersetzunge verstoppen",
       "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",
       "itemPosition": "Element {position} vun {count}",
-      "moveOptionDown": "{option} erofréckelen",
-      "moveOptionUp": "{option} eropréckelen",
+      "moveOptionDown": "{option} erofréckelen, {position}, {field}",
+      "moveOptionUp": "{option} eropréckelen, {position}, {field}",
       "multilingualInfo": "Dir kënnt Är Äntwert a sämtleche Sprooche vun der Applikatioun aginn, wann Dir wëllt.",
       "noColor": "Keng Faarf",
       "noImage": "Keen Bild",
@@ -39,6 +39,7 @@
       "optionAdded": "{option} derbäigesat. {selection}",
       "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
       "optionRemoved": "{option} ewechgeholl. {selection}",
+      "removeOptionInField": "{option} auswielen ophiewen, {position}, {field}",
       "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
       "selectAnother": "Aner auswielen",
       "selectFirst": "Als éischt auswielen",
@@ -54,11 +55,11 @@
       "add": "Element derbäisetzen",
       "itemMoved": "Element op d'Plaz {position} vun {count} geréckelt",
       "itemRemoved": "Element {position} ewechgeholl",
-      "moveDown": "No ënnen réckelen",
-      "moveUp": "No uewen réckelen",
+      "moveDown": "No ënnen réckelen, {position}",
+      "moveUp": "No uewen réckelen, {position}",
       "namedItemMoved": "„{text}“ op d'Plaz {position} vun {count} geréckelt",
       "namedItemRemoved": "„{text}“ ewechgeholl",
-      "remove": "Element ewechhuelen"
+      "remove": "Element ewechhuelen, {position}"
     },
     "passwordInput": {
       "password": "Passwuert",

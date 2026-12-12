@@ -1251,7 +1251,7 @@ describe('the contestant home page — an administrator acting as the entity', (
 
   /** What the page knows while an administrator acts as the candidate. */
   const ACT_AS: Pick<Box, 'actAs'> = {
-    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null }
+    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' }
   };
 
   it("lists the tasks but no email task, whose address is the administrator's own", () => {

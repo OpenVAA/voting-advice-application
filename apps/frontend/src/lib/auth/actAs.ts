@@ -1,16 +1,12 @@
-import { CONTESTANT_EDITING, getContestantEditing } from '@openvaa/app-shared';
+import { getContestantEditing } from '@openvaa/app-shared';
 import { ADMIN_GRANTS, hasAnyGrant } from './roles';
-import type { ContestantAppSettingsInput, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantAppSettingsInput, ContestantEditing, ServedEntityType } from '@openvaa/app-shared';
 import type { GrantClaim } from './roles';
 
 /**
- * The lock that holds for an entity's own users, which an admin acting as the entity works past.
- * - `closed`: the Contestant App is closed (`access.contestantApp` is `false`).
- * - `locked`: the entity's own users can change nothing of it.
- * - `nominationsLocked`: the entity's own users can change nothing of its nominations.
- * - `null`: no lock holds.
+ * The lock that holds for an entity's own users, which an admin acting as the entity works past: `closed` when the Contestant App is closed (`access.contestantApp` is `false`), otherwise the value of `access.contestantEditing`, `open` when no lock holds.
  */
-export type ContestantLock = 'closed' | 'locked' | 'nominationsLocked' | null;
+export type ContestantLock = ContestantEditing | 'closed';
 
 /**
  * What a Contestant App page knows of an admin acting as an entity: the entity named by the route and the lock that holds for the entity's own users.
@@ -62,12 +58,8 @@ export function isActAs(
  * Like {@link isActAs}, this informs what a page shows; the database enforces the lock for the entity's own users and lets an admin through.
  *
  * @param appSettings - The settings to read.
- * @returns The lock, or `null` when none holds.
+ * @returns The lock, `open` when none holds.
  */
 export function contestantLockOf(appSettings: ContestantAppSettingsInput): ContestantLock {
-  if (appSettings?.access?.contestantApp === false) return 'closed';
-  const editing = getContestantEditing(appSettings);
-  if (editing === CONTESTANT_EDITING.Locked) return 'locked';
-  if (editing === CONTESTANT_EDITING.NominationsLocked) return 'nominationsLocked';
-  return null;
+  return appSettings?.access?.contestantApp === false ? 'closed' : getContestantEditing(appSettings);
 }

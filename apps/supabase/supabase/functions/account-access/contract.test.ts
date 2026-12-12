@@ -169,10 +169,6 @@ describe('parseAccountAccessRequest: well-formed bodies', () => {
 });
 
 describe('parseAccountAccessRequest: the app a recovery request was made in', () => {
-  it('names two apps, the Contestant App and the Admin App', () => {
-    expect([...contract.LINK_APPS]).toEqual(['contestant', 'admin']);
-  });
-
   it.each([
     ['absent', {}],
     ['null', { app: null }]

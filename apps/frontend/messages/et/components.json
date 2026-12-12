@@ -30,8 +30,8 @@
       "hideTranslationsLabel": "Peida tõlked",
       "imageInfo": "Pildi maksimaalne suurus on {maxFilesize} MB. Palun ole kannatlik salvestamisel, sest pildi laadimine võib veidi aega võtta.",
       "itemPosition": "kirje {position}/{count}",
-      "moveOptionDown": "Liiguta {option} alla",
-      "moveOptionUp": "Liiguta {option} üles",
+      "moveOptionDown": "Liiguta {option} alla, {position}, {field}",
+      "moveOptionUp": "Liiguta {option} üles, {position}, {field}",
       "multilingualInfo": "Soovi korral saad sisestada oma vastuse kõigis rakenduse keeltes.",
       "noColor": "Värv puudub",
       "noImage": "Pilt puudub",
@@ -39,6 +39,7 @@
       "optionAdded": "{option} lisatud. {selection}",
       "optionMoved": "{option} on nüüd kohal {position}/{count}",
       "optionRemoved": "{option} eemaldatud. {selection}",
+      "removeOptionInField": "Eemalda valik: {option}, {position}, {field}",
       "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
       "selectAnother": "Vali veel",
       "selectFirst": "Vali esimene",
@@ -54,11 +55,11 @@
       "add": "Lisa kirje",
       "itemMoved": "Kirje on nüüd kohal {position}/{count}",
       "itemRemoved": "Kirje {position} eemaldatud",
-      "moveDown": "Liiguta alla",
-      "moveUp": "Liiguta üles",
+      "moveDown": "Liiguta alla, {position}",
+      "moveUp": "Liiguta üles, {position}",
       "namedItemMoved": "„{text}“ on nüüd kohal {position}/{count}",
       "namedItemRemoved": "„{text}“ eemaldatud",
-      "remove": "Eemalda kirje"
+      "remove": "Eemalda kirje, {position}"
     },
     "passwordInput": {
       "password": "Parool",
