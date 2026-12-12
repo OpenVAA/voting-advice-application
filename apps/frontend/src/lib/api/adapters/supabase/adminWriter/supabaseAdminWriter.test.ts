@@ -834,7 +834,7 @@ describe('SupabaseAdminWriter', () => {
       it('asks for one page of 50 with the filters, and null for a filter not set', async () => {
         mockSupabase.rpc.mockResolvedValue({ data: EMPTY_PAGE, error: null });
         await expect(
-          writer.listPendingTasks({ kind: 'provisional', electionId: ENTITY, search: 'green', page: 3 })
+          writer.listPendingTasks({ kind: 'provisional', election: ENTITY, q: 'green', page: 3 })
         ).resolves.toEqual({ type: 'success', page: EMPTY_PAGE });
         expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks', {
           p_project_id: PROJECT_ID,

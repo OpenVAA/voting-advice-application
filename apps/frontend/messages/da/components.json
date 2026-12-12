@@ -26,6 +26,7 @@
         "invalidUrl": "URL'en er ugyldig.",
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Skjul",
       "hideTranslationsLabel": "Skjul oversættelser",
       "imageInfo": "Den maksimale billedstørrelse er {maxFilesize} MB. Hav tålmodighed, da billedet kan tage lidt tid at indlæse.",

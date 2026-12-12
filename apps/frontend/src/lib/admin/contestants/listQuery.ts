@@ -1,4 +1,5 @@
 import { CONTESTANT_ACCOUNT_STATES, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { pageCount, pageParam, searchParam } from '#lib/admin/utils/urlList.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { ContestantAccountState, ServedEntityType } from '@openvaa/app-shared';
 
@@ -28,12 +29,6 @@ export interface ContestantListQuery {
 /** The tab shown when the address names none. */
 const DEFAULT_TAB: ServedEntityType = 'candidate';
 
-/** The longest search text, in characters, the Edge Function accepts after trimming. */
-const QUERY_MAX_LENGTH = 200;
-
-/** The highest page the Edge Function reads; a higher one reads as this one. */
-const MAX_PAGE = 10000;
-
 /** The address-bar values of the confirmation filter. */
 const CONFIRMED_KEYS = ['yes', 'no'] as const;
 
@@ -50,11 +45,11 @@ const CONFIRMED_VALUES: Record<(typeof CONFIRMED_KEYS)[number], boolean> = { yes
 export function parseContestantListQuery(params: URLSearchParams): ContestantListQuery {
   const query: ContestantListQuery = {
     tab: oneOf(SERVED_ENTITY_TYPES, params.get('tab')) ?? DEFAULT_TAB,
-    page: pageOf(params.get('page')),
+    page: pageParam(params.get('page')),
     filters: {}
   };
-  const q = (params.get('q') ?? '').trim().slice(0, QUERY_MAX_LENGTH).trim();
-  if (q !== '') query.q = q;
+  const q = searchParam(params.get('q'));
+  if (q) query.q = q;
 
   const state = oneOf<ContestantAccountState>(CONTESTANT_ACCOUNT_STATES, params.get('state'));
   if (state) query.filters.state = state;
@@ -91,13 +86,6 @@ function oneOf<TValue extends string>(values: ReadonlyArray<TValue>, value: stri
   return values.find((candidate) => candidate === value);
 }
 
-/** The page: an integer written in decimal digits alone, from 1 up to {@link MAX_PAGE}; 1 for anything else. */
-function pageOf(value: string | null): number {
-  if (value === null || !/^[0-9]+$/.test(value)) return 1;
-  const page = Number(value);
-  return page < 1 ? 1 : Math.min(page, MAX_PAGE);
-}
-
 /** A uuid in lower case, or undefined when the value is not one. */
 function uuidOf(value: string | null): string | undefined {
   const lowered = value?.toLowerCase();
@@ -113,5 +101,5 @@ export const CONTESTANT_LIST_PAGE_SIZE = 50;
  * @returns The page count, at least 1, so an empty list is one empty page.
  */
 export function contestantListPageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / CONTESTANT_LIST_PAGE_SIZE));
+  return pageCount(total, CONTESTANT_LIST_PAGE_SIZE);
 }

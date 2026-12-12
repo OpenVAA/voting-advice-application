@@ -1,10 +1,10 @@
 /**
- * The two textarea kinds of `Input` with `commitOn: 'input'`: the text is reported once typing has paused, at once when the field is committed, and before the input is destroyed; a pending report goes to the `onChange` given when the text was typed, with the text as typed; a caller's own `oninput` is still called; and the default commit mode reports on `change` alone.
+ * The two textarea kinds of `Input` with `commitOn: 'input'`: the text is reported at once when the field is committed; a pending report goes to the `onChange` given when the text was typed, and a multilingual one holds the typed locale over the others, with the text as typed; a caller's own `oninput` is still called; and the default commit mode reports on `change` alone. The pause and the report on destruction are held by `textareaCommit.svelte.test.ts`.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TEXTAREA_COMMIT_DELAY_MS } from './shared';
+import { TEXTAREA_COMMIT_DELAY_MS } from './textareaCommit.svelte';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -67,17 +67,6 @@ function type(text: string): void {
 }
 
 describe('Input textarea — commitOn input', () => {
-  it('reports the text once typing has paused', () => {
-    const onChange = vi.fn();
-    render({ type: 'textarea', commitOn: 'input', value: '', onChange });
-    type('abc');
-    vi.advanceTimersByTime(TEXTAREA_COMMIT_DELAY_MS - 1);
-    expect(onChange).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith('abc');
-  });
-
   it('reports at once when the field is committed, and not again when the pause ends', () => {
     const onChange = vi.fn();
     render({ type: 'textarea', commitOn: 'input', value: '', onChange });
@@ -87,16 +76,6 @@ describe('Input textarea — commitOn input', () => {
     expect(onChange).toHaveBeenLastCalledWith('abc');
     vi.advanceTimersByTime(TEXTAREA_COMMIT_DELAY_MS * 2);
     expect(onChange).toHaveBeenCalledTimes(1);
-  });
-
-  it('reports a pending text when the input is destroyed', () => {
-    const onChange = vi.fn();
-    render({ type: 'textarea', commitOn: 'input', value: '', onChange });
-    type('abc');
-    unmount(component!);
-    component = undefined;
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith('abc');
   });
 
   it('reports to the onChange given when the text was typed, not to one that replaced it', () => {

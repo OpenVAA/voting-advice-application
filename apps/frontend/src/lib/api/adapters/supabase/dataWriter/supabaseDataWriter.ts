@@ -3,8 +3,7 @@ import {
   getLocalized,
   log,
   NameChangeRequestReplySchema,
-  SERVED_ENTITY_TYPES,
-  staticSettings
+  SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
@@ -17,6 +16,7 @@ import {
   hasDefaultLocaleName,
   isPlaceholderAddress
 } from '#lib/contestant/utils/identityProviderAccount.ts';
+import { isOfferedLocale } from '#lib/i18n/index.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { toHexColor } from '#lib/utils/color/toHexColor.ts';
@@ -111,15 +111,6 @@ import type { ParseSource } from '../utils/parseOutcome.type';
  * The user metadata key the account's preferred locale is stored under, the one `public.resolve_email_variables` reads for the account's mail.
  */
 const PREFERRED_LOCALE_KEY = 'preferred_locale';
-
-/**
- * The value when it is the code of one of `staticSettings.supportedLocales`, else `undefined`.
- */
-function supportedLocaleOf(value: unknown): string | undefined {
-  return typeof value === 'string' && staticSettings.supportedLocales.some(({ code }) => code === value)
-    ? value
-    : undefined;
-}
 
 /**
  * How many sign-outs of the browser's client this document is making now. The client reports a sign-out before its `signOut` returns, so a sign-out reported while this is above zero is this document's own. Only a browser counts: a server render has no other tab to tell its own sign-out from.
@@ -277,7 +268,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   protected async _updateUserSettings({ settings }: WithUserSettings): DWReturnType<UserSettings> {
-    const preferredLocale = supportedLocaleOf(settings?.preferredLocale);
+    const requested = settings?.preferredLocale;
+    const preferredLocale = isOfferedLocale(requested) ? requested : undefined;
     if (!preferredLocale) throw new Error('updateUserSettings: the preferred locale is not a supported locale');
     const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: preferredLocale } });
     if (error) throw new Error(`updateUserSettings: ${error.message}`);
@@ -403,7 +395,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     }
 
     // The verified user's metadata is the auth service's current row, not the token's copy.
-    const preferredLocale = supportedLocaleOf(user.user_metadata?.[PREFERRED_LOCALE_KEY]);
+    const stored: unknown = user.user_metadata?.[PREFERRED_LOCALE_KEY];
+    const preferredLocale = isOfferedLocale(stored) ? stored : undefined;
 
     // At most one row comes back: row-level security returns only the caller's own rows, the scoped helper adds this adapter's project, and the user and project pair is the table's primary key.
     const { data: acceptance, error: acceptanceError } = await this.scopedFrom('terms_of_use_acceptances')

@@ -26,6 +26,7 @@
         "invalidUrl": "L’URL n’est pas valide.",
         "oversizeFile": "Le fichier est trop volumineux. La taille maximale est de {maxFilesize} Mo."
       },
+      "errorWithLabel": "{label} : {error}",
       "hideTranslations": "Masquer",
       "hideTranslationsLabel": "Masquer les traductions",
       "imageInfo": "La taille maximale de l’image est de {maxFilesize} Mo. Veuillez patienter lors de l’enregistrement, le chargement peut prendre un moment.",

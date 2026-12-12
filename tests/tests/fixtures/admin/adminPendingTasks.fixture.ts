@@ -34,7 +34,7 @@ import {
   svc
 } from '../../utils/adminNominationReviewRows';
 import { buildRoute } from '../../utils/buildRoute';
-import { freshInvitationAddress } from '../../utils/invitationConstants';
+import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { createContestantLoginPage } from '../contestant/contestantLoginPage.fixture';
 import type { Page } from '@playwright/test';
@@ -55,7 +55,7 @@ export interface ReviewPersonas {
 const candidateIds = () => Promise.all(KEYS.map((key) => entityIdOf(REVIEW_CANDIDATES[key].externalId)));
 
 async function register(role: string, entityExternalId?: string): Promise<ReviewPersona> {
-  const persona = { email: freshInvitationAddress(`${PREFIX}${role}-`), password: `Rev1ew!${crypto.randomUUID()}` };
+  const persona = { email: freshInvitationAddress(`${PREFIX}${role}-`), password: freshPassword() };
   const entityGrants = entityExternalId ? [{ entityType: 'candidate' as const, externalId: entityExternalId }] : [];
   if (role === 'admin') await svc.forceRegisterAdmin(persona.email, persona.password);
   else if (role === 'other-admin')
@@ -91,10 +91,7 @@ export async function removeReviewPersonas(): Promise<void> {
 }
 
 async function restoreLocales({ editors }: ReviewPersonas): Promise<void> {
-  for (const key of KEYS) {
-    const metadata = { user_metadata: { preferred_locale: EDITOR_LOCALES[key] } };
-    ok(await svc.raw.auth.admin.updateUserById(editors[key].id, metadata), 'storing a language');
-  }
+  for (const key of KEYS) await svc.setPreferredLocale(editors[key].email, EDITOR_LOCALES[key]);
 }
 
 export async function restoreReviewRows(personas?: ReviewPersonas): Promise<void> {

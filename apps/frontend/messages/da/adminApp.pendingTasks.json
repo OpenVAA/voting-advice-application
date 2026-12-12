@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Udeladt: {count}"
     },
-    "chooseFirst": "Vælg en mulighed på listen ovenfor for at fortsætte.",
     "columns": {
       "actions": "Handlinger",
       "contestant": "Kandidat",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Luk",
-      "invalidColor": "Farven er ikke en hexkode som #2546a8. Ret den, eller tøm feltet for at fortsætte.",
+      "invalidColor": "Farven er ikke en hexkode som #2546a8. Ret den, eller tøm feltet, før du opretter.",
       "logoFailed": "Partiet blev oprettet, men dets logo blev ikke gemt.",
-      "nameMissing": "Udfyld det navn, der er markeret som obligatorisk, for at fortsætte.",
+      "nameMissing": "Udfyld det navn, der er markeret som obligatorisk, før du opretter.",
       "openParty": "Åbn partiet for at tilføje logoet",
       "submitAlliance": "Opret valgalliancen og tilknyt",
       "submitParty": "Opret partiet og tilknyt",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Tilknyt en valgalliance",
       "choose": "Vælg…",
+      "chooseFirst": "Vælg et parti eller en valgalliance at tilknytte.",
       "createAlliance": "Opret en ny valgalliance…",
       "createParty": "Opret et nyt parti…",
       "limit": "Højst {max} nomineringer kan behandles ad gangen. Behandl resten af gruppen bagefter.",
       "link": "Tilknyt",
       "members": "Nomineringer",
-      "noneSelected": "Vælg mindst én nominering.",
+      "noneSelected": "Vælg mindst én nominering for at behandle anmodningen.",
       "parentsFailed": "Partierne kunne ikke indlæses, så intet kan vælges. Genindlæs siden for at prøve igen.",
       "party": "Tilknyt et parti",
       "reject": "Afvis anmodningen",
@@ -193,6 +193,7 @@
       "deletePrompt": "Fjern dette parti?",
       "merge": "Flet…",
       "mergeBody": "Dets nomineringer flyttes til det parti, du vælger, og det fjernes.",
+      "mergeChooseFirst": "Vælg det parti, der skal flettes ind i.",
       "mergeConfirm": "Flet",
       "mergeParent": "Parti, der flettes ind i",
       "mergeTitle": "Flet {name} ind i et andet parti",

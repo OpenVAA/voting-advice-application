@@ -1622,8 +1622,8 @@ describe('profile page — a name change request', () => {
   beforeEach(() => {
     restoreDialogs = polyfillDialogs();
     getNotices.mockResolvedValue({ pending: null, notices: [] });
-    requestNameChange.mockResolvedValue({ type: 'ok', id: 'r1', version: 'v1' });
-    dismissNotice.mockResolvedValue({ type: 'ok' });
+    requestNameChange.mockResolvedValue({ type: 'success', id: 'r1', version: 'v1' });
+    dismissNotice.mockResolvedValue({ type: 'success' });
   });
 
   afterEach(() => restoreDialogs());

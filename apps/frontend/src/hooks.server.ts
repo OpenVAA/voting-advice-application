@@ -175,7 +175,7 @@ export const handleError: HandleServerError = ({ kind, error }) => {
  * Start-up check of a production server.
  * Runs once, before the server answers its first request and after both dynamic environments are populated. It does nothing in development and during the build.
  * Refuses to start when a required variable is unset or invalid: it throws one error that names every such variable and prints no value.
- * A server that passes the check attaches the listeners that write one line as it exits, and reads its project's default locale before its first request, so a disagreement with the build's base locale is reported at boot; one that refuses attaches nothing.
+ * A server that passes the check attaches the listeners that write one line as it exits, and reads its project's default locale before its first request. When `projects.default_locale` names a locale other than the build's base locale, it refuses to start too, with an error naming both locales and the remedy. One that refuses for an unset variable attaches nothing.
  * Such a server also arms the bounded exit, so work that outlives the drain, such as a render still waiting on the database, cannot keep the process alive until its container is killed.
  */
 export const init: ServerInit = async () => {
@@ -187,4 +187,6 @@ export const init: ServerInit = async () => {
   registerShutdownLog(inFlight);
   registerShutdownExit();
   await projectDefaultLocale.resolve();
+  const disagreement = projectDefaultLocale.disagreement();
+  if (disagreement) throw new Error(disagreement);
 };

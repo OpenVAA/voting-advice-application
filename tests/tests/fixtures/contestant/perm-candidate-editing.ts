@@ -47,6 +47,7 @@ import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Page } from '@playwright/test';
 import type { GrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
 import type { EndRoute } from '../../utils/endableRoute';
+import type { AuditRow } from '../../utils/supabaseAdminClient';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
 import type { ContestantActAsBannerFixture } from './contestantActAsBanner.fixture';
 import type { ContestantEntityHomePageFixture } from './contestantEntityHomePage.fixture';
@@ -178,17 +179,12 @@ export async function readStoredAnswers(): Promise<Record<string, StoredAnswer>>
 }
 
 /**
- * Write the dataset's candidate's row as an administrator would, changing no value: its first name is written as it is. The write gives the row a new version, so a page opened before it holds a stale one and the page's next write is refused as changed.
+ * Write the dataset's candidate's row as an administrator would, changing no value. The write gives the row a new version, so a page opened before it holds a stale one and the page's next write is refused as changed.
  *
- * @throws If the candidate is not found, or if a read or the write fails.
+ * @throws If the candidate is not found, if a read or the write fails, or if the version did not move on.
  */
 export async function bumpEntityVersion(): Promise<void> {
-  const step = 'bumpEntityVersion';
-  const admin = new SupabaseAdminClient();
-  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
-  const [row] = await readRows(admin, step, 'candidates', { id: { $eq: entityId } });
-  if (!row) throw new Error(`${step}: the candidate ${entityId} is not found`);
-  await admin.update('candidates', entityId, { first_name: row.first_name });
+  await new SupabaseAdminClient().bumpEntityVersion(CANDIDATE_EDITOR.grant);
 }
 
 /** The address of the remote procedure that stores an entity's answers. */
@@ -256,8 +252,7 @@ export async function actAsAdminGrants(): Promise<Array<GrantClaim>> {
   return new SupabaseAdminClient().grantRowsForUser(ACT_AS_ADMIN.email);
 }
 
-/** A row of the audit log, as the service role reads it. */
-export type AuditRow = { action: string; fields: Array<string> };
+export type { AuditRow };
 
 /**
  * The audit rows of the dataset's candidate whose actor is `actorId`, as the service role reads them.
@@ -265,14 +260,7 @@ export type AuditRow = { action: string; fields: Array<string> };
  * @throws If a read fails.
  */
 export async function auditRowsOf(actorId: string): Promise<Array<AuditRow>> {
-  const step = 'auditRowsOf';
-  const admin = new SupabaseAdminClient();
-  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
-  const rows = await readRows(admin, step, 'admin_audit_log', {
-    entity_id: { $eq: entityId },
-    actor_id: { $eq: actorId }
-  });
-  return rows.map((row) => ({ action: String(row.action), fields: (row.fields ?? []) as Array<string> }));
+  return new SupabaseAdminClient().auditRows(CANDIDATE_EDITOR.grant, { actorId });
 }
 
 /** The values of the candidate's nomination a nomination-detail save can change. */

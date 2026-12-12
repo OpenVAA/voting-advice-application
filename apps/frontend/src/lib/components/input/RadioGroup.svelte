@@ -46,7 +46,7 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 
 <script lang="ts" generics="TValue extends string">
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
   import Radio from './Radio.svelte';
   import { handleRadioGroupKeydown } from './radioGroupKeys';
   import type { RadioGroupProps } from './RadioGroup.type';
@@ -80,7 +80,7 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
   let fieldset: HTMLFieldSetElement | undefined = $state();
 
   /** What describes the group: whatever the caller named, then the error while it is rendered. */
-  const describedBy = $derived([describedByProp, error ? errorId : undefined].filter(Boolean).join(' ') || undefined);
+  const describedBy = $derived(idRefs(describedByProp, error ? errorId : undefined));
 
   function handleChoose(value: TValue): void {
     error = undefined;

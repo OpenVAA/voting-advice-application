@@ -121,7 +121,7 @@ export const IDENTITY_MATCH_PROP = 'sub';
 export const IDENTITY_PLACEHOLDER_EMAIL = `${IDENTITY_MATCH_VALUE}@bank-auth.placeholder`;
 
 /** The project `seed.sql` creates on every stack, which is not the suite's project. */
-export const OTHER_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+export { TEST_PROJECT_ID as OTHER_PROJECT_ID } from './supabaseAdminClient';
 
 /** The election names of the `e2e/base` dataset, which head the list's nomination columns and fill its election filter. */
 export const ELECTION_NAMES = Object.freeze({

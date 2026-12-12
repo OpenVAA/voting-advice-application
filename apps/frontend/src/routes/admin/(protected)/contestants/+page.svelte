@@ -21,6 +21,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
     parseContestantListQuery,
     serializeContestantListQuery
   } from '#lib/admin/contestants/listQuery.ts';
+  import { listHref as hrefOf, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -80,8 +81,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   /** The address of the list for `query`. */
   function listHref(query: ContestantListQuery): string {
-    const search = serializeContestantListQuery(query);
-    return search === '?' ? page.url.pathname : `${page.url.pathname}${search}`;
+    return hrefOf(page.url.pathname, serializeContestantListQuery(query));
   }
 
   /** The current query's parameters but those in `omit`, for a form's hidden inputs. The page is always left out, so a submitted form starts at the first page. */
@@ -101,10 +101,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   function handleSubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
     event.preventDefault();
-    const params = new URLSearchParams();
-    for (const [key, value] of new FormData(event.currentTarget))
-      if (typeof value === 'string') params.append(key, value);
-    navigate({ ...parseContestantListQuery(params), page: 1 });
+    navigate({ ...parseContestantListQuery(searchParamsOf(event.currentTarget)), page: 1 });
   }
 </script>
 

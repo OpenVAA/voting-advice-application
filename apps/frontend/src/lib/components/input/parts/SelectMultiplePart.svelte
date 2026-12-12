@@ -34,7 +34,7 @@ See `SelectMultiplePart.type.ts`.
   import { Icon } from '#lib/components/icon/index.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { focusMoveButton, itemPosition } from './reorder';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
   import {
@@ -186,11 +186,11 @@ See `SelectMultiplePart.type.ts`.
           bind:selected={selectedId}
           {id}
           aria-labelledby="{id}-label"
-          aria-describedby={[selectionId, describedBy].filter(Boolean).join(' ')}
+          aria-describedby={idRefs(selectionId, describedBy)}
           aria-invalid={invalid ? 'true' : undefined}
           aria-required={required ? 'true' : undefined}
           {...concatClass(restProps ?? {}, selectClass)}
-          label={placeholder ||
+          placeholder={placeholder ||
             (selectedOptions.length > 0
               ? selectedOptions.length === options.length
                 ? t('components.input.allSelected')

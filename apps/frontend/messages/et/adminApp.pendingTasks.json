@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Välja jäetud: {count}"
     },
-    "chooseFirst": "Jätkamiseks vali ülaltoodud loendist üks.",
     "columns": {
       "actions": "Toimingud",
       "contestant": "Kandidaat",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Sulge",
-      "invalidColor": "Värv ei ole kuueteistkümnendkood, nagu #2546a8. Jätkamiseks paranda see või tühjenda väli.",
+      "invalidColor": "Värv ei ole kuueteistkümnendkood, nagu #2546a8. Loomiseks paranda see või tühjenda väli.",
       "logoFailed": "Erakond loodi, kuid selle logo ei salvestatud.",
-      "nameMissing": "Jätkamiseks täida kohustuslikuks märgitud nimi.",
+      "nameMissing": "Loomiseks täida kohustuslikuks märgitud nimi.",
       "openParty": "Ava erakond, et lisada logo",
       "submitAlliance": "Loo valimisliit ja seo",
       "submitParty": "Loo erakond ja seo",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Seo valimisliiduga",
       "choose": "Vali…",
+      "chooseFirst": "Vali erakond või valimisliit, millega siduda.",
       "createAlliance": "Loo uus valimisliit…",
       "createParty": "Loo uus erakond…",
       "limit": "Korraga saab lahendada kuni {max} kandideerimist. Lahenda ülejäänud rühm hiljem.",
       "link": "Seo",
       "members": "Kandideerimised",
-      "noneSelected": "Vali vähemalt üks kandideerimine.",
+      "noneSelected": "Taotluse lahendamiseks vali vähemalt üks kandideerimine.",
       "parentsFailed": "Erakondi ei õnnestunud laadida, seega ei saa ühtegi valida. Laadi leht uuesti.",
       "party": "Seo erakonnaga",
       "reject": "Lükka taotlus tagasi",
@@ -193,6 +193,7 @@
       "deletePrompt": "Kas eemaldada see erakond?",
       "merge": "Ühenda…",
       "mergeBody": "Selle kandideerimised viiakse valitud erakonna alla ja see eemaldatakse.",
+      "mergeChooseFirst": "Vali erakond, millega ühendada.",
       "mergeConfirm": "Ühenda",
       "mergeParent": "Erakond, millega ühendada",
       "mergeTitle": "Ühenda {name} teise erakonnaga",

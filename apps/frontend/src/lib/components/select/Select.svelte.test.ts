@@ -182,12 +182,25 @@ describe('Select combobox options', () => {
     expect(changes).toEqual([]);
   });
 
-  it('is named by aria-labelledby instead of its label, which stays the placeholder', () => {
+  it('is named by aria-labelledby instead of its label', () => {
     const { input } = render({ 'aria-labelledby': 'outside' });
 
     expect(input.hasAttribute('aria-label')).toBe(false);
     expect(input.getAttribute('aria-labelledby')).toBe('outside');
+  });
+
+  it('is named by its label and prompts with it when no placeholder is given', () => {
+    const { input } = render();
+
+    expect(input.getAttribute('aria-label')).toBe('Region');
     expect(input.placeholder).toBe('Region');
+  });
+
+  it('prompts with its placeholder, apart from its label', () => {
+    const { input } = render({ placeholder: 'Pick a region' });
+
+    expect(input.getAttribute('aria-label')).toBe('Region');
+    expect(input.placeholder).toBe('Pick a region');
   });
 
   it('passes a description and an error state to the input', () => {

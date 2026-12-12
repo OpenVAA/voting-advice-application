@@ -1453,7 +1453,7 @@ describe('the nominations page — what came of a requested parent', () => {
 
   beforeEach(() => {
     getNotices.mockResolvedValue({ pending: null, notices: [] });
-    dismissNotice.mockResolvedValue({ type: 'ok' });
+    dismissNotice.mockResolvedValue({ type: 'success' });
   });
 
   it('reads the notices of the selected entity as its editor', async () => {

@@ -136,3 +136,8 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
 export function freshInvitationAddress(prefix: string = INVITATION_TEST_ADDRESS_PREFIX): string {
   return `${prefix}${crypto.randomUUID()}@test.openvaa.local`;
 }
+
+/** A password the auth service's policy accepts, unique per call. */
+export function freshPassword(): string {
+  return `${crypto.randomUUID()}-Aa1!`;
+}

@@ -1,5 +1,5 @@
 /**
- * `BulkActionBar.svelte` and `ActionResultReport.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters.
+ * `BulkActionBar.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters.
  *
  * Assertions are on the DOM and on what the bar hands to its caller.
  */
@@ -30,7 +30,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t })
 }));
 
-const { ActionResultReport, BulkActionBar } = await import('./index');
+const { BulkActionBar } = await import('./index');
 
 let restoreDialogs: () => void;
 let teardown: Array<() => void> = [];
@@ -186,69 +186,5 @@ describe('BulkActionBar', () => {
     await press(target, `${BAR}-accept`);
     await press(target, `${BAR}-cancel`);
     expect(onApply).not.toHaveBeenCalled();
-  });
-});
-
-const REPORT = 'admin-pending-tasks-result';
-
-describe('ActionResultReport', () => {
-  const rows = [groupRow('g1'), provisionalRow('p1'), nameChangeRow('r1'), unconfirmedRow('u1')];
-
-  it('lists each affected row with its outcome, and the rows left out with why', () => {
-    const target = render(ActionResultReport, {
-      results: [
-        { index: 0, outcome: 'done' },
-        { index: 1, outcome: 'parent-required' },
-        { index: 2, outcome: 'changed' }
-      ],
-      rowIdOfAction: ['g1', 'p1', 'r1'],
-      skipped: [{ rowId: 'u1', why: 'not-applicable' }],
-      rows,
-      noticeFailed: false
-    });
-    const lines = [...target.querySelectorAll(`[data-testid="${REPORT}-row"]`)].map(textOf);
-    expect(lines).toEqual([
-      'Uusi Puolue · Election adminApp.pendingTasks.outcomes.done',
-      'Provisional Party adminApp.pendingTasks.outcomes.parentRequired',
-      'Old Name adminApp.pendingTasks.outcomes.changed',
-      'Carl C adminApp.pendingTasks.bulk.skipped.notApplicable'
-    ]);
-    expect(target.querySelector(`[data-testid="${REPORT}-notice-failed"]`)).toBeNull();
-  });
-
-  it('moves focus to its heading', async () => {
-    const target = render(ActionResultReport, {
-      results: [{ index: 0, outcome: 'done' }],
-      rowIdOfAction: ['p1'],
-      rows,
-      noticeFailed: false
-    });
-    await tick();
-    const heading = one(target, `${REPORT}-heading`);
-    expect(document.activeElement).toBe(heading);
-    expect(heading.getAttribute('tabindex')).toBe('-1');
-    expect(one(target, REPORT).getAttribute('aria-labelledby')).toBe(heading.id);
-  });
-
-  it('says when the mail to the contestants failed', () => {
-    const target = render(ActionResultReport, {
-      results: [{ index: 0, outcome: 'done' }],
-      rowIdOfAction: ['r1'],
-      rows,
-      noticeFailed: true
-    });
-    expect(textOf(one(target, `${REPORT}-notice-failed`))).toBe('adminApp.pendingTasks.result.noticeFailed');
-  });
-
-  it('names a row it no longer has by the no-name text, and an unknown outcome as a failure', () => {
-    const target = render(ActionResultReport, {
-      results: [{ index: 0, outcome: 'bogus' }],
-      rowIdOfAction: ['gone'],
-      rows,
-      noticeFailed: false
-    });
-    expect(textOf(one(target, `${REPORT}-row`))).toBe(
-      'adminApp.pendingTasks.noName adminApp.pendingTasks.outcomes.failed'
-    );
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The pending-tasks load: admission, the parsed query passed to the writer, a failed read, `mayResolve` from the database's answer, the nomination rows and the name changes each by its own flag, and the parent lists read only for a user who may resolve nominations. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices. The `uploadPartyImage` action: the admin gate before the form is read, the checks of the id, the version and the file, and the upload to the organization named.
+ * The pending-tasks load: admission, the parsed query passed to the writer as it is, a failed read, and `mayResolve` from the database's answer, the nomination rows and the name changes each by its own flag. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices. The `uploadPartyImage` action: the admin gate before the form is read, the checks of the id, the version and the file, and the upload to the organization named.
  *
  * @vitest-environment node
  */
@@ -8,21 +8,18 @@ import type { PendingTasksPage } from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
   const listPendingTasks = vi.fn();
-  const listParentEntities = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
   const uploadEntityImage = vi.fn();
   const requireAdminAction = vi.fn();
   return {
     listPendingTasks,
-    listParentEntities,
     nominationActions,
     notifyOutcome,
     uploadEntityImage,
     requireAdminAction,
     createAdminWriter: vi.fn(() => ({
       listPendingTasks,
-      listParentEntities,
       nominationActions,
       notifyOutcome,
       uploadEntityImage
@@ -57,21 +54,13 @@ function run(search: string, admitted: boolean) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
-const PARTIES = [{ id: 'p1', name: { en: 'Party' } }];
-const ALLIANCES = [{ id: 'a1', name: null }];
-
 beforeEach(() => {
   mocks.listPendingTasks.mockReset();
-  mocks.listParentEntities.mockReset();
   mocks.nominationActions.mockReset();
   mocks.notifyOutcome.mockReset();
   mocks.uploadEntityImage.mockReset();
   mocks.requireAdminAction.mockReset();
   mocks.createAdminWriter.mockClear();
-  mocks.listParentEntities.mockImplementation(async (kind: string) => ({
-    type: 'success',
-    entities: kind === 'organization' ? PARTIES : ALLIANCES
-  }));
 });
 
 describe('the pending-tasks load', () => {
@@ -80,7 +69,6 @@ describe('the pending-tasks load', () => {
       query: { kind: 'provisional', page: 1 },
       page: null,
       mayResolve: { nominations: false, names: false },
-      parents: null,
       error: false
     });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
@@ -91,42 +79,22 @@ describe('the pending-tasks load', () => {
     const data = await run(`?kind=name-change&election=${ELECTION}&q=Uusi&page=2`, true);
     expect(mocks.listPendingTasks).toHaveBeenCalledWith({
       kind: 'name-change',
-      electionId: ELECTION,
-      search: 'Uusi',
+      election: ELECTION,
+      q: 'Uusi',
       page: 2
     });
     expect(data).toEqual({
       query: { kind: 'name-change', election: ELECTION, q: 'Uusi', page: 2 },
       page: { ...PAGE, may_resolve_nominations: false },
       mayResolve: { nominations: false, names: true },
-      parents: null,
       error: false
     });
-    expect(mocks.listParentEntities).not.toHaveBeenCalled();
   });
 
-  it('answers both rights when the database does, with the parties and alliances to link or merge to', async () => {
+  it('answers both rights when the database does', async () => {
     mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
     const data = await run('', true);
     expect(data.mayResolve).toEqual({ nominations: true, names: true });
-    expect(data.parents).toEqual({ organization: PARTIES, alliance: ALLIANCES });
-  });
-
-  it('reads no parent lists for a user who may decide names but not resolve nominations', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: { ...PAGE, may_resolve_nominations: false } });
-    const data = await run('', true);
-    expect(data.mayResolve).toEqual({ nominations: false, names: true });
-    expect(data.parents).toBeNull();
-    expect(mocks.listParentEntities).not.toHaveBeenCalled();
-  });
-
-  it('answers no parent lists when either could not be read, and the page still', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
-    mocks.listParentEntities.mockResolvedValueOnce({ type: 'success', entities: PARTIES });
-    mocks.listParentEntities.mockResolvedValueOnce({ type: 'failure' });
-    const data = await run('', true);
-    expect(data.page).toEqual(PAGE);
-    expect(data.parents).toBeNull();
   });
 
   it('never lets an unknown or hostile parameter reach the writer', async () => {
@@ -141,7 +109,6 @@ describe('the pending-tasks load', () => {
       query: { page: 1 },
       page: null,
       mayResolve: { nominations: false, names: false },
-      parents: null,
       error: true
     });
   });

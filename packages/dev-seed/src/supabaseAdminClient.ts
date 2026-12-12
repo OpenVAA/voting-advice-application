@@ -1145,21 +1145,24 @@ export class SupabaseAdminClient {
    *
    * @param caller - Name of the public method making the call; it prefixes the error text.
    * @param email - Email address for the new auth user.
-   * @param password - Password for the new auth user.
+   * @param password - Password for the new auth user, or `undefined` for a user with no password.
    * @param writeGrants - Writes the new user's rows, given the user's id.
+   * @param appMetadata - The new user's `app_metadata`, when it carries any.
    * @returns the new user's id.
    * @throws Error if any step fails. On a failure after the account exists the account is rolled back and the original cause is re-thrown.
    */
   protected async registerWithGrants(
     caller: string,
     email: string,
-    password: string,
-    writeGrants: (userId: string) => Promise<void>
+    password: string | undefined,
+    writeGrants: (userId: string) => Promise<void>,
+    appMetadata?: Record<string, string>
   ): Promise<string> {
     const { data: createData, error: createError } = await this.client.auth.admin.createUser({
       email,
-      password,
-      email_confirm: true
+      email_confirm: true,
+      ...(password === undefined ? {} : { password }),
+      ...(appMetadata === undefined ? {} : { app_metadata: appMetadata })
     });
     if (createError) throw new Error(`${caller}: createUser failed: ${createError.message}`);
     const user = createData.user;

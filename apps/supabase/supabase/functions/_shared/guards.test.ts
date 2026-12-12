@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { isPlainObject, isUuid } from './guards.ts';
+import { EMAIL_MAX_LENGTH, isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from './guards.ts';
 
 describe('isUuid', () => {
   it.each([
@@ -38,5 +38,57 @@ describe('isPlainObject', () => {
 
   it.each([[null], [undefined], [[]], [[1]], ['object'], [0], [true]])('refuses %j', (value) => {
     expect(isPlainObject(value)).toBe(false);
+  });
+});
+
+describe('isAbsent', () => {
+  it.each([[undefined], [null]])('accepts %j', (value) => {
+    expect(isAbsent(value)).toBe(true);
+  });
+
+  it.each([[''], [0], [false], [{}], [[]], ['null']])('refuses %j', (value) => {
+    expect(isAbsent(value)).toBe(false);
+  });
+});
+
+describe('optional', () => {
+  it.each([[undefined], [null]])('answers null for an absent %j', (value) => {
+    expect(optional(value, isUuid)).toBeNull();
+  });
+
+  it('answers the value when the guard admits it', () => {
+    expect(optional('00000000-0000-0000-0000-000000000001', isUuid)).toBe('00000000-0000-0000-0000-000000000001');
+  });
+
+  it.each([[''], ['not-a-uuid'], [42], [{}], [false]])('answers the malformed marker for %j', (value) => {
+    expect(optional(value, isUuid)).toBe(MALFORMED);
+  });
+});
+
+describe('normalizedEmail', () => {
+  it.each([
+    ['person@example.org', 'person@example.org'],
+    ['  Person@Example.ORG  ', 'person@example.org'],
+    ['a@b', 'a@b'],
+    [`${'a'.repeat(EMAIL_MAX_LENGTH - 2)}@b`, `${'a'.repeat(EMAIL_MAX_LENGTH - 2)}@b`]
+  ])('accepts %j as %j', (value, expected) => {
+    expect(normalizedEmail(value)).toBe(expected);
+  });
+
+  it.each([
+    [''],
+    ['   '],
+    ['person.example.org'],
+    ['@example.org'],
+    ['person@'],
+    ['a@b@c'],
+    ['per son@example.org'],
+    [`${'a'.repeat(EMAIL_MAX_LENGTH - 1)}@b`],
+    [null],
+    [undefined],
+    [42],
+    [['person@example.org']]
+  ])('refuses %j', (value) => {
+    expect(normalizedEmail(value)).toBeNull();
   });
 });

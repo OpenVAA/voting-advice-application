@@ -26,6 +26,7 @@
         "invalidUrl": "Webbadressen är inte giltig.",
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Dölja",
       "hideTranslationsLabel": "Dölja översättningar",
       "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",

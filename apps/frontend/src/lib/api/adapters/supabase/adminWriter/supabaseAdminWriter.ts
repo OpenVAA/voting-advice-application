@@ -181,13 +181,18 @@ export type AdminCreateInvitationOutcome =
 /** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
 export const PENDING_TASKS_PAGE_SIZE = 50;
 
-/** What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue. */
+/**
+ * What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue.
+ *
+ * The keys are the ones the queue's address bar carries, so a query parsed from the URL is passed here as it is.
+ */
 export interface PendingTasksQuery {
+  /** The kind of task shown; absent for every kind. */
   kind?: PendingTaskKind;
-  /** An election id. */
-  electionId?: string;
-  /** The search text. */
-  search?: string;
+  /** An election id, in lower case; absent for every election. */
+  election?: string;
+  /** The search text, trimmed; absent for none. */
+  q?: string;
   /** The page, from 1. */
   page: number;
 }
@@ -661,15 +666,15 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @param query - The filters and the page.
    * @returns The page, or a failure for an error, a refused read or a page out of shape.
    */
-  async listPendingTasks({ kind, electionId, search, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
+  async listPendingTasks({ kind, election, q, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
     const { data, error } = await this.supabase.rpc('admin_pending_tasks', {
       p_project_id: this.projectId,
       // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by kind, election or text.
       p_kind: (kind ?? null) as string,
       // reason: as above.
-      p_election_id: (electionId ?? null) as string,
+      p_election_id: (election ?? null) as string,
       // reason: as above.
-      p_search: (search ?? null) as string,
+      p_search: (q ?? null) as string,
       p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
       p_limit: PENDING_TASKS_PAGE_SIZE
     });

@@ -100,7 +100,7 @@ export class Writer {
    *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place (162.1 D-21).
    *
    * @param options.openForVoters - the resolved template's `openForVoters`; both callers (`cli/seed.ts`, the E2E `setupFromTemplate`) pass it, because this method receives rows, not the template.
-   * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual.
+   * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual; both callers pass it.
    * @param options.templateName - the template's name or path, which a refusal of its settings names.
    * @throws Error when an `app_settings` row is refused by `StoredSettingsSchema`; nothing is written then.
    */

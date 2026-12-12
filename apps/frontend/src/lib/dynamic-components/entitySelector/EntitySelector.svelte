@@ -59,7 +59,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
   import { handleRadioGroupKeydown, Radio } from '#lib/components/input/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
   import type { EntitySelectorProps } from './EntitySelector.type';
 
   let {
@@ -84,7 +84,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
   const selectedOption = $derived(options.find((option) => option.value === selected));
   const hasEntityOption = $derived(options.some((option) => option.kind === 'entity'));
   /** The ids the group is described by: the caller's, then the error line while it is shown. */
-  const describedByIds = $derived([describedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined);
+  const describedByIds = $derived(idRefs(describedBy, error ? errorId : undefined));
 
   /**
    * Move between and choose the options with the keyboard.

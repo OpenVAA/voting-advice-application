@@ -4,11 +4,10 @@
 
 import { expect } from '@playwright/test';
 import { REVIEW_CANDIDATES, REVIEW_NAME_PREFIX, REVIEW_PARTY } from './adminNominationReviewData';
+import { readRows } from './permStateSteps';
 import { SupabaseAdminClient } from './supabaseAdminClient';
 import type { ReviewCandidateKey } from './adminNominationReviewData';
-
-/** A row as the service role reads it. */
-export type Row = Record<string, unknown>;
+import type { Row } from './permStateSteps';
 
 /** The suite project's service-role client, with its REST client and project reachable. */
 class ReviewClient extends SupabaseAdminClient {
@@ -39,17 +38,16 @@ export function ok<TData = unknown>(answer: { data: unknown; error: { message: s
 }
 
 /** The rows of a table of the suite's project whose `column` is one of `values`. */
-export async function reviewRows(table: string, column: string, values: ReadonlyArray<string>): Promise<Array<Row>> {
-  const q = svc.table(table).select('*').eq('project_id', svc.project);
-  return ok<Array<Row> | null>(await q.in(column, [...values]), `reading ${table}`) ?? [];
+export function reviewRows(table: string, column: string, values: ReadonlyArray<string>): Promise<Array<Row>> {
+  return readRows(svc, 'adminNominationReview', table, { [column]: { $in: [...values] } });
 }
 
 /** The id of a reserved candidate or of the reserved party. */
-export async function entityIdOf(externalId: string): Promise<string> {
-  const table = externalId === REVIEW_PARTY.externalId ? 'organizations' : 'candidates';
-  const [row] = await reviewRows(table, 'external_id', [externalId]);
-  if (!row) throw new Error(`adminNominationReview: no row ${externalId}`);
-  return String(row.id);
+export function entityIdOf(externalId: string): Promise<string> {
+  return svc.entityId({
+    entityType: externalId === REVIEW_PARTY.externalId ? 'organization' : 'candidate',
+    externalId
+  });
 }
 
 /** A reserved candidate's nomination as the database holds it now. */

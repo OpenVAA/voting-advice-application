@@ -26,6 +26,7 @@
         "invalidUrl": "D’URL ass net valabel.",
         "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Verstoppen",
       "hideTranslationsLabel": "Iwwersetzunge verstoppen",
       "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",

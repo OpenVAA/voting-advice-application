@@ -5,7 +5,7 @@
  *
  * Admission is the protected layout's. A user it does not admit is answered with no page and no call is made; `admin_pending_tasks` refuses a caller without `project.edit_entities` on its own as well, which the page shows as a read that failed.
  *
- * The load returns the parsed query, the page and which rows the caller may resolve, as the database answered it: the nomination rows and the name changes each by their own permission. It returns no page, no rights and `error` when the queue could not be read. A caller who may resolve the nomination rows also gets the project's parties and alliances, which a link or a merge chooses from; `parents` is null otherwise, or when either list could not be read. It never returns any part of the session.
+ * The load returns the parsed query, the page and which rows the caller may resolve, as the database answered it: the nomination rows and the name changes each by their own permission. It returns no page, no rights and `error` when the queue could not be read. The parties and alliances a link or a merge chooses from are the layout's `parents`, which a change of the query does not read again. It never returns any part of the session.
  *
  * The `apply` action takes a list of nomination actions, a bulk selection's or a single row's, as JSON in its `actions` field. It opens with the admin gate, before the form is read; the list is then validated and bounded, and every action is decided by the database on its own. A call that recorded notices is followed by the mail of its batch, whose failure is reported but undoes nothing. It answers:
  *
@@ -17,12 +17,12 @@
 
 import { log, NominationActionsSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
-import { parsePendingTasksQuery, writerQueryOf } from '#lib/admin/pendingTasks/queueQuery.ts';
+import { parsePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
 import { NO_RESOLVE_RIGHTS, resolveRightsOf } from '#lib/admin/pendingTasks/resolveRights.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import type { NominationActionResult, ParentEntity } from '@openvaa/app-shared';
+import type { NominationActionResult } from '@openvaa/app-shared';
 import type { Actions } from './$types';
 
 /** The prefix of every record this page logs. */
@@ -37,30 +37,15 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** The logo types the upload accepts. */
 const IMAGE_TYPES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 
-/** The parties and alliances a link or a merge chooses from. */
-export type ParentLists = { organization: Array<ParentEntity>; alliance: Array<ParentEntity> };
-
 export async function load({ fetch, locals, parent, url }) {
   const query = parsePendingTasksQuery(url.searchParams);
   const { admitted } = await parent();
-  if (!admitted) return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, parents: null, error: false };
+  if (!admitted) return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, error: false };
 
   const writer = createAdminWriter({ fetch, locals });
-  const outcome = await writer.listPendingTasks(writerQueryOf(query));
-  if (outcome.type !== 'success')
-    return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, parents: null, error: true };
-  const mayResolve = resolveRightsOf(outcome.page);
-
-  let parents: ParentLists | null = null;
-  if (mayResolve.nominations) {
-    const [organization, alliance] = await Promise.all([
-      writer.listParentEntities('organization'),
-      writer.listParentEntities('alliance')
-    ]);
-    if (organization.type === 'success' && alliance.type === 'success')
-      parents = { organization: organization.entities, alliance: alliance.entities };
-  }
-  return { query, page: outcome.page, mayResolve, parents, error: false };
+  const outcome = await writer.listPendingTasks(query);
+  if (outcome.type !== 'success') return { query, page: null, mayResolve: NO_RESOLVE_RIGHTS, error: true };
+  return { query, page: outcome.page, mayResolve: resolveRightsOf(outcome.page), error: false };
 }
 
 export const actions = {

@@ -67,7 +67,7 @@ text="Add to list">
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { Loading } from '../loading';
   import type { ButtonProps } from './Button.type';
 
@@ -187,8 +187,7 @@ text="Add to list">
 
   /** The ids the button is described by: the caller's, then the reason while it is disabled with one. */
   const describedBy = $derived(
-    [disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby']].filter(Boolean).join(' ') ||
-      undefined
+    idRefs(disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby'])
   );
 
   /**

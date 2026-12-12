@@ -160,11 +160,31 @@ describe('parseAccountAccessRequest: well-formed bodies', () => {
 
   it('accepts each field at its length bound', () => {
     expect(parseAccountAccessRequest({ ...CHECK_CODE, code: 'c'.repeat(64) })).not.toBeNull();
-    expect(parseAccountAccessRequest({ ...REQUEST_LINK, email: `${'a'.repeat(318)}@b` })).not.toBeNull();
+    expect(parseAccountAccessRequest({ ...REQUEST_LINK, email: `${'a'.repeat(252)}@b` })).not.toBeNull();
     expect(parseAccountAccessRequest({ ...REQUEST_LINK, email: 'a@b' })).not.toBeNull();
-    expect(parseAccountAccessRequest({ ...REQUEST_RECOVERY, email: `${'a'.repeat(318)}@b` })).not.toBeNull();
+    expect(parseAccountAccessRequest({ ...REQUEST_RECOVERY, email: `${'a'.repeat(252)}@b` })).not.toBeNull();
     expect(parseAccountAccessRequest({ ...REQUEST_RECOVERY, email: 'a@b' })).not.toBeNull();
     expect(parseAccountAccessRequest({ ...CODE_SIGN_IN, password: 'p'.repeat(1024) })).not.toBeNull();
+  });
+
+  it('trims and lower-cases every address', () => {
+    const typed = '  Person@Example.ORG ';
+    expect(parseAccountAccessRequest({ ...REQUEST_LINK, email: typed })).toMatchObject({ email: 'person@example.org' });
+    expect(parseAccountAccessRequest({ ...REQUEST_RECOVERY, email: typed })).toMatchObject({
+      email: 'person@example.org'
+    });
+    expect(parseAccountAccessRequest({ ...CONFIRM_ADDRESS, email: typed })).toMatchObject({
+      email: 'person@example.org'
+    });
+  });
+
+  it.each([
+    ['a link request', REQUEST_LINK],
+    ['a recovery request', REQUEST_RECOVERY],
+    ['a confirmation', CONFIRM_ADDRESS]
+  ])('rejects %s whose address holds white space or two @', (_label, body) => {
+    expect(parseAccountAccessRequest({ ...body, email: 'per son@example.org' })).toBeNull();
+    expect(parseAccountAccessRequest({ ...body, email: 'a@b@c' })).toBeNull();
   });
 });
 
@@ -254,15 +274,15 @@ describe('parseAccountAccessRequest: the address confirmation', () => {
   it('treats a null locale as absent and accepts the address at its length bounds', () => {
     expect(parseAccountAccessRequest({ ...CONFIRM_ADDRESS, locale: null })).toMatchObject({ locale: undefined });
     expect(parseAccountAccessRequest({ ...CONFIRM_ADDRESS, email: 'a@b' })).not.toBeNull();
-    expect(parseAccountAccessRequest({ ...CONFIRM_ADDRESS, email: `${'a'.repeat(318)}@b` })).not.toBeNull();
+    expect(parseAccountAccessRequest({ ...CONFIRM_ADDRESS, email: `${'a'.repeat(252)}@b` })).not.toBeNull();
   });
 
   it.each([
     ['no project', { operation: 'confirm-address', email: 'person@example.org' }],
     ['no address', { operation: 'confirm-address', project_id: PROJECT }],
     ['a null address', { ...CONFIRM_ADDRESS, email: null }],
-    ['an address under 3 characters', { ...CONFIRM_ADDRESS, email: '@a' }],
-    ['an address over 320 characters', { ...CONFIRM_ADDRESS, email: `${'a'.repeat(319)}@b` }],
+    ['an address with nothing before the @', { ...CONFIRM_ADDRESS, email: '@a' }],
+    ['an address over 254 characters', { ...CONFIRM_ADDRESS, email: `${'a'.repeat(253)}@b` }],
     ['an address that holds no @', { ...CONFIRM_ADDRESS, email: 'person.example.org' }],
     ['an address that is not a string', { ...CONFIRM_ADDRESS, email: ['person@example.org'] }],
     ['a locale that is not a string', { ...CONFIRM_ADDRESS, locale: 5 }]
@@ -382,8 +402,8 @@ describe('parseAccountAccessRequest: malformed bodies give null', () => {
 
   it.each([
     ['a link request with neither an address nor a code', { operation: 'request-link', project_id: PROJECT }],
-    ['a link request with an address under 3 characters', { ...REQUEST_LINK, email: '@a' }],
-    ['a link request with an address over 320 characters', { ...REQUEST_LINK, email: `${'a'.repeat(319)}@b` }],
+    ['a link request with an address with nothing before the @', { ...REQUEST_LINK, email: '@a' }],
+    ['a link request with an address over 254 characters', { ...REQUEST_LINK, email: `${'a'.repeat(253)}@b` }],
     ['a link request with an address that holds no @', { ...REQUEST_LINK, email: 'person.example.org' }],
     ['a link request with an address that is not a string', { ...REQUEST_LINK, email: ['person@example.org'] }],
     ['a link request with a malformed address beside a good code', { ...REQUEST_LINK, email: 'x', code: 'ABCD' }],
@@ -399,8 +419,8 @@ describe('parseAccountAccessRequest: malformed bodies give null', () => {
     ['a recovery request with no address', { operation: 'request-recovery', project_id: PROJECT }],
     ['a recovery request with a null address', { ...REQUEST_RECOVERY, email: null }],
     ['a recovery request with a code in place of an address', { ...REQUEST_RECOVERY, email: undefined, code: 'ABCD' }],
-    ['a recovery request with an address under 3 characters', { ...REQUEST_RECOVERY, email: '@a' }],
-    ['a recovery request with an address over 320 characters', { ...REQUEST_RECOVERY, email: `${'a'.repeat(319)}@b` }],
+    ['a recovery request with an address with nothing before the @', { ...REQUEST_RECOVERY, email: '@a' }],
+    ['a recovery request with an address over 254 characters', { ...REQUEST_RECOVERY, email: `${'a'.repeat(253)}@b` }],
     ['a recovery request with an address that holds no @', { ...REQUEST_RECOVERY, email: 'person.example.org' }],
     ['a recovery request with an address that is not a string', { ...REQUEST_RECOVERY, email: ['person@example.org'] }],
     ['a recovery request with a locale that is not a string', { ...REQUEST_RECOVERY, locale: 5 }]

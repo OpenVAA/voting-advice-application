@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Ausgelooss: {count}"
     },
-    "chooseFirst": "Wielt een Element aus der Lëscht uewendriwwer fir weiderzefueren.",
     "columns": {
       "actions": "Aktiounen",
       "contestant": "Kandidat",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Zoumaachen",
-      "invalidColor": "D’Faarf ass kee Hex-Code wéi #2546a8. Korrigéiert se oder maacht d’Feld eidel fir weiderzefueren.",
+      "invalidColor": "D’Faarf ass kee Hex-Code wéi #2546a8. Korrigéiert se oder maacht d’Feld eidel, ier Dir uleet.",
       "logoFailed": "D'Partei gouf ugeluecht, mee hire Logo gouf net gespäichert.",
-      "nameMissing": "Fëllt den als obligatoresch markéierten Numm aus fir weiderzefueren.",
+      "nameMissing": "Fëllt den als obligatoresch markéierten Numm aus, ier Dir uleet.",
       "openParty": "D'Partei opmaachen, fir de Logo derbäizesetzen",
       "submitAlliance": "D'Allianz uleeën a verknëppen",
       "submitParty": "D'Partei uleeën a verknëppen",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Mat enger Allianz verknëppen",
       "choose": "Wielen…",
+      "chooseFirst": "Wielt eng Partei oder eng Allianz, mat där verknëppt gëtt.",
       "createAlliance": "Eng nei Allianz uleeën…",
       "createParty": "Eng nei Partei uleeën…",
       "limit": "Héchstens {max} Nominatiounen kënnen op eemol behandelt ginn. Behandelt de Rescht vum Grupp duerno.",
       "link": "Verknëppen",
       "members": "Nominatiounen",
-      "noneSelected": "Wielt mindestens eng Nominatioun.",
+      "noneSelected": "Wielt mindestens eng Nominatioun fir d’Ufro ze behandelen.",
       "parentsFailed": "D'Parteie konnten net geluede ginn, also kann keng gewielt ginn. Lued d'Säit nei fir et nach eng Kéier ze probéieren.",
       "party": "Mat enger Partei verknëppen",
       "reject": "D'Ufro refuséieren",
@@ -193,6 +193,7 @@
       "deletePrompt": "Dës Partei läschen?",
       "merge": "Fusionéieren…",
       "mergeBody": "Hir Nominatioune kommen ënner d'Partei, déi Dir wielt, a si gëtt geläscht.",
+      "mergeChooseFirst": "Wielt d’Partei, an déi fusionéiert gëtt.",
       "mergeConfirm": "Fusionéieren",
       "mergeParent": "Partei, an déi fusionéiert gëtt",
       "mergeTitle": "{name} an eng aner Partei fusionéieren",

@@ -22,7 +22,7 @@
  *   - `public ensureProject(projectId?)` — idempotent project + `app_settings` bootstrap
  *   - `public updateAppSettings(partialSettings)` — see usage-policy note above
  *   - `protected listAllUsers(caller)` — every auth user, failing when a page cannot be read
- *   - `protected registerWithGrants(caller, email, password, writeGrants)` — create a confirmed user and write its rows under a rollback
+ *   - `protected registerWithGrants(caller, email, password, writeGrants, appMetadata?)` — create a confirmed user, with or without a password, and write its rows under a rollback
  *   - `protected insertEntityEditorGrant(args)` — overridden below to name a candidate that already has an editor
  *   - `protected insertTermsOfUseAcceptance(userId, caller)` — record a terms-of-use acceptance in this client's project
  *
@@ -96,6 +96,16 @@ export interface EntityGrantTarget {
   entityType: ServedEntityType;
   /** The entity's `external_id`, looked up in the client's own project. */
   externalId: string;
+}
+
+/** A row of the audit log, as the service role reads it. */
+export interface AuditRow {
+  /** What was done, such as `answers.write`. */
+  readonly action: string;
+  /** The auth user who did it, or `null` when no user did. */
+  readonly actorId: string | null;
+  /** The fields the action wrote. */
+  readonly fields: ReadonlyArray<string>;
 }
 
 /**
@@ -803,6 +813,51 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Write an entity of this client's project with its own `external_id`, changing no value, as an administrator's write elsewhere would. The write gives the row a new version, so a page that read the row before it holds a stale one.
+   *
+   * @param target - The entity's type and external id.
+   * @throws Error if the entity is not found, if a read or the write fails, or if the row's `updated_at` did not move on.
+   */
+  async bumpEntityVersion(target: EntityGrantTarget): Promise<void> {
+    const caller = 'bumpEntityVersion';
+    const id = await this.entityIdForGrantTarget(target, caller);
+    const table = ENTITY_GRANT_TABLES[target.entityType];
+    const versionOf = async (): Promise<string> => {
+      const { data, error } = await this.client.from(table).select('updated_at').eq('id', id).single();
+      if (error) throw new Error(`${caller}: reading ${table} ${target.externalId} failed: ${error.message}`);
+      return String(data.updated_at);
+    };
+    const before = await versionOf();
+    const { error } = await this.client.from(table).update({ external_id: target.externalId }).eq('id', id);
+    if (error) throw new Error(`${caller}: writing ${table} ${target.externalId} failed: ${error.message}`);
+    if ((await versionOf()) === before) {
+      throw new Error(`${caller}: the version of ${target.externalId} did not move on`);
+    }
+  }
+
+  /**
+   * The audit-log rows on an entity of this client's project, as the service role reads them.
+   *
+   * @param target - The entity's type and external id.
+   * @param options.actorId - Only the rows whose actor is this auth user. Defaults to every row.
+   * @throws Error if the entity is not found or if the read fails.
+   */
+  async auditRows(target: EntityGrantTarget, options: { actorId?: string } = {}): Promise<Array<AuditRow>> {
+    const caller = 'auditRows';
+    const entityId = await this.entityIdForGrantTarget(target, caller);
+    const found = await this.findData('admin_audit_log', {
+      entity_id: { $eq: entityId },
+      ...(options.actorId === undefined ? {} : { actor_id: { $eq: options.actorId } })
+    });
+    if (found.type !== 'success') throw new Error(`${caller}: reading the audit log failed: ${found.cause}`);
+    return (found.data ?? []).map((row) => ({
+      action: String(row.action),
+      actorId: row.actor_id === null || row.actor_id === undefined ? null : String(row.actor_id),
+      fields: (row.fields ?? []) as Array<string>
+    }));
+  }
+
+  /**
    * Write one `(entity, <type>, <id>, editor)` grant for a user, on an entity named by its external id.
    *
    * The grant row is the only link from an identity to an entity, which is how the contestant app finds the user's own records, and `custom_access_token_hook` projects `public.grants` into the JWT on every token issue: a caller whose claim is an empty array is denied everything, so an identity minted without this row logs in and is then refused by policies, which reads as a product defect rather than as a fixture gap.
@@ -1129,24 +1184,34 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * For an identity whose first grant is an organization, or who edits several entities. With no `entityGrants` the user is registered with no entity grant at all; add grants afterwards with {@link grantEntity}. Listing them here instead puts them inside the registration's rollback, so a grant that fails leaves no user behind.
    *
    * @param email - Email address for the new auth user.
-   * @param password - Password for the new auth user.
+   * @param password - Password for the new auth user, or `undefined` for a user with no password, such as an account an identity provider made.
    * @param options - Optional settings.
    * @param options.entityGrants - The entities the user is made the editor of. Defaults to none.
    * @param options.acceptTermsOfUse - Whether to record the user's acceptance of the terms of use. Defaults to recording it; pass `false` for an identity that must meet the acceptance gate.
+   * @param options.appMetadata - The new user's `app_metadata`, such as the claims an identity provider stamps. Defaults to none.
    * @throws Error if any step fails. On a failure after the account exists the account is rolled back.
    */
   async forceRegisterUser(
     email: string,
-    password: string,
-    options: { entityGrants?: ReadonlyArray<EntityGrantTarget>; acceptTermsOfUse?: boolean } = {}
+    password: string | undefined,
+    options: {
+      entityGrants?: ReadonlyArray<EntityGrantTarget>;
+      acceptTermsOfUse?: boolean;
+      appMetadata?: Record<string, string>;
+    } = {}
   ): Promise<void> {
-    await this.registerWithGrants('forceRegisterUser', email, password, (userId) =>
-      this.writeEditorGrantsAndAcceptance({
-        userId,
-        entityGrants: options.entityGrants ?? [],
-        acceptTermsOfUse: options.acceptTermsOfUse !== false,
-        caller: 'forceRegisterUser'
-      })
+    await this.registerWithGrants(
+      'forceRegisterUser',
+      email,
+      password,
+      (userId) =>
+        this.writeEditorGrantsAndAcceptance({
+          userId,
+          entityGrants: options.entityGrants ?? [],
+          acceptTermsOfUse: options.acceptTermsOfUse !== false,
+          caller: 'forceRegisterUser'
+        }),
+      options.appMetadata
     );
   }
 

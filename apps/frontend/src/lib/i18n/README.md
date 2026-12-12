@@ -17,7 +17,7 @@ The `t()` function in `wrapper.ts` implements a two-tier lookup:
 
 - `wrapper.ts` -- The `t()` function: override check then Paraglide fallback
 - `overrides.ts` -- Runtime override store (`setOverrides`, `getOverride`, `clearOverrides`)
-- `init.ts` -- Re-exports `t`, `getLocale`, `setLocale`, `locales`, `translate`, `translateObject`, and holds the default locale (`getDefaultLocale`, `setDefaultLocale`, `getFallbackDefaultLocale`)
+- `init.ts` -- Re-exports `t`, `getLocale`, `setLocale`, `locales`, `translate`, `translateObject`, holds the default locale (`getDefaultLocale`, `setDefaultLocale`, `getFallbackDefaultLocale`) and answers whether a value is an offered locale (`isOfferedLocale`, the one test of a locale code against `locales`)
 - `utils/assertTranslationKey.ts` -- Type assertion for dynamically constructed keys
 
 ### The default locale
@@ -27,6 +27,7 @@ The `t()` function in `wrapper.ts` implements a two-tier lookup:
 - On the server, the memo in `#lib/server/i18n/projectDefaultLocale.ts` reads the column at most once a minute and applies it with `setDefaultLocale()` on every request, from a handle in `hooks.server.ts`. It is the server's only writer of the default.
 - In the browser, the root `+layout.ts` applies the `defaultLocale` the root server load returned.
 - `setDefaultLocale()` applies only an offered locale. Until a value is applied, or while the column holds a locale the deployment does not offer, the default is the static fallback (`getFallbackDefaultLocale()`): the `isDefault` locale of `supportedLocales`, else the first one, which is also the build's base locale.
+- `projects.default_locale` must name the build's base locale, the locale served without a URL prefix. The bootstrap writes the column from `BOOTSTRAP_DEFAULT_LOCALE`, so that variable must equal the instance's default locale in `instance/staticSettings.json`. A production server whose column names another locale refuses to start, with an error naming both locales and the remedy. A value that changes to another locale while the server runs is not applied: the memo keeps the last value that agreed and logs the error.
 
 ### Generated output
 

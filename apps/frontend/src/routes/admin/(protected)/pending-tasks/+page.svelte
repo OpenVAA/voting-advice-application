@@ -16,7 +16,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 -->
 
 <script lang="ts">
-  import { PENDING_TASK_KINDS, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+  import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { MainContent } from '#layouts/main/index.ts';
@@ -33,11 +33,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     parsePendingTasksQuery,
     pendingTasksPageCount,
     serializePendingTasksQuery
-  } from '#lib/admin/pendingTasks/queueQuery.ts';
+  } from '#lib/admin/pendingTasks/listQuery.ts';
   import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
+  import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
   import { applyAction, deserialize, enhance } from '$app/forms';
   import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
@@ -46,13 +48,12 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     LocalizedText,
     NominationAction,
     NominationActionResult,
-    PendingTask,
-    ServedEntityType
+    PendingTask
   } from '@openvaa/app-shared';
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
   import type { BulkPlan } from '#lib/admin/pendingTasks/bulkPlan.ts';
   import type { RequestGroupRow } from '#lib/admin/pendingTasks/components/index.ts';
-  import type { PendingTasksListQuery } from '#lib/admin/pendingTasks/queueQuery.ts';
+  import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -287,7 +288,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
   /** The Admin App page of an entity, for the entity types it serves. */
   function contestantHref(entityType: string, entityId: string): string | undefined {
-    return SERVED_ENTITY_TYPES.includes(entityType as ServedEntityType)
+    return isServedEntityType(entityType)
       ? getRoute.current({ route: 'AdminAppContestant', entityType, entityId })
       : undefined;
   }
@@ -308,17 +309,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   }
 
   /** The address of the queue for `query`. */
-  function queueHref(query: PendingTasksListQuery): string {
-    const search = serializePendingTasksQuery(query);
-    return search === '?' ? page.url.pathname : `${page.url.pathname}${search}`;
+  function queueHref(query: PendingTasksQuery): string {
+    return listHref(page.url.pathname, serializePendingTasksQuery(query));
   }
 
   function handleSubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
     event.preventDefault();
-    const params = new URLSearchParams();
-    for (const [key, value] of new FormData(event.currentTarget))
-      if (typeof value === 'string') params.append(key, value);
-    goto(queueHref({ ...parsePendingTasksQuery(params), page: 1 }), { reset: false });
+    goto(queueHref({ ...parsePendingTasksQuery(searchParamsOf(event.currentTarget)), page: 1 }), { reset: false });
   }
 </script>
 

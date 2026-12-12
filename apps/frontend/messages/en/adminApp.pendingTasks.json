@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Left out: {count}"
     },
-    "chooseFirst": "Choose one from the list above to continue.",
     "columns": {
       "actions": "Actions",
       "contestant": "Contestant",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Close",
-      "invalidColor": "The colour is not a hex code such as #2546a8. Correct it or empty the field to continue.",
+      "invalidColor": "The colour is not a hex code such as #2546a8. Correct it or empty the field to create it.",
       "logoFailed": "The party was created, but its logo was not saved.",
-      "nameMissing": "Fill in the name marked as required to continue.",
+      "nameMissing": "Fill in the name marked as required to create it.",
       "openParty": "Open the party to add its logo",
       "submitAlliance": "Create the alliance and link",
       "submitParty": "Create the party and link",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Link to an alliance",
       "choose": "Choose…",
+      "chooseFirst": "Choose a party or alliance to link to.",
       "createAlliance": "Create a new alliance…",
       "createParty": "Create a new party…",
       "limit": "At most {max} nominations can be resolved at a time. Resolve the rest of this group afterwards.",
       "link": "Link",
       "members": "Nominations",
-      "noneSelected": "Select at least one nomination.",
+      "noneSelected": "Select at least one nomination to resolve the request.",
       "parentsFailed": "The parties could not be loaded, so none can be chosen. Reload the page to try again.",
       "party": "Link to a party",
       "reject": "Reject the request",
@@ -193,6 +193,7 @@
       "deletePrompt": "Remove this party?",
       "merge": "Merge…",
       "mergeBody": "Its nominations move under the party you choose, and it is removed.",
+      "mergeChooseFirst": "Choose the party to merge into.",
       "mergeConfirm": "Merge",
       "mergeParent": "Party to merge into",
       "mergeTitle": "Merge {name} into another party",

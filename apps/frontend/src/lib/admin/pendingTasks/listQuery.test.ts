@@ -9,10 +9,9 @@ import {
   parsePendingTasksQuery,
   PENDING_TASKS_PAGE_SIZE,
   pendingTasksPageCount,
-  serializePendingTasksQuery,
-  writerQueryOf
-} from './queueQuery';
-import type { PendingTasksListQuery } from './queueQuery';
+  serializePendingTasksQuery
+} from './listQuery';
+import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
 
@@ -22,7 +21,7 @@ const QUEUE_SCHEMA = fileURLToPath(
 );
 
 /** Parse a query string as the address bar hands it over. */
-function parse(search: string): PendingTasksListQuery {
+function parse(search: string): PendingTasksQuery {
   return parsePendingTasksQuery(new URLSearchParams(search));
 }
 
@@ -76,7 +75,7 @@ describe('serializePendingTasksQuery', () => {
   });
 
   it('round-trips every valid key', () => {
-    const query: PendingTasksListQuery = { kind: 'requested-party', election: ELECTION, q: 'A & B', page: 4 };
+    const query: PendingTasksQuery = { kind: 'requested-party', election: ELECTION, q: 'A & B', page: 4 };
     expect(parse(serializePendingTasksQuery(query))).toEqual(query);
   });
 
@@ -87,18 +86,6 @@ describe('serializePendingTasksQuery', () => {
 
   it('serializes a parse of hostile input to the defaults', () => {
     expect(serializePendingTasksQuery(parse('kind=x&page=0&limit=1000'))).toBe('?');
-  });
-});
-
-describe('writerQueryOf', () => {
-  it("names the writer's options and nothing else", () => {
-    expect(writerQueryOf({ kind: 'unconfirmed', election: ELECTION, q: 'x', page: 2 })).toEqual({
-      kind: 'unconfirmed',
-      electionId: ELECTION,
-      search: 'x',
-      page: 2
-    });
-    expect(writerQueryOf(parse('limit=1000&offset=5&p_project_id=x'))).toEqual({ page: 1 });
   });
 });
 

@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Utelämnas: {count}"
     },
-    "chooseFirst": "Välj ett alternativ i listan ovan för att fortsätta.",
     "columns": {
       "actions": "Åtgärder",
       "contestant": "Kandidat",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Stäng",
-      "invalidColor": "Färgen är inte en hexkod som #2546a8. Rätta den eller töm fältet för att fortsätta.",
+      "invalidColor": "Färgen är inte en hexkod som #2546a8. Rätta den eller töm fältet innan du skapar.",
       "logoFailed": "Partiet skapades, men dess logotyp sparades inte.",
-      "nameMissing": "Fyll i namnet som är markerat som obligatoriskt för att fortsätta.",
+      "nameMissing": "Fyll i namnet som är markerat som obligatoriskt innan du skapar.",
       "openParty": "Öppna partiet för att lägga till logotypen",
       "submitAlliance": "Skapa valalliansen och koppla",
       "submitParty": "Skapa partiet och koppla",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Koppla till en valallians",
       "choose": "Välj…",
+      "chooseFirst": "Välj ett parti eller en valallians att koppla till.",
       "createAlliance": "Skapa en ny valallians…",
       "createParty": "Skapa ett nytt parti…",
       "limit": "Högst {max} nomineringar kan hanteras åt gången. Hantera resten av gruppen efteråt.",
       "link": "Koppla",
       "members": "Nomineringar",
-      "noneSelected": "Välj minst en nominering.",
+      "noneSelected": "Välj minst en nominering för att hantera begäran.",
       "parentsFailed": "Partierna kunde inte läsas in, så inget kan väljas. Ladda om sidan och försök igen.",
       "party": "Koppla till ett parti",
       "reject": "Avslå begäran",
@@ -193,6 +193,7 @@
       "deletePrompt": "Ta bort det här partiet?",
       "merge": "Slå ihop…",
       "mergeBody": "Dess nomineringar flyttas till partiet du väljer, och det tas bort.",
+      "mergeChooseFirst": "Välj partiet att slå ihop med.",
       "mergeConfirm": "Slå ihop",
       "mergeParent": "Parti att slå ihop med",
       "mergeTitle": "Slå ihop {name} med ett annat parti",

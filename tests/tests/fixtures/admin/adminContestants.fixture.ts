@@ -67,14 +67,17 @@ import {
 } from '../../utils/adminContestantsData';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
-import { freshInvitationAddress } from '../../utils/invitationConstants';
+import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { runOriginFromEnv } from '../../utils/mailedLink';
+import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { createEmailBucket } from '../shared/emailBucket.fixture';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import type { AccountField, ContestantFieldColumn } from '../../utils/adminContestantsData';
+import type { Row } from '../../utils/permStateSteps';
+import type { AuditRow, EntityGrantTarget } from '../../utils/supabaseAdminClient';
 
 /** A user the spec signs in as. The password is a credential: it is typed and never asserted on. */
 export interface Persona {
@@ -100,13 +103,6 @@ export interface AdminContestantsPersonas {
   readonly idpUser: IdentityPersona;
 }
 
-/** A row of the audit log as the service role reads it. */
-export interface AuditRow {
-  readonly action: string;
-  readonly actorId: string | null;
-  readonly fields: ReadonlyArray<string>;
-}
-
 /** A reserved entity row as the database holds it. */
 export type EntityRow = Record<string, unknown> & { id: string; updated_at: string; confirmed: boolean };
 
@@ -119,22 +115,8 @@ interface SeededState {
   readonly nominations: ReadonlyMap<string, Record<(typeof NOMINATION_DETAILS)[number], unknown>>;
 }
 
-/** The service-role client of the spec, with the one auth write the shared client has no step for. */
+/** The service-role client of the spec, with the reads and the one delete the shared client has no step for. */
 class AdminContestantsClient extends SupabaseAdminClient {
-  /**
-   * Create an auth user as `identity-callback` creates an identity-provider account: a confirmed placeholder address, no password, and the provider, the match property and the match value in `app_metadata`.
-   *
-   * @throws Error if the user cannot be created.
-   */
-  async createIdentityAccount(email: string, appMetadata: Record<string, string>): Promise<void> {
-    const { error } = await this.client.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      app_metadata: appMetadata
-    });
-    if (error) throw new Error(`createIdentityAccount: createUser failed: ${error.message}`);
-  }
-
   /**
    * The auth user holding an address, with its `app_metadata`, read over every page of users.
    *
@@ -182,9 +164,17 @@ class AdminContestantsClient extends SupabaseAdminClient {
   }
 }
 
-/** A password the auth service's policy accepts, unique per call. */
-function freshPassword(): string {
-  return `Adm1n!Cont-${crypto.randomUUID().slice(0, 12)}`;
+/** The name the spec's service-role steps throw under. */
+const STEP = 'adminContestants';
+
+/** A reserved row as the grant target the shared client takes. */
+function reservedTarget(externalId: string): EntityGrantTarget {
+  return { entityType: externalId === ORGANIZATION.externalId ? 'organization' : 'candidate', externalId };
+}
+
+/** The table of a reserved row. */
+function reservedTable(externalId: string): 'candidates' | 'organizations' {
+  return externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
 }
 
 /**
@@ -193,81 +183,54 @@ function freshPassword(): string {
  * @param admin - The suite project's service-role client.
  */
 export function createAdminContestants(admin: AdminContestantsClient = new AdminContestantsClient()) {
-  /** Rows of a table of the suite's project, found by `external_id`. Throws when the read fails. */
-  async function rowsByExternalId(
-    table: string,
-    externalIds: ReadonlyArray<string>
-  ): Promise<Array<Record<string, unknown>>> {
-    if (externalIds.length === 0) return [];
-    const found = await admin.findData(table, { external_id: { $in: [...externalIds] } });
-    if (found.type !== 'success') throw new Error(`adminContestants: reading ${table} failed: ${found.cause}`);
-    return found.data ?? [];
-  }
-
   /** The ids of every reserved entity that exists now. */
   async function reservedEntityIds(): Promise<Array<string>> {
-    const candidates = await rowsByExternalId(
-      'candidates',
-      RESERVED_CANDIDATES.map((c) => c.externalId)
-    );
-    const organizations = await rowsByExternalId('organizations', [ORGANIZATION.externalId]);
+    const candidates = await readRows(admin, STEP, 'candidates', {
+      external_id: { $in: RESERVED_CANDIDATES.map((c) => c.externalId) }
+    });
+    const organizations = await readRows(admin, STEP, 'organizations', {
+      external_id: { $in: [ORGANIZATION.externalId] }
+    });
     return [...candidates, ...organizations].map((row) => String(row.id));
   }
 
   /** The invitations of the suite's project on a reserved row or addressed under the spec's prefix. */
   async function invitationsOfTheSpec(): Promise<Array<{ id: string }>> {
-    const onRows = await admin.findData('invitations', { target_id: { $in: await reservedEntityIds() } });
-    if (onRows.type !== 'success') throw new Error(`adminContestants: reading the invitations failed: ${onRows.cause}`);
-    const addressed = await admin.findData('invitations', {
+    const onRows = await readRows(admin, STEP, 'invitations', { target_id: { $in: await reservedEntityIds() } });
+    const addressed = await readRows(admin, STEP, 'invitations', {
       email: { $like: `${ADMIN_CONTESTANTS_ADDRESS_PREFIX}%` }
     });
-    if (addressed.type !== 'success') {
-      throw new Error(`adminContestants: reading the invitations failed: ${addressed.cause}`);
-    }
-    const ids = new Set([...(onRows.data ?? []), ...(addressed.data ?? [])].map((row) => String(row.id)));
+    const ids = new Set([...onRows, ...addressed].map((row) => String(row.id)));
     return [...ids].map((id) => ({ id }));
   }
 
   /** The editor grants on a reserved row. */
-  async function editorGrantsOnReservedRows(): Promise<Array<Record<string, unknown>>> {
-    const found = await admin.findData('grants', {
+  async function editorGrantsOnReservedRows(): Promise<Array<Row>> {
+    return readRows(admin, STEP, 'grants', {
       scope: { $eq: 'entity' },
       target_id: { $in: await reservedEntityIds() }
     });
-    if (found.type !== 'success') throw new Error(`adminContestants: reading the grants failed: ${found.cause}`);
-    return found.data ?? [];
-  }
-
-  /** The id of a reserved row, by its external id. */
-  async function entityIdOfReserved(externalId: string): Promise<string> {
-    const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
-    const [row] = await rowsByExternalId(table, [externalId]);
-    if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
-    return String(row.id);
   }
 
   /** The ids of the reserved candidates. */
   async function reservedCandidateIds(): Promise<Array<string>> {
     return (
-      await rowsByExternalId(
-        'candidates',
-        RESERVED_CANDIDATES.map((c) => c.externalId)
-      )
+      await readRows(admin, STEP, 'candidates', { external_id: { $in: RESERVED_CANDIDATES.map((c) => c.externalId) } })
     ).map((row) => String(row.id));
   }
 
   /** Every nomination of a reserved row, the ones a write added included. */
-  async function nominationsOfReservedRows(): Promise<Array<Record<string, unknown>>> {
-    const byCandidate = await admin.findData('nominations', { candidate_id: { $in: await reservedCandidateIds() } });
-    if (byCandidate.type !== 'success')
-      throw new Error(`adminContestants: reading the nominations failed: ${byCandidate.cause}`);
-    const [organization] = await rowsByExternalId('organizations', [ORGANIZATION.externalId]);
+  async function nominationsOfReservedRows(): Promise<Array<Row>> {
+    const byCandidate = await readRows(admin, STEP, 'nominations', {
+      candidate_id: { $in: await reservedCandidateIds() }
+    });
+    const [organization] = await readRows(admin, STEP, 'organizations', {
+      external_id: { $in: [ORGANIZATION.externalId] }
+    });
     const byOrganization = organization
-      ? await admin.findData('nominations', { organization_id: { $eq: String(organization.id) } })
-      : { type: 'success' as const, data: [] };
-    if (byOrganization.type !== 'success')
-      throw new Error(`adminContestants: reading the nominations failed: ${byOrganization.cause}`);
-    return [...(byCandidate.data ?? []), ...(byOrganization.data ?? [])];
+      ? await readRows(admin, STEP, 'nominations', { organization_id: { $eq: String(organization.id) } })
+      : [];
+    return [...byCandidate, ...byOrganization];
   }
 
   /** The reserved rows' answers and their nominations' editable details as the dataset seeded them, read before any test writes them. */
@@ -276,11 +239,10 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
   /** Read the reserved rows' answers and their nominations' editable details as they are now. */
   async function readSeededState(): Promise<SeededState> {
     const rows = [
-      ...(await rowsByExternalId(
-        'candidates',
-        RESERVED_CANDIDATES.map((c) => c.externalId)
-      )),
-      ...(await rowsByExternalId('organizations', [ORGANIZATION.externalId]))
+      ...(await readRows(admin, STEP, 'candidates', {
+        external_id: { $in: RESERVED_CANDIDATES.map((c) => c.externalId) }
+      })),
+      ...(await readRows(admin, STEP, 'organizations', { external_id: { $in: [ORGANIZATION.externalId] } }))
     ];
     const nominations = await nominationsOfReservedRows();
     return {
@@ -318,14 +280,15 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
         personas.otherAdmin.email,
         personas.otherAdmin.password
       );
-      await admin.createIdentityAccount(personas.idpUser.email, {
-        identity_provider: IDENTITY_PROVIDER,
-        identity_match_prop: IDENTITY_MATCH_PROP,
-        identity_match_value: IDENTITY_MATCH_VALUE
-      });
-      await admin.grantEntity(personas.idpUser.email, {
-        entityType: 'candidate',
-        externalId: CANDIDATE_IDP.externalId
+      // Made as `identity-callback` makes an identity-provider account: a confirmed placeholder address, no password, and the provider, the match property and the match value in `app_metadata`.
+      await admin.forceRegisterUser(personas.idpUser.email, undefined, {
+        appMetadata: {
+          identity_provider: IDENTITY_PROVIDER,
+          identity_match_prop: IDENTITY_MATCH_PROP,
+          identity_match_value: IDENTITY_MATCH_VALUE
+        },
+        entityGrants: [{ entityType: 'candidate', externalId: CANDIDATE_IDP.externalId }],
+        acceptTermsOfUse: false
       });
       return personas;
     },
@@ -334,13 +297,10 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
       await admin.removeUsersByEmailPrefix(ADMIN_CONTESTANTS_ADDRESS_PREFIX);
       await admin.removeUsersByEmailPrefix(IDENTITY_PLACEHOLDER_EMAIL);
       await admin.removeInvitations({ targetIds: await reservedEntityIds() });
-      const addressed = await admin.findData('invitations', {
+      const addressed = await readRows(admin, STEP, 'invitations', {
         email: { $like: `${ADMIN_CONTESTANTS_ADDRESS_PREFIX}%` }
       });
-      if (addressed.type !== 'success') {
-        throw new Error(`adminContestants: reading the invitations failed: ${addressed.cause}`);
-      }
-      await admin.removeInvitations({ emails: (addressed.data ?? []).map((row) => String(row.email)) });
+      await admin.removeInvitations({ emails: addressed.map((row) => String(row.email)) });
       for (const grant of await editorGrantsOnReservedRows()) {
         await admin.revokeEntityGrantById(
           String(grant.user_id),
@@ -353,7 +313,7 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
     async restoreReservedRows(): Promise<void> {
       const seeded = (seededState ??= await readSeededState());
       for (const candidate of RESERVED_CANDIDATES) {
-        const [row] = await rowsByExternalId('candidates', [candidate.externalId]);
+        const [row] = await readRows(admin, STEP, 'candidates', { external_id: { $in: [candidate.externalId] } });
         if (!row) throw new Error(`adminContestants: no candidate with external_id ${candidate.externalId}`);
         await admin.update('candidates', String(row.id), {
           first_name: candidate.firstName,
@@ -363,7 +323,9 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
           answers: seeded.answers.get(String(row.id)) ?? null
         });
       }
-      const [organization] = await rowsByExternalId('organizations', [ORGANIZATION.externalId]);
+      const [organization] = await readRows(admin, STEP, 'organizations', {
+        external_id: { $in: [ORGANIZATION.externalId] }
+      });
       if (!organization)
         throw new Error(`adminContestants: no organization with external_id ${ORGANIZATION.externalId}`);
       await admin.update('organizations', String(organization.id), {
@@ -376,10 +338,9 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
       const portraits = await admin.listCandidatePortraitPaths(await reservedCandidateIds());
       if (portraits.length) await admin.removePortraitStorageObjects(portraits);
 
-      const nominations = await rowsByExternalId(
-        'nominations',
-        RESERVED_NOMINATIONS.map((n) => n.externalId)
-      );
+      const nominations = await readRows(admin, STEP, 'nominations', {
+        external_id: { $in: RESERVED_NOMINATIONS.map((n) => n.externalId) }
+      });
       if (nominations.length !== RESERVED_NOMINATIONS.length) {
         throw new Error(
           `adminContestants: ${nominations.length} of the ${RESERVED_NOMINATIONS.length} reserved nominations were found`
@@ -407,13 +368,12 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
     },
 
     async readEntity(externalId: string): Promise<EntityRow | undefined> {
-      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
-      const [row] = await rowsByExternalId(table, [externalId]);
+      const [row] = await readRows(admin, STEP, reservedTable(externalId), { external_id: { $in: [externalId] } });
       return row as EntityRow | undefined;
     },
 
     readNominations(externalIds: ReadonlyArray<string>): Promise<Array<Record<string, unknown>>> {
-      return rowsByExternalId('nominations', externalIds);
+      return readRows(admin, STEP, 'nominations', { external_id: { $in: [...externalIds] } });
     },
 
     identityAccount(): Promise<{ id: string; app_metadata: Record<string, unknown> } | undefined> {
@@ -424,45 +384,30 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
       return admin.hasAuthUser(email);
     },
 
-    async bumpEntityVersion(externalId: string): Promise<void> {
-      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
-      const [row] = await rowsByExternalId(table, [externalId]);
-      if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
-      const before = String(row.updated_at);
-      await admin.update(table, String(row.id), { external_id: externalId });
-      const [after] = await rowsByExternalId(table, [externalId]);
-      if (!after || String(after.updated_at) === before)
-        throw new Error(`adminContestants: the version of ${externalId} did not move on`);
+    bumpEntityVersion(externalId: string): Promise<void> {
+      return admin.bumpEntityVersion(reservedTarget(externalId));
     },
 
     async setEntityConfirmed(externalId: string, confirmed: boolean): Promise<void> {
-      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
-      const [row] = await rowsByExternalId(table, [externalId]);
-      if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
-      await admin.update(table, String(row.id), { confirmed });
+      await admin.update(reservedTable(externalId), await admin.entityId(reservedTarget(externalId)), { confirmed });
     },
 
     async writeEntityNames(externalId: string, names: { first_name?: string; last_name?: string }): Promise<void> {
-      const [row] = await rowsByExternalId('candidates', [externalId]);
-      if (!row) throw new Error(`adminContestants: no candidate with external_id ${externalId}`);
-      await admin.update('candidates', String(row.id), names);
+      await admin.update('candidates', await admin.entityId({ entityType: 'candidate', externalId }), names);
     },
 
-    async invitationsOf(externalId: string): Promise<Array<Record<string, unknown>>> {
-      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
-      const [row] = await rowsByExternalId(table, [externalId]);
-      if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
-      const found = await admin.findData('invitations', { target_id: { $eq: String(row.id) } });
-      if (found.type !== 'success') throw new Error(`adminContestants: reading the invitations failed: ${found.cause}`);
-      return found.data ?? [];
+    async invitationsOf(externalId: string): Promise<Array<Row>> {
+      return readRows(admin, STEP, 'invitations', {
+        target_id: { $eq: await admin.entityId(reservedTarget(externalId)) }
+      });
     },
 
     mailsTo(address: string): Promise<Array<string>> {
       return createEmailBucket(null, address).listSubjects();
     },
 
-    async entityIdOf(externalId: string): Promise<string> {
-      return entityIdOfReserved(externalId);
+    entityIdOf(externalId: string): Promise<string> {
+      return admin.entityId(reservedTarget(externalId));
     },
 
     async userIdOf(email: string): Promise<string> {
@@ -471,28 +416,19 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
       return user.id;
     },
 
-    async questionIdOf(externalId: string): Promise<string> {
-      const [row] = await rowsByExternalId('questions', [externalId]);
-      if (!row) throw new Error(`adminContestants: no question with external_id ${externalId}`);
-      return String(row.id);
+    questionIdOf(externalId: string): Promise<string> {
+      return questionId(admin, STEP, externalId);
     },
 
-    async auditRowsOn(externalId: string): Promise<Array<AuditRow>> {
-      const found = await admin.findData('admin_audit_log', {
-        entity_id: { $eq: await entityIdOfReserved(externalId) }
-      });
-      if (found.type !== 'success') throw new Error(`adminContestants: reading the audit log failed: ${found.cause}`);
-      return (found.data ?? []).map((row) => ({
-        action: String(row.action),
-        actorId: row.actor_id === null ? null : String(row.actor_id),
-        fields: (row.fields ?? []) as Array<string>
-      }));
+    auditRowsOn(externalId: string): Promise<Array<AuditRow>> {
+      return admin.auditRows(reservedTarget(externalId));
     },
 
     async copyAnswers(fromExternalId: string, toExternalId: string): Promise<void> {
-      const [from] = await rowsByExternalId('candidates', [fromExternalId]);
-      if (!from) throw new Error(`adminContestants: no candidate with external_id ${fromExternalId}`);
-      await admin.update('candidates', await entityIdOfReserved(toExternalId), { answers: from.answers });
+      const [from] = await readRows(admin, STEP, 'candidates', {
+        id: { $eq: await admin.entityId({ entityType: 'candidate', externalId: fromExternalId }) }
+      });
+      await admin.update('candidates', await admin.entityId(reservedTarget(toExternalId)), { answers: from.answers });
     },
 
     lastSignInAt(userId: string): Promise<string | null> {

@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Jätetään pois: {count}"
     },
-    "chooseFirst": "Valitse yksi yllä olevasta luettelosta jatkaaksesi.",
     "columns": {
       "actions": "Toiminnot",
       "contestant": "Ehdokas",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Sulje",
-      "invalidColor": "Väri ei ole heksakoodi, kuten #2546a8. Korjaa se tai tyhjennä kenttä jatkaaksesi.",
+      "invalidColor": "Väri ei ole heksakoodi, kuten #2546a8. Korjaa se tai tyhjennä kenttä luodaksesi sen.",
       "logoFailed": "Puolue luotiin, mutta sen logoa ei tallennettu.",
-      "nameMissing": "Täytä pakolliseksi merkitty nimi jatkaaksesi.",
+      "nameMissing": "Täytä pakolliseksi merkitty nimi luodaksesi sen.",
       "openParty": "Avaa puolue lisätäksesi logon",
       "submitAlliance": "Luo vaaliliitto ja liitä",
       "submitParty": "Luo puolue ja liitä",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Liitä vaaliliittoon",
       "choose": "Valitse…",
+      "chooseFirst": "Valitse puolue tai vaaliliitto, johon liitetään.",
       "createAlliance": "Luo uusi vaaliliitto…",
       "createParty": "Luo uusi puolue…",
       "limit": "Kerralla voi käsitellä enintään {max} ehdokasasettelua. Käsittele ryhmän loput sen jälkeen.",
       "link": "Liitä",
       "members": "Ehdokasasettelut",
-      "noneSelected": "Valitse vähintään yksi ehdokasasettelu.",
+      "noneSelected": "Valitse vähintään yksi ehdokasasettelu käsitelläksesi pyynnön.",
       "parentsFailed": "Puolueita ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen.",
       "party": "Liitä puolueeseen",
       "reject": "Hylkää pyyntö",
@@ -193,6 +193,7 @@
       "deletePrompt": "Poistetaanko tämä puolue?",
       "merge": "Yhdistä…",
       "mergeBody": "Sen ehdokasasettelut siirtyvät valitsemasi puolueen alle, ja se poistetaan.",
+      "mergeChooseFirst": "Valitse puolue, johon yhdistetään.",
       "mergeConfirm": "Yhdistä",
       "mergeParent": "Puolue, johon yhdistetään",
       "mergeTitle": "Yhdistä {name} toiseen puolueeseen",

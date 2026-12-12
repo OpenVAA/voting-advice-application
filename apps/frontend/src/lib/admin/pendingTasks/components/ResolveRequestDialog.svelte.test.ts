@@ -1,5 +1,5 @@
 /**
- * `ResolveRequestDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: member deselection, the link to a chosen party, the reject a parent-required group is not offered, and the create dialog it opens with the requested name under the default locale.
+ * `ResolveRequestDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: member deselection, the link to a chosen party, the one reason that describes Link, Create and Reject while the checked members block them, the reject a parent-required group is not offered, and the create dialog it opens with the requested name under the default locale.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -159,8 +159,13 @@ describe('ResolveRequestDialog', () => {
     chooseParent(target, 'p1');
     boxes[1000].click();
     flushSync();
-    for (const part of ['link', 'create', 'reject'])
-      expect((one(target, `${ID}-${part}`) as HTMLButtonElement).disabled).toBe(true);
+    const reason = one(target, `${ID}-blocked-reason`);
+    expect(reason.textContent?.trim()).toBe('adminApp.pendingTasks.resolve.limit{"max":1000}');
+    expect(target.querySelector(`[data-testid="${ID}-limit"]`)).toBeNull();
+    for (const part of ['link', 'create', 'reject']) {
+      expect(one(target, `${ID}-${part}`).getAttribute('aria-disabled')).toBe('true');
+      expect(one(target, `${ID}-${part}`).getAttribute('aria-describedby')).toBe(reason.id);
+    }
 
     boxes[1000].click();
     flushSync();
@@ -183,13 +188,32 @@ describe('ResolveRequestDialog', () => {
     expect(options).toContain('Blue Party');
   });
 
-  it('disables every submit when no member is checked', () => {
-    const { target } = renderDialog(groupRow('g1'));
+  it('keeps every submit in the Tab order, described by why, when no member is checked, and moves focus to the first checkbox on a press', async () => {
+    const { target, onSubmit } = renderDialog(groupRow('g1'));
     chooseParent(target, 'p1');
+    expect(target.querySelector(`[data-testid="${ID}-blocked-reason"]`)).toBeNull();
     for (const box of memberBoxes(target)) box.click();
     flushSync();
-    for (const part of ['link', 'create', 'reject'])
-      expect((one(target, `${ID}-${part}`) as HTMLButtonElement).disabled).toBe(true);
+    const reason = one(target, `${ID}-blocked-reason`);
+    expect(reason.textContent?.trim()).toBe('adminApp.pendingTasks.resolve.noneSelected');
+    for (const part of ['link', 'create', 'reject']) {
+      const button = one(target, `${ID}-${part}`) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toBe(reason.id);
+      (document.activeElement as HTMLElement | null)?.blur();
+      button.click();
+      await settle();
+      expect(document.activeElement).toBe(memberBoxes(target)[0]);
+    }
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('moves focus to the party list on a press of Link while no party is chosen', async () => {
+    const { target } = renderDialog(groupRow('g1'));
+    one(target, `${ID}-link`).click();
+    await settle();
+    expect(document.activeElement).toBe(one(target, `${ID}-parent`));
   });
 
   it('rejects the checked members with the trimmed reason', async () => {

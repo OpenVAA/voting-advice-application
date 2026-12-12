@@ -27,13 +27,10 @@ import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,
   ChangeAddressRequest,
-  ContestantAccountSummary,
   ContestantAdminAnswer,
   ContestantAdminErrorBody,
   ContestantAdminRefusal,
   ContestantAdminRequest,
-  ContestantListFilters,
-  ContestantListPage,
   LinkRequest,
   ListRequest,
   NotifyRequest,
@@ -127,14 +124,14 @@ async function list(request: ListRequest, deps: ContestantAdminDeps): Promise<Co
     p_project_id: request.projectId,
     p_entity_type: request.entityType,
     p_query: request.query,
-    p_filters: sqlFilters(request.filters),
+    p_filters: request.filters,
     p_limit: PAGE_SIZE,
     p_offset: (request.page - 1) * PAGE_SIZE,
     p_mask: deps.mask,
     p_locale: request.locale
   });
   if (!isPlainObject(page)) return unexpectedAnswer(deps, 'list');
-  return { ok: true, result: page as unknown as ContestantListPage };
+  return { ok: true, result: page };
 }
 
 async function account(request: AccountRequest, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
@@ -147,7 +144,7 @@ async function account(request: AccountRequest, deps: ContestantAdminDeps): Prom
   });
   if (summary === null || summary === undefined) return { ok: false, refused: 'not-found' };
   if (!isPlainObject(summary)) return unexpectedAnswer(deps, 'account');
-  return { ok: true, result: summary as unknown as ContestantAccountSummary };
+  return { ok: true, result: summary };
 }
 
 async function reveal(
@@ -162,9 +159,8 @@ async function reveal(
     p_user_id: request.userId,
     p_actor: actorId
   });
-  const refusal = refusalOf(answer);
-  if (refusal !== undefined)
-    return refusal === null ? unexpectedAnswer(deps, 'reveal') : { ok: false, refused: refusal };
+  const refused = refusedOutcome(answer, deps, 'reveal');
+  if (refused) return refused;
   if (!isPlainObject(answer) || !Object.hasOwn(answer, 'value')) return unexpectedAnswer(deps, 'reveal');
   const { value } = answer;
   if (value !== null && typeof value !== 'string') return unexpectedAnswer(deps, 'reveal');
@@ -183,10 +179,8 @@ async function changeAddress(
     p_user_id: request.userId,
     p_new_email: request.email
   });
-  const refusal = refusalOf(check);
-  if (refusal !== undefined) {
-    return refusal === null ? unexpectedAnswer(deps, 'change-address') : { ok: false, refused: refusal };
-  }
+  const refused = refusedOutcome(check, deps, 'change-address');
+  if (refused) return refused;
   if (!isPlainObject(check)) return unexpectedAnswer(deps, 'change-address');
   const oldEmail = typeof check.old_email === 'string' && check.old_email !== '' ? check.old_email : null;
 
@@ -241,13 +235,12 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     p_project_id: request.projectId,
     p_entity_type: request.entityType,
     p_entity_id: request.entityId,
-    p_user_id: request.userId,
-    p_invitation_id: request.invitationId,
+    p_user_id: request.target.kind === 'account' ? request.target.userId : null,
+    p_invitation_id: request.target.kind === 'invitation' ? request.target.invitationId : null,
     p_kind: request.operation === 'send-link' ? 'send' : 'copy'
   });
-  const refusal = refusalOf(answer);
-  if (refusal !== undefined)
-    return refusal === null ? unexpectedAnswer(deps, request.operation) : { ok: false, refused: refusal };
+  const refused = refusedOutcome(answer, deps, request.operation);
+  if (refused) return refused;
   const eligible = readLinkEligibility(answer);
   // An answer of no known shape took no slot this function could name, so there is nothing to give back.
   if (eligible === null) return unexpectedAnswer(deps, request.operation);
@@ -263,7 +256,8 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
 
   let url: string;
   try {
-    const preferred = request.userId === null ? null : await deps.accountLocale(request.userId).catch(() => null);
+    const preferred =
+      request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
     const locale = resolveMailLocale(preferred, settings.defaultLocale);
     url = await issueSignInLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
@@ -302,9 +296,8 @@ async function notify(
     p_batch_id: request.batchId,
     p_limit: NOTICE_CLAIM_LIMIT
   });
-  const refusal = refusalOf(claim);
-  if (refusal !== undefined)
-    return refusal === null ? unexpectedAnswer(deps, 'notify') : { ok: false, refused: refusal };
+  const refused = refusedOutcome(claim, deps, 'notify');
+  if (refused) return refused;
   const claimed = claimedPage(claim);
   if (claimed === null) return unexpectedAnswer(deps, 'notify');
   const { contestants, more } = claimed;
@@ -433,16 +426,6 @@ async function recordCompleted(
   return false;
 }
 
-/** The filters under the keys the SQL reads, each present only when the request set it. */
-function sqlFilters(filters: ContestantListFilters): Record<string, string | boolean> {
-  const sql: Record<string, string | boolean> = {};
-  if (filters.accountState !== undefined) sql.account_state = filters.accountState;
-  if (filters.confirmed !== undefined) sql.confirmed = filters.confirmed;
-  if (filters.electionId !== undefined) sql.election_id = filters.electionId;
-  if (filters.constituencyId !== undefined) sql.constituency_id = filters.constituencyId;
-  return sql;
-}
-
 /** The project's mail settings, or the empty settings when they cannot be read: a failed read sends the shipped texts. */
 async function readMailSettings(projectId: string, deps: ContestantAdminDeps): Promise<MailSettings> {
   try {
@@ -454,16 +437,23 @@ async function readMailSettings(projectId: string, deps: ContestantAdminDeps): P
 }
 
 /**
- * The refusal an answer carries.
+ * The outcome of an answer that carries a refusal.
  *
- * @returns `undefined` when the answer carries no `refused` key, the reason when it is one of the closed set, and null for any other value
+ * @param answer - The database's answer, of any shape
+ * @param deps - The effects, for the log line of an unknown refusal
+ * @param operation - The operation, named in that log line
+ * @returns `undefined` when the answer carries no `refused` key, `{ ok: false, refused }` for a reason of the closed set, and the internal error for any other value
  */
-function refusalOf(answer: unknown): ContestantAdminRefusal | null | undefined {
+function refusedOutcome(
+  answer: unknown,
+  deps: ContestantAdminDeps,
+  operation: string
+): ContestantAdminOutcome | undefined {
   if (!isPlainObject(answer) || !Object.hasOwn(answer, 'refused')) return undefined;
   const { refused } = answer;
   return typeof refused === 'string' && (CONTESTANT_ADMIN_REFUSALS as ReadonlyArray<string>).includes(refused)
-    ? (refused as ContestantAdminRefusal)
-    : null;
+    ? { ok: false, refused: refused as ContestantAdminRefusal }
+    : unexpectedAnswer(deps, operation);
 }
 
 function unexpectedAnswer(deps: ContestantAdminDeps, operation: string): ContestantAdminErrorBody {

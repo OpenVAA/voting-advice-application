@@ -5,6 +5,8 @@ import { StoredImageSchema } from './storedImage.schema';
 /**
  * The answers an administrator's contestant management reads: the seven answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
  *
+ * The shapes of the `list` and `account` answers are stated here alone: the function passes the JSON of their SQL functions through as it is.
+ *
  * Every object is strict at its own level, because strictness does not descend: a key the producer adds without this file following is a refused answer rather than a silently dropped field.
  */
 

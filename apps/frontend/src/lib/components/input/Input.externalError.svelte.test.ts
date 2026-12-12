@@ -21,7 +21,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     locale: 'en',
     locales: ['en'],
-    t: (key: string) => key,
+    t: (key: string, values?: Record<string, unknown>) =>
+      values && key === 'components.input.errorWithLabel' ? `${key}(${values.label}|${values.error})` : key,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
     darkMode: false
   })
@@ -353,7 +354,7 @@ describe('an error that appears as focus leaves the control', () => {
     expect(alertsOf(target)).toEqual(first);
     const followUp = target.querySelector('[data-testid="input-error-follow-up"]');
     expect(followUp?.getAttribute('aria-live')).toBe('polite');
-    expect(followUp?.textContent).toBe('Label: components.input.error.invalidUrl');
+    expect(followUp?.textContent).toBe('components.input.errorWithLabel(Label|components.input.error.invalidUrl)');
   });
 
   it('is rendered once when focus stays on the control', async () => {

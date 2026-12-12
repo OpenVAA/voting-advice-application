@@ -52,83 +52,99 @@ export function planBulk(rows: ReadonlyArray<PendingTask>, intent: BulkIntent, r
     skipped: [],
     counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
   };
-  const trimmed = reason?.trim();
-  const reasonField = trimmed ? { reason: trimmed } : {};
-
   for (const row of rows) {
-    const step = intent === 'accept' ? acceptStep(row) : rejectStep(row, reasonField);
-    if ('why' in step) {
-      plan.skipped.push({ rowId: row.id, why: step.why });
-    } else {
-      for (const action of step.actions) {
-        plan.actions.push(action);
-        plan.rowIdOfAction.push(row.id);
-      }
-      plan.counts[step.counted] += 1;
+    const actions = rowActions(row, intent, reason);
+    if (!Array.isArray(actions)) {
+      plan.skipped.push({ rowId: row.id, why: actions.why });
+      continue;
     }
+    for (const action of actions) {
+      plan.actions.push(action);
+      plan.rowIdOfAction.push(row.id);
+    }
+    plan.counts[countedOf(row, intent)] += 1;
   }
   return plan;
 }
 
-/** One row's actions and the count it adds to, or why it has none. */
-type Step = { actions: Array<NominationAction>; counted: keyof BulkCounts } | { why: BulkSkipReason };
+/**
+ * A reason as an action carries it.
+ * @param text - The reason as written.
+ * @returns `{ reason }` with the text trimmed, or `{}` when it is blank or absent.
+ */
+export function reasonField(text: string | undefined): { reason?: string } {
+  const reason = text?.trim();
+  return reason ? { reason } : {};
+}
 
-function acceptStep(row: PendingTask): Step {
+/**
+ * The actions that accept or reject one queue row, or why the row gets none. A single row's action and a bulk one are built here alike; {@link planBulk} describes what each kind gets.
+ * @param row - The queue row.
+ * @param intent - Accept or reject.
+ * @param reason - The reason a reject gives; trimmed, and not sent when blank. An accept sends none.
+ * @returns The row's actions, more than one only for a group larger than one action takes, or why it has none.
+ */
+export function rowActions(
+  row: PendingTask,
+  intent: BulkIntent,
+  reason?: string
+): Array<NominationAction> | { why: BulkSkipReason } {
+  return intent === 'accept' ? acceptActions(row) : rejectActions(row, reasonField(reason));
+}
+
+function acceptActions(row: PendingTask): Array<NominationAction> | { why: BulkSkipReason } {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':
       if (row.accept_effect.type === 'ambiguous') return { why: 'needs-choice' };
-      return {
-        actions: memberChunksOf(row).map((members) => ({ action: 'accept', members })),
-        counted: row.accept_effect.type
-      };
+      return memberChunksOf(row).map((members) => ({ action: 'accept', members }));
     case 'provisional':
     case 'unconfirmed':
-      return { actions: [{ action: 'confirm', id: row.nomination_id, version: row.version }], counted: 'confirm' };
+      return [{ action: 'confirm', id: row.nomination_id, version: row.version }];
     case 'name-change':
-      return {
-        actions: [
-          {
-            action: 'approve-name',
-            request_id: row.request_id,
-            request_version: row.request_version,
-            entity_version: row.entity_version
-          }
-        ],
-        counted: 'approve'
-      };
+      return [
+        {
+          action: 'approve-name',
+          request_id: row.request_id,
+          request_version: row.request_version,
+          entity_version: row.entity_version
+        }
+      ];
   }
 }
 
-function rejectStep(row: PendingTask, reasonField: { reason?: string }): Step {
+function rejectActions(
+  row: PendingTask,
+  reason: { reason?: string }
+): Array<NominationAction> | { why: BulkSkipReason } {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':
       if (row.parent_required) return { why: 'parent-required' };
-      return {
-        actions: memberChunksOf(row).map((members) => ({ action: 'reject', members, ...reasonField })),
-        counted: 'reject'
-      };
+      return memberChunksOf(row).map((members) => ({ action: 'reject', members, ...reason }));
     case 'provisional':
       if (row.parent_required) return { why: 'parent-required' };
-      return {
-        actions: [{ action: 'delete', id: row.nomination_id, version: row.version, ...reasonField }],
-        counted: 'delete'
-      };
+      return [{ action: 'delete', id: row.nomination_id, version: row.version, ...reason }];
     case 'unconfirmed':
       return { why: 'not-applicable' };
     case 'name-change':
-      return {
-        actions: [
-          {
-            action: 'reject-name',
-            request_id: row.request_id,
-            request_version: row.request_version,
-            ...reasonField
-          }
-        ],
-        counted: 'reject'
-      };
+      return [{ action: 'reject-name', request_id: row.request_id, request_version: row.request_version, ...reason }];
+  }
+}
+
+/** The count a row's accept or reject adds to; a group's accept by the effect the queue foresaw, as an ambiguous one is skipped before it is counted. */
+function countedOf(row: PendingTask, intent: BulkIntent): keyof BulkCounts {
+  switch (row.kind) {
+    case 'requested-party':
+    case 'requested-alliance':
+      if (intent === 'reject') return 'reject';
+      return row.accept_effect.type === 'create' ? 'create' : 'link';
+    case 'provisional':
+      return intent === 'accept' ? 'confirm' : 'delete';
+    case 'unconfirmed':
+      return 'confirm';
+    case 'name-change':
+      return intent === 'accept' ? 'approve' : 'reject';
   }
 }
 

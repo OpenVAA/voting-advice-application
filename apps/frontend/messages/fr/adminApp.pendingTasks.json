@@ -41,7 +41,6 @@
       },
       "skippedHeading": "Laissées de côté : {count}"
     },
-    "chooseFirst": "Choisissez un élément dans la liste ci-dessus pour continuer.",
     "columns": {
       "actions": "Traitement",
       "contestant": "Candidat",
@@ -59,9 +58,9 @@
     },
     "createParty": {
       "close": "Fermer",
-      "invalidColor": "La couleur n’est pas un code hexadécimal comme #2546a8. Corrigez-la ou videz le champ pour continuer.",
+      "invalidColor": "La couleur n’est pas un code hexadécimal comme #2546a8. Corrigez-la ou videz le champ avant de créer.",
       "logoFailed": "Le parti a été créé, mais son logo n'a pas été enregistré.",
-      "nameMissing": "Remplissez le nom marqué comme obligatoire pour continuer.",
+      "nameMissing": "Remplissez le nom marqué comme obligatoire avant de créer.",
       "openParty": "Ouvrir le parti pour ajouter son logo",
       "submitAlliance": "Créer l'alliance et rattacher",
       "submitParty": "Créer le parti et rattacher",
@@ -162,12 +161,13 @@
     "resolve": {
       "alliance": "Rattacher à une alliance",
       "choose": "Choisir…",
+      "chooseFirst": "Choisissez le parti ou l’alliance de rattachement.",
       "createAlliance": "Créer une nouvelle alliance…",
       "createParty": "Créer un nouveau parti…",
       "limit": "Au plus {max} candidatures peuvent être traitées à la fois. Traitez le reste du groupe ensuite.",
       "link": "Rattacher",
       "members": "Candidatures",
-      "noneSelected": "Sélectionnez au moins une candidature.",
+      "noneSelected": "Sélectionnez au moins une candidature pour traiter la demande.",
       "parentsFailed": "Les partis n'ont pas pu être chargés : aucun ne peut être choisi. Rechargez la page pour réessayer.",
       "party": "Rattacher à un parti",
       "reject": "Rejeter la demande",
@@ -193,6 +193,7 @@
       "deletePrompt": "Supprimer ce parti ?",
       "merge": "Fusionner…",
       "mergeBody": "Ses candidatures passent sous le parti choisi, et il est supprimé.",
+      "mergeChooseFirst": "Choisissez le parti de destination de la fusion.",
       "mergeConfirm": "Fusionner",
       "mergeParent": "Parti de destination",
       "mergeTitle": "Fusionner {name} dans un autre parti",

@@ -54,9 +54,18 @@ export function getDefaultLocale(): string {
  * @returns Whether the value was applied.
  */
 export function setDefaultLocale(locale: string | null | undefined): boolean {
-  const offered = typeof locale === 'string' && (locales as Array<string>).includes(locale);
+  const offered = isOfferedLocale(locale);
   defaultLocale = offered ? locale : FALLBACK_DEFAULT_LOCALE;
   return offered;
+}
+
+/**
+ * Whether a value is a locale this deployment offers, one of {@link locales}.
+ * @param value - The value to test.
+ * @returns Whether the value is an offered locale code.
+ */
+export function isOfferedLocale(value: unknown): value is ParaglideLocale {
+  return typeof value === 'string' && (locales as Array<string>).includes(value);
 }
 
 /////////////////////////////////////////////////////

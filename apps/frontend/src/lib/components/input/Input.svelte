@@ -92,7 +92,7 @@ Multilingual features are only available if the `locales` store contains more th
 <script lang="ts">
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
-  import { flushSync, onDestroy, onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
@@ -100,7 +100,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { toHexColor } from '#lib/utils/color/toHexColor.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
@@ -118,9 +118,9 @@ Multilingual features are only available if the `locales` store contains more th
     inputLabelClass,
     outsideLabelClass,
     selectClass,
-    TEXTAREA_COMMIT_DELAY_MS,
     textareaClass
   } from './shared';
+  import { createTextareaCommit, TEXTAREA_COMMIT_DELAY_MS } from './textareaCommit.svelte';
   import type { Id } from '@openvaa/core';
   import type { AnyChoice } from '@openvaa/data';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -224,9 +224,7 @@ Multilingual features are only available if the `locales` store contains more th
 
   /** The ids of what is rendered under the field, after any description the caller passed. */
   const describedBy = $derived(
-    [callerDescribedBy, effectiveInfo ? `${id}-info` : undefined, error ? `${id}-error` : undefined]
-      .filter(Boolean)
-      .join(' ') || undefined
+    idRefs(callerDescribedBy, effectiveInfo ? `${id}-info` : undefined, error ? `${id}-error` : undefined)
   );
   /** The id of the translation info, given to the displayed locale's field alone and only while the translations are hidden, so that it is not read again with every field. */
   const translationInfoId = $derived(
@@ -367,8 +365,8 @@ Multilingual features are only available if the `locales` store contains more th
     },
     locale?: string
   ): Promise<void> {
-    if (pendingReport) {
-      flushCommit();
+    if (textareaCommit.isPending) {
+      textareaCommit.flush();
       return;
     }
     ensureValue();
@@ -452,8 +450,7 @@ Multilingual features are only available if the `locales` store contains more th
       value = event.currentTarget.value;
       onChange?.(value);
     } else if (commitsWhileTyping && type === 'textarea') {
-      pendingText = event.currentTarget.value;
-      scheduleCommit();
+      textareaCommit.type(event.currentTarget.value, onChange);
     }
     restProps.oninput?.(event);
   }
@@ -468,11 +465,11 @@ Multilingual features are only available if the `locales` store contains more th
     error = undefined;
     restProps.oninput?.(event as Parameters<NonNullable<typeof restProps.oninput>>[0]);
     if (!commitsWhileTyping) return;
-    pendingText = {
-      ...((pendingText as Partial<LocalizedString> | undefined) ?? {}),
-      [locale]: event.currentTarget.value
-    };
-    scheduleCommit();
+    const pending = textareaCommit.pendingText;
+    textareaCommit.type(
+      { ...(typeof pending === 'object' ? pending : {}), [locale]: event.currentTarget.value },
+      onChange
+    );
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -481,42 +478,18 @@ Multilingual features are only available if the `locales` store contains more th
 
   /** Whether a textarea kind reports its text while the user types. */
   const commitsWhileTyping = $derived(commitOn === 'input' && type.startsWith('textarea'));
-  /** The timer of the pending report. */
-  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The pending report, holding the `onChange` read when its text was typed, which it is made to. */
-  let pendingReport: { onChange: typeof onChange } | undefined;
-  /** The text typed since the last report: a string for `textarea`, the typed locales for `textarea-multilingual`. The field shows it while a report is pending. */
-  let pendingText = $state<string | Partial<LocalizedString> | undefined>();
-
-  /**
-   * Schedule the report of the typed text, to the `onChange` as read now, once typing has paused.
-   */
-  function scheduleCommit(): void {
-    pendingReport = { onChange };
-    clearTimeout(pendingTimer);
-    pendingTimer = setTimeout(flushCommit, TEXTAREA_COMMIT_DELAY_MS);
-  }
-
-  /**
-   * Make the pending report, if any: set `value` to a new value holding the typed text and hand it to the `onChange` the report holds.
-   */
-  function flushCommit(): void {
-    if (!pendingReport) return;
-    clearTimeout(pendingTimer);
-    pendingTimer = undefined;
-    const report = pendingReport.onChange;
-    pendingReport = undefined;
-    const typed = pendingText;
-    pendingText = undefined;
-    value =
-      typeof typed === 'string'
-        ? typed
-        : ({ ...(isLocalizedString(value) ? (value as LocalizedString) : {}), ...(typed ?? {}) } as LocalizedString);
-    error = undefined;
-    report?.(value);
-  }
-
-  onDestroy(flushCommit);
+  /** The text typed since the last report, which the field shows while a report is pending, and its report to the `onChange` read when it was typed. */
+  const textareaCommit = createTextareaCommit({
+    delayMs: TEXTAREA_COMMIT_DELAY_MS,
+    commit: (typed, report) => {
+      value =
+        typeof typed === 'string'
+          ? typed
+          : ({ ...(isLocalizedString(value) ? (value as LocalizedString) : {}), ...typed } as LocalizedString);
+      error = undefined;
+      report?.(value);
+    }
+  });
 
   /**
    * Called by the multi-text row list, which owns its own rows and emits the whole collection.
@@ -659,7 +632,8 @@ Multilingual features are only available if the `locales` store contains more th
     const focused = document.activeElement;
     const timer = setTimeout(() => {
       if (error === shown && document.activeElement !== focused)
-        errorFollowUp = typeof label === 'string' && label ? `${label}: ${shown}` : shown;
+        errorFollowUp =
+          typeof label === 'string' && label ? t('components.input.errorWithLabel', { label, error: shown }) : shown;
     }, ANNOUNCEMENT_DELAY_MS);
     return () => clearTimeout(timer);
   });
@@ -717,7 +691,7 @@ Multilingual features are only available if the `locales` store contains more th
       {translationInfoId}
       invalid={!!error}
       {restProps}
-      pendingText={typeof pendingText === 'object' ? pendingText : undefined}
+      pendingText={typeof textareaCommit.pendingText === 'object' ? textareaCommit.pendingText : undefined}
       onChange={handleChange}
       onInput={handleMultilingualInput} />
 
@@ -736,7 +710,7 @@ Multilingual features are only available if the `locales` store contains more th
         {...concatClass(restProps, `${textareaClass} vaa-group-join-item`)}
         onchange={handleChange}
         oninput={handleInput}
-        value={typeof pendingText === 'string' ? pendingText : `${value}`}></textarea>
+        value={typeof textareaCommit.pendingText === 'string' ? textareaCommit.pendingText : `${value}`}></textarea>
     </div>
 
     <!-- 4. Select multiple -->
@@ -806,7 +780,7 @@ Multilingual features are only available if the `locales` store contains more th
               aria-labelledby="{id}-label"
               {...controlAria}
               {...concatClass(restProps as HTMLAttributes<HTMLElement>, selectClass)}
-              label={placeholder || t('components.input.selectOne')}
+              placeholder={placeholder || t('components.input.selectOne')}
               {options}
               selected={typeof value === 'string' ? value : ''}
               autocomplete="on"

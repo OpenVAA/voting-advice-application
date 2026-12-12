@@ -70,7 +70,7 @@ The same component can also be used to display the answers of the voter and anot
   import { isMultipleChoiceQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { getEffectiveSelectionBounds, isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
@@ -242,9 +242,7 @@ The same component can also be used to display the answers of the voter and anot
   });
 
   /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
-  const describedBy = $derived(
-    [callerDescribedBy, showConstraint ? constraintId : undefined].filter(Boolean).join(' ') || undefined
-  );
+  const describedBy = $derived(idRefs(callerDescribedBy, showConstraint ? constraintId : undefined));
 
   // To behave correctly for mouse, touch and keyboard users on different browsers, we listen to several events. The radio inputs' events are fired in this order:
   //

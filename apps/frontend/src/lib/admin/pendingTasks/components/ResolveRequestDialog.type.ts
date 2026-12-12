@@ -3,11 +3,11 @@ import type { NominationAction, NominationActionResult, ParentEntity, PendingTas
 /** A requested-parent group: a party asked for by candidates, or an alliance asked for by parties. */
 export type RequestGroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
 
-/** The project's parties and alliances a link or a merge chooses from, or null when they could not be read. */
-export type ParentChoices = {
+/** The project's parties and alliances a link or a merge chooses from. */
+export type ParentEntityLists = {
   organization: ReadonlyArray<ParentEntity>;
   alliance: ReadonlyArray<ParentEntity>;
-} | null;
+};
 
 /** Sends one action. Answers its result, or `undefined` when the call as a whole was refused or failed. */
 export type SubmitNominationAction = (action: NominationAction) => Promise<NominationActionResult | undefined>;
@@ -17,9 +17,9 @@ export type UploadPartyImage = (id: string, version: string, file: File) => Prom
 
 export type ResolveRequestDialogProps = {
   /**
-   * The project's parties and alliances, or null when they could not be read.
+   * The project's parties and alliances, which a link chooses from, or null when they could not be read or the user may not resolve nominations.
    */
-  parents: ParentChoices;
+  parents: ParentEntityLists | null;
   /**
    * The project's default locale, which a created party's name must be given in.
    */

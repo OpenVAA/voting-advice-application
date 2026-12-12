@@ -13,7 +13,7 @@ The actions of one pending-tasks row that resolve it on its own, for a user who 
 ### Properties
 
 - `row`: the queue row.
-- `parents`: the project's parties and alliances, or null when they could not be read.
+- `parents`: the project's parties and alliances, or null when they could not be read or the user may not resolve nominations.
 - `mayResolve`: whether the user may resolve this row.
 - `onSubmit`: sends one action.
 - `onResolve`: opens the dialog that resolves a group.
@@ -35,8 +35,10 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
   import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { rowActions } from '../bulkPlan';
   import { namesText, nameText } from '../subject';
-  import type { NominationAction, PendingTask } from '@openvaa/app-shared';
+  import type { PendingTask } from '@openvaa/app-shared';
+  import type { BulkIntent } from '../bulkPlan';
   import type { RowActionsProps } from './RowActions.type';
 
   let { row, parents, mayResolve, onSubmit, onResolve, pending = false, ...restProps }: RowActionsProps = $props();
@@ -67,14 +69,11 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
     return list.filter(({ id }) => id !== row.entity_id);
   });
 
-  /** A reason field, trimmed, or nothing when it is blank. */
-  function reasonOf(text: string): { reason?: string } {
-    const trimmed = text.trim();
-    return trimmed ? { reason: trimmed } : {};
-  }
-
-  async function send(action: NominationAction): Promise<void> {
-    await onSubmit(action);
+  /** Accept or reject the row, with the bulk actions' own action for it. */
+  async function resolveRow(intent: BulkIntent, reason?: string): Promise<void> {
+    const actions = rowActions(row, intent, reason);
+    if (!Array.isArray(actions)) return;
+    for (const action of actions) await onSubmit(action);
   }
 
   function openMerge(): void {
@@ -85,7 +84,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
   function merge(provisional: ProvisionalRow): void {
     if (!mergeChoice) return;
     mergeRef?.closeModal();
-    send({
+    onSubmit({
       action: 'merge',
       id: provisional.nomination_id,
       version: provisional.version,
@@ -125,7 +124,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         modalTitle={t('adminApp.pendingTasks.row.confirmPartyPrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
         disabled={pending}
-        onConfirm={() => send({ action: 'confirm', id: provisional.nomination_id, version: provisional.version })}
+        onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-confirm">
         <p>{t('adminApp.pendingTasks.row.confirmPartyBody')}</p>
       </ButtonWithConfirmation>
@@ -144,13 +143,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
           confirmLabel={t('adminApp.pendingTasks.row.delete')}
           disabled={pending}
           onCancel={() => (deleteReason = '')}
-          onConfirm={() =>
-            send({
-              action: 'delete',
-              id: provisional.nomination_id,
-              version: provisional.version,
-              ...reasonOf(deleteReason)
-            })}
+          onConfirm={() => resolveRow('reject', deleteReason)}
           data-testid="{TEST_ID}-delete">
           <p>{t('adminApp.pendingTasks.row.deleteBody')}</p>
           {@render reasonField(
@@ -193,7 +186,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
           <div class="flex w-full flex-col items-center">
             {#if mergeChoices && !mergeChoice}
               <p id="{uid}-merge-reason" class="mb-md text-center" data-testid="{TEST_ID}-merge-reason">
-                {t('adminApp.pendingTasks.chooseFirst')}
+                {t('adminApp.pendingTasks.row.mergeChooseFirst')}
               </p>
             {/if}
             <Button
@@ -214,14 +207,13 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         {/snippet}
       </Modal>
     {:else if row.kind === 'unconfirmed'}
-      {@const nomination = row}
       <ButtonWithConfirmation
         confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
         modalTitle={t('adminApp.pendingTasks.row.confirmNominationPrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
         disabled={pending}
-        onConfirm={() => send({ action: 'confirm', id: nomination.nomination_id, version: nomination.version })}
+        onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-confirm">
         <p>{t('adminApp.pendingTasks.row.confirmNominationBody')}</p>
       </ButtonWithConfirmation>
@@ -233,13 +225,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         modalTitle={t('adminApp.pendingTasks.row.approvePrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.approve')}
         disabled={pending}
-        onConfirm={() =>
-          send({
-            action: 'approve-name',
-            request_id: request.request_id,
-            request_version: request.request_version,
-            entity_version: request.entity_version
-          })}
+        onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-approve">
         <dl class="gap-x-sm grid grid-cols-[auto_1fr]">
           <dt class="font-bold">{t('adminApp.pendingTasks.columns.currentName')}</dt>
@@ -256,13 +242,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         confirmLabel={t('adminApp.pendingTasks.row.rejectName')}
         disabled={pending}
         onCancel={() => (rejectReason = '')}
-        onConfirm={() =>
-          send({
-            action: 'reject-name',
-            request_id: request.request_id,
-            request_version: request.request_version,
-            ...reasonOf(rejectReason)
-          })}
+        onConfirm={() => resolveRow('reject', rejectReason)}
         data-testid="{TEST_ID}-reject-name">
         {@render reasonField(
           `${uid}-reject-reason`,

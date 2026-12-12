@@ -15,10 +15,6 @@ export type QuestionInputProps = Partial<Omit<InputPropsBase<unknown>, 'choices'
    */
   disableMultilingual?: boolean;
   /**
-   * Bindable: the input's inline error, as in `Input`. It is set when the input refuses an entry, such as a web address that is not one, whose value is then not passed to `onChange`, and cleared when the user edits the input.
-   */
-  error?: string;
-  /**
    * Event handler triggered when the value changes.
    * @param value - The new value of the input. NB. The type of `value` is guaranteed to be correct for the question type or a `LocalizedString` in case localizable questions but we cannot type it.
    * @param question - The `Question` to which the answer is.

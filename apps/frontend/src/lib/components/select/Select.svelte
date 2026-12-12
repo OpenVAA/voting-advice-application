@@ -8,7 +8,8 @@ If there's only one option available, the selected value will be set automatical
 
 ### Properties
 
-- `label`: The `aria-label` and `placeholder` text for the select input.
+- `label`: The accessible name of the control, given as its `aria-label` unless `aria-labelledby` names it. @default `t('components.select.placeholder')`
+- `placeholder`: The prompt the control shows while nothing is chosen. @default `label`
 - `options`: The list of selectable options. You can provide an array of objects with `id` and `label` properties, or an array of strings in which case the ids will be the same as the labels.
 - `selected`: A bindable value for the id of the selected option. @default the only option if there's only one, `undefined` otherwise.
 - `onChange`: A callback function triggered when the selection changes.
@@ -16,7 +17,7 @@ If there's only one option available, the selected value will be set automatical
 - `autocomplete`: Controls autocomplete behavior; supported values: `on` or `off`. @default `off`
 - `autoSelectSingle`: Whether a single option is chosen automatically and shown as text instead of a control. With `false`, a single option is offered like any number of options. @default `true`
 - `disabled`: Whether the control is disabled. A disabled combobox cannot be focused and opens no list. @default `false`
-- `aria-labelledby`: Names the control by the elements it lists instead of by `label`, which is then only the placeholder.
+- `aria-labelledby`: Names the control by the elements it lists instead of by `label`.
 - Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element), such as `id`, `aria-describedby`, `aria-invalid` and `aria-required`.
 
 ### Functions
@@ -57,6 +58,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   let {
     options,
     label,
+    placeholder,
     name,
     onShadedBg,
     selected = $bindable(''),
@@ -88,6 +90,10 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 
   // Provide a default label
   let effectiveLabel = $derived(label || t('components.select.placeholder'));
+  /** The `aria-label` of the control: none when `aria-labelledby` names it. */
+  let ariaLabel = $derived(restProps['aria-labelledby'] ? undefined : effectiveLabel);
+  /** The prompt shown while nothing is chosen. */
+  let effectivePlaceholder = $derived(placeholder ?? effectiveLabel);
 
   let inputValue = $state('');
   let isOptionListOpen = $state(false);
@@ -329,7 +335,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 
 {#if isSingleShownAsText}
   <div
-    aria-label={effectiveLabel}
+    aria-label={ariaLabel}
     {...concatClass(
       restProps,
       'flex items-center h-[3rem] rounded-lg px-[1rem] w-full max-w-md place-self-center text-secondary'
@@ -343,7 +349,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     <input
       {...concatClass(restProps, `select ${inputClass}`)}
       class:text-secondary={selected === ''}
-      placeholder={effectiveLabel}
+      placeholder={effectivePlaceholder}
       {disabled}
       bind:this={autocompleteInput}
       bind:value={inputValue}
@@ -351,7 +357,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
       onclick={openOptionList}
       onkeydown={handleKeydown}
       role="combobox"
-      aria-label={restProps['aria-labelledby'] ? undefined : effectiveLabel}
+      aria-label={ariaLabel}
       aria-autocomplete="list"
       aria-controls="menu-{id}"
       aria-expanded={isOptionListOpen}
@@ -396,7 +402,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 {:else}
   <!-- bind: keep — two-way DOM select bind:value={selected}; selected is $bindable(''). -->
   <select
-    aria-label={restProps['aria-labelledby'] ? undefined : effectiveLabel}
+    aria-label={ariaLabel}
     {...concatClass(restProps, `select ${inputClass}`)}
     class:text-secondary={selected === ''}
     {disabled}
@@ -405,7 +411,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     onclick={handleClick}
     onchange={handleChange}>
     <option disabled selected value="">
-      {effectiveLabel}
+      {effectivePlaceholder}
     </option>
     {#each canonicalOptions as { id, label }}
       <option value={id}>

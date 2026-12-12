@@ -160,8 +160,7 @@ function linkRequest(overrides: Partial<LinkRequest> = {}): LinkRequest {
     projectId: PROJECT,
     entityType: 'candidate',
     entityId: ENTITY,
-    userId: USER,
-    invitationId: null,
+    target: { kind: 'account', userId: USER },
     ...overrides
   };
 }
@@ -176,7 +175,7 @@ describe('list', () => {
         projectId: PROJECT,
         entityType: 'organization',
         query: 'virta',
-        filters: { accountState: 'invited', confirmed: false, electionId: ENTITY, constituencyId: INVITATION },
+        filters: { account_state: 'invited', confirmed: false, election_id: ENTITY, constituency_id: INVITATION },
         page: 3,
         locale: 'fi'
       },
@@ -468,7 +467,7 @@ describe('send-link and copy-link', () => {
       settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'sv' }
     });
     const answer = await runContestantAdminOperation(
-      linkRequest({ userId: null, invitationId: INVITATION }),
+      linkRequest({ target: { kind: 'invitation', invitationId: INVITATION } }),
       ACTOR,
       deps
     );
@@ -549,8 +548,11 @@ describe('send-link and copy-link', () => {
 
   it.each([
     ['an account', linkRequest()],
-    ['an invitation', linkRequest({ userId: null, invitationId: INVITATION })],
-    ['a copy for an invitation', linkRequest({ operation: 'copy-link', userId: null, invitationId: INVITATION })]
+    ['an invitation', linkRequest({ target: { kind: 'invitation', invitationId: INVITATION } })],
+    [
+      'a copy for an invitation',
+      linkRequest({ operation: 'copy-link', target: { kind: 'invitation', invitationId: INVITATION } })
+    ]
   ])('passes a privileged refusal for %s through and mints and mails nothing', async (_label, request) => {
     const { deps, calls } = fake({ rpc: { admin_link_request: { refused: 'privileged' } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ ok: false, refused: 'privileged' });

@@ -1,5 +1,5 @@
 /**
- * The project's `default_locale` is the one source of the runtime default: when the column's answer changes, the i18n default, the adapters' fallback and the name rule follow it, after the memo's window, even when a stale write lands between two requests.
+ * The project's `default_locale` is the one source of the runtime default: the i18n default, the adapters' fallback and the name rule follow the column once it names the build's base locale. A later answer naming another locale is refused, and the agreeing value stays in force, even when a stray write lands between two requests.
  *
  * Only the read of the column is faked; `#lib/i18n/index.ts`, the adapter factories and the name rule are the real modules.
  *
@@ -8,7 +8,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createDataProvider, resolveAdapterConfig } from '#lib/api/dataProvider.ts';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import { getDefaultLocale, locales, setDefaultLocale, translateObject } from '#lib/i18n/index.ts';
@@ -34,14 +34,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Every reader of the default, in one list, so the two phases assert the same seven things. */
+/** Every reader of the default, in one list, so the two phases assert the same six things. */
 function readers(locals: App.Locals): Record<string, unknown> {
   return {
     i18n: getDefaultLocale(),
     translateObject: translateObject({ [a]: a, [b]: b }, 'zz'),
     provider: createDataProvider({ fetch, client: fakeClient }).defaultLocale,
     writer: createDataWriter({ fetch, client: fakeClient }).defaultLocale,
-    config: resolveAdapterConfig({ fetch, locals: { supabase: fakeClient } }).defaultLocale,
     nameRule: requiredNameLocale(),
     locals: locals.defaultLocale
   };
@@ -53,15 +52,14 @@ function allEqual(value: string): Record<string, unknown> {
     translateObject: value,
     provider: value,
     writer: value,
-    config: value,
     nameRule: value,
     locals: value
   };
 }
 
-it("follows projects.default_locale: the i18n default, the adapters' fallback and the name rule", async () => {
+it('follows projects.default_locale while it names the base locale, and keeps that value when the column later disagrees', async () => {
   let column: string | null = a;
-  const source = createProjectDefaultLocaleSource({ read: async () => column, now: () => clock, baseLocale: fallback });
+  const source = createProjectDefaultLocaleSource({ read: async () => column, now: () => clock, baseLocale: a });
   const handle = createProjectDefaultLocaleHandle(source);
 
   async function request(): Promise<App.Locals> {
@@ -76,8 +74,9 @@ it("follows projects.default_locale: the i18n default, the adapters' fallback an
   clock = 61_000;
   await request();
   for (let i = 0; i < 5; i++) await Promise.resolve();
-  // The request's SSR load writing the value its handle saw.
-  setDefaultLocale(a);
+  // A stray write of the refused value between two requests.
+  setDefaultLocale(b);
 
-  expect(readers(await request())).toEqual(allEqual(b));
+  expect(readers(await request())).toEqual(allEqual(a));
+  expect(source.disagreement()).toContain(`"${b}"`);
 });

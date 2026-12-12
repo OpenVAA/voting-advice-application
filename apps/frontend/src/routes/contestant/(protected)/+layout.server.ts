@@ -18,13 +18,7 @@
  * Every authenticated call runs on `event.locals.supabase`, the server client built over this request's session cookies.
  */
 
-import {
-  CONTESTANT_EDITING,
-  getContestantEditing,
-  getServedEntityTypes,
-  log,
-  staticSettings
-} from '@openvaa/app-shared';
+import { CONTESTANT_EDITING, getContestantEditing, getServedEntityTypes, log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { CONTESTANT_GATES } from '#contestant/gates/gates.ts';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
@@ -40,6 +34,7 @@ import {
   readSessionGrants
 } from '#lib/auth/index.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { isOfferedLocale } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { signOutToLogin } from '#lib/server/contestant/signOutToLogin.ts';
@@ -83,7 +78,7 @@ export async function load(event) {
   if (!user) return await signOutToLogin(event, lang, 'loginFailed');
 
   // The language the user uses now is stored as the account's preferred locale. Awaited, because the write rewrites the session cookie and a cookie cannot be set once the response has started.
-  if (staticSettings.supportedLocales.some(({ code }) => code === lang) && user.settings.preferredLocale !== lang) {
+  if (isOfferedLocale(lang) && user.settings.preferredLocale !== lang) {
     await dataWriter.updateUserSettings({ settings: { preferredLocale: lang } }).catch((e) => {
       log.error('[Contestant App protected layout] Error storing the preferred locale', { err: e });
     });

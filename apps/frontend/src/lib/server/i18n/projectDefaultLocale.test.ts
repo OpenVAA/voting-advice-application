@@ -1,5 +1,5 @@
 /**
- * The server's memo of the project's default locale: one read per window, a bounded first read, the last good value kept and re-applied on every call, and the build/column check.
+ * The server's memo of the project's default locale: one read per window, a bounded first read, the last good value kept and re-applied on every call, and the build/column check that refuses a value other than the base locale.
  *
  * @vitest-environment node
  */
@@ -83,23 +83,23 @@ describe('createProjectDefaultLocaleSource', () => {
   });
 
   it('answers the old value at once after the window, refreshes once in the background, then answers the new one', async () => {
-    const read = queuedRead(a, b);
+    const read = queuedRead(NOT_OFFERED, a);
     const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
     await source.resolve();
     clock = 60_000;
 
     const [first, second] = await Promise.all([source.resolve(), source.resolve()]);
-    expect(first).toBe(a);
-    expect(second).toBe(a);
+    expect(first).toBe(fallback);
+    expect(second).toBe(fallback);
     expect(read).toHaveBeenCalledTimes(2);
 
     await flush();
-    expect(await source.resolve()).toBe(b);
-    expect(getDefaultLocale()).toBe(b);
+    expect(await source.resolve()).toBe(a);
+    expect(getDefaultLocale()).toBe(a);
   });
 
   it('keeps the last good value when a read fails, and warns once per failure streak', async () => {
-    const read = queuedRead(a, new Error('down'), new Error('still down'), b);
+    const read = queuedRead(a, new Error('down'), new Error('still down'), NOT_OFFERED);
     const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
     await source.resolve();
 
@@ -112,7 +112,7 @@ describe('createProjectDefaultLocaleSource', () => {
     await flush();
     expect(warn).toHaveBeenCalledTimes(1);
 
-    expect(await source.resolve()).toBe(b);
+    expect(await source.resolve()).toBe(fallback);
   });
 
   it('answers the fallback when the first read does not settle within firstReadTimeoutMs', async () => {
@@ -156,6 +156,36 @@ describe('createProjectDefaultLocaleSource', () => {
     expect(String(notOffered[0][0])).toContain(fallback);
   });
 
+  it("refuses a first answer other than the build's base locale: keeps the fallback and reports the disagreement", async () => {
+    const source = createProjectDefaultLocaleSource({ read: queuedRead(a), now, baseLocale: fallback });
+
+    expect(await source.resolve()).toBe(fallback);
+    expect(getDefaultLocale()).toBe(fallback);
+    const disagreement = source.disagreement();
+    expect(disagreement).toBeDefined();
+    for (const part of [a, fallback, 'projects.default_locale', 'supportedLocales', 'instance/staticSettings.json'])
+      expect(disagreement).toContain(part);
+  });
+
+  it('keeps the last agreeing value when a later answer names another locale, and applies the column again once it agrees', async () => {
+    const read = queuedRead(a, b, a);
+    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
+    expect(await source.resolve()).toBe(a);
+
+    clock = 60_000;
+    await source.resolve();
+    await flush();
+    expect(await source.resolve()).toBe(a);
+    expect(getDefaultLocale()).toBe(a);
+    expect(source.disagreement()).toContain(`"${b}"`);
+
+    clock = 120_000;
+    await source.resolve();
+    await flush();
+    expect(await source.resolve()).toBe(a);
+    expect(source.disagreement()).toBeUndefined();
+  });
+
   it("logs a disagreement with the build's base locale once per pair, naming both values and the remedy", async () => {
     const read = queuedRead(a, a, b);
     const source = createProjectDefaultLocaleSource({ read, now, baseLocale: fallback });
@@ -173,13 +203,15 @@ describe('createProjectDefaultLocaleSource', () => {
     await source.resolve();
     await flush();
     expect(errorsWithDisagreement()).toBe(2);
+    expect(await source.resolve()).toBe(fallback);
   });
 
-  it('logs nothing when the column and the base locale agree', async () => {
+  it('logs nothing and reports no disagreement when the column and the base locale agree', async () => {
     const source = createProjectDefaultLocaleSource({ read: queuedRead(a), now, baseLocale: a });
     await source.resolve();
 
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+    expect(source.disagreement()).toBeUndefined();
   });
 });

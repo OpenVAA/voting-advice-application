@@ -10,7 +10,7 @@
 
 import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
 import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
-import { isPlainObject, isUuid } from '../_shared/guards.ts';
+import { isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from '../_shared/guards.ts';
 import { LINK_APPS } from '../_shared/signInLink.ts';
 import type { LinkApp } from '../_shared/signInLink.ts';
 
@@ -30,7 +30,7 @@ export interface RequestLinkRequest {
   operation: 'request-link';
   /** The project the request is about, lower-cased. */
   projectId: string;
-  /** The address as typed, or null when the request names a code only. */
+  /** The address, trimmed and lower-cased, or null when the request names a code only. */
   email: string | null;
   /** The code as typed, or null when the request names an address only. */
   code: string | null;
@@ -45,7 +45,7 @@ export interface RequestRecoveryRequest {
   operation: 'request-recovery';
   /** The project the request is about, lower-cased. */
   projectId: string;
-  /** The address as typed. */
+  /** The address, trimmed and lower-cased. */
   email: string;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
@@ -69,7 +69,7 @@ export interface ConfirmAddressRequest {
   operation: 'confirm-address';
   /** The project the request is made in, lower-cased. It must be one the caller's account registered in; the slots the request takes are not per project. */
   projectId: string;
-  /** The address as typed. */
+  /** The address, trimmed and lower-cased. */
   email: string;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
@@ -89,12 +89,7 @@ export interface SessionTokens {
 }
 
 const CODE_MAX_LENGTH = 64;
-const EMAIL_MIN_LENGTH = 3;
-const EMAIL_MAX_LENGTH = 320;
 const PASSWORD_MAX_LENGTH = 1024;
-
-/** The marker {@link optional} answers for a field that is present and not acceptable. */
-const MALFORMED = Symbol('malformed');
 
 /** The one answer of `request-link` and of `request-recovery`, whatever the request asked for and whatever became of it. */
 export const ACCEPTED_BODY = Object.freeze({ accepted: true } as const);
@@ -197,7 +192,7 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   }
 
   if (operation === 'request-link') {
-    const email = optional(body.email, isEmail);
+    const email = optionalEmail(body.email);
     const code = optional(body.code, isCode);
     const locale = optional(body.locale, isString);
     if (email === MALFORMED || code === MALFORMED || locale === MALFORMED) return null;
@@ -206,14 +201,15 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   }
 
   if (operation === 'request-recovery') {
-    if (!isEmail(body.email)) return null;
+    const email = normalizedEmail(body.email);
+    if (email === null) return null;
     const locale = optional(body.locale, isString);
     const app = optional(body.app, isLinkApp);
     if (locale === MALFORMED || app === MALFORMED) return null;
     return {
       operation,
       projectId,
-      email: body.email,
+      email,
       locale: locale ?? undefined,
       witness: witnessOf(body.witness),
       app: app ?? 'contestant'
@@ -221,10 +217,11 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   }
 
   if (operation === 'confirm-address') {
-    if (!isEmail(body.email)) return null;
+    const email = normalizedEmail(body.email);
+    if (email === null) return null;
     const locale = optional(body.locale, isString);
     if (locale === MALFORMED) return null;
-    return { operation, projectId, email: body.email, locale: locale ?? undefined };
+    return { operation, projectId, email, locale: locale ?? undefined };
   }
 
   if (operation === 'code-sign-in') {
@@ -244,21 +241,10 @@ function isStringOfLength(value: unknown, min: number, max: number): value is st
   return typeof value === 'string' && value.length >= min && value.length <= max;
 }
 
-/** An optional field: null when absent, the value when it is acceptable, and the malformed marker when it is present and is not. */
-function optional<TValue extends string>(
-  value: unknown,
-  accepts: (candidate: unknown) => candidate is TValue
-): TValue | null | typeof MALFORMED {
+/** An optional address: null when absent, the address trimmed and lower-cased when it is one, and the malformed marker when it is present and is not. */
+function optionalEmail(value: unknown): string | null | typeof MALFORMED {
   if (isAbsent(value)) return null;
-  return accepts(value) ? value : MALFORMED;
-}
-
-function isAbsent(value: unknown): value is undefined | null {
-  return value === undefined || value === null;
-}
-
-function isEmail(value: unknown): value is string {
-  return isStringOfLength(value, EMAIL_MIN_LENGTH, EMAIL_MAX_LENGTH) && value.includes('@');
+  return normalizedEmail(value) ?? MALFORMED;
 }
 
 function isString(value: unknown): value is string {

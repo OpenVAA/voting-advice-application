@@ -142,9 +142,10 @@ The split is a dependency rule, not a filing convention: a base component that r
    `// svelte-warning: accepted — <one-sentence-rationale>` immediately above the offending line.
    The preferred outcome is still to fix the warning at source.
 
-8. **No hard-coded locale.** A default or fallback locale is `defaultLocale` from
-   `apps/frontend/src/lib/i18n/init.ts` (the `isDefault` entry of `staticSettings.supportedLocales`),
-   never a literal `'en'`; code outside the frontend reads it with
+8. **No hard-coded locale.** A default or fallback locale is `getDefaultLocale()` from
+   `#lib/i18n/index.ts`: the project's `projects.default_locale`, else the static `isDefault` entry of
+   `staticSettings.supportedLocales`. It is read through the function every time, never copied into a
+   constant, and never a literal `'en'`; code outside the frontend reads it with
    `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
    `.agents/code-review-checklist.md`.
 

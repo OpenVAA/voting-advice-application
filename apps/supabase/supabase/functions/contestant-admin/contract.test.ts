@@ -147,10 +147,10 @@ describe('parseContestantAdminRequest: list', () => {
         entityType: 'organization',
         query: 'Virtanen',
         filters: {
-          accountState: 'identity-provider',
+          account_state: 'identity-provider',
           confirmed: false,
-          electionId: ELECTION,
-          constituencyId: CONSTITUENCY
+          election_id: ELECTION,
+          constituency_id: CONSTITUENCY
         },
         page: 3,
         locale: 'fi'
@@ -195,7 +195,7 @@ describe('parseContestantAdminRequest: list', () => {
   it.each([['none'], ['invited'], ['email'], ['identity-provider']])('accepts the account state %j', (state) => {
     expect(parseContestantAdminRequest({ ...LIST, filters: { account_state: state } })).toMatchObject({
       ok: true,
-      request: { filters: { accountState: state } }
+      request: { filters: { account_state: state } }
     });
   });
 
@@ -300,8 +300,7 @@ describe('parseContestantAdminRequest: send-link and copy-link', () => {
         projectId: PROJECT,
         entityType: 'candidate',
         entityId: ENTITY,
-        userId: USER,
-        invitationId: null
+        target: { kind: 'account', userId: USER }
       }
     });
   });
@@ -316,8 +315,7 @@ describe('parseContestantAdminRequest: send-link and copy-link', () => {
         projectId: PROJECT,
         entityType: 'candidate',
         entityId: ENTITY,
-        userId: null,
-        invitationId: INVITATION
+        target: { kind: 'invitation', invitationId: INVITATION }
       }
     });
   });

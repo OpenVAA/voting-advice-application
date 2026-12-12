@@ -26,6 +26,7 @@
         "invalidUrl": "Verkko-osoite ei ole kelvollinen.",
         "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Piilota",
       "hideTranslationsLabel": "Piilota käännökset",
       "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",

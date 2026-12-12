@@ -39,6 +39,7 @@ See `MultipleTextPart.type.ts`.
   import { Button } from '#lib/components/button/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
+  import { idRefs } from '#lib/utils/components.ts';
   import { focusMoveButton, itemPosition, swapAdjacent } from './reorder';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
   import { inputLabelClass } from '../shared';
@@ -266,9 +267,7 @@ See `MultipleTextPart.type.ts`.
                 aria-labelledby={multilingual
                   ? `${id}-label ${id}-label-${index}-${locale} ${id}-position-${index}`
                   : `${id}-label ${id}-position-${index}`}
-                aria-describedby={[describedBy, index === 0 && localeIndex === 0 ? translationInfoId : undefined]
-                  .filter(Boolean)
-                  .join(' ') || undefined}
+                aria-describedby={idRefs(describedBy, index === 0 && localeIndex === 0 ? translationInfoId : undefined)}
                 aria-invalid={invalid ? 'true' : undefined}
                 disabled={isDisabled}
                 class={rowInputClass}
