@@ -8,6 +8,14 @@
  */
 export const testIds = {
   contestant: {
+    // The status line under a field whose text is saved as it is typed. Carries data-status="idle" | "saving" | "saved" | "failed" | "changed".
+    autosaveStatus: 'contestant-autosave-status',
+    // The button after the status line while it says "changed": the write was refused because the entity was changed elsewhere, and the button saves the text again.
+    autosaveSaveAgain: 'contestant-autosave-save-again',
+    save: {
+      // The message of a save refused because the entity was changed elsewhere since it was read, on the profile and both questions pages.
+      changed: 'contestant-save-changed'
+    },
     login: {
       // The login screen's root. Carries data-register-offered and data-answers-locked, each "true" | "false".
       page: 'contestant-login',
@@ -54,6 +62,14 @@ export const testIds = {
       // The <h2> of a group; present only when both types are listed.
       groupHeading: 'contestant-entity-selection-group-heading'
     },
+    actAs: {
+      // The banner an administrator sees on every page of an entity they act as.
+      banner: 'contestant-act-as-banner',
+      // The banner's line naming the lock that holds for the entity's own users; carries data-lock="locked" | "nominationsLocked" | "closed".
+      lock: 'contestant-act-as-lock',
+      // The banner's link back to the entity's page in the Admin App.
+      exit: 'contestant-act-as-exit'
+    },
     nothingToEdit: {
       // The MainContent of the view shown to a signed-in user with nothing to edit.
       container: 'contestant-nothing-to-edit',
@@ -73,6 +89,9 @@ export const testIds = {
       // testids supporting the contestantProfilePage fixture. Placement:
       //  - infoItem: per-question wrapper around each editable info question in the contestantCtx.infoQuestions loop (un-keyed; fixture filters by label text).
       infoItem: 'contestant-profile-info-item',
+      // Each category's <section> of the editable info questions, named by its heading through aria-labelledby, and that <h3>. Rendered only while the questions span two or more categories.
+      infoCategory: 'contestant-profile-info-category',
+      infoCategoryHeading: 'contestant-profile-info-category-heading',
       // The identity <section>. Carries data-entity-type="candidate" | "organization", data-name-state="editable" | "locked-confirmed" | "locked-answers" and data-entity-loaded="true" | "false".
       identity: 'contestant-profile-identity',
       // The sentence that says whether the name can be changed. Absent in the locked-answers state.
@@ -88,6 +107,8 @@ export const testIds = {
       colorHex: 'profile-color-hex',
       // The always-present alert region above the Save button. Carries data-outcome="failed" | "name-refused" while it holds a message.
       saveMessage: 'profile-save-message',
+      // The sentence above the Save button, shown while a field holds an entry it refused, that names the field. It describes the Save button, which is then marked unavailable but stays focusable.
+      saveReason: 'profile-save-reason',
       // The two buttons that leave the page: one discards the edits, the other is shown when there is nothing to save.
       cancel: 'profile-cancel',
       return: 'profile-return'
@@ -198,19 +219,26 @@ export const testIds = {
       // The main button of the details page. Carries data-action="continue" | "return".
       submit: 'contestant-nomination-submit',
       // Cancel, on every step.
-      cancel: 'contestant-nomination-cancel'
+      cancel: 'contestant-nomination-cancel',
+      // The status region of the election and constituency steps that says what a save the details step could not store came to, after its re-read forwarded the user there.
+      forwardedMessage: 'contestant-nomination-forwarded-message'
     },
     questions: {
       card: 'contestant-questions-card',
-      cardAction: 'contestant-questions-card-action',
+      // The link in a card's heading to the question's own page.
+      cardLink: 'contestant-questions-card-link',
       list: 'contestant-questions-list',
       start: 'contestant-questions-start',
       // The overview's shortcut to the next unanswered question, shown while some but not all are answered.
       continue: 'contestant-questions-continue',
+      // The answer input of the single-question page; the questions list's inputs carry `cardAnswer`, so that a locator of the one never finds the other.
       answerInput: 'contestant-questions-answer',
+      cardAnswer: 'contestant-questions-card-answer',
       commentInput: 'contestant-questions-comment',
+      // The questions list's single-row open-answer field, shown while a question's open answer holds no text; typing into it turns it into `commentInput`.
+      commentCompact: 'contestant-questions-comment-compact',
       saveButton: 'contestant-questions-save',
-      // The sentence beside the Save button that says why it is disabled while the question is unanswered.
+      // The sentence beside the Save button that says why it is disabled: the question is unanswered, or a multiple-choice selection is outside its limits.
       saveReason: 'contestant-questions-save-reason',
       // testids supporting the contestant fixture library's strict locator surface. Placement:
       //  - categoryExpander: questions overview <Expander> wrapper (un-keyed, filtered by hasText per category in fixture).
@@ -644,6 +672,11 @@ export const testIds = {
     multilingualToggle: 'multilingual-toggle',
     // testid on the inline ErrorMessage in Input.svelte. Shared across every input type, so selecting it page-wide is only safe when exactly one Input can be in error at that moment; otherwise chain it inside the owning Input's containerProps testid. Consumed unscoped by the contestant-journey invalidUrl step (single Input in error there) and chained inside `contestant.profile.imageUpload` by the contestantProfilePage fixture's portrait-upload assertion, where sibling Inputs can also carry errors.
     inputError: 'input-error',
+    // The select-multiple input's chosen rows: the label of each chosen option, the Move up and Move down buttons of an ordered choice, and the polite live region that announces a move.
+    inputOptionChosen: 'input-option-chosen',
+    inputOptionMoveUp: 'input-option-move-up',
+    inputOptionMoveDown: 'input-option-move-down',
+    inputOptionMoveStatus: 'input-option-move-status',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.

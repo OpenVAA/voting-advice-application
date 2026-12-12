@@ -152,7 +152,7 @@ test.describe('a project that is not open for voters', () => {
       await expect(page.getByTestId(testIds.shared.maintenancePage)).toBeHidden();
 
       await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
-      await expect(page.getByRole('button', { name: 'Jobs Monitoring' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible();
     });
   });
 

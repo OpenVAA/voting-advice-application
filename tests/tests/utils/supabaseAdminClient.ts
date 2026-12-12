@@ -613,6 +613,23 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Hold an election over a constituency group, or stop holding it over the group: one row of `election_constituency_groups` is inserted or deleted, and nothing else.
+   *
+   * @param electionId - UUID of the election
+   * @param constituencyGroupId - UUID of the constituency group
+   * @param on - Whether the election is held over the group
+   * @throws Error if the write fails, which an insert of a link that exists does
+   */
+  async setElectionConstituencyGroup(electionId: string, constituencyGroupId: string, on: boolean): Promise<void> {
+    const links = this.client.from('election_constituency_groups');
+    const { error } = on
+      ? await links.insert({ election_id: electionId, constituency_group_id: constituencyGroupId })
+      : await links.delete().eq('election_id', electionId).eq('constituency_group_id', constituencyGroupId);
+    if (error)
+      throw new Error(`setElectionConstituencyGroup(${electionId}, ${constituencyGroupId}) failed: ${error.message}`);
+  }
+
+  /**
    * Post-seed read helper.
    *
    * Returns the current persisted `app_settings.settings` JSONB for this client's project, or `null` if the bootstrap row is missing.
@@ -1055,6 +1072,40 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
 
     const { error } = await this.client.auth.admin.updateUserById(user.id, { password });
     if (error) throw new Error(`setPassword: updateUser failed: ${error.message}`);
+  }
+
+  /**
+   * The language stored for a user by email address: the `preferred_locale` of the user's metadata, which the Contestant App writes for the locale a protected page is served in and the mail it sends reads.
+   *
+   * @param email - Email address of the user
+   * @returns The stored locale, or `null` when none is stored.
+   * @throws Error if the users cannot be listed, if the user is not found or if the user cannot be read
+   */
+  async getPreferredLocale(email: string): Promise<string | null> {
+    const user = await this.findAuthUser(email, 'getPreferredLocale');
+    if (!user) throw new Error(`getPreferredLocale: no user found with email ${email}`);
+
+    const { data, error } = await this.client.auth.admin.getUserById(user.id);
+    if (error || !data.user) throw new Error(`getPreferredLocale: getUser failed: ${error?.message ?? 'no user'}`);
+    const stored: unknown = data.user.user_metadata?.preferred_locale;
+    return typeof stored === 'string' ? stored : null;
+  }
+
+  /**
+   * Store the language of a user by email address, as the `preferred_locale` of the user's metadata. The other keys of the metadata are kept.
+   *
+   * @param email - Email address of the user
+   * @param locale - The locale to store, or `null` to store none.
+   * @throws Error if the users cannot be listed, if the user is not found or if the update fails
+   */
+  async setPreferredLocale(email: string, locale: string | null): Promise<void> {
+    const user = await this.findAuthUser(email, 'setPreferredLocale');
+    if (!user) throw new Error(`setPreferredLocale: no user found with email ${email}`);
+
+    const { error } = await this.client.auth.admin.updateUserById(user.id, {
+      user_metadata: { preferred_locale: locale }
+    });
+    if (error) throw new Error(`setPreferredLocale: updateUser failed: ${error.message}`);
   }
 
   /**

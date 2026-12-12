@@ -7,7 +7,7 @@
  *
  * Surface, the registration screen:
  *  - open(locale?)                 — navigate to the registration screen, in English or in the locale given, and wait for it.
- *  - openDirectly()                — go to the registration screen's address and wait for nothing.
+ *  - openDirectly(locale?)         — go to the registration screen's address, in English or in the locale given, and wait for nothing but the locale.
  *  - expectShown()                 — the registration screen is shown.
  *  - expectListedModes(modes)      — the screen lists exactly these registration modes, in this order.
  *  - listedModes()                 — the modes the screen lists, in order, for a step that acts on them.
@@ -22,6 +22,8 @@
  *  - chooseEntityTypeWithKeyboard(type) — choose the entity type with the keyboard alone, and assert that focus stays on its radio.
  *  - expectEntityTypesError()      — the group of types shows its error as its description, and the first type has focus.
  *  - expectRadiosBordered()        — every radio the screen shows, of the modes and of the entity types, draws its border.
+ *  - getModeRadios()               — the radios of the modes, in order, for a step that measures them.
+ *  - getCodeField()                — the code mode's field, for a step that measures it.
  *  - continueToIdentityProvider()  — press Continue on the identity provider's panel and wait until the browser is back in the application from the provider.
  *  - typeEmail(address)            — type an address into the email mode's field.
  *  - typeCode(code)                — type a registration code into the code mode's field.
@@ -68,6 +70,7 @@ import { expect } from '@playwright/test';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectDocumentLocale } from '../../utils/documentLocale';
 import { localePath } from '../../utils/localePath';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
@@ -161,17 +164,21 @@ export function createContestantRegisterPage(page: Page) {
      * @param locale - The locale to open it in.
      */
     async open(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'ContestantAppRegister', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppRegister', locale }));
       await expect(page.getByTestId(ids.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expectDocumentLocale(page, locale);
     },
 
     /**
      * Go to the registration screen's address, as a visitor does by a link kept from before or a typed address.
      *
-     * The step waits for nothing: where registration is not offered, and for a signed-in user, the screen is not shown, so the caller asserts where the visitor ends.
+     * The step waits for nothing but the document's locale: where registration is not offered, and for a signed-in user, the screen is not shown, so the caller asserts where the visitor ends.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppRegister', locale: 'en' }));
+    async openDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppRegister', locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -365,6 +372,20 @@ export function createContestantRegisterPage(page: Page) {
     },
 
     /**
+     * The radios of the modes the registration screen lists, in order, for a step that measures them. The step asserts nothing.
+     */
+    getModeRadios(): Locator {
+      return page.getByTestId(ids.modeInput);
+    },
+
+    /**
+     * The code mode's field, for a step that measures it. The field is rendered once the code mode is chosen. The step asserts nothing.
+     */
+    getCodeField(): Locator {
+      return page.getByTestId(ids.code);
+    },
+
+    /**
      * Press Continue on the identity provider's panel, once the screen's script has loaded, and wait until the browser has left for the provider and come back to the application: on the provider's answer the callback leads to the next screen, and a refused or failed start leads to the error screen. The caller asserts which screen it is.
      */
     async continueToIdentityProvider(): Promise<void> {
@@ -541,10 +562,13 @@ export function createContestantRegisterPage(page: Page) {
     /**
      * Go to the address of the screen that asks for an address, as a visitor who holds no registration code in this tab does: by a link kept from before, a reload or a typed address.
      *
-     * The step waits for nothing. The screen is not shown to such a visitor, so the caller asserts where they end.
+     * The step waits for nothing but the document's locale. The screen is not shown to such a visitor, so the caller asserts where they end.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openEmailEntryDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppRegisterCodeEmail', locale: 'en' }));
+    async openEmailEntryDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppRegisterCodeEmail', locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -615,10 +639,13 @@ export function createContestantRegisterPage(page: Page) {
     /**
      * Go to the address of the screen that signs in the holder of a used code, as a visitor who holds no registration code in this tab does: by a link kept from before, a reload or a typed address.
      *
-     * The step waits for nothing. The screen is not shown to such a visitor, so the caller asserts where they end.
+     * The step waits for nothing but the document's locale. The screen is not shown to such a visitor, so the caller asserts where they end.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openCodeSignInDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppRegisterCodeSignIn', locale: 'en' }));
+    async openCodeSignInDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppRegisterCodeSignIn', locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -652,12 +679,14 @@ export function createContestantRegisterPage(page: Page) {
 
     /**
      * Press the link of the screen that signs in the holder of a used code for a user without a password, once it is shown, and wait until the visitor is at the forgot-password page's address.
+     *
+     * @param locale - The locale the screen was opened in, English by default.
      */
-    async followNoPasswordYet(): Promise<void> {
+    async followNoPasswordYet(locale = 'en'): Promise<void> {
       const link = page.getByTestId(ids.signInNoPasswordYetLink);
       await expect(link).toBeVisible();
       await link.click();
-      const forgotPasswordPath = buildRoute({ route: 'ContestantAppForgotPassword', locale: 'en' });
+      const forgotPasswordPath = localePath(locale) + buildRoute({ route: 'ContestantAppForgotPassword', locale });
       await expect(page).toHaveURL((url) => url.pathname === forgotPasswordPath, { timeout: TIMEOUTS.slowPage });
     },
 

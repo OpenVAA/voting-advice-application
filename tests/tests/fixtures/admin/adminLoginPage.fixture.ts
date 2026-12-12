@@ -168,7 +168,7 @@ export function createAdminLoginPage(page: Page) {
     async expectAdminHome(): Promise<void> {
       await expectAddress(new RegExp(`${adminHome}$`));
       await expect(page).not.toHaveURL(new RegExp(`${adminLogin}(\\?|$)`));
-      await expect(page.getByRole('button', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /**
@@ -270,7 +270,7 @@ export function createAdminLoginPage(page: Page) {
      * The address is not read: a Back the gate redirects writes no history entry, so the address bar keeps the login page's address until the next navigation.
      */
     async expectHomeShownAtAnyAddress(): Promise<void> {
-      await expect(page.getByRole('button', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(emailInput).toHaveCount(0);
     },
 
