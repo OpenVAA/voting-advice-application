@@ -1,4 +1,4 @@
-import { adjustContrast } from './adjustContrast.ts';
+import { adjustContrast } from '@openvaa/app-shared';
 import { STATIC_THEME } from './staticTheme.ts';
 import { HEX_COLOR } from './toHexColor.ts';
 import type { Colors } from '@openvaa/data';

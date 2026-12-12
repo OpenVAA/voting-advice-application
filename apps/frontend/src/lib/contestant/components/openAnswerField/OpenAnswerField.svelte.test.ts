@@ -4,11 +4,10 @@
  * The compact field's placeholder is its only visible label, and axe does not measure placeholder contrast, so the theme colour it is drawn in is measured here against both fills the field takes, in both themes.
  */
 
-import { staticSettings } from '@openvaa/app-shared';
+import { calcContrast, parseColorString } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calcContrast } from '#lib/utils/color/adjustContrast.ts';
-import { parseColorString } from '#lib/utils/color/parseColorString.ts';
+import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
 import type { OpenAnswerFieldProps } from './OpenAnswerField.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -72,7 +71,7 @@ describe('OpenAnswerField', () => {
     (theme) => {
       render();
       expect(target.querySelector(COMPACT)?.classList).toContain('placeholder:text-secondary');
-      const colors = staticSettings.colors[theme];
+      const colors = STATIC_THEME[theme];
       const placeholder = parseColorString(colors.secondary)!;
       for (const fill of [colors['base-300'], colors['base-100']])
         expect(
