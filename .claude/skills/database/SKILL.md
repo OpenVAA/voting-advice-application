@@ -673,6 +673,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `REFUSAL_CODES.rowChanged`), and the data and admin writers match on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
+     - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
+       triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
+       subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
+       label (`www`, `admin`, `auth`, `api`, `origin`, `mail`, or an entry of
+       `deployment_settings.reserved_subdomains`), `OV103` a subdomain host while the deployment has
+       no tenant zone (`validate_project_domain`), and `OV104` the primary host demoted directly,
+       moved away or deleted while its project has other hosts (`validate_project_domain`,
+       `enforce_project_domain_primary`). No adapter maps them yet. `80-project-domains.test.sql`.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.

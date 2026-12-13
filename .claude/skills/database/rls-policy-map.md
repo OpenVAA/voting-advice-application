@@ -7,9 +7,9 @@ previous author's reading. Every policy named below exists in `pg_policies`, and
 directions by `162-17-PLAN.md` Task 8, because a document that invents a policy misleads as badly as one
 that omits one.
 
-**111 policies: 96 in `public`, 15 in `storage`** (measured 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
+**115 policies: 100 in `public`, 15 in `storage`** (measured 2026-12-13, after the four `project_domains` policies; 96 in `public` on 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
 `apps/supabase/supabase/schema/302-rls.sql`, `300-auth-tables.sql`, `303-column-grants.sql`,
-`304-terms-of-use-acceptances.sql`, `305-invitations.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
+`304-terms-of-use-acceptances.sql`, `305-invitations.sql`, `306-project-domains.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
 (`config.toml` sets `[db.migrations] schema_paths = []`), so the applied database is the authority and this
 file describes it.
 
@@ -219,7 +219,7 @@ promise a project editor's and a project admin's grant. See § _Invitations: the
 
 ---
 
-## Policy listing by table — `public` (96)
+## Policy listing by table — `public` (100)
 
 Every row derived from `pg_policies`.
 
@@ -243,6 +243,7 @@ Every row derived from `pg_policies`.
 | `invitations` | `admin_select_invitations` [SELECT TO authenticated] · `admin_insert_invitations` [INSERT TO authenticated] · `admin_delete_invitations` [DELETE TO authenticated] |
 | `nominations` | `anon_select_nominations` [SELECT TO anon] · `authenticated_select_nominations` [SELECT TO authenticated] · `admin_insert_nominations` [INSERT TO authenticated] · `entity_insert_nominations` [INSERT TO authenticated] · `entity_insert_parent_nominations` [INSERT TO authenticated] · `admin_update_nominations` [UPDATE TO authenticated] · `entity_update_nominations` [UPDATE TO authenticated] · `admin_delete_nominations` [DELETE TO authenticated] · `entity_delete_nominations` [DELETE TO authenticated] |
 | `organizations` | `anon_select_organizations` [SELECT TO anon] · `authenticated_select_organizations` [SELECT TO authenticated] · `admin_insert_organizations` [INSERT TO authenticated] · `admin_update_organizations` [UPDATE TO authenticated] · `entity_update_own_organizations` [UPDATE TO authenticated] · `admin_delete_organizations` [DELETE TO authenticated] |
+| `project_domains` | `authenticated_select_project_domains` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_project_settings')` · `admin_insert_project_domains` [INSERT TO authenticated] — `kind = 'subdomain'` AND `user_can('account', private.project_account_id(project_id), 'account.manage_projects')` · `admin_update_project_domains` [UPDATE TO authenticated] · `admin_delete_project_domains` [DELETE TO authenticated] — the same account term. **No anon policy, and `anon` holds no privilege on the table**: an anonymous caller learns a host's project only through `public.project_for_host`. The read and the writes ask different permissions, so the table needs no same-permission entry, and the writes ask `account.manage_projects` at account scope, which `25-matrix-conformance.test.sql` expects. `80-project-domains.test.sql` |
 | `projects` | `authenticated_select_projects` [SELECT TO authenticated] · `admin_insert_projects` [INSERT TO authenticated] · `admin_update_projects` [UPDATE TO authenticated] · `admin_delete_projects` [DELETE TO authenticated] |
 | `question_categories` | `anon_select_question_categories` [SELECT TO anon] · `authenticated_select_question_categories` [SELECT TO authenticated] · `admin_insert_question_categories` [INSERT TO authenticated] · `admin_update_question_categories` [UPDATE TO authenticated] · `admin_delete_question_categories` [DELETE TO authenticated] |
 | `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
