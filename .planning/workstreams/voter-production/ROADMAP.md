@@ -131,7 +131,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. An audit of `Video.svelte` is recorded, covering accessibility, mobile and iOS, autoplay policy, performance and the library-versus-native decision, and every finding is fixed or dispositioned
   2. The player is split into smaller components with unit tests, and every existing consumer either keeps the public API or is migrated in this phase
-  3. A video with a configured ratio takes its measured ratio once loaded, and a video without one fills its container, covered at its alignment; the page does not shift on load in the fitted mode, nor in the configured mode when the ratio matches
+  3. A video with a configured ratio keeps that ratio (the video is letterboxed inside if its own ratio differs), and a video without one fills its container, covered at its alignment; the page does not shift on load in either mode
   4. Before the voter presses play, a muted, looping, inline waiting video can play; under reduced motion, data saving or blocked autoplay the poster shows instead, and the voter can always pause it
   5. When the browser rejects `play()`, the voter sees a usable play control and the error is reported, not swallowed
 **Plans**: 15 plans
