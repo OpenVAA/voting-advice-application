@@ -1,0 +1,4 @@
+# Deferred items (phase 250)
+
+- **pgTAP `67-admin-contestant-reads.test.sql` test 79 depends on database state left by E2E runs** (found in 250-02). It counts `public.admin_audit_log` rows with `action LIKE 'link.%'` in every project and expects 0; after an E2E run the local database holds `link.copy` rows of the E2E project (`...0000e2`), so `yarn workspace @openvaa/supabase test:db` fails until `yarn db:reset`. Scoping the count to the test's own project would make it independent of other projects' rows.
+- **A stale Turbo cache entry for `@openvaa/frontend#build` replayed a 95-byte `src/lib/paraglide/messages/_index.js`** (found in 250-02), which failed `compiledMessages.test.ts` and `logoutModalMessages.test.ts` (2425 tests). `yarn turbo run build --filter=@openvaa/frontend --force` wrote a sound entry; the cause of the bad entry was not traced.
