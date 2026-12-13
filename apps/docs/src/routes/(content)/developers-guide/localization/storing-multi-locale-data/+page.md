@@ -34,6 +34,6 @@ The Contestant App works with multi-locale data directly. The data writer's meth
 
 In components, `translate` from the contexts picks a translation from a `LocalizedString` that has not been localized yet, with the same `pickLocalized` tiers. It uses the current locale by default.
 
-## The `@openvaa/data` utilities
+## The `@openvaa/data` model
 
-The `@openvaa/data` package has its own representation for localized values, `LocalizedValue`, and a [`translate`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/data/src/i18n/translate.ts) utility that turns data containing such values into single-locale data. The frontend does not use them; its adapters localize with `getLocalized`.
+The `@openvaa/data` model holds single-locale data only: its texts are plain strings, so data is localized before it is provided to a `DataRoot`. The localized types, such as `LocalizedString`, and `getLocalized` are in `@openvaa/app-shared`, and the `pickLocalized` and `matchLocale` it uses are in `@openvaa/core`.

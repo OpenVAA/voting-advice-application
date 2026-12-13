@@ -30,14 +30,14 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
   mode="display"
   {value}
   otherValue={entityValue}
-  otherLabel={t('contestantApp.common.candidateAnswerLabel')} />
+  otherLabel={entity.shortName} />
 ```
 -->
 
 <script lang="ts">
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { NumberScaleInputProps } from './NumberScaleInput.type';
 
   let {
@@ -53,7 +53,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 
   const { t } = getComponentContext();
 
-  const labelId = getUUID();
+  const labelId = $props.id();
 
   // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track. `vaa-range-line` (app.css) draws the track as the line behind an ordinal question's choices.
   const RANGE_CLASS =

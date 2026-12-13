@@ -17,7 +17,7 @@ The module can be used by itself to build an easily traversable, hierarchical mo
 
 ### Test data
 
-Test data is available in [testData.ts](./src/testUtils/testData.ts). It’s in a tree-like format and can be exported into multiple json files with the [`exportTestData`](./tools/exportTestData.ts) tool:
+Test data is available in [testData.ts](./src/testUtils/testData.ts) and is read with `getTestData()` from [`testUtils`](./src/testUtils/index.ts), which is not exported. It’s in a tree-like format and can be exported into multiple json files with the [`exportTestData`](./tools/exportTestData.ts) tool:
 
 ```bash
 yarn tsx ./tools/exportTestData.ts path/to/export-folder
@@ -26,15 +26,20 @@ yarn tsx ./tools/exportTestData.ts path/to/export-folder
 ## Quick start
 
 ```ts
-import { DataRoot, EXAMPLE_DATA } from '@openvaa/data';
-const root = new DataRoot({ data: EXAMPLE_DATA });
-for (const e of root.elections!) console.info(`- ${e}`);
-// Output:
+import { DataRoot } from '@openvaa/data';
+import type { FullVaaData } from '@openvaa/data';
+
+// Your own data: elections, constituencies, entities, nominations and questions
+declare const data: FullVaaData;
+
+const root = new DataRoot({ data, locale: 'en' });
+for (const e of root.elections) console.info(`- ${e}`);
+// Output, e.g.:
 // > - Election 'Hyrule Parliamentary Elections 2033' • id: election-1
 // > - Election 'Hyrule Municipal Elections 2033' • id: election-2
 ```
 
-For more interactions, see [example.ts](./examples/example.ts).
+For more interactions, see [example.ts](./examples/example.ts), which builds the root from the package's [test data](#test-data).
 
 ## Features
 
@@ -43,6 +48,7 @@ For more interactions, see [example.ts](./examples/example.ts).
 - Utility getters for accessing other objects within the same hierarchy, e.g. all objects have the `root` getter returning the [`DataRoot`](./src/root/dataRoot.ts)
 - [`Question`](./src/objects/questions/base/question.ts) and [`Entity`](./src/objects/entities/base/entity.ts) classes implement the required interfaces defined in `@openvaa/matching` for seamless use with the matching algorithm
 - Support for multiple simultaneous elections with possibly linked constituencies
+- Texts are plain strings in one locale. The data is translated before it is provided: the localized types, such as `LocalizedString`, and `getLocalized` are in `@openvaa/app-shared`, and the locale resolution it uses, `pickLocalized` and `matchLocale`, is in `@openvaa/core`
 - Idempotent data provision
 
 ## Exports
@@ -57,7 +63,6 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
 - Currently no way to define the internals of the `customData` property all [`DataObjectData`](./src/core/dataObject.type.ts) share
 - Currently no way to extend the model with new subclasses _ad hoc_. This could perhaps be remedied by making provision methods of objects user-definable such that their return types would be used to type the `children` collections.
 - Data passed to the provision methods is only partially validated with [`checkObject`](./src/root/dataRoot.ts).
-- The [`OrganizationNomination.allianceNomination`](./src/objects/nominations/variants/organizationNomination.ts) getter may need to be called for all [`OrganizationNomination`](./src/objects/nominations/variants/organizationNomination.ts)s. It calls the [`DataRoot.getAllianceNominationForOrganizationNomination`](./src/root/dataRoot.ts) method each time it’s accessed, so it could be useful to cache the results or save the `allianceNominationId` directly in the [`OrganizationNomination`](./src/objects/nominations/variants/organizationNomination.ts) object.
 - An object is only added to the [`DataRoot`](./src/root/dataRoot.ts)’s collection when using the data provision methods. Thus, it’s possible to create dangling objects by just using the [`DataObject`](./src/core/dataObject.ts) constructors. An option would be to register each object with [`DataRoot`](./src/root/dataRoot.ts) directly in the [`DataObject`](./src/core/dataObject.ts) constructor.
 - The `value` property of [`Answer`](./src/objects/questions/base/answer.type.ts)s is generic and not connected to the type of [`Question`](./src/objects/questions/base/question.ts). It might be good to offer typing for the `value` in the form of either an accompanying reference to the [`QuestionType`](./src/objects/questions/base/questionTypes.ts) or different property names for different value kinds, e.g. `stringValue` and `idArrayValue`.
 
@@ -81,7 +86,7 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
     - [`variants/`](./src/objects/questions/variants): the concrete question subclasses that can be instantiated
 - [`root/`](./src/root/): [`DataRoot`](./src/root/dataRoot.ts)
 - [`testUtils/`](./src/testUtils/): utilities and data used for testing (not exported)
-- [`utils/`](./src/utils/): utilities that are mostly used internally, but a few are exported by default
+- [`utils/`](./src/utils/): utilities that are mostly used internally, but a few are exported by default, e.g. the `ensure*` value guards, `isImage`, `order` and `removeDuplicates`
 
 See boxes in the class diagram below to see in which folder the classes are located.
 
@@ -116,10 +121,10 @@ Data provision is designed to be idempotent and for this reason whenever data is
 
 The objects are stored internally in the [`DataRoot`](./src/root/dataRoot.ts) in `Id`-mapped collections. These collections cannot be accessed directly, but the [`DataRoot`](./src/root/dataRoot.ts) provides two main ways for accessing them:
 
-- collection getters, such as `DataRoot.elections`, which return an `Array` of the objects, sorted by their `order` property (ascending)
+- collection getters, such as `DataRoot.elections`, which return an `Array` of the objects, sorted by their `order` property (ascending) and, among equal `order`s, by `id`, the order in which the database returns its lists. The [`order`](./src/utils/order.ts) comparator that does this is exported
 - `Id`-based getters, such as `DataRoot.getElection(id: Id)`, which return the individual object and throw a `DataNotFoundError` if the object is not found.
 
-In addition to accessing the objects via the root, many objects provide getters and methods for accessing related objects. The [`Election`](./src/objects/election/election.ts) object, for example, provides a `constituencyGroups` getter for the [`ConstituencyGroup`](./src/objects/constituency/constituencyGroup.ts)s available for that election as well as a `getCandidateNominations({id})` method which returns the [`CandidateNomination`](./src/objects/nominations/variants/candidateNomination.ts)s for the [`Constituency`](./src/objects/constituency/constituency.ts) with the `id` passed as the argument.
+In addition to accessing the objects via the root, many objects provide getters and methods for accessing related objects. The [`Election`](./src/objects/election/election.ts) object, for example, provides a `constituencyGroups` getter for the [`ConstituencyGroup`](./src/objects/constituency/constituencyGroup.ts)s available for that election as well as a `getCandidateNominations(constituency)` method which returns the [`CandidateNomination`](./src/objects/nominations/variants/candidateNomination.ts)s for the [`Constituency`](./src/objects/constituency/constituency.ts) passed as the argument. [`OrganizationNomination.allCandidateNominations`](./src/objects/nominations/variants/organizationNomination.ts) returns the candidates on a list whether or not it is split into factions, and [`DataRoot.getElectionsHeldIn(constituencies)`](./src/root/dataRoot.ts) returns the elections held in any of the given constituencies.
 
 None of these utility getters store references to the objects, but use the [`DataRoot`](./src/root/dataRoot.ts)’s getters when called.
 
@@ -193,17 +198,17 @@ The [[`Question`](./src/objects/questions/base/question.ts)](./src/objects/quest
 
 There are subclasses for many different types of questions, dubbed [`AnyQuestionVariant`](./src/objects/questions/variants/variants.ts)s. The data for each of these is differentiated by the [`type: QuestionType`](./src/objects/questions/base/questionTypes.ts) property. The subclasses differ in the type of [`Answer`](./src/objects/questions/base/answer.type.ts)s they accept. If they can be used in matching, they also implement the `MatchableQuestion` interface defined by the `@openvaa/core` module and required by `@openvaa/matching`.
 
-Both [`Question`](./src/objects/questions/base/question.ts)s and [`QuestionCategory`](./src/objects/questions/category/questionCategory.ts)s can be made specific to an [`Election`](./src/objects/election/election.ts), [`Constituency`](./src/objects/constituency/constituency.ts), [`EntityType`](./src/objects/entities/base/entityTypes.ts) or `electionRound` by setting the relavant filters in the data. The [`QuestionAndCategoryBase.appliesTo(targets: FilterTargets)`](./src/objects/questions/base/questionAndCategoryBase.ts) method can be used to this effect.
+Both [`Question`](./src/objects/questions/base/question.ts)s and [`QuestionCategory`](./src/objects/questions/category/questionCategory.ts)s can be made specific to an [`Election`](./src/objects/election/election.ts), [`Constituency`](./src/objects/constituency/constituency.ts), [`EntityType`](./src/objects/entities/base/entityTypes.ts) or `electionRound` by setting the relavant filters in the data. The [`QuestionAndCategoryBase.appliesTo(targets: FilterTargets)`](./src/objects/questions/base/questionAndCategoryBase.ts) method can be used to this effect. A [`Question`](./src/objects/questions/base/question.ts)’s `appliesTo` checks the intersection of its category’s filters and its own (see [`effectiveFiltersApplyTo`](./src/utils/intersectFilters.ts)), the rule the database’s `get_questions` RPC applies, so a question whose filter shares no value with its category’s in some dimension applies to nothing. Pass `{ dontInherit: true }` to check the question’s own filters only.
 
 ### [`Answer`](./src/objects/questions/base/answer.type.ts)s
 
 The answers of [`Entity`](./src/objects/entities/base/entity.ts)s to the VAA questions are stored as a `Id`-[`Answer`](./src/objects/questions/base/answer.type.ts) record in their data. The `Answer<TValue>` interface is defined by the `@openvaa/core` module. The type parameter defines the type of the [`Answer`](./src/objects/questions/base/answer.type.ts)’s `value` property, which is used to store the answer proper. [`Answer`](./src/objects/questions/base/answer.type.ts)s may also contain an `info: string` property, which usually is the respondent’s freeform explanation for their answer.
 
-While the `value` types of the [`Entity`](./src/objects/entities/base/entity.ts)s [`Answer`](./src/objects/questions/base/answer.type.ts)s are currently not checked when the object is initialised, the [`Entity.getAnswer(question: AnyQuestionVariant)`](./src/objects/entities/base/entity.ts) method does that and will return a `MISSING_ANSWER` (i.e. `undefined`, typed in `@openvaa/core`) if the stored [`Answer`](./src/objects/questions/base/answer.type.ts)’s `value` is not valid for the [`AnyQuestionVariant`](./src/objects/questions/variants/variants.ts) in case. This way the consumers of the `@openvaa/data` model do not have to perform further checks when accessing the answers.
+While the `value` types of the [`Entity`](./src/objects/entities/base/entity.ts)s [`Answer`](./src/objects/questions/base/answer.type.ts)s are currently not checked when the object is initialised, the [`Entity.getAnswer(question: AnyQuestionVariant)`](./src/objects/entities/base/entity.ts) method does that and will return `undefined` if the stored [`Answer`](./src/objects/questions/base/answer.type.ts)’s `value` is not valid for the [`AnyQuestionVariant`](./src/objects/questions/variants/variants.ts) in case. This way the consumers of the `@openvaa/data` model do not have to perform further checks when accessing the answers.
 
 #### Formatting [`Answer`](./src/objects/questions/base/answer.type.ts)s for output
 
-For convenience, [`Entity`](./src/objects/entities/base/entity.ts)s also have a `getFormattedAnswer(question: AnyQuestionVariant)` method, which can be used to retrieve the `Answer.value` and format it as a string, regardless of the `value` type. To overwrite the default formats, the [`DataRoot.setFormatter(...)`](./src/root/dataRoot.ts) method can be used. The optional [`DataRoot.locale`](./src/root/dataRoot.ts) property also affects some of the formats (e.g. [`formatDateAnswer`](./src/utils/formatAnswer.ts)).
+For convenience, [`Entity`](./src/objects/entities/base/entity.ts)s also have a `getFormattedAnswer({ question })` method, which can be used to retrieve the `Answer.value` and format it as a string, regardless of the `value` type. To overwrite the default formats, the [`DataRoot.setFormatter(...)`](./src/root/dataRoot.ts) method can be used. The optional [`DataRoot.locale`](./src/root/dataRoot.ts) property also affects some of the formats (e.g. [`formatDateAnswer`](./src/utils/formatAnswer.ts)).
 
 ### [`Updatable`](./src/core/updatable.ts) and subscribictions
 

@@ -3,7 +3,7 @@
 A module shared between `@openvaa/frontend` and (potentially) backend consumers, which contains:
 
 - The [application settings](./src/settings/)
-- Definitions for data types extending those defined in the `@openvaa/core` and `@openvaa/data` modules, such as [`CustomData`](./src/data/customData.type.ts) and [`Localized`](./src/data/extendedData.type.ts) types
+- Definitions for data types extending those defined in the `@openvaa/core` and `@openvaa/data` modules, such as [`CustomData`](./src/data/customData.type.ts) and [`Localized`](./src/data/localized.type.ts) types, with [`getLocalized`](./src/data/getLocalized.ts) for reading a `LocalizedString` in a locale
 - A utility for [deep merge of settings](./src/utils/mergeSettings.ts)
 
 ## Development

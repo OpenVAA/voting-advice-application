@@ -61,7 +61,7 @@ The same component can also be used to display the answers of the voter and anot
   mode="display"
   selectedId={question.ensureValue(answers.answers[question.id]?.value)}
   otherSelected={candidateAnswer}
-  otherLabel={t('contestantApp.common.candidateAnswerLabel')} />
+  otherLabel={entity.shortName} />
 ```
 -->
 
@@ -431,9 +431,7 @@ The same component can also be used to display the answers of the voter and anot
       {/if}
 
       <!-- The button -->
-      <!-- The label wraps a radio input (interactive); the listeners exist
-           to widen the click/key target to the entire label region.
-           Both pointer and keyboard interactions are handled. -->
+      <!-- svelte-warning: accepted — the label wraps the interactive radio, and its listeners only widen the click and key target to the whole label. -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <label class={labelClass} onclick={(e) => handleClick(e, id)} onkeyup={(e) => handleKeyUp(e, id)}>
         <!-- bind: keep — $state target for bind:this; inputs is $state({}) per the declaration above; two-way DOM radio group bind:group={selected}, selected is $state. Directive order is immaterial for these shapes under Svelte 5 semantics. -->

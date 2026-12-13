@@ -11,7 +11,7 @@ export type TextEntityFilterProps = SvelteHTMLElements['div'] & {
    */
   label: string;
   /**
-   * The placeholder text. @default t('components.entityFilters.text.placeholder')
+   * The placeholder text. @default t('entityFilters.text.placeholder')
    */
   placeholder?: string;
   /**

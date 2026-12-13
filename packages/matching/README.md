@@ -31,11 +31,22 @@ The module uses [`tsup`](https://tsup.egoist.dev/) for building ESM output with 
 1. Create question objects that implement [`MatchableQuestion`](/packages/core/src/matching/matchableQuestion.type.ts)
 2. Create candidate objects and a voter that implement [`HasAnswers`](/packages/core/src/matching/hasAnswers.type.ts). With regard to the matching algorithm, there’s no difference between the voter and candidates
 3. Instantiate a [`MatchingAlgorithm`](./src/algorithms/matchingAlgorithm.ts) with suitable options
-4. Call the algorithm’s [`match`](./src/algorithms/matchingAlgorithm.ts) method passing as arguments the questions to match for, the voter, the candidates and optional [`MatchingOptions`](./src/algorithms/matchingAlgorithm.type.ts). The algorithm returns an array of [`Match`](./src/match/match.ts) objects for each candidate ordered by ascending distance
-   1. The `Match` objects contain a reference to the `entity` they target
+4. Call the algorithm’s [`match`](./src/algorithms/matchingAlgorithm.ts) method with an object holding the `questions` to match for, the `reference` (the voter), the `targets` (the candidates) and optional [`MatchingOptions`](./src/algorithms/matchingAlgorithm.type.ts) as `options`. The algorithm returns an array of [`Match`](./src/match/match.ts) objects for each candidate ordered by ascending distance
+   1. The `Match` objects contain a reference to the `target` they match
    2. You can get submatches for question categories by supplying `questionGroups` in the options. These are objects implementing [`MatchableQuestionGroup`](./src/question/matchableQuestionGroup.ts). The submatches are contained in the [`subMatches`](./src/match/subMatch.ts) array of the [`Match`](./src/match/match.ts) objects
    3. You can weight the questions by supplying `questionWeights` in the options
    4. Only those questions that the voter has answered will be considered in the matching
+
+```ts
+import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
+
+const algorithm = new MatchingAlgorithm({
+  distanceMetric: DISTANCE_METRIC.Manhattan,
+  missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
+});
+const matches = algorithm.match({ questions, reference: voter, targets: candidates });
+for (const { target, score } of matches) console.info(`${target.id}: ${score} %`);
+```
 
 ## Trying it out
 
@@ -63,13 +74,13 @@ The general operational paradigm of the algorithm is to treat the voter and the 
 
 The process of computing a match goes roughly as follows. (This is a simplified example that does not use subcategory matching or question weighting.)
 
-1. [`MatchingAlgorithm.match()`](./src/algorithms/matchingAlgorithm.ts) is called and passed an array of [`MatchableQuestion`](/packages/core/src/matching/matchableQuestion.type.ts)[^1], a `reference` (usually the voter) and a `targets` array (usually the candidates or parties), which we’ll refer to as entities below. All of these must implement the [`HasAnswers`](/packages/core/src/matching/hasAnswers.type.ts) interface. [Options](./src/algorithms/matchingAlgorithm.type.ts) may also be provided.
+1. [`MatchingAlgorithm.match()`](./src/algorithms/matchingAlgorithm.ts) is called and passed `questions`, an array of [`MatchableQuestion`](/packages/core/src/matching/matchableQuestion.type.ts)[^1], a `reference` (usually the voter) and a `targets` array (usually the candidates or parties), which we’ll refer to as entities below. All of these must implement the [`HasAnswers`](/packages/core/src/matching/hasAnswers.type.ts) interface. [Options](./src/algorithms/matchingAlgorithm.type.ts) may also be provided.
 2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, or whose answer normalises to any missing coordinate, are removed from matching (the exported [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) predicate). If no questions remain, an error will be thrown.
 3. Before using the actual answers, we create the [`MatchingSpace`](./src/space/matchingSpace.ts) in which we position the entities. Usually this is simply a space with `N` dimensions of equal weight, where `N` is the number of questions.[^2]
 4. To place them in the space, we iterate over each entity and over each question.
    - The position is represented by an `N`-length array of numbers ([`Position`](./src/space/position.ts)) with possible subdimensions.
-   - We build that get by getting the entity’s answer to each question by querying their [`answers`](/packages/core/src/matching/hasAnswers.type.ts) record with the question [id](/packages/core/src/matching/id.type.ts).
-   - The values we have are still of an unknown type, so we pass them to the question’s [`normalizeValue(value: unknown)`](/packages/core/src/matching/matchableQuestion.ts) method, which returns either a [`CoordinateOrMissing`](/packages/core/src/matching/distance.type.ts) (`number` or `undefined`) or an array of these.[^3]
+   - We build that get by getting the entity’s answer to each question by querying their [`answers`](/packages/core/src/matching/hasAnswers.type.ts) record with the question [id](/packages/core/src/id/id.type.ts).
+   - The values we have are still of an unknown type, so we pass them to the question’s [`normalizeValue(value: unknown)`](/packages/core/src/matching/matchableQuestion.type.ts) method, which returns either a [`CoordinateOrMissing`](/packages/core/src/matching/distance.type.ts) (`number` or `undefined`) or an array of these.[^3]
 5. Now that the entities are positioned in a normalized space, we can finally calculate the matches, that is, the normalized distances of the `targets` to the `reference`.
 6. To do that, we iterate over each `target` and calculate their distance to the `reference` in each dimension of the [`MatchingSpace`](./src/space/matchingSpace.ts), sum these up and normalise.[^4]
    - Recall that some coordinates of the `targets`’ positions may be `undefined`. To calculate distances between these and the `reference`’s respective coordinates, we need to impute a value in place of the missing one.[^5]
@@ -115,7 +126,7 @@ For `k = 1` the maximum is `2/n`, the same range as a categorical question with 
 
 [^2]: Some question types, such as preference-order questions, create multiple subdimensions with a total weight of 1.
 
-[^3]: [`normalizeValue()`](/packages/core/src/matching/matchableQuestion.ts) returns an array of numbers if the question is one that creates multiple subdimensions, such as a [`CategoricalQuestion`](./src/question/categoricalQuestion.ts)
+[^3]: [`normalizeValue()`](/packages/core/src/matching/matchableQuestion.type.ts) returns an array of numbers if the question is one that creates multiple subdimensions, such as a [`CategoricalQuestion`](./src/question/categoricalQuestion.ts), which encodes its answers with [`normalizeCategorical`](/packages/core/src/matching/categorical.ts) from `@openvaa/core`
 
 [^4]: To be precise, it’s the average weighted by the weights of the dimensions, which may differ from 1 in case of questions creating subdimensions.
 

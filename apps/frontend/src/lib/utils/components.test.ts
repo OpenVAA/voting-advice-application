@@ -3,7 +3,7 @@
  *
  * The cases use this repo's own class vocabulary. `apps/frontend/src/app.css` replaces Tailwind's theme (`--spacing-*: initial`, `--border-width-*: initial` and more at the top of its `@theme` block) with scales that mix numeric and word names, which a default-configured `twMerge` misgroups: it drops some classes that should survive and leaves some genuine conflicts unmerged.
  *
- * The case that matters most is `cn('border-md', 'border-neutral')`: `border-md` is a 1px border width, not a number, so a default configuration lets it fall through to the border-colour group, where `border-neutral` evicts it. That is `Toggle.svelte` losing its border with no caller involved.
+ * The case that matters most is `cn('border-md', 'border-neutral')`: `border-md` is a 1px border width, not a number, so a default configuration lets it fall through to the border-colour group, where `border-neutral` evicts it. That is a component's own border silently disappearing, with no caller involved.
  *
  * Assertions are on token sets, never on the raw output string: `twMerge` promises nothing about whitespace or order beyond last-wins.
  */
@@ -48,7 +48,7 @@ describe('cn — conflicts that MUST be resolved, later wins', () => {
 });
 
 describe('cn — non-conflicts that MUST both survive, because they target different CSS properties', () => {
-  it('keeps a custom border WIDTH alongside a border COLOUR — the Toggle.svelte case', () => {
+  it('keeps a custom border WIDTH alongside a border COLOUR', () => {
     // The single most important assertion in this file. It fails on a default-configured twMerge.
     expectTokens(cn('border-md', 'border-neutral'), ['border-md', 'border-neutral']);
   });

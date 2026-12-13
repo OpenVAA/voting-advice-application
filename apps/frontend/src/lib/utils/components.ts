@@ -7,7 +7,7 @@ import type { ClassValue } from 'clsx';
  *
  * `app.css` replaces Tailwind's theme rather than extending it: the `@theme` block clears the defaults (`--spacing-*: initial`, `--radius-*: initial`, `--text-*: initial`, …) and defines scales that mix numeric and word names. `tailwind-merge` assumes Tailwind's default scales, so without this configuration it misgroups part of that vocabulary in two ways:
  *
- *  - A class is dropped. `border-md` is a 1px border width, but it is not a number, so the stock border-width group cannot claim it and it falls through to the border-colour group, where a later colour evicts it. `Toggle.svelte` passes `border-md border-neutral` in one literal.
+ *  - A class is dropped. `border-md` is a 1px border width, but it is not a number, so the stock border-width group cannot claim it and it falls through to the border-colour group, where a later colour evicts it. `Avatar.svelte` passes `border-base-300 border-md` in one literal.
  *  - A conflict is not merged. In `gap-md` vs `gap-lg`, `p-2` vs `p-md` or `pl-safelgl` vs `pl-0` the word-named side is unrecognised, so both survive and Tailwind's source order decides.
  *
  * The lists below mirror the word-named `--spacing-*` and `--border-width-*` tokens of `app.css`, and `components.test.ts` fails when they drift.

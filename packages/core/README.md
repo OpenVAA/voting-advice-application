@@ -7,7 +7,8 @@ It contains:
 - Typing for [`Entity`s, `WrappedEntity`s etc.](./src/entity/entity.type.ts)
 - Typing for [`Id`s](./src/id) and related utilities
 - Typing for JSON [`Serializable`](./src/serializable/serializable.type.ts) objects
-- Typing for distances, answers and missing values related to [matching](./src/matching/)
+- Typing for distances, answers and missing values related to [matching](./src/matching/), and the encodings of categorical ([`normalizeCategorical`, `categoricalDimensions`](./src/matching/categorical.ts)) and preference-order ([`normalizePreferenceOrder`, `preferenceOrderDimensions`](./src/matching/preferenceOrder.ts)) answers as matching coordinates
+- Locale resolution: [`pickLocalized`](./src/i18n/pickLocalized.ts), which picks a localized record's value for a locale, falling back to a soft match, the default locale and the first value, and [`matchLocale`](./src/i18n/matchLocale.ts), the soft match it uses
 - Typing and base implementation for [Controller](src/controller/controller.ts)
 - Typing for [`LLMPipelineMetrics`](src/pipelines/metrics.type.ts)
 
