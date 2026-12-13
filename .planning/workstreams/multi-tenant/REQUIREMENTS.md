@@ -350,3 +350,12 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | CLOSE-01 | Phase 274 | Pending |
 | CLOSE-02 | Phase 274 | Pending |
 | CLOSE-03 | Phase 274 | Pending |
+
+## Operator rulings on the verification of phases 262 to 264 (2026-12-13)
+
+| # | Ruling | Effect |
+| --- | --- | --- |
+| 1 | Dismissing a contestant notice and accepting the terms of use stay allowed in a suspended or archived project | TEN-03 is read as: the writes that change an entity, an answer or a nomination are refused. Recorded exception, no change |
+| 2 | An archived project takes no feedback | `enforce_feedback_project` refuses with `OV105` (migration `00030`). A suspended project still takes feedback |
+| 3 | The wildcard redirect entries stay, and are not trusted alone | The allow list is documented as not the boundary of a tenant host; `isRedirectAdmitted` refuses a requested URL that is more than its origin and path; phases 265, 270 and 272 check a tenant host against `project_domains` |
+| 4 | No re-run of the full suite on the base commit | The red baseline run `262-baseline-2` stays undiagnosed; the last full run is `264-full`, green |

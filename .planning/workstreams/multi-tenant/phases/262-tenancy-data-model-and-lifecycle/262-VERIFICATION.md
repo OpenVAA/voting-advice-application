@@ -180,3 +180,9 @@ On the integrated tip, after `yarn db:reset`:
 A first pgTAP run on the database as the E2E run left it was red on two tests outside this phase (`66-admin-entity-writes` test 56 and `67-admin-contestant-reads` test 78, both reading audit rows the E2E run had written); it is green on a reset database, which is how the suite is meant to run.
 
 W-1 and W-2 await the operator.
+
+## Operator rulings (2026-12-13)
+
+- **W-1 accepted.** `dismiss_contestant_notice` and the terms-of-use acceptance stay allowed in a suspended or archived project.
+- **W-2.** No re-run of the base commit was asked for.
+- **Feedback note closed.** An archived project now refuses feedback: `enforce_feedback_project` raises `OV105` (migration `00030_feedback_refused_when_archived.sql`), asserted for anon and a signed-in caller in `34-feedback-project-guard.test.sql`, red before the migration and green after.

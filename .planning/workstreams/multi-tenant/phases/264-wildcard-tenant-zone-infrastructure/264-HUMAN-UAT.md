@@ -66,8 +66,12 @@ Asked of the hosted auth service as `GET <project url>/auth/v1/verify?token=x&ty
 | `https://never-seen-before.<zone>/fi/auth/confirm` | Admitted: the requested host, path |                     |
 | `https://a.b.<zone>/auth/confirm`                  | Refused: the site address          |                     |
 | `https://x.<zone>/other`                           | Refused: the site address          |                     |
+| `https://evil-host?x.<zone>/auth/confirm`          | Record only (local: admitted)      |                     |
+| `https://0xC0000201?x.<zone>/auth/confirm`         | Record only (local: admitted)      |                     |
 
 The criterion is met when the two admitted rows hold for a label nobody configured, with no settings change between choosing the label and asking.
+
+The last two rows do not decide the criterion. The local auth service admits both (operator ruling, 2026-12-13: keep the wildcard and do not trust it alone), so the allow list is not the boundary of a tenant host. If the hosted service refuses them, record that and correct the caveat in `infra/README.md` § Tenant zone.
 
 ## Note for Phase 265
 
@@ -75,4 +79,5 @@ The criterion is met when the two admitted rows hold for a label nobody configur
 - The protocol comes from the load balancer's `x-forwarded-proto`. Whether the load balancer overwrites a value a viewer sent is unobserved (A9); step 4 above can settle it.
 - `ORIGIN` must be unset in host mode: adapter-node prefers `ORIGIN` over the two headers.
 - With `tenant_zone` unset a viewer's own `x-forwarded-host` reaches the origin, so nothing may read the header in that mode.
+- A tenant host taken from a request is trusted only after it resolves through `project_for_host`. The redirect allow list is never the check: it admits `<host>?<text>.<zone>/auth/confirm`.
 - The local redirect pair pins port 5173, the port of `site_url` in `config.toml`.
