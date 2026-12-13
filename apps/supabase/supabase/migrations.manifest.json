@@ -128,6 +128,10 @@
     {
       "file": "00031_admin_jobs_job_store.sql",
       "sha256": "9a04b6cda51c50fbd24cced861847384d7384303c7ea5208603243ac6bbe3d74"
+    },
+    {
+      "file": "00032_merge_question_custom_data_locale.sql",
+      "sha256": "84201adbca3cec9084ca5d0b29dcd62996199e531d8059261bcf57315708a366"
     }
   ]
 }

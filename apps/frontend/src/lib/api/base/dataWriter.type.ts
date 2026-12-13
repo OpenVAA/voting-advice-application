@@ -2,12 +2,12 @@ import type {
   EntityNames,
   EntityNotices,
   LocalizedAnswer,
-  LocalizedQuestionArguments,
-  LocalizedQuestionInfoSection,
   LocalizedString,
-  LocalizedTermDefinition,
   LocalizedVideoContent,
-  ServedEntityType
+  QuestionArguments,
+  QuestionInfoSection,
+  ServedEntityType,
+  TermDefinition
 } from '@openvaa/app-shared';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AllianceData, CandidateData, Colors, EntityType, Image, OrganizationData } from '@openvaa/data';
@@ -826,6 +826,12 @@ export type DismissNoticeResult = { type: 'success' } | { type: 'failure' };
 
 export type SetQuestionOptions = WithTargetId & { data: TemporarySetQuestionData };
 
+export type SetQuestionLocaleOptions = WithTargetId & {
+  /** The locale whose lists are written. */
+  locale: string;
+  data: { customData: QuestionLocaleCustomData };
+};
+
 export type GetUserEntitiesOptions = {
   locale?: string;
 };
@@ -973,11 +979,17 @@ export type WithUserSettings = {
  */
 export type TemporarySetQuestionData = {
   customData: {
-    arguments?: Array<LocalizedQuestionArguments>;
-    infoSections?: Array<LocalizedQuestionInfoSection>;
-    terms?: Array<LocalizedTermDefinition>;
     video?: LocalizedVideoContent;
   };
+};
+
+/**
+ * One locale's lists of the question `customData` keys stored for each locale. Each list given replaces that locale's list and leaves the other locales' lists as they are.
+ */
+export type QuestionLocaleCustomData = {
+  arguments?: Array<QuestionArguments>;
+  infoSections?: Array<QuestionInfoSection>;
+  terms?: Array<TermDefinition>;
 };
 
 export type GetActiveJobsOptions = ActiveJobQueryParams;

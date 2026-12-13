@@ -17,11 +17,10 @@ export const actions: Actions = {
       const denied = await requireAdminAction({ fetch, locals });
       if (denied) return denied;
 
-      const lang = getLocale();
       const formData = await request.formData();
       const electionId = formData.get('electionId')?.toString();
       const questionIds = formData.getAll('questionIds').map((id) => id.toString());
-      const language = formData.get('language')?.toString() || lang || 'en';
+      const language = formData.get('language')?.toString() || getLocale();
       const operationsString = formData.get('operations')?.toString() || '';
       const sectionTopicsString = formData.get('sectionTopics')?.toString() || '';
       const customInstructions = formData.get('customInstructions')?.toString() || '';

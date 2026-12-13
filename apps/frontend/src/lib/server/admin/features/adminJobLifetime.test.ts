@@ -27,7 +27,7 @@ import { generateQuestionInfo } from './generateQuestionInfo';
  * - `#lib/admin/utils/loadElectionData.ts` — the interleaving point itself; parks on the gate, then rejects.
  * - `#lib/api/adminWriter` — the SUBJECT, faked in BOTH shapes at once: the module-scope `adminWriter` with its single configuration slot, and the `createAdminWriter` factory whose every call closes over its own. The fake never changes between the two halves of the control; which shape the job reaches for is the job's own choice, and that choice is the thing under measurement.
  * - `#lib/api/dataProvider` — for `createSupabaseJobClient` alone, the seam through which each job obtains its own credential-bearing client. Faked so the client is an inspectable stub rather than a real one; the real factory's own contract is asserted in `lib/supabase/job.test.ts`, off the object it hands the library.
- * - `../jobs/pipelineController` — `PipelineController` is constructed with the job's `LiveJob` and `controller.error(…)` runs on the error path. The `LiveJob` itself is real: it writes through the faked writer, and its first heartbeat is a second away, after every case here has ended the job.
+ * - `../jobs/pipelineController` — `PipelineController` is constructed with the job's `LiveJob` and `controller.report(…)` runs on the error path. The `LiveJob` itself is real: it writes through the faked writer, and its first heartbeat is a second away, after every case here has ended the job.
  * - `../../llm/llmProvider`, `@openvaa/argument-condensation` and `@openvaa/question-info` — not reached on the error path, but imported at module load; mocked so importing the two jobs under test costs nothing.
  *
  * ## Ordering discipline
@@ -108,7 +108,8 @@ const mocks = vi.hoisted(() => {
         record(jobId, own);
         return 'running' as const;
       }),
-      updateQuestion: vi.fn(async () => ({ type: 'success' }) as const)
+      updateQuestion: vi.fn(async () => ({ type: 'success' }) as const),
+      updateQuestionLocale: vi.fn(async () => ({ type: 'success' }) as const)
     };
   });
 
@@ -131,7 +132,8 @@ const mocks = vi.hoisted(() => {
     createAdminWriter,
     createSupabaseJobClient,
     controllerError: vi.fn(),
-    controllerInfo: vi.fn()
+    controllerInfo: vi.fn(),
+    controllerReport: vi.fn()
   };
 });
 
@@ -159,6 +161,7 @@ vi.mock('../jobs/pipelineController', () => ({
     }
     error = mocks.controllerError;
     info = mocks.controllerInfo;
+    report = mocks.controllerReport;
     warning = vi.fn();
     initializePipeline = vi.fn();
   }

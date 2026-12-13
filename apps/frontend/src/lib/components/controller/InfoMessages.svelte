@@ -20,25 +20,35 @@
 
   let { messages = undefined, ..._restProps }: InfoMessagesProps = $props();
 
-  const { t } = getAdminContext();
+  const ctx = getAdminContext();
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const { t } = ctx;
+
+  const timeFormat = $derived(new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'medium' }));
 
   // Get the most recent messages and reverse order (latest first)
   let displayMessages = $derived(messages?.slice(-DEFAULT_MAX_MESSAGES).reverse() ?? []);
 </script>
 
-<div class="bg-base-200 rounded-lg p-3 {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto">
-  <h3 class="text-info mb-2 text-sm font-semibold">{t('adminApp.jobs.infoMessages')}</h3>
+<!-- The scroll region takes focus so that it scrolls by keyboard too. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+  class="bg-base-200 p-md rounded-lg {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto"
+  tabindex="0"
+  role="region"
+  aria-label={t('adminApp.jobs.infoMessages')}>
+  <h3 class="text-info mb-sm text-sm font-semibold">{t('adminApp.jobs.infoMessages')}</h3>
 
   {#if displayMessages.length === 0}
-    <div class="text-neutral py-4 text-center text-xs">{t('adminApp.jobs.noInfoMessages')}</div>
+    <div class="text-neutral py-md text-center text-xs">{t('adminApp.jobs.noInfoMessages')}</div>
   {:else}
-    <div class="space-y-1 text-xs">
+    <div class="gap-y-xs flex flex-col text-xs">
       {#each displayMessages as message}
-        <div class="bg-base-100 flex items-start gap-2 rounded p-2">
-          <span class="text-neutral text-xs whitespace-nowrap">
-            {new Date(message.timestamp).toLocaleTimeString()}
-          </span>
-          <span class="flex-1">{message.message}</span>
+        <div class="bg-base-100 gap-sm p-sm flex items-start rounded">
+          <time class="text-neutral text-xs whitespace-nowrap" datetime={message.timestamp}>
+            {timeFormat.format(new Date(message.timestamp))}
+          </time>
+          <span class="flex-1">{t(message.key, message.params)}</span>
         </div>
       {/each}
     </div>

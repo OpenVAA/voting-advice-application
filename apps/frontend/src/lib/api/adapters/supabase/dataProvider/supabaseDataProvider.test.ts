@@ -2028,6 +2028,45 @@ describe('SupabaseDataProvider', () => {
       expect(cd(result.questions[3]).allowOpen).toBe(false); // explicit JSONB wins over column
     });
 
+    it("resolves the locale-keyed arguments, info sections and terms to the requested locale's lists", async () => {
+      const fiArguments = [{ type: 'likertPros', arguments: [{ content: 'Puolesta' }] }];
+      const svArguments = [{ type: 'likertPros', arguments: [{ content: 'För' }] }];
+      const enSections = [{ title: 'Background', content: '<p>Body</p>' }];
+      mockSupabase._mockRpcResponses['get_questions'] = {
+        data: {
+          categories: [{ id: 'cat1', name: { en: 'C' }, category_type: 'opinion', sort_order: 1 }],
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              type: 'singleChoiceOrdinal',
+              category_id: 'cat1',
+              custom_data: {
+                arguments: { fi: fiArguments, sv: svArguments },
+                infoSections: { en: enSections },
+                terms: [{ triggers: ['x'], content: 'not keyed by locale' }]
+              },
+              allow_open: true
+            }
+          ]
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getQuestionData();
+      const customData = (result.questions[0] as { customData: Record<string, unknown> }).customData;
+
+      expect(customData.arguments).toEqual(fiArguments);
+      expect(customData.infoSections).toEqual(enSections);
+      expect(customData).not.toHaveProperty('terms');
+    });
+
     it('bridges custom_data.min/max into top-level min/max for number questions but not for text questions', async () => {
       mockSupabase._mockRpcResponses['get_questions'] = {
         data: {

@@ -185,13 +185,15 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
       if (trigger) {
         row.custom_data = {
           ...(row.custom_data as Record<string, unknown> | undefined),
-          terms: [
-            {
-              triggers: [trigger],
-              title: capitalize(trigger),
-              content: capitalize(faker.lorem.sentence({ min: 8, max: 14 }))
-            }
-          ]
+          terms: {
+            en: [
+              {
+                triggers: [trigger],
+                title: capitalize(trigger),
+                content: capitalize(faker.lorem.sentence({ min: 8, max: 14 }))
+              }
+            ]
+          }
         };
       }
     }

@@ -53,11 +53,13 @@ import type { AdminFeature } from '#lib/admin/features.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   ListJobRecordsOptions,
+  SetQuestionLocaleOptions,
   SetQuestionOptions,
   StartJobRecordOptions,
   UpdateJobRecordOptions
 } from '#lib/api/base/dataWriter.type.ts';
-import type { JobInfo, JobMessage, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo, JobMessage, JobMessageParams, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
@@ -245,7 +247,7 @@ export type ParentEntitiesOutcome = { type: 'success'; entities: Array<ParentEnt
  * Supabase implementation of admin-specific write operations.
  *
  * It provides the access point for:
- * - Question custom data operations (merge_question_custom_data RPC)
+ * - Question custom data operations (the merge_question_custom_data and merge_question_custom_data_locale RPCs)
  * - The admin job store (admin_jobs table)
  * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
@@ -294,6 +296,27 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       p_patch: customData
     });
     if (error) throw new Error(`updateQuestion: ${error.message}`);
+    return { type: 'success' as const };
+  }
+
+  /**
+   * Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists.
+   * Uses the `merge_question_custom_data_locale` RPC function.
+   */
+  async updateQuestionLocale({
+    id,
+    locale,
+    data: { customData }
+  }: SetQuestionLocaleOptions): Promise<DataApiActionResult> {
+    if (!customData || typeof customData !== 'object')
+      throw new Error(`Expected a customData object but got type: ${typeof customData}`);
+
+    const { error } = await this.supabase.rpc('merge_question_custom_data_locale', {
+      p_question_id: id,
+      p_locale: locale,
+      p_patch: customData
+    });
+    if (error) throw new Error(`updateQuestionLocale: ${error.message}`);
     return { type: 'success' as const };
   }
 
@@ -1017,21 +1040,45 @@ function toJobStatus(value: string): JobStatus {
 }
 
 /**
- * Read the stored messages of a job. The column is an opaque JSON array written by the task running the job; an entry without a known type, a message and a timestamp is skipped.
+ * Read the stored messages of a job. The column is an opaque JSON array written by the task running the job. An entry is read when it has a known type, a timestamp and a translation key, with its parameters when they are an object of strings and numbers; an entry holding a `message` text instead of a key is read as the text of `adminApp.jobs.log.detail`. Any other entry is skipped.
  * @param value - The `messages` column.
  * @returns The messages, in their stored order.
  */
 function jobMessagesFromColumn(value: Json | null): Array<JobMessage> {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (entry): entry is JobMessage =>
-      typeof entry === 'object' &&
-      entry !== null &&
-      !Array.isArray(entry) &&
-      (entry.type === 'info' || entry.type === 'warning' || entry.type === 'error') &&
-      typeof entry.message === 'string' &&
-      typeof entry.timestamp === 'string'
-  );
+  const messages: Array<JobMessage> = [];
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+    const { type, timestamp, key, params, message } = entry;
+    if ((type !== 'info' && type !== 'warning' && type !== 'error') || typeof timestamp !== 'string') continue;
+    if (typeof key === 'string') {
+      const jobParams = jobMessageParams(params);
+      messages.push({
+        type,
+        // reason: the key is written by the job from the `TranslationKey` union; one the catalogue has since dropped renders as the key itself
+        key: key as TranslationKey,
+        ...(jobParams ? { params: jobParams } : {}),
+        timestamp
+      });
+    } else if (typeof message === 'string') {
+      messages.push({ type, key: 'adminApp.jobs.log.detail', params: { detail: message }, timestamp });
+    }
+  }
+  return messages;
+}
+
+/**
+ * Read the stored parameters of a job message.
+ * @param value - The entry's `params`.
+ * @returns The parameters whose values are strings or numbers, or `undefined` when the value is not an object.
+ */
+function jobMessageParams(value: Json | undefined): JobMessageParams | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const params: JobMessageParams = {};
+  for (const [name, param] of Object.entries(value)) {
+    if (typeof param === 'string' || typeof param === 'number') params[name] = param;
+  }
+  return params;
 }
 
 /**

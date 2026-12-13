@@ -5,7 +5,7 @@
 -- - the feedback table with its CHECK constraint, RLS and rate limiting
 -- - the upsert_answers RPC (merge/overwrite modes, null stripping, RLS), for candidates and organizations
 -- - the admin_jobs table with admin-only RLS
--- - the merge_question_custom_data RPC for question custom_data JSONB merge
+-- - the merge_question_custom_data RPC for question custom_data JSONB merge, and merge_question_custom_data_locale for one locale's entry
 -- - the entity display-name columns, the entity_type labels and the absence of the role vocabulary and its predicates
 -- - the nominations.election_round lower bound and the app_settings project cascade
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (90);
+  plan (100);
 
 -- Create test fixture data
 SELECT
@@ -1186,6 +1186,159 @@ SELECT
         )
     ) ? 'video',
     'merge_question_custom_data handles NULL custom_data via COALESCE'
+  );
+
+-- =====================================================================
+-- merge_question_custom_data_locale RPC
+-- =====================================================================
+SELECT
+  reset_role ();
+
+SELECT
+  has_function (
+    'public',
+    'merge_question_custom_data_locale',
+    ARRAY['uuid', 'text', 'jsonb'],
+    'merge_question_custom_data_locale(uuid, text, jsonb) function exists'
+  );
+
+SELECT
+  ok (
+    NOT (
+      SELECT
+        prosecdef
+      FROM
+        pg_proc
+      WHERE
+        proname = 'merge_question_custom_data_locale'
+    ),
+    'merge_question_custom_data_locale is SECURITY INVOKER (not DEFINER)'
+  );
+
+SELECT
+  ok (
+    NOT has_function_privilege(
+      'anon',
+      'public.merge_question_custom_data_locale(uuid, text, jsonb)',
+      'EXECUTE'
+    ),
+    'anon cannot execute merge_question_custom_data_locale'
+  );
+
+-- A stored whole-list value, as merge_question_custom_data writes it, becomes a locale-keyed object
+UPDATE questions
+SET
+  custom_data = '{"video": {"en": "url"}, "arguments": [{"type": "likertPros"}]}'::jsonb
+WHERE
+  id = test_id ('question_a');
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        merge_question_custom_data_locale (
+          test_id ('question_a'),
+          'fi',
+          '{"arguments": [{"type": "likertPros", "arguments": [{"content": "fi"}]}]}'::jsonb
+        )
+    ) -> 'arguments',
+    '{"fi": [{"type": "likertPros", "arguments": [{"content": "fi"}]}]}'::jsonb,
+    'merge_question_custom_data_locale replaces a non-object value with an object holding the one locale'
+  );
+
+-- A second locale is added beside the first, and the other keys are kept
+SELECT
+  is (
+    (
+      SELECT
+        merge_question_custom_data_locale (
+          test_id ('question_a'),
+          'sv',
+          '{"arguments": [{"type": "likertPros", "arguments": [{"content": "sv"}]}], "terms": []}'::jsonb
+        )
+    ),
+    '{"video": {"en": "url"}, "arguments": {"fi": [{"type": "likertPros", "arguments": [{"content": "fi"}]}], "sv": [{"type": "likertPros", "arguments": [{"content": "sv"}]}]}, "terms": {"sv": []}}'::jsonb,
+    'merge_question_custom_data_locale writes one locale and keeps the other locales and keys'
+  );
+
+-- Rewriting a locale replaces only that locale's entry
+SELECT
+  is (
+    (
+      SELECT
+        merge_question_custom_data_locale (
+          test_id ('question_a'),
+          'fi',
+          '{"arguments": []}'::jsonb
+        )
+    ) -> 'arguments',
+    '{"fi": [], "sv": [{"type": "likertPros", "arguments": [{"content": "sv"}]}]}'::jsonb,
+    'merge_question_custom_data_locale replaces the entry of the locale it writes'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', ' ', '{"terms": []}'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    '22023',
+    NULL,
+    'merge_question_custom_data_locale refuses a blank locale with 22023'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', 'fi', '[]'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    '22023',
+    NULL,
+    'merge_question_custom_data_locale refuses a patch that is not an object with 22023'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_b'),
+    test_user_grants ('admin_b')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', 'fi', '{"terms": []}'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    NULL,
+    NULL,
+    'admin_b cannot call merge_question_custom_data_locale on project_a question (throws error)'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', 'fi', '{"terms": []}'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    NULL,
+    NULL,
+    'candidate_a cannot call merge_question_custom_data_locale (throws error)'
   );
 
 -- No function is defined under the name merge_custom_data. A stale definition left in the catalogue is invisible to a source-tree grep, so only the catalogue can show it is absent.

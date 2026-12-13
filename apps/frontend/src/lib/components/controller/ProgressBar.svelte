@@ -30,7 +30,9 @@
     ..._restProps
   }: ProgressBarProps = $props();
 
-  const { t } = getComponentContext();
+  const ctx = getComponentContext();
+  // `t` is a stable reference; `locale` is read as `ctx.locale`.
+  const { t } = ctx;
 
   // Set defaults via derived
   let effectiveSize = $derived(size || 'md');
@@ -40,12 +42,15 @@
   // Normalize progress value
   let normalizedProgress = $derived(Math.max(0, Math.min(1, progress)));
   let percentage = $derived(Math.round(normalizedProgress * 100));
+  let formattedPercentage = $derived(
+    new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 0 }).format(normalizedProgress)
+  );
 
   // Size classes
   const sizeClasses: Record<string, string> = {
-    sm: 'h-1 text-xs',
-    md: 'h-2 text-sm',
-    lg: 'h-3 text-base'
+    sm: 'h-4 text-xs',
+    md: 'h-8 text-sm',
+    lg: 'h-12 text-base'
   };
 
   // Color classes
@@ -57,14 +62,21 @@
 </script>
 
 <div class="w-full">
-  <div class="mb-2 flex justify-between text-sm">
+  <div class="mb-sm flex justify-between text-sm">
     <span>{effectiveLabel}</span>
     {#if showPercentage}
-      <span>{percentage}%</span>
+      <span>{formattedPercentage}</span>
     {/if}
   </div>
 
-  <div class="bg-base-300 w-full rounded-full {sizeClasses[effectiveSize]}">
+  <div
+    class="bg-base-300 w-full rounded-full {sizeClasses[effectiveSize]}"
+    role="progressbar"
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={percentage}
+    aria-valuetext={formattedPercentage}
+    aria-label={effectiveLabel}>
     <div
       class="{colorClasses[effectiveColor]} h-full rounded-full transition-all duration-300 ease-out"
       style="width: {percentage}%">

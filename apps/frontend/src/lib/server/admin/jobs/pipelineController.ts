@@ -6,7 +6,9 @@
 
 import { AbortError, BaseController } from '@openvaa/core';
 import type { Controller } from '@openvaa/core';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { LiveJob } from './jobStore';
+import type { JobMessage, JobMessageParams } from './jobStore.type';
 
 /**
  * An operation is a step in a pipeline that can be tracked separately This way we can track progress of long running jobs more granularly
@@ -358,27 +360,38 @@ export class PipelineController extends BaseController implements Controller {
   }
 
   /**
-   * Log an info message and add it to the job's messages.
+   * Log a message and add it to the job's messages, which store it as a translation key so it is shown in the reader's locale.
+   * @param type - The message's level.
+   * @param key - The message's translation key, one of `adminApp.jobs.log.*`.
+   * @param params - The values of the message's placeholders.
+   */
+  report(type: JobMessage['type'], key: TranslationKey, params?: JobMessageParams): void {
+    this.handleInfo(params ? `${key} ${JSON.stringify(params)}` : key, type);
+    this.job.addMessage(type, key, params);
+  }
+
+  /**
+   * Log an info message from a package the controller is handed to and add it to the job's messages. The packages write their own text, which is stored verbatim as the `detail` of `adminApp.jobs.log.detail`; the features use {@link report}.
    */
   info(message: string): void {
     super.info(message);
-    this.job.addMessage('info', message);
+    this.job.addMessage('info', 'adminApp.jobs.log.detail', { detail: message });
   }
 
   /**
-   * Log a warning and add it to the job's messages.
+   * Log a warning from a package the controller is handed to and add it to the job's messages, as {@link info} does.
    */
   warning(message: string): void {
     super.warning(message);
-    this.job.addMessage('warning', message);
+    this.job.addMessage('warning', 'adminApp.jobs.log.detail', { detail: message });
   }
 
   /**
-   * Log an error and add it to the job's messages.
+   * Log an error from a package the controller is handed to and add it to the job's messages, as {@link info} does.
    */
   error(message: string): void {
     super.error(message);
-    this.job.addMessage('error', message);
+    this.job.addMessage('error', 'adminApp.jobs.log.detail', { detail: message });
   }
 
   /**

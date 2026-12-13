@@ -8,7 +8,8 @@ import { log } from '@openvaa/app-shared';
 import { DEFAULT_MAX_MESSAGES } from '#lib/admin/components/jobs/shared.ts';
 import type { Serializable } from '@openvaa/core';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
-import type { JobMessage, PastJobStatus } from './jobStore.type';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
+import type { JobMessage, JobMessageParams, PastJobStatus } from './jobStore.type';
 
 /**
  * How often a running job writes its row. The database reads a live job whose row has not been written for 30 seconds as failed (`fail_stale_admin_jobs`), so this must stay well under that.
@@ -74,10 +75,11 @@ export class LiveJob {
   /**
    * Add a message. Each type keeps its newest {@link DEFAULT_MAX_MESSAGES}.
    * @param type - The message's level.
-   * @param message - The message text.
+   * @param key - The message's translation key.
+   * @param params - The values of the message's placeholders.
    */
-  addMessage(type: JobMessage['type'], message: string): void {
-    this.#messages.push({ type, message, timestamp: new Date().toISOString() });
+  addMessage(type: JobMessage['type'], key: TranslationKey, params?: JobMessageParams): void {
+    this.#messages.push({ type, key, ...(params ? { params } : {}), timestamp: new Date().toISOString() });
     const ofType = this.#messages.filter((m) => m.type === type);
     if (ofType.length > DEFAULT_MAX_MESSAGES) {
       const dropped = new Set(ofType.slice(0, ofType.length - DEFAULT_MAX_MESSAGES));
@@ -110,7 +112,10 @@ export class LiveJob {
       .then((status) => {
         if (this.#finished || status === 'running') return;
         if (!this.#abortRequested)
-          this.addMessage('warning', status === 'aborting' ? 'Abort requested' : 'Job ended elsewhere');
+          this.addMessage(
+            'warning',
+            status === 'aborting' ? 'adminApp.jobs.log.abortRequested' : 'adminApp.jobs.log.endedElsewhere'
+          );
         this.#abortRequested = true;
       })
       .catch((error: unknown) => {

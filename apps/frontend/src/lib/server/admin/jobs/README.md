@@ -35,7 +35,7 @@ const jobRecord = createJobRecorder({
   input,
   controller,
   getOutput: () => results,
-  failureMessage: 'My feature failed'
+  failureKey: 'adminApp.jobs.log.myFeatureFailed'
 });
 
 try {
@@ -48,8 +48,8 @@ try {
   controller.defineSubOperations('question-processing', [{ id: 'q1' }, { id: 'q2' }]);
   controller.updateSubOperation('question-processing', 'q1', 0.5);
 
-  controller.info('Processing question 1');
-  controller.warning('Low confidence in answer');
+  controller.report('info', 'adminApp.jobs.log.processingQuestion', { name: 'Taxes', index: 1, total: 2 });
+  controller.report('warning', 'adminApp.jobs.log.noArguments', { name: 'Taxes' });
   controller.checkAbort(); // throws an AbortError when the job has been asked to stop
 
   await jobRecord.recordCompletion({ questionsProcessed: 2 });
@@ -75,7 +75,7 @@ Each answers jobs as `JobInfo` (`jobStore.type.ts`). Jobs are started by the fea
 
 ## Messages
 
-A job's messages are stored whole in the row's `messages` column, a JSON array the database does not read. `LiveJob` keeps the newest `DEFAULT_MAX_MESSAGES` (1000) of each type, a constant of `#lib/admin/components/jobs/shared.ts`:
+A job's messages are stored whole in the row's `messages` column, a JSON array the database does not read. Each message is a `JobMessage`: its level, a translation key under `adminApp.jobs.log`, the values of the key's placeholders and a timestamp, so the job panels render it with `t(key, params)` in the reader's locale. A feature adds its messages with `controller.report(type, key, params)`. The LLM packages call the controller's `info`, `warning` and `error` with their own text, which is stored verbatim as the `detail` parameter of `adminApp.jobs.log.detail`, as is the text of an error the job reports. `LiveJob` keeps the newest `DEFAULT_MAX_MESSAGES` (1000) of each type, a constant of `#lib/admin/components/jobs/shared.ts`:
 
 ```typescript
 import { DEFAULT_MAX_MESSAGES, DEFAULT_MESSAGES_HEIGHT } from '#lib/admin/components/jobs/shared.ts';

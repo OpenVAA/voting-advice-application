@@ -181,12 +181,12 @@ describe('SupabaseAdminWriter', () => {
 
       const result = await writer.updateQuestion({
         id: 'q1',
-        data: { customData: { arguments: [] } }
+        data: { customData: { video: {} } }
       });
 
       expect(mockSupabase.rpc).toHaveBeenCalledWith('merge_question_custom_data', {
         p_question_id: 'q1',
-        p_patch: { arguments: [] }
+        p_patch: { video: {} }
       });
       expect(result).toEqual({ type: 'success' });
     });
@@ -207,9 +207,33 @@ describe('SupabaseAdminWriter', () => {
       await expect(
         writer.updateQuestion({
           id: 'q1',
-          data: { customData: { terms: [] } }
+          data: { customData: { video: {} } }
         })
       ).rejects.toThrow('updateQuestion: RPC failed');
+    });
+  });
+
+  describe('updateQuestionLocale', () => {
+    it("calls merge_question_custom_data_locale with the locale and that locale's lists", async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+      const terms = [{ triggers: ['VAA'], content: 'Vaalikone' }];
+
+      const result = await writer.updateQuestionLocale({ id: 'q1', locale: 'fi', data: { customData: { terms } } });
+
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('merge_question_custom_data_locale', {
+        p_question_id: 'q1',
+        p_locale: 'fi',
+        p_patch: { terms }
+      });
+      expect(result).toEqual({ type: 'success' });
+    });
+
+    it('throws on RPC error', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
+
+      await expect(
+        writer.updateQuestionLocale({ id: 'q1', locale: 'fi', data: { customData: { arguments: [] } } })
+      ).rejects.toThrow('updateQuestionLocale: RPC failed');
     });
   });
 
@@ -225,10 +249,16 @@ describe('SupabaseAdminWriter', () => {
       end_time: null,
       heartbeat_at: '2026-01-01T00:00:05.000Z',
       messages: [
-        { type: 'info', message: 'Loading', timestamp: '2026-01-01T00:00:01.000Z' },
-        { type: 'warning', message: 'Slow', timestamp: '2026-01-01T00:00:02.000Z' },
+        { type: 'info', key: 'adminApp.jobs.log.loadingData', timestamp: '2026-01-01T00:00:01.000Z' },
+        {
+          type: 'warning',
+          key: 'adminApp.jobs.log.noArguments',
+          params: { name: 'Taxes', dropped: { nested: true } },
+          timestamp: '2026-01-01T00:00:02.000Z'
+        },
         { type: 'error', message: 'Failed once', timestamp: '2026-01-01T00:00:03.000Z' },
-        { type: 'debug', message: 'Not a job message', timestamp: '2026-01-01T00:00:04.000Z' },
+        { type: 'debug', key: 'adminApp.jobs.log.dataLoaded', timestamp: '2026-01-01T00:00:04.000Z' },
+        { type: 'info', timestamp: '2026-01-01T00:00:05.000Z' },
         'not an object'
       ],
       created_at: '2026-01-01T00:00:00.000Z'
@@ -267,9 +297,24 @@ describe('SupabaseAdminWriter', () => {
         progress: 0.25,
         startTime: '2026-01-01T00:00:00.000Z',
         lastActivityTime: '2026-01-01T00:00:05.000Z',
-        infoMessages: [{ type: 'info', message: 'Loading', timestamp: '2026-01-01T00:00:01.000Z' }],
-        warningMessages: [{ type: 'warning', message: 'Slow', timestamp: '2026-01-01T00:00:02.000Z' }],
-        errorMessages: [{ type: 'error', message: 'Failed once', timestamp: '2026-01-01T00:00:03.000Z' }]
+        infoMessages: [{ type: 'info', key: 'adminApp.jobs.log.loadingData', timestamp: '2026-01-01T00:00:01.000Z' }],
+        warningMessages: [
+          {
+            type: 'warning',
+            key: 'adminApp.jobs.log.noArguments',
+            params: { name: 'Taxes' },
+            timestamp: '2026-01-01T00:00:02.000Z'
+          }
+        ],
+        // A stored text message is read as the detail of the generic key.
+        errorMessages: [
+          {
+            type: 'error',
+            key: 'adminApp.jobs.log.detail',
+            params: { detail: 'Failed once' },
+            timestamp: '2026-01-01T00:00:03.000Z'
+          }
+        ]
       });
     });
 

@@ -42,6 +42,61 @@
     "aborting": "Avbryter…",
     "hideMessages": "Dölj meddelanden",
     "showMessages": "Visa meddelanden",
-    "id": "ID"
+    "id": "ID",
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "Läser in valets och frågornas data…",
+      "dataLoaded": "Data inläst",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga frågor valda",
+            "count=1": "1 fråga vald: {names}",
+            "count=*": "{count} frågor valda: {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen av dem är av en typ som stöds",
+            "count=1": "1 av dem är av en typ som stöds: {names}",
+            "count=*": "{count} av dem är av en typ som stöds: {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "Valet {electionId} har inga frågor av en typ som stöds att behandla",
+      "noQuestions": "Valet {electionId} har inga frågor att behandla",
+      "noNominatedEntities": "Valet {electionId} har inga nominerade kandidater eller partier att behandla",
+      "processingQuestion": "Behandlar frågan ”{name}” ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga frågor att behandla",
+            "count=1": "Behandlar 1 fråga",
+            "count=*": "Behandlar {count} frågor parallellt"
+          }
+        }
+      ],
+      "noArguments": "Inga argument hittades för frågan ”{name}”",
+      "savingArguments": "Sparar argumenten för frågan ”{name}”",
+      "argumentsSaved": "Argumenten för frågan ”{name}” har sparats",
+      "argumentsSaveFailed": "Argumenten för frågan ”{name}” kunde inte sparas: {detail}",
+      "noQuestionInfo": "Ingen tilläggsinformation skapades för frågan ”{name}”",
+      "savingQuestionInfo": "Sparar tilläggsinformationen för frågan ”{name}”",
+      "questionInfoSaved": "Tilläggsinformationen för frågan ”{name}” har sparats",
+      "questionInfoSaveFailed": "Tilläggsinformationen för frågan ”{name}” kunde inte sparas: {detail}",
+      "argumentCondensationFailed": "Sammanfattningen av argument misslyckades: {detail}",
+      "questionInfoGenerationFailed": "Skapandet av tilläggsinformation misslyckades: {detail}",
+      "abortRequested": "Avbrytning begärd",
+      "endedElsewhere": "Jobbet avslutades på annat håll",
+      "aborted": "Jobbet avbröts"
+    }
   }
 }

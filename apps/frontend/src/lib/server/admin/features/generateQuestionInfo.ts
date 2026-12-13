@@ -11,7 +11,7 @@ import type { Id, Serializable } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { QuestionInfoOperation, QuestionInfoResult } from '@openvaa/question-info';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
-import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
+import type { QuestionLocaleCustomData } from '#lib/api/base/dataWriter.type.ts';
 import type { AdapterSource } from '#lib/api/dataProvider.ts';
 
 /**
@@ -91,19 +91,19 @@ export async function generateQuestionInfo({
     input: inputParams,
     controller,
     getOutput: () => (results ? (results as unknown as Array<Serializable>) : null),
-    failureMessage: 'Question info generation failed'
+    failureKey: 'adminApp.jobs.log.questionInfoGenerationFailed'
   });
 
   try {
     // 1) Load data
-    controller.info('Loading election and question data for question info generation...');
+    controller.report('info', 'adminApp.jobs.log.loadingData');
     // THE READS MOVE ONTO THE JOB'S CLIENT TOO, and that is a decision rather than a spillover. The parameter documentation above asserts that the whole run reads and writes as one identity; leaving these reads on the request's client would have made that sentence false the moment the writer moved, and would have left half the run exposed to exactly the expiry this change removes from the other half.
     const dataRoot = await loadElectionData({
       electionId,
       locale,
       source: jobSource
     });
-    controller.info('Data loaded successfully!');
+    controller.report('info', 'adminApp.jobs.log.dataLoaded');
 
     // 2) Resolve questions: selected or all applicable opinion questions for the election
     const election = dataRoot.getElection(electionId);
@@ -111,14 +111,15 @@ export async function generateQuestionInfo({
       ? questionIds.map((id) => dataRoot.getQuestion(id))
       : dataRoot.findQuestions({ type: 'opinion', elections: election });
 
-    controller.info(
-      `Resolved ${selectedQuestions.length} question(s): ${selectedQuestions.map((q) => q.name).join(', ')}`
-    );
+    controller.report('info', 'adminApp.jobs.log.questionsResolved', {
+      count: selectedQuestions.length,
+      names: selectedQuestions.map((q) => q.name).join(', ')
+    });
 
     if (!selectedQuestions.length) {
       // Initialize with minimal pipeline for this case
       controller.initializePipeline([{ id: 'no-questions', weight: 1 }]);
-      controller.warning(`No questions to process for election ${electionId}`);
+      controller.report('warning', 'adminApp.jobs.log.noQuestions', { electionId });
       await jobRecord.recordCompletion({ questionsProcessed: 0 });
       return { type: 'success' };
     }
@@ -143,7 +144,7 @@ export async function generateQuestionInfo({
     };
 
     // 5) Process all questions in a single API call
-    controller.info(`Processing ${selectedQuestions.length} question(s) in parallel...`);
+    controller.report('info', 'adminApp.jobs.log.processingQuestions', { count: selectedQuestions.length });
 
     // Call generateQuestionInfo API once with all questions
     results = await generateQuestionInfoAPI({
@@ -158,50 +159,50 @@ export async function generateQuestionInfo({
 
       // Check if result is successful and has data
       if (!result.success || !result.data) {
-        controller.warning(`No question info generated for question: ${question.name}`);
+        controller.report('warning', 'adminApp.jobs.log.noQuestionInfo', { name: question.name });
         controller.updateOperation(`question-${question.id}`, 1.0);
         continue;
       }
 
       // Transform result to localized format
-      const updateData: { customData: { terms?: Array<unknown>; infoSections?: Array<unknown> } } = {
-        customData: {}
-      };
+      const customData: QuestionLocaleCustomData = {};
 
       if (result.data.terms && result.data.terms.length > 0) {
-        updateData.customData.terms = result.data.terms.map((term) => ({
-          triggers: { [locale]: term.triggers },
-          title: term.title ? { [locale]: term.title } : undefined,
-          content: { [locale]: term.content }
+        customData.terms = result.data.terms.map(({ triggers, title, content }) => ({
+          triggers,
+          ...(title ? { title } : {}),
+          content
         }));
       }
 
       if (result.data.infoSections && result.data.infoSections.length > 0) {
-        updateData.customData.infoSections = result.data.infoSections.map((section) => ({
-          title: { [locale]: section.title },
-          content: { [locale]: section.content }
-        }));
+        customData.infoSections = result.data.infoSections.map(({ title, content }) => ({ title, content }));
       }
 
-      // Save to database
-      controller.info(`Saving question info for question "${question.name}"`);
+      controller.report('info', 'adminApp.jobs.log.savingQuestionInfo', { name: question.name });
 
       try {
-        const saveResult = await adminWriter.updateQuestion({
+        // Only this locale's lists are replaced; the terms and sections generated in the other locales are kept.
+        const saveResult = await adminWriter.updateQuestionLocale({
           id: question.id,
-          data: updateData as TemporarySetQuestionData
+          locale,
+          data: { customData }
         });
 
         if (saveResult.type === 'success') {
-          controller.info(`Successfully saved question info for question "${question.name}"`);
+          controller.report('info', 'adminApp.jobs.log.questionInfoSaved', { name: question.name });
         } else {
-          controller.warning(
-            `Failed to save question info for question "${question.name}": ${JSON.stringify(saveResult)}`
-          );
+          controller.report('warning', 'adminApp.jobs.log.questionInfoSaveFailed', {
+            name: question.name,
+            detail: JSON.stringify(saveResult)
+          });
         }
       } catch (error) {
         const message = (error as Error).message ?? JSON.stringify(error);
-        controller.warning(`Error saving question info for question "${question.name}": ${message}`);
+        controller.report('warning', 'adminApp.jobs.log.questionInfoSaveFailed', {
+          name: question.name,
+          detail: message
+        });
       }
 
       // Update pipeline progress

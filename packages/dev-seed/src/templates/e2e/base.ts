@@ -804,13 +804,15 @@ export const baseTemplate: Template = {
         category: { external_id: 'test-e2e-base-qg-opin-base' },
         // customData.terms lets the voter-journey assert the in-text term-trigger affordance + definition popup. The trigger 'Likert' appears verbatim in this question's title text above, so the in-text term affordance renders.
         custom_data: {
-          terms: [
-            {
-              triggers: ['Likert'],
-              title: 'Likert scale',
-              content: 'An ordered rating scale measuring agreement, from strong disagreement to strong agreement.'
-            }
-          ]
+          terms: {
+            en: [
+              {
+                triggers: ['Likert'],
+                title: 'Likert scale',
+                content: 'An ordered rating scale measuring agreement, from strong disagreement to strong agreement.'
+              }
+            ]
+          }
         },
         allow_open: true,
         sort_order: 102

@@ -8,7 +8,7 @@ import { assertValidJobId } from '../jobs/assertValidJobId';
 import { createJobRecorder } from '../jobs/jobRecord';
 import { LiveJob } from '../jobs/jobStore';
 import { PipelineController } from '../jobs/pipelineController';
-import type { LocalizedQuestionArguments } from '@openvaa/app-shared';
+import type { QuestionArguments } from '@openvaa/app-shared';
 import type { CondensationRunResult } from '@openvaa/argument-condensation';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AnyQuestionVariant, SingleChoiceCategoricalQuestion } from '@openvaa/data';
@@ -82,42 +82,44 @@ export async function condenseArguments({
     controller,
     getOutput: () =>
       allCondensationResults.length > 0 ? (allCondensationResults as unknown as Array<Serializable>) : null,
-    failureMessage: 'Argument condensation failed'
+    failureKey: 'adminApp.jobs.log.argumentCondensationFailed'
   });
 
   try {
     // 1) Load data
-    controller.info('Loading election and question data for argument condensation...');
+    controller.report('info', 'adminApp.jobs.log.loadingData');
     // THE READS MOVE ONTO THE JOB'S CLIENT TOO, and that is a decision rather than a spillover. The parameter documentation above asserts that the whole run reads and writes as one identity; leaving these four reads on the request's client would have made that sentence false the moment the writer moved, and would have left half the run exposed to exactly the expiry this change removes from the other half.
     const dataRoot = await loadElectionData({
       electionId,
       locale,
       source: jobSource
     });
-    controller.info('Data loaded successfully!');
+    controller.report('info', 'adminApp.jobs.log.dataLoaded');
 
     // 2) Resolve questions: selected or all applicable opinion questions for the election
     const election = dataRoot.getElection(electionId);
     const selectedQuestions = questionIds.length
       ? questionIds.map((id) => dataRoot.getQuestion(id))
       : dataRoot.findQuestions({ type: 'opinion', elections: election });
-    controller.info(
-      `Resolved ${selectedQuestions.length} question(s): ${selectedQuestions.map((q) => q.name).join(', ')}`
-    );
+    controller.report('info', 'adminApp.jobs.log.questionsResolved', {
+      count: selectedQuestions.length,
+      names: selectedQuestions.map((q) => q.name).join(', ')
+    });
     const supportedQuestions = selectedQuestions.filter(
       (q) =>
         q.type === QUESTION_TYPE.Boolean ||
         q.type === QUESTION_TYPE.SingleChoiceOrdinal ||
         q.type === QUESTION_TYPE.SingleChoiceCategorical
     );
-    controller.info(
-      `${supportedQuestions.length} of those are of a supported type: ${supportedQuestions.map((q) => q.name).join(', ')}`
-    );
+    controller.report('info', 'adminApp.jobs.log.supportedQuestions', {
+      count: supportedQuestions.length,
+      names: supportedQuestions.map((q) => q.name).join(', ')
+    });
 
     if (!supportedQuestions.length) {
       // Initialize with minimal pipeline for this case
       controller.initializePipeline([{ id: 'no-questions', weight: 1 }]);
-      controller.warning(`No supported questions to process for election ${electionId}`);
+      controller.report('warning', 'adminApp.jobs.log.noSupportedQuestions', { electionId });
       await jobRecord.recordCompletion({ questionsProcessed: 0 });
       return { type: 'success' };
     }
@@ -136,7 +138,7 @@ export async function condenseArguments({
     );
 
     if (entities.length === 0) {
-      controller.warning(`No nominated entities found to process for election ${electionId}`);
+      controller.report('warning', 'adminApp.jobs.log.noNominatedEntities', { electionId });
       await jobRecord.recordCompletion({ questionsProcessed: 0 });
       return { type: 'success' };
     }
@@ -148,7 +150,11 @@ export async function condenseArguments({
     for (let i = 0; i < supportedQuestions.length; i++) {
       const question = supportedQuestions[i];
       const runId = `admin-${electionId}-${question.id}-${Date.now()}`;
-      controller.info(`Processing question "${question.name}" (${i + 1}/${supportedQuestions.length})`);
+      controller.report('info', 'adminApp.jobs.log.processingQuestion', {
+        name: question.name,
+        index: i + 1,
+        total: supportedQuestions.length
+      });
 
       const condensationResults = await handleQuestion({
         question,
@@ -171,43 +177,37 @@ export async function condenseArguments({
       });
 
       if (!condensationResults.length || condensationResults.every((r) => !r.data.arguments.length)) {
-        controller.warning(`No arguments found for question: ${question.name}`);
+        controller.report('warning', 'adminApp.jobs.log.noArguments', { name: question.name });
         continue;
       }
 
-      const condensedArguments: Array<LocalizedQuestionArguments> = condensationResults.map(
-        ({ condensationType, data }) => ({
-          type: condensationType,
-          arguments: data.arguments.map(({ id, text }) => ({
-            id,
-            content: { [locale]: text }
-          }))
-        })
-      );
+      const condensedArguments: Array<QuestionArguments> = condensationResults.map(({ condensationType, data }) => ({
+        type: condensationType,
+        arguments: data.arguments.map(({ id, text }) => ({ id, content: text }))
+      }));
 
       // Save the condensation results to the question's customData
-      controller.info(`Saving condensation results for question "${question.name}"`);
+      controller.report('info', 'adminApp.jobs.log.savingArguments', { name: question.name });
 
       try {
-        const result = await adminWriter.updateQuestion({
+        // Only this locale's list is replaced; the arguments generated in the other locales are kept.
+        const result = await adminWriter.updateQuestionLocale({
           id: question.id,
-          data: {
-            customData: {
-              arguments: condensedArguments
-            }
-          }
+          locale,
+          data: { customData: { arguments: condensedArguments } }
         });
 
         if (result.type === 'success') {
-          controller.info(`Successfully saved condensation results for question "${question.name}"`);
+          controller.report('info', 'adminApp.jobs.log.argumentsSaved', { name: question.name });
         } else {
-          controller.warning(
-            `Failed to save condensation results for question "${question.name}": ${JSON.stringify(result)}`
-          );
+          controller.report('warning', 'adminApp.jobs.log.argumentsSaveFailed', {
+            name: question.name,
+            detail: JSON.stringify(result)
+          });
         }
       } catch (error) {
         const message = (error as Error).message ?? JSON.stringify(error);
-        controller.warning(`Error saving condensation results for question "${question.name}": ${message}`);
+        controller.report('warning', 'adminApp.jobs.log.argumentsSaveFailed', { name: question.name, detail: message });
       }
     }
 

@@ -1621,6 +1621,10 @@ export type Database = {
         Returns: undefined;
       };
       merge_question_custom_data: { Args: { p_patch: Json; p_question_id: string }; Returns: Json };
+      merge_question_custom_data_locale: {
+        Args: { p_locale: string; p_patch: Json; p_question_id: string };
+        Returns: Json;
+      };
       nomination_requests_parent: { Args: { p_custom_data: Json }; Returns: boolean };
       nomination_shape_rule: {
         Args: {

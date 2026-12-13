@@ -1,5 +1,6 @@
 import { AbortError } from '@openvaa/core';
 import type { Serializable } from '@openvaa/core';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { LiveJob } from './jobStore';
 import type { PipelineController } from './pipelineController';
 
@@ -23,8 +24,8 @@ type JobRecorderOptions = {
    * A thunk rather than a value because both features accumulate their results as they go and a record may be written from the `catch` — i.e. mid-accumulation.
    */
   getOutput: () => Serializable | null;
-  /** The sentence the failure is reported with on the non-abort branch, e.g. `'Argument condensation failed'`. */
-  failureMessage: string;
+  /** The key of the message the failure is reported with on the non-abort branch, e.g. `'adminApp.jobs.log.argumentCondensationFailed'`. It takes the error's text as its `detail` parameter. */
+  failureKey: TranslationKey;
 };
 
 /** What a feature holds: one call for each way a run ends without throwing, and one for the `catch`. */
@@ -46,13 +47,7 @@ export type JobRecorder = {
  * @param options - See {@link JobRecorderOptions}.
  * @returns The two calls a feature makes.
  */
-export function createJobRecorder({
-  job,
-  input,
-  controller,
-  getOutput,
-  failureMessage
-}: JobRecorderOptions): JobRecorder {
+export function createJobRecorder({ job, input, controller, getOutput, failureKey }: JobRecorderOptions): JobRecorder {
   return {
     recordCompletion: async (metadata) => {
       await job.finish('completed', { input, output: getOutput(), metadata });
@@ -61,14 +56,14 @@ export function createJobRecorder({
     recordFailure: async (error) => {
       // Job was aborted if the error is an AbortError. Avoid instanceof, check name instead.
       if (error && typeof error === 'object' && 'name' in error && error.name === AbortError.name) {
-        job.addMessage('warning', 'Job aborted');
+        job.addMessage('warning', 'adminApp.jobs.log.aborted');
         await job.finish('aborted', { input, output: getOutput(), metadata: null });
         return;
       }
 
       const message =
         error && typeof error === 'object' && 'message' in error ? String(error.message) : JSON.stringify(error);
-      controller.error(`${failureMessage}: ${message}`);
+      controller.report('error', failureKey, { detail: message });
       await job.finish('failed', { input, output: getOutput(), metadata: { error: message } });
     }
   };
