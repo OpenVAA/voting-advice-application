@@ -91,6 +91,7 @@ Pressing the play button starts the main video from the beginning with sound and
   import { Loading } from '#lib/components/loading/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { prefersReducedMotion } from '#lib/utils/motion.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
   import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
@@ -767,18 +768,19 @@ Pressing the play button starts the main video from the beginning with sound and
     {#if watchdog.status === 'error' && !watchdog.errorDismissed}
       <div
         role="status"
-        aria-live="polite"
-        transition:fade
+        transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }}
         class="bg-base-100 p-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] grid justify-items-center rounded-md">
         <Icon name="warning" />
         <div class="mt-sm text-center">
           {t('components.video.error')}
         </div>
         <Button onclick={() => toggleTranscript(true)} text={t('components.video.showTranscript')} />
-        <button onclick={() => watchdog.dismissError()} class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
-          <span aria-hidden="true">✕</span>
-          <span class="sr-only">{t('common.close')}</span>
-        </button>
+        <Button
+          onclick={() => watchdog.dismissError()}
+          variant="icon"
+          icon="close"
+          text={t('common.close')}
+          class="absolute top-2 right-2" />
       </div>
     {/if}
   </div>
