@@ -31,6 +31,10 @@ import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
+import type { Locator, Page } from '@playwright/test';
+
+/** The path the browser posts client error reports to. */
+const CLIENT_ERROR_PATH = '/api/client-error';
 
 const STORAGE_STATE_PATH = path.join(TESTS_DIR, '../playwright/.auth/perm-question-video.json');
 
@@ -115,6 +119,189 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
         { timeout: 15_000 }
       )
       .toBe(true);
+  });
+});
+
+/** The `DOMException` names the play stub rejects with. */
+type PlayRejection = 'NotAllowedError' | 'NotSupportedError';
+
+/** The window fields the play stub keeps. */
+interface PlayStubWindow {
+  __allowPlay: boolean;
+  __playAttempts: Array<{ allowed: boolean }>;
+}
+
+/** The first-category questions a voter walk can stop at, by the number of `question-next` presses after q1. */
+const QUESTION_STEPS = { q1: 0, q3: 2 } as const;
+
+/**
+ * Replace `HTMLMediaElement.prototype.play` in every document of the page with a stub that rejects with `rejection`.
+ *
+ * A `NotAllowedError` stub rejects until the voter presses the player's play button, which it detects by a capture-phase `pointerdown` or `keydown` inside `[data-testid="video-play-button"]`, and then calls the original `play`. A `NotSupportedError` stub always rejects. Each call is recorded in `window.__playAttempts` with whether it was allowed. The gate is an explicit flag, not the browser's user activation: the walk to a question leaves activation set when the player's first `play()` runs.
+ */
+async function installPlayStub(page: Page, rejection: PlayRejection): Promise<void> {
+  await page.addInitScript((name: PlayRejection) => {
+    const stubWindow = window as unknown as Window & PlayStubWindow;
+    stubWindow.__allowPlay = false;
+    stubWindow.__playAttempts = [];
+    const allowOnPress = (event: Event): void => {
+      if (event.target instanceof Element && event.target.closest('[data-testid="video-play-button"]')) {
+        stubWindow.__allowPlay = true;
+      }
+    };
+    document.addEventListener('pointerdown', allowOnPress, true);
+    document.addEventListener('keydown', allowOnPress, true);
+    const originalPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement): Promise<void> {
+      const allowed = stubWindow.__allowPlay && name !== 'NotSupportedError';
+      stubWindow.__playAttempts.push({ allowed: stubWindow.__allowPlay });
+      return allowed ? originalPlay.call(this) : Promise.reject(new DOMException('stubbed', name));
+    };
+  }, rejection);
+}
+
+/** Whether the page's first `play()` call happened and the stub rejected it. */
+async function firstPlayWasRejected(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const attempts = (window as unknown as Window & PlayStubWindow).__playAttempts;
+    return attempts.length >= 1 && attempts[0].allowed === false;
+  });
+}
+
+/**
+ * Collect the bodies of the client error reports the page posts from now on.
+ *
+ * @returns The live list of parsed report bodies.
+ */
+function collectClientErrorReports(page: Page): Array<{ kind?: string; error?: { type?: string } }> {
+  const reports: Array<{ kind?: string; error?: { type?: string } }> = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST' || new URL(request.url()).pathname !== CLIENT_ERROR_PATH) return;
+    reports.push(JSON.parse(request.postData() ?? '{}'));
+  });
+  return reports;
+}
+
+/**
+ * Walk the voter from the home page to a first-category question with a video and wait for it to paint.
+ */
+async function walkToQuestion(page: Page, label: keyof typeof QUESTION_STEPS): Promise<void> {
+  const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
+  const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  await walkUntilQuestionsIntro(page);
+  await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+  await categoryStart.dispatchEvent('click');
+  await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
+  await expect(answerOption).toBeVisible({ timeout: 15_000 });
+  for (let step = 0; step < QUESTION_STEPS[label]; step++) {
+    await nextButton.click();
+    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+  }
+}
+
+/** The main `<video>` of the player: the element that is not the waiting loop. */
+function mainVideoOf(page: Page): Locator {
+  // reason: the main <video> has no role and no testid of its own; a tag sub-locator scoped to the testid'd Video root is locale-stable, and excluding the loop's testid leaves the main element.
+  // eslint-disable-next-line playwright/no-restricted-locators
+  return page.getByTestId(testIds.shared.video).locator(`video:not([data-testid="${testIds.shared.videoLoop}"])`);
+}
+
+/** Whether a media element plays with sound. */
+async function playsWithSound(media: Locator): Promise<boolean> {
+  return media.evaluate((element: HTMLMediaElement) => !element.paused && !element.muted);
+}
+
+// Each test walks its own fresh page and installs its own stubs, so the tests share no state and a failure in one does not skip the others.
+test.describe('perm-question-video (playback — unauthenticated)', () => {
+  test('play() blocked by the autoplay policy: the poster shows a labelled play button and nothing is reported', async ({
+    page
+  }, testInfo) => {
+    const video = createVideoReader(page);
+    const reports = collectClientErrorReports(page);
+    await installPlayStub(page, 'NotAllowedError');
+
+    await walkToQuestion(page, 'q1');
+
+    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.playButton).toHaveAccessibleName(/\S/);
+    await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
+
+    await video.playButton.click();
+    await expect.poll(() => playsWithSound(mainVideoOf(page)), { timeout: 5_000 }).toBe(true);
+    expect(reports).toHaveLength(0);
+
+    await testInfo.attach('poster-pressed', {
+      body: await page.getByTestId(testIds.shared.video).screenshot(),
+      contentType: 'image/png'
+    });
+  });
+
+  test('a non-policy play() rejection shows the play button and is reported', async ({ page }, testInfo) => {
+    const video = createVideoReader(page);
+    const reports = collectClientErrorReports(page);
+    await installPlayStub(page, 'NotSupportedError');
+
+    await walkToQuestion(page, 'q1');
+
+    await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
+    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(() => reports.filter((r) => r.kind === 'rejection' && r.error?.type === 'NotSupportedError').length, {
+        timeout: 15_000
+      })
+      .toBe(1);
+
+    await testInfo.attach('poster-rejected', {
+      body: await page.getByTestId(testIds.shared.video).screenshot(),
+      contentType: 'image/png'
+    });
+  });
+
+  test('q3 waiting loop plays muted and hidden from assistive tech; pressing play starts the main video from 0 with sound and removes the loop', async ({
+    page
+  }, testInfo) => {
+    const video = createVideoReader(page);
+    const mainVideo = mainVideoOf(page);
+
+    await walkToQuestion(page, 'q3');
+
+    await expect(video.loop).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toHaveAttribute('aria-hidden', 'true');
+    await expect
+      .poll(
+        () => video.loop.evaluate((element: HTMLVideoElement) => element.muted && element.loop && !element.paused),
+        {
+          timeout: 15_000
+        }
+      )
+      .toBe(true);
+    await expect.poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+    await expect(video.playButton).toBeVisible();
+    await testInfo.attach('loop', {
+      body: await page.getByTestId(testIds.shared.video).screenshot(),
+      contentType: 'image/png'
+    });
+
+    await video.playButton.click();
+
+    await expect
+      .poll(
+        () =>
+          mainVideo.evaluate(
+            (element: HTMLVideoElement) => !element.paused && !element.muted && element.currentTime < 1.5
+          ),
+        {
+          timeout: 5_000
+        }
+      )
+      .toBe(true);
+    await expect(video.loop).toHaveCount(0);
+
+    await testInfo.attach('loop-pressed', {
+      body: await page.getByTestId(testIds.shared.video).screenshot(),
+      contentType: 'image/png'
+    });
   });
 });
 
