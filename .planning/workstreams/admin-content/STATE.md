@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 status: planning
-last_updated: "2026-12-13T00:20:00.000Z"
-last_activity: 2026-12-13 -- Phase 240 complete (240-full 1028/1028); Phase 242 planned (3 plans)
+last_updated: "2026-12-13T01:40:00.000Z"
+last_activity: 2026-12-13 -- Phase 242 complete (242-full 1028/1028); Phase 240 complete (240-full 1028/1028)
 progress:
   total_phases: 9
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 0
-  percent: 11
+  completed_phases: 2
+  total_plans: 6
+  completed_plans: 6
+  percent: 22
 ---
 
 # Project State
@@ -20,22 +20,22 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 240 complete; Phase 241 (Admin kit) is next. Phase 242, draft questions and categories, runs in parallel (wave A)
+**Current focus:** Phases 240 and 242 complete; Phase 241 (Admin kit) is next
 
 ## Current Position
 
-Phase: 240 of 240–248 (Admin Component Audit and Library Decision), 1st of 9
+Phase: 242 of 240–248 (Draft Questions and Categories), 3rd of 9 (240 also complete)
 Plan: 3 of 3 (complete)
-Status: Phase 240 complete and verified (`240-VERIFICATION.md`)
-Last activity: 2026-12-13 — Phase 240 executed (plans 240-01..03) and verified, closing on `240-full`; Phase 242 planned (3 plans, `242-01..03-PLAN.md`), ready to execute
+Status: Phase 240 complete and verified (`240-VERIFICATION.md`); Phase 242 complete and verified (`242-VERIFICATION.md`)
+Last activity: 2026-12-13 — Phase 240 executed (plans 240-01..03) and verified, closing on `240-full`; Phase 242 executed (plans 242-01..03) and verified, closing on `242-full`
 
-Progress: [█░░░░░░░░░] 11%
+Progress: [██░░░░░░░░] 22%
 
 ## Progress
 
-**Phases Complete:** 1 of 9 (240)
+**Phases Complete:** 2 of 9 (240, 242)
 **Current Plan:** N/A
-**Last full run on record:** `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`). Previous: `tests/e2e-runs/v2.19-debt-full`, 1027/1027 at `36e24477b`.
+**Last full run on record:** `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 
 ## Accumulated Context
 
@@ -75,9 +75,10 @@ None for this workstream beyond the requirements.
 ### Blockers/Concerns
 
 - MODEL-03's "voter preview": read as the voter app viewed by a signed-in admin; Phase 242's plan pins it with an admin-equals-anonymous `get_questions` pgTAP test (resolved in planning).
-- Phase 242 open item for the operator: draft reads gated on `project.edit_questions` (same permission as writes) trips lint 9001; the plan adds two `SAME_PERMISSION_ALLOW` entries in `lint-schema.mjs` (a security surface) instead of a new read-drafts permission.
+- Phase 242: draft reads gated on `project.edit_questions` (same permission as writes) are two accepted `SAME_PERMISSION_ALLOW` entries in `lint-schema.mjs` (operator decision; resolved).
+- Phase 242 migration `00027_question_drafts.sql` collides with `00027_contestant_production_review.sql` on `origin/feat/v2.18-contestant-production` (`3a1a776fc`): renumber at merge if that branch lands first.
 
 ## Session Continuity
 
-**Stopped At:** Phase 240 complete; Phase 242 planned
-**Resume File:** .planning/workstreams/admin-content/phases/240-admin-component-audit-and-library-decision/240-VERIFICATION.md
+**Stopped At:** Phases 240 and 242 complete
+**Resume File:** .planning/workstreams/admin-content/phases/242-draft-questions-and-categories/242-VERIFICATION.md

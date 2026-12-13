@@ -43,7 +43,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 
 - [x] **Phase 240: Admin Component Audit and Library Decision** - Every Admin component and hand-written control is inventoried with its kit replacement, the `bits-ui` question is decided on evidence with a budget, and the two AdminNav defects are fixed (KIT-01, KIT-05)
 - [ ] **Phase 241: Admin Kit and Existing Pages Migrated** - The Admin kit exists with unit axe tests, the existing Admin pages use it, it takes runtime branding, and an admin axe E2E project scans every Admin page in both schemes (KIT-02, KIT-03, KIT-04, KIT-06)
-- [ ] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
+- [x] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
 - [ ] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06)
 - [ ] **Phase 244: Question Interchange Format** - One versioned zod format in `@openvaa/app-shared` describes categories and questions by external id, `bulk_import` accepts its election and constituency references, and dev-seed loads a file in it (IO-01)
 - [ ] **Phase 245: Category and Question Management** - An admin lists questions by category with filters and answer counts, manages categories, reorders, publishes and unpublishes, and deletes with stated consequences, reached from the Admin navigation and front page (MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06)
@@ -103,9 +103,9 @@ A wave's phases have no dependency on each other and can run at the same time. A
   4. Saving an answer to a draft question is refused by the database; answers stored before a question returned to draft are still there after it is published again.
   5. `.agents/code-review-checklist.md`'s "no per-row publication column" line is amended in the same change (drafts are an editorial state; public visibility otherwise stays the section-3.4 all-of rule), and the phase closes on a green full E2E run.
 **Plans**: 3 plans
-- [ ] 242-01-PLAN.md — draft columns, RLS via SECURITY DEFINER helpers, get_questions, OV011 answer refusal, migration + pgTAP (wave 1)
-- [ ] 242-02-PLAN.md — server-side local adapter drops drafts and dangling-category questions (wave 1)
-- [ ] 242-03-PLAN.md — database skills, v2.20 number re-check, full E2E run (wave 2)
+- [x] 242-01-PLAN.md — draft columns, RLS via SECURITY DEFINER helpers, get_questions, OV011 answer refusal, migration + pgTAP (wave 1)
+- [x] 242-02-PLAN.md — server-side local adapter drops drafts and dangling-category questions (wave 1)
+- [x] 242-03-PLAN.md — database skills, v2.20 number re-check, full E2E run (wave 2)
 
 ### Phase 243: Question Integrity Guards
 **Goal**: The database refuses the question edits that would corrupt references or stored answers, and an admin can see how many answers an edit touches and is protected from overwriting another admin's work.
@@ -208,7 +208,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 241. Admin Kit and Existing Pages Migrated | v2.21 | 0/TBD | Not started | - |
-| 242. Draft Questions and Categories | v2.21 | 0/3 | Planned | - |
+| 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 0/TBD | Not started | - |
 | 244. Question Interchange Format | v2.21 | 0/TBD | Not started | - |
 | 245. Category and Question Management | v2.21 | 0/TBD | Not started | - |

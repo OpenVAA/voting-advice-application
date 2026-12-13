@@ -30,10 +30,10 @@
 
 ### Draft content model (MODEL)
 
-- [ ] **MODEL-01**: Questions and question categories carry a draft flag that defaults to published, so `bulk_import`, dev-seed templates and the E2E datasets keep publishing unchanged.
-- [ ] **MODEL-02**: A draft question, and every question in a draft category, is absent for anonymous voters, candidates and organization editors on every read path: the read policies, `get_questions`, the Supabase data provider and the server-side local adapter. A pgTAP role matrix (anon, candidate, party editor, project editor, project admin, another project's admin) proves it.
-- [ ] **MODEL-03**: A holder of `project.edit_questions` reads drafts in the Admin App; the Admin App's voter preview shows exactly what voters see.
-- [ ] **MODEL-04**: An answer to a draft question is refused on write; answers stored before a question returns to draft are kept.
+- [x] **MODEL-01**: Questions and question categories carry a draft flag that defaults to published, so `bulk_import`, dev-seed templates and the E2E datasets keep publishing unchanged.
+- [x] **MODEL-02**: A draft question, and every question in a draft category, is absent for anonymous voters, candidates and organization editors on every read path: the read policies, `get_questions`, the Supabase data provider and the server-side local adapter. A pgTAP role matrix (anon, candidate, party editor, project editor, project admin, another project's admin) proves it.
+- [x] **MODEL-03**: A holder of `project.edit_questions` reads drafts in the Admin App; the Admin App's voter preview shows exactly what voters see.
+- [x] **MODEL-04**: An answer to a draft question is refused on write; answers stored before a question returns to draft are kept.
 - [ ] **MODEL-05**: A question cannot name a category of another project; tightening a multiple-choice question's selection bounds is refused when stored answers would break them, as it already is for ranking questions.
 - [ ] **MODEL-06**: An admin sees, for any question, how many candidates and parties have answered it, and a save that would overwrite another admin's newer edit is refused as a conflict.
 
@@ -104,10 +104,10 @@
 | KIT-04 | Phase 241 | Pending |
 | KIT-05 | Phase 240 | Complete |
 | KIT-06 | Phase 241 | Pending |
-| MODEL-01 | Phase 242 | Pending |
-| MODEL-02 | Phase 242 | Pending |
-| MODEL-03 | Phase 242 | Pending |
-| MODEL-04 | Phase 242 | Pending |
+| MODEL-01 | Phase 242 | Complete |
+| MODEL-02 | Phase 242 | Complete |
+| MODEL-03 | Phase 242 | Complete |
+| MODEL-04 | Phase 242 | Complete |
 | MODEL-05 | Phase 243 | Pending |
 | MODEL-06 | Phase 243 | Pending |
 | MANAGE-01 | Phase 245 | Pending |
