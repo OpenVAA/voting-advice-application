@@ -12,15 +12,17 @@ on:
       # first push of a branch that carries it. `workflow_dispatch` cannot substitute: GitHub offers it
       # only for workflows present on the default branch.
       #
-      # `paths-ignore` below still applies to this glob. A commit that touches only markdown produces no
-      # run at all, and a missing run reads like a passing one, so every evidence commit must touch at
-      # least one non-`.md` path.
+      # `paths-ignore` below still applies to this glob. A commit that touches only `.planning/` produces
+      # no run at all, and a missing run reads like a passing one, so every evidence commit must touch at
+      # least one path outside `.planning/`.
       #
       # Namespaced rather than `**`, because any branch matching the glob executes that commit's workflow
       # file.
       - "ci-evidence/**"
+    # Markdown is read by unit tests and by the docs link check, so only the planning tree, which no CI
+    # step reads, is ignored.
     paths-ignore:
-      - "**.md"
+      - ".planning/**"
       - "**/*/.env.example"
       - ".env.example"
   pull_request:
@@ -32,7 +34,7 @@ on:
     branches:
       - main
     paths-ignore:
-      - "**.md"
+      - ".planning/**"
       - "**/*/.env.example"
       - ".env.example"
 
@@ -174,6 +176,11 @@ jobs:
 
       - name: "Run ESlint check on frontend"
         run: yarn lint:check
+
+      # Catches a frontend rename that breaks a generated Source link on the docs site.
+      # `scripts/tests/mainWorkflowGates.test.ts` asserts this step's position.
+      - name: "Check every docs link resolves (validate:links --check)"
+        run: yarn workspace @openvaa/docs validate:links --check
 
       - name: "Run Frontend and shared module tests"
         run: yarn test:unit

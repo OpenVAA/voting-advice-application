@@ -67,3 +67,50 @@ describe(`main.yaml ${LINT_JOB}`, () => {
     expect(dedupe).toBeLessThan(build);
   });
 });
+
+/**
+ * The `paths-ignore` entries of one trigger under the workflow's `on:` block: the list items below its `paths-ignore:`
+ * key, up to the next key at the same or a shallower indent. Whole-line comments are dropped.
+ */
+function triggerPathsIgnore(trigger: 'push' | 'pull_request'): Array<string> {
+  const lines = MAIN_WORKFLOW.split('\n').filter((line) => !/^\s*#/.test(line));
+  const onAt = lines.indexOf('on:');
+  const onEnd = lines.findIndex((line, i) => i > onAt && /^\S/.test(line));
+  const on = lines.slice(onAt + 1, onEnd === -1 ? undefined : onEnd);
+  const triggerAt = on.indexOf(`  ${trigger}:`);
+  if (triggerAt === -1) return [];
+  const afterTrigger = on.slice(triggerAt + 1);
+  const triggerEnd = afterTrigger.findIndex((line) => /^ {2}\S/.test(line));
+  const body = triggerEnd === -1 ? afterTrigger : afterTrigger.slice(0, triggerEnd);
+  const ignoreAt = body.findIndex((line) => /^ {4}paths-ignore:\s*$/.test(line));
+  if (ignoreAt === -1) return [];
+  const entries: Array<string> = [];
+  for (const line of body.slice(ignoreAt + 1)) {
+    const item = /^ {6}- (.*)$/.exec(line);
+    if (!item) break;
+    entries.push(item[1].trim().replace(/^(["'])(.*)\1$/, '$2'));
+  }
+  return entries;
+}
+
+describe('main.yaml triggers', () => {
+  // Unit tests read CLAUDE.md, tests/README.md and package READMEs, and the docs link check reads the docs pages, so a
+  // Markdown-only change must start a run. Only the planning tree, which no CI step reads, is ignored.
+  for (const trigger of ['push', 'pull_request'] as const) {
+    it(`${trigger} ignores .planning/ and no Markdown outside it`, () => {
+      const ignored = triggerPathsIgnore(trigger);
+      expect(ignored).toContain('.planning/**');
+      expect(ignored.filter((entry) => entry.endsWith('.md'))).toEqual([]);
+    });
+  }
+});
+
+describe(`main.yaml ${LINT_JOB} docs link check`, () => {
+  it('runs `validate:links --check` after `yarn lint:check`', () => {
+    const steps = jobSteps(LINT_JOB);
+    const lint = steps.findIndex((step) => step.run === 'yarn lint:check');
+    const links = steps.findIndex((step) => step.run === 'yarn workspace @openvaa/docs validate:links --check');
+    expect(lint).toBeGreaterThanOrEqual(0);
+    expect(links).toBeGreaterThan(lint);
+  });
+});
