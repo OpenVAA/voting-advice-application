@@ -3,7 +3,7 @@
  *
  * 1. An error the provider reports is mapped to a code first — its cancel to `cancelled`, every other value to `provider_error` — so no value the provider chose reaches an address. The flow cookies are cleared.
  * 2. A callback with no code is `missing_code`, and the flow cookies are cleared.
- * 3. The browser-bound proof the active provider declares in `callbackBinding` is demanded: a `state` equal to the `oidc_state` cookie (Idura), or the `oidc_code_verifier` cookie (Signicat PKCE). A callback without it is `invalid_state`, before any token request, and the flow cookies are cleared.
+ * 3. The browser-bound proof the active provider declares in `callbackBinding` is demanded: a `state` equal to the `oidc_state` cookie (Idura), or the `oidc_code_verifier` cookie (a provider bound by PKCE). A callback without it is `invalid_state`, before any token request, and the flow cookies are cleared.
  * 4. The code is exchanged for an id_token and the token's claims are verified. A rejected token is `invalid_token`; any other failure of the exchange is `token_exchange_failed`.
  * 5. For a registration, the entity type the flow was started for is checked against the registration matrix again, over the application settings read anonymously as the authorize endpoint reads them, by the function that endpoint decides by (`identityProviderEntityType`): a named type must be served and allow the provider's mode, an absent one is taken only when exactly one served type allows it, and while answers are locked every type is refused. A refusal is `mode_not_allowed`; a failed settings read is `registration_failed`. A flow the authorize endpoint started as a sign-in, which its intent cookie records, skips this step: it creates nothing, so neither the registration modes nor the answers lock refuse it.
  * 6. The `identity-callback` Edge Function is invoked with the id_token, the project and the type, or for a sign-in with the intent `sign_in` and no type, and with this server's secret in the credential header: the function answers this server alone. For a registration it decides again, finds or creates the account and its entity, and answers one closed `result` with a sign-in token; for a sign-in it signs in the account the identity already has, or answers `no_account`, which is reported as `no_account`. A failed answer is mapped to a code by `oidcErrorFromFunction`; an unset or malformed project, and an unset secret, are `configuration_error`, and nothing is invoked.
@@ -12,7 +12,7 @@
  *
  * The id_token never reaches the browser: it is exchanged and handed on within this request. The entity type, intent and locale cookies the authorize endpoint set are read once and deleted on every path, the successful one included. Every address this route sends the browser to is in the recorded locale when it is a supported one, and otherwise in the request's own, so a user who started in one locale returns in it.
  *
- * Every failure redirects to the identity provider's error screen with one code of `OIDC_ERROR`, which the screen shows as one of four classes. Both Idura (JAR + private_key_jwt) and Signicat (PKCE + client_secret) flows converge here.
+ * Every failure redirects to the identity provider's error screen with one code of `OIDC_ERROR`, which the screen shows as one of four classes. Idura's flow (JAR + private_key_jwt) lands here, and so would a provider bound by PKCE.
  */
 
 import { log } from '@openvaa/app-shared';

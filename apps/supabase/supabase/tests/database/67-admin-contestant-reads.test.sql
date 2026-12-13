@@ -236,7 +236,7 @@ VALUES
     'authenticated',
     now(),
     '{}',
-    '{"identity_provider":"signicat-ftn","identity_match_prop":"sub","identity_match_value":"010190-123X"}',
+    '{"identity_provider":"idura-ftn","identity_match_prop":"sub","identity_match_value":"010190-123X"}',
     now(),
     now()
   ),

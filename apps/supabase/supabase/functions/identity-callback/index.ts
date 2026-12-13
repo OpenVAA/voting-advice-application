@@ -1,7 +1,7 @@
 /**
  * Provider-Agnostic Identity Callback Edge Function
  *
- * Turns an identity provider's ID token (Signicat or Idura) into an account, the entity the identity registered, and a sign-in token, in this order:
+ * Turns an identity provider's ID token (Idura) into an account, the entity the identity registered, and a sign-in token, in this order:
  * 0. Refuse every caller but the frontend server, which proves itself with the secret it sends in the `x-identity-callback-secret` header.
  * 1. Read the request: the ID token, the project, the intent and the entity type asked for.
  * 2. Decrypt the token when it is a JWE, and verify its signature, audience and issuer against the configured provider.
@@ -26,7 +26,7 @@
  * Every answer is one result of the closed set in `requestContract.ts`, built by `resultBody` and sent with `resultStatus`: `created`, `found`, `no_entity` and `signed_in` (200) carry the sign-in token; `refused` (401), `mode_not_allowed` (403), `no_account` (404), `invalid_token` (401), `bad_request` (400), `configuration` (500) and `unavailable` (503) carry nothing else. No caught message leaves the function.
  *
  * Environment variables (set via Supabase secrets):
- * - IDENTITY_PROVIDER_TYPE: Provider type; required, and one of 'signicat-ftn' or 'idura-ftn' (there is no default -- an unset value throws)
+ * - IDENTITY_PROVIDER_TYPE: Provider type; required, and 'idura-ftn', the one keyword `PROVIDER_CONFIGS` holds (there is no default -- an unset value throws, and an unknown one is logged and answered as `configuration`)
  * - IDENTITY_PROVIDER_DECRYPTION_JWKS: JSON string array of private JWK objects for JWE decryption (required; an unset value throws)
  * - IDENTITY_PROVIDER_JWKS_URI: URL to the provider's public JWKS endpoint for JWT signature verification (required; an unset value throws)
  * - IDENTITY_PROVIDER_CLIENT_ID: Expected audience in the JWT (required; verification throws when unset)

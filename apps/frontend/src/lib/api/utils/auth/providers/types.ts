@@ -1,10 +1,10 @@
 /**
  * Provider abstraction layer for OIDC identity providers.
  *
- * This module defines the shared interface and types that all identity provider implementations (Signicat, Idura) must satisfy. The abstraction enables switching between providers via environment configuration without changing application code.
+ * This module defines the shared interface and types that every identity provider implementation must satisfy. The abstraction enables switching between providers via environment configuration without changing application code.
  *
  * Each provider implements three core operations:
- * 1. Building the authorization URL (PKCE for Signicat, JAR for Idura)
+ * 1. Building the authorization URL (JAR for Idura; a provider bound by PKCE adds a code challenge)
  * 2. Exchanging the authorization code for an id_token
  * 3. Decrypting and verifying the id_token to extract identity claims
  */
@@ -12,12 +12,13 @@
 /**
  * Supported identity provider types.
  *
- * - `'signicat-ftn'` - Signicat OIDC with PKCE + client_secret authentication, Finnish Trust Network claim mapping
  * - `'idura-ftn'` - Idura OIDC with JAR + private_key_jwt authentication, Finnish Trust Network claim mapping
  *
- * The `-ftn` suffix names the claim mapping, not the provider: the provider implementations are generic, and the Finnish-specific part is each one's `*_FTN_AUTH_CONFIG`.
+ * The `-ftn` suffix names the claim mapping, not the provider: the provider implementation is generic, and the Finnish-specific part is its `IDURA_FTN_AUTH_CONFIG`.
+ *
+ * Signicat, or another OIDC provider, is supported by adding its keyword here together with a provider module, its entry in `IDENTITY_PROVIDERS` and the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately. A Signicat implementation existed but was removed, because it had been tested against an older version of Signicat's API.
  */
-export type ProviderType = 'signicat-ftn' | 'idura-ftn';
+export type ProviderType = 'idura-ftn';
 
 /**
  * The browser-bound proof that ties an OIDC callback to the browser that started the flow.
@@ -39,7 +40,7 @@ export interface AuthConfig {
   /**
    * Which id_token claim to use for user identity matching.
    *
-   * `'sub'` (the stable subject identifier per OIDC spec) for both providers. MUST name a claim that is unique per person: the value keys the Supabase auth account, so a claim shared between two people merges them into one. Keying Signicat on `'birthdate'` does exactly that -- see `SIGNICAT_FTN_AUTH_CONFIG` in `signicat.ts` for the full account of what it costs.
+   * `'sub'` (the stable subject identifier per OIDC spec). MUST name a claim that is unique per person: the value keys the Supabase auth account, so a claim shared between two people, such as `'birthdate'`, merges every person who shares it into one account.
    */
   identityMatchProp: string;
 
@@ -53,14 +54,14 @@ export interface AuthConfig {
   /**
    * Which id_token claim maps to the candidate's first name.
    *
-   * Typically `'given_name'` for both providers (standard OIDC claim).
+   * Typically `'given_name'` (standard OIDC claim).
    */
   firstNameProp: string;
 
   /**
    * Which id_token claim maps to the candidate's last name.
    *
-   * Typically `'family_name'` for both providers (standard OIDC claim).
+   * Typically `'family_name'` (standard OIDC claim).
    */
   lastNameProp: string;
 }
@@ -73,14 +74,14 @@ export interface AuthorizeParams {
   redirectUri: string;
 
   /**
-   * PKCE code verifier (Signicat only).
+   * PKCE code verifier, for a provider bound by PKCE.
    *
    * Idura uses JAR (JWT Authorization Request) instead of PKCE.
    */
   codeVerifier?: string;
 
   /**
-   * PKCE code challenge derived from the code verifier (Signicat only).
+   * PKCE code challenge derived from the code verifier, for a provider bound by PKCE.
    *
    * Idura uses JAR (JWT Authorization Request) instead of PKCE.
    */
@@ -89,7 +90,7 @@ export interface AuthorizeParams {
   /**
    * The application's locale, sent to the provider as `ui_locales` so that its screens open in it, where the provider honours the parameter.
    *
-   * Only the language subtag is sent (see `uiLocalesFor`). Idura receives it inside the signed request object, Signicat as a query parameter.
+   * Only the language subtag is sent (see `uiLocalesFor`). Idura receives it inside the signed request object.
    */
   locale?: string;
 }
@@ -104,7 +105,7 @@ export interface AuthorizeResult {
   /**
    * Whether the redirect should happen client-side.
    *
-   * - `true` for Signicat: the frontend redirects the browser directly
+   * - `true` for a provider whose URL the browser is sent to as it is
    * - `false` for Idura: the server constructs a JAR and issues the redirect
    */
   clientSideRedirect: boolean;
@@ -112,14 +113,14 @@ export interface AuthorizeResult {
   /**
    * CSRF protection state parameter (Idura only).
    *
-   * For Idura: included in the JAR and must be stored in a cookie for verification on callback. Signicat uses client-side PKCE instead.
+   * For Idura: included in the JAR and must be stored in a cookie for verification on callback. A provider bound by PKCE returns none.
    */
   state?: string;
 
   /**
    * Replay protection nonce (Idura only).
    *
-   * For Idura: included in the JAR and stored in a cookie, which the callback clears. The id_token's `nonce` claim is not compared with it. Signicat uses no nonce.
+   * For Idura: included in the JAR and stored in a cookie, which the callback clears. The id_token's `nonce` claim is not compared with it.
    */
   nonce?: string;
 }
@@ -135,7 +136,7 @@ export interface TokenExchangeParams {
   redirectUri: string;
 
   /**
-   * PKCE code verifier (Signicat only).
+   * PKCE code verifier, for a provider bound by PKCE.
    *
    * Idura uses `private_key_jwt` client assertion instead of PKCE + client_secret.
    */
@@ -180,7 +181,7 @@ export type IdTokenClaimsResult =
 /**
  * Identity provider abstraction interface.
  *
- * Each provider (Signicat, Idura) implements these three operations to handle the complete OIDC authentication flow. Consumer code interacts only with this interface, never with provider-specific logic directly.
+ * Each provider implements these three operations to handle the complete OIDC authentication flow. Consumer code interacts only with this interface, never with provider-specific logic directly.
  */
 export interface IdentityProvider {
   /** Provider type identifier. */
@@ -199,7 +200,6 @@ export interface IdentityProvider {
   /**
    * Build the authorization URL to redirect the user to.
    *
-   * - Signicat: Constructs a client-side PKCE URL with query parameters.
    * - Idura: Constructs a server-side JAR (JWT Authorization Request).
    */
   getAuthorizeUrl(params: AuthorizeParams): Promise<AuthorizeResult>;
@@ -207,7 +207,6 @@ export interface IdentityProvider {
   /**
    * Exchange an authorization code for an id_token.
    *
-   * - Signicat: Uses `client_secret` POST to the token endpoint.
    * - Idura: Uses `private_key_jwt` client assertion (RFC 7523).
    */
   exchangeCodeForToken(params: TokenExchangeParams): Promise<TokenExchangeResult>;
@@ -215,7 +214,7 @@ export interface IdentityProvider {
   /**
    * Decrypt the JWE id_token and verify the inner JWT to extract identity claims.
    *
-   * Both providers return JWE-encrypted id_tokens that contain a signed JWT.
+   * Idura returns a JWE-encrypted id_token that contains a signed JWT.
    * The decryption key and verification algorithms differ per provider.
    */
   getIdTokenClaims(idToken: string): Promise<IdTokenClaimsResult>;

@@ -1,7 +1,7 @@
 /**
  * JWE decryption tests for decryptAndVerifyIdToken.
  *
- * Tests that the shared core correctly decrypts JWE tokens encrypted with both RSA-OAEP (Signicat) and RSA-OAEP-256 (Idura) algorithms, returns the verified inner-JWT payload, binds `aud`/`iss`, and throws its discriminating coded errors.
+ * Tests that the shared core correctly decrypts JWE tokens encrypted with both the RSA-OAEP and the RSA-OAEP-256 (Idura) algorithms, returns the verified inner-JWT payload, binds `aud`/`iss`, and throws its discriminating coded errors.
  *
  * These are the only in-tree tests that exercise real JWE decryption end to end for both encryption algorithms. Most of them call the core with an EXPLICIT `options` object rather than `defaultOptions`, which is load-bearing: it keeps them independent of the module-level env parse. The two fail-closed tests in `claim binding` are the deliberate exception -- the `?? ''` env default they guard against exists ONLY on the `defaultOptions` path, so an explicit `options` object cannot see it.
  *
@@ -19,7 +19,7 @@ import type { TestKeySet } from './providers/__fixtures__/keys';
 // Use vi.hoisted to store the local JWKS getter that replaces createRemoteJWKSet.
 // `createLocalJWKSet` returns the bare `JWTVerifyGetKey`-shaped function — a structural subset of `createRemoteJWKSet`'s return (which also exposes `coolingDown` / `reload` / `jwks`). Typing as the local return keeps the assignment in `beforeAll` direct, and the mock factory below widens via cast to satisfy the remote signature consumers expect.
 //
-// `mockConstants` / `mockPublicConstants` mock the CONSTANTS modules rather than the `$env` modules below, and both are needed: `constants.ts` / `utils/constants.ts` are eager object literals evaluated once at import, so mutating a `$env` mock after import is invisible. The `defaultOptions` tests are the only ones that read them -- every other test in this file passes an explicit `options` object -- and they must mutate the audience/issuer BETWEEN calls to drive the fail-closed branches. Same seam as `providers/signicat.test.ts`.
+// `mockConstants` / `mockPublicConstants` mock the CONSTANTS modules rather than the `$env` modules below, and both are needed: `constants.ts` / `utils/constants.ts` are eager object literals evaluated once at import, so mutating a `$env` mock after import is invisible. The `defaultOptions` tests are the only ones that read them -- every other test in this file passes an explicit `options` object -- and they must mutate the audience/issuer BETWEEN calls to drive the fail-closed branches. Same seam as `providers/authorize-fail-closed.test.ts`.
 const { localJwksState, mockConstants, mockPublicConstants } = vi.hoisted(() => ({
   localJwksState: {
     getKey: null as unknown as ReturnType<typeof JoseType.createLocalJWKSet>,
@@ -28,11 +28,9 @@ const { localJwksState, mockConstants, mockPublicConstants } = vi.hoisted(() => 
     lastOptions: null as Parameters<typeof JoseType.createRemoteJWKSet>[1] | null
   },
   mockConstants: {
-    IDENTITY_PROVIDER_CLIENT_SECRET: '',
     IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
     IDENTITY_PROVIDER_JWKS_URI: 'https://test.example/.well-known/jwks',
     IDENTITY_PROVIDER_ISSUER: 'test-issuer',
-    IDENTITY_PROVIDER_TOKEN_ENDPOINT: '',
     IDURA_SIGNING_JWKS: '[]',
     IDURA_SIGNING_KEY_KID: '',
     IDURA_DOMAIN: '',
@@ -40,8 +38,7 @@ const { localJwksState, mockConstants, mockPublicConstants } = vi.hoisted(() => 
   },
   mockPublicConstants: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client',
-    PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
-    PUBLIC_IDENTITY_PROVIDER_TYPE: 'signicat-ftn',
+    PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
     PUBLIC_DEBUG: false,
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
     PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
@@ -114,11 +111,11 @@ describe('decryptAndVerifyIdToken', () => {
     signingPublicKey = sig.publicKey;
     signingPublicJWK = { ...(await jose.exportJWK(sig.publicKey)), alg: 'RS256' };
 
-    // Generate RSA-OAEP encryption key pair (Signicat-style)
+    // Generate RSA-OAEP encryption key pair
     const oaep = await jose.generateKeyPair('RSA-OAEP', { extractable: true });
     rsaOaepEncPub = oaep.publicKey;
     rsaOaepEncPriv = oaep.privateKey;
-    rsaOaepEncPrivJwk = { ...(await jose.exportJWK(oaep.privateKey)), kid: 'signicat-enc-key', alg: 'RSA-OAEP' };
+    rsaOaepEncPrivJwk = { ...(await jose.exportJWK(oaep.privateKey)), kid: 'oaep-enc-key', alg: 'RSA-OAEP' };
 
     // Generate RSA-OAEP-256 encryption key pair (Idura-style)
     const oaep256 = await jose.generateKeyPair('RSA-OAEP-256', { extractable: true });
@@ -148,7 +145,7 @@ describe('decryptAndVerifyIdToken', () => {
     localJwksState.getKey = jose.createLocalJWKSet({ keys: [signingPublicJWK] });
   });
 
-  describe('RSA-OAEP decryption (Signicat-style)', () => {
+  describe('RSA-OAEP decryption', () => {
     it('decrypts an RSA-OAEP JWE and returns a payload carrying birthdate', async () => {
       const jwe = await createTestJwe(
         { given_name: 'Matti', family_name: 'Virtanen', birthdate: '1985-06-15' },
@@ -244,7 +241,7 @@ describe('decryptAndVerifyIdToken', () => {
       // A DIFFERENT code from the sibling above: that fixture is a misconfiguration (no JWKs configured at all), this one is a key-rotation miss (a JWK set that does not carry the token's kid). The two codes are what make the two titles differ observably. Do not weaken this to a bare `toThrow` rejection matcher: `toThrow` matches the MESSAGE, and this message carries the incoming kid, which the sibling below asserts must stay present -- two matchers pinning the same string is how a leak-safety rule stops being changeable.
       await expect(
         decryptAndVerifyIdToken(jwe, {
-          // Wrong key set: the Idura key won't match the Signicat kid
+          // Wrong key set: the Idura key won't match the RSA-OAEP kid
           privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
           publicSignatureJWKSetUri: 'https://test.example/.well-known/jwks',
           audience: 'test-client',
@@ -252,7 +249,7 @@ describe('decryptAndVerifyIdToken', () => {
         })
       ).rejects.toMatchObject({ code: 'ERR_JWK_KID_MISMATCH' });
 
-      // The leak-safety bar the core's own comment block states, asserted rather than claimed. The surfaced message must carry ONLY the INCOMING kid ('signicat-enc-key', which came from the caller's own token and is an identifier, not a secret); never the CONFIGURED kid ('idura-enc-key'), never the issuer, never the audience. The `includes` half is as load-bearing as the three `!includes` halves: it is what makes a future over-redaction red instead of silently passing. Do not weaken this to a bare code check -- the code is already asserted above, and a code check cannot see a message that started leaking.
+      // The leak-safety bar the core's own comment block states, asserted rather than claimed. The surfaced message must carry ONLY the INCOMING kid ('oaep-enc-key', which came from the caller's own token and is an identifier, not a secret); never the CONFIGURED kid ('idura-enc-key'), never the issuer, never the audience. The `includes` half is as load-bearing as the three `!includes` halves: it is what makes a future over-redaction red instead of silently passing. Do not weaken this to a bare code check -- the code is already asserted above, and a code check cannot see a message that started leaking.
       await expect(
         decryptAndVerifyIdToken(jwe, {
           privateEncryptionJWKSet: [rsaOaep256EncPrivJwk],
@@ -265,7 +262,7 @@ describe('decryptAndVerifyIdToken', () => {
           !e.message.includes('idura-enc-key') &&
           !e.message.includes('test-issuer') &&
           !e.message.includes('test-client') &&
-          e.message.includes('signicat-enc-key')
+          e.message.includes('oaep-enc-key')
       );
     });
   });

@@ -5,7 +5,7 @@
  *
  * `#lib/api/dataProvider` is replaced, so no Supabase client is built: `createDataProvider` answers a provider whose `getAppSettings` each case controls. The matrix functions are the real ones, and the function the registration screen reads its types from is wrapped in a spy that calls through, so a case can show the endpoint asks that same function.
  *
- * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key. For Signicat: verifies the server generates the PKCE pair and keeps the verifier in an httpOnly cookie.
+ * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key. For a provider bound by PKCE, a stub registered under its own keyword: verifies the server generates the PKCE pair and keeps the verifier in an httpOnly cookie.
  *
  * @vitest-environment node
  */
@@ -17,6 +17,8 @@ import { identityProviderEntityType } from '#lib/contestant/utils/registrationOf
 import { COOKIE } from '#lib/cookies/index.ts';
 import { POST } from './+server';
 import type { RegistrationMode } from '@openvaa/app-shared';
+import type * as ProvidersModule from '#lib/api/utils/auth/providers/index.ts';
+import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
 import type * as RegistrationOfferModule from '#lib/contestant/utils/registrationOffer.ts';
 
 // Use vi.hoisted for dynamic mock state (signing keys injected in beforeAll)
@@ -29,14 +31,11 @@ const { mockServerConstants, mockPublicConstants, createDataProvider, createSupa
       IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
       IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
       IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
-      IDENTITY_PROVIDER_TOKEN_ENDPOINT: 'https://test.idura.broker/oauth2/token',
-      IDENTITY_PROVIDER_CLIENT_SECRET: '',
       LLM_OPENAI_API_KEY: ''
     },
     mockPublicConstants: {
       PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client-id',
       PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
-      PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
       PUBLIC_DEBUG: false,
       PUBLIC_SUPABASE_URL: 'http://localhost:54321',
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
@@ -64,6 +63,40 @@ vi.mock('#lib/utils/constants.ts', () => ({
 }));
 
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
+
+/** The keyword under which `getActiveProvider` answers `PKCE_PROVIDER`, the stand-in for a provider bound by PKCE. */
+const PKCE_PROVIDER_TYPE = 'pkce-stub';
+
+/** A provider bound by PKCE that passes the challenge it is given into its authorize url, as such a provider does. */
+const PKCE_PROVIDER = {
+  type: PKCE_PROVIDER_TYPE as IdentityProvider['type'],
+  authConfig: { identityMatchProp: 'sub', extractClaims: [], firstNameProp: 'given_name', lastNameProp: 'family_name' },
+  callbackBinding: 'pkce',
+  async getAuthorizeUrl({ redirectUri, codeChallenge }) {
+    const url = new URL('https://pkce.example/authorize');
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('code_challenge', codeChallenge ?? '');
+    url.searchParams.set('code_challenge_method', 'S256');
+    return { authorizeUrl: url.href, clientSideRedirect: true };
+  },
+  async exchangeCodeForToken() {
+    throw new Error('not exercised');
+  },
+  async getIdTokenClaims() {
+    throw new Error('not exercised');
+  }
+} satisfies IdentityProvider;
+
+vi.mock('#lib/api/utils/auth/providers/index.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof ProvidersModule>();
+  return {
+    ...actual,
+    getActiveProvider: () =>
+      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE === PKCE_PROVIDER_TYPE
+        ? PKCE_PROVIDER
+        : actual.getActiveProvider()
+  };
+});
 
 vi.mock('#lib/contestant/utils/registrationOffer.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof RegistrationOfferModule>();
@@ -156,7 +189,7 @@ describe('POST /api/oidc/authorize', () => {
 
   beforeEach(() => {
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'idura-ftn';
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = '';
+    mockServerConstants.IDURA_DOMAIN = 'test.idura.broker';
     createSupabaseAnonClient.mockReturnValue({ marker: 'anonymous client' });
     createDataProvider.mockReturnValue({ getAppSettings });
     getAppSettings.mockResolvedValue(CANDIDATES_ONLY);
@@ -423,10 +456,9 @@ describe('POST /api/oidc/authorize', () => {
     );
   });
 
-  describe('Signicat', () => {
+  describe('a provider bound by PKCE', () => {
     beforeEach(() => {
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = 'https://test.signicat.example/authorize';
+      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = PKCE_PROVIDER_TYPE;
     });
 
     it('generates the PKCE pair, keeps the verifier in an httpOnly cookie and gives the provider its challenge', async () => {
@@ -474,12 +506,6 @@ describe('POST /api/oidc/authorize', () => {
       expect(cookieSet(first, COOKIE.oidcCodeVerifier)).not.toBe(cookieSet(second, COOKIE.oidcCodeVerifier));
     });
 
-    it('asks the provider for the locale the request was resolved to, as the ui_locales query parameter', async () => {
-      const response = await POST(createMockRequestEvent({ entityType: 'candidate' }, 'sv'));
-      const { authorizeUrl } = await response.json();
-      expect(new URL(authorizeUrl).searchParams.getAll('ui_locales')).toEqual(['sv']);
-    });
-
     it('refuses a forbidden type before generating anything', async () => {
       const event = createMockRequestEvent({ entityType: 'organization' });
       const response = await POST(event);
@@ -489,8 +515,7 @@ describe('POST /api/oidc/authorize', () => {
   });
 
   it('answers 500 and sets no cookie when the provider cannot build the URL', async () => {
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = '';
+    mockServerConstants.IDURA_DOMAIN = '';
     const event = createMockRequestEvent({ entityType: 'candidate' });
     await expect(POST(event)).rejects.toMatchObject({ status: 500 });
     expect(event.cookies.set).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 /**
- * Fixed committed TEST-ONLY key pair for bank-auth (Idura/Signicat OIDC) E2E tests.
+ * Fixed committed TEST-ONLY key pair for bank-auth (Idura OIDC) E2E tests.
  *
  * SECURITY — TEST-ONLY KEYS (threat T-122-01, Spoofing):
  *   These RSA JWKs are committed plaintext in the repository purely so the SAME keys are shared by three test-side processes:

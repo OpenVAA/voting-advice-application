@@ -43,9 +43,9 @@ public_project_id = "00000000-0000-0000-0000-000000000001"
 # Bank authentication is off while identity_provider is unset. To turn it on, uncomment the block and give the same values as the AWS root's identity_provider_type and environment_values, and export TF_VAR_identity_provider_decryption_jwks and TF_VAR_identity_callback_server_secret in the shell that plans, with the same values as the AWS root's parameters of those names. A plan with identity_provider set and either secret missing fails.
 # ```hcl
 # identity_provider = {
-#   type      = "signicat-ftn"
+#   type      = "idura-ftn"
 #   client_id = "replace-with-your-client-id"
-#   jwks_uri  = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-#   issuer    = "https://example.signicat.com/auth/open"
+#   jwks_uri  = "https://example.idura.broker/.well-known/jwks"
+#   issuer    = "https://example.idura.broker"
 # }
 # ```

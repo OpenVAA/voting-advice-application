@@ -80,7 +80,7 @@ import { constants } from '#lib/utils/constants.ts';
 const projectId = constants.PUBLIC_PROJECT_ID;
 ```
 
-Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
+Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `idura-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
 
 Because `src/env.ts` declares every variable as dynamic, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
 
@@ -160,10 +160,9 @@ The frontend server reads these when it starts; none is `PUBLIC_`, so none reach
 
 [Bank authentication](/developers-guide/contestant-app/bank-authentication) describes the flow, and [`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md) explains how to make the keys. The `PUBLIC_` and private variables are read by the frontend server, the `PUBLIC_` ones by browsers too, and the un-prefixed twins by `identity-callback` from its secrets.
 
-- `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`: `signicat-ftn` or `idura-ftn`. Unset, the frontend falls back to `signicat-ftn`.
+- `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`: `idura-ftn`, the one provider implemented. Unset, the frontend falls back to `idura-ftn`; any other value is refused. Signicat must be configured separately (see [Bank authentication](/developers-guide/contestant-app/bank-authentication)).
 - `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_CLIENT_ID`: the client id at the provider. `identity-callback` checks it as the token's audience.
-- `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`: the private decryption keys, the provider's key-set URL and its issuer. Both providers use them, so change them when you switch providers.
-- For Signicat: `PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT`, `IDENTITY_PROVIDER_TOKEN_ENDPOINT`, `IDENTITY_PROVIDER_CLIENT_SECRET`.
+- `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`: the private decryption keys, the provider's key-set URL and its issuer.
 - For Idura: `IDURA_DOMAIN`, `IDURA_SIGNING_JWKS`, `IDURA_SIGNING_KEY_KID`.
 - `IDENTITY_CALLBACK_SERVER_SECRET`: the secret the frontend server sends to `identity-callback` in the `x-identity-callback-secret` header. The function refuses every request without it. Generate one random value of at least 32 bytes per deployment (for example `openssl rand -hex 32`) and set the same value for the frontend server and as a secret of the function; locally, in the root `.env` and in the functions' `.env`. It is not a `PUBLIC_` variable and never reaches a browser. Without it, bank authentication ends on the error screen with `configuration_error`. The E2E wrapper generates its own for each run.
 

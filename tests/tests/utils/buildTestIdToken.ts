@@ -1,7 +1,7 @@
 /**
  * The synthetic JWE id_token builder of the identity-provider E2E tests. The suite has one issuer: a token built with the defaults carries the issuer and the audience of the mock OIDC issuer (`tests/tests/support/mockOidcIssuer.ts`), so a token a test builds and a token the mock mints are accepted by the same `identity-callback` environment.
  *
- * The output mirrors what Idura (or Signicat) returns: an RS256-signed inner JWT wrapped in an RSA-OAEP-256 / A256GCM JWE. Kid contract: inner JWS `test-sig-1`, outer JWE `test-enc-1` (must match the fixed test key pair in `testKeys.ts`).
+ * The output mirrors what Idura returns: an RS256-signed inner JWT wrapped in an RSA-OAEP-256 / A256GCM JWE. Kid contract: inner JWS `test-sig-1`, outer JWE `test-enc-1` (must match the fixed test key pair in `testKeys.ts`).
  *
  * Pure transform — owns no key material; callers pass the fixed test keys.
  */

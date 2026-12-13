@@ -341,10 +341,10 @@ run "identity_provider_set" {
 
   variables {
     identity_provider = {
-      type      = "signicat-ftn"
+      type      = "idura-ftn"
       client_id = "example-client"
-      jwks_uri  = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-      issuer    = "https://example.signicat.com/auth/open"
+      jwks_uri  = "https://example.idura.broker/.well-known/jwks"
+      issuer    = "https://example.idura.broker"
     }
     identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
     identity_callback_server_secret   = "0123456789abcdef0123456789abcdef"
@@ -368,10 +368,10 @@ run "identity_provider_set" {
         SITE_URL                          = "https://staging.example.org"
         FUNCTIONS_SECRET_KEY_NAME         = "default"
         FUNCTIONS_PUBLISHABLE_KEY_NAME    = "default"
-        IDENTITY_PROVIDER_TYPE            = "signicat-ftn"
+        IDENTITY_PROVIDER_TYPE            = "idura-ftn"
         IDENTITY_PROVIDER_CLIENT_ID       = "example-client"
-        IDENTITY_PROVIDER_JWKS_URI        = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-        IDENTITY_PROVIDER_ISSUER          = "https://example.signicat.com/auth/open"
+        IDENTITY_PROVIDER_JWKS_URI        = "https://example.idura.broker/.well-known/jwks"
+        IDENTITY_PROVIDER_ISSUER          = "https://example.idura.broker"
         IDENTITY_PROVIDER_DECRYPTION_JWKS = "[{\"kty\":\"RSA\"}]"
         IDENTITY_CALLBACK_SERVER_SECRET   = "0123456789abcdef0123456789abcdef"
       }, s.name, null)
@@ -380,15 +380,32 @@ run "identity_provider_set" {
   }
 }
 
+run "identity_provider_without_a_module_is_refused" {
+  command = plan
+
+  variables {
+    identity_provider = {
+      type      = "signicat-ftn"
+      client_id = "example-client"
+      jwks_uri  = "https://example.org/.well-known/jwks"
+      issuer    = "https://example.org"
+    }
+    identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
+    identity_callback_server_secret   = "0123456789abcdef0123456789abcdef"
+  }
+
+  expect_failures = [var.identity_provider]
+}
+
 run "identity_match_mask_is_sent_only_when_set" {
   command = plan
 
   variables {
     identity_provider = {
-      type                = "signicat-ftn"
+      type                = "idura-ftn"
       client_id           = "example-client"
-      jwks_uri            = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-      issuer              = "https://example.signicat.com/auth/open"
+      jwks_uri            = "https://example.idura.broker/.well-known/jwks"
+      issuer              = "https://example.idura.broker"
       identity_match_mask = "{\"keepStart\":4,\"keepEnd\":2,\"mask\":\"***\"}"
     }
     identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
@@ -411,10 +428,10 @@ run "identity_match_mask_refuses_a_value_that_is_not_a_json_object" {
 
   variables {
     identity_provider = {
-      type                = "signicat-ftn"
+      type                = "idura-ftn"
       client_id           = "example-client"
-      jwks_uri            = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-      issuer              = "https://example.signicat.com/auth/open"
+      jwks_uri            = "https://example.idura.broker/.well-known/jwks"
+      issuer              = "https://example.idura.broker"
       identity_match_mask = "[7, 1]"
     }
     identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
@@ -429,10 +446,10 @@ run "identity_match_mask_refuses_a_misspelt_key" {
 
   variables {
     identity_provider = {
-      type                = "signicat-ftn"
+      type                = "idura-ftn"
       client_id           = "example-client"
-      jwks_uri            = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-      issuer              = "https://example.signicat.com/auth/open"
+      jwks_uri            = "https://example.idura.broker/.well-known/jwks"
+      issuer              = "https://example.idura.broker"
       identity_match_mask = "{\"keepstart\":0}"
     }
     identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
@@ -447,10 +464,10 @@ run "identity_match_mask_refuses_a_string_count" {
 
   variables {
     identity_provider = {
-      type                = "signicat-ftn"
+      type                = "idura-ftn"
       client_id           = "example-client"
-      jwks_uri            = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-      issuer              = "https://example.signicat.com/auth/open"
+      jwks_uri            = "https://example.idura.broker/.well-known/jwks"
+      issuer              = "https://example.idura.broker"
       identity_match_mask = "{\"keepStart\":\"0\"}"
     }
     identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"

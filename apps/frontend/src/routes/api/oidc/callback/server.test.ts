@@ -11,7 +11,7 @@
  *
  * Right after it has established the session, the route withdraws every count of the logout modal the request carries, so no count a closed tab left can end that session. A callback that fails before then leaves the count in place.
  *
- * The real providers and the real `getActiveProvider` factory drive the route; only their network-facing methods are spied. The data provider the route reads the settings and the project through is replaced, and so is the request's Supabase client.
+ * The real Idura provider and the real `getActiveProvider` factory drive the route; only the provider's network-facing methods are spied. The PKCE binding, which no registered provider declares, is driven by a stub provider that `getActiveProvider` answers under its own keyword. The data provider the route reads the settings and the project through is replaced, and so is the request's Supabase client.
  *
  * @vitest-environment node
  */
@@ -19,10 +19,10 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
-import { signicatProvider } from '#lib/api/utils/auth/providers/signicat.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { GET } from './+server';
+import type * as ProvidersModule from '#lib/api/utils/auth/providers/index.ts';
 import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
 
 const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted(() => ({
@@ -34,15 +34,12 @@ const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted((
     IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
     IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
     IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
-    IDENTITY_PROVIDER_TOKEN_ENDPOINT: 'https://test.idura.broker/oauth2/token',
-    IDENTITY_PROVIDER_CLIENT_SECRET: '',
     IDENTITY_CALLBACK_SERVER_SECRET: 'test-server-secret',
     LLM_OPENAI_API_KEY: ''
   },
   mockPublicConstants: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client-id',
     PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
-    PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
     PUBLIC_DEBUG: false,
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
     PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
@@ -75,6 +72,36 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider,
   createSupabaseAnonClient: () => ({})
 }));
+
+/** The keyword under which `getActiveProvider` answers `pkceProvider`. */
+const PKCE_PROVIDER_TYPE = 'pkce-stub';
+
+/** A provider bound by PKCE. Its network-facing methods are spied per test with `stubProvider`. */
+const pkceProvider: IdentityProvider = {
+  type: PKCE_PROVIDER_TYPE as IdentityProvider['type'],
+  authConfig: { identityMatchProp: 'sub', extractClaims: [], firstNameProp: 'given_name', lastNameProp: 'family_name' },
+  callbackBinding: 'pkce',
+  async getAuthorizeUrl() {
+    throw new Error('not exercised');
+  },
+  async exchangeCodeForToken() {
+    throw new Error('not stubbed');
+  },
+  async getIdTokenClaims() {
+    throw new Error('not stubbed');
+  }
+};
+
+vi.mock('#lib/api/utils/auth/providers/index.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof ProvidersModule>();
+  return {
+    ...actual,
+    getActiveProvider: () =>
+      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE === PKCE_PROVIDER_TYPE
+        ? pkceProvider
+        : actual.getActiveProvider()
+  };
+});
 
 const PROJECT_ID = '00000000-0000-4000-8000-0000000000aa';
 const SIGN_IN_TOKEN = 'function-sign-in-token';
@@ -284,12 +311,12 @@ describe('GET /api/oidc/callback', () => {
     });
   });
 
-  describe('Signicat (PKCE binding)', () => {
+  describe('a provider bound by PKCE', () => {
     let exchange: ReturnType<typeof stubProvider>;
 
     beforeEach(() => {
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
-      exchange = stubProvider(signicatProvider);
+      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = PKCE_PROVIDER_TYPE;
+      exchange = stubProvider(pkceProvider);
     });
 
     it('rejects a code that arrives without the PKCE verifier cookie', async () => {
@@ -391,10 +418,10 @@ describe('GET /api/oidc/callback', () => {
       });
     });
 
-    describe('Signicat', () => {
+    describe('a provider bound by PKCE', () => {
       beforeEach(() => {
-        mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
-        stubProvider(signicatProvider);
+        mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = PKCE_PROVIDER_TYPE;
+        stubProvider(pkceProvider);
       });
 
       it.each<[string, string, Record<string, string>]>([
@@ -973,9 +1000,8 @@ describe('GET /api/oidc/callback', () => {
   });
 
   describe('provider declarations', () => {
-    it('binds Idura callbacks by state and Signicat callbacks by PKCE', () => {
+    it('binds Idura callbacks by state', () => {
       expect(iduraProvider.callbackBinding).toBe('state');
-      expect(signicatProvider.callbackBinding).toBe('pkce');
     });
   });
 });

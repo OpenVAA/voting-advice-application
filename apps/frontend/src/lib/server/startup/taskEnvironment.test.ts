@@ -16,7 +16,7 @@ const SOURCES: ReadonlyArray<string> = ['value', 'parameter'];
 const SECRET_SUFFIXES: ReadonlyArray<string> = ['KEY', 'SECRET', 'PASSWORD', 'TOKEN', 'JWKS'];
 
 /** The identity-provider types an entry's `identity_providers` may name, the values of a root's `identity_provider_type`. */
-const IDENTITY_PROVIDERS: ReadonlyArray<string> = ['signicat-ftn', 'idura-ftn'];
+const IDENTITY_PROVIDERS: ReadonlyArray<string> = ['idura-ftn'];
 
 /** The names the module sets itself, which a root's `environment_values` never gives. */
 const DERIVED_NAMES: ReadonlyArray<string> = ['PUBLIC_IDENTITY_PROVIDER_TYPE'];
@@ -735,14 +735,13 @@ describe('taskEnvironmentProblems against the AWS roots and their Supabase sibli
 });
 
 describe('taskEnvironmentProblems for the identity-provider entries', () => {
-  const both = ['signicat-ftn', 'idura-ftn'];
+  const idura = ['idura-ftn'];
   const providerEntries: ReadonlyArray<FixtureEntry> = [
-    { ...entry('PUBLIC_IDENTITY_PROVIDER_TYPE', 'value', false), identity_providers: both },
-    { ...entry('PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', 'value', false), identity_providers: both },
-    { ...entry('IDENTITY_CALLBACK_SERVER_SECRET', 'parameter', false), identity_providers: both },
-    { ...entry('IDENTITY_PROVIDER_TOKEN_ENDPOINT', 'value', false), identity_providers: ['signicat-ftn'] },
-    { ...entry('IDURA_DOMAIN', 'value', false), identity_providers: ['idura-ftn'] },
-    { ...entry('IDURA_SIGNING_JWKS', 'parameter', false), identity_providers: ['idura-ftn'] }
+    { ...entry('PUBLIC_IDENTITY_PROVIDER_TYPE', 'value', false), identity_providers: idura },
+    { ...entry('PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', 'value', false), identity_providers: idura },
+    { ...entry('IDENTITY_CALLBACK_SERVER_SECRET', 'parameter', false), identity_providers: idura },
+    { ...entry('IDURA_DOMAIN', 'value', false), identity_providers: idura },
+    { ...entry('IDURA_SIGNING_JWKS', 'parameter', false), identity_providers: idura }
   ];
   const entries = [...SOUND_ENTRIES, ...providerEntries];
   const envExample = `${SOUND_ENV_EXAMPLE}\n${providerEntries.map(({ name }) => `${name}=x`).join('\n')}`;
@@ -774,10 +773,9 @@ describe('taskEnvironmentProblems for the identity-provider entries', () => {
   });
 
   it('names a value set by a root whose identity_provider_type does not select it, and PUBLIC_IDENTITY_PROVIDER_TYPE whenever it is set', () => {
-    const text = `identity_provider_type = "idura-ftn"\n${tfvarsSetting([...SOUND_VALUE_NAMES, 'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', 'IDURA_DOMAIN', 'IDENTITY_PROVIDER_TOKEN_ENDPOINT', 'PUBLIC_IDENTITY_PROVIDER_TYPE'])}`;
+    const text = `identity_provider_type = "idura-ftn"\n${tfvarsSetting([...SOUND_VALUE_NAMES, 'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', 'IDURA_DOMAIN', 'PUBLIC_IDENTITY_PROVIDER_TYPE'])}`;
     expect(problemsWith(text, entries, iduraSibling)).toEqual([
-      expect.stringContaining('PUBLIC_IDENTITY_PROVIDER_TYPE'),
-      expect.stringContaining('IDENTITY_PROVIDER_TOKEN_ENDPOINT')
+      expect.stringContaining('PUBLIC_IDENTITY_PROVIDER_TYPE')
     ]);
     expect(problemsWith(tfvarsSetting([...SOUND_VALUE_NAMES, 'IDURA_DOMAIN']))).toEqual([
       expect.stringContaining('IDURA_DOMAIN')
@@ -788,7 +786,7 @@ describe('taskEnvironmentProblems for the identity-provider entries', () => {
     const list = entries.map((e) =>
       e.name === 'IDURA_DOMAIN'
         ? { ...e, identity_providers: ['bankid'] }
-        : e.name === 'IDENTITY_PROVIDER_TOKEN_ENDPOINT'
+        : e.name === 'IDENTITY_CALLBACK_SERVER_SECRET'
           ? { ...e, identity_providers: [] }
           : e.name === 'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID'
             ? { ...e, required: true }
@@ -799,7 +797,7 @@ describe('taskEnvironmentProblems for the identity-provider entries', () => {
     const problems = problemsWith(tfvarsSetting(SOUND_VALUE_NAMES), list);
     for (const name of [
       'IDURA_DOMAIN',
-      'IDENTITY_PROVIDER_TOKEN_ENDPOINT',
+      'IDENTITY_CALLBACK_SERVER_SECRET',
       'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID',
       'IDURA_SIGNING_JWKS'
     ])
@@ -833,8 +831,8 @@ describe('taskEnvironmentProblems for the identity-provider entries', () => {
   };
   const listWithIssuer = [
     ...entries,
-    { ...entry('IDENTITY_PROVIDER_JWKS_URI', 'value', false), identity_providers: both },
-    { ...entry('IDENTITY_PROVIDER_ISSUER', 'value', false), identity_providers: both }
+    { ...entry('IDENTITY_PROVIDER_JWKS_URI', 'value', false), identity_providers: idura },
+    { ...entry('IDENTITY_PROVIDER_ISSUER', 'value', false), identity_providers: idura }
   ];
   const envWithIssuer = `${envExample}\nIDENTITY_PROVIDER_JWKS_URI=x\nIDENTITY_PROVIDER_ISSUER=x`;
 
@@ -844,7 +842,7 @@ describe('taskEnvironmentProblems for the identity-provider entries', () => {
   });
 
   it.each([
-    ['identity_provider_type', { type: 'signicat-ftn' }],
+    ['identity_provider_type', { type: 'other-ftn' }],
     ['PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', { client_id: 'other' }],
     ['IDENTITY_PROVIDER_JWKS_URI', { jwks_uri: 'https://other.example.org/jwks' }],
     ['IDENTITY_PROVIDER_ISSUER', { issuer: 'https://other.example.org' }]

@@ -28,7 +28,6 @@ const USAGE = `Usage: keygen --type <signing|encryption> --kid <id> [--alg <name
   --type         'signing' or 'encryption'
   --kid <id>     Key ID to embed in both JWKs (e.g. openvaa-signing-1)
   --alg <name>   Algorithm override. Defaults: RS256 (signing), RSA-OAEP-256 (encryption)
-                 Signicat encryption keys: --alg RSA-OAEP
   --size <bits>  RSA modulus length in bits. Default 2048. Use 4096 for extra margin.
 `;
 

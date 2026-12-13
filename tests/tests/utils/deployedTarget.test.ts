@@ -353,7 +353,7 @@ describe('the ref check fails closed', () => {
 describe('the env line as SvelteKit 3 serves it', () => {
   /** The line as staging serves it from SvelteKit 3.4, with a made-up publishable key. */
   const stagingLine = [
-    '\t\t\t\t\t\tenv: {PUBLIC_DEBUG:void 0,PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT:void 0,',
+    '\t\t\t\t\t\tenv: {PUBLIC_DEBUG:void 0,',
     'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID:"urn:my:application:identifier:498295",PUBLIC_IDENTITY_PROVIDER_TYPE:"idura-ftn",',
     `PUBLIC_LOG_LEVEL:"warn",PUBLIC_PROJECT_ID:"${DEDICATED.publicProjectId}",`,
     `PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_made-up",PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"}`
@@ -362,7 +362,6 @@ describe('the env line as SvelteKit 3 serves it', () => {
   it('reads the staging line', () => {
     expect(extractServedEnv(`<script>\n${stagingLine}\n</script>`)).toEqual({
       PUBLIC_DEBUG: undefined,
-      PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: undefined,
       PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'urn:my:application:identifier:498295',
       PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
       PUBLIC_LOG_LEVEL: 'warn',

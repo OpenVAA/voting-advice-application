@@ -112,7 +112,7 @@ export const IDENTITY_MATCH_VALUE = '010190-123X';
 export const IDENTITY_MATCH_VALUE_MASKED = '010190-***X';
 
 /** The provider keyword the identity-provider account carries, one `identity-callback` accepts. */
-export const IDENTITY_PROVIDER = 'signicat-ftn';
+export const IDENTITY_PROVIDER = 'idura-ftn';
 
 /** The claim the identity-provider account is matched on, as `identity-callback` records it. */
 export const IDENTITY_MATCH_PROP = 'sub';
