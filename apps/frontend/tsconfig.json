@@ -2,6 +2,7 @@
   "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
   "compilerOptions": {
     "sourceMap": true,
+    "tsBuildInfoFile": "./.svelte-kit/tsconfig.tsbuildinfo",
     "preserveSymlinks": true,
     "types": ["$app/types", "vitest/globals"]
   },

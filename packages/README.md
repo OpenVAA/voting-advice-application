@@ -32,7 +32,7 @@ A package may diverge from the canonical paradigm only when the divergence is do
 - **`@openvaa/dev-tools`** is `private: true`, has no `license`/`LICENSE`, and does not build: it is a maintainer-only CLI (key generation, PEM→JWK conversion) run through `tsx`, so `scripts.build` is a deliberate no-op, `tsconfig.json` sets `noEmit: true`, and there is no `module`/`types`/`exports` surface because nothing imports it.
 - **`@openvaa/shared-config`** is `private: true` with no `license`/`LICENSE` and a no-op `scripts.build` — it _is_ the configuration the other packages extend (ESLint, TypeScript), consumed as source rather than as a bundle.
 - **`@openvaa/dev-seed`** is `private: true` with no `license`/`LICENSE` and a no-op `scripts.build` — a local-development seeder run through `tsx`.
-- **`@openvaa/supabase-types`** is `private: true` with no `license`/`LICENSE` and a no-op `scripts.build`, and its `exports`/`module` point at `./src/index.ts` rather than `./dist/` — it is generated output (`yarn db:types`) consumed directly as TypeScript source.
+- **`@openvaa/supabase-types`** is `private: true` with no `license`/`LICENSE` and a no-op `scripts.build`, and its `exports`/`module` point at `./src/index.ts` rather than `./dist/` — it is generated output (`yarn db:types`) consumed directly as TypeScript source. Having no `dist/`, it sets `tsBuildInfoFile` to `./build/tsconfig.tsbuildinfo`, inside its gitignored `outDir`.
 
 Any workspace not listed above is expected to match the canonical shape. When you add or retire a package, update this list in the same commit — a stale list here is worse than no list, because it reads as an assurance.
 
