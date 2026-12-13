@@ -193,6 +193,22 @@ Either would be picked up as a root and run through `init -lockfile=readonly`. T
 **Issue:** `expect(pgtap).toBeGreaterThan(runs.indexOf('yarn db:lint:sql'))` and the `db:types` assertion still pass when that step is absent, because `indexOf` then returns `-1`. Today `rpcNullabilityGate.test.ts` separately requires `run: yarn db:types`, so in practice only a lint step deleted from `sql-lint` would get past this test.
 **Fix:** Assert that each index is `>= 0` before comparing positions.
 
+## Fixes
+
+Applied 2026-12-13, one commit per finding, each test made red before its fix where a test applies.
+
+| Finding | Commit | Change |
+| --- | --- | --- |
+| WR-01 | `25830623c` | "Start Supabase" has `id: stack` and `if: ${{ !cancelled() }}`; the seed, `db:types`, drift, `db:lint:sql` and pgTAP steps use `if: ${{ !cancelled() && steps.stack.outcome == 'success' }}`. The job header says so. `deploymentChecksWiring.test.ts` asserts both conditions for every step between start and stop. |
+| WR-02 | `1dacec05c` | Both triggers' `paths-ignore` is now `.planning/**/*.md` only; the trigger test asserts the whole list with `toEqual`; the rationale comment and the workflows docs page no longer exclude `.env.example`. |
+| WR-03 | `de1811697` | The `sql-lint` timeout comment states its basis (an estimate of about 5 min for the combined steps, to be replaced by the slowest observed run) without the history. No test applies. |
+| IN-03 | `1d09984a0` | The pgTAP-order test asserts `indexOf >= 0` for `yarn db:lint:sql` and `yarn db:types` before comparing; deleting the lint step from `sql-lint` reddens it. |
+| IN-01 | `91037b0f5` | `find_roots` excludes `*/modules/*` and `*/tests/*`; a new `terraform-checks.test.ts` case with `infra/bootstrap/tests/setup` and `infra/envs/staging/aws/modules/network` fixtures. The repository still yields the same 8 roots. |
+
+**IN-02 left open.** Adding `examples/**/*` and `tools/**/*` to the data and matching `tsconfig.test.json` widens the typecheck to scripts that have never been type-checked under these configs, so it may surface errors that need code changes outside this review's scope, and those directories' run-time contract (`tsx`) differs from the packages' test contract. It belongs in a plan of its own that measures the result first.
+
+Gates after the fixes: `yarn lint:workflows`, `scripts/tests` (359 passed, 1 skipped), `yarn test:unit:infra` (1047 passed), `yarn lint:check` and `yarn format:check` all green.
+
 ---
 
 _Reviewed: 2026-12-13T20:50:43Z_
