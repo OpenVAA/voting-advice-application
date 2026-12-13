@@ -8,15 +8,24 @@ import type { EventName } from '../events.schema';
 /** A fixed relay time, so every expected value is a literal. */
 const FIXED_TIME = 1_792_400_000_123;
 
+/** The project and host every event is stamped with. */
+const STAMP = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+
 /**
- * Turn a wire sample of the vocabulary into the event the relay keeps, with a fixed time and app.
+ * Turn a wire sample of the vocabulary into the event the relay keeps, with a fixed time, app, project and host.
  *
  * @param name - The name of the sample.
  * @returns The event, carrying the sample's visit id when the sample has one.
  */
 function eventOf(name: EventName): AnalyticsEvent {
   const sample: { name: string; visitId?: string; attributes: Record<string, JSONData> } = VALID_EVENTS[name];
-  const event: AnalyticsEvent = { name: sample.name, time: FIXED_TIME, app: 'voter', attributes: sample.attributes };
+  const event: AnalyticsEvent = {
+    name: sample.name,
+    time: FIXED_TIME,
+    app: 'voter',
+    ...STAMP,
+    attributes: sample.attributes
+  };
   if (sample.visitId !== undefined) event.visitId = sample.visitId;
   return event;
 }

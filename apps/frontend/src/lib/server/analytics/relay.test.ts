@@ -29,6 +29,9 @@ import type { RelayDeps, RelayInput, RelayStatus } from './relay';
 /** The server's own origin, as the route passes it in. */
 const ORIGIN = 'https://vaa.example.org';
 
+/** The project and host the route's caller hands the relay in every case that does not give its own. */
+const STAMP: Stamp = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+
 /** The relay's clock in every case. */
 const NOW = 1_792_400_000_000;
 
@@ -133,17 +136,26 @@ type Outcome = { status: RelayStatus; calls: Array<Array<AnalyticsEvent>>; queue
 /** The relay under test, or a test-local variant of it with the same signature. */
 type Relay = (input: RelayInput, deps: RelayDeps) => Promise<RelayStatus>;
 
+/** The project and host of one relay input. */
+type Stamp = Pick<RelayInput, 'project' | 'host'>;
+
 /**
  * Run a relay with a recording `enqueue` and the fixed clock.
  *
  * @param request - The request.
  * @param config - The configuration; provider `log` in the default modes unless given.
  * @param run - The relay or a variant of it.
+ * @param stamp - The project and host handed to the relay.
  */
-async function call(request: Request, config: AnalyticsConfig = LOG_CONFIG, run: Relay = relay): Promise<Outcome> {
+async function call(
+  request: Request,
+  config: AnalyticsConfig = LOG_CONFIG,
+  run: Relay = relay,
+  stamp: Stamp = STAMP
+): Promise<Outcome> {
   const calls: Array<Array<AnalyticsEvent>> = [];
   const status = await run(
-    { request, origin: ORIGIN },
+    { request, origin: ORIGIN, ...stamp },
     {
       config,
       now: () => NOW,
@@ -218,7 +230,7 @@ async function answersBeforeProviderResolves(makeRelay: (provider: AnalyticsProv
   const provider: AnalyticsProvider = { name: 'log', capture: vi.fn(() => held.promise) };
   const queue = createQueue({ provider, flushIntervalMs: 60_000 });
   const answered = makeRelay(provider)(
-    { request: validRequest(), origin: ORIGIN },
+    { request: validRequest(), origin: ORIGIN, ...STAMP },
     {
       config: LOG_CONFIG,
       now: () => NOW,
@@ -258,7 +270,7 @@ describe('relay: provider none', () => {
     ) as unknown as Request;
     const enqueue = vi.fn(() => 0);
     const status = await relay(
-      { request: untouchable, origin: ORIGIN },
+      { request: untouchable, origin: ORIGIN, ...STAMP },
       { config: { ...LOG_CONFIG, provider: 'none' }, enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
@@ -330,15 +342,32 @@ describe('relay: the body', () => {
 });
 
 describe('relay: the events it builds', () => {
-  it('answers 204 and calls enqueue once, stamping each event with the clock minus its age and the app of the route', async () => {
+  it('answers 204 and calls enqueue once, stamping each event with the clock minus its age, the app of the route and the project and host it was handed', async () => {
     const { status, calls, queued } = await call(validRequest());
     expect(status).toBe(204);
     expect(calls).toHaveLength(1);
-    expect(queued.map(({ name, time, app }) => ({ name, time, app }))).toEqual([
-      { name: 'pageview', time: NOW - VALID_EVENTS.pageview.ago, app: 'voter' },
-      { name: 'answer', time: NOW - VALID_EVENTS.answer.ago, app: 'voter' },
-      { name: 'menu_open', time: NOW - VALID_EVENTS.menu_open.ago, app: 'voter' }
+    expect(queued.map(({ name, time, app, project, host }) => ({ name, time, app, project, host }))).toEqual([
+      { name: 'pageview', time: NOW - VALID_EVENTS.pageview.ago, app: 'voter', ...STAMP },
+      { name: 'answer', time: NOW - VALID_EVENTS.answer.ago, app: 'voter', ...STAMP },
+      { name: 'menu_open', time: NOW - VALID_EVENTS.menu_open.ago, app: 'voter', ...STAMP }
     ]);
+  });
+
+  it('gives every event of the vocabulary the project and host it was handed', async () => {
+    const samples = Object.values(VALID_EVENTS).map((event) => ('visitId' in event ? withVisitId(event) : event));
+    const { queued } = await call(post(batch(samples)));
+    expect(queued.map(({ name }) => name)).toEqual(samples.map(({ name }) => name));
+    for (const { project, host } of queued) expect({ project, host }).toEqual(STAMP);
+  });
+
+  it('gives the events of each call the project and host of that call', async () => {
+    const other: Stamp = { project: '00000000-0000-0000-0000-0000000000c2', host: 'other.example.org' };
+    const first = await call(validRequest());
+    const second = await call(validRequest(), LOG_CONFIG, relay, other);
+    expect(first.queued.length).toBeGreaterThan(0);
+    expect(second.queued).toHaveLength(first.queued.length);
+    for (const { project, host } of first.queued) expect({ project, host }).toEqual(STAMP);
+    for (const { project, host } of second.queued) expect({ project, host }).toEqual(other);
   });
 
   it('derives the app from the envelope route id', async () => {

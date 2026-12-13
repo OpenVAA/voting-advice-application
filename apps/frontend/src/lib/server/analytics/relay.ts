@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent. Every other event also carries the batch's test condition and research tracking id when the batch has them, whatever the event's sensitivity and the visit-id mode; the pageview never does.
+ * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent. Every event is given the project and the host the route's caller supplies; the relay reads no configuration and no part of the request for them.
  *
  * ## When it answers
  *
@@ -40,6 +40,10 @@ export type RelayInput = {
   request: Request;
   /** The server's own origin, e.g. `https://vaa.example.org`, against which the request's origin is checked. */
   origin: string;
+  /** The id of the project the server serves, which every event of the request is stamped with. */
+  project: string;
+  /** The host the server serves the request on, which every event of the request is stamped with. */
+  host: string;
 };
 
 /** What the relay may use from its surroundings. */
@@ -60,12 +64,12 @@ export type RelayStatus = 204 | 400 | 403 | 413 | 415;
  *
  * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, media type and size, the batch, the rebuilt events, the queue.
  *
- * @param input - The request and the server's own origin.
+ * @param input - The request, the server's own origin, and the project and host to stamp the events with.
  * @param deps - The configuration, the queue's `enqueue` and an optional clock.
  * @returns The status to answer with. It never throws for anything a client sends.
  */
 export async function relay(
-  { request, origin }: RelayInput,
+  { request, origin, project, host }: RelayInput,
   { config, enqueue, now = Date.now }: RelayDeps
 ): Promise<RelayStatus> {
   // Nothing is kept, so nothing of the request is read.
@@ -88,10 +92,10 @@ export async function relay(
   const context: BuildContext = {
     config,
     app,
+    project,
+    host,
     routeId: batch.routeId,
     locale: batch.locale,
-    testCondition: batch.testCondition,
-    trackingId: batch.trackingId,
     receivedAt
   };
   enqueue(batch.events.map((event) => buildEvent(event, context)));
@@ -102,6 +106,8 @@ export async function relay(
 type BuildContext = {
   config: AnalyticsConfig;
   app: AnalyticsApp;
+  project: string;
+  host: string;
   routeId: string;
   locale: string;
   receivedAt: number;
@@ -111,11 +117,11 @@ type BuildContext = {
  * Rebuild one parsed event as the event the relay keeps.
  *
  * @param event - An event that passed the vocabulary.
- * @param context - The batch's configuration, app, route id, locale, research fields and receive time.
+ * @param context - The batch's configuration, app, project, host, route id, locale and receive time.
  */
 function buildEvent(
   event: WireEvent,
-  { config, app, routeId, locale, testCondition, trackingId, receivedAt }: BuildContext
+  { config, app, project, host, routeId, locale, receivedAt }: BuildContext
 ): AnalyticsEvent {
   const time = receivedAt - event.ago;
   if (event.name === 'pageview') {
@@ -123,6 +129,8 @@ function buildEvent(
       name: event.name,
       time,
       app,
+      project,
+      host,
       attributes: {
         routeId,
         locale,
@@ -131,7 +139,7 @@ function buildEvent(
       }
     };
   }
-  const built: AnalyticsEvent = { name: event.name, time, app, attributes: { ...event.attributes } };
+  const built: AnalyticsEvent = { name: event.name, time, app, project, host, attributes: { ...event.attributes } };
   const visitId = keptVisitId(event, config, receivedAt);
   if (visitId !== undefined) built.visitId = visitId;
   // Unlike the visit id, the research fields go on sensitive events and in visit-id mode none too; see phase 228.
