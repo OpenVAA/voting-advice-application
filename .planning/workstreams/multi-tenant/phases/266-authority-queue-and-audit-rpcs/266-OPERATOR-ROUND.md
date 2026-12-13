@@ -18,13 +18,14 @@ Under today's maps no API action writes a row with no project; the only writers 
 
 - [x] ★ **Yes.** `infra/scripts/grant-global-admin.sql` and `grant-project-admin.sql` record a `grant.assign` row through `private.audit_append`, behind a probe so they still run against a database without the function, and `infra/scripts/check-bootstrap.sh` asserts it. The pgTAP proof of rows with no project (plan 266-01) is kept either way.
 - [ ] **No.** The capability is proven in pgTAP alone.
-  - Change: delete `266-04-PLAN.md` (one plan, one task); remove `266-04` from the `depends_on` of `266-07`. Plan 266-06 Task 2 already mentions the operator rows only when `266-04-SUMMARY.md` exists. Nothing else moves: the `grant.assign` action stays in the constraint because plan 266-01's pgTAP writes it.
+  - Change: delete `266-04-PLAN.md` (one plan, one task); remove `266-04` from the `depends_on` of `266-06` and of `266-07` (plan 06 depends on it only so its database-skill paragraph can read the SUMMARY). Plan 266-06 Task 2 already mentions the operator rows only when `266-04-SUMMARY.md` exists. Nothing else moves: the `grant.assign` action stays in the constraint because plan 266-01's pgTAP writes it.
 
 ### Q2. Does a project admin see open **project-admin** invitations? (Open Question 2)
 
 ACC-02 says a project admin sees "every grant and open invitation ... other project admins included". The roadmap's criterion 1 says the list follows "the invitation read map", which shows a project-admin promise only to a holder of `account.manage_admins`.
 
 - [x] ★ **Grants: all, admins included. Open invitations: the read map.** A project admin sees open editor and entity invitations, and every project-scope grant including other admins', but not an open invitation that promises a project admin's grant. Account and global admins see that too.
+  - **This ★ narrows ACC-02's own words.** ACC-02 reads "A project admin sees every grant and open invitation of the project, other project admins included"; at the ★ a project admin does **not** see an open project-admin invitation in `admin_project_people`. Confirm the narrowing by leaving the ★ ticked, or tick the box below to take ACC-02 literally. The phase's verification records ACC-02 as met at the ★ with this narrowing named.
 - [ ] **ACC-02 literally.** A project admin also sees open project-admin invitations.
   - Change: plan 266-02 Task 2, the invitation filter of `admin_project_people` drops the `account.manage_admins` arm (one predicate), and the assertion "a project admin does not see an open project-admin invitation" in `85-project-people.test.sql` flips to "sees it". The negative control is unchanged.
 
@@ -40,7 +41,7 @@ ACC-02 says a project admin sees "every grant and open invitation ... other proj
 
 - [x] ★ **No.** It is not a claim, and the entity's creation is visible as the entity.
 - [ ] **Yes.** Every grant an API path writes is recorded.
-  - Change: plan 266-01 Task 2 also re-issues `public.identity_entity_find_or_create` (`506-invitation-rpcs.sql`) with one `private.audit_append(NULL, <project>, NULL, 'grant.claim', '{}', <details>, <user>)` after its grant insert, in `schema/` and in the migration; `83-audit-scope.test.sql` gains one assertion; plan 266-07 Task 1 adds the targeted runs `contestant-identity-provider` and `bank-auth`. Before applying, the executor re-checks that `origin/akita-ship-wip` does not change that function (`git diff HEAD...origin/akita-ship-wip -- apps/supabase/supabase/schema/506-invitation-rpcs.sql`), and stops if it does.
+  - Change: plan 266-01 Task 3 also re-issues `public.identity_entity_find_or_create` (`506-invitation-rpcs.sql`) with one `private.audit_append(NULL, <project>, NULL, 'grant.claim', '{}', <details>, <user>)` after its grant insert, in `schema/` and in the migration; `83-audit-scope.test.sql` gains one assertion; plan 266-07 Task 1 adds the targeted runs `contestant-identity-provider` and `bank-auth`. Before applying, the executor re-checks that `origin/akita-ship-wip` does not change that function (`git diff HEAD...origin/akita-ship-wip -- apps/supabase/supabase/schema/506-invitation-rpcs.sql`), and stops if it does.
 
 ### Q5. How much may the combined queue cost? (Open Question 5)
 
@@ -78,13 +79,16 @@ Not measured yet. `authenticated` runs under an 8 s statement timeout.
 
 - [x] ★ The triggers record service-role and owner writes (dev-seed, the E2E helpers, the bootstrap) with `actor_id` NULL.
 - [ ] Only signed-in writes are recorded.
-  - Change: plan 266-01 Task 2, each trigger function returns early when `auth.uid()` is NULL; `83` gains one assertion that an owner write leaves no row. Plan 266-04's operator rows are unaffected (they call the writer directly).
+  - Change: plan 266-01 Task 3, each trigger function returns early when `auth.uid()` is NULL; `83` gains one assertion that an owner write leaves no row. Plan 266-04's operator rows are unaffected (they call the writer directly). The one-predicate narrowing of `72-admin-nomination-actions.test.sql` in plan 266-01 Task 3 is then not needed to keep file 72 green; it stays (it is right either way) and the SUMMARY says it was not seen red.
 
 ### A3. Who reads project-level audit rows
 
 - [x] ★ Rows with a project and no entity: `project.manage_editors` (project admin and up). Rows with only an account: `account.manage_admins` on it. Rows with neither: a global admin.
+  - **Accepted at the ★: the audit log tells a project admin what the people list hides (Q2).** The `invitation.insert`, `invitation.delete` and `grant.claim` rows of an open project-admin invitation are project rows, read with `project.manage_editors`, so a project admin reads that such an invitation exists, its id, its role and the `actor_id` of the account or global admin who made it. No row holds an address. The ★ accepts this on purpose: the people list keeps the invitation read map, the audit log is a record of what happened in the project, and a project admin already sees every admin's grant once it is claimed. Tick the box below instead to make the two rules agree.
+- [ ] Project admins do not read the audit rows of a project-admin invitation.
+  - Change: plan 266-01 Task 2, the project arm of the read policy gains `AND (action NOT IN ('invitation.insert', 'invitation.delete') OR details ->> 'role' IS DISTINCT FROM 'admin' OR user_can('account', private.project_account_id(project_id), 'account.manage_admins'))` (each `user_can` in a scalar sub-select); `83` gains two assertions (`admin_a` reads no `invitation.insert` row of a `(project, admin)` invitation; `account_admin_a` reads it) and a control that drops the predicate. Re-run `25-matrix-conformance` (the arm names one more permission).
 - [ ] Project editors also read the `settings.write` and `customization.write` rows of their project.
-  - Change: plan 266-01 Task 1, one more arm in the read policy, `action IN ('settings.write', 'customization.write') AND user_can('project', project_id, 'project.edit_app_settings')`; `83` gains a project-editor read assertion and its control. Re-run `25-matrix-conformance` (the policy names one more permission).
+  - Change: plan 266-01 Task 2, one more arm in the read policy, `action IN ('settings.write', 'customization.write') AND user_can('project', project_id, 'project.edit_app_settings')`; `83` gains a project-editor read assertion and its control. Re-run `25-matrix-conformance` (the policy names one more permission).
 
 ### A4. The people list is filtered and paged
 
@@ -101,6 +105,7 @@ Not measured yet. `authenticated` runs under an 8 s statement timeout.
 ### A7. `project_for_host` is not an admin-writer method
 
 - [x] ★ ACC-06's "every TEN RPC" means `create_project` and `set_project_status`; `project_for_host` is the frontend server's host lookup and Phase 265's.
+  - **This ★ narrows ACC-06's own words.** ACC-06 reads "Every RPC added in TEN"; at the ★ `project_for_host`, which TEN added, gets **no** admin-writer method in this phase and is left to Phase 265. Confirm the narrowing by leaving the ★ ticked, or tick the box below. The phase's verification records ACC-06 as met at the ★ with this narrowing named.
 - [ ] The admin writer also gets a `projectForHost(host)` method.
   - Change: plan 266-05 Task 2, one method, one unit test, one guard disposition (`scoped-by-identity: the host names the project`).
 
@@ -138,7 +143,7 @@ These are not research assumptions, but they are visible to downstream and cheap
 
 - [x] ★ `grant.claim`, `grant.revoke`, `grant.assign` (an operator script's grant), `invitation.insert`, `invitation.delete`, `project.create`, `project.status`, `domain.insert`, `domain.primary`, `domain.delete`, `settings.write`, `customization.write`. `invitation.create` is not reused: it is already an entity action.
 - [ ] Other names (write them here): ______
-  - Change: plan 266-01 Tasks 1 and 2 (the second constraint and the trigger bodies), `83`, plan 266-04 if it runs. The names are in no TypeScript list.
+  - Change: plan 266-01 Tasks 1 and 3 (the second constraint and the trigger bodies), `83`, plan 266-04 if it runs. The names are in no TypeScript list.
 
 ### P2. Which project the per-project people methods act on
 
