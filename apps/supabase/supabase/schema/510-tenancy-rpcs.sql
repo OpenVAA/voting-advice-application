@@ -3,6 +3,7 @@
 -- Functions:
 -- - set_project_status() - change a project's lifecycle status
 -- - private.project_create() - write the rows a usable project needs
+-- - create_project() - create a usable project in an account
 --------------------------------------------------------------------------------
 -- set_project_status: change a project's lifecycle status
 --
@@ -124,3 +125,48 @@ FROM
   anon,
   authenticated,
   service_role;
+
+--------------------------------------------------------------------------------
+-- create_project: create a usable project in an account
+--
+-- SECURITY DEFINER because the seeding reads private.deployment_settings and calls private.project_create, which only the owner can execute. What it checks is the caller's own grants: the caller must hold `account.manage_projects` on the account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence, so an account that does not exist is reported, with P0002, only to a caller whose authority reaches every account.
+--
+-- It writes nothing itself. One call of private.project_create with a new id writes the project, its settings and, with a subdomain, its primary host; that function's refusals pass through unchanged. The project is created closed to voters, whatever the caller holds: its admin opens it through `open_for_voters`.
+--
+-- Returns the new project's id.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.create_project (
+  p_account_id uuid,
+  p_name text,
+  p_default_locale text,
+  p_locales text[] DEFAULT NULL,
+  p_subdomain text DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NOT COALESCE(public.user_can('account', p_account_id, 'account.manage_projects'), false) THEN
+    RAISE EXCEPTION 'create_project: the caller does not hold account.manage_projects on the account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = p_account_id) THEN
+    RAISE EXCEPTION 'create_project: the account does not exist'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  RETURN private.project_create(
+    gen_random_uuid(), p_account_id, p_name, p_default_locale, p_locales, false, p_subdomain
+  );
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text) TO authenticated;

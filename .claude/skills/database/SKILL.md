@@ -342,6 +342,19 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      not exist is `P0002` only for a holder of that permission at global scope and `42501` for
      everyone else, so it is no existence oracle; `22023` for a NULL argument. Every transition is
      allowed. Executable by `authenticated`, not by `anon`. `82-project-status.test.sql`.
+   - `create_project(account_id, name, default_locale, locales, subdomain)` (`510-tenancy-rpcs.sql`):
+     how an account admin or a global admin creates a project. `42501` unless the caller holds
+     `account.manage_projects` on the account, asked before existence, so an account that does not
+     exist is `P0002` only for a global holder. It writes nothing itself: one call of
+     `private.project_create` with a new id seeds the `projects` row (closed to voters, `active`),
+     its `app_settings` row holding only the deployment's `default_served_entity_types`, and, with a
+     subdomain, the primary host `<label>.<tenant zone>`. That function's refusals pass through:
+     `22023` blank name, `23514` locale list (the database checks only the shape of a locale code),
+     `23505` taken host, `OV101`/`OV102` label, `OV103` subdomain with no tenant zone. A NULL
+     subdomain writes no host. `private.project_create` checks no authority and is executable by no
+     API role; its other caller is the first-project step of the deployment bootstrap. `seed.sql`
+     and dev-seed's `ensureProject` create their projects with table writes, without the RPC.
+     `81-create-project.test.sql`.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
