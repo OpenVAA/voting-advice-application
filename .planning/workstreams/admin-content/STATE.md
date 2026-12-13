@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: N/A
-status: executing
-stopped_at: Restacked on akita-ship-wip (merge 0b56b57c9, pushed at 915e9d330); next: the review session's 8 deferred fixes, then Phase 245 (planning meanwhile)
-last_updated: 2026-12-13T21:00:31.788Z
-last_activity: 2026-12-13 -- Phase 241 planning complete
+current_plan: Not started
+status: Restack pending
+stopped_at: Phase 245 UI-SPEC approved; planning next (execution waits for the review session's 8 fixes)
+last_updated: "2026-12-13T22:38:19.489Z"
+last_activity: 2026-12-13
 progress:
   total_phases: 9
-  completed_phases: 2
-  total_plans: 23
+  completed_phases: 5
+  total_plans: 24
   completed_plans: 24
-  percent: 22
+  percent: 56
 ---
 
 # Project State
@@ -83,5 +83,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Phases 240 and 242 complete
-**Resume File:** .planning/workstreams/admin-content/phases/242-draft-questions-and-categories/242-VERIFICATION.md
+**Stopped At:** Phase 245 UI-SPEC approved; planning next (execution waits for the review session's 8 fixes)
+**Resume File:** .planning/workstreams/admin-content/phases/245-category-and-question-management/245-UI-SPEC.md
