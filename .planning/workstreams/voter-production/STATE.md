@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: Completed 221-07-PLAN.md
-last_updated: "2026-12-13T16:00:00.000Z"
+stopped_at: Completed 221-08-PLAN.md
+last_updated: "2026-12-13T16:30:00.000Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 16
-  percent: 47
+  completed_plans: 17
+  percent: 50
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
-Plan: 8 of 15
+Plan: 9 of 15
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [█████░░░░░] 47%
+Progress: [█████░░░░░] 50%
 
 ## Progress
 
@@ -42,13 +42,14 @@ Progress: [█████░░░░░] 47%
 
 **Velocity:**
 
-- Total plans completed: 8
+- Total plans completed: 9
 - Phase 221 P02: 15 min, 2 tasks, 10 files
 - Phase 221 P03: 15 min, 3 tasks, 4 files
 - Phase 221 P04: 50 min, 3 tasks, 13 files
 - Phase 221 P05: 15 min, 3 tasks, 2 files
 - Phase 221 P06: 3 min, 2 tasks, 3 files
 - Phase 221 P07: 3 min, 2 tasks, 5 files
+- Phase 221 P08: 35 min, 3 tasks, 7 files
 
 ## Accumulated Context
 
@@ -58,6 +59,7 @@ Progress: [█████░░░░░] 47%
 - Phase 218 (header and banner) starts only when the v2.19 review base is stable enough; record the base tip at its start.
 - [Phase 221]: 221-02: Video.load() keeps the current aspectRatio when new content has none, until the fill-mode rework
 - [Phase 221]: 221-03: caught errors are reported under the existing kinds error/rejection via reportClientError; CLIENT_ERROR_KINDS stays closed; media errors are reported by code-derived name only
+- [Phase 221]: 221-08: VideoTracking.add() merges an updater's result into the event; the watchdog owns error dismissal and watches every requested play regardless of autoPlay
 - [Phase 221]: 221-04: route.fulfill({ path }) with a plain 200 is enough for Chromium to load fixture media; no Range/206 handling
 - [Phase 221]: 221-04: serveVideoMedia overrides and hold are keyed on the clip label (q1, q3-loop, q5) and apply to both the WebM and MP4 source
 - [Phase 221]: 221-05: Library decision is native; Video.js 10 (@videojs/html 10.9.0) met parity but captions are browser-rendered with no SRT parser, the question route gains 82.1 KB gzip (ceiling 50 KB) and 10.x is ten weeks old
@@ -81,5 +83,5 @@ Progress: [█████░░░░░] 47%
 
 ## Session Continuity
 
-**Stopped At:** Completed 221-07-PLAN.md
+**Stopped At:** Completed 221-08-PLAN.md
 **Resume File:** None
