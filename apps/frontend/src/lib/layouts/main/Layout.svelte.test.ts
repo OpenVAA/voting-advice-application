@@ -5,6 +5,8 @@
  *
  * Every close path is covered: `LayoutContext.navigation.close()`, which the nav menus' close buttons and links call, the dialog's backdrop, and the Escape key. Escape is left alone when the menu is closed, when another handler has already taken the key, and while a modal dialog above the menu is open.
  *
+ * `Layout` also hands the project's `video` settings to the player it mounts.
+ *
  * The component is mounted for real against fake contexts, following `routes/contestant/(protected)/termsOfUseLayout.svelte.test.ts`, with the `<dialog>` platform of `dialogPlatform.testUtils.ts`. The assertion is on `document.activeElement`, because where focus lands is the behaviour under test.
  */
 
@@ -26,6 +28,12 @@ const video = $state<{ show: boolean; hasContent: boolean; player: unknown; mode
   mode: undefined
 });
 
+/** The app context's `appSettings`. A test may change `video` before it mounts its own `Layout`. */
+const appSettings = vi.hoisted(() => ({
+  header: { background: 'base-200' },
+  video: { waitingLoop: true, startMode: 'autoplay' as 'autoplay' | 'click' }
+}));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
@@ -33,7 +41,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     darkMode: false,
     appType: { current: 'admin' },
     appCustomization: { current: {} },
-    appSettings: { header: { background: 'base-200' } },
+    appSettings,
     getRoute: { current: () => '' },
     openFeedbackModal: { current: () => undefined }
   })
@@ -111,6 +119,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  appSettings.video = { waitingLoop: true, startMode: 'autoplay' };
   if (component) unmount(component);
   component = undefined;
   target.remove();
@@ -269,5 +278,25 @@ describe('Layout header', () => {
     const bar = target.querySelector<HTMLElement>('[data-testid="nav-menu-toggle"]')!.parentElement!;
     expect(bar.classList.contains('bg-base-200')).toBe(true);
     expect(header.querySelector('img')).toBeNull();
+  });
+});
+
+describe('Layout video settings', () => {
+  it('passes the project’s video start mode to the player: in click mode a loaded video waits for the play button', async () => {
+    unmount(component!);
+    appSettings.video = { waitingLoop: true, startMode: 'click' };
+    component = mount(Layout, { target, props: { menuId: 'testMenu', menu } });
+    flushSync();
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play');
+
+    const player = video.player as { load: (content: Record<string, unknown>) => Promise<boolean> };
+    const loaded = player.load({ title: 'Introduction', sources: ['/a.webm'], poster: '/p.jpg' });
+    await vi.advanceTimersByTimeAsync(300);
+    await expect(loaded).resolves.toBe(true);
+    flushSync();
+
+    expect(target.querySelector('[data-testid="video-play-button"]')).not.toBeNull();
+    expect(play).not.toHaveBeenCalled();
+    play.mockRestore();
   });
 });
