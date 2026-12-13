@@ -4,7 +4,7 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: N/A
 status: executing
-stopped_at: Phases 243 and 244 complete; Phase 241 executing (241-09); restack on akita-ship-wip follows Wave B
+stopped_at: Phases 243 and 244 complete; Phase 241 executing (241-10, full run); restack on akita-ship-wip follows Wave B
 last_updated: 2026-12-13T16:27:09.804Z
 last_activity: 2026-12-13 -- Phase 241 planning complete
 progress:
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 241 (Wave B; 243 and 244 complete)
-Plan: 241-09 of 10 (241-01..08 complete)
+Plan: 241-10 of 10 (241-01..09 complete; phase full run 241-full)
 Status: Executing
 Last activity: 2026-12-13
 

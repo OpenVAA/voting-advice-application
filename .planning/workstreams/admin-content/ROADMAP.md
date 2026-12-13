@@ -100,7 +100,7 @@ Plans:
 - [x] 241-06-PLAN.md — the four Pending-tasks dialog components on the kit (wave 3)
 - [x] 241-07-PLAN.md — question-info, argument-condensation and jobs pages on the kit; JobDetails and FeatureJobs localized (retro review I18N-1, its FeatureJobs/JobDetails half) (wave 3)
 - [x] 241-08-PLAN.md — contestant page and its components on the kit (wave 4)
-- [ ] 241-09-PLAN.md — `admin-a11y-scan` E2E project, markup guard in `lint:check`, admin-kit skill reference (wave 5)
+- [x] 241-09-PLAN.md — `admin-a11y-scan` E2E project, markup guard in `lint:check`, admin-kit skill reference (wave 5)
 - [ ] 241-10-PLAN.md — phase full E2E run `241-full` (wave 6)
 **UI hint**: yes
 
@@ -226,7 +226,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 241. Admin Kit and Existing Pages Migrated | v2.21 | 8/10 | In progress | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 9/10 | In progress | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
