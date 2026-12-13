@@ -1556,6 +1556,16 @@ export type Database = {
         Args: { p_confirm_entity: boolean; p_invitations: Json; p_project_id: string };
         Returns: Json;
       };
+      create_project: {
+        Args: {
+          p_account_id: string;
+          p_default_locale: string;
+          p_locales?: string[];
+          p_name: string;
+          p_subdomain?: string;
+        };
+        Returns: string;
+      };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };

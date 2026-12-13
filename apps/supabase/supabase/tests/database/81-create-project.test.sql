@@ -4,6 +4,8 @@
 --
 -- Section 2 asserts `private.project_create`, which no API role can execute: the three rows it writes, that a second call leaves existing rows as they are, and that a refused call leaves nothing behind.
 --
+-- Section 3 asserts `public.create_project`: who may call it, what one call writes, that a refused call writes nothing, that the owner's seeding call and the RPC write equal rows, and that the created project is usable by a voter and a contestant once its admin opens it.
+--
 -- `private.deployment_settings` is closed to every API role, so the file writes the tenant zone and the default served entity types as the owner, inside its transaction. Every assertion's description begins with `CREATE-PROJECT: `.
 --
 -- Depends on:
@@ -11,7 +13,7 @@
 -- - 100-tenancy.sql (public.projects.locales, private.project_locales_valid)
 -- - 109-deployment-settings.sql (tenant_zone, default_served_entity_types)
 -- - 306-project-domains.sql (public.project_domains and its rules)
--- - 510-tenancy-rpcs.sql (private.project_create)
+-- - 510-tenancy-rpcs.sql (private.project_create, public.create_project)
 BEGIN;
 
 SET
@@ -22,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (38);
+  plan (76);
 
 SELECT
   create_test_data ();
@@ -515,6 +517,707 @@ FROM
   ) AS checks (line)
 ORDER BY
   refused.n;
+
+SELECT
+  reset_role ();
+
+-- =====================================================================
+-- Section 3: public.create_project
+-- =====================================================================
+-- Three identities the fixture lacks: a project editor of project A, an admin of account B and a user with no grant.
+INSERT INTO
+  auth.users (
+    id,
+    instance_id,
+    email,
+    encrypted_password,
+    aud,
+    role,
+    email_confirmed_at,
+    raw_user_meta_data,
+    raw_app_meta_data,
+    created_at,
+    updated_at
+  )
+VALUES
+  (
+    'cccccccc-cccc-cccc-cccc-000000000811',
+    '00000000-0000-0000-0000-000000000000',
+    'editor_a@test.com',
+    '',
+    'authenticated',
+    'authenticated',
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+  ),
+  (
+    'cccccccc-cccc-cccc-cccc-000000000812',
+    '00000000-0000-0000-0000-000000000000',
+    'account_admin_b@test.com',
+    '',
+    'authenticated',
+    'authenticated',
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+  ),
+  (
+    'cccccccc-cccc-cccc-cccc-000000000813',
+    '00000000-0000-0000-0000-000000000000',
+    'no_grant@test.com',
+    '',
+    'authenticated',
+    'authenticated',
+    now(),
+    '{}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    'cccccccc-cccc-cccc-cccc-000000000811',
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'editor'
+  ),
+  (
+    'cccccccc-cccc-cccc-cccc-000000000812',
+    'account',
+    NULL,
+    test_id ('account_b'),
+    'admin'
+  );
+
+-- The fixture's grant rows are written by the first set_test_user call that is handed an identity's grants.
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('super_admin'),
+    test_user_grants ('super_admin')
+  );
+
+SELECT
+  reset_role ();
+
+-- One call of create_project by one identity, refused with the named code.
+CREATE FUNCTION pg_temp.refused_call (
+  p_user_id uuid,
+  p_account_id uuid,
+  p_default_locale text,
+  p_locales text[],
+  p_subdomain text,
+  p_code text,
+  p_what text
+) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
+BEGIN
+  PERFORM public.set_test_user('authenticated', p_user_id);
+
+  RETURN NEXT throws_ok(
+    format(
+      $sql$SELECT public.create_project (%L, 'Refused', %L, %L, %L)$sql$,
+      p_account_id, p_default_locale, p_locales, p_subdomain
+    ),
+    p_code,
+    NULL,
+    format('CREATE-PROJECT: create_project %s is refused with %s', p_what, p_code)
+  );
+
+  PERFORM public.reset_role();
+END;
+$fn$;
+
+-- The seeded rows of one project without the columns that differ between any two projects.
+CREATE FUNCTION pg_temp.project_shape (p_project_id uuid) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT to_jsonb(p) - 'id' - 'created_at' - 'updated_at' FROM public.projects p WHERE p.id = p_project_id;
+$fn$;
+
+CREATE FUNCTION pg_temp.domains_shape (p_project_id uuid) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_agg(to_jsonb(d) - 'host' - 'project_id' - 'verified_at' - 'created_at' - 'updated_at')
+  FROM public.project_domains d
+  WHERE d.project_id = p_project_id;
+$fn$;
+
+CREATE FUNCTION pg_temp.project_count () RETURNS bigint LANGUAGE sql AS $fn$
+  SELECT count(*) FROM public.projects;
+$fn$;
+
+SELECT
+  set_config(
+    't81.projects',
+    pg_temp.project_count ()::text,
+    true
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      (
+        SELECT
+          p.prosecdef
+          AND p.proconfig = ARRAY['search_path=""']
+        FROM
+          pg_proc p
+        WHERE
+          p.oid = to_regprocedure(
+            'public.create_project(uuid, text, text, text[], text)'
+          )
+      ),
+      false
+    ),
+    'CREATE-PROJECT: create_project is SECURITY DEFINER and pins an empty search_path'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'anon',
+        to_regprocedure(
+          'public.create_project(uuid, text, text, text[], text)'
+        ),
+        'EXECUTE'
+      )
+      AND has_function_privilege(
+        'authenticated',
+        to_regprocedure(
+          'public.create_project(uuid, text, text, text[], text)'
+        ),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'CREATE-PROJECT: anon cannot EXECUTE create_project and authenticated can'
+  );
+
+-- Authority: only a holder of account.manage_projects on the account creates a project in it.
+SELECT
+  checks.line
+FROM
+  (
+    VALUES
+      (
+        1,
+        test_user_id ('admin_a'),
+        test_id ('account_a'),
+        'by a project admin for its account'
+      ),
+      (
+        2,
+        'cccccccc-cccc-cccc-cccc-000000000811'::uuid,
+        test_id ('account_a'),
+        'by a project editor for its account'
+      ),
+      (
+        3,
+        'cccccccc-cccc-cccc-cccc-000000000812'::uuid,
+        test_id ('account_a'),
+        'by the admin of account B for account A'
+      ),
+      (
+        4,
+        test_user_id ('candidate_a'),
+        test_id ('account_a'),
+        'by a candidate for its account'
+      ),
+      (
+        5,
+        'cccccccc-cccc-cccc-cccc-000000000813'::uuid,
+        test_id ('account_a'),
+        'by a user with no grant'
+      ),
+      (
+        6,
+        test_user_id ('account_admin_a'),
+        test_id ('account_b'),
+        'by the admin of account A for account B'
+      ),
+      (
+        7,
+        test_user_id ('account_admin_a'),
+        '81810000-0000-4000-8000-0000000000aa'::uuid,
+        'by an account admin for an account that does not exist'
+      )
+  ) AS refused (n, user_id, account_id, what)
+  CROSS JOIN LATERAL pg_temp.refused_call (
+    refused.user_id,
+    refused.account_id,
+    'en',
+    NULL,
+    'refused',
+    '42501',
+    refused.what
+  ) AS checks (line)
+ORDER BY
+  refused.n;
+
+SELECT
+  checks.line
+FROM
+  pg_temp.refused_call (
+    test_user_id ('super_admin'),
+    '81810000-0000-4000-8000-0000000000aa',
+    'en',
+    NULL,
+    'refused',
+    'P0002',
+    'by a global admin for an account that does not exist'
+  ) AS checks (line);
+
+SELECT
+  is (
+    pg_temp.project_count ()::text,
+    current_setting('t81.projects'),
+    'CREATE-PROJECT: no project exists that did not before the refused calls'
+  );
+
+-- Creation.
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT set_config('t81.north', public.create_project (%L, 'North', 'fi', '{fi,sv,en}', 'north')::text, true)$$,
+      test_id ('account_a')
+    ),
+    'CREATE-PROJECT: an account admin creates a project in its account'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    pg_temp.project_shape (
+      NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    jsonb_build_object(
+      'account_id',
+      test_id ('account_a'),
+      'name',
+      'North',
+      'default_locale',
+      'fi',
+      'locales',
+      '["fi", "sv", "en"]'::jsonb,
+      'status',
+      'active',
+      'open_for_voters',
+      false
+    ),
+    'CREATE-PROJECT: the created project is in the account with the given name and locales, active and closed to voters'
+  );
+
+SELECT
+  is (
+    pg_temp.rows_of (
+      NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    'projects=1 app_settings=1 project_domains=1',
+    'CREATE-PROJECT: it has one settings row and one host'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        format(
+          '%s %s primary=%s verified=%s',
+          d.host,
+          d.kind,
+          d.is_primary,
+          d.verified_at IS NOT NULL
+        )
+      FROM
+        public.project_domains d
+      WHERE
+        d.project_id = NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    'north.vaa.example.org subdomain primary=t verified=t',
+    'CREATE-PROJECT: the host is the label under the tenant zone, a verified primary subdomain'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    public.project_for_host ('north.vaa.example.org'),
+    NULLIF(current_setting('t81.north', true), '')::uuid,
+    'CREATE-PROJECT: project_for_host answers the created project at its host'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('super_admin'));
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT set_config('t81.south', public.create_project (%L, 'South', 'en', NULL, 'south')::text, true)$$,
+      test_id ('account_a')
+    ),
+    'CREATE-PROJECT: a global admin creates a project in account A'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        p.account_id
+      FROM
+        public.projects p
+      WHERE
+        p.id = NULLIF(current_setting('t81.south', true), '')::uuid
+    ),
+    test_id ('account_a'),
+    'CREATE-PROJECT: and that project is in account A'
+  );
+
+SELECT
+  set_config(
+    't81.projects',
+    pg_temp.project_count ()::text,
+    true
+  );
+
+SELECT
+  checks.line
+FROM
+  (
+    VALUES
+      (
+        1,
+        'fi',
+        '{fi,sv}'::text[],
+        'north',
+        '23505',
+        'with a label another project holds'
+      ),
+      (
+        2,
+        'fi',
+        '{fi,sv}'::text[],
+        'www',
+        'OV102',
+        'with a reserved label'
+      ),
+      (
+        3,
+        'fi',
+        '{sv,en}'::text[],
+        'east',
+        '23514',
+        'with a locale list that lacks the default'
+      )
+  ) AS refused (n, default_locale, locales, subdomain, code, what)
+  CROSS JOIN LATERAL pg_temp.refused_call (
+    test_user_id ('account_admin_a'),
+    test_id ('account_a'),
+    refused.default_locale,
+    refused.locales,
+    refused.subdomain,
+    refused.code,
+    refused.what
+  ) AS checks (line)
+ORDER BY
+  refused.n;
+
+SELECT
+  is (
+    pg_temp.project_count ()::text,
+    current_setting('t81.projects'),
+    'CREATE-PROJECT: no project exists that did not before the three refused calls'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT set_config('t81.plain', public.create_project (%L, 'Plain', 'en')::text, true)$$,
+      test_id ('account_a')
+    ),
+    'CREATE-PROJECT: a call with no locale list and no subdomain is accepted'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        format(
+          '%s locales_null=%s',
+          pg_temp.rows_of (p.id),
+          p.locales IS NULL
+        )
+      FROM
+        public.projects p
+      WHERE
+        p.id = NULLIF(current_setting('t81.plain', true), '')::uuid
+    ),
+    'projects=1 app_settings=1 project_domains=0 locales_null=t',
+    'CREATE-PROJECT: it stores no locale subset and writes no host'
+  );
+
+-- Bootstrap equality: the owner's seeding call and the RPC write the same rows.
+SELECT
+  is (
+    private.project_create (
+      '81810000-0000-4000-8000-000000000005',
+      test_id ('account_a'),
+      'North',
+      'fi',
+      '{fi,sv,en}',
+      false,
+      'north-twin'
+    ),
+    '81810000-0000-4000-8000-000000000005'::uuid,
+    'CREATE-PROJECT: the owner seeds a project with a chosen id and the arguments of the RPC call'
+  );
+
+SELECT
+  is (
+    pg_temp.project_shape ('81810000-0000-4000-8000-000000000005'),
+    pg_temp.project_shape (
+      NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    'CREATE-PROJECT: the seeded project row equals the row the RPC wrote, apart from id and timestamps'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        s.settings
+      FROM
+        public.app_settings s
+      WHERE
+        s.project_id = '81810000-0000-4000-8000-000000000005'
+    ),
+    (
+      SELECT
+        s.settings
+      FROM
+        public.app_settings s
+      WHERE
+        s.project_id = NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    'CREATE-PROJECT: the seeded settings equal the settings the RPC wrote'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        s.settings
+      FROM
+        public.app_settings s
+      WHERE
+        s.project_id = NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    '{"contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": ["email"]}}}}'::jsonb,
+    'CREATE-PROJECT: and the settings the RPC wrote hold exactly the deployment''s default served entity types'
+  );
+
+SELECT
+  is (
+    pg_temp.domains_shape ('81810000-0000-4000-8000-000000000005'),
+    pg_temp.domains_shape (
+      NULLIF(current_setting('t81.north', true), '')::uuid
+    ),
+    'CREATE-PROJECT: the seeded host row equals the row the RPC wrote, apart from host, project and timestamps'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        public.project_domains d
+      WHERE
+        d.project_id IN (
+          '81810000-0000-4000-8000-000000000005',
+          NULLIF(current_setting('t81.north', true), '')::uuid
+        )
+        AND d.verified_at IS NOT NULL
+    ),
+    2::bigint,
+    'CREATE-PROJECT: both hosts are verified'
+  );
+
+-- Usable with no further SQL.
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    format(
+      'open=%s settings=%s',
+      public.project_open_for_voters (
+        NULLIF(current_setting('t81.north', true), '')::uuid
+      ),
+      (
+        SELECT
+          count(*)
+        FROM
+          public.app_settings s
+        WHERE
+          s.project_id = NULLIF(current_setting('t81.north', true), '')::uuid
+      )
+    ),
+    'open=f settings=0',
+    'CREATE-PROJECT: before it is opened the created project is closed to anon and its settings are not visible'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+SELECT
+  is (
+    pg_temp.affected (
+      format(
+        $$UPDATE public.projects SET open_for_voters = true WHERE id = %L$$,
+        NULLIF(current_setting('t81.north', true), '')
+      )
+    ),
+    1,
+    'CREATE-PROJECT: the account admin opens the created project through the table'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    format(
+      'open=%s served=%s',
+      public.project_open_for_voters (
+        NULLIF(current_setting('t81.north', true), '')::uuid
+      ),
+      (
+        SELECT
+          s.settings #> '{contestantApp,servedEntityTypes}'
+        FROM
+          public.app_settings s
+        WHERE
+          s.project_id = NULLIF(current_setting('t81.north', true), '')::uuid
+      )
+    ),
+    'open=t served={"candidate": {"registrationModes": ["email"]}}',
+    'CREATE-PROJECT: once opened anon reads the project as open and its settings with the deployment default inside'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    format(
+      'email=%s code=%s',
+      private.registration_mode_allowed (
+        NULLIF(current_setting('t81.north', true), '')::uuid,
+        'candidate',
+        'email'
+      ),
+      private.registration_mode_allowed (
+        NULLIF(current_setting('t81.north', true), '')::uuid,
+        'candidate',
+        'code'
+      )
+    ),
+    'email=t code=f',
+    'CREATE-PROJECT: in the created project a candidate may register by email and not by code'
+  );
+
+SELECT
+  is (
+    format(
+      'editing=%s closed=%s',
+      private.project_contestant_editing (
+        NULLIF(current_setting('t81.north', true), '')::uuid
+      ),
+      private.project_contestant_app_closed (
+        NULLIF(current_setting('t81.north', true), '')::uuid
+      )
+    ),
+    'editing=open closed=f',
+    'CREATE-PROJECT: contestant editing is open in the created project and its contestant app is not closed'
+  );
+
+-- A deployment with no tenant zone.
+UPDATE private.deployment_settings
+SET
+  tenant_zone = NULL;
+
+SELECT
+  set_config(
+    't81.projects',
+    pg_temp.project_count ()::text,
+    true
+  );
+
+SELECT
+  checks.line
+FROM
+  pg_temp.refused_call (
+    test_user_id ('account_admin_a'),
+    test_id ('account_a'),
+    'en',
+    NULL,
+    'west',
+    'OV103',
+    'with a subdomain while the deployment has no tenant zone'
+  ) AS checks (line);
+
+SELECT
+  is (
+    pg_temp.project_count ()::text,
+    current_setting('t81.projects'),
+    'CREATE-PROJECT: and that call wrote no project'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT public.create_project (%L, 'Zoneless', 'en')$$,
+      test_id ('account_a')
+    ),
+    'CREATE-PROJECT: with no tenant zone a call without a subdomain still creates a project'
+  );
 
 SELECT
   reset_role ();
