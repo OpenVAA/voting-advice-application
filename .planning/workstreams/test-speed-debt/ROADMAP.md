@@ -56,7 +56,17 @@ Plans:
   4. The small gates are added or fixed: `yarn dedupe --check` in CI, `.sql` in the lint-staged Prettier glob, the frontend lint covering its root config files, the `svelte/store` guard covering `require()`, the project-scoped query guard fixtures typechecked, linted and formatted, the docs scripts typechecked, `validate:links --check` on pull requests, and the infra-validate glob reaching deeper roots.
   5. Repository hygiene: `.bg-shell/manifest.json` untracked and ignored, the unused root `glob` devDependency and the docs app's dead Vitest browser config removed, and `tsBuildInfoFile` set in the three workspaces lacking it.
   6. The possibly-stale CI todos (`chain-d-n1-planning-reference-scan`, `pre-commit-eslint-red-on-mjs-and-apps-docs`, `package-tests-outside-tsconfig-include`) are checked and either closed as done or fixed.
-**Plans**: TBD
+**Plans**: 8 plans
+
+Plans:
+- [ ] 251-01-PLAN.md — Hygiene (.bg-shell, tsBuildInfoFile, root glob, docs browser project), lockfile dedupe with the CI dedupe gate, cross-spawn waiver closed (wave 1)
+- [ ] 251-02-PLAN.md — Lint reach: apps/frontend and ten packages lint the whole workspace; store guard proves the require() boundary (wave 2)
+- [ ] 251-03-PLAN.md — Package spec files type-checked through per-package tsconfig.test.json (wave 3)
+- [ ] 251-04-PLAN.md — Docs scripts typecheck, guard fixtures typechecked/linted/formatted, .sql in lint-staged, stale todos re-measured (wave 4)
+- [ ] 251-05-PLAN.md — Markdown triggers CI, docs link check on pull requests, terraform root discovery at any depth (wave 5)
+- [ ] 251-06-PLAN.md — Yarn-install reach held by a test; Supabase job verdicts and conditional consolidation (wave 6)
+- [ ] 251-07-PLAN.md — e2e-run.sh --no-restore, admin-access queued first, CI wiring, back-to-back targeted runs (wave 7)
+- [ ] 251-08-PLAN.md — All gates at the tip, the full E2E run against 250-rebased-ref, todo ledger (wave 8)
 
 ### Phase 252: Low-Attention Bug Fixes
 
