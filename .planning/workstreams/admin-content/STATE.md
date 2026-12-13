@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: Not started
-status: Restack pending
+status: planning
 stopped_at: Phase 245 UI-SPEC approved; planning next (execution waits for the review session's 8 fixes)
 last_updated: "2026-12-13T22:38:19.489Z"
 last_activity: 2026-12-13
