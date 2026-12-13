@@ -2,7 +2,7 @@
 phase: 221
 slug: video-audit-and-player-rework
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-12-13
 ---
@@ -38,26 +38,26 @@ created: 2026-12-13
 
 ## Per-Task Verification Map
 
-Task ids do not exist yet. The planner binds each row to its `221-NN-Tn` task and fills Plan and Wave; rows are keyed by requirement until then.
+Rows are bound to `221-NN-Tn` (plan NN, task n). Plans and waves: W1 01, 02, 03 · W2 04, 05 · W3 06, 07 · W4 08 · W5 09 · W6 10 · W7 11 · W8 12 · W9 13 · W10 14.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| (bind) | audit plan | — | VIDEO-01 | — | N/A | doc check | verifier: `grep` `221-AUDIT.md` for findings rows without a `fix-in-221` / `fix-in-222` / `accepted` disposition (expect 0); every PITFALLS Pitfall 5 item present as a row | ❌ created by the audit plan | ⬜ pending |
-| (bind) | spike plan | — | VIDEO-01 (D-13/D-16) | — | N/A | doc check | `221-AUDIT.md` § Library decision records the Video.js 10 (`@videojs/html`) verdict on all four criteria with evidence; install behind `checkpoint:human-verify` | ❌ created by the spike plan | ⬜ pending |
-| (bind) | — | — | VIDEO-02 | — | N/A | unit (mount) | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/Video.svelte.test.ts` — shell API stable: `load` → `Promise<boolean>`, `togglePlay('pause')`, `toggleTranscript()`, `bind:mode` | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-02 | — | N/A | unit | `yarn workspace @openvaa/frontend test:unit src/lib/contexts/layout/VideoController.svelte.test.ts` (unchanged semantics) | ✅ | ⬜ pending |
-| (bind) | — | — | VIDEO-02, VIDEO-04, VIDEO-05 | — | N/A | unit (table, RED→GREEN) | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/videoPlayback.test.ts` — every reducer transition, incl. load-token supersession of overlapping `load()` calls | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-02 | T-221-01 | transcript/cue text rendered only through `sanitizeHtml` | unit | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/videoCues.test.ts` | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-03 | T-221-04 | unknown `alignment` falls back to `center` via a static lookup, never interpolated | unit (RED→GREEN) | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/videoSizing.test.ts` — ratio guard (0, NaN, Infinity), measured replaces configured, alignment map | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-03 | — | N/A | E2E (Chromium) | `--project perm-question-video`: fitted box `boundingBox()` equal before/after `loadedmetadata`; configured-equal-ratio equal; unequal ratio resizes exactly once | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-04 | — | N/A | unit (mount) + E2E (Chromium mobile emulation) | `Video.svelte.test.ts`; `--project perm-question-video`: loop shown with `waitingSources` and allowed; poster under reduced motion (`emulateMedia` + in-page `matchMedia` control assertion), `saveData` stub, kill switch, rejected loop; loop toggle labelled and keyboard-operable; pause sticky | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-04 (D-02) | — | N/A | unit + E2E | `--project perm-question-video`: `startMode: 'click'` shows poster plus button (re-seeded via `updateAppSettings`, restored in `afterAll`) | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-05 | T-221-02, T-221-03 | `NotAllowedError` → visible labelled central play button, debug log only, no report; other rejection → button plus one scrubbed POST to `/api/client-error` naming the type, no media URL | unit + E2E | `Video.svelte.test.ts`; `--project perm-question-video` (`addInitScript` play stub, `waitForRequest`) | ❌ W0 | ⬜ pending |
-| (bind) | — | — | VIDEO-05 | T-221-02, T-221-03 | `reportClientError` scrubs, dedups, caps at `MAX_REPORTS_PER_PAGE` | unit | `yarn workspace @openvaa/frontend test:unit src/lib/clientErrors/reporter.test.ts` | ✅ (extend) | ⬜ pending |
-| (bind) | — | — | VIDEO-04 (settings, D-01/D-02) | T-221-05 | strict schema accepts the shipped `video` defaults, rejects an unknown key and a bad enum | unit | `yarn workspace @openvaa/app-shared test:unit` (`storedSettings.schema.test.ts`) | ✅ (extend) | ⬜ pending |
-| (bind) | — | — | VIDEO-04 (i18n) | — | N/A | unit + assert | `lib/i18n/tests/translations.test.ts`; `yarn assert:i18n-catalog-namespaces` (new `components.video.*` keys in all 7 catalogs) | ✅ | ⬜ pending |
-| (bind) | final plan | — | VIDEO-01..05 | — | N/A | full E2E | full run, `218-full` 1027 + summed deltas | ✅ | ⬜ pending |
-| (bind) | — | — | D-14/D-17 WebKit | — | N/A | E2E (WebKit, CI only) | the CI-only WebKit video project (rejection, loop, reduced-motion specs) plus the wiring assertion that CI declares it; the assertion runs locally, the project does not | ❌ W0 | ⬜ pending |
+| 221-01-T2 | 221-01 | 1 | VIDEO-01 | — | N/A | doc check | verifier: `grep` `221-AUDIT.md` for findings rows without a `fix-in-221` / `fix-in-222` / `accepted` disposition (expect 0); every PITFALLS Pitfall 5 item present as a row | ❌ created by the audit plan | ⬜ pending |
+| 221-05-T1, 221-05-T3 | 221-05 | 2 | VIDEO-01 (D-13/D-16) | — | N/A | doc check | `221-AUDIT.md` § Library decision records the Video.js 10 (`@videojs/html`) verdict on all four criteria with evidence; install behind `checkpoint:human-verify` | ❌ created by the spike plan | ⬜ pending |
+| 221-09-T1, 221-09-T2 | 221-09 | 5 | VIDEO-02 | — | N/A | unit (mount) | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/Video.svelte.test.ts` — shell API stable: `load` → `Promise<boolean>`, `togglePlay('pause')`, `toggleTranscript()`, `bind:mode` | ❌ W0 | ⬜ pending |
+| 221-08-T2 (re-run by every later plan) | 221-08 | 4 | VIDEO-02 | — | N/A | unit | `yarn workspace @openvaa/frontend test:unit src/lib/contexts/layout/VideoController.svelte.test.ts` (unchanged semantics) | ✅ | ⬜ pending |
+| 221-06-T1, 221-06-T2 | 221-06 | 3 | VIDEO-02, VIDEO-04, VIDEO-05 | — | N/A | unit (table, RED→GREEN) | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/videoPlayback.test.ts` — every reducer transition, incl. load-token supersession of overlapping `load()` calls | ❌ W0 | ⬜ pending |
+| 221-07-T2 | 221-07 | 3 | VIDEO-02 | T-221-01 | transcript/cue text rendered only through `sanitizeHtml` | unit | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/videoCues.test.ts` | ❌ W0 | ⬜ pending |
+| 221-07-T1 | 221-07 | 3 | VIDEO-03 | T-221-04 | unknown `alignment` falls back to `center` via a static lookup, never interpolated | unit (RED→GREEN) | `yarn workspace @openvaa/frontend test:unit src/lib/components/video/videoSizing.test.ts` — ratio guard (0, NaN, Infinity), measured replaces configured, alignment map | ❌ W0 | ⬜ pending |
+| 221-12-T1, 221-12-T3 | 221-12 | 8 | VIDEO-03 | — | N/A | E2E (Chromium) | `--project perm-question-video`: fitted box `boundingBox()` equal before/after `loadedmetadata`; configured-equal-ratio equal; unequal ratio resizes exactly once | ❌ W0 | ⬜ pending |
+| 221-10-T1/T2 (loop plays, press-to-play), 221-11-T1/T2 (toggle, gates, phone) | 221-10, 221-11 | 6, 7 | VIDEO-04 | — | N/A | unit (mount) + E2E (Chromium mobile emulation) | `Video.svelte.test.ts`; `--project perm-question-video`: loop shown with `waitingSources` and allowed; poster under reduced motion (`emulateMedia` + in-page `matchMedia` control assertion), `saveData` stub, kill switch, rejected loop; loop toggle labelled and keyboard-operable; pause sticky | ❌ W0 | ⬜ pending |
+| 221-10-T1, 221-10-T2 | 221-10 | 6 | VIDEO-04 (D-02) | — | N/A | unit + E2E | `--project perm-question-video`: `startMode: 'click'` shows poster plus button (re-seeded via `updateAppSettings`, restored in `afterAll`) | ❌ W0 | ⬜ pending |
+| 221-10-T1, 221-10-T2 | 221-10 | 6 | VIDEO-05 | T-221-02, T-221-03 | `NotAllowedError` → visible labelled central play button, debug log only, no report; other rejection → button plus one scrubbed POST to `/api/client-error` naming the type, no media URL | unit + E2E | `Video.svelte.test.ts`; `--project perm-question-video` (`addInitScript` play stub, `waitForRequest`) | ❌ W0 | ⬜ pending |
+| 221-03-T1 | 221-03 | 1 | VIDEO-05 | T-221-02, T-221-03 | `reportClientError` scrubs, dedups, caps at `MAX_REPORTS_PER_PAGE` | unit | `yarn workspace @openvaa/frontend test:unit src/lib/clientErrors/reporter.test.ts` | ✅ (extend) | ⬜ pending |
+| 221-02-T1 | 221-02 | 1 | VIDEO-04 (settings, D-01/D-02) | T-221-05 | strict schema accepts the shipped `video` defaults and rejects an unknown key; an unknown `startMode` parses as absent (tolerant, as `header.background`), so only the two known modes reach the app | unit | `yarn workspace @openvaa/app-shared test:unit` (`storedSettings.schema.test.ts`) | ✅ (extend) | ⬜ pending |
+| 221-09-T2, 221-10-T3, 221-11-T2 | 221-09, 221-10, 221-11 | 5, 6, 7 | VIDEO-04 (i18n) | — | N/A | unit + assert | `lib/i18n/tests/translations.test.ts`; `yarn assert:i18n-catalog-namespaces` (new `components.video.*` keys in all 7 catalogs) | ✅ | ⬜ pending |
+| 221-14-T3 | 221-14 | 10 | VIDEO-01..05 | — | N/A | full E2E | full run, `218-full` 1027 + summed deltas | ✅ | ⬜ pending |
+| 221-13-T1 | 221-13 | 9 | D-14/D-17 WebKit | — | N/A | E2E (WebKit, CI only) | the CI-only WebKit video project (rejection, loop, reduced-motion specs) plus the wiring assertion that CI declares it; the assertion runs locally, the project does not | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -67,12 +67,12 @@ Threat refs (from `221-RESEARCH.md` § Security Domain): T-221-01 HTML injection
 
 ## Wave 0 Requirements
 
-- [ ] `apps/frontend/src/lib/components/video/videoPlayback.test.ts`, `videoSizing.test.ts`, `videoCues.test.ts` — VIDEO-02/03/04/05
-- [ ] `apps/frontend/src/lib/components/video/Video.svelte.test.ts`, with shared jsdom media stubs (extract the `Layout.svelte.test.ts:80-92` prototype stub into `lib/testing/` and reuse it; `play` stubbed to reject with `DOMException('…', 'NotAllowedError')`, per-instance `videoWidth`/`videoHeight`)
-- [ ] `tests/tests/fixtures/media/*` — tiny deterministic WebM (VP9, listed first), VTT and JPEG fixtures generated with `/usr/bin/ffmpeg` (16:9 main 2 s, 9:16 loop 1 s, 0.8-ratio clip, 1-cue `.vtt`, poster), served for `/e2e-placeholder/**` with `page.route(…, r => r.fulfill({ path }))`; verify interception (range requests) in a red-first run, else upload to the seed's public bucket
-- [ ] `tests/tests/fixtures/shared/video.fixture.ts` — play-button, loop-toggle and loop-element locators (new `testIds.shared.*`)
-- [ ] dev-seed `perm-question-video.ts` — one carrier with `waitingSources`, one without `aspectRatio` (fitted), existing q1/q3/q5 titles kept
-- [ ] CI-only WebKit video project behind an env opt-in, plus its wiring assertion (WebKit itself is not installable locally: D-17)
+- [ ] `apps/frontend/src/lib/components/video/videoPlayback.test.ts`, `videoSizing.test.ts`, `videoCues.test.ts` — VIDEO-02/03/04/05 (221-06, 221-07)
+- [ ] `apps/frontend/src/lib/components/video/Video.svelte.test.ts`, with shared jsdom media stubs (extract the `Layout.svelte.test.ts:80-92` prototype stub into `lib/testing/` and reuse it; `play` stubbed to reject with `DOMException('…', 'NotAllowedError')`, per-instance `videoWidth`/`videoHeight`) (stub: 221-03; mount test: 221-09)
+- [ ] `tests/tests/fixtures/media/*` — tiny deterministic WebM (VP9, listed first), VTT and JPEG fixtures generated with `/usr/bin/ffmpeg` (16:9 main 2 s, 9:16 loop 1 s, 0.8-ratio clip, 1-cue `.vtt`, poster), served for `/e2e-placeholder/**` with `page.route(…, r => r.fulfill({ path }))`; verify interception (range requests) in a red-first run, else upload to the seed's public bucket (221-04)
+- [ ] `tests/tests/fixtures/shared/video.fixture.ts` — play-button, loop-toggle and loop-element locators (new `testIds.shared.*`) (221-04)
+- [ ] dev-seed `perm-question-video.ts` — one carrier with `waitingSources`, one without `aspectRatio` (fitted), existing q1/q3/q5 titles kept (221-04)
+- [ ] CI-only WebKit video project behind an env opt-in, plus its wiring assertion (WebKit itself is not installable locally: D-17) (221-13)
 
 ---
 
@@ -82,17 +82,17 @@ Threat refs (from `221-RESEARCH.md` § Security Domain): T-221-01 HTML injection
 |----------|-------------|------------|-------------------|
 | Real iPhone: Low Power Mode on (muted autoplay rejected, play events possibly still fired), native fullscreen | VIDEO-04, VIDEO-05 (D-14) | needs a physical device; Playwright WebKit is not iOS | Carried to Phase 222's device walk; does not block closing 221 |
 | Library decision (Video.js 10 vs native) | VIDEO-01 (D-16) | judgement over four criteria, including the support horizon | Read `221-AUDIT.md` § Library decision and its evidence at verify-work |
-| Fitted-mode box height (`min(36rem, 100cqw)` proposed) and loop-pause persistence (`sessionStorage` proposed) | VIDEO-03, VIDEO-04 | design choices left to discretion | Confirm at the UI checkpoint |
+| Fitted-mode box height (`min(36rem, 100cqw)` proposed) and loop-pause persistence (`sessionStorage` proposed) | VIDEO-03, VIDEO-04 | design choices left to discretion | Confirm at the UI checkpoint (221-13-T3) |
 
 ---
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
 - [x] Feedback latency < 30s (unit)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
