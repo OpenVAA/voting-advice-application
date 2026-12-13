@@ -27,6 +27,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Quick win: frontend renames silently break generated docs Source links"
+resolves_phase: 251
 ---
 
 ## Problem
@@ -64,3 +65,18 @@ moved page, and a README or PR template link to a missing docs anchor.
 - `.github/workflows/docs.yml`: `branches:` `- main` and `paths:` `- "apps/docs/**"` under `on: push:`, plus `workflow_dispatch:`.
 - `.github/workflows/main.yaml`: `paths-ignore:` `- "**.md"` on both `push` and `pull_request`.
 - Phase 168 handoff: `.planning/phases/168-docs-site-rewrite-strapi-to-supabase/168-DOCS-AUDIT.md` § Residue and § Handoff to Phase 169.
+
+## Resolution (phase 251, plan 05)
+
+Option 1. Commit `06e2d33c1` adds the step "Check every docs link resolves (validate:links --check)", running
+`yarn workspace @openvaa/docs validate:links --check`, to `frontend-and-shared-module-validation` directly after
+`yarn lint:check`. The job has run `yarn build` before it; the checker reads sources.
+
+- Red then green: the `mainWorkflowGates.test.ts` case "runs `validate:links --check` after `yarn lint:check`" failed
+  before the edit (`expected -1 to be greater than 7`) and passes after it.
+- The command itself, red then green: `[x](/no-such-page)` appended to
+  `apps/docs/src/routes/(content)/developers-guide/deployment/+page.md` made it exit 1 with one `md-link` finding
+  (`Target not found: /no-such-page`, total findings 1); after reverting the page it exits 0 with 0 findings.
+- The same commit stops main.yaml ignoring Markdown outside `.planning/`, so a pull request that changes only docs
+  pages now runs the check too.
+- Live check for the first CI run: the step is present in the lint job and green.

@@ -25,6 +25,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Fix the comment or the glob; also count only dirs with .tf"
+resolves_phase: 251
 ---
 
 ## Problem
@@ -45,3 +46,16 @@ Either reword the workflow comment to state the depth limit, or discover roots a
 `infra/modules/` that hold a `.tf` file with a `terraform { backend ... }` block (or a tracked `.terraform.lock.hcl`),
 and make the validate loop skip, or fail on, a matched directory with no `.tf` file. Prove the second part red first
 with a fixture directory that holds no `.tf` file.
+
+## Resolution (phase 251, plan 05)
+
+The second fix. Commit `dd2191acb`: `validate` in `infra/scripts/terraform-checks.sh` discovers its roots as the
+directories under `infra/` outside `infra/modules/` that hold a `.tf` file, at any depth, skipping `.terraform/`
+caches (`find`, `dirname`, `LC_ALL=C sort -u`; no `-printf` or `mapfile`, so macOS bash 3.2 and BSD find run it).
+`require_reached` and `REQUIRED_ROOTS` are unchanged. The main.yaml infra-validate comment now says what the
+discovery reaches. `plan-examples`, `test-modules` and `test-bootstrap` are unchanged.
+
+- Red then green: the harness now writes a `main.tf` into each root and module, and two new `validate` cases, a root at
+  `infra/envs/prod/eu/aws` and a `.tf`-less `infra/envs/staging/docs`, failed before the script change (2 failed /
+  25 passed) and pass after it (27 / 27; the infra suite 1046 / 1046).
+- On this tree, against a stub `terraform`, it validates the same 8 roots as before.

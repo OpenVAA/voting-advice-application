@@ -3,7 +3,7 @@ title: A Markdown-only change can break a unit test, but `paths-ignore "**.md"` 
 created: 2026-09-14
 source_phase: 160-agent-docs-skills-refresh
 source_plan: regression-gate
-resolves_phase: null
+resolves_phase: 251
 priority: medium
 suggested_phase: future-ci-hygiene
 tags: [tests, ci, improvement]
@@ -20,10 +20,10 @@ triage:
   size: S
   prod_risk: L
   user_visible: no
-  needs_decision: yes
+  needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Choose: drop **.md paths-ignore or move doc guards to a docs job; quick win once decided"
+  note: "Choose: drop **.md paths-ignore or move doc guards to a docs job; quick win once decided. Decided by the phase 251 context: option 1 (widen the path filter, leave the tests)"
 ---
 
 # `paths-ignore: "**.md"` and doc-reading guards are mutually exclusive, and the repo has both
@@ -84,3 +84,25 @@ Option 1 or 2 addresses the class; option 3 only reduces how often this particul
 Reword any allowlisted line in `CLAUDE.md`, push a Markdown-only commit, and confirm the guard
 runs and fails in CI rather than passing silently. A green run on a doc-only PR that does not
 execute `e2eDocPreconditionGate.test.ts` is the bug, not the fix.
+
+## Resolution (phase 251, plan 05)
+
+Option 1, as the phase 251 context decided. Commit `06e2d33c1`: both `on.push` and `on.pull_request` in
+`.github/workflows/main.yaml` replace `paths-ignore: "**.md"` with `".planning/**"` and keep the two `.env.example`
+entries. The `ci-evidence/**` comment now says a commit touching only `.planning/` produces no run.
+
+- No CI step reads `.planning/`: `git grep -n "\.planning" -- '*.test.ts' '*.test.mjs' 'scripts/*.mjs' 'infra/scripts/*.sh'`
+  finds comments, path exclusions in the `assert-*` guards, and `build-push-image.sh`'s refusal of a tree holding
+  `.planning/` (a deploy script, not a main.yaml step).
+- Red then green: `scripts/tests/mainWorkflowGates.test.ts` gained a `main.yaml triggers` describe (one case per
+  trigger: `.planning/**` listed, no `.md` entry). Before the edit it failed on both triggers
+  (`expected [ '**.md', '**/*/.env.example', …(1) ] to include '.planning/**'`); after it, it passes.
+  `yarn lint:workflows` exits 0.
+- Not wired into CI, and red on this tree: `.claude/scripts/audit-skill-links.sh` exits 1 (28 files with dangling
+  citations) and `.claude/scripts/audit-skill-routing.sh` exits 1 (6 violations). They are scripts, not unit tests,
+  and stay out of this fix.
+- Live check for the first CI run: a Markdown-only change, for example to `CLAUDE.md`, starts a main.yaml run, and
+  that run executes `e2eDocPreconditionGate.test.ts` in `yarn test:unit`.
+- Side effect to know: a push or pull request touching only `.planning/` (including its non-Markdown files) starts no
+  run, so the `secret-scan` job does not scan it on that event. A pull request scans every commit since its base on
+  its next run that touches anything else.
