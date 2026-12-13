@@ -1191,6 +1191,27 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       writer, each reader arm, one row per action through its real write path, the address rule and the
       cascade).
 
+14. **Project administration, end to end (phase 266).** The authority to administer projects and their
+    people lives in three places, and nowhere in TypeScript. The access RPCs are in `511-access-rpcs.sql`
+    (`get_user_projects`, `admin_project_people`, `admin_revoke_grant`, `admin_pending_tasks_across`;
+    item 4 above), `create_project` and `set_project_status` in `510-tenancy-rpcs.sql`, and the
+    invitation insert/select/delete map in the policies of `305-invitations.sql`, which
+    `admin_revoke_grant` reuses for revocation. Every audit row without an entity is written by
+    `private.audit_append` or one of the four `record_audit` triggers in `511` (item 13); the read
+    policy's four arms are entity rows with `project.edit_entities`, project rows with
+    `project.manage_editors`, account rows with `account.manage_admins` on the account and rows with
+    neither for a global admin. `OV106` is the only new refusal code: the revoked grant was what
+    authorised the caller, and the delete is undone; under today's matrix no API caller can reach it, so
+    `86-revoke-grant.test.sql` proves it under a matrix replaced inside the test transaction.
+    `admin_pending_tasks_across` copies `admin_pending_tasks`' body, and `87-pending-tasks-across.test.sql`
+    pins the two equal per project: change both together. The operator scripts
+    `infra/scripts/grant-global-admin.sql` and `grant-project-admin.sql` write one `grant.assign` row per
+    new grant through `private.audit_append` (behind a `to_regprocedure` probe, NULL actor), asserted by
+    `infra/scripts/check-bootstrap.sh` assertions 11 to 13. The frontend reaches all of it through
+    eight `SupabaseAdminWriter` methods that map each SQLSTATE to a typed outcome; their live proof is
+    `apps/frontend/src/lib/api/adapters/supabase/adminWriter/supabaseAdminWriter.integration.test.ts`,
+    run by the CI job `dev-seed-integration` under `ADMIN_WRITER_INTEGRATION_REQUIRED=1`.
+
 ## Service Patterns
 
 1. **Edge Function pattern**: 4 Edge Functions in `apps/supabase/supabase/functions/`:
