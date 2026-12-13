@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 87 pgTAP files: 86 declare plans summing to 3947, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (82,451 lines in all; measured 2026-12-13)
+- 88 pgTAP files: 87 declare plans summing to 3972, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (83,074 lines in all; measured 2026-12-13, Phase 244)
 - Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -1134,6 +1134,23 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      references`. The join tables' own write policies decide under a project admin's call.
      `53-bulk-import-constituency-links.test.sql` pins it; dev-seed's `SupabaseAdminClient.bulkImport`
      sends the links this way.
+   - **Two more keys are scope links, not columns.** A `question_categories` or `questions` item may carry
+     `elections` and `constituencies` (`scope_link_keys` on `scope_link_collections`), each a JSON array of
+     references `resolve_external_ref` reads. `bulk_import` resolves them in the item's loop, inside the
+     item's project, **before** the upsert, and writes the ids as text, in the references' order, to
+     `election_ids` / `constituency_ids` in place of the key. `[]` writes `[]` (all elections / all
+     constituencies); an absent key leaves the stored column unchanged. Three refusals, each P0001 and
+     each rolling back the call: `<key> must be a JSON array of references`; `<key> names a row that is
+     not one of the item's project's <key>`; `<key> and <column> are given together`. The scope block is
+     gated by `scope_link_collections`, so on a `constituency_groups` item `constituencies` keeps its
+     join meaning above. `80-bulk-import-question-scope-links.test.sql` pins it. The question interchange
+     format of `@openvaa/app-shared` (`packages/app-shared/src/data/interchange/`) writes scopes through
+     these keys: `toBulkImportItems` turns a file's `elections` / `constituencies` references into them,
+     never into the id columns, which the format forbids.
+   - `BULK_IMPORT_LINK_KEYS` in `packages/dev-seed/src/template/permittedKeys.ts` transcribes the join
+     keys (the `link_key` CASE) and the scope keys (`scope_link_keys` on `scope_link_collections`), and
+     its parity test in `packages/dev-seed/tests/template/permittedKeys.test.ts` reads all three from
+     `501-bulk-operations.sql` in both directions.
    - `DENIED_BY_TABLE` in `packages/dev-seed/src/template/permittedKeys.ts` mirrors the skip condition,
      and a parity test in that package reads `skip_columns` from the SQL, so the two change together.
 
@@ -1750,6 +1767,24 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-13** (Phase 244, plan 244-05): question scope link keys and the question interchange
+format. Migration `00029` lets `bulk_import` take `elections` and `constituencies` on `question_categories`
+and `questions` items as scope link keys, resolved in the item's project before the upsert into
+`election_ids` / `constituency_ids`; `80-bulk-import-question-scope-links.test.sql` (25 assertions) proves
+them. Service Patterns § 2 states the scope link keys beside the join link keys, `BULK_IMPORT_LINK_KEYS`
+and its parity test, and that the question interchange format of `@openvaa/app-shared` writes through
+them; `schema-reference.md`'s `bulk_import(jsonb)` row names them. Backend Overview's pgTAP line is
+updated. Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 88, 87 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 3972 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| lines of the pgTAP files | 83,074 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 29, 29 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; the census line of `yarn assert:migrations-frozen` |
+
+No other count was re-measured.
 
 **Updated 2026-12-13** (Phase 243, plan 243-02): question integrity guards. Migration
 `00028_question_integrity_guards.sql` adds `public.multiple_choice_selection_fits(jsonb, jsonb, jsonb)`

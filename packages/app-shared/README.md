@@ -16,6 +16,7 @@ One versioned format describes question categories and questions for import, exp
 - **Forbidden keys.** `id`, `project_id`, `created_at`, `updated_at`, `category_id`, `election_ids`, `constituency_ids` and `image` are refused (`INTERCHANGE_FORBIDDEN_KEYS`), and so is any key the format does not know.
 - **Error codes.** An issue carries a `code` from `INTERCHANGE_ERROR_CODES`, a `path` into the document, and `params`; issues from the table form also carry the `row` and `column`. No issue carries an English message: the caller words each code in its user's language.
 - **Canonical form.** Empty translations, and localized keys they leave empty, are dropped.
+- **`custom_data` is carried whole.** The format does not inspect it, apart from the `minSelections` / `maxSelections` bounds a multiple-choice or ranking question's preflight reads. A question's `arguments`, `terms` and `infoSections` therefore travel as stored: each a record of lists keyed by locale, such as `"infoSections": { "fi": [{ "title": "…", "content": "…" }], "sv": [...] }`.
 
 ### Table form
 
