@@ -6,6 +6,8 @@ import type { EntityType, QuestionCategoryType, QuestionType } from '@openvaa/da
  * The question interchange format, version 1: one document of question categories and questions that the import, the export and dev-seed share.
  *
  * An item's keys are the column names `bulk_import` reads, minus every column the database owns or that carries a uuid. Every reference — a question's `category`, an item's `elections` and `constituencies` — is a plain external-id string, never a uuid, so a document is portable between projects. Every object is strict at its own level, because strictness does not descend: a key the format does not know is refused rather than dropped. Custom issues carry their interchange code in `params.code` and no message; `issuesFromZod` turns a parse's issues into interchange issues. Locale keys are checked, and empty translations dropped, by `parseQuestionInterchange`, not here.
+ *
+ * Every top-level schema construction is marked pure and written without object spreads, so a bundle that imports the package root without using the format leaves the schemas out.
  */
 
 /** The value of a document's `format` key. */
@@ -77,81 +79,89 @@ export const INTERCHANGE_FORBIDDEN_KEYS = [
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** An external id: a non-empty string. */
-const ExternalIdSchema = z.string().superRefine((value, ctx) => {
+const ExternalIdSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
   if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
 });
 
 /** A reference to another row by its external id; a uuid-shaped string is refused, since a uuid names a row of one project only. */
-const ReferenceSchema = z.string().superRefine((value, ctx) => {
+const ReferenceSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
   if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
   else if (UUID_PATTERN.test(value)) ctx.addIssue({ code: 'custom', params: { code: 'uuid_reference' } });
 });
 
 /** Text by locale. Locales are checked by the parse. */
-const LocalizedStringSchema = z.record(z.string(), z.string());
+const LocalizedStringSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.string());
 
 /** A colour for the default and the dark theme. */
-const ColorSchema = z.strictObject({ normal: z.string(), dark: z.string().optional() });
+const ColorSchema = /* @__PURE__ */ z.strictObject({
+  normal: /* @__PURE__ */ z.string(),
+  dark: /* @__PURE__ */ z.string().optional()
+});
 
 /** A free-form JSON object, carried as it is. */
-const JsonObjectSchema = z.record(z.string(), z.json());
+const JsonObjectSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /* @__PURE__ */ z.json());
 
-/** The keys a category and a question share. */
-const SharedItemFields = {
-  external_id: ExternalIdSchema,
-  name: LocalizedStringSchema.optional(),
-  short_name: LocalizedStringSchema.optional(),
-  info: LocalizedStringSchema.optional(),
-  color: ColorSchema.optional(),
-  sort_order: z.number().int().optional(),
-  subtype: z.string().optional(),
-  custom_data: JsonObjectSchema.optional()
-};
-
-/** The scope keys a category and a question share. */
-const ScopeFields = {
-  draft: z.boolean().optional(),
-  elections: z.array(ReferenceSchema).optional(),
-  constituencies: z.array(ReferenceSchema).optional(),
-  election_rounds: z.array(z.number().int()).optional(),
-  entity_type: z.array(z.enum(INTERCHANGE_ENTITY_TYPES)).optional()
-};
+/** The optional values of the item keys, each shared by every key of its kind. */
+const OptionalLocalizedSchema = /* @__PURE__ */ LocalizedStringSchema.optional();
+const OptionalColorSchema = /* @__PURE__ */ ColorSchema.optional();
+const OptionalIntegerSchema = /* @__PURE__ */ z.number().int().optional();
+const OptionalTextSchema = /* @__PURE__ */ z.string().optional();
+const OptionalJsonObjectSchema = /* @__PURE__ */ JsonObjectSchema.optional();
+const OptionalBooleanSchema = /* @__PURE__ */ z.boolean().optional();
+const OptionalReferencesSchema = /* @__PURE__ */ z.array(ReferenceSchema).optional();
+const OptionalElectionRoundsSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.number().int()).optional();
+const OptionalEntityTypesSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.enum(INTERCHANGE_ENTITY_TYPES)).optional();
 
 /** One choice of a choice question. A label is text by locale, or plain text as some stored rows hold it. */
-const ChoiceSchema = z.strictObject({
-  id: z.union([z.string(), z.number()]),
-  label: z.union([LocalizedStringSchema, z.string()]),
-  normalizableValue: z.number().optional()
+const ChoiceSchema = /* @__PURE__ */ z.strictObject({
+  id: /* @__PURE__ */ z.union([/* @__PURE__ */ z.string(), /* @__PURE__ */ z.number()]),
+  label: /* @__PURE__ */ z.union([LocalizedStringSchema, /* @__PURE__ */ z.string()]),
+  normalizableValue: /* @__PURE__ */ z.number().optional()
 });
 
 /** A question category. */
-export const InterchangeCategorySchema = z.strictObject({
-  ...SharedItemFields,
-  category_type: z.enum(INTERCHANGE_CATEGORY_TYPES).optional(),
-  ...ScopeFields
+export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
+  external_id: ExternalIdSchema,
+  name: OptionalLocalizedSchema,
+  short_name: OptionalLocalizedSchema,
+  info: OptionalLocalizedSchema,
+  color: OptionalColorSchema,
+  sort_order: OptionalIntegerSchema,
+  subtype: OptionalTextSchema,
+  custom_data: OptionalJsonObjectSchema,
+  category_type: /* @__PURE__ */ z.enum(INTERCHANGE_CATEGORY_TYPES).optional(),
+  draft: OptionalBooleanSchema,
+  elections: OptionalReferencesSchema,
+  constituencies: OptionalReferencesSchema,
+  election_rounds: OptionalElectionRoundsSchema,
+  entity_type: OptionalEntityTypesSchema
 });
 
 /** A question's keys, before the per-type preflight. */
-const QuestionObjectSchema = z.strictObject({
+const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
   external_id: ExternalIdSchema,
-  type: z.enum(INTERCHANGE_QUESTION_TYPES),
+  type: /* @__PURE__ */ z.enum(INTERCHANGE_QUESTION_TYPES),
   category: ReferenceSchema,
-  name: SharedItemFields.name,
-  short_name: SharedItemFields.short_name,
-  info: SharedItemFields.info,
-  color: SharedItemFields.color,
-  sort_order: SharedItemFields.sort_order,
-  subtype: SharedItemFields.subtype,
-  custom_data: SharedItemFields.custom_data,
-  choices: z.array(ChoiceSchema).optional(),
-  settings: JsonObjectSchema.optional(),
-  allow_open: z.boolean().optional(),
-  required: z.boolean().optional(),
-  ...ScopeFields
+  name: OptionalLocalizedSchema,
+  short_name: OptionalLocalizedSchema,
+  info: OptionalLocalizedSchema,
+  color: OptionalColorSchema,
+  sort_order: OptionalIntegerSchema,
+  subtype: OptionalTextSchema,
+  custom_data: OptionalJsonObjectSchema,
+  choices: /* @__PURE__ */ z.array(ChoiceSchema).optional(),
+  settings: OptionalJsonObjectSchema,
+  allow_open: OptionalBooleanSchema,
+  required: OptionalBooleanSchema,
+  draft: OptionalBooleanSchema,
+  elections: OptionalReferencesSchema,
+  constituencies: OptionalReferencesSchema,
+  election_rounds: OptionalElectionRoundsSchema,
+  entity_type: OptionalEntityTypesSchema
 });
 
 /** A question, with the per-type preflight that mirrors the database's `validate_question_choices` trigger. */
-export const InterchangeQuestionSchema = QuestionObjectSchema.superRefine((question, ctx) => {
+export const InterchangeQuestionSchema = /* @__PURE__ */ QuestionObjectSchema.superRefine((question, ctx) => {
   for (const { code, path, params } of choiceIssues(question)) {
     ctx.addIssue({ code: 'custom', path, params: { code, ...params } });
   }
@@ -160,11 +170,11 @@ export const InterchangeQuestionSchema = QuestionObjectSchema.superRefine((quest
 /**
  * A question interchange document. Both collections are required, so an export writes both even when one is empty.
  */
-export const QuestionInterchangeSchema = z.strictObject({
-  format: z.literal(QUESTION_INTERCHANGE_FORMAT),
-  version: z.literal(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS),
-  question_categories: z.array(InterchangeCategorySchema),
-  questions: z.array(InterchangeQuestionSchema)
+export const QuestionInterchangeSchema = /* @__PURE__ */ z.strictObject({
+  format: /* @__PURE__ */ z.literal(QUESTION_INTERCHANGE_FORMAT),
+  version: /* @__PURE__ */ z.literal(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS),
+  question_categories: /* @__PURE__ */ z.array(InterchangeCategorySchema),
+  questions: /* @__PURE__ */ z.array(InterchangeQuestionSchema)
 });
 
 /** A question interchange document. */

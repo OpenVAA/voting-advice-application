@@ -43,10 +43,12 @@ export const QUESTION_TABLE_TRAILING_COLUMNS = [
 ] as const;
 
 /** Every fixed column, leading then trailing. */
-export const QUESTION_TABLE_FIXED_COLUMNS = [
-  ...QUESTION_TABLE_LEADING_COLUMNS,
-  ...QUESTION_TABLE_TRAILING_COLUMNS
-] as const;
+export const QUESTION_TABLE_FIXED_COLUMNS = /* @__PURE__ */ fixedColumns();
+
+/** The leading then the trailing fixed columns, built in a function so a bundle that does not use them leaves them out. */
+function fixedColumns() {
+  return [...QUESTION_TABLE_LEADING_COLUMNS, ...QUESTION_TABLE_TRAILING_COLUMNS] as const;
+}
 
 /** A fixed column. */
 export type QuestionTableFixedColumn = (typeof QUESTION_TABLE_FIXED_COLUMNS)[number];
@@ -100,7 +102,9 @@ function isItemColumn(text: string): text is ItemColumn {
 }
 
 /** The leading columns that hold item keys. */
-const LEADING_ITEM_COLUMNS = QUESTION_TABLE_LEADING_COLUMNS.flatMap((column) => (isItemColumn(column) ? [column] : []));
+const LEADING_ITEM_COLUMNS = /* @__PURE__ */ QUESTION_TABLE_LEADING_COLUMNS.flatMap((column) =>
+  isItemColumn(column) ? [column] : []
+);
 
 /** The options of the table functions. */
 export type QuestionTableOptions = {
