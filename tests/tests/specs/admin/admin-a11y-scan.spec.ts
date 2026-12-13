@@ -7,7 +7,7 @@ import {
   signInToAdminApp
 } from '../../fixtures/admin/adminContestants.fixture';
 import { TIMEOUTS } from '../../helpers';
-import { fieldInputTestId, LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
+import { LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
 import { buildRoute } from '../../utils/buildRoute';
 import { ADMIN_A11Y_SCAN_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
@@ -126,11 +126,11 @@ declareLightAndDarkScans({
   },
   reach: (page) => createAdminContestantPage(page).expectLoaded(),
   proveReach: async (page) => {
-    const firstName = page.getByTestId(fieldInputTestId('first_name'));
+    const contestant = createAdminContestantPage(page);
+    const firstName = contestant.field('first_name');
     await expect(firstName).toBeVisible();
     await expect(firstName).not.toHaveValue('');
-    // The localized field of a candidate's page is the short name, one input per locale.
-    await expect(page.getByTestId(fieldInputTestId('short_name', 'en'))).toBeVisible();
+    await expect(contestant.field('last_name')).toBeVisible();
   }
 });
 
