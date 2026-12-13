@@ -90,6 +90,11 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
   })
 }));
 
+// The abort-job confirm dialog of an active job's details reads the app context for its own `t`.
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t: (key: string) => key, locale: 'en' })
+}));
+
 // `Button`, rendered once the past-jobs section has content, reads the component context for its own `t`.
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })

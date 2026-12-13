@@ -14,8 +14,9 @@
 -->
 
 <script lang="ts">
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import ButtonWithConfirmation from '#lib/components/buttonWithConfirmation/ButtonWithConfirmation.svelte';
   import { InfoMessages, ProgressBar, WarningMessages } from '#lib/components/controller/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -53,8 +54,14 @@
   // Aborting
   ////////////////////////////////////////////////////////////////////////
 
+  let abortDialog: ConfirmDialog | undefined = $state();
+
+  /** The message of the last failed abort, cleared when the next one starts. */
+  let abortError = $state<string>();
+
   async function handleAbortJob() {
     if (job.status !== 'running') return;
+    abortError = undefined;
     try {
       await abortJob({
         jobId: job.id,
@@ -62,7 +69,7 @@
       });
     } catch (error) {
       console.error(error);
-      alert(t('adminApp.jobs.abortJobFailed'));
+      abortError = t('adminApp.jobs.abortJobFailed');
     }
   }
 
@@ -101,16 +108,24 @@
       </div>
 
       {#if job.status === 'running'}
-        <ButtonWithConfirmation
-          text={t('adminApp.jobs.abortJob')}
-          modalTitle={t('adminApp.jobs.confirmAbortJob', {
-            feature: t(`adminApp.jobs.features.${job.jobType}.title`)
-          })}
-          variant="secondary"
-          onConfirm={handleAbortJob}>
-        </ButtonWithConfirmation>
+        <Button text={t('adminApp.jobs.abortJob')} color="warning" onclick={() => abortDialog?.openModal()} />
       {/if}
     </div>
+
+    <!-- Outside the running branch, so a job that stops running while the dialog is open does not unmount it. -->
+    <!-- bind: keep — abortDialog is a $state single ref; read in the trigger's handler -->
+    <ConfirmDialog
+      bind:this={abortDialog}
+      tone="danger"
+      title={t('adminApp.jobs.confirmAbortJob', {
+        feature: t(`adminApp.jobs.features.${job.jobType}.title`)
+      })}
+      confirmLabel={t('common.continue')}
+      onConfirm={handleAbortJob} />
+
+    {#if abortError}
+      <StatusBanner mode="alert" tone="error" message={abortError} class="mb-4" />
+    {/if}
 
     <!-- Job metadata in a clean grid -->
     <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">

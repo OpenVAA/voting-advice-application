@@ -72,8 +72,7 @@
             variant="secondary"
             href={getRoute.current(ADMIN_FEATURE[feature].route)}
             icon="create"
-            iconPos="right"
-            class="btn-sm" />
+            iconPos="right" />
         </div>
       {/if}
     </div>
@@ -112,7 +111,6 @@
             <Button
               text={pastOpen ? t('adminApp.jobs.hidePastJobs') : t('adminApp.jobs.showPastJobs')}
               variant="secondary"
-              class="btn-sm"
               onclick={togglePast} />
           </div>
         {/if}
