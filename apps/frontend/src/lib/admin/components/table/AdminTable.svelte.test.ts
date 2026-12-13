@@ -1,11 +1,26 @@
 /**
- * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column and an optional row selection whose state the caller holds.
+ * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column, an optional row selection whose state the caller holds, controlled sorting, pagination and an empty state.
  */
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
-import { AdminTable } from '.';
-import type { AdminColumn, AdminTableSelection } from '.';
+import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { Snippet } from 'svelte';
+import type { AdminColumn, AdminTableSelection, AdminTableSort, PaginationProps } from '.';
+
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
+
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t })
+}));
+
+const { AdminTable } = await import('.');
 
 type Row = { id: string; name: string; note: string };
 
@@ -43,7 +58,17 @@ afterEach(() => {
 });
 
 /** Mounts the table with a selection held in state, as a caller would, and returns the state and the changes. */
-function render(options: { selection?: boolean; selected?: Array<string>; rows?: Array<Row> } = {}) {
+function render(
+  options: {
+    selection?: boolean;
+    selected?: Array<string>;
+    rows?: Array<Row>;
+    columns?: Array<AdminColumn<Row>>;
+    sort?: AdminTableSort;
+    pagination?: PaginationProps;
+    empty?: Snippet;
+  } = {}
+) {
   target = document.body.appendChild(document.createElement('div'));
   const changes: Array<Array<string>> = [];
   const state = $state({ selected: new Set(options.selected ?? []) });
@@ -65,13 +90,16 @@ function render(options: { selection?: boolean; selected?: Array<string>; rows?:
     props: {
       rows: options.rows ?? ROWS,
       rowId: (row: Row) => row.id,
-      columns: COLUMNS,
+      columns: options.columns ?? COLUMNS,
       caption: 'The rows',
       regionLabel: 'Scroll the rows',
       regionTestId: 'test-region',
       tableTestId: 'test-table',
       rowTestId: 'test-row',
-      selection
+      selection,
+      sort: options.sort,
+      pagination: options.pagination,
+      empty: options.empty
     }
   });
   flushSync();
@@ -198,5 +226,152 @@ describe('AdminTable', () => {
     flushSync();
     expect(changes).toEqual([['r1', 'r2', 'r3']]);
     expect(selectAll().indeterminate).toBe(false);
+  });
+
+  it('gives selection checkboxes the kit checkbox style', () => {
+    render({ selection: true });
+    for (const box of target.querySelectorAll('input[type="checkbox"]')) {
+      expect(box.classList).toContain('checkbox');
+      expect(box.classList).toContain('checkbox-primary');
+    }
+  });
+});
+
+const SORTABLE_COLUMNS: Array<AdminColumn<Row>> = [
+  { ...COLUMNS[0], sortable: true },
+  {
+    id: 'email',
+    header: 'Email',
+    sortable: true,
+    cell: createRawSnippet<[Row]>((row) => ({ render: () => `<span>${row().id}@example.org</span>` }))
+  },
+  COLUMNS[1]
+];
+
+function sortHref(column: string, direction: 'ascending' | 'descending'): string {
+  return `/list?sort=${column}&direction=${direction}`;
+}
+
+function headerCells(): Array<HTMLTableCellElement> {
+  return Array.from(target.querySelectorAll<HTMLTableCellElement>('thead th'));
+}
+
+function rowNames(): Array<string> {
+  return Array.from(target.querySelectorAll('[data-testid="test-row"] th')).map((th) => th.textContent?.trim() ?? '');
+}
+
+describe('AdminTable sorting', () => {
+  it('links sortable headers and marks only the active column with aria-sort', async () => {
+    render({ columns: SORTABLE_COLUMNS, sort: { column: 'name', direction: 'ascending', href: sortHref } });
+    await tick();
+    const [name, email, note] = headerCells();
+    expect(name.getAttribute('aria-sort')).toBe('ascending');
+    expect(email.hasAttribute('aria-sort')).toBe(false);
+    expect(note.hasAttribute('aria-sort')).toBe(false);
+    expect(name.getAttribute('data-testid')).toBe('test-name-header');
+
+    const nameLink = name.querySelector('a')!;
+    expect(nameLink.getAttribute('href')).toBe('/list?sort=name&direction=descending');
+    expect(nameLink.textContent?.trim()).toBe('Name');
+    for (const cls of ['inline-flex', 'items-center', 'gap-xs', 'font-bold']) expect(nameLink.classList).toContain(cls);
+    expect(email.querySelector('a')?.getAttribute('href')).toBe('/list?sort=email&direction=ascending');
+    expect(note.querySelector('a, button')).toBeNull();
+    expect(note.textContent?.trim()).toBe('Note');
+
+    const activeIcon = nameLink.querySelector('svg')!;
+    expect(activeIcon.getAttribute('aria-hidden')).toBe('true');
+    expect(activeIcon.classList).toContain('text-primary');
+    const inactiveIcon = email.querySelector('svg')!;
+    expect(inactiveIcon.getAttribute('aria-hidden')).toBe('true');
+    expect(inactiveIcon.classList).toContain('text-secondary');
+    expect(note.querySelector('svg')).toBeNull();
+
+    const sentence = target.querySelector('caption .sr-only')!;
+    expect(sentence.textContent).toBe('adminApp.kit.table.sortedAscending{"column":"Name"}');
+    await expectNoAxeViolations(target);
+  });
+
+  it('names a descending sort in the caption and on the active header', async () => {
+    render({ columns: SORTABLE_COLUMNS, sort: { column: 'email', direction: 'descending', href: sortHref } });
+    await tick();
+    const [name, email] = headerCells();
+    expect(email.getAttribute('aria-sort')).toBe('descending');
+    expect(name.hasAttribute('aria-sort')).toBe(false);
+    expect(email.querySelector('a')?.getAttribute('href')).toBe('/list?sort=email&direction=ascending');
+    expect(email.querySelector('svg')?.classList).toContain('text-primary');
+    expect(target.querySelector('caption .sr-only')?.textContent).toBe(
+      'adminApp.kit.table.sortedDescending{"column":"Email"}'
+    );
+    await expectNoAxeViolations(target);
+  });
+
+  it('holds buttons that call onSort without an href, and never reorders the rows', async () => {
+    const onSort = vi.fn();
+    render({ columns: SORTABLE_COLUMNS, sort: { column: 'name', direction: 'ascending', onSort } });
+    await tick();
+    const [name, email, note] = headerCells();
+    const nameButton = name.querySelector('button')!;
+    expect(nameButton.getAttribute('type')).toBe('button');
+    expect(note.querySelector('button')).toBeNull();
+    nameButton.click();
+    email.querySelector('button')!.click();
+    flushSync();
+    expect(onSort.mock.calls).toEqual([
+      ['name', 'descending'],
+      ['email', 'ascending']
+    ]);
+    expect(rowNames()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    await expectNoAxeViolations(target);
+  });
+
+  it('has no sort controls or caption sentence without a sort', () => {
+    render({ columns: SORTABLE_COLUMNS });
+    expect(target.querySelector('thead a, thead button')).toBeNull();
+    expect(target.querySelector('caption .sr-only')).toBeNull();
+    expect(headerCells().some((th) => th.hasAttribute('aria-sort'))).toBe(false);
+  });
+});
+
+const PAGINATION: PaginationProps = {
+  page: 2,
+  pageCount: 3,
+  href: (page) => `/list?page=${page}`,
+  navTestId: 'test-pager',
+  previousTestId: 'test-previous',
+  nextTestId: 'test-next'
+};
+
+const EMPTY = createRawSnippet(() => ({ render: () => '<p data-testid="test-empty">Nothing here.</p>' }));
+
+describe('AdminTable pagination and empty state', () => {
+  it('renders the pagination below the scroll region', async () => {
+    render({ pagination: PAGINATION });
+    await tick();
+    const region = target.querySelector('[data-testid="test-region"]')!;
+    const pager = target.querySelector('[data-testid="test-pager"]')!;
+    expect(region.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.contains(pager)).toBe(false);
+    expect(target.querySelector('[data-testid="test-previous"]')?.getAttribute('href')).toBe('/list?page=1');
+    expect(target.querySelector('[data-testid="test-next"]')?.getAttribute('href')).toBe('/list?page=3');
+    await expectNoAxeViolations(target);
+  });
+
+  it('renders the empty snippet in place of the region, and still the pagination', async () => {
+    render({ rows: [], empty: EMPTY, pagination: { ...PAGINATION, page: 4, pageCount: 3 } });
+    await tick();
+    expect(target.querySelector('[role="region"]')).toBeNull();
+    expect(target.querySelector('table')).toBeNull();
+    const empty = target.querySelector('[data-testid="test-empty"]')!;
+    const pager = target.querySelector('[data-testid="test-pager"]')!;
+    expect(empty.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(target.querySelector('[data-testid="test-previous"]')?.getAttribute('href')).toBe('/list?page=3');
+    expect(target.querySelector('[data-testid="test-next"]')).toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('keeps the table when there are rows, even with an empty snippet', () => {
+    render({ empty: EMPTY });
+    expect(target.querySelector('[data-testid="test-empty"]')).toBeNull();
+    expect(target.querySelectorAll('[data-testid="test-row"]')).toHaveLength(3);
   });
 });
