@@ -80,6 +80,7 @@ If not provided, the `video` element will be hidden until these properties are p
   import { Loading } from '#lib/components/loading/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { prefersReducedMotion } from '#lib/utils/motion.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
   import { videoPreferences } from './component-stores.svelte';
@@ -665,6 +666,14 @@ If not provided, the `video` element will be hidden until these properties are p
   function isAtEnd(timepoint: number): boolean {
     return duration - timepoint <= END_EPS;
   }
+
+  /**
+   * Format a time in seconds as `m:ss`.
+   */
+  function formatTime(seconds: number): string {
+    const whole = Math.max(0, Math.round(seconds || 0));
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  }
 </script>
 
 <!-- select-none and touch-manipulation avoid distracting text selection and gestures on touch devices -->
@@ -854,7 +863,11 @@ If not provided, the `video` element will be hidden until these properties are p
         aria-valuemin={0}
         aria-valuemax={duration}
         aria-valuenow={Math.round(currentTime)}
-        aria-label={t('components.video.progessbarLabel')}
+        aria-label={t('components.video.progressLabel')}
+        aria-valuetext={t('components.video.progressValue', {
+          elapsed: formatTime(currentTime),
+          total: formatTime(duration)
+        })}
         style:--progress={`${!duration ? 0 : atEnd ? 100 : ((100 * currentTime) / duration).toFixed(2)}%`}
         class="bg-primary relative h-2 w-[var(--progress)] overflow-hidden rounded-full">
       </div>
@@ -872,17 +885,19 @@ If not provided, the `video` element will be hidden until these properties are p
       <div
         role="status"
         aria-live="polite"
-        transition:fade
+        transition:fade={{ duration: prefersReducedMotion() ? 0 : undefined }}
         class="bg-base-100 p-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] grid justify-items-center rounded-md">
         <Icon name="warning" />
         <div class="mt-sm text-center">
           {t('components.video.error')}
         </div>
         <Button onclick={() => toggleTranscript(true)} text={t('components.video.showTranscript')} />
-        <button onclick={() => (hideError = true)} class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
-          <span aria-hidden="true">✕</span>
-          <span class="sr-only">{t('common.close')}</span>
-        </button>
+        <Button
+          variant="icon"
+          icon="close"
+          text={t('common.close')}
+          onclick={() => (hideError = true)}
+          class="!absolute end-2 top-2" />
       </div>
     {/if}
   </div>
