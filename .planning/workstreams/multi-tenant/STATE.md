@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 266 planned (7 plans, plan check passed on the second round); its operator round is open, plans written at the ★; 265, 267 and 268 not planned"
-last_updated: "2026-12-13T19:14:20.331Z"
-last_activity: 2026-12-13 -- Phase 266 planning complete
+stopped_at: "Completed 266-01-PLAN.md (audit scope); next 266-02"
+last_updated: "2026-12-13T21:47:21.654Z"
+last_activity: 2026-12-13
 progress:
   total_phases: 15
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 23
-  completed_plans: 16
+  completed_plans: 17
   percent: 33
 ---
 
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 260 (Configuration Audit); wave A (260, 261, 262, 263, 264) can start together
+**Current focus:** Phase 266 — authority-queue-and-audit-rpcs
 
 ## Current Position
 
-Phase: 265 of 274 (Request-Scoped Project Resolution) — next; 266 can start now, 265, 267 and 268 build on review-branch fixes
-Plan: Phase 266 — 7 plans in 6 waves, checked (`266-PLAN-CHECK.md`, passed on the second round); `266-OPERATOR-ROUND.md` open, every plan written at its ★
+Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
+Plan: 2 of 7
 Status: Ready to execute
-Last activity: 2026-12-13 -- Phase 266 planning complete
+Last activity: 2026-12-13
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███████░░░] 74%
 
 ## Accumulated Context
 
@@ -43,12 +43,15 @@ Progress: [░░░░░░░░░░] 0%
 - Migration `00029_tenancy_data_model.sql` must be renumbered at the next rebase: `origin/feat/admin-content-editing` now has its own `00029`.
 - Known red on the base: `apps/frontend/src/lib/components/labelWrap.test.ts` fails on the unchanged branch (two admin formField components); not this workstream's.
 - Earlier full E2E run on record (base branch): `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`. Phase 262 re-confirms the baseline on this branch's tip before its first code commit if the base has moved.
+- 2026-12-13: Phase 266 plan 01 executed (`266-01-SUMMARY.md`): the audit log holds project, account and deployment rows, written by `private.audit_append`, four `record_audit` triggers and `claim_invitations`; four-arm read policy; migration `00031` created (plans 02 and 03 extend it). pgTAP 91 files, 4292 tests green. ACC-05 stays Pending until plan 02 writes `grant.revoke`.
+- Decision (266-01): `private.audit_append` stores an actor who is no `auth.users` row as NULL, so the log never refuses a write of a session that outlived its user.
+- Decision (266-01): a pgTAP count of a project's audit rows must filter by `entity_id` or `action`: `create_test_data()` now leaves `project.create` and `settings.write` rows. Files 64, 66 and 72 each gained one such predicate; the base's rewrites of those files need the same at the rebase.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
 
-Last session: 2026-12-13
-Stopped at: Roadmap created; next step `/gsd:plan-phase 260` (or any wave A phase)
+Last session: 2026-12-13T21:47:14.421Z
+Stopped at: Completed 266-01-PLAN.md; next 266-02-PLAN.md
 Resume file: None
