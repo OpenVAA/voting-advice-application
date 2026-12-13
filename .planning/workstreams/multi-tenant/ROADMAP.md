@@ -52,14 +52,14 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 
 ## Phases
 
-- [ ] **Phase 260: Configuration Audit** - Every environment variable, static key, deployment-settings column and `instance/` input is classified per project, deployment-wide or per-project secret, with a size and priority for each per-project item (CFG-01)
-- [ ] **Phase 261: Global Contestant Users Audit** - A findings document answers AUDIT § 12.4's six questions and recommends an option for answering several projects at once, reviewed by the operator (IDP-01)
+- [x] **Phase 260: Configuration Audit** - Every environment variable, static key, deployment-settings column and `instance/` input is classified per project, deployment-wide or per-project secret, with a size and priority for each per-project item (CFG-01)
+- [x] **Phase 261: Global Contestant Users Audit** - A findings document answers AUDIT § 12.4's six questions and recommends an option for answering several projects at once, reviewed by the operator (IDP-01)
 - [ ] **Phase 262: Tenancy Data Model and Lifecycle** - `project_domains`, one create-project RPC, a project lifecycle status and a bootstrap split into a deployment step and a first-project step, and the first global admin grant (TEN-01, TEN-02, TEN-03, TEN-04, TEN-06)
 - [ ] **Phase 263: Analytics Project Stamping** - The analytics relay stamps every event with the project and host on the server, overwriting any client value (ANL-01)
 - [ ] **Phase 264: Wildcard Tenant Zone Infrastructure** - Terraform serves a wildcard tenant zone, forwards the viewer host, and admits every tenant subdomain's confirm page with one wildcard redirect entry (INFRA-01, INFRA-02, INFRA-03)
 - [ ] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
 - [ ] **Phase 266: Authority, Queue and Audit RPCs** - Projects I reach, a project's people, revoke, a cross-project pending-task page, a wider audit log, and typed admin-writer methods for every TEN and ACC RPC (ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06)
-- [ ] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, STATIC-01)
+- [ ] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01)
 - [ ] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
 - [ ] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
@@ -163,9 +163,11 @@ A wave's phases have no dependency on each other and can run at the same time. A
 ### Phase 267: Per-Project Settings and Admin Contact
 **Goal**: The settings a tenant would want different are per project, with the deployment's values as defaults, and each project has its own admin contact without leaking an admin's address.
 **Depends on**: Phase 260 (the classified, prioritised list)
-**Requirements**: CFG-02, CFG-03, STATIC-01
+**Requirements**: CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01
 **Success Criteria** (what must be TRUE):
-  1. Analytics consent mode, analytics visit-id mode, bank-ID identification enablement, the mail sender display name, every remaining tenant-facing `instance/` text, and every further (a) item Phase 260 prioritised, are read from the project's stored settings, falling back to the environment or build value.
+  1. Analytics consent mode, analytics visit-id mode and the mail sender display name are read from the project's stored settings, falling back to the environment or build value. Bank-ID enablement (the stored registration modes) and per-project message overrides already exist (Phase 260); they gain documentation and a two-project test, not a key.
+  1a. With a project's analytics switch off, the relay sends nothing for that project, the page-view count included; a test sees an event sent with the switch on and none with it off.
+  1b. A project's enabled-features list is written only by an account or global admin (a project admin is refused, pinned by pgTAP), and the LLM jobs refuse on the server when `llm` is absent, seen failing with the check removed. The default list keeps today's behaviour in `single` mode.
   2. `StoredSettingsSchema` and the settings type agree for every added key (a type-level test fails on drift), and a project that stores none of the new keys behaves exactly like the deployment default: the full E2E run in `single` mode is green with no fixture change.
   3. Feedback, contact support and mail reply-to read one resolved admin contact: the project's explicit setting, else a project admin's address after that admin opted in, else the static `admin.email`.
   4. A project admin's address reaches no anonymous client unless it is the published contact; a test reading the anon-visible settings and responses is seen failing on a planted leak. The phase closes on a green full E2E run.
@@ -260,7 +262,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | INFRA | INFRA-01, INFRA-02, INFRA-03 | 264 |
 | RES | RES-01, RES-02, RES-03, RES-04, RES-06 | 265 |
 | ACC | ACC-01 to ACC-07 | 266 |
-| CFG, STATIC | CFG-02, CFG-03, STATIC-01 | 267 |
+| CFG, STATIC | CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01 | 267 |
 | TEN | TEN-05 | 268 |
 | STATIC | STATIC-02 to STATIC-06 | 269 |
 | EDGE, OBS | EDGE-01, EDGE-02, EDGE-03, OBS-01 | 270 |
@@ -269,7 +271,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | RES | RES-05 | 273 |
 | CLOSE | CLOSE-01, CLOSE-02, CLOSE-03 | 274 |
 
-45 of 45 v1 requirements mapped, each to exactly one phase.
+47 of 47 v1 requirements mapped, each to exactly one phase.
 
 ## Research flags for planning
 
@@ -288,8 +290,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 260. Configuration Audit | v2.22 | 0/TBD | Not started | - |
-| 261. Global Contestant Users Audit | v2.22 | 0/TBD | Not started | - |
+| 260. Configuration Audit | v2.22 | 2/2 | Complete | 2026-12-13 |
+| 261. Global Contestant Users Audit | v2.22 | 1/1 | Complete | 2026-12-13 |
 | 262. Tenancy Data Model and Lifecycle | v2.22 | 0/TBD | Not started | - |
 | 263. Analytics Project Stamping | v2.22 | 0/TBD | Not started | - |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 0/TBD | Not started | - |

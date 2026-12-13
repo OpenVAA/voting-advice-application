@@ -146,7 +146,7 @@ These are database and adapter work only; the UI is downstream.
 
 ### Per-project configuration (CFG)
 
-- [ ] **CFG-01**: A classified table lists every frontend and Edge Function environment variable, every `StaticSettings` key, every `private.deployment_settings` column and every build-time `instance/` input. Each is classified as (a) per project, (b) deployment-wide, or (c) per project and secret. The table carries a size and priority for every (a) and (c) item.
+- [x] **CFG-01**: A classified table lists every frontend and Edge Function environment variable, every `StaticSettings` key, every `private.deployment_settings` column and every build-time `instance/` input. Each is classified as (a) per project, (b) deployment-wide, or (c) per project and secret. The table carries a size and priority for every (a) and (c) item.
   - Done when every variable and key in the tree is in the table.
 - [ ] **CFG-02**: The (a) items CFG-01 prioritises for this milestone move into the project's stored settings, with the environment value as the deployment default. At least these move:
   - analytics consent mode;
@@ -154,6 +154,15 @@ These are database and adapter work only; the UI is downstream.
   - bank-ID identification enabled for the project;
   - the mail sender display name;
   - every remaining `instance/` text that a tenant would change.
+
+  Phase 260 found two of these already met: bank-ID enablement is the project's stored registration modes, enforced on the server, and every message is already overridable per project. Phase 267 documents and tests them and adds no key for them.
+- [ ] **CFG-04**: A project can turn analytics off entirely with one stored switch. With it off, the relay sends nothing for that project, the identifier-free page-view count included. The default is on, as today.
+- [ ] **CFG-05**: A project carries a list of enabled feature keywords.
+  - Only an account or global admin writes the list; a project admin reads it.
+  - A gated feature refuses on the server when its keyword is absent, not only in the UI.
+  - The first keyword is `llm`, covering argument condensation and question-info generation, which spend the deployment's model key.
+  - The deployment sets the default list, and the default in `single` mode keeps today's behaviour.
+  - Adding a keyword later needs no schema change.
 - [ ] **CFG-03**: `StoredSettingsSchema` and the settings type agree for every key CFG-02 adds. A project that stores none of the new keys behaves exactly like the deployment default.
 
 ### Static settings (STATIC)
@@ -218,7 +227,7 @@ AUDIT § 11.
 
 ### Global contestant users, audit only (IDP)
 
-- [ ] **IDP-01**: A findings document answers AUDIT § 12.4's six questions:
+- [x] **IDP-01**: A findings document answers AUDIT § 12.4's six questions:
   1. one account across projects;
   2. signing up once;
   3. a cross-project contestant home;
@@ -264,7 +273,13 @@ AUDIT § 11.
 - **Custom domains per project** (R9 second step): per-customer certificates, CloudFront SaaS or multi-tenant distributions, domain verification, a per-domain redirect entry.
 - **Per-tenant analytics destinations** (R10 second step) and tenant dashboards.
 - **A server-only per-project secret store** (CFG-01 class (c)), once an item needs one.
-- **Global contestant users**: the implementation of IDP-01's recommended option.
+- **Global contestant users** (ruled 2026-12-13 on Phase 261's findings, for the milestone after this one):
+  - a cross-project contestant home on the central host that lists the person's candidacies and walks each project's questions in turn, with no change to the question or answer model;
+  - session cookies stay per host;
+  - joining an invitation-made account with a bank-ID account;
+  - possibly, and with care, signing up to several projects with one identification: projects are grouped for a proposed shared registration, and a sign-up transfers between projects only when it was made by the same or a stronger method.
+- **Shared election definitions** (same follow-up): elections, constituencies and constituency groups that several projects link to, defined once at a global level.
+- **Possibly shared nominations and candidates** (same follow-up, to be audited first): entities held globally, with their answers filtered per project.
 - **Per-project quotas** (storage, entity counts, mail sends per day) and per-project throttles (AUDIT § 7 item 3).
 - **Per-tenant export and restore** (AUDIT § 7 items 2 and 8).
 - **Per-host robots.txt and sitemap** (AUDIT § 7 item 12).
@@ -284,7 +299,7 @@ AUDIT § 11.
 
 ## Traceability
 
-Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07) and by the rulings on it (RES-06, OBS-01): 45 of 45 v1 requirements mapped, each to exactly one phase.
+Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07) and by the rulings on it (RES-06, OBS-01) and on Phase 260 (CFG-04, CFG-05): 47 of 47 v1 requirements mapped, each to exactly one phase.
 
 | Requirement | Phase | Status |
 |---|---|---|
@@ -311,9 +326,11 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | ACC-05 | Phase 266 | Pending |
 | ACC-06 | Phase 266 | Pending |
 | ACC-07 | Phase 266 | Pending |
-| CFG-01 | Phase 260 | Pending |
+| CFG-01 | Phase 260 | Complete |
 | CFG-02 | Phase 267 | Pending |
 | CFG-03 | Phase 267 | Pending |
+| CFG-04 | Phase 267 | Pending |
+| CFG-05 | Phase 267 | Pending |
 | STATIC-01 | Phase 267 | Pending |
 | STATIC-02 | Phase 269 | Pending |
 | STATIC-03 | Phase 269 | Pending |
@@ -329,7 +346,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | SEAM-01 | Phase 271 | Pending |
 | SEAM-02 | Phase 271 | Pending |
 | SEAM-03 | Phase 271 | Pending |
-| IDP-01 | Phase 261 | Pending |
+| IDP-01 | Phase 261 | Complete |
 | CLOSE-01 | Phase 274 | Pending |
 | CLOSE-02 | Phase 274 | Pending |
 | CLOSE-03 | Phase 274 | Pending |

@@ -15,6 +15,15 @@ Every claim about the code cites `path:line` in this tree. Anything not read fro
 7. No tenant-facing text was found that a project cannot already change through its stored `translationOverrides`. What a project cannot change today is not text but build-time assets and theme: favicon, colours, font.
 8. Completeness is proved by one command, `node .planning/research/multi-tenant/config-audit-check.mjs`. It exits 0 on this tree and was seen failing on a planted name on each of the seven surfaces (§ 7).
 
+## Operator decision (2026-12-13)
+
+Phase 267 moves both extra candidates, beyond the items CFG-02 names:
+
+- **Analytics fully off for one project:** yes, implement (CFG-04).
+- **LLM features per project:** yes, implement, "but perhaps as a generic enabled features list with keywords" (CFG-05; first keyword `llm`).
+
+The per-project LLM key and per-project limits stay out of this milestone.
+
 ## 2. The classified table
 
 The three classes are CFG-01's. **a**: per project, and the value may reach an anonymous client, so it can live in the project's stored settings. **b**: deployment-wide by nature. **c**: per project but secret, so it may never go to `app_settings`, which anonymous clients read.

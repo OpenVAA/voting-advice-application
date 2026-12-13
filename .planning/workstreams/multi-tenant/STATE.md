@@ -4,15 +4,15 @@ milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 current_plan: N/A
 status: planning
-stopped_at: Roadmap created (phases 260-274); Phase 260 next
+stopped_at: Phases 260 and 261 complete; wave A continues with 262, 263, 264
 last_updated: "2026-12-13T12:00:00.000Z"
 last_activity: 2026-12-13 -- Roadmap created
 progress:
   total_phases: 15
-  completed_phases: 0
+  completed_phases: 2
   total_plans: 0
   completed_plans: 0
-  percent: 0
+  percent: 13
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 ## Current Position
 
-Phase: 260 of 274 (Configuration Audit) — Phase 260 next
+Phase: 262 of 274 (Tenancy Data Model and Lifecycle) — next; 263 and 264 can run beside it
 Plan: —
-Status: Planning (roadmap created, no phase planned yet)
+Status: Phases 260 and 261 complete; 262 not planned yet
 Last activity: 2026-12-13 — Roadmap created: 15 phases (260-274) in four waves, 41/41 requirements mapped; verification review the same day corrected TEN-04, INFRA-02, INFRA-04 and CLOSE-03 and added TEN-06 and ACC-07 (43/43); the operator's rulings on it added RES-06 and OBS-01 (45/45)
 
 Progress: [░░░░░░░░░░] 0%
@@ -38,6 +38,7 @@ Progress: [░░░░░░░░░░] 0%
 - Source audit: `.planning/research/multi-tenant/AUDIT.md` (operator rulings of 2026-12-13 in § 12).
 - Prerequisites on `akita-ship-wip`: XC-4 (`projectClosed`), SRV-1 (static-file mode deleted), XC-56 (request-scoped i18n state). That branch has diverged from this one since `146c14b1d`; they arrive by rebase after it merges to `main`. Phases 260, 261, 263, 264 and 266 do not wait on them.
 - 2026-12-13: Phase 260 plan 01 executed (CONFIG-AUDIT.md and its completeness check; 86 inputs: 21 per project, 64 deployment-wide, 1 per project and secret); plan 02 waits on the operator's choice of what Phase 267 moves. Phase 261 executed (GLOBAL-CONTESTANT-USERS.md, recommending a cross-project contestant home after v2.22); operator review pending.
+- Rulings of 2026-12-13 on Phases 260 and 261: Phase 267 also adds an analytics-off switch (CFG-04) and an enabled-features keyword list, first keyword `llm`, written by account and global admins only (CFG-05); the cross-project contestant home is accepted for the milestone after v2.22; session cookies stay per host; the follow-up also covers joining invitation and bank-ID accounts, careful one-identification sign-up across grouped projects (same or stronger method only), shared election and constituency definitions, and possibly global entities with answers filtered per project.
 - Rulings of 2026-12-13 on the review: one central host serves the Admin App and the bank-ID callback; admin contact with opt-in and copies; a project admin sees fellow admins; one shared mail sender; full admin is the global grant; per-project figures from logs (OBS-01); `host` mode is Supabase only.
 - Last full E2E run on record (base branch): `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`. Phase 262 re-confirms the baseline on this branch's tip before its first code commit if the base has moved.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
