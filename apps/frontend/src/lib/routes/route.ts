@@ -128,13 +128,8 @@ export const ROUTE = {
   //   - entity        (matcher etSg)          — `candidate`  | `organization`  | `alliance`  (drawer entity type).
   //   - id            (any)                   — entity id for the drawer.
   // Name-disjoint dissociation: `electionTab` (route key, SELECTED singular) and `electionId` (search key, AVAILABLE array; PERSISTENT_SEARCH_PARAMS member at `params.ts`) are literally different identifiers throughout the codebase — they never alias. `constituencyId` continues to travel as a persistent search param.
-  ResultCandidate: `${VOTER_LOCATED}/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]`,
   ResultEntity: `${VOTER_LOCATED}/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]`,
-  ResultParty: `${VOTER_LOCATED}/results/[[electionTab]]/[[entityTab=etPl]]/[[entity=etSg]]/[[id]]`,
   Results: `${VOTER_LOCATED}/results`,
-  // The statistics page sits BESIDE the election-tab segment rather than under it. Under it, the page would inherit the results layout chain, and those layouts render the results hero, ingress and election picker around their children, which would put the results chrome and a second `<h1>` on the statistics page.
-  // This constant and the directory move together or the route 404s.
-  Statistics: `${VOTER_LOCATED}/results/statistics`,
 
   // Contestant App
   ContestantAppForgotPassword: `${CONTESTANT}/forgot-password`,
@@ -216,7 +211,5 @@ export const FIRST_QUESTION_ID = '__first__';
  * Route parameters automatically added to certain routes.
  */
 export const DEFAULT_PARAMS: Partial<Record<Route, Record<string, string>>> = {
-  Question: { questionId: FIRST_QUESTION_ID },
-  ResultCandidate: { entityTab: 'candidates', entity: 'candidate' },
-  ResultParty: { entityTab: 'organizations', entity: 'organization' }
+  Question: { questionId: FIRST_QUESTION_ID }
 };

@@ -36,7 +36,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 ### Usage
 
 ```tsx
-<EntityCard action={getRoute.current({route: 'ResultCandidate', entityId: candidate.id})}
+<EntityCard action={getRoute.current({ route: 'ResultEntity', entityTab: 'candidates', entity: 'candidate', id: candidate.id })}
   content={candidate}>
 <EntityCard content={party} variant="details">
 ```
