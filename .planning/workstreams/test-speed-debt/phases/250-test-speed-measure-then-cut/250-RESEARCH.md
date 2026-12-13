@@ -444,12 +444,12 @@ Files with a `@vitest-environment` docblock keep it: the docblock overrides the 
 | A5 | contestant-identity-provider's non-matrix describes share no mutable identity state | C4 | C4 is not safe; leave it serial |
 | A6 | A warm-up's net wall-time effect is about 0-1 min | Q4, C7 | Could be negative (adds serial seconds); measure |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Does LPT expose a coupling in phase 2?** Known: projects in phase 2 already run concurrently today; only the timing shifts. Recommendation: two runs of the anchor set after C1.
-2. **How long is a cached-session admin test against the UI sign-in path?** Recommendation: time one test both ways in a one-project run before committing C3.
-3. **Is the storage volume growing on this host?** Recommendation: measure around the final run (Q8).
-4. **What is a worker restart's cost per phase here?** `max workerIndex` from the baseline gives the restart count. Divide the gaps between consecutive perm phases to price D3 (which stays deferred whatever the price).
+1. **Does LPT expose a coupling in phase 2?** Known: projects in phase 2 already run concurrently today; only the timing shifts. Recommendation: two runs of the anchor set after C1. **RESOLVED:** plan 250-03 makes one anchor-set run (`perm-1e1cg1co`) and plan 250-06's full run is the second run under the new order; a second ~24 min anchor run would add no coverage the full run lacks.
+2. **How long is a cached-session admin test against the UI sign-in path?** Recommendation: time one test both ways in a one-project run before committing C3. **RESOLVED:** plan 250-05 Task 1 times both paths before the change and gates it on a ≥ 30 s projected saving.
+3. **Is the storage volume growing on this host?** Recommendation: measure around the final run (Q8). **RESOLVED:** plan 250-06 Task 2 (before) and Task 3 (after).
+4. **What is a worker restart's cost per phase here?** `max workerIndex` from the baseline gives the restart count. Divide the gaps between consecutive perm phases to price D3 (which stays deferred whatever the price). **RESOLVED:** the baseline started 152 worker processes; plan 250-01 prices the restarts in 250-MEASUREMENT.md.
 
 ## Environment Availability
 
