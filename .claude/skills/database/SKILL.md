@@ -355,6 +355,24 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      API role; its other caller is the first-project step of the deployment bootstrap. `seed.sql`
      and dev-seed's `ensureProject` create their projects with table writes, without the RPC.
      `81-create-project.test.sql`.
+   - `get_user_projects()` (`511-access-rpcs.sql`): the projects the caller's grants reach by
+     `private.grant_reaches_project`, ordered by name, each with `project_id`, `account_id`, `name`,
+     `status` (archived and suspended included), `default_locale`, `role` (the widest reaching grant,
+     global > account > project > entity, admin > editor) and `permissions`, the verbs
+     `user_can('project', <id>, <verb>)` answers true for, computed set-based (a global, account or
+     project grant's whole row; an entity grant's `project.read_structure` only when its own row holds
+     it) and pinned equal to `user_can` per identity in `84-user-projects.test.sql`. `[]` for a caller
+     who reaches nothing. Executable by `authenticated` alone (anon and the service role have no caller).
+   - `admin_project_people(project_id, scope, offset, limit)` (`511-access-rpcs.sql`): a project's
+     own grants (its project-scope grants, admins included, and its entities' grants; never an account
+     or global grant that reaches it) with each holder's address, NULL on the placeholder domain, and
+     its open invitations under the invitation read map (a project admin's promise only to a holder of
+     `account.manage_admins` on the account), never a code hash, a pending address or a claimant.
+     Gate: `project.manage_editors` on the project, so a project editor and an entity editor are
+     `42501`; a project that does not exist is `P0002` only for a global holder; `22023` for a NULL
+     project or a scope other than `project`/`entity`. `scope` filters both lists, `limit` is clamped
+     to 1..200 (NULL 50), `offset` to 0 and up, and each list's `total` counts it before paging.
+     Executable by `authenticated` alone. `85-project-people.test.sql`.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
