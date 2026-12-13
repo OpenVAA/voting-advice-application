@@ -233,6 +233,8 @@ Each of these breaks an invariant, a rule or an authority boundary. Read what we
 - [ ] Discuss
 - [ ] Don't fix
 
+> **Constraint (2026-12-13):** The Voter App session (Phases 221–222 split `Video.svelte`) asks for this fix in its own commit, so it cherry-picks onto `feat/voter-production-readiness`.
+
 ---
 
 ##### <sub>XC-1 · *critical* · `G-single-source`</sub>
@@ -963,6 +965,8 @@ Everything here is fixed with its recommended option. Tick another option, `Disc
 - [ ] Add two theme-independent variables to `apps/frontend/src/app.css` beside `--line-color`, the same in both themes: `--video-scrim: rgb(0 0 0 / 0.6)` and `--video-control: #ffffff`. In `Video.svelte`, replace `before:from-neutral` (and the overlay areas' `active:from-neutral` / `active:via-neutral`) with `before:from-[var(--video-scrim)]`, and the controls' `bg-white/30` / `active:bg-white` / `!text-white` with `bg-[var(--video-control)]/30`, `active:bg-[var(--video-control)]` and `!text-[var(--video-control)]`, with a comment saying the overlay sits on footage rather than on the page and so does not follow the theme. *(Recommended)*
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Constraint (2026-12-13):** The Voter App session (Phases 221–222 split `Video.svelte`) asks for this fix in its own commit, so it cherry-picks onto `feat/voter-production-readiness`. Keep `--video-scrim`/`--video-control` theme-independent, with a fixed control colour of at least 3:1 contrast on the scrim, so Phase 217's derived palette need not know about them.
 
 ---
 
