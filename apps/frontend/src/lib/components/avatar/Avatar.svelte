@@ -136,7 +136,7 @@
         <Image
           image={avatarData.image}
           format={imageFormat}
-          class="border-bg-300 border-md h-full w-full object-cover"
+          class="border-base-300 border-md h-full w-full object-cover"
           alt={avatarData.name}
           onload={handleImgLoad}
           onerror={handleImgError} />
@@ -145,7 +145,7 @@
       <Image
         image={avatarData.image}
         format={imageFormat}
-        class="border-bg-300 border-md h-full w-full object-cover"
+        class="border-base-300 border-md h-full w-full object-cover"
         alt={avatarData.name}
         onload={handleImgLoad}
         onerror={handleImgError} />

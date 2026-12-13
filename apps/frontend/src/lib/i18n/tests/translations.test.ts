@@ -347,7 +347,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     locale: 'lb',
     file: 'feedback.json',
     key: 'feedback.error.emailSubject',
-    value: 'Feedback',
+    value: 'Feedback: {appName}',
     reason: 'the same word in Luxembourgish'
   },
   {
@@ -519,7 +519,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     locale: 'da',
     file: 'feedback.json',
     key: 'feedback.error.emailSubject',
-    value: 'Feedback',
+    value: 'Feedback: {appName}',
     reason: 'the same word in Danish'
   },
   {

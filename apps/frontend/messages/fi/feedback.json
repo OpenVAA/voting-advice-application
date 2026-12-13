@@ -7,7 +7,7 @@
     "emailIntro": "Voit halutessasi myös lähettää meille sähköpostia osoitteeseen",
     "error": {
       "emailIntro": "Voisitko ystävällisesti lähettää palautteesi sähköpostilla klikkaamalla alta. Jo kirjoittamasi viesti kopioidaan automaattisesti mukaan.",
-      "emailSubject": "Palaute",
+      "emailSubject": "Palaute: {appName}",
       "message": "Anteeksi, palautteen lähettämisessä tapahtui virhe."
     },
     "popupTitle": "Mitä mieltä olet vaalikoneesta?",

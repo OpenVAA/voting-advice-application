@@ -149,7 +149,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
    */
   function getErrorEmail() {
     return getEmailUrl({
-      subject: `${t('feedback.error.emailSubject')}: ${t('dynamic.appName')}`,
+      subject: t('feedback.error.emailSubject', { appName: t('dynamic.appName') }),
       to: appSettings.admin.email,
       body: description ?? ''
     });

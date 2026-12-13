@@ -30,7 +30,7 @@ The logo is rendered as a `<svg>` element, and you can also pass any valid attri
     // Predefined sizes
     switch (size) {
       case 'xs':
-        c = 'h-14 pt-1';
+        c = 'h-14 pt-2';
         break;
       case 'sm':
         c = 'h-20 pt-2';
