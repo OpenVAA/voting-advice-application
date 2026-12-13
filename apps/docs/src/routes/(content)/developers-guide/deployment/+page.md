@@ -150,6 +150,15 @@ psql -X -f infra/scripts/grant-project-admin.sql; echo "grant_exit=$?"
 
 Observed on staging, 2026-11-11: the administrator signed in with a password, and its token's `grants` claim held exactly that one grant ([Step 21](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-21-the-first-administrator)).
 
+**The first global admin.** A deployment that serves more than one project needs a user with the global `admin` grant, who can create projects, change a project's status and manage its hosts. Create the user in the dashboard with the address confirmed at creation, as above, then give it the grant:
+
+```bash
+printf 'administrator address: '; read -r ADMIN_EMAIL; export ADMIN_EMAIL
+psql -X -f infra/scripts/grant-global-admin.sql; echo "grant_exit=$?"
+```
+
+It prints `global_admin_grants=1` and exits 0, and a second run adds nothing. This script is the only way the first global admin is made, because an invitation cannot promise a global or an account grant. A deployment with one project does not need it.
+
 ### The two parameters
 
 The task reads two values from the AWS parameter store, both SecureStrings under `/openvaa/<your-environment>/frontend/`: the project's publishable key and the PostHog project key. They are created outside Terraform, each typed at a prompt so that it reaches no command line and no file:
