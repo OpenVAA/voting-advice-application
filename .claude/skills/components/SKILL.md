@@ -206,7 +206,10 @@ App, so neither app grows a second copy:
   (`regionLabel`, its `svelte-warning: accepted` comment). Optional `selection`
   (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
   rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
-  empty page, and `onChange(nextSet)`. The contestant list (`ContestantTable`) and the Pending tasks
+  empty page, and `onChange(nextSet)`. Columns marked `sortable` get a sort control and `aria-sort` from
+  the caller-held `sort` (`{ column, direction, href | onSort }`; the table never sorts in the browser),
+  `pagination` renders the kit's `Pagination` below it, and the `empty` snippet replaces the body when
+  `rows` is empty. The contestant list (`ContestantTable`) and the Pending tasks
   queue both render through it; a new admin list does too, rather than writing `<table>`.
 - **`EntityProfileFields`** (`#contestant/components/entityProfileFields`): a candidate's or
   organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
@@ -245,7 +248,10 @@ App, so neither app grows a second copy:
 
 The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
 the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made against are in
-[admin-kit.md](admin-kit.md). Read it before adding an Admin control or any UI library.
+[admin-kit.md](admin-kit.md). The delivered kit is `FormField`, `CheckboxGroup`, `LocalizedField`,
+`ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner`, `EmptyState`, `AdminTable` and
+`Pagination`; `admin-kit.md` gives each one's import path and props and the rules the markup guard and
+the `admin-a11y-scan` project hold them to. Read it before adding an Admin control or any UI library.
 
 ## The component listing — linked, never copied
 
