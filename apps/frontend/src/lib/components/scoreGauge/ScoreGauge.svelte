@@ -81,9 +81,7 @@ Show a radial or a linear score gauge for a sub-match.
     </div>
   {/if}
   <div class="gap-sm grid grid-cols-[minmax(0,_1fr)_fit-content(100%)] justify-self-stretch">
-    <label class="small-info grow truncate" for={labelId} id={labelId} aria-hidden="true">
-      {label}
-    </label>
+    <span id={labelId} class="small-info min-w-0 break-words hyphens-auto" aria-hidden="true">{label}</span>
     {#if variant === 'linear' && showScore}
       <div class="small-info shrink-0" aria-hidden="true">
         {score}{unit}

@@ -145,7 +145,7 @@
             disabledReasonProps={reasonProps}
             data-testid="contestant-nav-questions">
             {#if entityItems.unansweredQuestions > 0}
-              <InfoBadge text={String(entityItems.unansweredQuestions)} classes="-left-8 -top-4" />
+              <InfoBadge text={String(entityItems.unansweredQuestions)} class="-top-4 -left-8" />
             {/if}
           </NavItem>
         {/if}

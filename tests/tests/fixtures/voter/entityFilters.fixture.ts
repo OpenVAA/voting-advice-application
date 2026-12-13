@@ -264,7 +264,7 @@ export function createEntityFilters(page: Page) {
     /**
      * The filter button's badge surface. Returns the filter button itself so callers can `toContainText(/<count>/)` against the rendered count.
      *
-     * A `<span>` wrapping `<InfoBadge>` does NOT survive Svelte 5's snippet compilation — the rendered DOM contains only the InfoBadge's inner `<div class="badge ...">`. Rather than chase the Svelte 5 snippet-wrapping behaviour, scope the assertion to the filter button itself (which has accessible name "<count> Filter" when active — the badge count is part of the button's textContent).
+     * The badge itself is a bare `<span class="badge ...">` with no test id, so the assertion is scoped to the filter button (which has accessible name "<count> Filter" when active — the badge count is part of the button's textContent).
      */
     getFilterButtonBadge(): Locator {
       return page.getByTestId(testIds.voter.results.filterButton).first();

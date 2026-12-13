@@ -50,6 +50,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { Id } from '@openvaa/core';
@@ -80,7 +81,6 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   ////////////////////////////////////////////////////////////////////
 
   const id = getUUID();
-  const selectedPrefix = '✔︎ ';
   let autocompleteInput: HTMLInputElement | undefined = $state();
   let nativeSelect: HTMLSelectElement | undefined = $state();
 
@@ -134,7 +134,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     if (isOptionListOpen) return;
     untrack(() => {
       const match = selected ? canonicalOptions.find((o) => o.id === selected) : null;
-      const next = match ? `${selectedPrefix}${match.label}` : '';
+      const next = match?.label ?? '';
       if (inputValue !== next) inputValue = next;
     });
   });
@@ -309,9 +309,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
    * @param focus - What becomes of the focus. Default: `'blur'`
    */
   async function closeOptionList(focus: ListCloseFocus = 'blur'): Promise<void> {
-    if (selected && !inputValue.startsWith(selectedPrefix))
-      inputValue = `${selectedPrefix}${canonicalOptions.find((o) => o.id === selected)?.label}`;
-    else if (!selected) inputValue = '';
+    inputValue = (selected && canonicalOptions.find((o) => o.id === selected)?.label) || '';
     isOptionListOpen = false;
     if (focus === 'blur') autocompleteInput?.blur();
     if (focus !== 'select') return;
@@ -334,15 +332,15 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 {/if}
 
 {#if isSingleShownAsText}
-  <div
-    aria-label={ariaLabel}
+  <p
     {...concatClass(
       restProps,
-      'flex items-center h-[3rem] rounded-lg px-[1rem] w-full max-w-md place-self-center text-secondary'
+      'flex items-center gap-sm h-[3rem] rounded-lg px-[1rem] w-full max-w-md place-self-center text-secondary'
     )}>
-    {selectedPrefix}
+    <span class="sr-only">{effectiveLabel}</span>
+    <Icon name="check" size="sm" />
     {canonicalOptions[0].label}
-  </div>
+  </p>
 {:else if autocomplete === 'on'}
   <div class="w-full max-w-md place-self-center" onfocusout={handleFocusOut}>
     <!-- bind: keep — autocompleteInput is $state single ref; bind:value={inputValue} is two-way DOM input ($state). -->
@@ -387,6 +385,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
                 class={optionIndex === focusIndex
                   ? 'bg-neutral/10 !outline-neutral !outline !outline-2 !outline-offset-0'
                   : ''}>
+                {#if option.id === selected}<Icon name="check" size="sm" />{/if}
                 {option.label}
               </span>
             </li>
@@ -414,10 +413,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
       {effectivePlaceholder}
     </option>
     {#each canonicalOptions as { id, label }}
-      <option value={id}>
-        {#if selected === id}{selectedPrefix}{/if}
-        {label}
-      </option>
+      <option value={id}>{label}</option>
     {/each}
   </select>
 {/if}
