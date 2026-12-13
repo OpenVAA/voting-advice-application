@@ -2,6 +2,8 @@
 --
 -- Gives one existing user the global `admin` grant: authority over every account and project of the deployment. It is the grant public.create_project and public.set_project_status ask for when the caller holds no grant on the account, and the one the writes of public.project_domains ask for at global scope. A deployment that serves one project does not need it.
 --
+-- A new grant is recorded in the same transaction by one `grant.assign` row of public.admin_audit_log, with the user as its subject and no actor, project or account; a run that adds no grant records nothing. A database without private.audit_append, the audit writer, gets the grant alone.
+--
 -- The user is created first, in the dashboard, with the address confirmed at creation. Never by an invitation mail: the send-email hook takes the auth service's own mail and sends none. This script is the only way the first global admin is made, because no invitation can promise a global or an account grant.
 --
 -- Run:
@@ -50,6 +52,9 @@ SELECT btrim(coalesce($1, '')) = '' AS admin_email_missing \bind :admin_email \g
   DO $$ BEGIN RAISE EXCEPTION 'grant-global-admin: required environment variables are not set, and nothing was written'; END $$;
 \endif
 
+-- Whether the database has the audit writer. One that predates it gets the grant alone.
+SELECT to_regprocedure('private.audit_append(uuid,uuid,uuid,text,text[],jsonb,uuid)') IS NOT NULL AS can_audit \gset
+
 -- One transaction. Each refusal below raises inside it, and psql then leaves without committing.
 BEGIN;
 
@@ -66,9 +71,23 @@ WHERE lower(email) = lower($1) \bind :admin_email \gset
 \endif
 
 -- Arbitrated on grants_user_scope_target_role_key, so a second run inserts nothing. The named constraint is load-bearing: both target columns are NULL on a global grant, and only this NULLS NOT DISTINCT constraint treats two such rows as equal.
-INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
-VALUES (:'user_id'::uuid, 'global', NULL, NULL, 'admin')
-ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+\if :can_audit
+  -- One `grant.assign` row for the grant the insert returned, so a second run records nothing. Its output is discarded, so the one line below stays the script's only output.
+  \o /dev/null
+  WITH inserted AS (
+    INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
+    VALUES (:'user_id'::uuid, 'global', NULL, NULL, 'admin')
+    ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING
+    RETURNING user_id
+  )
+  SELECT private.audit_append(NULL, NULL, NULL, 'grant.assign', '{}', jsonb_build_object('scope', 'global', 'role', 'admin', 'target_type', NULL, 'target_id', NULL), user_id)
+  FROM inserted;
+  \o
+\else
+  INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
+  VALUES (:'user_id'::uuid, 'global', NULL, NULL, 'admin')
+  ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+\endif
 
 COMMIT;
 
