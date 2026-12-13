@@ -40,6 +40,12 @@ A project's colours, fonts, logos, favicon and posters, stored in `app_settings.
 ### Folded Todos
 - `.planning/todos/pending/2026-11-28-runtime-theme-colors-and-font.md` (#844): resolved by this phase.
 
+
+### Decisions after research (2026-12-13)
+- **Pre-launch branding is in scope (overrides "no migration" for this one change):** the contestant and admin entry screens of a project that is not yet open to voters are branded too. A new appended migration extends `get_public_app_settings` to also return the validated branding subset (theme, font, favicon, logos), so anon can read it before `project_open_for_voters`. It needs a pgTAP test and `yarn db:types`/`yarn db:lint:sql`.
+- **`theme-color` follows the header's shade:** the meta tag uses `appSettings.header.background` (218's setting, default `base-300`), not a fixed base-300.
+- **E2E brand font:** reuse the Inter bytes uploaded under a new family name. No new font binary in the repo, and the test checks that the declared family loads from storage.
+
 </decisions>
 
 <canonical_refs>
