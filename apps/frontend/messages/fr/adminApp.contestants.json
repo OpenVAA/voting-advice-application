@@ -154,6 +154,7 @@
       }
     },
     "loadFailed": "Les candidats n’ont pas pu être chargés. Veuillez réessayer.",
+    "noName": "Sans nom",
     "noResults": "Aucun candidat ne correspond à la recherche et aux filtres.",
     "nomination": {
       "confirmed": "Candidature confirmée",

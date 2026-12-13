@@ -154,6 +154,7 @@
       }
     },
     "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
+    "noName": "Intet navn",
     "noResults": "Ingen kandidat matcher søgningen og filtrene.",
     "nomination": {
       "confirmed": "Opstillingen er bekræftet",

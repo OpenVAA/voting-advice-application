@@ -154,6 +154,7 @@
       }
     },
     "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
+    "noName": "Ei nimeä",
     "noResults": "Mikään ehdokas ei vastaa hakua ja suodattimia.",
     "nomination": {
       "confirmed": "Asettaminen on vahvistettu",

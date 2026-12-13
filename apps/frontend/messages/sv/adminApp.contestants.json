@@ -154,6 +154,7 @@
       }
     },
     "loadFailed": "Kandidaterna kunde inte laddas. Försök igen.",
+    "noName": "Inget namn",
     "noResults": "Ingen kandidat motsvarar sökningen och filtren.",
     "nomination": {
       "confirmed": "Nomineringen är bekräftad",
