@@ -77,6 +77,16 @@ const TOGGLE = '[data-testid="password-field-toggle"]';
 
 let teardown: Array<() => void> = [];
 
+/** The ids a control names in its `aria-describedby`, in order. */
+function describedBy(control: Element): Array<string> {
+  return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+}
+
+/** The id of the rule list, the form's first list. */
+function rulesId(form: HTMLFormElement): string {
+  return form.querySelector('ul')?.id ?? '';
+}
+
 beforeEach(() => {
   // Only the debounce's timer functions are faked. Leaving the microtask queue real keeps `flushSync()` behaving as it does in production.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -389,6 +399,19 @@ describe('PasswordSetter', () => {
       expect(confirmation.hasAttribute('passwordrules')).toBe(false);
     });
 
+    it('describe the first field alone by the rule list', () => {
+      const { form, password, confirmation } = render();
+      settle();
+
+      const id = rulesId(form);
+      expect(id).not.toBe('');
+      expect(form.querySelector(`ul#${CSS.escape(id)}`)?.textContent).toContain(
+        'contestantApp.register.passwordValidation.length'
+      );
+      expect(describedBy(password)).toEqual([id]);
+      expect(confirmation.hasAttribute('aria-describedby')).toBe(false);
+    });
+
     it('carry no error state before the form is judged', () => {
       const harness = render();
       settle();
@@ -451,7 +474,7 @@ describe('PasswordSetter', () => {
       expect(error!.textContent).toContain(NOT_VALID_KEY);
       expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.password.getAttribute('aria-invalid')).toBe('true');
-      expect(harness.password.getAttribute('aria-describedby')).toBe(error!.id);
+      expect(describedBy(harness.password)).toEqual([rulesId(harness.form), error!.id]);
       expect(error!.id).not.toBe('');
       expect(harness.confirmationError()).toBeNull();
       expect(harness.confirmation.hasAttribute('aria-invalid')).toBe(false);
@@ -569,7 +592,7 @@ describe('PasswordSetter', () => {
 
       expect(harness.passwordError()).toBeNull();
       expect(harness.password.hasAttribute('aria-invalid')).toBe(false);
-      expect(harness.password.hasAttribute('aria-describedby')).toBe(false);
+      expect(describedBy(harness.password)).toEqual([rulesId(harness.form)]);
       expect(harness.parentPassword()).toBe('A');
     });
 

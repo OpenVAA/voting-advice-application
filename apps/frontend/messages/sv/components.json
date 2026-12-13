@@ -67,6 +67,11 @@
       "placeholder": "Lösenord",
       "showPassword": "Visa lösenord"
     },
+    "passwordValidator": {
+      "met": "Uppfyllt:",
+      "notMet": "Inte uppfyllt:",
+      "strength": "Lösenordets styrka"
+    },
     "preHeading": {
       "roleDescription": "Förtexter"
     },
@@ -146,6 +151,18 @@
     "select": {
       "noMatchingOptions": "Inga alternativ matchade din sökning",
       "placeholder": "Välj ett alternativ nedan"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund kvar",
+            "seconds=*": "{seconds} sekunder kvar"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Bildtexter",

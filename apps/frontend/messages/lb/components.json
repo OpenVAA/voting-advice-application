@@ -67,6 +67,11 @@
       "placeholder": "Passwuert",
       "showPassword": "Passwuert weisen"
     },
+    "passwordValidator": {
+      "met": "Erfëllt:",
+      "notMet": "Net erfëllt:",
+      "strength": "Stäerkt vum Passwuert"
+    },
     "preHeading": {
       "roleDescription": "Vir-Iwwerschrëft"
     },
@@ -146,6 +151,18 @@
     "select": {
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 Sekonn iwwreg",
+            "seconds=*": "{seconds} Sekonnen iwwreg"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Ënnertitelen",

@@ -67,6 +67,11 @@
       "placeholder": "Adgangskode",
       "showPassword": "Vis adgangskode"
     },
+    "passwordValidator": {
+      "met": "Opfyldt:",
+      "notMet": "Ikke opfyldt:",
+      "strength": "Adgangskodens styrke"
+    },
     "preHeading": {
       "roleDescription": "For-titel"
     },
@@ -146,6 +151,18 @@
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",
       "placeholder": "Vælg en mulighed nedenfor"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund tilbage",
+            "seconds=*": "{seconds} sekunder tilbage"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Undertekster",

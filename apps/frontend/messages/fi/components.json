@@ -67,6 +67,11 @@
       "placeholder": "Salasana",
       "showPassword": "Näytä salasana"
     },
+    "passwordValidator": {
+      "met": "Täyttyy:",
+      "notMet": "Ei täyty:",
+      "strength": "Salasanan vahvuus"
+    },
     "preHeading": {
       "roleDescription": "Otsikon esirivi"
     },
@@ -146,6 +151,18 @@
     "select": {
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekunti jäljellä",
+            "seconds=*": "{seconds} sekuntia jäljellä"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Kuvailevat tekstitykset",

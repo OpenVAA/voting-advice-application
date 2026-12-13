@@ -67,6 +67,11 @@
       "placeholder": "Parool",
       "showPassword": "Näita parool"
     },
+    "passwordValidator": {
+      "met": "Täidetud:",
+      "notMet": "Täitmata:",
+      "strength": "Parooli tugevus"
+    },
     "preHeading": {
       "roleDescription": "Pealkirja eelrida"
     },
@@ -146,6 +151,18 @@
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
       "placeholder": "Vali allpool olev valik"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund jäänud",
+            "seconds=*": "{seconds} sekundit jäänud"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Subtiitrid",

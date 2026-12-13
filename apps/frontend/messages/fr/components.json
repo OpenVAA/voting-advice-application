@@ -67,6 +67,11 @@
       "placeholder": "Mot de passe",
       "showPassword": "Afficher le mot de passe"
     },
+    "passwordValidator": {
+      "met": "Respecté :",
+      "notMet": "Non respecté :",
+      "strength": "Robustesse du mot de passe"
+    },
     "preHeading": {
       "roleDescription": "Pré-titre"
     },
@@ -146,6 +151,18 @@
     "select": {
       "noMatchingOptions": "Aucune option correspondante trouvée",
       "placeholder": "Sélectionnez une option ci-dessous"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 seconde restante",
+            "seconds=*": "{seconds} secondes restantes"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Sous-titres",

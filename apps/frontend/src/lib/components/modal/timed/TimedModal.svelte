@@ -28,7 +28,8 @@ The count follows the wall clock (`WallClock`): its end is the time the modal op
 
 ### Accessibility
 
-See the `<Modal>` component documentation for more information.
+- The countdown bar is named by its `aria-label`, which states the seconds left.
+- See the `<Modal>` component documentation for more information.
 
 ### Usage
 
@@ -53,7 +54,8 @@ See the `<Modal>` component documentation for more information.
 
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { tweened } from 'svelte/motion';
+  import { Tween } from 'svelte/motion';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { WallClock } from '#lib/utils/wallClock.svelte.ts';
   import Modal from '../Modal.svelte';
   import type { TimedModalProps } from './TimedModal.type';
@@ -72,6 +74,8 @@ See the `<Modal>` component documentation for more information.
     ...restProps
   }: TimedModalProps = $props();
 
+  const { t } = getComponentContext();
+
   let modalRef: Modal | undefined = $state(undefined);
   let isOpen = $state(false);
 
@@ -85,9 +89,9 @@ See the `<Modal>` component documentation for more information.
     modalRef?.closeModal(noCallbacks);
   }
 
-  // Used for progress bar animation. Reading `timerDuration` here is the initial seed for the tweened store; the prop is also re-read inside `startTimeout()` to handle prop changes between mounts.
+  // The progress bar's animation. Reading `timerDuration` here is only the initial value; `startTimeout()` re-reads the prop on every start.
   // svelte-ignore state_referenced_locally
-  let progressBarTimer = $state(tweened(timerDuration, { duration: 0 }));
+  const bar = new Tween(timerDuration, { duration: 0 });
   /** The present time, read while the count runs. */
   const clock = new WallClock();
 
@@ -100,18 +104,18 @@ See the `<Modal>` component documentation for more information.
     untrack(() => void endCount());
   });
 
-  // Update timeLeft to an integer when progressBarTimer updates
+  // Lower timeLeft to the whole seconds the bar shows
   $effect(() => {
-    const val = $progressBarTimer;
+    const val = bar.current;
     if (val) {
-      const t = Math.ceil(val);
-      if (t < (timeLeft ?? 0)) timeLeft = t;
+      const seconds = Math.ceil(val);
+      if (seconds < (timeLeft ?? 0)) timeLeft = seconds;
     }
   });
 
-  // Clean up if the containing document is left
+  // Stop the count and the bar's animation when the modal is destroyed
   onDestroy(() => {
-    stopChecking();
+    stopTimeout();
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -132,9 +136,11 @@ See the `<Modal>` component documentation for more information.
   function startTimeout() {
     stopChecking();
     const durationMs = (timerDuration ?? DEFAULT_DURATION) * 1000;
-    progressBarTimer = tweened(timerDuration, { duration: durationMs });
     timeLeft = timerDuration;
-    $progressBarTimer = 0;
+    bar.set(timerDuration, { duration: 0 }).then(() => {
+      // A count stopped before this runs is not started again.
+      if (deadline !== undefined) bar.set(0, { duration: durationMs });
+    });
     clock.start();
     deadline = Date.now() + durationMs;
   }
@@ -142,7 +148,7 @@ See the `<Modal>` component documentation for more information.
   /** Stop the count and the progress bar */
   function stopTimeout() {
     stopChecking();
-    progressBarTimer.set($progressBarTimer, { duration: 0 });
+    bar.set(bar.current, { duration: 0 });
   }
 
   /** Forget the count's end, and stop reading the clock. */
@@ -175,8 +181,8 @@ See the `<Modal>` component documentation for more information.
   {...restProps}>
   {@render children?.()}
   <progress
-    id="modal-progress"
     class="progress progress-error absolute right-0 bottom-0 left-0"
-    value={progressBarTimer ? $progressBarTimer : 0}
-    max={timerDuration}></progress>
+    value={bar.current}
+    max={timerDuration}
+    aria-label={t('components.timedModal.timeLeft', { seconds: timeLeft })}></progress>
 </Modal>

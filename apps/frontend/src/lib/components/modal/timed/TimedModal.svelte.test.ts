@@ -243,3 +243,43 @@ describe('TimedModal — the count follows the wall clock', () => {
     expect(onTimeout).not.toHaveBeenCalled();
   });
 });
+
+describe('TimedModal — the countdown bar', () => {
+  it('is named by the seconds left and carries no fixed id', () => {
+    const { dialog } = mountOpen(() => undefined);
+
+    const bar = dialog.querySelector('progress');
+    expect(bar).not.toBeNull();
+    expect(bar!.getAttribute('aria-label')).toBe('components.timedModal.timeLeft');
+    expect(bar!.hasAttribute('id')).toBe(false);
+  });
+
+  it('starts full and runs down as the count runs', async () => {
+    // The bar is animated frame by frame, so the frames and their clock are faked as well.
+    vi.useRealTimers();
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'Date',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance'
+      ]
+    });
+    const { dialog } = mountOpen(() => undefined);
+    const bar = dialog.querySelector('progress')!;
+    expect(bar.value).toBe(DURATION);
+
+    // Frame by frame, to half the count, with the DOM brought up to date after each frame.
+    for (let elapsed = 0; elapsed < (DURATION * 1000) / 2; elapsed += 16) {
+      await vi.advanceTimersByTimeAsync(16);
+      flushSync();
+    }
+
+    expect(bar.value).toBeGreaterThan(0);
+    expect(bar.value).toBeLessThan(DURATION);
+  });
+});
