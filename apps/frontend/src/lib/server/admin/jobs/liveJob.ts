@@ -9,7 +9,7 @@ import { DEFAULT_MAX_MESSAGES } from '#lib/admin/components/jobs/shared.ts';
 import type { Serializable } from '@openvaa/core';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { JobMessage, JobMessageParams, PastJobStatus } from './jobStore.type';
+import type { JobMessage, JobMessageParams, PastJobStatus } from './jobInfo.type';
 
 /**
  * How long a live job's row may go unwritten before the database reads it as failed (`fail_stale_admin_jobs`, which holds the same 30 seconds). A running job whose writes have failed for this long stops itself, since its row is failed and its feature can be started again.

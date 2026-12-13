@@ -16,8 +16,8 @@ export const actions = {
       const denied = await requireAdminAction({ fetch, locals });
       if (denied) return denied;
 
-      const lang = getLocale();
       const formData = await request.formData();
+      const language = formData.get('language')?.toString() || getLocale();
       const electionId = formData.get('electionId')?.toString();
       const questionIds = formData.getAll('questionIds').map((id) => id.toString());
 
@@ -42,7 +42,7 @@ export const actions = {
         electionId,
         questionIds,
         source: { fetch, locals },
-        locale: lang,
+        locale: language,
         jobId: jobInfo.id
       });
       return result ? { type: 'success' } : fail(500);

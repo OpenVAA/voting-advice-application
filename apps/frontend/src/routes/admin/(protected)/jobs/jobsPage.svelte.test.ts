@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ADMIN_FEATURES } from '#lib/admin/features.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 function job(id: string, status: JobInfo['status'], jobType: AdminFeature = 'ArgumentCondensation'): JobInfo {
   return {

@@ -4,7 +4,7 @@
 ### Properties
 
 - `progress`: Progress value between 0 and 1.
-- `label`: Label for the progress bar. Default: `t('adminApp.jobs.progress')`
+- `label`: Label for the progress bar. An empty label hides the label row; the bar then keeps the default label as its accessible name. Default: `t('adminApp.jobs.progress')`
 - `showPercentage`: Whether to show the percentage. Default: `true`
 - `color`: Color theme for the progress bar. Default: `'primary'`
 - `size`: Size of the progress bar. Default: `'md'`
@@ -13,12 +13,13 @@
 ### Usage
 
 ```tsx
-<ProgressBar progress={0.75} label="Processing" />
+<ProgressBar progress={0.75} label={t('adminApp.jobs.progress')} />
 ```
 -->
 
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { ProgressBarProps } from './ProgressBar.type';
 
   let {
@@ -27,7 +28,7 @@
     showPercentage = true,
     color = undefined,
     size = undefined,
-    ..._restProps
+    ...restProps
   }: ProgressBarProps = $props();
 
   const ctx = getComponentContext();
@@ -37,7 +38,7 @@
   // Set defaults via derived
   let effectiveSize = $derived(size || 'md');
   let effectiveColor = $derived(color || 'primary');
-  let effectiveLabel = $derived(label || t('adminApp.jobs.progress'));
+  let effectiveLabel = $derived(label ?? t('adminApp.jobs.progress'));
 
   // Normalize progress value
   let normalizedProgress = $derived(Math.max(0, Math.min(1, progress)));
@@ -61,13 +62,15 @@
   };
 </script>
 
-<div class="w-full">
-  <div class="mb-sm flex justify-between text-sm">
-    <span>{effectiveLabel}</span>
-    {#if showPercentage}
-      <span>{formattedPercentage}</span>
-    {/if}
-  </div>
+<div {...concatClass(restProps, 'w-full')}>
+  {#if effectiveLabel}
+    <div class="mb-sm flex justify-between text-sm">
+      <span>{effectiveLabel}</span>
+      {#if showPercentage}
+        <span>{formattedPercentage}</span>
+      {/if}
+    </div>
+  {/if}
 
   <div
     class="bg-base-300 w-full rounded-full {sizeClasses[effectiveSize]}"
@@ -76,7 +79,7 @@
     aria-valuemax={100}
     aria-valuenow={percentage}
     aria-valuetext={formattedPercentage}
-    aria-label={effectiveLabel}>
+    aria-label={effectiveLabel || t('adminApp.jobs.progress')}>
     <div
       class="{colorClasses[effectiveColor]} h-full rounded-full transition-all duration-300 ease-out"
       style="width: {percentage}%">

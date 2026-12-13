@@ -6,7 +6,7 @@ export type ProgressBarProps = SvelteHTMLElements['div'] & {
    */
   progress: number;
   /**
-   * Label for the progress bar. @default t('adminApp.jobs.progress')
+   * Label for the progress bar. An empty label hides the label row; the bar then keeps the default label as its accessible name. @default t('adminApp.jobs.progress')
    */
   label?: string;
   /**

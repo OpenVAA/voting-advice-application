@@ -10,7 +10,7 @@
 ### Usage
 
 ```tsx
-<FeatureJobs feature={ADMIN_FEATURE.FactorAnalysis} />
+<FeatureJobs feature="ArgumentCondensation" />
 ```
 -->
 
@@ -21,7 +21,7 @@
   import { concatClass } from '#lib/utils/components.ts';
   import { compareDates } from '#lib/utils/sorting.ts';
   import JobDetails from './JobDetails.svelte';
-  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { FeatureJobsProps } from './FeatureJobs.type';
 
   let { feature, showFeatureLink = true, ...restProps }: FeatureJobsProps = $props();

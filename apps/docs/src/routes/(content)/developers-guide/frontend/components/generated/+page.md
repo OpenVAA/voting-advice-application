@@ -128,10 +128,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { InfoBadge } from '#lib/components/infoBadge/index.ts';`
 
-- [InfoMessages](/developers-guide/frontend/components/generated/components/controller/InfoMessages)
-
-  `import { InfoMessages } from '#lib/components/controller/index.ts';`
-
 - [Input](/developers-guide/frontend/components/generated/components/input/Input)
 
   `import { Input } from '#lib/components/input/index.ts';`
@@ -207,10 +203,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [PreventNavigation](/developers-guide/frontend/components/generated/components/preventNavigation/PreventNavigation)
 
   `import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';`
-
-- [ProgressBar](/developers-guide/frontend/components/generated/components/controller/ProgressBar)
-
-  `import { ProgressBar } from '#lib/components/controller/index.ts';`
 
 - [QuestionActions](/developers-guide/frontend/components/generated/components/questions/QuestionActions)
 
@@ -323,10 +315,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [Warning](/developers-guide/frontend/components/generated/components/warning/Warning)
 
   `import { Warning } from '#lib/components/warning/index.ts';`
-
-- [WarningMessages](/developers-guide/frontend/components/generated/components/controller/WarningMessages)
-
-  `import { WarningMessages } from '#lib/components/controller/index.ts';`
 
 ### Dynamic Components
 
@@ -558,4 +546,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 136 components
+Total: 133 components
