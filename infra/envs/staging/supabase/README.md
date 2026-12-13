@@ -87,6 +87,14 @@ relies on an earlier sitting. Each step begins with the lines it needs; run them
 terminal. `LC_ALL=C` keeps every number and sort order independent of your workstation's locale. Give a
 time in UTC, in the form `date -u +%Y-%m-%dT%H:%MZ` prints.
 
+## The tenant zone
+
+`tenant_zone` adds the confirm page of every subdomain of a zone under `staging.openvaa.org` to
+the redirect allow list. It is unset in this root's tracked `terraform.tfvars`, so the list holds
+the two entries of the public origin. What the input adds, and the order in which the bootstrap
+root, the AWS root and this root take the same value, are in
+[`../../../README.md` § Tenant zone](../../../README.md#tenant-zone).
+
 ## Flow overview
 
 ```

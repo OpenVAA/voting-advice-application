@@ -224,6 +224,17 @@ describe('the hosted-settings parity guard still has teeth', () => {
     expect(result.stdout).toMatch(/prod\/app\/terraform\.tfvars: auth\.hook\.send_email\/enabled: /);
   });
 
+  it('passes a real root that sets a tenant zone, and fails it when the zone holds a wildcard', () => {
+    const envs = copyOfEnvs();
+    const tfvars = join(envs, 'staging/supabase/terraform.tfvars');
+    writeFileSync(tfvars, `${readFileSync(tfvars, 'utf8')}tenant_zone = "vaa.staging.openvaa.org"\n`);
+    expect(runGuard(['--envs-dir', envs]).status).toBe(0);
+    edit(tfvars, '"vaa.staging.openvaa.org"', '"*.staging.openvaa.org"');
+    const result = runGuard(['--envs-dir', envs]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/staging\/supabase\/terraform\.tfvars: auth\/tenant_zone: /);
+  });
+
   it('passes on an unedited copy of the roots, so the tests above fail on their edit alone', () => {
     expect(runGuard(['--envs-dir', copyOfEnvs()]).status).toBe(0);
   });
@@ -265,7 +276,7 @@ describe('the hosted-settings parity guard still has teeth', () => {
 
 interface ParityResult {
   channelErrors: Array<unknown>;
-  findings: Array<{ file: string; id: string }>;
+  findings: Array<{ file: string; id: string; what: string }>;
   census?: { hookOff: Record<string, Array<string>> };
 }
 
@@ -275,6 +286,8 @@ interface ParityCase {
   expected: Array<string>;
   hookOff?: Record<string, Array<string>>;
   files?: Array<string>;
+  /** Words that the findings, read together, must hold. */
+  says?: Array<string>;
 }
 
 // Imported by URL, so that the type checker does not follow into the untyped modules.
@@ -300,7 +313,7 @@ describe('the hosted-settings parity check over its fixture cases', () => {
   }
 
   it.each(CASES.map((testCase, index) => [testCase.name, index] as const))('%s', (_name, index) => {
-    const { edit, expected, hookOff = {}, files } = CASES[index];
+    const { edit, expected, hookOff = {}, files, says = [] } = CASES[index];
     const inputs = correctInputs();
     edit(inputs);
     // An edit that changes nothing tests nothing.
@@ -310,5 +323,7 @@ describe('the hosted-settings parity check over its fixture cases', () => {
     expect([...observed].sort()).toEqual([...expected].sort());
     if (result.census) expect(offLine(result.census.hookOff)).toBe(offLine(hookOff));
     if (files !== undefined) expect([...new Set(result.findings.map((f) => f.file))].sort()).toEqual([...files].sort());
+    const said = result.findings.map((f) => f.what).join('\n');
+    for (const words of says) expect(said).toContain(words);
   });
 });
