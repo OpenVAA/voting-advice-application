@@ -12,6 +12,8 @@ source: PR #869 review comment (kaljarv) on apps/frontend/src/lib/api/dataProvid
 related_phase: 157
 tags: [frontend, feat]
 keywords: [local-adapter, static-data, data-provider, adapter]
+completed: 2026-12-13
+status: completed
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -110,3 +112,11 @@ server one. The `staticSettings.type.ts` comment that implies otherwise is liste
 The docs now say there is no static mode at HEAD. Architecture and Data API and adapters describe the unwired adapters, and
 Publishers' Guide › hosting no longer offers "a static website with no separate database" (168-07 F4). Update those pages if this todo
 restores the mode.
+
+## Resolution (2026-12-13, base re-review SRV-1)
+
+Closed by deleting the static-file data mode instead of reintroducing it. The `apiRoute` adapter, the server-side local
+adapter under `lib/server/api/`, the `/api/data/[collection]` and `/api/feedback` routes, `LOCAL_DATA_DIR`, the build
+script's `data/` copy and the `local` variant of `dataAdapter` are gone; `dataAdapter` is now `{ pageSize }`. The
+archive branch `archive/static-file-data-mode` holds the tree before the deletion (971c74683) for whoever wants the
+mode back.

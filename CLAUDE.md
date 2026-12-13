@@ -189,7 +189,7 @@ When adding interdependencies:
 **Frontend Data Flow**:
 
 - Supabase adapter in `apps/frontend/src/lib/api/adapters/supabase/` provides all client-side data access
-- No client-side adapter switch -- `apps/frontend/src/lib/api/adapters/` holds only `apiRoute` and `supabase`, and `apps/frontend/src/lib/api/dataProvider.ts` reaches unconditionally for the Supabase one. There is **no client-side local adapter**. A local adapter for static data does still exist on the **server** side, under `apps/frontend/src/lib/server/api/adapters/local/`, selected at runtime by `staticSettings.dataAdapter.type === 'local'` in `apps/frontend/src/lib/server/api/dataProvider.ts`
+- One data adapter -- `apps/frontend/src/lib/api/adapters/` holds only `supabase`, and `apps/frontend/src/lib/api/dataProvider.ts` reaches for it unconditionally. There is no local or static-file adapter on either side; `staticSettings.dataAdapter` holds only `pageSize`
 - Universal adapter pattern in `apps/frontend/src/lib/api/base/universalAdapter.ts`
 
 **Settings Architecture**:
@@ -239,19 +239,19 @@ The development stack uses Supabase CLI for backend services:
 
 **Key directories**:
 
-- `apps/frontend/src/lib/api/` - Client-side data adapters, `apiRoute` and `supabase` only; the local adapter is server-side, under `apps/frontend/src/lib/server/api/adapters/local/`
+- `apps/frontend/src/lib/api/` - The data adapters: the Supabase adapter and the universal adapter base
 - `apps/frontend/src/lib/components/` - Base, presentational components
 - `apps/frontend/src/lib/dynamic-components/` - Data-aware components, reading `@openvaa/data` objects and the contexts
 - `apps/frontend/src/lib/contestant/` - Contestant-app code, including its own component library
 - `apps/frontend/src/lib/contexts/` - Svelte context providers (app, voter, contestant, data, filter, layout, i18n)
 - `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `#layouts`
 - `apps/frontend/src/lib/routes/` - Route constants, route building and app gates, imported as `#lib/routes/index.ts`
-- `apps/frontend/src/lib/server/` - Server-only code (admin, server-side API adapters, LLM)
+- `apps/frontend/src/lib/server/` - Server-only code (admin, LLM)
 - `apps/frontend/src/lib/i18n/` - The `t()` wrapper over Paraglide messages, plus runtime translation overrides
 - `apps/frontend/src/lib/utils/` - Helper functions
 - `apps/frontend/src/hooks.server.ts` - SvelteKit hooks (Supabase session, locale, route gating)
 
-**Build**: `yarn workspace @openvaa/frontend build` (also copies `apps/frontend/data/` into the build output when that folder is present)
+**Build**: `yarn workspace @openvaa/frontend build`
 
 **Results-navigation invariants**: two prohibitions govern View Transitions and the `(located)` load — a document View Transition must never run with names while a modal is open, and the `(located)` load must not read the URL tracked. Stated in full, with their mechanisms and the two files that implement and guard them, in § _Results Navigation Invariants (View Transitions + the `(located)` load)_ below, beside the other two Svelte invariant subsections.
 

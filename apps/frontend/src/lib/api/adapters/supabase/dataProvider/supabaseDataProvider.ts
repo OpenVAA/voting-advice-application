@@ -8,8 +8,9 @@ import {
   StoredSettingsSchema
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
-import { UniversalDataProvider } from '#lib/api/base/universalDataProvider.ts';
+import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
+import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { bySortOrderThenId } from '../utils/bySortOrderThenId';
@@ -28,9 +29,11 @@ import type {
   Colors,
   ConstituencyData,
   ConstituencyGroupData,
+  DataObjectData,
   ElectionData,
   QuestionCategoryData
 } from '@openvaa/data';
+import type { DataProvider, DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   GetAppCustomizationOptions,
@@ -78,8 +81,10 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
 /**
  * Supabase implementation of the DataProvider.
  * Implements read methods that query Supabase PostgREST and transform the raw database rows into the domain types expected by DataRoot.
+ *
+ * Each public `getFoo` method calls its protected `_getFoo` reader and hands on the colours of elections, entities and question categories only after `ensureColors` has parsed them and adjusted them for contrast.
  */
-export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProvider) {
+export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter) implements DataProvider {
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
    *
@@ -89,9 +94,60 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
     super(config);
   }
 
+  /////////////////////////////////////////////////////////////////////
+  // PUBLIC DATA GETTERS
+  /////////////////////////////////////////////////////////////////////
+
+  getAppSettings(options?: GetDataOptionsBase): DPReturnType<'appSettings'> {
+    return this._getAppSettings(options);
+  }
+
+  getAppCustomization(options?: GetAppCustomizationOptions): DPReturnType<'appCustomization'> {
+    return this._getAppCustomization(options);
+  }
+
+  getElectionData(options?: GetElectionsOptions): DPReturnType<'elections'> {
+    return this._getElectionData(options).then((data) => this.ensureColors(data));
+  }
+
+  getConstituencyData(options?: GetConstituenciesOptions): DPReturnType<'constituencies'> {
+    return this._getConstituencyData(options);
+  }
+
+  getNominationData(options?: GetNominationsOptions): DPReturnType<'nominations'> {
+    return this._getNominationData(options).then(({ entities, nominations }) => ({
+      entities: this.ensureColors(entities),
+      nominations
+    }));
+  }
+
+  getEntityData(options?: GetEntitiesOptions): DPReturnType<'entities'> {
+    return this._getEntityData(options).then((data) => this.ensureColors(data));
+  }
+
+  getQuestionData(options?: GetQuestionsOptions): DPReturnType<'questions'> {
+    return this._getQuestionData(options).then(({ categories, ...rest }) => ({
+      categories: this.ensureColors(categories),
+      ...rest
+    }));
+  }
+
+  /**
+   * Call `ensureColors` for all the objects in the array to ensure their contrast values.
+   * @param objects - The objects whose colours to check.
+   * @returns The objects, each one that has a colour copied with the checked colour.
+   */
+  ensureColors<TData extends DataObjectData>(objects: Array<TData>): Array<TData> {
+    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color) } : o));
+  }
+
+  /////////////////////////////////////////////////////////////////////
+  // READERS
+  /////////////////////////////////////////////////////////////////////
+
   /**
    * The project's default locale, from `projects.default_locale`, or `null` when the database holds no value for the project.
-   * A method of the Supabase provider alone, not of the shared data provider: the value is one locale code read by the server's memo, not a data collection.
+   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is one locale code read by the server's memo, not a data collection.
    * @throws When the RPC fails.
    */
   async getProjectDefaultLocale(): Promise<string | null> {

@@ -36,7 +36,6 @@ const { localJwksState, mockConstants, mockPublicConstants } = vi.hoisted(() => 
     IDURA_SIGNING_JWKS: '[]',
     IDURA_SIGNING_KEY_KID: '',
     IDURA_DOMAIN: '',
-    LOCAL_DATA_DIR: '',
     LLM_OPENAI_API_KEY: ''
   },
   mockPublicConstants: {

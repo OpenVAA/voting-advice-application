@@ -37,7 +37,6 @@ const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted((
     IDENTITY_PROVIDER_TOKEN_ENDPOINT: 'https://test.idura.broker/oauth2/token',
     IDENTITY_PROVIDER_CLIENT_SECRET: '',
     IDENTITY_CALLBACK_SERVER_SECRET: 'test-server-secret',
-    LOCAL_DATA_DIR: '',
     LLM_OPENAI_API_KEY: ''
   },
   mockPublicConstants: {

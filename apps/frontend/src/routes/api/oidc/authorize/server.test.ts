@@ -31,7 +31,6 @@ const { mockServerConstants, mockPublicConstants, createDataProvider, createSupa
       IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
       IDENTITY_PROVIDER_TOKEN_ENDPOINT: 'https://test.idura.broker/oauth2/token',
       IDENTITY_PROVIDER_CLIENT_SECRET: '',
-      LOCAL_DATA_DIR: '',
       LLM_OPENAI_API_KEY: ''
     },
     mockPublicConstants: {

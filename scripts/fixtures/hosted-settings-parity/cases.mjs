@@ -171,7 +171,6 @@ const CORRECT_SETTINGS = {
 const CORRECT_STATIC = `export const staticSettings = {
   appVersion: { version: 1 },
   dataAdapter: {
-    type: 'supabase',
     // Must equal max_rows.
     pageSize: 50000
   },

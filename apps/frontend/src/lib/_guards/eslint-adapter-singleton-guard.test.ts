@@ -181,7 +181,6 @@ const PRELUDE = [
   'declare class SupabaseDataWriter { constructor(c?: unknown); }',
   'declare class SupabaseAdminWriter { constructor(c?: unknown); }',
   'declare class SupabaseFeedbackWriter { constructor(c?: unknown); }',
-  'declare class ApiRouteDataProvider { constructor(c?: unknown); }',
   'declare class DataRoot { constructor(); }',
   'declare class Foo { constructor(); }',
   'declare const Base: new () => object;',
@@ -202,9 +201,9 @@ const CLAUSE1_VIOLATIONS = [
     source: 'const w = new SupabaseDataWriter();\nexport function use() {\n  return w;\n}\n'
   },
   {
-    name: 'V3 — the apiRoute variant, one of the four extra singletons finding D-1 measured',
+    name: 'V3 — the feedback writer, the fourth adapter class',
     selectorIds: ['S1'],
-    source: 'export const dataProvider = new ApiRouteDataProvider();\n'
+    source: 'export const feedbackWriter = new SupabaseFeedbackWriter();\n'
   },
   {
     name: 'V4 — declared with `let` rather than `const`',
@@ -464,11 +463,9 @@ const IN_SCOPE_FIXTURE = "export enum Color {\n  Red = 'red'\n}\n";
 /** The substring `IN_SCOPE_FIXTURE` is expected to produce. */
 const IN_SCOPE_MESSAGE = 'const assertion';
 
-/** The three real files whose CURRENT source this spec lints from disk. The store is the false positive the two declaration forms exist to avoid; the two singletons are the exemptions whose directives must be doing their job. */
+/** The real file whose CURRENT source this spec lints from disk: the store, the false positive the two declaration forms exist to avoid. */
 const REAL_FILES = {
-  store: 'lib/contexts/contestant/entityUserDataState.svelte.ts',
-  localDataProvider: 'lib/server/api/adapters/local/dataProvider/index.ts',
-  localFeedbackWriter: 'lib/server/api/adapters/local/feedbackWriter/index.ts'
+  store: 'lib/contexts/contestant/entityUserDataState.svelte.ts'
 } as const;
 
 /**
@@ -669,18 +666,6 @@ describe('adapter-singleton ESLint guard — criterion C6, D1/D2', () => {
       },
       CASE_TIMEOUT
     );
-
-    for (const key of ['localDataProvider', 'localFeedbackWriter'] as const) {
-      it(
-        `the surviving stateless singleton ${REAL_FILES[key]} produces ZERO guard messages — its directive is doing its job`,
-        async () => {
-          const [result] = await eslint.lintFiles([path.join(SRC, REAL_FILES[key])]);
-          // ⚠ THE ASSERTION IS THIS ONE, AND ONLY THIS ONE (IN-03). An `expect(result.errorCount).toBe(0)` used to sit here, which coupled a spec named for the SINGLETON GUARD to the total lint cleanliness of two unrelated files: any future rule firing there would fail this case with a message about something else entirely. What the test name claims is that the guard is silent on these files, and that is what `singletonMessages` measures.
-          expect(singletonMessages(result.messages)).toEqual([]);
-        },
-        CASE_TIMEOUT
-      );
-    }
   });
 
   // THE SIXTEEN STANDING REGRESSIONS. One per inherited entry per zone, and the only gate that probes every inherited entry at every zone: a dropped entry produces zero errors on the real tree, so lint alone would not report it.

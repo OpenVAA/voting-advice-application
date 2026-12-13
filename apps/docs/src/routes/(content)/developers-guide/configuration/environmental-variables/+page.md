@@ -209,7 +209,6 @@ These are read by the development tooling and set in the root `.env`; no deploym
 - `SUPABASE_URL`: the un-prefixed twin of `PUBLIC_SUPABASE_URL`, which the local Edge runtime sets for the functions itself. The seed tool uses `SUPABASE_URL`, falling back to `PUBLIC_SUPABASE_URL`.
 - `SUPABASE_SECRET_KEY`: the local stack's secret key, which `supabase status -o env` prints, read by the seed tool, the E2E wrapper script and the E2E specs. It bypasses row-level security; see [Bootstrap](#bootstrap).
 - `E2E_PROJECT_ID`: commented out in the template. The E2E harness reads it to override the project its suite owns, `00000000-0000-0000-0000-0000000000e2`. Keep it commented out, as the template says.
-- `LOCAL_DATA_DIR`: the directory of JSON files for the `local` data adapter, read by the frontend server. It is used only when `dataAdapter.type` in the [static settings](/developers-guide/configuration/static-settings) is `local`.
 
 For the local stack, `yarn workspace @openvaa/supabase supabase status -o env` prints the keys (see [Quick start](/developers-guide/quick-start)).
 

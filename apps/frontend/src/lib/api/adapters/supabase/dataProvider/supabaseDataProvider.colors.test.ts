@@ -1,12 +1,24 @@
 /**
- * `UniversalDataProvider` hands on the colour of an election or an entity only after the colour reader has parsed it and adjusted it for contrast.
+ * `SupabaseDataProvider` hands on the colour of an election or an entity only after the colour reader has parsed it and adjusted it for contrast.
  */
 
 import { describe, expect, test, vi } from 'vitest';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
-import { UniversalDataProvider } from './universalDataProvider';
+import { SupabaseDataProvider } from './supabaseDataProvider';
 import type { AnyEntityVariantData, ElectionData } from '@openvaa/data';
-import type { DPDataType } from './dataTypes';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
+import type { SupabaseDatabase } from '../supabaseAdapter.type';
+
+vi.mock('#lib/utils/publicEnv.ts', () => ({
+  env: {
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+  }
+}));
+
+vi.mock('#lib/api/utils/parseAnswers.ts', () => ({ parseAnswers: vi.fn() }));
 
 /** What a handed-on colour member is: a hex colour, or the empty string when the stored value was not a colour. */
 const HEX_COLOR_OR_EMPTY = /^(#[0-9a-f]{6})?$/;
@@ -18,33 +30,18 @@ const STORED_CSS = '#ff0000; background: url(x)';
 const LOW_CONTRAST = '#ffffff';
 
 /**
- * A provider whose backend returns the rows it was constructed with.
+ * A provider whose readers return the rows it was constructed with instead of reading the database.
  */
-class TestProvider extends UniversalDataProvider {
+class TestProvider extends SupabaseDataProvider {
   constructor(private readonly stored: { elections?: Array<ElectionData>; entities?: Array<AnyEntityVariantData> }) {
-    super({ fetch: vi.fn<typeof fetch>() });
+    super({ fetch: vi.fn<typeof fetch>(), client: {} as SupabaseClient<SupabaseDatabase>, defaultLocale: 'en' });
   }
 
-  protected _getAppSettings(): Promise<DPDataType['appSettings']> {
-    return Promise.resolve({});
-  }
-  protected _getAppCustomization(): Promise<DPDataType['appCustomization']> {
-    return Promise.resolve({});
-  }
   protected _getElectionData(): Promise<DPDataType['elections']> {
     return Promise.resolve(this.stored.elections ?? []);
   }
-  protected _getConstituencyData(): Promise<DPDataType['constituencies']> {
-    return Promise.resolve({ groups: [], constituencies: [] });
-  }
-  protected _getNominationData(): Promise<DPDataType['nominations']> {
-    return Promise.resolve({ nominations: [], entities: [] });
-  }
   protected _getEntityData(): Promise<DPDataType['entities']> {
     return Promise.resolve(this.stored.entities ?? []);
-  }
-  protected _getQuestionData(): Promise<DPDataType['questions']> {
-    return Promise.resolve({ categories: [], questions: [] });
   }
 }
 
@@ -69,7 +66,7 @@ function storedEntity(color: AnyEntityVariantData['color']): AnyEntityVariantDat
   return { type: 'organization', id: 'organization-1', name: 'Organization', color } as AnyEntityVariantData;
 }
 
-describe('UniversalDataProvider.getElectionData', () => {
+describe('SupabaseDataProvider.getElectionData', () => {
   test('an election whose stored colour is a hex colour followed by CSS is handed on with no colour and none of the stored text', async () => {
     const provider = new TestProvider({ elections: [storedElection({ normal: STORED_CSS, dark: STORED_CSS })] });
 

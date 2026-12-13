@@ -22,12 +22,11 @@ import type {
 } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
-import type { AdapterType } from './adapterType.type';
 
 /**
  * The `DataWriter` interface defines the core app API calls for writing data to the backen, authenticating, and functions requiring authentication.
  */
-export interface DataWriter<TType extends AdapterType = 'universal'> {
+export interface DataWriter {
   ////////////////////////////////////////////////////////////////////
   // Invitations
   ////////////////////////////////////////////////////////////////////
@@ -35,27 +34,27 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   /**
    * Ask whether an invitation code of the project this adapter serves is valid, used or unknown. The caller needs no session. The answer says nothing else about the invitation or about whoever claimed it.
    * @param code - The code as typed.
-   * @returns A `Promise` resolving to the status, or a `Response` containing it.
+   * @returns A `Promise` resolving to the status.
    * @throws An error if the check cannot be made or its answer does not have the expected shape.
    */
-  checkInvitationCode: (opts: { code: string }) => DWReturnType<InvitationCodeStatus, TType>;
+  checkInvitationCode: (opts: { code: string }) => DWReturnType<InvitationCodeStatus>;
   /**
    * Ask for a sign-in link to be mailed, in the project this adapter serves. The caller needs no session. The backend answers every request alike, whether or not a mail is sent, so a success says only that the request was received.
    * @param email - The address to mail. Ignored when `code` names a used code, whose mail goes to the address of whoever claimed it.
    * @param code - An invitation code. At least one of `email` and `code` is given.
    * @param locale - The locale the mail is written in and its link leads to.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
    * @throws An error if the request cannot be made or its answer does not have the expected shape.
    */
-  requestSignInLink: (opts: RequestSignInLinkOptions) => DWReturnType<DataApiActionResult, TType>;
+  requestSignInLink: (opts: RequestSignInLinkOptions) => DWReturnType<DataApiActionResult>;
   /**
    * Ask for a password-recovery link to be mailed, in the project this adapter serves. The caller needs no session. The backend answers every request alike, so a success says only that the request was received: it never tells whether the address has an account, nor whether a mail is sent.
    * @param email - The address to mail.
    * @param locale - The locale the mail is written in and its link leads to.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
    * @throws An error if the request cannot be made or its answer does not have the expected shape.
    */
-  requestPasswordRecovery: (opts: RequestPasswordRecoveryOptions) => DWReturnType<DataApiActionResult, TType>;
+  requestPasswordRecovery: (opts: RequestPasswordRecoveryOptions) => DWReturnType<DataApiActionResult>;
   /**
    * Ask, as the signed-in user, for an address the user typed to be proved, in the project this adapter serves. Only an account an identity provider made that has no proved address may ask: the backend mails the address a link, and the address becomes the account's only when that link is opened. The call carries the session of the client it is made on.
    * @param email - The address the user typed.
@@ -77,16 +76,16 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * Sign in the user who claimed an invitation code, with that code and their password, in the project this adapter serves. The session is established on this adapter's own client, so on the server its cookies are written to the response of the request that client belongs to. No token is returned.
    * @param code - The code as typed.
    * @param password - The user’s password.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one: a success when a session was established, and a failure for an unknown code, a wrong password and every other refusal, which the backend does not tell apart.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object: a success when a session was established, and a failure for an unknown code, a wrong password and every other refusal, which the backend does not tell apart.
    * @throws An error if the request cannot be made, its answer does not have the expected shape, or the session cannot be established.
    */
-  signInWithInvitationCode: (opts: { code: string; password: string }) => DWReturnType<DataApiActionResult, TType>;
+  signInWithInvitationCode: (opts: { code: string; password: string }) => DWReturnType<DataApiActionResult>;
   /**
    * Turn the signed-in user’s open invitations in the project this adapter serves into grants. The backend decides whose invitations they are from the session alone: the call names the project and nothing that identifies a user. A grant written here is not in the session’s access token until the session is refreshed.
-   * @returns A `Promise` resolving to the grants written, the promises left open and whether the user has a password, or a `Response` containing them.
+   * @returns A `Promise` resolving to the grants written, the promises left open and whether the user has a password.
    * @throws An error if the claim fails or its answer does not have the expected shape. A failed claim is never reported as an empty one.
    */
-  claimInvitations: () => DWReturnType<InvitationClaimResult, TType>;
+  claimInvitations: () => DWReturnType<InvitationClaimResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Logging in and out
@@ -96,25 +95,25 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * Login a user.
    * @param username - The username.
    * @param password - The password.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one. Authorisation is carried by the session, so no token is returned.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object. Authorisation is carried by the session, so no token is returned.
    */
-  login: (opts: { username: string; password: string }) => DWReturnType<DataApiActionResult, TType>;
+  login: (opts: { username: string; password: string }) => DWReturnType<DataApiActionResult>;
   /**
    * Logout a user from both the frontend and the backend.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
    */
-  logout: () => DWReturnType<DataApiActionResult, TType>;
+  logout: () => DWReturnType<DataApiActionResult>;
   /**
    * Logout a user from the backend only.
    * This is mostly used by the login server api route to undo a login attempt.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
    */
-  backendLogout: () => DWReturnType<DataApiActionResult, TType>;
+  backendLogout: () => DWReturnType<DataApiActionResult>;
   /**
    * Get the basic data for a user, mostly their username, email, and preferred locale. Every call also reads whether the user's account has a password, and the call rejects when that cannot be read: a failed read of it is never answered as a value.
-   * @returns A `Promise` resolving to a `BasicUserData` object or a `Response` containing one.
+   * @returns A `Promise` resolving to a `BasicUserData` object.
    */
-  getBasicUserData: () => DWReturnType<BasicUserData, TType>;
+  getBasicUserData: () => DWReturnType<BasicUserData>;
   /**
    * Tell whether this adapter's client holds no session any more. Asked after a failure, to decide between the login page and the error page: a redirect to the login page is safe only when no session is left, because the gate sends a live session straight back from it.
    * @returns A `Promise` resolving to `true` when the client answers no session and no error, and to `false` when it holds a session, answers an error or cannot be read.
@@ -122,10 +121,10 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   isSessionGone: () => Promise<boolean>;
   /**
    * Read the signed-in user's grants that reach the project this adapter serves: a project grant on it, an entity grant on one of its entities, any global grant and an account grant on its account, whatever the role. The app-entry gates decide on these, because the session's token lists the user's grants in every project and does not say which project an account or an entity belongs to. It decides no authority: the database's policies do.
-   * @returns A `Promise` resolving to the grants, in the shape of the token's `grants` claim, or a `Response` containing them. A user with no such grant resolves to an empty array.
+   * @returns A `Promise` resolving to the grants, in the shape of the token's `grants` claim. A user with no such grant resolves to an empty array.
    * @throws An error if the grants cannot be read. A failed read is never reported as an empty list.
    */
-  getProjectGrants: () => DWReturnType<Array<GrantClaim>, TType>;
+  getProjectGrants: () => DWReturnType<Array<GrantClaim>>;
   /**
    * Subscribe to the sign-outs this adapter's client reports: one this document makes, in a browser one another tab of the same browser makes, which the client is told of, and one the client makes by itself when it finds the session gone or a refresh refused. Every writer of a tab is built on the tab's one client, so a subscription made through any of them hears every sign-out of the tab.
    * @param handler - Called once for each sign-out, with where it was made. It is called while the client reports the sign-out, so it must return at once and must not wait for the client.
@@ -140,9 +139,9 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   /**
    * Change a user’s password. Authorisation comes from the caller’s active session, not from a supplied current password.
    * @param password - The new password.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
    */
-  setPassword: (opts: { password: string }) => DWReturnType<DataApiActionResult, TType>;
+  setPassword: (opts: { password: string }) => DWReturnType<DataApiActionResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Terms of use
@@ -150,9 +149,9 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
 
   /**
    * Record the signed-in user’s acceptance of the terms of use for the project this adapter serves. Authorisation comes from the caller’s active session. Recording an acceptance that already exists is not an error and leaves the earlier one as it is.
-   * @returns A `Promise` resolving to an `DataApiActionResult` object or a `Response` containing one.
+   * @returns A `Promise` resolving to an `DataApiActionResult` object.
    */
-  acceptTermsOfUse: () => DWReturnType<DataApiActionResult, TType>;
+  acceptTermsOfUse: () => DWReturnType<DataApiActionResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Getting data owned by the user
@@ -161,10 +160,10 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   /**
    * List the entities the signed-in user edits in the project this adapter serves, of every entity type the application can serve. Authorisation comes from the caller’s active session.
    * @param locale - The locale the entities’ localized values are translated to.
-   * @returns A `Promise` resolving to the entities, in the order the backend listed them, or a `Response` containing them. A user who edits nothing resolves to an empty array.
+   * @returns A `Promise` resolving to the entities, in the order the backend listed them. A user who edits nothing resolves to an empty array.
    * @throws An error if the list cannot be read or does not have the expected shape. A failed read is never reported as an empty list.
    */
-  getUserEntities: (opts?: GetUserEntitiesOptions) => DWReturnType<Array<UserEntity>, TType>;
+  getUserEntities: (opts?: GetUserEntitiesOptions) => DWReturnType<Array<UserEntity>>;
 
   /**
    * Get the editable data of one entity the signed-in user edits, or administers through the project, in the project this adapter serves.
@@ -172,12 +171,12 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param id - The id of the entity.
    * @param loadNominations - If `true`, the entity’s nominations are also loaded. When updating the user data after initial load, nominations need not be reloaded.
    * @param locale - The locale the entity’s localized properties and the names in its nominations are translated to. Its answers are left untranslated.
-   * @returns A `Promise` resolving to the entity’s user data, or to `undefined` when the backend holds no such entity for this user or refuses the user its nominations, or a `Response` containing either.
+   * @returns A `Promise` resolving to the entity’s user data, or to `undefined` when the backend holds no such entity for this user or refuses the user its nominations.
    * @throws An error if a read fails or its answer does not have the expected shape. A failed read is never reported as `undefined`, and a failed or refused nominations read never as an empty list.
    */
   getEntityUserData: <TNominations extends boolean | undefined>(
     opts: GetEntityUserDataOptions<TNominations>
-  ) => DWReturnType<EntityUserData<TNominations> | undefined, TType>;
+  ) => DWReturnType<EntityUserData<TNominations> | undefined>;
 
   /**
    * List the entities one of an entity's nominations may be placed under, in the project this adapter serves: the organizations for a candidate, the alliances for an organization. The entity is one the signed-in user edits or administers through the project.
@@ -185,37 +184,37 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param target.id - The id of that entity.
    * @param contests - The contests to say of each option whether it is nominated there.
    * @param locale - The locale the options' names are translated to.
-   * @returns A `Promise` resolving to the options, each an entity in the form a `DataRoot` is given entities in with the contests it is nominated at, or to `undefined` when the backend refuses the read, or a `Response` containing either. A project that lists nothing the entity may be placed under resolves to an empty array.
+   * @returns A `Promise` resolving to the options, each an entity in the form a `DataRoot` is given entities in with the contests it is nominated at, or to `undefined` when the backend refuses the read. A project that lists nothing the entity may be placed under resolves to an empty array.
    * @throws An error if the target has no id, if `contests` is not a list, or if the read fails or its answer does not have the expected shape. A failed or refused read is never reported as an empty list.
    */
   getNominationParentOptions: (
     opts: GetNominationParentOptionsOptions
-  ) => DWReturnType<Array<NominationParentOption> | undefined, TType>;
+  ) => DWReturnType<Array<NominationParentOption> | undefined>;
 
   /**
    * Ask an administrator to change the names of a confirmed entity the signed-in user edits, in the project this adapter serves. The request replaces the entity's pending one and writes no entity row.
    * @param type - The type of the entity, a candidate or an organization.
    * @param id - The id of the entity.
    * @param names - A candidate's `{ first_name, last_name }`, an organization's localized `{ name, short_name? }`, `short_name` null to ask for it to be cleared.
-   * @returns A `Promise` resolving to `success` with the request's id and version; `locked` while the project's contestant editing is locked; `notConfirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
+   * @returns A `Promise` resolving to `success` with the request's id and version; `locked` while the project's contestant editing is locked; `notConfirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure.
    */
-  requestNameChange: (opts: RequestNameChangeOptions) => DWReturnType<RequestNameChangeResult, TType>;
+  requestNameChange: (opts: RequestNameChangeOptions) => DWReturnType<RequestNameChangeResult>;
 
   /**
    * Read an entity's pending name request and its undismissed decided notices, in the project this adapter serves.
    * @param type - The type of the entity.
    * @param id - The id of the entity.
-   * @returns A `Promise` resolving to the notices (`{ pending: null, notices: [] }` for a caller who may read none of the entity's rows), or a `Response` containing them.
+   * @returns A `Promise` resolving to the notices (`{ pending: null, notices: [] }` for a caller who may read none of the entity's rows).
    * @throws An error if the read fails or its answer does not have the expected shape.
    */
-  getNotices: (opts: GetNoticesOptions) => DWReturnType<EntityNotices, TType>;
+  getNotices: (opts: GetNoticesOptions) => DWReturnType<EntityNotices>;
 
   /**
    * Dismiss one decided notice of an entity the signed-in user edits.
    * @param requestId - The notice's id.
-   * @returns A `Promise` resolving to `success`, or a failure for a refused or failed write. Or a `Response` containing it.
+   * @returns A `Promise` resolving to `success`, or a failure for a refused or failed write.
    */
-  dismissNotice: (requestId: Id) => DWReturnType<DismissNoticeResult, TType>;
+  dismissNotice: (requestId: Id) => DWReturnType<DismissNoticeResult>;
 
   ////////////////////////////////////////////////////////////////////
   // Setting data owned by the user NB. Every answer and property write carries the version of the entity row it was built on and resolves to `changed`, storing nothing, when the row has been written since. The answer setters (`updateAnswers`/`overwriteAnswers`) return only the updated `LocalizedAnswers` map for synchronization with the row's new version, or `unverified` when the write succeeded but its read-back could not be validated, while the property setter (`updateEntityProperties`) returns the properties it wrote and no others with the new version, or says that a changed name was refused, and the nominations setter (`setEntityNominations`) returns the counts of what it stored, or says which of five named refusals it met.
@@ -227,20 +226,20 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the answers to update.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}, or a `Response` containing one: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
    */
-  updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult, TType>;
+  updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
   /**
    * Overwrite the whole `answers` property of an entity owned by the user.
    * @param target.type - The type of the entity.
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the new `answers`.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}, or a `Response` containing one: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
    */
-  overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult, TType>;
+  overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
   /**
    * Update editable properties of an entity owned by the user. The properties given are written and no others, so the call carries the properties that changed.
    * @param target.type - The type of the entity.
@@ -248,40 +247,40 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * @param properties - The properties to store, of the entity's own type: {@link CandidateEditableProps} or {@link OrganizationEditableProps}.
    * @param locale - The locale the written names are translated to in the result, as `getEntityUserData` translates them.
    * @param expectedVersion - The version of the entity row the properties were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}, or a `Response` containing one: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; or `changed` when the row has been written since `expectedVersion`. Nothing of the call was stored unless it was saved.
+   * @returns A `Promise` resolving to an {@link UpdateEntityPropertiesResult}: the properties as stored with the row's new version; the name-refused result when the backend refuses a changed name because the entity has been confirmed; or `changed` when the row has been written since `expectedVersion`. Nothing of the call was stored unless it was saved.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error if no property is given, if `properties.image` is neither `null` nor carries a file, if a property does not belong to the entity's type, if a value does not have the form its property is stored in, or if the write fails for any reason other than a refused name or a changed row.
    */
-  updateEntityProperties: (opts: SetPropertiesOptions) => DWReturnType<UpdateEntityPropertiesResult, TType>;
+  updateEntityProperties: (opts: SetPropertiesOptions) => DWReturnType<UpdateEntityPropertiesResult>;
   /**
    * Write the nominations of an entity owned by the user as one whole: after the call the entity has the nominations given and no others, of those in elections it may be nominated in. Either every change is stored or none is.
    * @param target.type - The type of the entity.
    * @param target.id - The id of the entity.
    * @param nominations - Every nomination the entity is to have, see {@link DesiredNomination}. A stored nomination that is left out is removed.
    * @param readFrom - The entity's writable nominations as they were read when `nominations` was computed, each with its `updatedAt`.
-   * @returns A `Promise` resolving to a {@link SetEntityNominationsResult}, or a `Response` containing one: the counts of what was stored, or the refused result naming its reason when the backend refuses the write because the nominations have changed since `readFrom` was read, because a removed nomination has others listed under it, because the caller holds too many unconfirmed parent nominations or because the project's answers or nominations are locked, in which case nothing of the call was stored.
+   * @returns A `Promise` resolving to a {@link SetEntityNominationsResult}: the counts of what was stored, or the refused result naming its reason when the backend refuses the write because the nominations have changed since `readFrom` was read, because a removed nomination has others listed under it, because the caller holds too many unconfirmed parent nominations or because the project's answers or nominations are locked, in which case nothing of the call was stored.
    * @throws An error if the target has no id, if `nominations` or `readFrom` is not a list, or if the write fails for any reason other than the five named refusals.
    */
-  setEntityNominations: (opts: SetEntityNominationsOptions) => DWReturnType<SetEntityNominationsResult, TType>;
+  setEntityNominations: (opts: SetEntityNominationsOptions) => DWReturnType<SetEntityNominationsResult>;
 
   /**
    * Store the signed-in user's own settings: today the preferred locale, the locale the account's mail is sent in.
    * @param opts.settings - The settings to store.
-   * @returns A `Promise` resolving to the stored `UserSettings` object or a `Response` containing one.
+   * @returns A `Promise` resolving to the stored `UserSettings` object.
    * @throws An error if `settings.preferredLocale` is not a supported locale code, in which case nothing is written, or if the write fails.
    */
-  updateUserSettings: (opts: WithUserSettings) => DWReturnType<UserSettings, TType>;
+  updateUserSettings: (opts: WithUserSettings) => DWReturnType<UserSettings>;
 
   ////////////////////////////////////////////////////////////////////
   // Methods for the Admin App
   ////////////////////////////////////////////////////////////////////
 
   // Job management methods for the Admin App
-  getActiveJobs: (opts: GetActiveJobsOptions) => DWReturnType<Array<JobInfo>, TType>;
-  getPastJobs: (opts: GetPastJobsOptions) => DWReturnType<Array<JobInfo>, TType>;
-  startJob: (opts: StartJobOptions) => DWReturnType<JobInfo, TType>;
-  getJobProgress: (opts: GetJobProgressOptions) => DWReturnType<JobInfo, TType>;
-  abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult, TType>;
-  abortAllJobs: () => DWReturnType<DataApiActionResult, TType>;
+  getActiveJobs: (opts: GetActiveJobsOptions) => DWReturnType<Array<JobInfo>>;
+  getPastJobs: (opts: GetPastJobsOptions) => DWReturnType<Array<JobInfo>>;
+  startJob: (opts: StartJobOptions) => DWReturnType<JobInfo>;
+  getJobProgress: (opts: GetJobProgressOptions) => DWReturnType<JobInfo>;
+  abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult>;
+  abortAllJobs: () => DWReturnType<DataApiActionResult>;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -289,11 +288,9 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
 ////////////////////////////////////////////////////////////////////
 
 /**
- * Constructs the type of the return value of the data getter methods, which are `Response`s of JSON strings on the server and serializable objects on the client.
+ * The type of the return value of the `DataWriter` methods.
  */
-export type DWReturnType<TData, TType extends AdapterType = 'universal'> = Promise<
-  TType extends 'server' ? Response : TData
->;
+export type DWReturnType<TData> = Promise<TData>;
 
 /**
  * The minimal data needed for a logged-in `User`.

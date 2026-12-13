@@ -1,7 +1,8 @@
-import { UniversalFeedbackWriter } from '#lib/api/base/universalFeedbackWriter.ts';
+import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { browser } from '$app/env';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
-import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
+import type { FeedbackData, FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 /**
@@ -9,7 +10,7 @@ import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
  *
  * Inserts into `public.feedback`. The table requires `project_id`, and it comes from the adapter's configured project id, resolved once at construction. The `anon_insert_feedback` RLS policy + rate-limit trigger gate the insert.
  */
-export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalFeedbackWriter) {
+export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalAdapter) implements FeedbackWriter {
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
    *
@@ -19,7 +20,18 @@ export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalFeedba
     super(config);
   }
 
-  protected async _postFeedback(data: WithRequired<FeedbackData, 'date'>): Promise<DataApiActionResult> {
+  /**
+   * Insert one feedback item. A missing `date` is set to now, and in the browser a missing `url` and `userAgent` are read from the page.
+   * @param data - The feedback to store.
+   * @returns A `Promise` resolving to a success.
+   * @throws When the insert fails.
+   */
+  async postFeedback(data: FeedbackData): Promise<DataApiActionResult> {
+    data.date ??= new Date().toJSON();
+    if (browser) {
+      data.url ??= window?.location?.href;
+      data.userAgent ??= navigator?.userAgent;
+    }
     const { error } = await this.scopedFrom('feedback').insert({
       rating: data.rating ?? null,
       description: data.description ?? null,

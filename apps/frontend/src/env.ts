@@ -28,7 +28,6 @@ export const variables = defineEnvVars({
   IDURA_SIGNING_JWKS: { schema: raw },
   IDURA_SIGNING_KEY_KID: { schema: raw },
   LLM_OPENAI_API_KEY: { schema: raw },
-  LOCAL_DATA_DIR: { schema: raw },
   ORIGIN: { schema: raw },
   PUBLIC_DEBUG: { public: true, schema: raw },
   PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: { public: true, schema: raw },

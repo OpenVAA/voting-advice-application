@@ -33,7 +33,7 @@ Everything else in `src/lib` is imported through `#lib`, for example `#lib/conte
 In `apps/frontend/src/lib`:
 
 - `api/`: the data API that layouts, pages and contexts use. It holds the data provider, the data, admin and feedback writers, and their adapters. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
-- `server/`: code that only runs on the server: the server-side data API with the local adapter, the Admin App's job features and the private constants.
+- `server/`: code that only runs on the server: the Admin App's job features, authentication helpers and the private constants.
 - `supabase/`: the Supabase client factories: `createSupabaseServerClient`, `createSupabaseBrowserClient`, `createSupabaseAnonClient` and the client for Admin App jobs.
 - `contexts/`: the Svelte contexts through which components read data and state. See [Contexts](/developers-guide/frontend/contexts).
 - `components/`, `dynamic-components/` and `contestant/components/`: the three component libraries. See [Components](/developers-guide/frontend/components).

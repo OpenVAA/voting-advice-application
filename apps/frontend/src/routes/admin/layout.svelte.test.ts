@@ -43,8 +43,7 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
     appType: { set: () => undefined },
     t: (key: string) => key,
     appSettings: {
-      access: { adminApp: true },
-      dataAdapter: { supportsAdminApp: true }
+      access: { adminApp: true }
     },
     clearLogoutFailure,
     get logoutFailed() {

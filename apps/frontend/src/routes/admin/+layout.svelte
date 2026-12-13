@@ -51,12 +51,7 @@
   let isDrawerOpen = $state(false);
 </script>
 
-{#if !appSettings.dataAdapter.supportsAdminApp}
-  <MaintenancePage
-    title={t('adminApp.notSupported.title')}
-    content={t('adminApp.notSupported.content')}
-    emoji={t('adminApp.notSupported.heroEmoji')} />
-{:else if !appSettings.access.adminApp}
+{#if !appSettings.access.adminApp}
   <MaintenancePage
     title={t('adminApp.common.notAccessible.title')}
     content={t('adminApp.common.notAccessible.content')} />
