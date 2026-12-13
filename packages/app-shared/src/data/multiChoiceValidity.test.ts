@@ -1,10 +1,6 @@
 import { DataRoot, MultipleChoiceCategoricalQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
-import {
-  getEffectiveSelectionBounds,
-  hasAuthoredSelectionBounds,
-  isMultiChoiceCountValid
-} from './multiChoiceValidity';
+import { getQuestionSelectionBounds, hasAuthoredSelectionBounds, isMultiChoiceCountValid } from './multiChoiceValidity';
 
 /**
  * Builds a multi-choice categorical question with `choiceCount` choices and the given selection bounds in its data.
@@ -119,26 +115,26 @@ describe('isMultiChoiceCountValid', () => {
   });
 });
 
-describe('getEffectiveSelectionBounds', () => {
+describe('getQuestionSelectionBounds', () => {
   it('clamps an explicitly authored zero minimum up to 1, so a label cannot advertise a floor the save gate refuses', () => {
-    expect(getEffectiveSelectionBounds(makeQuestion({ minSelections: 0, maxSelections: 3, choiceCount: 5 }))).toEqual({
+    expect(getQuestionSelectionBounds(makeQuestion({ minSelections: 0, maxSelections: 3, choiceCount: 5 }))).toEqual({
       effectiveMin: 1,
       effectiveMax: 3
     });
   });
 
   it('defaults an omitted minimum to 1 and an omitted maximum to the choice count', () => {
-    expect(getEffectiveSelectionBounds(makeQuestion({ choiceCount: 4 }))).toEqual({ effectiveMin: 1, effectiveMax: 4 });
+    expect(getQuestionSelectionBounds(makeQuestion({ choiceCount: 4 }))).toEqual({ effectiveMin: 1, effectiveMax: 4 });
   });
 
   it('treats null identically to omitted on both bounds', () => {
     expect(
-      getEffectiveSelectionBounds(makeQuestion({ minSelections: null, maxSelections: null, choiceCount: 4 }))
+      getQuestionSelectionBounds(makeQuestion({ minSelections: null, maxSelections: null, choiceCount: 4 }))
     ).toEqual({ effectiveMin: 1, effectiveMax: 4 });
   });
 
   it('passes authored bounds through unchanged when they are at or above the floor', () => {
-    expect(getEffectiveSelectionBounds(makeQuestion({ minSelections: 2, maxSelections: 3, choiceCount: 5 }))).toEqual({
+    expect(getQuestionSelectionBounds(makeQuestion({ minSelections: 2, maxSelections: 3, choiceCount: 5 }))).toEqual({
       effectiveMin: 2,
       effectiveMax: 3
     });
@@ -146,7 +142,7 @@ describe('getEffectiveSelectionBounds', () => {
 
   it('agrees with the validity gate at the floor, which is the reason both read one derivation', () => {
     const question = makeQuestion({ minSelections: 0, maxSelections: 3, choiceCount: 5 });
-    const { effectiveMin } = getEffectiveSelectionBounds(question);
+    const { effectiveMin } = getQuestionSelectionBounds(question);
     expect(isMultiChoiceCountValid(question, effectiveMin)).toBe(true);
     expect(isMultiChoiceCountValid(question, effectiveMin - 1)).toBe(false);
   });

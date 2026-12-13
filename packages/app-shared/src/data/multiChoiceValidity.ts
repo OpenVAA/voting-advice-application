@@ -15,7 +15,7 @@ export type SelectionBoundedQuestion = MultipleChoiceCategoricalQuestion | Prefe
  * Both the saveability gate (`isMultiChoiceCountValid`) and any label that displays the bounds read this one derivation, so a label cannot advertise a floor the gate refuses.
  * @param question - The question whose bounds to read.
  */
-export function getEffectiveSelectionBounds(question: SelectionBoundedQuestion): {
+export function getQuestionSelectionBounds(question: SelectionBoundedQuestion): {
   effectiveMin: number;
   effectiveMax: number;
 } {
@@ -34,11 +34,11 @@ export function hasAuthoredSelectionBounds(question: SelectionBoundedQuestion): 
 }
 
 /**
- * Whether a selection or ranking of `count` choices is a saveable answer to the question: `count` falls inclusively within the bounds `getEffectiveSelectionBounds` returns.
+ * Whether a selection or ranking of `count` choices is a saveable answer to the question: `count` falls inclusively within the bounds `getQuestionSelectionBounds` returns.
  * @param question - The question being answered.
  * @param count - The number of selected or ranked choices.
  */
 export function isMultiChoiceCountValid(question: SelectionBoundedQuestion, count: number): boolean {
-  const { effectiveMin, effectiveMax } = getEffectiveSelectionBounds(question);
+  const { effectiveMin, effectiveMax } = getQuestionSelectionBounds(question);
   return isSelectionCountWithinBounds(count, { min: effectiveMin, max: effectiveMax });
 }

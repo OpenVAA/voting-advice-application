@@ -68,7 +68,7 @@ The same component can also be used to display the answers of the voter and anot
 <script lang="ts">
   import {
     getCustomData,
-    getEffectiveSelectionBounds,
+    getQuestionSelectionBounds,
     hasAuthoredSelectionBounds,
     isMultiChoiceCountValid
   } from '@openvaa/app-shared';
@@ -221,11 +221,11 @@ The same component can also be used to display the answers of the voter and anot
 
   /**
    * The min/max selection constraints for the helper text. Returns `undefined` when neither `minSelections` nor `maxSelections` is authored.
-   * The bounds come from `getEffectiveSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept.
+   * The bounds come from `getQuestionSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept.
    */
   let multiConstraints = $derived(
     isMultipleChoiceCategoricalQuestion(question) && hasAuthoredSelectionBounds(question)
-      ? getEffectiveSelectionBounds(question)
+      ? getQuestionSelectionBounds(question)
       : undefined
   );
 
