@@ -152,7 +152,7 @@
       "mute": "Ljud av",
       "pause": "Paus",
       "play": "Spela",
-      "progessbarLabel": "Återstående tid",
+      "progressLabel": "Videons förlopp",
       "replay": "Spela igen",
       "showCaptions": "Visa undertexter",
       "showTranscript": "Visa video som text",

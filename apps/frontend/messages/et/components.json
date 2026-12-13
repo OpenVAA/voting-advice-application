@@ -152,7 +152,7 @@
       "mute": "Heli välja",
       "pause": "Paus",
       "play": "Esita",
-      "progessbarLabel": "Aega jäänud",
+      "progressLabel": "Video edenemine",
       "replay": "Esita uuesti",
       "showCaptions": "Näita subtiitreid",
       "showTranscript": "Näita video tekstina",

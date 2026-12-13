@@ -85,6 +85,7 @@ If not provided, the `video` element will be hidden until these properties are p
   import { videoPreferences } from './component-stores.svelte';
   import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
   import { VideoTracking } from './useVideoTracking.svelte';
+  import VideoControls from './VideoControls.svelte';
   import { buildTranscript, END_EPS, findCue, getVideoType, isAtEnd } from './videoCues';
   import type { VideoContent } from '@openvaa/app-shared';
   import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
@@ -473,7 +474,12 @@ If not provided, the `video` element will be hidden until these properties are p
   {/if}
 
   <!-- Transcript -->
+  <!-- svelte-warning: accepted — a region that scrolls must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
+    role="region"
+    tabindex="0"
+    aria-label={t('components.video.transcript')}
     class="video-transcript bg-base-300 p-lg leading-lg relative h-full w-full overflow-scroll rounded-md sm:mt-0 sm:h-full"
     class:pb-[4rem]={!hideControls?.includes('transcript')}
     class:hidden={!transcriptVisible}>
@@ -502,7 +508,6 @@ If not provided, the `video` element will be hidden until these properties are p
       disablepictureinpicture={true}
       playsinline={true}
       preload="auto"
-      {title}
       aria-label={title}
       class="relative w-full object-contain">
       {#if sources}
@@ -524,116 +529,24 @@ If not provided, the `video` element will be hidden until these properties are p
     </video>
 
     <!-- All controls. These must not overlap. -->
-    <div class="absolute top-0 right-0 bottom-0 left-0 flex flex-col">
-      <!-- Invisible overlay areas -->
-      <div class="flex grow flex-row justify-stretch">
-        <button
-          onclick={tryUnmute}
-          onclickcapture={() => screenJump(-1)}
-          aria-hidden="true"
-          tabindex="-1"
-          class="duration-sm active:from-neutral w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:to-50%"
-          ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
-        <button
-          onclick={tryUnmute}
-          onclickcapture={() => screenJump(0)}
-          aria-hidden="true"
-          tabindex="-1"
-          class="duration-sm active:via-neutral w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-50%"
-          ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
-        <button
-          onclick={tryUnmute}
-          onclickcapture={() => screenJump(+1)}
-          aria-hidden="true"
-          tabindex="-1"
-          class="duration-sm active:from-neutral w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:to-50%"
-          class:hidden={atEnd}><span class="sr-only">{t('components.video.jumpForward')}</span></button>
-      </div>
-
-      <!-- Icon buttons -->
-      <div
-        class="px-sm flex items-center justify-between py-4 {!hideControls || hideControls.length === 0
-          ? "before:from-neutral before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-50% before:opacity-50 before:content-['']"
-          : ''}">
-        {#if !hideControls?.includes('transcript')}
-          <Button
-            variant="icon"
-            color="white"
-            icon="videoOn"
-            onclick={() => toggleTranscript(true)}
-            text={t('components.video.showTranscript')}
-            class="rounded-full bg-white/30 active:bg-white" />
-        {/if}
-        {#if !hideControls?.includes('captions')}
-          <Button
-            variant="icon"
-            color="white"
-            icon={textTracksHidden ? 'subtitlesOff' : 'subtitlesOn'}
-            onclick={() => {
-              tryUnmute();
-              toggleCaptions();
-            }}
-            text={t(`components.video.${textTracksHidden ? 'hideCaptions' : 'showCaptions'}`)}
-            class="relative rounded-full bg-white/30 active:bg-white" />
-        {/if}
-        {#if !hideControls?.includes('skip')}
-          <Button
-            variant="icon"
-            color="white"
-            icon="skipPrevious"
-            onclick={() => {
-              tryUnmute();
-              jump(-1);
-            }}
-            text={t('components.video.jumpBack')}
-            class="relative rounded-full bg-white/30 {jumpBackPressed ? 'bg-white' : ''} active:bg-white" />
-        {/if}
-        {#if !hideControls?.includes('pause')}
-          <Button
-            variant="icon"
-            color="white"
-            icon={playButtonAction}
-            onclick={() => {
-              tryUnmute();
-              togglePlay();
-            }}
-            text={t(`components.video.${playButtonAction}`)}
-            class="relative rounded-full bg-white/30 {togglePlayPressed ? 'bg-white' : ''} active:bg-white" />
-        {/if}
-        {#if !hideControls?.includes('skip')}
-          <Button
-            variant="icon"
-            color="white"
-            icon="skipNext"
-            onclick={() => {
-              tryUnmute();
-              jump(+1);
-            }}
-            text={t('components.video.jumpForward')}
-            class="relative rounded-full bg-white/30 {jumpForwardPressed ? 'bg-white' : ''}  active:bg-white" />
-        {/if}
-        {#if !hideControls?.includes('mute')}
-          <Button
-            variant="icon"
-            color="white"
-            icon={muted ? 'soundOff' : 'soundOn'}
-            onclick={() => toggleSound()}
-            text={t(`components.video.${muted ? 'unmute' : 'mute'}`)}
-            class="relative rounded-full bg-white/30 active:bg-white" />
-        {/if}
-      </div>
-
-      <!-- Progress bar -->
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={duration}
-        aria-valuenow={Math.round(currentTime)}
-        aria-label={t('components.video.progessbarLabel')}
-        style:--progress={`${!duration ? 0 : atEnd ? 100 : ((100 * currentTime) / duration).toFixed(2)}%`}
-        class="bg-primary relative h-2 w-[var(--progress)] overflow-hidden rounded-full">
-      </div>
-    </div>
+    <VideoControls
+      {currentTime}
+      {duration}
+      atEnd={!!atEnd}
+      {muted}
+      {textTracksHidden}
+      {playButtonAction}
+      {hideControls}
+      {jumpBackPressed}
+      {jumpForwardPressed}
+      {togglePlayPressed}
+      onTranscript={() => toggleTranscript(true)}
+      onCaptions={() => toggleCaptions()}
+      onJump={jump}
+      onTogglePlay={() => togglePlay()}
+      onSound={() => toggleSound()}
+      onScreenJump={screenJump}
+      onTryUnmute={tryUnmute} />
 
     <!-- Loading spinner -->
     <Loading

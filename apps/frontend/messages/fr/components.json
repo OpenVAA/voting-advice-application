@@ -152,7 +152,7 @@
       "mute": "Couper le son",
       "pause": "Pause",
       "play": "Lecture",
-      "progessbarLabel": "Temps restant",
+      "progressLabel": "Progression de la vidéo",
       "replay": "Rejouer",
       "showCaptions": "Afficher les sous-titres",
       "showTranscript": "Afficher la vidéo en texte",

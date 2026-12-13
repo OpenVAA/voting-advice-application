@@ -152,7 +152,7 @@
       "mute": "Mute",
       "pause": "Pause",
       "play": "Play",
-      "progessbarLabel": "Time remaining",
+      "progressLabel": "Video progress",
       "replay": "Replay",
       "showCaptions": "Show subtitles",
       "showTranscript": "Show video as text",
