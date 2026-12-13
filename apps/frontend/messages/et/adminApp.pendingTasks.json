@@ -123,10 +123,6 @@
       "parentRequired": "Nendel valimistel on erakond kohustuslik, seega ei saa kandideerimist jätta ilma selleta."
     },
     "pager": {
-      "label": "Leheküljed",
-      "next": "Järgmine lehekülg",
-      "pageOf": "Lehekülg {page}/{pages}",
-      "previous": "Eelmine lehekülg",
       "total": [
         {
           "declarations": ["input total"],

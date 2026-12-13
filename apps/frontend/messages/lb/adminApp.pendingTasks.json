@@ -123,10 +123,6 @@
       "parentRequired": "Dës Wal verlaangt eng Partei, dofir kann d’Nominatioun net ouni eng bleiwen."
     },
     "pager": {
-      "label": "Säiten",
-      "next": "Nächst Säit",
-      "pageOf": "Säit {page} vu {pages}",
-      "previous": "Vireg Säit",
       "total": [
         {
           "declarations": ["input total"],

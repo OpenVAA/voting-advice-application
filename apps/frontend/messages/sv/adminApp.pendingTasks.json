@@ -123,10 +123,6 @@
       "parentRequired": "I detta val krävs ett parti, så nomineringen kan inte lämnas utan ett."
     },
     "pager": {
-      "label": "Sidor",
-      "next": "Nästa sida",
-      "pageOf": "Sida {page} av {pages}",
-      "previous": "Föregående sida",
       "total": [
         {
           "declarations": ["input total"],

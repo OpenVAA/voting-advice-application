@@ -123,10 +123,6 @@
       "parentRequired": "Dette valg kræver et parti, så nomineringen kan ikke stå uden et."
     },
     "pager": {
-      "label": "Sider",
-      "next": "Næste side",
-      "pageOf": "Side {page} af {pages}",
-      "previous": "Forrige side",
       "total": [
         {
           "declarations": ["input total"],

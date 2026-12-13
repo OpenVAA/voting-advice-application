@@ -123,10 +123,6 @@
       "parentRequired": "This election requires a party, so the nomination cannot be left without one."
     },
     "pager": {
-      "label": "Pages",
-      "next": "Next page",
-      "pageOf": "Page {page} of {pages}",
-      "previous": "Previous page",
       "total": [
         {
           "declarations": ["input total"],

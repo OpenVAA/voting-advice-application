@@ -123,10 +123,6 @@
       "parentRequired": "Tässä vaalissa puolue on pakollinen, joten ehdokkuutta ei voi jättää ilman sitä."
     },
     "pager": {
-      "label": "Sivut",
-      "next": "Seuraava sivu",
-      "pageOf": "Sivu {page}/{pages}",
-      "previous": "Edellinen sivu",
       "total": [
         {
           "declarations": ["input total"],

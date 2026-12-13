@@ -123,10 +123,6 @@
       "parentRequired": "Cette élection exige un parti : la candidature ne peut pas rester sans parti."
     },
     "pager": {
-      "label": "Pagination",
-      "next": "Page suivante",
-      "pageOf": "Page {page} sur {pages}",
-      "previous": "Page précédente",
       "total": [
         {
           "declarations": ["input total"],

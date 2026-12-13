@@ -19,6 +19,9 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { MainContent } from '#layouts/main/index.ts';
+  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { queueColumns } from '#lib/admin/pendingTasks/columns.ts';
   import {
@@ -60,9 +63,6 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
-
-  const uid = $props.id();
-  const searchId = `${uid}-search`;
 
   type GroupRow = Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>;
   type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
@@ -171,7 +171,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     noticeFailed: boolean;
   } | null>(null);
   let reportRef = $state<ActionResultReport | undefined>();
-  /** The latest refusal of a whole call, as the status line announces it. */
+  /** The latest refusal of a whole call, as the status line announces it; every value is a failure, so the line's tone is `error`. */
   let status = $state<TranslationKey | null>(null);
 
   /**
@@ -406,9 +406,11 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       <p class="text-center" data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
     {/if}
 
-    <p role="status" aria-live="polite" class="text-error" data-testid="admin-pending-tasks-status">
-      {status ? t(status) : ''}
-    </p>
+    <StatusBanner
+      mode="live"
+      tone="error"
+      message={status ? t(status) : undefined}
+      data-testid="admin-pending-tasks-status" />
 
     {#if report}
       {#key report.key}
@@ -440,90 +442,90 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     {/if}
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
-      <label class="flex flex-col">
-        <span>{t('adminApp.pendingTasks.filters.kind')}</span>
-        <select name="kind" class="select select-bordered" data-testid="admin-pending-tasks-filter-kind">
-          <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
-          {#each QUEUE_KINDS as kind (kind)}
-            <option value={kind} selected={kind === data.query.kind}>{t(QUEUE_KIND_KEYS[kind])}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="flex flex-col">
-        <span>{t('adminApp.pendingTasks.filters.election')}</span>
-        <select name="election" class="select select-bordered" data-testid="admin-pending-tasks-filter-election">
-          <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
-          {#each queuePage?.elections ?? [] as election (election.id)}
-            <option value={election.id} selected={election.id === data.query.election}>{textOf(election.name)}</option>
-          {/each}
-        </select>
-      </label>
-      <div class="flex grow flex-col">
-        <label for={searchId}>{t('adminApp.pendingTasks.search.label')}</label>
-        <input
-          id={searchId}
-          type="search"
-          name="q"
-          class="input input-bordered w-full"
-          value={data.query.q ?? ''}
-          placeholder={t('adminApp.pendingTasks.search.placeholder')}
-          data-testid="admin-pending-tasks-search-input" />
-      </div>
-      <button type="submit" class="btn btn-primary" data-testid="admin-pending-tasks-apply"
-        >{t('adminApp.pendingTasks.filters.apply')}</button>
+      <FormField
+        kind="select"
+        label={t('adminApp.pendingTasks.filters.kind')}
+        name="kind"
+        value={data.query.kind ?? ''}
+        data-testid="admin-pending-tasks-filter-kind">
+        <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
+        {#each QUEUE_KINDS as kind (kind)}
+          <option value={kind}>{t(QUEUE_KIND_KEYS[kind])}</option>
+        {/each}
+      </FormField>
+      <FormField
+        kind="select"
+        label={t('adminApp.pendingTasks.filters.election')}
+        name="election"
+        value={data.query.election ?? ''}
+        data-testid="admin-pending-tasks-filter-election">
+        <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
+        {#each queuePage?.elections ?? [] as election (election.id)}
+          <option value={election.id}>{textOf(election.name)}</option>
+        {/each}
+      </FormField>
+      <FormField
+        kind="search"
+        label={t('adminApp.pendingTasks.search.label')}
+        name="q"
+        value={data.query.q ?? ''}
+        placeholder={t('adminApp.pendingTasks.search.placeholder')}
+        containerProps={{ class: 'grow' }}
+        data-testid="admin-pending-tasks-search-input" />
+      <Button
+        type="submit"
+        variant="main"
+        class="w-auto"
+        text={t('adminApp.pendingTasks.filters.apply')}
+        data-testid="admin-pending-tasks-apply" />
       {#if narrowedByFilter || data.query.q}
-        <a class="btn btn-ghost" href={queueHref({ page: 1 })} data-testid="admin-pending-tasks-clear"
-          >{t('adminApp.pendingTasks.filters.clear')}</a>
+        <Button
+          href={queueHref({ page: 1 })}
+          class="w-auto"
+          text={t('adminApp.pendingTasks.filters.clear')}
+          data-testid="admin-pending-tasks-clear" />
       {/if}
     </form>
 
     {#if data.error}
-      <p class="text-error text-center" role="alert" data-testid="admin-pending-tasks-load-failed">
-        {t('adminApp.pendingTasks.loadFailed')}
-      </p>
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={t('adminApp.pendingTasks.loadFailed')}
+        data-testid="admin-pending-tasks-load-failed" />
     {:else if queuePage}
       <p aria-live="polite" data-testid="admin-pending-tasks-total">
         {t('adminApp.pendingTasks.pager.total', { total: queuePage.total })}
       </p>
-      {#if queuePage.rows.length > 0}
-        {#if data.mayResolve}
-          <BulkActionBar rows={queuePage.rows} {selected} onApply={(plan) => void apply(plan)} pending={applying} />
-        {/if}
-        <AdminTable
-          rows={queuePage.rows}
-          rowId={(row) => row.id}
-          columns={tableColumns}
-          caption={t('adminApp.pendingTasks.title')}
-          regionLabel={t('adminApp.pendingTasks.regionLabel')}
-          regionTestId="admin-pending-tasks-scroll-region"
-          tableTestId="admin-pending-tasks-table"
-          rowTestId="admin-pending-tasks-row"
-          {selection} />
-      {:else if narrowed || queuePage.total > 0}
-        <p class="text-center" data-testid="admin-pending-tasks-no-result">{t('adminApp.pendingTasks.noResults')}</p>
-      {:else}
-        <p class="text-center" data-testid="admin-pending-tasks-empty">{t('adminApp.pendingTasks.empty')}</p>
+      {#if data.mayResolve && queuePage.rows.length > 0}
+        <BulkActionBar rows={queuePage.rows} {selected} onApply={(plan) => void apply(plan)} pending={applying} />
       {/if}
-      {#if pageCount > 1 || data.query.page > 1}
-        <nav
-          aria-label={t('adminApp.pendingTasks.pager.label')}
-          class="gap-sm flex flex-wrap items-center justify-center"
-          data-testid="admin-pending-tasks-pager">
-          {#if data.query.page > 1}
-            <Button
-              href={queueHref({ ...data.query, page: data.query.page - 1 })}
-              text={t('adminApp.pendingTasks.pager.previous')}
-              data-testid="admin-pending-tasks-previous" />
+      <AdminTable
+        rows={queuePage.rows}
+        rowId={(row) => row.id}
+        columns={tableColumns}
+        caption={t('adminApp.pendingTasks.title')}
+        regionLabel={t('adminApp.pendingTasks.regionLabel')}
+        regionTestId="admin-pending-tasks-scroll-region"
+        tableTestId="admin-pending-tasks-table"
+        rowTestId="admin-pending-tasks-row"
+        {selection}
+        pagination={{
+          page: data.query.page,
+          pageCount,
+          href: (pageNumber) => queueHref({ ...data.query, page: pageNumber }),
+          navTestId: 'admin-pending-tasks-pager',
+          previousTestId: 'admin-pending-tasks-previous',
+          nextTestId: 'admin-pending-tasks-next'
+        }}>
+        {#snippet empty()}
+          {#if narrowed || queuePage.total > 0}
+            <EmptyState message={t('adminApp.pendingTasks.noResults')} data-testid="admin-pending-tasks-no-result" />
+          {:else}
+            <EmptyState message={t('adminApp.pendingTasks.empty')} data-testid="admin-pending-tasks-empty" />
           {/if}
-          <span>{t('adminApp.pendingTasks.pager.pageOf', { page: data.query.page, pages: pageCount })}</span>
-          {#if data.query.page < pageCount}
-            <Button
-              href={queueHref({ ...data.query, page: data.query.page + 1 })}
-              text={t('adminApp.pendingTasks.pager.next')}
-              data-testid="admin-pending-tasks-next" />
-          {/if}
-        </nav>
-      {/if}
+        {/snippet}
+      </AdminTable>
     {/if}
   </div>
 </MainContent>
