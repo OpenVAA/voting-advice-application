@@ -21,7 +21,7 @@
   },
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit --composite false"
   },

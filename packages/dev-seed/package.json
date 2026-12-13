@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "echo 'Nothing to build.'",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:unit": "../../scripts/stack-slot.sh exec vitest run",
     "seed": "../../scripts/stack-slot.sh exec tsx src/cli/seed.ts",

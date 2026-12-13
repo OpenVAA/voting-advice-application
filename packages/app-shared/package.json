@@ -5,7 +5,7 @@
   "description": "Settings and utilities shared between OpenVAA frontend and backend (Supabase Edge Functions, dev tooling). ESM-only — all current consumers are ESM (`type: module`).",
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.config.json"
   },

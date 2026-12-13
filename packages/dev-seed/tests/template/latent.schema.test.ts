@@ -14,10 +14,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { validateTemplate } from '../../src/template/schema';
 // Smoke-check import — keeps `Ctx` + `LatentHooks` in the graph so drift at the ctx extension (latent?: LatentHooks) surfaces in the dev-seed typecheck.
 import type { Ctx } from '../../src/ctx';
 import type { LatentHooks } from '../../src/emitters/latent/latentTypes';
-import { validateTemplate } from '../../src/template/schema';
 
 describe('template schema — latent block', () => {
   it('accepts an empty template (regression)', () => {

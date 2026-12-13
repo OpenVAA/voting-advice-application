@@ -12,6 +12,8 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+// Vitest hoists vi.mock above every import, so createClient resolves to the mocked module.
+import { SupabaseAdminClient } from '../src/supabaseAdminClient';
 
 // ---------------------------------------------------------------------------
 // Mock state — mutable per-test stubs the createClient mock returns.
@@ -123,9 +125,6 @@ vi.mock('@supabase/supabase-js', () => {
     }))
   };
 });
-
-// Imported AFTER the vi.mock so createClient resolves to the mocked module.
-import { SupabaseAdminClient } from '../src/supabaseAdminClient';
 
 function resetMockState(): void {
   mockState.selectResult = { data: [], error: null };

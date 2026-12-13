@@ -7,10 +7,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { latentAnswerEmitter } from '../../src/emitters/latent/latentEmitter';
 import { makeCtx } from '../utils';
-import type { AnswerEmitter } from '../../src/types';
+import type { TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../../src/ctx';
 import type { Template } from '../../src/template/types';
-import type { TablesInsert } from '@openvaa/supabase-types';
+import type { AnswerEmitter } from '../../src/types';
 
 const PROJECT_UUID = '00000000-0000-0000-0000-000000000001';
 const CATEGORY_UUID = '00000000-0000-0000-0000-000000000099';

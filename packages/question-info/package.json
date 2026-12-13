@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist && mkdir -p dist/prompts && cp -R src/prompts/* dist/prompts/",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit --composite false",
     "test:unit": "vitest run",
     "test:watch": "vitest"

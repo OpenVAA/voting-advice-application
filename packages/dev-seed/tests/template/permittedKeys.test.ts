@@ -18,7 +18,6 @@ import { COLUMN_MAP } from '@openvaa/supabase-types';
 import { describe, expect, it } from 'vitest';
 import { assertKnownRowProps } from '../../src/assertKnownRowProps';
 import { LINK_SENTINELS } from '../../src/template/linkSentinels';
-import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 import {
   COLLECTION_NON_COLUMNS,
   DENIED_BY_TABLE,
@@ -28,6 +27,7 @@ import {
   RELATIONSHIP_REFS,
   resolveCollectionName
 } from '../../src/template/permittedKeys';
+import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** `packages/dev-seed/tests/template` → repo root. */

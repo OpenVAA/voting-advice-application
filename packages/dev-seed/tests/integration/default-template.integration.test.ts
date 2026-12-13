@@ -30,8 +30,8 @@
  * Do NOT retighten this into a performance signal. Performance is guarded by the operation budget of the test body, where contention cannot reach it.
  */
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { afterEach, beforeAll, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   BUILT_IN_OVERRIDES,
   BUILT_IN_TEMPLATES,
@@ -42,6 +42,8 @@ import {
   TEST_PROJECT_ID,
   Writer
 } from '../../src';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { MockInstance } from 'vitest';
 
 const hasSupabase = Boolean(process.env.SUPABASE_URL);
 
