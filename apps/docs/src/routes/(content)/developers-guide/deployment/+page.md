@@ -321,6 +321,14 @@ A downstream repository, such as a private mirror for one election, deploys its 
 
 A deployment without environments has no reviewer gate: any writer of its repository can push its deploy branch, and its secrets reach every workflow there. [`infra/README.md` § Accepted risks](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#accepted-risks) lists that and what IAM cannot scope between two deployments in one account.
 
+## Serving a tenant zone
+
+A deployment serves one domain. With the optional input `tenant_zone`, a name strictly under that domain such as `vaa.<domain>`, the same service also answers for every subdomain of the zone: the viewer certificate, the distribution and the hosted zone gain one wildcard name, and a CloudFront Function writes the host the viewer asked for into `x-forwarded-host`, replacing whatever the viewer sent under that name. The hosted project's redirect list gains the confirm page on one wildcard host, `https://*.<tenant_zone>/auth/confirm` with or without one locale prefix, so a new subdomain needs no settings change. The input is unset by default, and a deployment that leaves it unset is unchanged.
+
+The application does not yet resolve a project from the host. Until it does, every host of the zone serves the pages of the deployment's one project.
+
+The value goes in three places, applied in this order: the deployment's entry in `infra/bootstrap/deployments.auto.tfvars.json`, which gives the deploy role the grants the zone needs, then the AWS root's `terraform.tfvars`, then the Supabase root's. A unit test holds the three equal. [`infra/README.md` § Tenant zone](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#tenant-zone) has the steps, what each plan shows, and what the first apply observes for the first time. Locally, `config.toml` admits the confirm page of any one-label subdomain of `localhost` in the same way.
+
 ## Auth settings of a hosted project
 
 The Supabase root's settings resource, `supabase_settings.this` of `infra/modules/supabase/`, writes each auth setting to the hosted project, and it is their only writer: no workflow or script pushes the local configuration to a hosted project. The values the hosted project shares with the local stack are in `infra/modules/supabase/hosted-settings.json`, and `yarn assert:hosted-settings-parity`, part of `yarn lint:check`, holds them equal to the local `apps/supabase/supabase/config.toml`. A value is changed in `hosted-settings.json` and applied, not in the dashboard. Seven of the settings carry the invitation model:
