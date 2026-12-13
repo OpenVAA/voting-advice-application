@@ -111,7 +111,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      length lies in the effective bounds (every choice when neither `minSelections` nor
      `maxSelections` is set, otherwise `minSelections ?? 1` to `maxSelections ?? n`).
      `validate_question_choices` (`103-questions.sql`) refuses a ranking question whose choice ids
-     are not non-blank strings, or whose bounds are not whole numbers with
+     are not strings or are blank as `private.blank_trimmed` judges them (migration `00029`), or whose bounds are not whole numbers with
      1 <= minSelections <= maxSelections <= n, and a multiple-choice question whose minSelections is
      not a whole number >= 0, whose maxSelections is not a whole number >= 1, or whose minSelections
      exceeds its maxSelections. `custom_data.min`/`max` belong to the number question's value range only.
@@ -1786,6 +1786,13 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-13** (review leftovers): a ranking choice id is blank as `private.blank_trimmed` judges it.
+Migration `00029_ranking_choice_id_blank_trimmed.sql` re-issues `validate_question_choices` with the
+blank check asking `private.blank_trimmed` in place of the regular expression `\s`, so an id of no-break
+spaces, ideographic spaces or byte order marks only is refused too. `76-preference-order-questions.test.sql`
+gains one assertion; Schema Conventions § 3 and `schema-reference.md`'s function row are updated. Counts:
+pgTAP files 85 planning 3885 assertions, migrations and manifest entries 29.
 
 **Updated 2026-12-11** (v2.19 audit tech debt): choice ids are unique on every choice question.
 `validate_question_choices` in migration `00028_preference_order_questions.sql` refuses any choice
