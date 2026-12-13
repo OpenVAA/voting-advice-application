@@ -35,7 +35,9 @@ function createMockSupabaseClient() {
         .mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
       // An insert settles with the table's `_insert` response, whether awaited directly or through `.select(…).single()`.
       insert: vi.fn().mockImplementation(() => {
-        const settled = () => Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null });
+        function settled(): Promise<unknown> {
+          return Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null });
+        }
         return {
           select: () => ({ single: settled }),
           then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
