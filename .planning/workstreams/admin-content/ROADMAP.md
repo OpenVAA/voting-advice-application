@@ -116,7 +116,9 @@ A wave's phases have no dependency on each other and can run at the same time. A
   2. Tightening a multiple-choice question's selection bounds so that stored answers would break them is refused, as it already is for ranking questions; a pgTAP test shows the refusal and the allowed loosening.
   3. For any question, an admin's session reads how many candidates and how many parties have answered it.
   4. A save carrying a stale version of a question or category is refused as a conflict instead of overwriting another admin's newer edit, and the phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 2 plans
+- [ ] 243-01-PLAN.md — pgTAP 79 red first; category tenancy trigger (23514), multiple-choice "newly broken" bounds refusal (OV012), `admin_question_answer_counts`, `enforce_row_version` (OV007); migration 00028, types, targeted E2E (wave 1)
+- [ ] 243-02-PLAN.md — database skill listings, todo for multiple-choice answer bounds at write, 00028/79/OV012 re-check against v2.20, v2.18 and 244, full E2E run `243-full` (wave 2)
 
 ### Phase 244: Question Interchange Format
 **Goal**: Questions and categories have one versioned, tested interchange format keyed by external ids that the import, the export and dev-seed all share.
