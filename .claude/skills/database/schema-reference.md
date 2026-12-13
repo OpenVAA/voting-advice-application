@@ -160,6 +160,13 @@ row to a holder of `project.edit_questions`. `get_questions` excludes draft cate
 and every question of a draft category for every caller, an administrator included. Every writer that
 omits the key, `bulk_import` included, stores false.
 
+A question's `category_id` must name a category of the same project, and a category that holds questions
+cannot move to another project (`validate_question_category_project`, 23514, every writer, 00028). The
+version of a question or a category is its `updated_at`: an UPDATE that names it must name the stored
+one (`enforce_row_version`, OV007; 22023 for NULL); a writer that does not name it is not checked. A
+writer sends the exact string its read returned, never through a JavaScript `Date` (microseconds vs
+milliseconds).
+
 `custom_data` keeps a number question's value range in `min` and `max`, and the bounds on how many
 choices a multiple-choice or ranking (`preferenceOrder`) question selects or ranks in `minSelections` and
 `maxSelections`. For a ranking question `validate_question_choices` refuses bounds that are not absent,
@@ -167,7 +174,10 @@ null or whole numbers with 1 <= minSelections <= maxSelections <= the number of 
 that are not unique non-blank strings. For a multiple-choice (`multipleChoiceCategorical`) question it
 refuses a minSelections that is not a whole number of at least 0, a maxSelections that is not a whole
 number of at least 1, or minSelections above maxSelections, with no ceiling at the number of choices;
-checked on insert, on a change of type and on a change of either bound.
+checked on insert, on a change of type and on a change of either bound. A bound edit of either type that
+would make a stored answer invalid is refused with OV012 (`validate_question_type_change`); a stored
+multiple-choice answer counts only when it fitted the old bounds, since answers are not bound-checked at
+write time.
 
 `entity_type` on `question_categories` and `questions` is a filter list, validated by the trigger
 `validate_entity_type_list`: SQL null or an empty JSON array addresses every entity type, and any other
@@ -464,6 +474,9 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 | cascade_question_delete_to_answers          | questions                               | AFTER DELETE         | cascade_question_delete_to_jsonb_answers() | 006    |
 | validate_question_choices_before_insert_or_update | questions                     | BEFORE INSERT/UPDATE | validate_question_choices()                | 103    |
 | validate_question_type_change_trigger       | questions                               | BEFORE UPDATE        | validate_question_type_change()            | 006    |
+| validate_question_category_project          | questions                               | BEFORE INSERT/UPDATE OF category_id, project_id | validate_question_category_project() -- the category is of the question's project (23514) | 103, 00028 |
+| validate_question_category_project          | question_categories                     | BEFORE UPDATE OF project_id | validate_question_category_project() -- a category holding questions does not move (23514) | 103, 00028 |
+| enforce_row_version                         | questions, question_categories          | BEFORE UPDATE OF updated_at | enforce_row_version() -- a named `updated_at` must be the stored one (OV007; 22023 for NULL); sorts before set_updated_at | 103, 00028 |
 | enforce_external_id_immutability            | all 11 content tables                   | BEFORE UPDATE        | enforce_external_id_immutability()         | 015    |
 | enforce_entity_immutability                 | candidates, organizations, factions, alliances | BEFORE UPDATE OF the protected columns and confirmed | enforce_entity_immutability(protected columns) | 011, 102 |
 | validate_entity_color                       | candidates, organizations, factions, alliances | BEFORE INSERT/UPDATE OF color | validate_entity_color()           | 011, 102 |
@@ -519,7 +532,10 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | validate_answers_jsonb()                                                     | 105  | -                | Trigger: smart validation of JSONB answers; a new or changed answer to a draft question, or to a question of a draft category, is refused with OV011 `Question <id> is a draft and takes no answers` for every writer (`private.question_is_draft`, asked before its RLS-scoped lookup); an unchanged stored answer is kept |
 | validate_question_choices()                                                  | 103  | -                | Trigger: choice-type questions have at least two object choices with ids, unique as JSON values (1 and 1.0 collide; checked on insert and on a change of choices, and on every write of a ranking); a ranking question's ids are non-blank strings and its minSelections/maxSelections whole numbers with 1 <= minSelections <= maxSelections <= n; a multiple-choice question's minSelections a whole number >= 0, maxSelections >= 1 and minSelections <= maxSelections |
 | cascade_question_delete_to_jsonb_answers()                                   | 105  | -                | Trigger: removes orphaned answer keys on question delete                                                           |
-| validate_question_type_change()                                              | 105  | -                | Trigger: prevents a change of type, choices or a ranking question's custom_data minSelections/maxSelections that would invalidate stored answers |
+| validate_question_type_change()                                              | 105  | -                | Trigger: prevents a change of type, choices or a ranking or multiple-choice question's custom_data minSelections/maxSelections that would invalidate stored answers; the multiple-choice arm refuses only an answer that fits the old effective bounds (or the old type was not multiple choice) and not the new ones (`multiple_choice_selection_fits`); empty selections and loosening pass. Every refusal OV012 |
+| multiple_choice_selection_fits(jsonb, jsonb, jsonb) -> boolean               | 011  | IMMUTABLE        | `(value, choices, custom_data)`: whether a multiple-choice answer's distinct selections lie in the effective bounds (`minSelections ?? 1`, at least 1, to `maxSelections ?? n`, each at most n); false for null, non-array and empty values. Asked by `validate_question_type_change`; answers are not bound-checked at write time |
+| validate_question_category_project()                                         | 103  | SECURITY DEFINER | Trigger: on questions, the category must be of the question's project; on question_categories, a category holding questions does not move project. 23514 for every writer. EXECUTE revoked from PUBLIC, anon, authenticated |
+| enforce_row_version()                                                        | 103  | -                | Trigger (INVOKER) on questions and question_categories: an UPDATE naming `updated_at` must name the stored value (OV007 `<table>: the row has changed since it was read`; 22023 for NULL) |
 | custom_access_token_hook(jsonb)                                              | 301  | STABLE           | Projects public.grants into the JWT `grants` claim, which the frontend's app-entry gates read; no RLS decision reads it |
 | send_email_hook(jsonb)                                                       | 301  | IMMUTABLE        | The mail hook: takes every mail the auth service would send and sends none; executable by `supabase_auth_admin` alone |
 | private.caller_password_set()                                                | 301  | SECURITY DEFINER, STABLE | Whether the caller's own account holds a password; NULL with no caller; executable by `authenticated` alone; read by `get_caller_account_state` |
@@ -555,6 +571,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | account_access_mail_settings(uuid) -> jsonb                                  | 502  | invoker, STABLE  | `{defaultLocale, overrides}` of a project for the account-access mails: only the `dynamic.appName` and `accountAccess.*` keys of `app_settings.customization.translationOverrides`, object values with string members only; NULL for an unknown project, empty `overrides` with no settings row. EXECUTE: `service_role` only; outside the definer censuses of `07-rpc-security.test.sql` |
 | get_nominations(uuid, uuid, uuid, boolean, integer)                          | 503  | SECURITY INVOKER | Nominations with entity data; `p_project_id` required                                                              |
 | get_questions(uuid, uuid, uuid, integer) -> jsonb                            | 505  | SECURITY INVOKER | `{ categories, questions }` of one project, filtered on election, constituency and round; draft categories, draft questions and every question of a draft category are excluded for every caller, so an administrator's voter app shows what anon sees |
+| admin_question_answer_counts(uuid) -> TABLE (question_id, candidate_count, organization_count) | 505 | SECURITY INVOKER, STABLE | One row per question of the project, drafts included; `project.edit_questions` evaluated once, no row (never an error) otherwise; EXECUTE authenticated only. A count is the number of entities holding an answer entry for the question — the key is present, so an empty-array entry counts, unlike the data model's `isAnswered`; assumption A4 (whether that is the count an administrator expects) is open for the operator |
 | get_entity_basic_data(entity_type, uuid)                                     | 503  | SECURITY DEFINER | Basic data of an entity the caller holds nomination.read on; probes only the named table                           |
 | get_user_entities(uuid)                                                      | 503  | SECURITY INVOKER | One `jsonb` object whose `entities` array lists every candidate and organization the caller holds an editor grant on in the given project, and `organization`, only when the caller's identity registered one there, from `private.caller_registered_organization`; one row with an empty array for a caller with none |
 | get_caller_account_state() -> jsonb                                          | 503  | SECURITY INVOKER | `{password_set, pending_email_taken}` of the caller's own account, from `private.caller_password_set()` and `private.caller_pending_email_taken()`. EXECUTE: `authenticated` only |

@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 86 pgTAP files: 85 declare plans summing to 3911, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (81,264 lines in all; measured 2026-12-12)
+- 87 pgTAP files: 86 declare plans summing to 3947, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (82,451 lines in all; measured 2026-12-13)
 - Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -98,10 +98,10 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      RLS-scoped lookup); an unchanged stored answer to one is skipped and kept.
    - Question delete cascade removes orphaned answer keys via the JSONB `-` operator
      (`cascade_question_delete_to_jsonb_answers`).
-   - Question edit protection prevents a change of type, choices or a ranking question's
-     `custom_data` `minSelections`/`maxSelections` that would invalidate existing answers
-     (`validate_question_type_change`); only those two `custom_data` keys are compared, and only for
-     a ranking question.
+   - Question edit protection prevents a change of type, choices or a ranking or multiple-choice
+     question's `custom_data` `minSelections`/`maxSelections` that would invalidate existing answers
+     (`validate_question_type_change`, SQLSTATE `OV012` for every refusal and every writer); only those
+     two `custom_data` keys are compared, and only for those two types (migration `00028`).
      Consequence for rankings: once any entity has stored an answer to a ranking question with
      neither `minSelections` nor `maxSelections`, adding a choice is refused (the stored complete ranking would no longer
      rank every choice; "Ranking answer ranks fewer choices than the question requires"). The edit
@@ -109,6 +109,21 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      stored answers are removed. Pinned by `76-preference-order-questions.test.sql` ("adding a
      choice under a stored complete ranking is refused"). Documented for publishers in
      `publishers-guide/preparing/the-statements-or-questions-posed` (§ Ranking questions).
+   - Multiple-choice bounds are judged against stored answers only when a question is edited: an edit
+     is refused when a stored `multipleChoiceCategorical` answer fits the OLD effective bounds (or the
+     question was not multiple choice before) and does not fit the NEW ones
+     (`public.multiple_choice_selection_fits(value, choices, custom_data)`, IMMUTABLE, the data model's
+     `getEffectiveSelectionBounds` with the multiple-choice defaults: least `minSelections ?? 1`, at
+     least 1, most `maxSelections ?? n`, each at most n). An answer already outside the old bounds, an
+     empty or non-array selection, and every loosening are accepted. **Answers are not bound-checked at
+     write time**: `validate_answer_value`'s `multipleChoiceCategorical` branch checks no selection
+     count, so `bulk_import`, dev-seed and direct writes can store an answer outside the bounds (16 of
+     327 on `seed_q_025` in the default template); the decision on checking them at write is a pending
+     todo (`.planning/todos/pending/2026-12-13-multiple-choice-answer-bounds-at-write.md`).
+   - A question's `category_id` must name a category of the question's own project
+     (`validate_question_category_project`, SECURITY DEFINER, EXECUTE revoked from the API roles,
+     `23514` for every writer, `bulk_import`'s bare-UUID reference included); the same function
+     refuses moving a category to another project while it holds questions of its current one.
    - Ranking (`preferenceOrder`) answers are validated by `validate_answer_value`, which takes the
      question's `custom_data` as its fourth argument: a non-empty array of distinct choice id strings whose
      length lies in the effective bounds (every choice when neither `minSelections` nor
@@ -211,6 +226,10 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      on nominations (BEFORE INSERT OR UPDATE), and the constraint trigger `validate_nomination_parent_required`
      (AFTER INSERT OR UPDATE, deferred to the end of the transaction; § 7)
    - `validate_question_type_change` on questions (BEFORE UPDATE)
+   - `validate_question_category_project` on questions (BEFORE INSERT OR UPDATE OF category_id,
+     project_id) and question_categories (BEFORE UPDATE OF project_id)
+   - `enforce_row_version` on questions and question_categories (BEFORE UPDATE OF updated_at; the name
+     sorts before `set_updated_at`, so it compares the written version before the new one is stored)
    - `enforce_entity_immutability` on the four entity tables (BEFORE UPDATE OF the protected columns and
      `confirmed`). Registered with the columns it protects: `first_name`, `last_name`, `short_name` on
      `candidates`; `name`, `short_name` on `organizations`, `factions` and `alliances`. A change to
@@ -599,16 +618,26 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        contestant editing `'locked'` (`upsert_answers`, `update_entity_properties`,
        `set_entity_nominations`), `OV003` the changed writable nominations, `OV004` the pending-parent
        cap (`enforce_nomination_confirmation`), `OV005` listed-under, `OV006` contestant editing
-       `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the entity row changed since it was
+       `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the row changed since it was
        read (`admin_update_entity`, `upsert_answers`, `update_entity_properties`: raised only when the
        row the caller sees has another `updated_at`; the lock `OV002` is asked first, and any other
-       refused write is `42501`), and from the nomination review functions (item 12) `OV008` a request
+       refused write is `42501`; and the trigger `enforce_row_version` on `questions` and
+       `question_categories`, BEFORE UPDATE OF updated_at, sorting before `set_updated_at`: a write
+       that names `updated_at` must name the stored one, NULL is `22023`, and a writer that does not
+       name it, `bulk_import` and `merge_question_custom_data` included, is not checked. A writer sends
+       the exact `updated_at` string its read returned; a version passed through a JavaScript `Date` is a false `OV007` on
+       every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). Assumption A2 — that PostgREST reports the trigger's SQLSTATE
+       as `error.code` on a direct table `.update()` as it does for an RPC — is open: Phase 245 checks
+       it with one call before its writer relies on the code), and from the nomination review functions (item 12) `OV008` a request
        rejected or a placeholder deleted where the election requires a parent, `OV009` a name-change
        request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
        several parties match (`admin_nomination_actions`, answered per action as `ambiguous`), and
        `OV011` an answer to a draft question or to a question of a draft category
        (`validate_answers_jsonb`, for every writer; not in the data writer's `REFUSAL_CODES`, since
-       the Contestant App is never shown a draft question). The
+       the Contestant App is never shown a draft question), and `OV012` a question edit — of type,
+       choices, ranking bounds or multiple-choice bounds — that would make a stored candidate or
+       organization answer invalid (`validate_question_type_change`, for every writer; for
+       multiple-choice bounds only an answer that fitted the old effective bounds counts). The
        data writer exports them as `REFUSAL_CODES` (`OV007` as `REFUSAL_CODES.entityChanged`) and matches on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
@@ -1721,6 +1750,28 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-13** (Phase 243, plan 243-02): question integrity guards. Migration
+`00028_question_integrity_guards.sql` adds `public.multiple_choice_selection_fits(jsonb, jsonb, jsonb)`
+(IMMUTABLE), `public.validate_question_category_project()` (SECURITY DEFINER, EXECUTE revoked) with its
+triggers on `questions` and `question_categories` (23514), `public.enforce_row_version()` with its two
+`enforce_row_version` triggers (OV007 on a stale `updated_at`, 22023 on NULL) and
+`public.admin_question_answer_counts(uuid)` (INVOKER, `project.edit_questions`), and re-creates
+`validate_question_type_change` (the multiple-choice bounds arm; every refusal `OV012`).
+`79-question-integrity-guards.test.sql` (36 assertions) proves them. Backend Overview's pgTAP line,
+Schema Conventions § 3 and § 8, the refusal codes (`OV007` widened, `OV012` added) are updated; so are
+`schema-reference.md` and `rls-policy-map.md`. Multiple-choice answers stay unchecked against the
+bounds at write time (a pending todo). Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 87, 86 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 3947 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| lines of the pgTAP files | 82,451 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 28, 28 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; the census line of `yarn assert:migrations-frozen` |
+| schema files | 35 | `ls apps/supabase/supabase/schema \| wc -l` |
+
+No other count was re-measured.
 
 **Updated 2026-12-12** (Phase 242, plan 242-03): draft questions and categories. Migration
 `00027_question_drafts.sql` adds `draft boolean NOT NULL DEFAULT false` (last) to `questions` and
