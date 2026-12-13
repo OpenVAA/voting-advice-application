@@ -9,7 +9,7 @@
  *    `@openvaa/core`'s `COORDINATE` semantics to find the choice whose `normalizableValue` is closest. NO hand-rolled bucket tables.
  *  - `singleChoiceCategorical` →: sample per-choice N(0,1) loading vectors (cached per-ctx), return `choice.id` of argmax dot product.
  *  - `multipleChoiceCategorical` → include each choice whose
- *    dot product > 0; if none qualify, fall back to the argmax to satisfy the DB CHECK (parity with `pickMultipleChoiceIds` in answers.ts).
+ *    dot product > 0, with the count clamped into the effective bounds of `multiChoiceBoundsOf` in answers.ts: too few are topped up and too many trimmed by dot product, highest first.
  *  - `text` / `multipleText` / `number` / `boolean` / `date` / `image` → delegate to `defaultRandomValidEmit` from answers.ts, for parity.
  *  - Unknown types → compile-time `never` assertion;
  *    runtime returns `{ value: null }` to match the enum-addition path.
@@ -27,7 +27,7 @@
 
 import { COORDINATE } from '@openvaa/core';
 import { boxMuller } from './gaussian';
-import { defaultRandomValidEmit } from '../answers';
+import { defaultRandomValidEmit, multiChoiceBoundsOf } from '../answers';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../../ctx';
 import type { LatentHooks, LoadingMatrix } from './latentTypes';
@@ -174,20 +174,14 @@ function mapMultiCategorical(
   const choices = extractChoiceIds(q);
   if (choices.length === 0) return [];
   const cls = getOrSampleChoiceLoadings(getChoiceLoadings(ctx), qExtId, choices.length, position.length, ctx);
-  const picked: Array<string> = [];
-  let bestIdx = 0;
-  let bestDot = -Infinity;
-  for (let i = 0; i < choices.length; i++) {
-    const d = dot(position, cls[i]);
-    if (d > 0) picked.push(choices[i]);
-    if (d > bestDot) {
-      bestDot = d;
-      bestIdx = i;
-    }
-  }
-  // / S-4: guarantee ≥ 1 selection. DB CHECK on multi-choice requires at least one id per row; if every dot product fell ≤ 0, fall back to the argmax choice. Mirrors `pickMultipleChoiceIds` in answers.ts.
-  if (picked.length === 0) picked.push(choices[bestIdx]);
-  return picked;
+  const dots = choices.map((_, i) => dot(position, cls[i]));
+  const { min, max } = multiChoiceBoundsOf(choices.length, q.custom_data);
+  const included = dots.filter((d) => d > 0).length;
+  const count = Math.min(Math.max(included, min), max);
+  // The `count` highest dot products; a tie keeps the earlier choice.
+  const ranked = dots.map((_, i) => i).sort((a, b) => dots[b] - dots[a] || a - b);
+  const picked = new Set(ranked.slice(0, count));
+  return choices.filter((_, i) => picked.has(i));
 }
 
 /**
