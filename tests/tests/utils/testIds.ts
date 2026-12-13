@@ -733,6 +733,12 @@ export const testIds = {
     image: 'image-img',
     // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element is class:hidden-not-destroyed (hidden when !hasContent), so expectVideo(true) asserts toBeVisible() and expectVideo(false) asserts not.toBeVisible() — NOT mount/unmount churn.
     video: 'video',
+    // The play control over the video (VideoPlayButton).
+    videoPlayButton: 'video-play-button',
+    // The control that pauses and resumes the waiting loop (VideoLoopToggle).
+    videoLoopToggle: 'video-loop-toggle',
+    // The waiting-loop <video> element in Video.
+    videoLoop: 'video-loop',
     // Distinct root testids on the results feedback + survey popups (FeedbackPopup / SurveyPopup Alert roots). Distinct so the dismiss-and-reload helper can assert each popup's dismiss-persistence independently.
     feedbackPopup: 'feedback-popup',
     surveyPopup: 'survey-popup',
