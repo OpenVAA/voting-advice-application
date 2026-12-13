@@ -190,13 +190,13 @@ first computes; cold entry exposes it because the data arrives after mount.)
 tracking scope (`$derived.by` thunk / template `{#if}` / `{#each}` / `{@const}` / `$effect`) so the
 consumer itself takes the `#version` dependency — **never bind** it to an intermediate read alias.
 Canonical analog, the derivation of `elections` in
-`apps/frontend/src/routes/(voters)/elections/+page.svelte`, which reads `voterCtx.dataRoot.elections`
-inside the `$derived` expression itself, once as an argument and once as the result:
+`apps/frontend/src/routes/(voters)/elections/+page.svelte`, which reads `voterCtx.dataRoot` inside the
+`$derived` expression itself, in both branches:
 
 ```ts
 let elections = $derived(
-  appSettings.elections?.startFromConstituencyGroup
-    ? electionsHeldIn({ elections: voterCtx.dataRoot.elections, constituencies: voterCtx.selectedConstituencies })
+  constituencyFirst
+    ? voterCtx.dataRoot.getElectionsHeldIn(voterCtx.selectedConstituencies)
     : voterCtx.dataRoot.elections
 );
 ```

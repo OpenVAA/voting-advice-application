@@ -26,7 +26,7 @@ export interface ProviderClaimConfig {
 /**
  * The `IDENTITY_PROVIDER_TYPE` keywords this function accepts.
  *
- * Signicat, or another OIDC provider, is supported by adding its keyword here and its entry to `PROVIDER_CONFIGS`, together with the frontend's provider module, and configuring it separately. A Signicat configuration existed but was removed, because it had been tested against an older version of Signicat's API.
+ * Signicat, or another OIDC provider, is supported by adding its keyword here and its entry to `PROVIDER_CONFIGS`, together with the frontend's provider module, and configuring it separately.
  */
 export type ProviderKeyword = 'idura-ftn';
 

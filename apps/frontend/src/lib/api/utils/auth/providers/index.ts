@@ -18,7 +18,7 @@ import type { IdentityProvider, ProviderType } from './types';
 /**
  * The identity providers, keyed by their `type`. `getActiveProvider` selects the active one from it.
  *
- * Idura is the one provider supported here. Signicat, or another OIDC provider, can be supported by adding a provider module that implements `IdentityProvider`, its keyword to `ProviderType` and to the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately. A Signicat implementation existed but was removed, because it had been tested against an older version of Signicat's API.
+ * Idura is the one provider supported here. Signicat, or another OIDC provider, can be supported by adding a provider module that implements `IdentityProvider`, its keyword to `ProviderType` and to the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately.
  */
 export const IDENTITY_PROVIDERS = {
   'idura-ftn': iduraProvider

@@ -16,7 +16,7 @@
  *
  * The `-ftn` suffix names the claim mapping, not the provider: the provider implementation is generic, and the Finnish-specific part is its `IDURA_FTN_AUTH_CONFIG`.
  *
- * Signicat, or another OIDC provider, is supported by adding its keyword here together with a provider module, its entry in `IDENTITY_PROVIDERS` and the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately. A Signicat implementation existed but was removed, because it had been tested against an older version of Signicat's API.
+ * Signicat, or another OIDC provider, is supported by adding its keyword here together with a provider module, its entry in `IDENTITY_PROVIDERS` and the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately.
  */
 export type ProviderType = 'idura-ftn';
 
