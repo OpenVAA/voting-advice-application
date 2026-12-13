@@ -23,7 +23,7 @@ type NominationAndQuestionStateDeps = {
   elections: () => Array<Election> | undefined;
   /** The entity types to include. Every type is included when the list is empty. */
   entityTypes: () => Array<EntityType>;
-  /** The setting that names, by entity type, whose nominations are hidden while the entity lacks an answer to an opinion question asked of its type. The candidate key also removes such a candidate from its organization and hides an organization left with none. The organization key hides an organization for its own missing answers and decides nothing else. */
+  /** The setting that names, by entity type, whose nominations are hidden while the entity lacks an answer to an opinion question asked of its type. The candidate key also removes such a candidate from its organization and its faction, and hides an organization that has candidates, directly or through its factions, only when every one of them is hidden. The organization key hides an organization for its own missing answers and decides nothing else. */
   hideIfMissingAnswers: () => AppSettings['entities']['hideIfMissingAnswers'];
 };
 
@@ -81,19 +81,23 @@ class NominationAndQuestionStateImpl {
             if (entityType === ENTITY_TYPE.Organization && hideIfMissing?.organization) {
               nominations = nominations.filter((n) => answersEvery(n.entity, opinionQuestions));
             }
-            if (entityType === ENTITY_TYPE.Organization || entityType === ENTITY_TYPE.Faction) {
-              // We need to also purge child nomination ids from the data if they don't have answers to all opinion questions
-              if (entityType === ENTITY_TYPE.Organization && hideIfMissing?.candidate) {
-                for (const organization of nominations as Array<OrganizationNomination>) {
-                  organization.data.candidateNominationIds = organization.data.candidateNominationIds?.filter(
+            if (entityType === ENTITY_TYPE.Organization && hideIfMissing?.candidate) {
+              // An organization whose candidates stand in factions has them under its factions, and one in an organization-only election has none; only an organization every one of whose candidates is hidden is dropped.
+              nominations = (nominations as Array<OrganizationNomination>).filter((organization) => {
+                const candidateIds = (
+                  organization.hasFactions
+                    ? organization.factionNominations.flatMap((f) => f.candidateNominations)
+                    : organization.candidateNominations
+                ).map((c) => c.id);
+                for (const parent of [organization, ...organization.factionNominations]) {
+                  parent.data.candidateNominationIds = parent.data.candidateNominationIds?.filter(
                     (id) => !candidateNominationsWithMissingAnswers?.has(id)
                   );
                 }
-                // And finally filter out orgs with no children left
-                nominations = nominations.filter(
-                  (n) => (n as OrganizationNomination).data.candidateNominationIds?.length
+                return (
+                  !candidateIds.length || !candidateIds.every((id) => candidateNominationsWithMissingAnswers?.has(id))
                 );
-              }
+              });
             }
             return [entityType, { nominations, infoQuestions, opinionQuestions }];
           })
