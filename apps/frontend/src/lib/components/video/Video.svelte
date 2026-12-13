@@ -28,6 +28,8 @@ If not provided, the `video` element will be hidden until these properties are p
 
 The main video never starts by itself through the `autoplay` attribute: `load` decides how it starts. When the content has `waitingSources`, `waitingLoop` is on, and the voter neither prefers reduced motion nor saves data, the loop plays muted and hidden from assistive technology under a large play button. Otherwise, with `startMode` `'autoplay'` the main video starts muted, and with `'click'` its poster shows with the play button. When the browser refuses to play, the poster and the play button show; a refusal by the autoplay policy is logged at debug level only, and any other failure is reported to the client error relay.
 
+While the loop shows, a toggle in its bottom-left corner pauses and resumes it. Once the voter pauses a loop, every later loop starts paused for the rest of the tab's session, also after a reload.
+
 Pressing the play button starts the main video from the beginning with sound and removes the loop. While the button is shown, nothing else starts the main video. Resuming, replaying and the controls' play button keep the voter's mute choice.
 
 ### Other properties
@@ -99,6 +101,7 @@ Pressing the play button starts the main video from the beginning with sound and
   import { VideoTracking } from './useVideoTracking.svelte';
   import VideoControls from './VideoControls.svelte';
   import { buildTranscript, END_EPS, findCue, getVideoType, isAtEnd } from './videoCues';
+  import VideoLoopToggle from './VideoLoopToggle.svelte';
   import {
     classifyPlayRejection,
     INITIAL_PLAYBACK_STATE,
@@ -517,6 +520,14 @@ Pressing the play button starts the main video from the beginning with sound and
   }
 
   /**
+   * Pause or resume the waiting loop, and remember the choice for the tab's session.
+   */
+  function toggleLoop(): void {
+    dispatch({ type: 'toggleLoop' });
+    loopPausedPreference.set(playback.phase === 'loop-paused');
+  }
+
+  /**
    * Play the waiting loop in the `loop` phase and pause it in `loop-paused`, again after every `load`.
    */
   $effect(() => {
@@ -724,6 +735,7 @@ Pressing the play button starts the main video from the beginning with sound and
           <source {src} type={getVideoType(src)} />
         {/each}
       </video>
+      <VideoLoopToggle paused={playback.phase === 'loop-paused'} onToggle={toggleLoop} />
     {/if}
 
     <!-- The play button over the poster or the waiting loop -->
