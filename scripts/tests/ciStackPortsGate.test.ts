@@ -107,16 +107,7 @@ const STACK_JOBS = stackJobs(WORKFLOW_LINES);
 
 describe('CI keeps outbound sockets off the local stack ports', () => {
   it('finds the jobs that start a stack, and reads the ports from their sources', () => {
-    expect(STACK_JOBS.map(({ name }) => name)).toEqual(
-      expect.arrayContaining([
-        'supabase-tests',
-        'sql-lint',
-        'dev-seed-integration',
-        'supabase-types-drift',
-        'e2e-tests',
-        'e2e-visual'
-      ])
-    );
+    expect(STACK_JOBS.map(({ name }) => name)).toEqual(['sql-lint', 'dev-seed-integration', 'e2e-tests', 'e2e-visual']);
     expect(stackPorts()).toEqual(expect.arrayContaining([54320, 54321, 54322, 54323, 54324, 54325, 54327, 54329]));
     expect(isolatedInstancePorts()).toEqual(expect.arrayContaining([55400, 55509, 55600, 55609, 55700, 55709]));
     const sqlLint = STACK_JOBS.find(({ name }) => name === 'sql-lint');

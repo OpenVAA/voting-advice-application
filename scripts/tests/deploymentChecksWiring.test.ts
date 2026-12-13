@@ -7,7 +7,7 @@
  *
  * The schema-equivalence check runs in CI all the same, as a step of the `sql-lint` job, whose runner has Docker and the Supabase CLI. It is the only tie between `schema/` and `migrations/`, so a migration written without its `schema/` edit, or the reverse, reddens that job.
  *
- * The seed check runs in CI too, as a step of the `supabase-tests` job after `supabase start`. That stack holds the local seed, so the step requires the check to refuse it; a check that went blind reddens the job. The drift check runs in the deploy pipeline: `deploy.yml` calls it through `infra/scripts/push-migrations.sh` after each migration push.
+ * The seed check runs in CI too, as a step of the `sql-lint` job directly after `supabase start` and before anything else reads that stack. That stack holds the local seed, so the step requires the check to refuse it; a check that went blind reddens the job. The pgTAP suite, whose files commit helpers and rows, runs in the same job on the same stack, so it is the last step before the stack stops. The drift check runs in the deploy pipeline: `deploy.yml` calls it through `infra/scripts/push-migrations.sh` after each migration push.
  *
  * The shutdown check runs in CI as the step of the `frontend-and-shared-module-validation` job directly after the frontend build, which it needs: it starts `apps/frontend/build/index.js`.
  *
@@ -183,22 +183,35 @@ describe('the contestant-access check runs in CI', () => {
 });
 
 describe('the seed check runs in CI against the seeded stack', () => {
-  const lines = jobLines('supabase-tests').map((line) => line.trim());
+  const lines = jobLines('sql-lint').map((line) => line.trim());
   const stackStart = lines.indexOf('run: supabase start');
   const seedCheck = lines.findIndex((line) => line.includes('psql -X -f infra/scripts/check-seed.sql'));
+  const lint = lines.indexOf('run: yarn db:lint:sql');
 
-  it('runs `check-seed.sql` in the supabase-tests job after `supabase start`', () => {
+  it('runs `check-seed.sql` in the sql-lint job after `supabase start` and before `yarn db:lint:sql`', () => {
     expect(stackStart).toBeGreaterThan(-1);
     expect(seedCheck).toBeGreaterThan(stackStart);
+    expect(lint).toBeGreaterThan(seedCheck);
   });
 
-  it('requires status 3 and every finding class, and reruns when the check changes', () => {
+  it('requires status 3 and every finding class, and runs on every change', () => {
     const step = lines.slice(seedCheck);
     expect(step.some((line) => /-ne 3\b/.test(line))).toBe(true);
     for (const finding of ['seed user:', 'local address:', 'demo key:']) {
       expect(lines.join('\n')).toContain(`'${finding}'`);
     }
-    expect(lines).toContain("- 'infra/scripts/check-seed.sql'");
+    expect(lines.join('\n')).not.toContain('paths-filter');
+  });
+});
+
+describe('the pgTAP suite runs last on the shared stack', () => {
+  it('runs `supabase test db` in the sql-lint job as the step directly before "Stop Supabase"', () => {
+    const runs = jobRuns('sql-lint');
+    const pgtap = runs.indexOf('supabase test db');
+    expect(pgtap).toBeGreaterThan(runs.indexOf('yarn db:lint:sql'));
+    expect(pgtap).toBeGreaterThan(runs.indexOf('yarn db:types'));
+    expect(runs[pgtap + 1]).toBe('supabase stop');
+    expect(runs.at(-1)).toBe('supabase stop');
   });
 });
 

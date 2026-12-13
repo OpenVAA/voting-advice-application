@@ -3,13 +3,13 @@
  *
  * ## What the gate is
  *
- * PostgreSQL carries no nullability metadata on a function's OUT parameters, so the Supabase type generator declares every output column of a `RETURNS TABLE` function non-null. The nullability it throws away is restored in ONE place, `packages/supabase-types/src/database.overrides.ts`, merged in `src/database.merged.ts`, and the enumeration behind it is derived from the schema tree by `scripts/assert-rpc-return-nullability.mjs`. Two things keep that honest: the `supabase-types-drift` job in `.github/workflows/main.yaml`, which regenerates the types against a live Supabase and fails on a diff; and the `assert:rpc-nullability` link in the root `lint:check` chain.
+ * PostgreSQL carries no nullability metadata on a function's OUT parameters, so the Supabase type generator declares every output column of a `RETURNS TABLE` function non-null. The nullability it throws away is restored in ONE place, `packages/supabase-types/src/database.overrides.ts`, merged in `src/database.merged.ts`, and the enumeration behind it is derived from the schema tree by `scripts/assert-rpc-return-nullability.mjs`. Two things keep that honest: the drift steps of the `sql-lint` job in `.github/workflows/main.yaml`, which regenerate the types against a live Supabase and fail on a diff; and the `assert:rpc-nullability` link in the root `lint:check` chain.
  *
  * ## Why a comment is not enough here
  *
  * Both halves are silently deletable. Remove the CI job and nothing goes red — the tree still contains the override file, the merge, the script and the enumeration, and every local command still passes. Unhook `assert:rpc-nullability` from `lint:check` and the script survives on disk, runnable, running nowhere. A guard reports its own absence as a pass, which is the worst failure shape available to a gate: the enforcement, not the artefact, is what makes the mechanism durable, and the artefacts all outlive the enforcement.
  *
- * The `paths-filter` assertion below is the same argument one level down. The job carries no filter ON PURPOSE: a bump of the CLI `version:` pinned on the workflow's `supabase/setup-cli` steps can change the generator's output with no `apps/supabase/**` or `packages/supabase-types/**` path changing, and a path filter would skip the job in exactly that case. That absence is a mitigation, and an unasserted absence is one PR away from being narrowed back.
+ * The `paths-filter` assertion below is the same argument one level down. The job that hosts the drift check carries no filter ON PURPOSE: a bump of the CLI `version:` pinned on the workflow's `supabase/setup-cli` steps can change the generator's output with no `apps/supabase/**` or `packages/supabase-types/**` path changing, and a path filter would skip the job in exactly that case. That absence is a mitigation, and an unasserted absence is one PR away from being narrowed back.
  *
  * ## Why it lives in packages/dev-seed
  *
@@ -32,7 +32,7 @@ const ROOT_PACKAGE_JSON = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.js
   scripts: Record<string, string>;
 };
 
-const DRIFT_JOB = 'supabase-types-drift';
+const DRIFT_JOB = 'sql-lint';
 const GENERATED_TYPES = 'packages/supabase-types/src/database.ts';
 
 /** A top-level job key in this workflow: exactly two spaces, a name, a colon, nothing else. */
@@ -76,7 +76,7 @@ describe('the supabase-types regeneration-drift gate is wired so it can actually
   });
 
   it('carries NO path filter, so a generator change with no repo path changing still reddens', () => {
-    // The mitigation, asserted as an absence. A bump of the CLI `version:` pinned on the `supabase/setup-cli` steps changes the generated file with no filtered path changing, and a filter would skip the job precisely then. Compare `supabase-tests`, every step of which is filtered.
+    // The mitigation, asserted as an absence. A bump of the CLI `version:` pinned on the `supabase/setup-cli` steps changes the generated file with no filtered path changing, and a filter would skip the job precisely then. The pgTAP suite runs in this job too, so it inherits the same reach.
     expect(withoutComments(jobBlock(DRIFT_JOB))).not.toContain('paths-filter');
   });
 
@@ -122,7 +122,7 @@ describe('the supabase-types regeneration-drift gate is wired so it can actually
 });
 
 describe('the Supabase CLI that CI pins is the one the workspace resolves', () => {
-  // A catalog bump moves local runs and `yarn db:types` onto a new CLI while CI's `supabase/setup-cli` pins stay behind, so `supabase-types-drift` would compare the output of two CLIs.
+  // A catalog bump moves local runs and `yarn db:types` onto a new CLI while CI's `supabase/setup-cli` pins stay behind, so the drift check would compare the output of two CLIs.
   const lock = readFileSync(resolve(REPO_ROOT, 'yarn.lock'), 'utf8');
   const resolved = /^"supabase@npm:[^"\n]+":\n {2}version: (\S+)$/m.exec(lock)?.[1];
   const lines = WORKFLOW.split('\n');
