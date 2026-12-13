@@ -382,6 +382,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `22023` for a NULL argument. `OV106` when the caller's own revoked grant was what authorised the
      call. Writes one `grant.revoke` audit row (actor, project, holder as subject, the grant's four
      columns as details). Executable by `authenticated` alone. `86-revoke-grant.test.sql`.
+   - `admin_pending_tasks_across(project_ids, kind, search, offset, limit)` (`511-access-rpcs.sql`):
+     one page of pending tasks over every project (`project_ids` NULL) or a list, computed by one
+     query; the working set is the projects asked for where the caller holds `project.edit_entities`,
+     and any other project, listed or not, contributes nothing and raises nothing. Reply
+     `{ rows: [{ project_id, task }], total, projects: [{ id, name, default_locale, may_resolve }] }`,
+     `task` being exactly an `admin_pending_tasks` row, ordered `sort_at, kind, id` across projects,
+     `limit` clamped to 1..50. `22023` for an unknown kind, asked first. No election filter. Its body
+     is a copy of `admin_pending_tasks`' (§ 12), and `87-pending-tasks-across.test.sql` pins the two
+     equal per project (rows, order, total, every kind, a search, two offsets): change both together.
+     Executable by `authenticated` alone.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
@@ -1122,6 +1132,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       (with the party's own `entity_confirmed`), `unconfirmed` and `name-change`; plus `total`,
       `may_resolve_nominations` (`nomination.confirm`), `may_resolve_names`
       (`project.edit_entities`), `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
+      `admin_pending_tasks_across` (`511-access-rpcs.sql`, § 4) carries a copy of this body over many
+      projects, and `87-pending-tasks-across.test.sql` pins the two equal per project: a change to
+      the queue's rules is made in both.
     - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id, p_limit)`** (508, service role
       only): sets `mailed_at` on the unmailed notices `p_actor` decided in the batch for the oldest
       `p_limit` contestants (clamped to 1..100) and answers `{ contestants, remaining }`, each
