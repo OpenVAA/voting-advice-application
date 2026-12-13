@@ -12,14 +12,14 @@ A component for expanders that contain a title and some content. Use the `varian
 
 ### Properties
 
-- `title`: Title is seen as the text in the expander's visible part, and it is mandatory. Title will also be used as the `aria-label` of the checkbox on which the expander operates on.
-- `iconColor`: The color of the next-icon that is used in the expander. Default: `'primary'`
+- `title`: The visible text of the toggle button, which also names the button. Either a string or a snippet; a snippet renders inside the button, so it must contain phrasing content only.
+- `iconColor`: The color of the next-icon that is used in the expander. Default: `'secondary'`
 - `iconPos`: The position of the next-icon that is used in the expander. Default: `'text'`
 - `titleClass`: Variable with which to configure the expanders title if no variants are in use.
 - `contentClass`: Variable with which to configure the expanders content if no variants are in use.
 - `defaultExpanded`: Variable used to define if the expander is expanded or not by default.
 - `variant`: Variable used to define a variant for the expander.
-- Any valid attributes of a `<div>` element.
+- Any valid attributes of a `<div>` element, applied to the wrapper.
 
 You should not try to use a variant and customize at the same time.
 
@@ -27,6 +27,12 @@ You should not try to use a variant and customize at the same time.
 
 - `onExpand`: Triggered when the expander is expanded.
 - `onCollapse`: Triggered when the expander is collapsed.
+
+### Accessibility
+
+- The expander follows the WAI-ARIA disclosure pattern: the toggle is a native button of type `button`, named by the title, so it never submits a surrounding form.
+- `aria-expanded` on the button reflects the state. While expanded, `aria-controls` names the content element; while collapsed the content is not rendered and the button names no controlled element.
+- Enter and Space operate the button natively.
 
 ### Usage
 

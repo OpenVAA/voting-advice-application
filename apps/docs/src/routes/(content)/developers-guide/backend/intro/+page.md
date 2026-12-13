@@ -1,13 +1,13 @@
 # Backend overview
 
-The OpenVAA backend is a [Supabase](https://supabase.com/docs) project: a PostgreSQL database with its schema, row-level security (RLS) policies and database functions, together with Supabase Auth, Storage and three Edge Functions. All of it lives in the [`apps/supabase`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/supabase) workspace, `@openvaa/supabase`.
+The OpenVAA backend is a [Supabase](https://supabase.com/docs) project: a PostgreSQL database with its schema, row-level security (RLS) policies and database functions, together with Supabase Auth, Storage and four Edge Functions. All of it lives in the [`apps/supabase`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/supabase) workspace, `@openvaa/supabase`.
 
 In local development the Supabase CLI runs the whole stack on your machine. `yarn db:start` starts it, and `yarn dev` starts it before it starts the frontend dev server. In production the same schema runs on a hosted Supabase project; see [Deployment](/developers-guide/deployment).
 
 ## Pages in this section
 
 - [Authentication and authorisation](/developers-guide/backend/authentication): sessions, grants, the access-token hook, row-level security and column grants.
-- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `identity-callback` and `send-email`.
+- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback` and `send-email`.
 - [Email](/developers-guide/backend/email): how the application and Supabase Auth send email, and where to read it locally.
 - [Data import and deletion](/developers-guide/backend/data-import-and-deletion): the bulk import and delete functions.
 - [Generated types](/developers-guide/backend/generated-types): the `@openvaa/supabase-types` package and `yarn db:types`.

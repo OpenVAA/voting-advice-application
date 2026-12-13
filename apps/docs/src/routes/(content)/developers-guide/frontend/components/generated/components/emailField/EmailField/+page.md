@@ -25,7 +25,7 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
 - The label is visible and tied to the control by `for`; the control has no placeholder.
 - The control is `aria-required`, without the badge an empty required `Input` shows.
 - The control is described by the hint and the error that are rendered, and is `aria-invalid` while the error is shown.
-- The error has `role="alert"`.
+- The error is announced from an assertive live region that is always rendered.
 
 ### Usage
 

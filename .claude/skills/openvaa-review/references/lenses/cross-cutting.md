@@ -37,7 +37,7 @@ Tracking events are owned by the Analytics lens; localization by the i18n lens.
 
 ## Where to look
 
-`apps/frontend/src/lib/admin/gates/`, `apps/frontend/src/lib/routes/` (app gates), `apps/frontend/src/hooks.server.ts`, `apps/frontend/src/lib/server/`, `apps/supabase/supabase/functions/send-email/callerAuthority.ts`, `apps/supabase/supabase/migrations/00017_user_can_reads_grants.sql`, `apps/supabase/supabase/migrations/00022_grants_reaching_a_project.sql`, `packages/app-shared/src/settings/`, `.claude/skills/database/rls-policy-map.md`, and the CLAUDE.md sections on project scoping and on the backend auth flow.
+`apps/frontend/src/lib/admin/gates/`, `apps/frontend/src/lib/routes/` (app gates), `apps/frontend/src/hooks.server.ts`, `apps/frontend/src/lib/server/`, `apps/supabase/supabase/functions/_shared/callerAuthority.ts`, `apps/supabase/supabase/migrations/00017_user_can_reads_grants.sql`, `apps/supabase/supabase/migrations/00022_grants_reaching_a_project.sql`, `packages/app-shared/src/settings/`, `.claude/skills/database/rls-policy-map.md`, and the CLAUDE.md sections on project scoping and on the backend auth flow.
 
 ## Promote to
 

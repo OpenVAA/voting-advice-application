@@ -48,6 +48,7 @@ Follow these steps in order. Each step names the file to create or modify.
    - Add table to dependency order in bulk_import and bulk_delete functions
    - Import order (parents before children): elections, constituency_groups, constituencies, organizations, alliances, factions, candidates, question_categories, questions, nominations, app_settings
    - Delete order (reverse): app_settings, nominations, questions, question_categories, candidates, factions, alliances, organizations, constituencies, constituency_groups, elections
+   - Mirror the import order in `BULK_IMPORT_ORDER` (`packages/dev-seed/src/bulkCalls.ts`), which splits an election-scale seed into several calls, and keep `ALLOWED_TEARDOWN_TABLES` (`packages/dev-seed/src/cli/teardown.ts`) in the delete order, which a split teardown follows; `packages/dev-seed/tests/bulkCalls.test.ts` holds the import order to the SQL
    - Position your table based on its FK dependencies
 
 8. **Update COLUMN_MAP** `packages/supabase-types/src/column-map.ts` (repo root relative)
