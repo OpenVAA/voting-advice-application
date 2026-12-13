@@ -79,7 +79,17 @@ Plans:
   4. The cold direct navigation to `/results` is reproduced first; it is fixed with an E2E test if it still crashes, else its todo is closed as done.
   5. The intro step list renders its count only when the data is ready, and a Continue press before hydration on the confirm page cannot spend the link, each proven by an E2E test that was red first.
   6. Every bug the phase takes on is first checked against the three parallel branches; a todo whose files they change is deferred with a note.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 252-01-PLAN.md — dev-seed: whitespace external_id refused, unset SUPABASE_URL throws, multi-choice emitters honour their bounds (wave 1)
+- [ ] 252-02-PLAN.md — account-access names the unset variable and checks SMTP before issuing; pgTAP 79 scoped to its project (wave 2)
+- [ ] 252-03-PLAN.md — Frontend: constituency sort_order, Drawer opens only when isOpen, broken override logged at warn (wave 3)
+- [ ] 252-04-PLAN.md — Cold /results reproduced on dev and production builds; fixed red-first or closed as done (wave 4)
+- [ ] 252-05-PLAN.md — Intro step list gated on data; confirm-page Continue disabled before hydration; two red-first E2E tests (wave 5)
+- [ ] 252-06-PLAN.md — All gates, the phase's full E2E run against 251-final, todo ledger (wave 6)
+
+Deferred by the branch check (SC6): election date and con_ ids (v2.20 changes the templates), getLinkText and the ICU TYPE enum (apps/frontend/package.json, changed by v2.20), the lint-schema DATABASE_URL site (v2.21).
 
 ### Phase 253: Tech Debt, Test Hardening and Milestone Close
 
@@ -100,5 +110,5 @@ Plans:
 |-------|----------------|--------|-----------|
 | 250. Test Speed — Measure, Then Cut | 6/6 | Complete | 2026-12-13 |
 | 251. CI Speed and Tooling | 8/8 | Complete | 2026-12-13 |
-| 252. Low-Attention Bug Fixes | 0/TBD | Not started | - |
+| 252. Low-Attention Bug Fixes | 0/6 | Planned | - |
 | 253. Tech Debt, Test Hardening and Milestone Close | 0/TBD | Not started | - |
