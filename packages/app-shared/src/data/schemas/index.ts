@@ -1,5 +1,6 @@
 export * from './contestantAdminResult.schema';
 export * from './nominationReview.schema';
+export * from './projectAdministration.schema';
 export * from './questionAdmin.schema';
 export * from './sendEmailResult.schema';
 export * from './storedAnswers.schema';
