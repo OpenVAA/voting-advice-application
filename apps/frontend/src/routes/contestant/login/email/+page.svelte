@@ -32,7 +32,6 @@ Signs a user in with an email address and a password, and leads a user who has n
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { page } from '$app/state';
   import type { SubmitFunction } from '$app/forms';
@@ -58,7 +57,7 @@ Signs a user in with an email address and a password, and leads a user who has n
   /** What became of a sign-in: none made, one in flight, or one refused with a status. */
   type SignInOutcome = { state: 'idle' } | { state: 'submitting' } | { state: 'failed'; status: number };
 
-  const formId = getUUID();
+  const formId = $props.id();
   const redirectTo = page.url.searchParams.get('redirectTo');
 
   let emailField: EmailField | undefined = $state();

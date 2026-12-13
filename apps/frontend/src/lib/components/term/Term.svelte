@@ -23,7 +23,7 @@ The trigger is a focusable `button` (W3C APG tooltip pattern) whose accessible n
 -->
 
 <script lang="ts">
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { TermProps } from './Term.type';
 
   let {
@@ -36,7 +36,7 @@ The trigger is a focusable `button` (W3C APG tooltip pattern) whose accessible n
   }: TermProps = $props();
 
   const VERTICAL_PADDING = 20;
-  const definitionId = getUUID();
+  const definitionId = $props.id();
 
   let triggerElement: HTMLSpanElement;
   // $state so `bind:this` clears to undefined on unmount and the position $effect re-runs when the popup mounts.

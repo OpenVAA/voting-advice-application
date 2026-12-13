@@ -26,7 +26,6 @@ Takes the email address that a holder of a registration code nobody has claimed 
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { goto } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
@@ -57,7 +56,7 @@ Takes the email address that a holder of a registration code nobody has claimed 
   // The form
   ////////////////////////////////////////////////////////////////////
 
-  const formId = getUUID();
+  const formId = $props.id();
 
   let entry: EmailEntry | undefined = $state();
   let email = $state('');

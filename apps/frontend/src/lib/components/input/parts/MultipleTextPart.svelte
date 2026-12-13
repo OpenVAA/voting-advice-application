@@ -250,6 +250,7 @@ See `MultipleTextPart.type.ts`.
             <div class="flex flex-wrap items-center gap-2">
               {#if multilingual}
                 <!-- The language label beside the field. While the translations are hidden it takes no space but still names the field. -->
+                <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
                 <!-- svelte-ignore a11y_label_has_associated_control -->
                 <label
                   id="{id}-label-{index}-{locale}"

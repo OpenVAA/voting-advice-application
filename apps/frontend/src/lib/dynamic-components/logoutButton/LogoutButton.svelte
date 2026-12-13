@@ -45,7 +45,6 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
   } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import type { LogoutButtonProps } from './LogoutButton.type';
 
@@ -64,7 +63,7 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
 
   // reference to TimedModal
   let timedModalRef: TimedModal | undefined = $state();
-  // `timeLeft` is bound by TimedModal (countdown ticks); seed from the prop's initial value. Reading the prop inside the initializer is intentional: we want the initial seed, not a reactive dependency.
+  // svelte-warning: accepted — `logoutModalTimer` only seeds `timeLeft`, which the bound TimedModal counts down from then on.
   // svelte-ignore state_referenced_locally
   let timeLeft = $state(logoutModalTimer);
   let modalOpen = $state(false);
@@ -74,7 +73,7 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
   let closingForNavigation = false;
 
   // The header's button and a page's can be mounted together, so a fixed id would point one dialog at the other's text.
-  const descriptionId = getUUID();
+  const descriptionId = $props.id();
 
   /** Whether the page holds unsaved changes the open modal must speak of. Read live, so a guard that comes or goes behind the modal changes what it says. */
   const unsavedOnPage = $derived(modalOpen && hasActiveNavigationGuard());

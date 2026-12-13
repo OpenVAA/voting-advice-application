@@ -68,7 +68,8 @@ Defines the outer layout for the application, including the header and menu.
   }
 </script>
 
-<!-- Skip link for screen readers and keyboard users. We use tabindex="1" so that's it's available before any alerts injected by layouts. -->
+<!-- Skip link for screen readers and keyboard users. -->
+<!-- svelte-warning: accepted — the skip link takes tabindex 1 so that it comes before any alerts the layouts inject. -->
 <!-- svelte-ignore a11y_positive_tabindex -->
 <a href="#{mainContentId}" tabindex="1" class="sr-only focus:not-sr-only">{t('common.skipToMain')}</a>
 

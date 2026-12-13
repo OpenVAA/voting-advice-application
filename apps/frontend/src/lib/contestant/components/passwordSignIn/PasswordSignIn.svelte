@@ -58,7 +58,7 @@ Accesses `ContestantContext`.
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { PasswordSignInProps } from './PasswordSignIn.type';
 
   let {
@@ -84,7 +84,7 @@ Accesses `ContestantContext`.
   const { getRoute, t } = getContestantContext();
 
   // Generated once, so that the id is the same on every read.
-  const fallbackId = getUUID();
+  const fallbackId = $props.id();
   const id = $derived(idProp ?? fallbackId);
 
   let field: Input | undefined = $state();

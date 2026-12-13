@@ -48,7 +48,7 @@
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { AlertProps } from './Alert.type';
 
   let {
@@ -66,7 +66,7 @@
   const { t } = getComponentContext();
 
   // For aria references
-  const contentId = getUUID();
+  const contentId = $props.id();
 
   ////////////////////////////////////////////////////////////////////
   // Events
@@ -96,7 +96,7 @@
   {...concatClass(
     restProps,
     cn(
-      'alert fixed z-30 w-full sm:w-auto max-w-2xl justify-items-stretch shadow-xl transition-all motion-reduce:transition-none sm:!pr-[2rem]',
+      'alert fixed z-30 w-full sm:w-auto max-w-2xl justify-items-stretch shadow-xl transition-all motion-reduce:transition-none sm:!pr-32',
       !icon && 'sm:grid-cols-[minmax(auto,1fr)_auto]',
       'bottom-0 mx-auto pb-safelgb pl-safelgl rounded-b-none',
       'sm:bottom-safelgb sm:left-safelgl sm:right-safelgr sm:p-lg sm:rounded-b-[var(--radius-box,1rem)]',

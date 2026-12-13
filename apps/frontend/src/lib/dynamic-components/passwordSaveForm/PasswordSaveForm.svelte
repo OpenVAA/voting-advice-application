@@ -60,7 +60,6 @@ Accesses the component context for its translations, and nothing of any app's co
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import type { PasswordSaveFormProps } from './PasswordSaveForm.type';
 
   let {
@@ -81,7 +80,7 @@ Accesses the component context for its translations, and nothing of any app's co
 
   const { t } = getComponentContext();
 
-  const formId = getUUID();
+  const formId = $props.id();
 
   let setter: PasswordSetter | undefined = $state();
   let password = $state('');

@@ -54,7 +54,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { SubMatches } from '#lib/components/subMatches/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { getCardQuestions } from '#lib/utils/entityCards.ts';
   import { getAllianceSummary } from '#lib/utils/getAllianceSummary.ts';
@@ -99,7 +99,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     format?: InfoAnswerProps['format'];
   }>;
 
-  const baseId = getUUID();
+  const baseId = $props.id();
 
   const parsed = $derived.by(() => {
     const unwrapped = unwrapEntity(entity);

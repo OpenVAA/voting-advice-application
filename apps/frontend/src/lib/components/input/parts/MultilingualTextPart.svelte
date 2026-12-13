@@ -113,6 +113,7 @@ See `MultilingualTextPart.type.ts`.
     {#if type === 'textarea-multilingual'}
       <div class="relative flex flex-col items-stretch">
         <!-- The language label inside the field, stacked above it: a focused field is a stacking context of its own, which would otherwise be painted over the label -->
+        <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
         <!-- svelte-ignore a11y_label_has_associated_control -->
         <label
           id="{id}-label-{locale}"
@@ -143,6 +144,7 @@ See `MultilingualTextPart.type.ts`.
     {:else if type === 'text-multilingual'}
       <div class="{inputContainerClass} join-item">
         <!-- The language label inside the field -->
+        <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
         <!-- svelte-ignore a11y_label_has_associated_control -->
         <label
           id="{id}-label-{locale}"

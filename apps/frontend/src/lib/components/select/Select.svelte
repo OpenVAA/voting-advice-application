@@ -52,7 +52,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   import { tick, untrack } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { Id } from '@openvaa/core';
   import type { SelectProps } from './Select.type';
 
@@ -80,7 +80,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   // Intialization
   ////////////////////////////////////////////////////////////////////
 
-  const id = getUUID();
+  const id = $props.id();
   let autocompleteInput: HTMLInputElement | undefined = $state();
   let nativeSelect: HTMLSelectElement | undefined = $state();
 
@@ -335,7 +335,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   <p
     {...concatClass(
       restProps,
-      'flex items-center gap-sm h-[3rem] rounded-lg px-[1rem] w-full max-w-md place-self-center text-secondary'
+      'flex items-center gap-sm h-48 rounded-lg px-16 w-full max-w-md place-self-center text-secondary'
     )}>
     <span class="sr-only">{effectiveLabel}</span>
     <Icon name="check" size="sm" />
@@ -369,9 +369,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
             ? 'bg-base-100'
             : 'bg-base-300'}">
           {#each filteredOptions as option, optionIndex}
-            <!-- Keyboard interaction lives on the parent <input> via
-                 onkeydown={handleKeydown} (Enter selects the option at focusIndex; aria-activedescendant points the screen reader at the matching <li>). The click handler here
-                 is just the pointer-only path. -->
+            <!-- svelte-warning: accepted — the click is the pointer path only; the keyboard selects through the parent input's keydown handler, whose aria-activedescendant points at this option. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- tabindex is necessary for the parents onfocusout to be able to detect focus held by the li element, and -1 keeps the options out of the tab order -->
             <li

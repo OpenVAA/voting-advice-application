@@ -112,7 +112,7 @@ If there's only one option, it is automatically selected and no interactions are
       <button
         type="button"
         class="join-item h-touch bg-base-200 hover:bg-base-300 focus:text-primary relative
-          grid w-auto place-items-center px-[3rem]
+          grid w-auto place-items-center px-48
           transition-all motion-reduce:transition-none"
         class:bg-base-300={index === activeIndex}
         class:font-bold={index === activeIndex}

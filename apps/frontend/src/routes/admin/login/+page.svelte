@@ -74,12 +74,14 @@
   }
 
   /** The message key of why the page was opened, the load's reason before the address bar's, read once: later messages come from the form's handler. */
+  // svelte-warning: accepted — the load's reason and the address bar are read once at init; later messages come from the form's handler.
   // svelte-ignore state_referenced_locally
   const reasonKey =
     getErrorTranslationKey(data.signedOutReason ?? null) ??
     getErrorTranslationKey(page.url.searchParams.get('errorMessage') as LoginError | null);
 
   /** The message the page opens with, read once: the refusal of the post the page was rendered from, else why the page was opened. */
+  // svelte-warning: accepted — the opening message is read once at init; later messages come from the form's handler.
   // svelte-ignore state_referenced_locally
   const initialMessage = form?.status ? failureSentence(form.status) : reasonKey ? t(reasonKey) : undefined;
 

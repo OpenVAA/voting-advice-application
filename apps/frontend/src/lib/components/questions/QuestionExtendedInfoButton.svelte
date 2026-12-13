@@ -41,7 +41,8 @@ The dialog itself is the app's `DrawerHost` (`#lib/components/modal/drawerHost/i
   const key = drawerHost.newKey('question-info');
 
   // ⚠ The host keeps rendering the payload through its close animation — i.e. potentially AFTER this component is destroyed, when the `question` prop no longer reads a value. Rendering straight from the prop would crash `QuestionExtendedInfo` mid-flush and abort the host's close (see spike 034). So the payload renders from the last defined question, which outlives the prop.
-  // svelte-ignore state_referenced_locally -- seeded once; kept current by the pre-effect below
+  // svelte-warning: accepted — the payload is seeded once from the prop and kept current by the pre-effect below.
+  // svelte-ignore state_referenced_locally
   let shownQuestion = $state.raw(question);
   $effect.pre(() => {
     if (question) shownQuestion = question;

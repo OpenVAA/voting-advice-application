@@ -30,7 +30,7 @@
   let displayMessages = $derived(messages?.slice(-DEFAULT_MAX_MESSAGES).reverse() ?? []);
 </script>
 
-<!-- The scroll region takes focus so that it scrolls by keyboard too. -->
+<!-- svelte-warning: accepted — the scroll region must take focus so that a keyboard user can scroll it (WCAG 2.1.1). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   class="bg-base-200 p-md rounded-lg {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto"

@@ -16,14 +16,14 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { QuestionOpenAnswerProps } from './QuestionOpenAnswer.type';
 
   let { content, ...restProps }: QuestionOpenAnswerProps = $props();
 
   const { t } = getComponentContext();
 
-  const textId = getUUID();
+  const textId = $props.id();
 
   let el: HTMLDivElement | undefined = $state();
   let collapsible = $state(false);

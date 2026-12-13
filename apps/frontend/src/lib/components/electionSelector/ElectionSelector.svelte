@@ -26,12 +26,12 @@ Each election is a checkbox with the election's name beside it. A name longer th
 -->
 
 <script lang="ts">
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { ElectionSelectorProps } from './ElectionSelector.type';
 
   let { elections, selected = $bindable([]), onChange, ...restProps }: ElectionSelectorProps = $props();
 
-  const groupName = getUUID();
+  const groupName = $props.id();
 
   // If there's only one option, it is automatically selected. This must run reactively because `elections` may arrive asynchronously after the component mounts: an init-time short-circuit reads an empty `elections` array on first paint and never re-fires when the data resolves.
   $effect(() => {

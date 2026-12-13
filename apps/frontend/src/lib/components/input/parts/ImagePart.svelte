@@ -63,6 +63,7 @@ See `ImagePart.type.ts`.
 </script>
 
 <div class="{inputContainerClass} vaa-group-join-item">
+  <!-- svelte-warning: accepted — the label names the upload button through the button's aria-labelledby rather than through `for`. -->
   <!-- svelte-ignore a11y_label_has_associated_control -->
   <label id="{id}-label" class={inputLabelClass}>{label}</label>
   <div class={inputAndIconContainerClass}>

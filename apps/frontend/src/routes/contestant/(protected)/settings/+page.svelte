@@ -32,7 +32,6 @@ The signed-in user's own settings page: the account's address, which cannot be e
   import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { refreshAll } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
@@ -89,8 +88,9 @@ The signed-in user's own settings page: the account's address, which cannot be e
   );
   const addressPending = $derived(pendingEmail !== undefined);
 
-  const emailFormId = getUUID();
-  const emailEntryId = getUUID();
+  const uid = $props.id();
+  const emailFormId = `${uid}-email-form`;
+  const emailEntryId = `${uid}-email-entry`;
   /** Whether the user chose to give another address in place of the pending one. */
   let changingEmail = $state(false);
   let emailEntry: EmailEntry | undefined = $state();

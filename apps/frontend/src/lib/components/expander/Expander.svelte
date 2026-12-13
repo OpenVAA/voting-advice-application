@@ -72,7 +72,7 @@ You should not try to use a variant and customize at the same time.
   // Handle expansion/collapse
   ////////////////////////////////////////////////////////////////////
 
-  // `defaultExpanded` is a render-time-only prop; consumers do not toggle it after mount. Seed once, then own state locally.
+  // svelte-warning: accepted — `defaultExpanded` only seeds the state at mount; the expander owns its state from then on.
   // svelte-ignore state_referenced_locally
   let expanded = $state(defaultExpanded);
 

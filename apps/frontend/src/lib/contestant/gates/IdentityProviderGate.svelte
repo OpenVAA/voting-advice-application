@@ -55,7 +55,6 @@ None.
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
@@ -122,9 +121,10 @@ None.
   // The form
   ////////////////////////////////////////////////////////////////////
 
-  const formId = getUUID();
-  const entryId = getUUID();
-  const nameId = getUUID();
+  const uid = $props.id();
+  const formId = `${uid}-form`;
+  const entryId = `${uid}-entry`;
+  const nameId = `${uid}-name`;
   const nameNoteId = `${nameId}-note`;
   const nameErrorId = `${nameId}-required`;
 

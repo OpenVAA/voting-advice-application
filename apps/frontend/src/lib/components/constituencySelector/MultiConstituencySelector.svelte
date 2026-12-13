@@ -135,7 +135,7 @@ Display, for each election, the constituencies to select from, each with a check
       {@const sectionSelected = selectedIn(section, selected)}
       <div class="mt-md gap-md grid" data-testid="multi-constituency-selector-section">
         {#if sections.length > 1}
-          <h3 class="relative pl-[2rem]">
+          <h3 class="relative pl-32">
             <span class="circled" class:circled-on-shaded={onShadedBg}>{sectionIndex + 1}</span>
             {applicableElections
               .toReversed()

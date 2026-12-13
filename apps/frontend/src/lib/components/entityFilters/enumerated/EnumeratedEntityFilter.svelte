@@ -21,7 +21,7 @@
   import { onDestroy } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatProps, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { AnyChoice, AnyEntityVariant } from '@openvaa/data';
   import type { MaybeMissing } from '@openvaa/filters';
   import type { EnumeratedEntityFilterProps } from './EnumeratedEntityFilter.type';
@@ -38,13 +38,15 @@
   // Initialize
   ////////////////////////////////////////////////////////////////////
 
+  const uid = $props.id();
+
   /** A unique name for the input group */
-  const name = getUUID();
+  const name = `${uid}-name`;
 
   /** A unique input.value for missing values */
-  const missingValue = getUUID();
+  const missingValue = `${uid}-missing`;
 
-  // `filter` and `targets` are stable per parent contract (sister component NumericEntityFilter follows the same pattern).
+  // svelte-warning: accepted — `filter` and `targets` are stable for the component's lifetime, so they are read once at init.
   // svelte-ignore state_referenced_locally
   const values = filter.parseValues(targets);
   let selected: Array<string> = $state(convertMissingForInputs(values.map((v) => v.value)));
@@ -68,6 +70,7 @@
   });
 
   // Update selection when filter values change
+  // svelte-warning: accepted — `filter` is stable for the component's lifetime, so its listener is registered once at init.
   // svelte-ignore state_referenced_locally
   filter.onChange(updateSelected);
 
@@ -166,10 +169,10 @@
 </script>
 
 <fieldset
-  {...concatProps(restProps, {
-    class: 'grid grid-flow-row gap-x-xl gap-y-sm items-start min-w-0',
-    style: 'grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));'
-  })}>
+  {...concatClass(
+    restProps,
+    'grid grid-flow-row grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-xl gap-y-sm items-start min-w-0'
+  )}>
   <legend class="sr-only">{label}</legend>
   {#each values as { value, object, count }}
     {@const optionLabel = getLabel(object)}
@@ -201,7 +204,7 @@
         onclick={() => toggleSelectAll()}
         data-testid="entity-filter-select-all-toggle"
         class="label gap-sm text-primary cursor-pointer !items-start !p-0">
-        <div class="w-[1.5rem]">
+        <div class="w-24">
           <Icon name={allSelected ? 'uncheckAll' : 'checkAll'} />
         </div>
         <span class="text-primary w-full pt-2 text-left">

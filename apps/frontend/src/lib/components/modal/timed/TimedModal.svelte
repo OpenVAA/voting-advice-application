@@ -89,7 +89,8 @@ The count follows the wall clock (`WallClock`): its end is the time the modal op
     modalRef?.closeModal(noCallbacks);
   }
 
-  // The progress bar's animation. Reading `timerDuration` here is only the initial value; `startTimeout()` re-reads the prop on every start.
+  /** The progress bar's animation. */
+  // svelte-warning: accepted — `timerDuration` is read here only for the initial value; `startTimeout()` re-reads the prop on every start.
   // svelte-ignore state_referenced_locally
   const bar = new Tween(timerDuration, { duration: 0 });
   /** The present time, read while the count runs. */

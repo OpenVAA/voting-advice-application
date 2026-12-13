@@ -105,7 +105,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { toHexColor } from '#lib/utils/color/toHexColor.ts';
-  import { cn, concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
@@ -138,7 +138,7 @@ Multilingual features are only available if the `locales` store contains more th
     type,
     label,
     containerProps,
-    id = getUUID(),
+    id,
     info,
     locked,
     required,
@@ -164,6 +164,9 @@ Multilingual features are only available if the `locales` store contains more th
     'aria-describedby': callerDescribedBy,
     ...restProps
   }: InputProps & { validate?: boolean; warnUnmetConstraint?: boolean } = $props();
+
+  const uid = $props.id();
+  const effectiveId = $derived(id ?? uid);
 
   // reason: pragmatic regex catches obvious typos; server-side does final validation. The 3 disjoint [^\s@]+ groups have no nested quantifiers, so this regex is ReDoS-safe by construction.
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -239,11 +242,15 @@ Multilingual features are only available if the `locales` store contains more th
 
   /** The ids of what is rendered under the field, after any description the caller passed. */
   const describedBy = $derived(
-    idRefs(callerDescribedBy, effectiveInfo ? `${id}-info` : undefined, error ? `${id}-error` : undefined)
+    idRefs(
+      callerDescribedBy,
+      effectiveInfo ? `${effectiveId}-info` : undefined,
+      error ? `${effectiveId}-error` : undefined
+    )
   );
   /** The id of the translation info, given to the displayed locale's field alone and only while the translations are hidden, so that it is not read again with every field. */
   const translationInfoId = $derived(
-    effectiveMultilingualInfo && !isTranslationsVisible ? `${id}-translation-info` : undefined
+    effectiveMultilingualInfo && !isTranslationsVisible ? `${effectiveId}-translation-info` : undefined
   );
   /** What the control of a kind that renders exactly one carries: its description, its error state and whether it is required. */
   const controlAria = $derived({
@@ -652,17 +659,15 @@ Multilingual features are only available if the `locales` store contains more th
 </script>
 
 <!-- Add containerProps to the outer container and set styles for it -->
-<!-- a11y note: every <label> in this file uses an `id` referenced by an
-     `aria-labelledby` on the actual <input>/<textarea>. The a11y_label_has_associated_control rule fires because the label doesn't use `for=""`, but the WCAG association is still satisfied via aria-labelledby. The svelte-ignore comments below are
-     intentional. -->
 <div
   {...concatClass(containerProps ?? {}, 'w-full flex flex-col items-stretch')}
   style:--inputBgColor={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-300)'}>
   <!-- The label in small caps above the input -->
   {#if isLabelOutside}
     <div class="{outsideLabelClass} me-8 flex flex-row items-center justify-between">
+      <!-- svelte-warning: accepted — the label names its control through the control's aria-labelledby rather than through `for`. -->
       <!-- svelte-ignore a11y_label_has_associated_control -->
-      <label id="{id}-label">{label}</label>
+      <label id="{effectiveId}-label">{label}</label>
       {#if showRequired}
         <div class="text-warning"><Icon name="required" /><span class="sr-only">{t('common.required')}</span></div>
       {/if}
@@ -676,7 +681,7 @@ Multilingual features are only available if the `locales` store contains more th
   {#if isMultipleText}
     <MultipleTextPart
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       value={value as Array<string> | Array<LocalizedString> | null | undefined}
       {multilingual}
       {isTranslationsVisible}
@@ -692,7 +697,7 @@ Multilingual features are only available if the `locales` store contains more th
   {:else if multilingual}
     <MultilingualTextPart
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       type={type as 'text-multilingual' | 'textarea-multilingual'}
       {value}
       {placeholder}
@@ -713,8 +718,8 @@ Multilingual features are only available if the `locales` store contains more th
       <!-- The actual textarea -->
       <textarea
         bind:this={control}
-        {id}
-        aria-labelledby="{id}-label"
+        id={effectiveId}
+        aria-labelledby="{effectiveId}-label"
         {...controlAria}
         {placeholder}
         disabled={isDisabled}
@@ -729,7 +734,7 @@ Multilingual features are only available if the `locales` store contains more th
   {:else if type === 'select-multiple'}
     <SelectMultiplePart
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       {label}
       {placeholder}
       disabled={isDisabled}
@@ -752,7 +757,7 @@ Multilingual features are only available if the `locales` store contains more th
   {:else if type === 'ranking'}
     <RankingInput
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       {label}
       options={options ?? []}
       minSelections={minItems}
@@ -762,13 +767,13 @@ Multilingual features are only available if the `locales` store contains more th
       {locked}
       {describedBy}
       {warnUnmetConstraint}
-      aria-labelledby="{id}-label"
+      aria-labelledby="{effectiveId}-label"
       onChange={handleRankingChange} />
 
     <!-- 6. Image input -->
   {:else if type === 'image'}
     <ImagePart
-      {id}
+      id={effectiveId}
       {label}
       {value}
       {isLoading}
@@ -784,15 +789,17 @@ Multilingual features are only available if the `locales` store contains more th
   {:else}
     <!-- The row of the `select` kind lets the combobox's list of options extend beyond it -->
     <div class={cn(inputContainerClass, 'vaa-group-join-item', type === 'select' && 'overflow-visible')}>
-      <label id={type === 'color' || type === 'select' ? `${id}-label` : undefined} class={inputLabelClass} for={id}
-        >{label}</label>
+      <label
+        id={type === 'color' || type === 'select' ? `${effectiveId}-label` : undefined}
+        class={inputLabelClass}
+        for={effectiveId}>{label}</label>
       <div class={inputAndIconContainerClass}>
         <!-- 7.1 Boolean -->
         {#if type === 'boolean'}
           <input
             bind:this={control}
             type="checkbox"
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -805,8 +812,8 @@ Multilingual features are only available if the `locales` store contains more th
           {#if options?.length}
             <Select
               bind:this={selectControl}
-              {id}
-              aria-labelledby="{id}-label"
+              id={effectiveId}
+              aria-labelledby="{effectiveId}-label"
               {...controlAria}
               {...concatClass(restProps as HTMLAttributes<HTMLElement>, selectClass)}
               placeholder={placeholder || t('components.input.selectOne')}
@@ -829,7 +836,7 @@ Multilingual features are only available if the `locales` store contains more th
             <input
               bind:this={control}
               type="text"
-              {id}
+              id={effectiveId}
               {...controlAria}
               disabled={isDisabled}
               maxlength="7"
@@ -849,15 +856,15 @@ Multilingual features are only available if the `locales` store contains more th
                 style:background-color={committedColor}></span>
               <input
                 type="color"
-                id="{id}-picker"
-                aria-labelledby="{id}-label {id}-picker-label"
+                id="{effectiveId}-picker"
+                aria-labelledby="{effectiveId}-label {effectiveId}-picker-label"
                 aria-describedby={controlAria['aria-describedby']}
                 aria-invalid={controlAria['aria-invalid']}
                 disabled={isDisabled}
                 class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 value={committedColor ?? COLOR_PICKER_START}
                 onchange={handleColorPick} />
-              <span id="{id}-picker-label" class="sr-only">{t('components.input.colorPicker')}</span>
+              <span id="{effectiveId}-picker-label" class="sr-only">{t('components.input.colorPicker')}</span>
             </span>
           {/if}
 
@@ -867,7 +874,7 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldText, (next: string) => (fieldText = next)}
             {type}
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -881,7 +888,7 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldTextOf(value), handlePasswordEdit}
             type={passwordRevealed ? 'text' : 'password'}
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -907,7 +914,7 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldNumber, (next: number | null) => (fieldNumber = next)}
             type="number"
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -920,7 +927,7 @@ Multilingual features are only available if the `locales` store contains more th
           <input
             bind:this={control}
             {type}
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -948,7 +955,7 @@ Multilingual features are only available if the `locales` store contains more th
 
   <LiveErrorMessage
     message={error}
-    id="{id}-error"
+    id="{effectiveId}-error"
     data-testid={errorTestId}
     data-reason={errorReason}
     class="my-sm text-center" />
@@ -965,8 +972,9 @@ Multilingual features are only available if the `locales` store contains more th
       {#if effectiveInfo || effectiveMultilingualInfo}
         <!-- pt-4 aligns the info more nicely with the multilingual button. The translation info is a description of its own, which only the displayed locale's field names, and only while the translations are hidden. -->
         <div class="{infoClass} {multilingual ? 'pt-4' : ''} grow">
-          {#if effectiveInfo}<span id="{id}-info">{effectiveInfo}</span>{/if}
-          {#if effectiveMultilingualInfo}<span id="{id}-translation-info">{effectiveMultilingualInfo}</span>{/if}
+          {#if effectiveInfo}<span id="{effectiveId}-info">{effectiveInfo}</span>{/if}
+          {#if effectiveMultilingualInfo}<span id="{effectiveId}-translation-info">{effectiveMultilingualInfo}</span
+            >{/if}
         </div>
       {/if}
       {#if multilingual && locales.length > 1}

@@ -50,7 +50,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   import { Input } from '#lib/components/input/index.ts';
   import { PasswordValidator } from '#lib/components/passwordValidator/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import { minPasswordLength, validatePasswordDetails } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { PasswordSetterProps } from './PasswordSetter.type';
 
@@ -94,7 +94,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   const { t } = getComponentContext();
 
   // Generated once, so that the two controls' ids are the same on every read. The form's own id is its caller's.
-  const uid = getUUID();
+  const uid = $props.id();
   const passwordId = `password-${uid}`;
   const confirmationId = `confirmation-${uid}`;
   const rulesId = `password-rules-${uid}`;

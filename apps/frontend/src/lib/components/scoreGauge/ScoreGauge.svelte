@@ -20,7 +20,7 @@ Show a radial or a linear score gauge for a sub-match.
 
 <script lang="ts">
   import { parseColors } from '#lib/utils/color/parseColors.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { ScoreGaugeProps } from './ScoreGauge.type';
 
   let {
@@ -34,7 +34,7 @@ Show a radial or a linear score gauge for a sub-match.
     ...restProps
   }: ScoreGaugeProps = $props();
 
-  const labelId = getUUID();
+  const labelId = $props.id();
 
   // Create styles
   let gaugeStyles = $derived.by(() => {

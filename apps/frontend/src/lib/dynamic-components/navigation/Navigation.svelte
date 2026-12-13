@@ -73,7 +73,7 @@
   }
 </script>
 
-<!-- The keys are those of the items inside, which bubble to the nav. -->
+<!-- svelte-warning: accepted — the key handler serves the items inside, whose events bubble to the nav; the items stay the interactive elements. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav
   use:onKeyboardFocusOut={keyboardFocusOut}

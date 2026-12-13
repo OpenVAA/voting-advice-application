@@ -48,7 +48,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
     ...restProps
   }: ConstituencySelectorProps = $props();
 
-  // Hard error guard — must run synchronously at mount.
+  // svelte-warning: accepted — the missing-elections guard must run synchronously once at mount, not reactively.
   // svelte-ignore state_referenced_locally
   if (!elections.length) error(500, 'No elections provided');
 
@@ -218,7 +218,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
       <div class="mt-md gap-md grid">
         <!-- Show an number in front of heading if multiple selections need be made -->
         {#if sections.length > 1}
-          <h3 class="relative pl-[2rem]">
+          <h3 class="relative pl-32">
             <span class="circled" class:circled-on-shaded={onShadedBg}>{sectionIndex + 1}</span>
             {applicableElections
               .toReversed()

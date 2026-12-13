@@ -16,11 +16,12 @@
 
   const { initial, onReady }: Props = $props();
 
-  // Test harness — props are read once during component init only.
+  // svelte-warning: accepted — a test harness reads its initial props once at init; later changes come through the setter it hands to onReady.
   // svelte-ignore state_referenced_locally
   let label = $state(initial.label);
   const inputProps = $derived({ ...initial, label } as InputProps);
 
+  // svelte-warning: accepted — a test harness reads its initial props once at init; later changes come through the setter it hands to onReady.
   // svelte-ignore state_referenced_locally
   onReady?.((l) => (label = l));
 </script>

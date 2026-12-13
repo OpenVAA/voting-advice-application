@@ -59,7 +59,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
   import { handleRadioGroupKeydown, Radio } from '#lib/components/input/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
-  import { concatClass, getUUID, idRefs } from '#lib/utils/components.ts';
+  import { concatClass, idRefs } from '#lib/utils/components.ts';
   import type { EntitySelectorProps } from './EntitySelector.type';
 
   let {
@@ -77,7 +77,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 
   const { t } = getComponentContext();
 
-  const id = getUUID();
+  const id = $props.id();
   const legendId = `${id}-legend`;
   const errorId = `${id}-error`;
 
@@ -100,7 +100,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
   }
 </script>
 
-<!-- The keys are those of the radios inside, which bubble to the fieldset. -->
+<!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
   onkeydown={handleKeydown}

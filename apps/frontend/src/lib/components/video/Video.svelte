@@ -760,21 +760,21 @@ If not provided, the `video` element will be hidden until these properties are p
           onclickcapture={() => screenJump(-1)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:from-[var(--video-scrim)] active:to-50%"
+          class="duration-sm w-1/3 opacity-20 transition-colors active:bg-gradient-to-r active:from-[var(--video-scrim)] active:to-50%"
           ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
         <button
           onclick={tryUnmute}
           onclickcapture={() => screenJump(0)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-[var(--video-scrim)] active:via-50%"
+          class="duration-sm w-1/3 grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-[var(--video-scrim)] active:via-50%"
           ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
         <button
           onclick={tryUnmute}
           onclickcapture={() => screenJump(+1)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:from-[var(--video-scrim)] active:to-50%"
+          class="duration-sm w-1/3 opacity-20 transition-colors active:bg-gradient-to-l active:from-[var(--video-scrim)] active:to-50%"
           class:hidden={atEnd}><span class="sr-only">{t('components.video.jumpForward')}</span></button>
       </div>
 
