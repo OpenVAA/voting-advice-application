@@ -60,6 +60,7 @@ Each of these has more than one reasonable fix, and the choice is yours. Tick on
 
 —
 
+- [x] Remove the `default` category type entirely, so a category is `info` or `opinion` and nothing else. In `packages/data/src/objects/questions/category/questionCategoryTypes.ts` delete `QUESTION_CATEGORY_TYPE.Default`; make `QuestionCategory.type` default to `QUESTION_CATEGORY_TYPE.Opinion` (matching the database column's default) and update the `@defaultValue` in `questionCategory.type.ts`. Add `QuestionCategory.isInfo` / `isOpinion` getters and have `DataRoot.findQuestions` / `getQuestionCategoriesByType`, `nominationAndQuestionState`, `questionRollup.ts` and `EntityDetails.svelte` use them. In `apps/supabase/supabase/schema/000-enums.sql` and `103-questions.sql` plus a new appended migration: update rows whose `category_type` is `default` (or null) to `opinion`, recreate `public.category_type` as `('info', 'opinion')`, and make `question_categories.category_type` `NOT NULL DEFAULT 'opinion'`; add a pgTAP assertion; run `yarn db:types`. Drop the `Exclude<…, 'default'>` in `packages/dev-seed/src/templates/defaults/questions-override.ts` and update docs that list the three types.
 - [ ] Put the info/opinion split in `@openvaa/data` and call it from the three frontend sites:
   - Add `QuestionCategory.isOpinion` and `QuestionCategory.isInfo` getters to `packages/data/src/objects/questions/category/questionCategory.ts`, with `isInfo` meaning `type !== 'opinion'`.
   - Make `DataRoot.findQuestions({ type: 'info' })` and `getQuestionCategoriesByType('info')` use `isInfo`, so `Election.getQuestions` returns the same set as the rollup.
@@ -68,6 +69,8 @@ Each of these has more than one reasonable fix, and the choice is yours. Tick on
 - [ ] If `default` categories should not count as info, make `questionRollup.ts` and `EntityDetails.svelte` filter `type === 'info'`, matching `Election.getQuestions`. Then document in `questionCategoryTypes.ts` that a `default` category is shown nowhere in the Voter App.
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Decision (2026-12-13):** the reviewer chose to remove `default` altogether rather than pick a meaning for it.
 
 ---
 
@@ -129,7 +132,7 @@ Each of these has more than one reasonable fix, and the choice is yours. Tick on
 
 —
 
-- [ ] Remove the page: delete `apps/frontend/src/routes/(voters)/(located)/results/statistics/`, `Statistics` from `ROUTE` in `apps/frontend/src/lib/routes/route.ts` with its comment, the `ROUTE.Statistics` row in `apps/frontend/src/lib/analytics/pageviewRoutes.ts`, the `/results/statistics` case in `voterAppPath.test.ts`, `messages/*/statistics.json` and the `dynamic.statistics.*` keys, then regenerate the translation keys. *(Recommended)*
+- [x] Remove the page: delete `apps/frontend/src/routes/(voters)/(located)/results/statistics/`, `Statistics` from `ROUTE` in `apps/frontend/src/lib/routes/route.ts` with its comment, the `ROUTE.Statistics` row in `apps/frontend/src/lib/analytics/pageviewRoutes.ts`, the `/results/statistics` case in `voterAppPath.test.ts`, `messages/*/statistics.json` and the `dynamic.statistics.*` keys, then regenerate the translation keys. *(Recommended)*
 - [ ] Finish and gate it. Add `results.showStatistics: boolean` (default `false`) to the dynamic settings in `packages/app-shared`, redirect to `Results` from a `+page.ts` in the statistics folder when it is off, and link it from the results page when on. Fix the answer read so an unanswered question gives `undefined`: read `answers.answers?.[id]?.value` and convert it to a string only when it is not null. Drop the WIP header, and add a `voter-statistics` E2E spec covering the gate and an unanswered question.
 - [ ] Discuss
 - [ ] Don't fix
