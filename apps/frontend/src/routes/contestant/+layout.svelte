@@ -24,6 +24,7 @@
   import { initContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';
+  import { ContestantTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import { isEntryRoute } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
@@ -100,6 +101,9 @@
   <Layout {menuId} bind:isDrawerOpen>
     {#snippet menu()}
       <ContestantNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
+    {/snippet}
+    {#snippet actions()}
+      <ContestantTopBarActions />
     {/snippet}
     {@render children?.()}
   </Layout>

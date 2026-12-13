@@ -6,7 +6,11 @@ Defines the global app header.
 
 ### Dynamic component
 
-Accesses `AppContext` and renders the dynamic `Banner` component.
+Accesses `AppContext` and renders the static `Banner` component with the actions the app's layout supplies.
+
+### Properties
+
+- `actions`: The app's top-bar actions, rendered by `Banner`.
 
 ### Settings
 
@@ -21,18 +25,22 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
   import { cn } from '#lib/utils/components.ts';
   import Banner from './Banner.svelte';
   import type { HeaderBackground } from '@openvaa/app-shared';
+  import type { Snippet } from 'svelte';
 
   let {
     menuId,
     openDrawer,
     isDrawerOpen = false,
-    drawerOpenElement = $bindable()
+    drawerOpenElement = $bindable(),
+    actions
   }: {
     menuId: string;
     openDrawer: () => void;
     isDrawerOpen?: boolean;
     /** Bindable: the menu button that opens the drawer, so the parent can return focus to it when the drawer closes. */
     drawerOpenElement?: HTMLButtonElement;
+    /** The app's top-bar actions, rendered by `Banner`. */
+    actions?: Snippet;
   } = $props();
 
   const ctx = getAppContext();
@@ -73,6 +81,6 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
       <Icon name="menu" class={navigationSettings.current.hide ? 'hidden' : undefined} />
       <AppLogo inverse={false} aria-hidden="true" />
     </button>
-    <Banner />
+    <Banner {actions} />
   </div>
 </header>
