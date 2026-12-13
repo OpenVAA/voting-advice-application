@@ -54,8 +54,8 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 
 - [x] **Phase 260: Configuration Audit** - Every environment variable, static key, deployment-settings column and `instance/` input is classified per project, deployment-wide or per-project secret, with a size and priority for each per-project item (CFG-01)
 - [x] **Phase 261: Global Contestant Users Audit** - A findings document answers AUDIT § 12.4's six questions and recommends an option for answering several projects at once, reviewed by the operator (IDP-01)
-- [ ] **Phase 262: Tenancy Data Model and Lifecycle** - `project_domains`, one create-project RPC, a project lifecycle status and a bootstrap split into a deployment step and a first-project step, and the first global admin grant (TEN-01, TEN-02, TEN-03, TEN-04, TEN-06)
-- [ ] **Phase 263: Analytics Project Stamping** - The analytics relay stamps every event with the project and host on the server, overwriting any client value (ANL-01)
+- [x] **Phase 262: Tenancy Data Model and Lifecycle** - `project_domains`, one create-project RPC, a project lifecycle status and a bootstrap split into a deployment step and a first-project step, and the first global admin grant (TEN-01, TEN-02, TEN-03, TEN-04, TEN-06)
+- [x] **Phase 263: Analytics Project Stamping** - The analytics relay stamps every event with the project and host on the server, overwriting any client value (ANL-01)
 - [ ] **Phase 264: Wildcard Tenant Zone Infrastructure** - Terraform serves a wildcard tenant zone, forwards the viewer host, and admits every tenant subdomain's confirm page with one wildcard redirect entry (INFRA-01, INFRA-02, INFRA-03)
 - [ ] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
 - [ ] **Phase 266: Authority, Queue and Audit RPCs** - Projects I reach, a project's people, revoke, a cross-project pending-task page, a wider audit log, and typed admin-writer methods for every TEN and ACC RPC (ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06)
@@ -292,9 +292,9 @@ A wave's phases have no dependency on each other and can run at the same time. A
 |-------|-----------|----------------|--------|-----------|
 | 260. Configuration Audit | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 261. Global Contestant Users Audit | v2.22 | 1/1 | Complete | 2026-12-13 |
-| 262. Tenancy Data Model and Lifecycle | v2.22 | 0/TBD | Not started | - |
-| 263. Analytics Project Stamping | v2.22 | 0/TBD | Not started | - |
-| 264. Wildcard Tenant Zone Infrastructure | v2.22 | 0/TBD | Not started | - |
+| 262. Tenancy Data Model and Lifecycle | v2.22 | 6/6 | Complete | 2026-12-13 |
+| 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
+| 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
 | 265. Request-Scoped Project Resolution | v2.22 | 0/TBD | Not started | - |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 0/TBD | Not started | - |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 0/TBD | Not started | - |

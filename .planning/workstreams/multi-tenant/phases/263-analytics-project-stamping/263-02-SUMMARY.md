@@ -41,3 +41,11 @@ Commit `da4fc8d42`, `docs: add the server-set envelope criterion to the analytic
 ## Task 2: not run (orchestrator-owned)
 
 No E2E command was run and the stack was not started, stopped or reset from the worktree. Expected from plan 263-01: no file under `tests/` changed, so the test-count delta is 0 for every project and no title pin moves. Unobserved here: the three targeted runs, the stamped page view line in `devserver.log`, and both invocations of the full run.
+
+## Task 2, run by the orchestrator (2026-12-13)
+
+On the integrated tip `363314e97`: full run `tests/e2e-runs/264-full` 1034 passed, 0 failed, 0 did not run; consent-free invocation `264-full-consent-free` 7 passed. Delta for this phase 0. The three separate targeted runs were not made; the full run covers `voter-pageview-only`, `client-error-reporting` and `voter-prefs-tracking`.
+
+Observed in that run's `devserver.log`: 2071 lines carry `"openvaa.project":"00000000-0000-0000-0000-0000000000e2"`, the suite's project. Stamped events were therefore observed, not only unit-tested.
+
+Reading of criterion 2 (orchestrator ruling, for the operator to overrule): the strict client vocabulary stays, so a forged project or host from the browser is dropped before the queue rather than rewritten, and the mappers overwrite an envelope that carries one.
