@@ -28,7 +28,7 @@ cat tests/e2e-runs/250-baseline/{started,ended,restore.txt}
 grep -E 'expected_workers|observed_workers|vite_debug|db_reset|package_watcher|cpu_count' tests/e2e-runs/250-baseline/env-posture.txt
 ```
 
-Definitions (from `e2e-timing.mjs`): a phase's makespan is its first result start to its last result end; its lower bound is max(longest serial group, busy / slots), where a serial group is a whole `workers: 1` project, one spec file of a project that is not `fullyParallel`, or else one test; slack is makespan minus lower bound. The lower bound does not see a file-level `test.describe.configure({ mode })`, so for such a file it is optimistic (phase 63 below).
+Definitions (from `e2e-timing.mjs`): a phase's makespan is its first result start to its last result end; its lower bound is max(longest serial group, busy / slots), where a serial group is a whole `workers: 1` project, one spec file of a project that is not `fullyParallel`, or else one test; slack is makespan minus lower bound. The lower bound does not see `test.describe.configure({ mode: 'serial' | 'default' })`, at file or describe level, nor the grouping Playwright applies to tests under `beforeAll`/`afterAll` hooks in a `fullyParallel` project: `results.json` records neither a describe's mode nor its hooks. For a phase holding such a describe the lower bound is therefore optimistic and the slack overstated. That covers phase 63 below, every describe of `contestant-identity-provider` after plan 06 (each in `mode: 'default'`), and the perm specs in `mode: 'serial'` such as `perm-show-feedback-survey`.
 
 ### Phase count: 98, not 66
 
