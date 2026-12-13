@@ -2,11 +2,14 @@
  * resolve-template.ts tests.
  */
 
-import { unlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { flattenQuestionTable, parseQuestionInterchange, writeCsv } from '@openvaa/app-shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveTemplate } from '../../src/cli/resolve-template';
+import { templateFromQuestionInterchange } from '../../src/interchange/templateFromQuestionInterchange';
 import { validateTemplate } from '../../src/template/schema';
 import { BUILT_IN_TEMPLATES } from '../../src/templates';
 import type { Template } from '../../src/template/types';
@@ -176,5 +179,88 @@ describe('resolveTemplate', () => {
         expect(message).not.toContain('Template validation failed');
       });
     }
+  });
+});
+
+describe('resolveTemplate — question interchange files', () => {
+  const fixturePath = fileURLToPath(
+    new URL('../../../app-shared/src/data/interchange/fixtures/allQuestionTypes.v1.json', import.meta.url)
+  );
+  const fixtureRaw: unknown = JSON.parse(readFileSync(fixturePath, 'utf8'));
+  const parsedFixture = parseQuestionInterchange(fixtureRaw);
+  if (!parsedFixture.success) throw new Error('the shared fixture does not parse');
+  const doc = parsedFixture.data;
+
+  const dir = mkdtempSync(join(tmpdir(), 'resolve-template-interchange-'));
+  const jsonPath = join(dir, 'questions.json');
+  const csvPath = join(dir, 'questions.csv');
+  const badJsonPath = join(dir, 'bad-questions.json');
+  const badCsvPath = join(dir, 'bad-questions.csv');
+  const notUtf8CsvPath = join(dir, 'not-utf8.csv');
+  const badDoc = {
+    format: 'openvaa-questions',
+    version: 1,
+    question_categories: [{ external_id: 'c1', name: { en: 'C' }, category_type: 'bogus', project_id: 'p' }],
+    questions: [{ external_id: 'q1', type: 'text', category: 'c1', name: { en: 'Q' }, colour: 'red' }]
+  };
+
+  beforeAll(() => {
+    writeFileSync(jsonPath, JSON.stringify(fixtureRaw));
+    writeFileSync(csvPath, writeCsv(flattenQuestionTable(doc)));
+    writeFileSync(badJsonPath, JSON.stringify(badDoc));
+    writeFileSync(badCsvPath, writeCsv([['format_version', 'kind', 'external_id', 'draft'], ['1', 'question', 'q1', 'maybe']]));
+    writeFileSync(notUtf8CsvPath, new Uint8Array([0x6b, 0x69, 0x6e, 0x64, 0x0a, 0xff, 0xfe, 0xfd]));
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('converts a .json file carrying the format marker, with the prefix passed in', async () => {
+    const resolved = await resolveTemplate(jsonPath, {}, { externalIdPrefix: 'ixq_' });
+    expect(resolved).toEqual(validateTemplate(templateFromQuestionInterchange(doc, { externalIdPrefix: 'ixq_' })));
+    expect(resolved.externalIdPrefix).toBe('ixq_');
+  });
+
+  it("uses the CLI's default prefix when none is passed", async () => {
+    const resolved = await resolveTemplate(jsonPath, {});
+    expect(resolved.externalIdPrefix).toBe('seed_');
+    expect(resolved.questions?.fixed?.find((q) => q.external_id === 'fx-q-ordinal')?.category).toEqual({
+      external_id: 'seed_fx-cat-economy'
+    });
+  });
+
+  it('converts the same document written as CSV in the table form to an equal template', async () => {
+    const fromJson = await resolveTemplate(jsonPath, {}, { externalIdPrefix: 'ixq_' });
+    const fromCsv = await resolveTemplate(csvPath, {}, { externalIdPrefix: 'ixq_' });
+    expect(fromCsv).toEqual(fromJson);
+  });
+
+  it('refuses a malformed .json interchange file with one error listing each code at its path', async () => {
+    const parsed = parseQuestionInterchange(badDoc);
+    if (parsed.success) throw new Error('the malformed document parses');
+    expect(parsed.issues.length).toBeGreaterThan(1);
+    const message = await resolveTemplate(badJsonPath, {}).then(
+      () => '',
+      (err: Error) => err.message
+    );
+    expect(message).toContain(badJsonPath);
+    for (const issue of parsed.issues) expect(message).toContain(`${issue.code} at ${issue.path.join('.')}`);
+  });
+
+  it('refuses a malformed .csv file, naming the row and the column of each issue', async () => {
+    const message = await resolveTemplate(badCsvPath, {}).then(
+      () => '',
+      (err: Error) => err.message
+    );
+    expect(message).toContain(badCsvPath);
+    expect(message).toMatch(/invalid_boolean at .*row 1, column draft/);
+  });
+
+  it('refuses a .csv file that is not UTF-8 in English', async () => {
+    await expect(resolveTemplate(notUtf8CsvPath, {})).rejects.toThrow(/not UTF-8/);
+  });
+
+  it('still loads an ordinary JSON template, ignoring the prefix option', async () => {
+    const resolved = await resolveTemplate(TMP_JSON, {}, { externalIdPrefix: 'ixq_' });
+    expect(resolved.seed).toBe(99);
+    expect(resolved.externalIdPrefix).toBe('x_');
   });
 });
