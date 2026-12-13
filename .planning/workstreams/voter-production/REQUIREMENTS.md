@@ -42,8 +42,8 @@
 
 ### Top bar (BAR)
 
-- [ ] **BAR-01**: The banner is a static component. Each app (Voter, Contestant, Admin) supplies its own top-bar actions through the layout (todo `banner-static-component-arbitrary-header-content`, #765).
-- [ ] **BAR-02**: Header style settings come from one derivation, rendered on the server through CSS variables with no flash in dark mode (todo `header-style-settings-refactor`).
+- [x] **BAR-01**: The banner is a static component. Each app (Voter, Contestant, Admin) supplies its own top-bar actions through the layout (todo `banner-static-component-arbitrary-header-content`, #765).
+- [x] **BAR-02**: Header style settings come from one derivation, rendered on the server through CSS variables with no flash in dark mode (todo `header-style-settings-refactor`).
 - [ ] **BAR-05**: A voter can share the app from the top bar, using the Web Share API with a copy-link fallback. Shared links show a per-project Open Graph title, description and image.
 
 ### Front pages (FRONT)
@@ -145,8 +145,8 @@
 | BRAND-05 | Phase 220 | Pending |
 | BRAND-06 | Phase 220 | Pending |
 | BRAND-07 | Phase 219 | Pending |
-| BAR-01 | Phase 218 | Pending |
-| BAR-02 | Phase 218 | Pending |
+| BAR-01 | Phase 218 | Complete |
+| BAR-02 | Phase 218 | Complete |
 | BAR-05 | Phase 223 | Pending |
 | FRONT-01 | Phase 223 | Pending |
 | FRONT-02 | Phase 223 | Pending |
