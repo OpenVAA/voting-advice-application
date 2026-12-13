@@ -1569,6 +1569,7 @@ export type Database = {
       };
       admin_request_notice_claim: {
         Args: { p_actor: string; p_batch_id: string; p_limit: number; p_project_id: string };
+      admin_revoke_grant: { Args: { p_grant_id: string; p_project_id: string }; Returns: undefined };
         Returns: Json;
       };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };

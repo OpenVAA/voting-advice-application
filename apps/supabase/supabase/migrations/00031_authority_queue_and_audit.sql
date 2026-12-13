@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Authority, queue and audit
 --
--- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its open invitations under the invitation read map, for a caller who holds `project.manage_editors` on it, filtered by scope and paged.
+-- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its open invitations under the invitation read map, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row.
 --
 -- WHAT IT LEAVES. public.grant_role_permissions, public.user_can, the invitation policies, public.admin_pending_tasks, the 24 contestant actions and the three writers of entity rows, private.audit_record, private.audit_record_as and private.audit_acting_write.
 --------------------------------------------------------------------------------
@@ -708,3 +708,110 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.admin_project_people (uuid, public.grant_scope_type, integer, integer) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_revoke_grant: take one grant of a project away
+--
+-- Deletes the grant p_grant_id when it is one of p_project_id's own: a project-scope grant on the project, or an entity-scope grant on one of its entities. An account or global grant, and a grant of another project, are never revoked through it.
+--
+-- Who may revoke which grant mirrors the INSERT policy of public.invitations (`admin_insert_invitations`, 305-invitations.sql), because whoever could have promised a grant may take it away: an entity editor's grant with `project.edit_entities` on the project, a project editor's with `project.manage_editors` on it, a project admin's with `account.manage_admins` on the project's account. A grant of any other scope and role is refused whoever asks, so a project admin cannot revoke another project admin, and a project editor cannot revoke another project editor.
+--
+-- The checks, in order, each with its SQLSTATE: a NULL argument is 22023, and a session with no user is 42501. Authority is asked before existence: a grant that does not exist or is not of the project is reported, with P0002, only to a caller who holds `project.manage_editors` on the project, and refused with 42501 to everyone else, so the function tells no one which grant ids exist. Then the arm's own question, 42501 when it is false.
+--
+-- No caller revokes the grant that authorises the call. When the grant is the caller's own, the arm's question is asked again after the delete, and OV106 is raised when it is now false; the raise undoes the delete. Asking after the delete holds whatever the matrix says: a caller who also holds a wider grant keeps the authority and may drop the narrower one.
+--
+-- Each revocation writes one `grant.revoke` audit row through private.audit_append, with the caller as actor, the project, the grant's holder as subject, and the grant's scope, role, target type and target id as details. Every policy reads public.grants, so the holder's next statement is refused at once; the `grants` claim of their token stays as it was until the token is refreshed, which affects only the frontend's app-entry gates.
+--
+-- SECURITY DEFINER because no API role may write public.grants; the in-body user_can checks are the authority gate. `authenticated` alone holds EXECUTE: anon and the service role have no caller.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_revoke_grant (p_project_id uuid, p_grant_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_grant public.grants;
+  v_ask_scope public.grant_scope_type;
+  v_ask_target uuid;
+  v_ask_permission public.grant_permission;
+BEGIN
+  IF p_project_id IS NULL OR p_grant_id IS NULL THEN
+    RAISE EXCEPTION 'admin_revoke_grant: p_project_id and p_grant_id must each be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'admin_revoke_grant: the call needs a signed-in caller'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT g.* INTO v_grant FROM public.grants g WHERE g.id = p_grant_id FOR UPDATE;
+
+  IF v_grant.id IS NULL OR NOT (
+    (v_grant.scope = 'project' AND v_grant.target_id = p_project_id)
+    OR (v_grant.scope = 'entity' AND private.entity_project_id(v_grant.target_type, v_grant.target_id) = p_project_id)
+  ) THEN
+    IF COALESCE(public.user_can('project', p_project_id, 'project.manage_editors'), false) THEN
+      RAISE EXCEPTION 'admin_revoke_grant: the grant is not one of the project'
+        USING ERRCODE = 'P0002';
+    END IF;
+
+    RAISE EXCEPTION 'admin_revoke_grant: the caller may not revoke the grant'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF v_grant.scope = 'entity' AND v_grant.role = 'editor' THEN
+    v_ask_scope := 'project';
+    v_ask_target := p_project_id;
+    v_ask_permission := 'project.edit_entities';
+  ELSIF v_grant.scope = 'project' AND v_grant.role = 'editor' THEN
+    v_ask_scope := 'project';
+    v_ask_target := p_project_id;
+    v_ask_permission := 'project.manage_editors';
+  ELSIF v_grant.scope = 'project' AND v_grant.role = 'admin' THEN
+    v_ask_scope := 'account';
+    v_ask_target := private.project_account_id(p_project_id);
+    v_ask_permission := 'account.manage_admins';
+  ELSE
+    RAISE EXCEPTION 'admin_revoke_grant: no caller may revoke a grant of this scope and role'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT COALESCE(public.user_can(v_ask_scope, v_ask_target, v_ask_permission), false) THEN
+    RAISE EXCEPTION 'admin_revoke_grant: the caller may not revoke the grant'
+      USING ERRCODE = '42501';
+  END IF;
+
+  DELETE FROM public.grants g WHERE g.id = v_grant.id;
+
+  IF v_grant.user_id = v_uid
+     AND NOT COALESCE(public.user_can(v_ask_scope, v_ask_target, v_ask_permission), false) THEN
+    RAISE EXCEPTION 'admin_revoke_grant: the grant is what authorises the caller to revoke it'
+      USING ERRCODE = 'OV106';
+  END IF;
+
+  PERFORM private.audit_append(
+    v_uid,
+    p_project_id,
+    NULL,
+    'grant.revoke',
+    '{}',
+    jsonb_build_object(
+      'scope', v_grant.scope,
+      'role', v_grant.role,
+      'target_type', v_grant.target_type,
+      'target_id', v_grant.target_id
+    ),
+    v_grant.user_id
+  );
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_revoke_grant (uuid, uuid)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_revoke_grant (uuid, uuid) TO authenticated;
