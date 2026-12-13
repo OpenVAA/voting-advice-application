@@ -214,6 +214,29 @@ describe('Video — the public API', () => {
     expect(root.querySelector('track')!.hasAttribute('default')).toBe(true);
   });
 
+  it('opens the transcript when load() is given showTranscript and the voter has not chosen', async () => {
+    vi.useFakeTimers();
+    const { player, root, bound } = render();
+    const loaded = player.load({ ...CONTENT, showTranscript: true, transcript: '<p>Hello</p>' });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(transcriptOf(root).classList.contains('hidden')).toBe(false);
+    expect(bound.mode).toBe('text');
+  });
+
+  it('keeps the voter’s transcript choice over showTranscript given to load()', async () => {
+    videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: false });
+    vi.useFakeTimers();
+    const { player, root, bound } = render();
+    const loaded = player.load({ ...CONTENT, showTranscript: true, transcript: '<p>Hello</p>' });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(transcriptOf(root).classList.contains('hidden')).toBe(true);
+    expect(bound.mode).toBe('video');
+  });
+
   it('renders the track as `default` when captions are on at mount', () => {
     const { root } = render({ ...CONTENT });
     expect(root.querySelector('track')!.hasAttribute('default')).toBe(true);
@@ -546,6 +569,13 @@ describe('Video — no start under the play button', () => {
     await settle();
     expect(mainCalls(calls)).toHaveLength(0);
     expect(playButtonOf(root)).not.toBeNull();
+  });
+
+  it('loading with showTranscript into an empty player does not start the main video', async () => {
+    const calls = spyPlay();
+    const { root } = await renderLoaded({ ...CONTENT, showTranscript: true, transcript: '<p>Hello</p>' });
+    expect(transcriptOf(root).classList.contains('hidden')).toBe(false);
+    expect(mainCalls(calls)).toHaveLength(0);
   });
 
   it('jump and gotoAndPlay do not play the main video under the button', async () => {
