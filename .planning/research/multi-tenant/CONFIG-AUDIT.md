@@ -262,7 +262,7 @@ On this branch the theme and the font are compiled at build time (`apps/frontend
 Each group is deployment infrastructure. None is enumerated by the check and none has rows.
 
 - **Terraform variables** under `infra/envs/` and `infra/modules/` (`variables.tf` in three roots per environment and ten modules): the AWS account, zone, mail and Supabase project of one deployment. Not row-classified.
-- **The `BOOTSTRAP_*` inputs** of `infra/scripts/bootstrap.sql` (eight names, for example the account and project names, the default locale and the candidate registration modes): one-time inputs that create the first project and write `private.deployment_settings`. Not row-classified. Two of them seed values that are per project afterwards (the default locale and the registration modes).
+- **The `BOOTSTRAP_*` inputs** of `infra/scripts/bootstrap-deployment.sql` and `infra/scripts/bootstrap-project.sql`, the two steps `infra/scripts/bootstrap.sql` runs (twelve names, for example the account and project names, the default locale, the candidate registration modes, the tenant zone and the reserved subdomains): inputs that write `private.deployment_settings` and create the first project. Not row-classified. Two of them seed values that are per project afterwards (the default locale and the registration modes).
 - **`env(...)` references in `apps/supabase/supabase/config.toml`** (ten): the local stack's wiring of the same variables the Edge Functions read. Not row-classified.
 - **`infra/modules/supabase/hosted-settings.json`**: the hosted API and auth settings of the one Supabase project, written by Terraform alone. Not row-classified.
 
