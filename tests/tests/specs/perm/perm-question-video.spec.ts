@@ -234,6 +234,27 @@ async function isPaused(media: Locator): Promise<boolean> {
   return media.evaluate((element: HTMLMediaElement) => element.paused);
 }
 
+/**
+ * Move keyboard focus to `target` once the page's own post-navigation focus reset has run.
+ *
+ * After a navigation the root layout moves focus to the page's `[data-focus-on-nav]` element or its first `<h1>` in a `requestAnimationFrame` callback, which can land after a test's own `focus()` and take focus away again before a key press. Waiting for that reset first makes the key press reach `target`.
+ */
+async function focusAfterNavigationFocus(page: Page, target: Locator): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            document.activeElement?.hasAttribute('data-focus-on-nav') === true ||
+            document.activeElement?.tagName === 'H1'
+        ),
+      { timeout: 15_000 }
+    )
+    .toBe(true);
+  await target.focus();
+  await expect(target).toBeFocused();
+}
+
 /** Attach a PNG of the player root, for the UI review of the player's states. */
 async function attachPlayer(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   await testInfo.attach(name, {
@@ -408,7 +429,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await expect(video.loopToggle).toHaveAccessibleName(pauseLoop);
     await expect.poll(() => isPaused(video.loop), { timeout: 15_000 }).toBe(false);
 
-    await video.loopToggle.focus();
+    await focusAfterNavigationFocus(page, video.loopToggle);
     await page.keyboard.press('Enter');
     await expect.poll(() => isPaused(video.loop)).toBe(true);
     await expect(video.loopToggle).toHaveAccessibleName(resumeLoop);
@@ -420,7 +441,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await expect.poll(() => isPaused(video.loop)).toBe(true);
     await attachPlayer(page, testInfo, 'loop-paused');
 
-    await video.loopToggle.focus();
+    await focusAfterNavigationFocus(page, video.loopToggle);
     await page.keyboard.press('Space');
     await expect.poll(() => isPaused(video.loop), { timeout: 15_000 }).toBe(false);
     await expect(video.loopToggle).toHaveAccessibleName(pauseLoop);
