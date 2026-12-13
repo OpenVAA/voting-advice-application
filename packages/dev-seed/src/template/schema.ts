@@ -151,7 +151,7 @@ function assertFixedRowsCarryExternalId(parsed: z.infer<typeof TemplateSchema>):
     if (!Array.isArray(fixed)) continue;
     fixed.forEach((row: unknown, index: number) => {
       const externalId = (row as Record<string, unknown> | null)?.external_id;
-      if (typeof externalId !== 'string' || externalId === '') {
+      if (typeof externalId !== 'string' || externalId.trim() === '') {
         problems.push(`  template.${slot}.fixed[${index}].external_id: Expected a non-empty string`);
       }
     });

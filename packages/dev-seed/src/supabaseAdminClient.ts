@@ -3,7 +3,7 @@
  *
  * The tests/ file `tests/tests/utils/supabaseAdminClient.ts` subclasses this base with the E2E harness's auth, email and query helpers. The Auth-user primitives both it and `load-accounts` need (listing every user, registering a user with its grants under a rollback, recording a terms-of-use acceptance) live here.
  *
- * Env-var handling: the module-level `SUPABASE_URL` fallback below and {@link supabaseSecretKey} let the tests/ E2E harness construct a client with no arguments. A client constructed without a key throws when `SUPABASE_SECRET_KEY` is unset; there is no fallback key. The Writer (packages/dev-seed/src/writer.ts) also enforces that `SUPABASE_URL` is present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
+ * Env-var handling: a client constructed without a URL or a key reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when the constructor runs, which lets the tests/ E2E harness construct a client with no arguments. Either variable unset or blank throws, naming it; there is no fallback URL and no fallback key. The Writer (packages/dev-seed/src/writer.ts) also enforces that `SUPABASE_URL` is present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
  *
  * Bulk-import routing note: `bulk_import` RPC's `processing_order` accepts exactly 11 of 16 non-system tables. `accounts`, `projects`, `feedback`, `constituency_group_constituencies`, `election_constituency_groups` are NOT in that list. The two join tables arrive as link keys of `elections` and `constituency_groups` items, which `bulk_import` writes before any nomination and `bulkImport` below sends; callers route the other three elsewhere (writer strips accounts/projects, feedback via direct upsert). This file does not enforce the routing — it is a thin RPC wrapper.
  */
@@ -99,11 +99,6 @@ export interface AuthUserRow {
   email?: string;
   app_metadata?: Record<string, unknown>;
 }
-
-/**
- * Default Supabase URL for local development (supabase start).
- */
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://localhost:54321';
 
 /**
  * Read the secret key of the Supabase stack from the process environment as it is when this is called.
@@ -386,15 +381,22 @@ export class SupabaseAdminClient {
   /**
    * Create the service-role client.
    *
-   * @param url - Supabase URL; defaults to `SUPABASE_URL` as read when this module loaded, else `http://localhost:54321`.
+   * @param url - Supabase URL; defaults to `SUPABASE_URL` as read when the constructor runs.
    * @param secretKey - secret key, acting as the `service_role` role; defaults to {@link supabaseSecretKey}, which reads `SUPABASE_SECRET_KEY` when the constructor runs.
    * @param projectId - project every scoped query targets; defaults to {@link TEST_PROJECT_ID}.
    * @param options - locality guard options. The resolved URL must be local unless `allowRemote` is set or `DEV_SEED_ALLOW_REMOTE=1` is in the environment.
+   * @throws Error when no `url` is passed and `SUPABASE_URL` is unset or blank.
    * @throws Error when no `secretKey` is passed and `SUPABASE_SECRET_KEY` is unset or blank.
    * @throws Error when the resolved URL is not local and neither opt-out is set. Nothing is created in that case.
    */
   constructor(url?: string, secretKey?: string, projectId?: string, options: LocalityGuardOptions = {}) {
-    this.client = createServiceRoleClient(url ?? SUPABASE_URL, secretKey ?? supabaseSecretKey(), options);
+    const resolvedUrl = (url ?? process.env.SUPABASE_URL)?.trim();
+    if (!resolvedUrl) {
+      throw new Error(
+        'SUPABASE_URL is not set: export it or set it in the repository root .env (the local stack is http://127.0.0.1:54321).'
+      );
+    }
+    this.client = createServiceRoleClient(resolvedUrl, secretKey ?? supabaseSecretKey(), options);
     this.projectId = projectId ?? TEST_PROJECT_ID;
   }
 

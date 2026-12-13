@@ -11,7 +11,8 @@
  * pure I/O contract — no real Supabase contact.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Vitest hoists vi.mock above every import, so createClient resolves to the mocked module.
 import { SupabaseAdminClient } from '../src/supabaseAdminClient';
 
@@ -358,5 +359,36 @@ describe('SupabaseAdminClient.setProjectOpenForVoters', () => {
     await expect(client.setProjectOpenForVoters(false)).rejects.toThrow(
       /^setProjectOpenForVoters: failed to set open_for_voters=false on proj-xyz: permission denied$/
     );
+  });
+});
+
+describe('SupabaseAdminClient URL resolution', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['unset', undefined],
+    ['empty', ''],
+    ['blank', '  ']
+  ])('throws naming SUPABASE_URL when no url is passed and the variable is %s', (_case, value) => {
+    vi.stubEnv('SUPABASE_URL', value);
+    vi.mocked(createClient).mockClear();
+    expect(() => new SupabaseAdminClient(undefined, 'k')).toThrow(/SUPABASE_URL/);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('reads SUPABASE_URL when the constructor runs, not when the module loaded', () => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54999');
+    vi.mocked(createClient).mockClear();
+    new SupabaseAdminClient(undefined, 'k');
+    expect(vi.mocked(createClient).mock.calls[0]?.[0]).toBe('http://127.0.0.1:54999');
+  });
+
+  it('prefers an explicit url over the environment', () => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54999');
+    vi.mocked(createClient).mockClear();
+    new SupabaseAdminClient('http://127.0.0.1:54321', 'k');
+    expect(vi.mocked(createClient).mock.calls[0]?.[0]).toBe('http://127.0.0.1:54321');
   });
 });

@@ -40,8 +40,10 @@ describe('describeCliError', () => {
     }
   );
 
-  it('names the local default URL when none is set', () => {
-    expect(describeCliError(new Error('fetch failed'), undefined)).toContain('http://127.0.0.1:54321');
+  it('says SUPABASE_URL is not set when no URL is given', () => {
+    expect(describeCliError(new Error('fetch failed'), undefined)).toBe(
+      'Cannot reach Supabase: SUPABASE_URL is not set.'
+    );
   });
 
   it('passes any other message through', () => {
