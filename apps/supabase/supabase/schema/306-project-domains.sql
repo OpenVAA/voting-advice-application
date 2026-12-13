@@ -278,3 +278,28 @@ UPDATE (is_primary) ON TABLE public.project_domains TO authenticated;
 GRANT
 SELECT
   ON TABLE public.project_domains TO service_role;
+
+--------------------------------------------------------------------------------
+-- project_for_host: the project a host serves
+--
+-- The one lookup from a request's host to its project. The frontend server calls it with the anon key and the Edge Functions call it too. `anon` cannot read public.project_domains, so SECURITY DEFINER is what lets a caller learn this one column.
+--
+-- It normalises the host itself, so its callers cannot disagree: the argument is trimmed, lower-cased, cut at the first colon and stripped of trailing dots before it is compared with the stored host.
+--
+-- Answers NULL alike for an unknown host, a host that is not verified and a host of an archived project, and for a NULL or empty argument. A suspended project still resolves, because it serves its closed page at its host.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_for_host (p_host text) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT d.project_id
+  FROM public.project_domains d
+  JOIN public.projects p ON p.id = d.project_id
+  WHERE d.host = rtrim(split_part(lower(btrim(p_host)), ':', 1), '.')
+    AND d.verified_at IS NOT NULL
+    AND p.status <> 'archived';
+$$;
+
+-- The frontend server asks over PostgREST with the anon client, and a signed-in browser may ask as authenticated, so the grant is declared here rather than inherited from default privileges. 80-project-domains.test.sql asserts both rights.
+GRANT
+EXECUTE ON FUNCTION public.project_for_host (text) TO anon,
+authenticated;

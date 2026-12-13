@@ -111,7 +111,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `PUBLIC_PROJECT_ID` | edge-env, frontend-env, other-env, task-env | b | The project pin of a `single`-mode deployment; `host` mode replaces it with per-request resolution (Phase 265), not with a stored setting | `apps/frontend/src/hooks.server.ts:56` | - | - | - |
 | `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | frontend-env, other-env, task-env | b | One Supabase project backs every tenant | `apps/frontend/src/lib/supabase/publishableKey.ts:17` | - | - | - |
 | `PUBLIC_SUPABASE_URL` | frontend-env, other-env, task-env | b | One Supabase project backs every tenant | `apps/frontend/src/lib/supabase/universal.ts:60` | - | - | - |
-| `reserved_subdomains` | deployment-settings | b | The labels of the deployment's own hosts inside the tenant zone, which no project may take | `apps/supabase/supabase/schema/109-deployment-settings.sql:1` | - | - | - |
+| `reserved_subdomains` | deployment-settings | b | The labels of the deployment's own hosts inside the tenant zone, which no project may take | `apps/supabase/supabase/schema/306-project-domains.sql:84` | - | - | - |
 | `SHUTDOWN_TIMEOUT` | other-env, task-env | b | adapter-node setting of the one server process and its one proxy chain; read by adapter-node, not by code in this tree | unread | - | - | - |
 | `singleton` | deployment-settings | b | Not a setting: the key that keeps the table to one row; nothing reads it | unread | - | - | - |
 | `SITE_URL` | edge-env, other-env | b | The site origin of a `single`-mode deployment, used in mailed links; `host` mode replaces it with the project's primary origin (EDGE-02, Phase 270), not with a stored setting | `apps/supabase/supabase/functions/account-access/index.ts:496` | - | - | - |
@@ -126,7 +126,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `SUPABASE_SECRET_KEYS` | edge-env | b | Platform-set keys of the one Supabase project | `apps/supabase/supabase/functions/_shared/apiKeys.ts:38` | - | - | - |
 | `SUPABASE_SERVICE_ROLE_KEY` | edge-env | b | Platform-set key of the one Supabase project (legacy name) | `apps/supabase/supabase/functions/_shared/apiKeys.ts:39` | - | - | - |
 | `SUPABASE_URL` | edge-env, other-env | b | One Supabase project backs every tenant; set by the platform for the functions | `apps/supabase/supabase/functions/account-access/index.ts:489` | - | - | - |
-| `tenant_zone` | deployment-settings | b | One tenant zone per deployment: every project's subdomain is one label under it | `apps/supabase/supabase/schema/109-deployment-settings.sql:1` | - | - | - |
+| `tenant_zone` | deployment-settings | b | One tenant zone per deployment: every project's subdomain is one label under it | `apps/supabase/supabase/schema/306-project-domains.sql:84` | - | - | - |
 | `VITEST` | other-env | b | Set by the unit-test runner; not a deployment input | `apps/frontend/vitest.config.ts:10` | - | - | - |
 | `XFF_DEPTH` | other-env, task-env | b | adapter-node setting of the one server process and its one proxy chain; read by adapter-node, not by code in this tree | unread | - | - | - |
 | `LLM_OPENAI_API_KEY` | frontend-env, other-env | c | A secret that pays for model use; the two admin features that read it are open to a verified project admin, so a tenant can spend the deployment's key and could reasonably want its own | `apps/frontend/src/lib/server/admin/features/condenseArguments.ts:148` | L | P3 | future |

@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Tenancy data model
 --
--- WHAT IT ADDS. The enum types public.project_status (`active`, `suspended`, `archived`) and public.project_domain_kind (`subdomain`, `custom`). The column public.projects.status, NOT NULL and `active` by default, which is outside the UPDATE column grant of `authenticated`. private.dns_labels_valid(text[]), IMMUTABLE, executable by the owner alone. Three columns of private.deployment_settings, each with a CHECK: `tenant_zone`, NULL or a lower-case host; `reserved_subdomains`, a list of lower-case DNS labels, empty by default; and `default_served_entity_types`, a valid `contestantApp.servedEntityTypes`, candidates with no registration mode by default. The table public.project_domains, which maps a unique lower-case host to one project with a kind, one primary host per project and `verified_at`, with its two indexes, its `set_updated_at` trigger, private.project_domain_reserved_labels(), the SECURITY DEFINER trigger functions public.validate_project_domain() (BEFORE INSERT OR UPDATE; refusals OV101, OV102, OV103 and OV104) and public.enforce_project_domain_primary() (BEFORE DELETE; OV104), row-level security with four policies for `authenticated` and none for `anon`, and its grants: `authenticated` reads, deletes, inserts `host`, `project_id`, `kind` and `is_primary` and updates `is_primary`; the service role reads; `anon` holds nothing.
+-- WHAT IT ADDS. The enum types public.project_status (`active`, `suspended`, `archived`) and public.project_domain_kind (`subdomain`, `custom`). The column public.projects.status, NOT NULL and `active` by default, which is outside the UPDATE column grant of `authenticated`. private.dns_labels_valid(text[]), IMMUTABLE, executable by the owner alone. Three columns of private.deployment_settings, each with a CHECK: `tenant_zone`, NULL or a lower-case host; `reserved_subdomains`, a list of lower-case DNS labels, empty by default; and `default_served_entity_types`, a valid `contestantApp.servedEntityTypes`, candidates with no registration mode by default. The table public.project_domains, which maps a unique lower-case host to one project with a kind, one primary host per project and `verified_at`, with its two indexes, its `set_updated_at` trigger, private.project_domain_reserved_labels(), the SECURITY DEFINER trigger functions public.validate_project_domain() (BEFORE INSERT OR UPDATE; refusals OV101, OV102, OV103 and OV104) and public.enforce_project_domain_primary() (BEFORE DELETE; OV104), row-level security with four policies for `authenticated` and none for `anon`, and its grants: `authenticated` reads, deletes, inserts `host`, `project_id`, `kind` and `is_primary` and updates `is_primary`; the service role reads; `anon` holds nothing. public.project_for_host(text), STABLE and SECURITY DEFINER with EXECUTE for `anon` and `authenticated`: the project of a verified host whose project is not archived, with the argument trimmed, lower-cased and stripped of its port and trailing dots, and NULL otherwise.
 --
 -- WHAT IT LEAVES. Every existing row: a project reads `active` and the settings row takes the three defaults. Every policy, grant and function, and every other table.
 --------------------------------------------------------------------------------
@@ -326,3 +326,28 @@ UPDATE (is_primary) ON TABLE public.project_domains TO authenticated;
 GRANT
 SELECT
   ON TABLE public.project_domains TO service_role;
+
+--------------------------------------------------------------------------------
+-- project_for_host: the project a host serves
+--
+-- The one lookup from a request's host to its project. The frontend server calls it with the anon key and the Edge Functions call it too. `anon` cannot read public.project_domains, so SECURITY DEFINER is what lets a caller learn this one column.
+--
+-- It normalises the host itself, so its callers cannot disagree: the argument is trimmed, lower-cased, cut at the first colon and stripped of trailing dots before it is compared with the stored host.
+--
+-- Answers NULL alike for an unknown host, a host that is not verified and a host of an archived project, and for a NULL or empty argument. A suspended project still resolves, because it serves its closed page at its host.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_for_host (p_host text) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT d.project_id
+  FROM public.project_domains d
+  JOIN public.projects p ON p.id = d.project_id
+  WHERE d.host = rtrim(split_part(lower(btrim(p_host)), ':', 1), '.')
+    AND d.verified_at IS NOT NULL
+    AND p.status <> 'archived';
+$$;
+
+-- The frontend server asks over PostgREST with the anon client, and a signed-in browser may ask as authenticated, so the grant is declared here rather than inherited from default privileges. 80-project-domains.test.sql asserts both rights.
+GRANT
+EXECUTE ON FUNCTION public.project_for_host (text) TO anon,
+authenticated;

@@ -331,6 +331,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      project's `default_locale` to anon and authenticated (NULL for a missing project, whether or not the
      project is open): the frontend's one source of the project's default locale, since anon cannot read
      `public.projects`. No policy calls it.
+   - `project_for_host(host)` (`306-project-domains.sql`): the one lookup from a request's host to its
+     project, for anon and authenticated, since anon cannot read `public.project_domains`. It trims and
+     lower-cases its argument and strips the port and trailing dots itself. NULL alike for an unknown
+     host, an unverified host and a host of an archived project; a suspended project still resolves.
+     No policy calls it. `80-project-domains.test.sql`.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
@@ -353,9 +358,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     seven that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
-     `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, seventeen: the same seven plus `admin_detach_entity_editor`,
+     eight that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
+     `project_for_host`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
+     `user_has_account_grant`); for `authenticated`, eighteen: the same eight plus `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `claim_invitations`,
      `dismiss_contestant_notice`, `get_entity_basic_data`, `get_entity_nominations`,
      `get_nomination_parent_options`, `get_user_project_grants` and `request_entity_name_change`; and twenty-three that `service_role` can
