@@ -4,19 +4,20 @@
 ### Properties
 
 - `filter`: The filter object
+- `label`: The name of the filter, read to assistive technology as the name of the group of options
 - `targets`: An array of target entities or rankings
-- Any valid attributes of a `<div>` element
+- Any valid attributes of a `<fieldset>` element
 
 ### Usage
 
 ```tsx
-<EnumeratedEntityFilter {filter} targets={candidates}/>
+<EnumeratedEntityFilter {filter} label={filter.name} targets={candidates}/>
 ```
 -->
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { isMissing, MISSING_VALUE } from '@openvaa/filters';
+  import { isMissing, MISSING_FILTER_VALUE } from '@openvaa/filters';
   import { onDestroy } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
@@ -25,7 +26,7 @@
   import type { MaybeMissing } from '@openvaa/filters';
   import type { EnumeratedEntityFilterProps } from './EnumeratedEntityFilter.type';
 
-  let { filter, targets, ...restProps }: EnumeratedEntityFilterProps = $props();
+  let { filter, label, targets, ...restProps }: EnumeratedEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -138,7 +139,7 @@
    * Convert possibly missing values for use in `<input>` elements
    */
   function convertMissingForInputs(filterValues: Array<MaybeMissing<string>>) {
-    // TIR3 cluster 1: was `isMissing(isMissing)` — a typo that always evaluated false (the function reference is never missing-equal), so the MISSING_VALUE sentinel was never substituted into <input value=...>, leaving the "No answer" row un-toggleable from the DOM.
+    // An `<input>` value must be a string, so the "No answer" row carries `missingValue` in place of the `MISSING_FILTER_VALUE` sentinel.
     return filterValues.map((v) => (isMissing(v) ? missingValue : v));
   }
 
@@ -146,7 +147,7 @@
    * Convert possibly missing values for passing to `filter.include`
    */
   function convertMissingForFilter(inputValues: typeof selected) {
-    return inputValues.map((v) => (v === missingValue ? MISSING_VALUE : v));
+    return inputValues.map((v) => (v === missingValue ? MISSING_FILTER_VALUE : v));
   }
 
   /**
@@ -164,19 +165,20 @@
   }
 </script>
 
-<div
+<fieldset
   {...concatProps(restProps, {
-    class: 'grid grid-flow-row gap-x-xl gap-y-sm items-start',
+    class: 'grid grid-flow-row gap-x-xl gap-y-sm items-start min-w-0',
     style: 'grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));'
   })}>
+  <legend class="sr-only">{label}</legend>
   {#each values as { value, object, count }}
-    {@const label = getLabel(object)}
+    {@const optionLabel = getLabel(object)}
     {@const inputValue = isMissing(value) ? missingValue : value}
-    {#if label != null}
+    {#if optionLabel != null}
       <label class="label gap-sm cursor-pointer !items-start !p-0" data-testid="entity-filter-option">
         <!-- Disable the input if there is only one value -->
         <!-- bind: keep — two-way DOM checkbox group bind:group={selected}; selected is $state -->
-        <!-- value: render MISSING_VALUE as the placeholder string so the input's
+        <!-- value: render MISSING_FILTER_VALUE as the placeholder string so the input's
              __value matches the post-conversion `selected` entries; otherwise the bind:group identity check fails round-trip and the missing-value
              checkbox lags one click behind the filter state. -->
         <input
@@ -188,7 +190,7 @@
           disabled={values.length === 1}
           onchange={() => (userActivated = true)} />
         <span class="w-full pt-2 text-left">
-          {label} <span class="pl-sm text-secondary">{count}</span>
+          {optionLabel} <span class="pl-sm text-secondary">{count}</span>
         </span>
       </label>
     {/if}
@@ -208,4 +210,4 @@
       </button>
     </div>
   {/if}
-</div>
+</fieldset>

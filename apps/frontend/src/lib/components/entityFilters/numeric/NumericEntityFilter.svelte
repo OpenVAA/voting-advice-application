@@ -4,13 +4,14 @@
 ### Properties
 
 - `filter`: The filter object
+- `label`: The name of the filter, read to assistive technology as the name of the group of controls
 - `targets`: An array of target entities or rankings
-- Any valid attributes of a `<div>` element
+- Any valid attributes of a `<fieldset>` element
 
 ### Usage
 
 ```tsx
-<NumericEntityFilter {filter} targets={candidates}/>
+<NumericEntityFilter {filter} label={filter.name} targets={candidates}/>
 ```
 -->
 
@@ -20,7 +21,7 @@
   import { concatClass } from '#lib/utils/components.ts';
   import type { NumericEntityFilterProps } from './NumericEntityFilter.type';
 
-  let { filter, targets, ...restProps }: NumericEntityFilterProps = $props();
+  let { filter, label, targets, ...restProps }: NumericEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -67,6 +68,7 @@
   }
 
   function updateValues() {
+    includeMissing = !filter.excludeMissing;
     if (range.min != null && range.max != null) {
       min = filter.min ?? range.min;
       max = filter.max ?? range.max;
@@ -75,7 +77,8 @@
 </script>
 
 {#if (range.min != null && range.max != null) || range.missingValues}
-  <div {...concatClass(restProps, '')}>
+  <fieldset {...concatClass(restProps, 'min-w-0')}>
+    <legend class="sr-only">{label}</legend>
     {#if range.min != null && range.max != null}
       <label class="label gap-xs !px-0">
         <span class="small-label min-w-[6rem] text-start">{t('entityFilters.numeric.minLabel')}</span>
@@ -116,7 +119,7 @@
           disabled={range.min == null || range.max == null} />
       </label>
     {/if}
-  </div>
+  </fieldset>
 {:else}
   <div class="text-warning w-full text-center">{t('entityFilters.error')}</div>
 {/if}

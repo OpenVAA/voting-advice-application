@@ -381,13 +381,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'lb',
-    file: 'entityFilters.json',
-    key: 'entityFilters.text.ariaLabel',
-    value: 'Text:',
-    reason: 'the same word in Luxembourgish'
-  },
-  {
-    locale: 'lb',
     file: 'contestantApp.common.json',
     key: 'contestantApp.common.home',
     value: 'Start',
@@ -665,13 +658,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'entityFilters.json',
     key: 'entityFilters.filterButtonLabel',
     value: 'Filter',
-    reason: 'the same word in Swedish'
-  },
-  {
-    locale: 'sv',
-    file: 'entityFilters.json',
-    key: 'entityFilters.text.ariaLabel',
-    value: 'Text:',
     reason: 'the same word in Swedish'
   },
   { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' }

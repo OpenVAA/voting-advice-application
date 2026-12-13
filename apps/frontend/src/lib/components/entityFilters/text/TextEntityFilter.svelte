@@ -4,6 +4,7 @@
 ### Properties
 
 - `filter`: The text filter object.
+- `label`: The name of the filter, read to assistive technology as the name of the text field.
 - `placeholder`: The placeholder text. Default: `t('components.entityFilters.text.placeholder')`
 - `variant`: The styling variant for the text field. Default: `'default'`
 - Any valid attributes of a `<div>` element.
@@ -11,7 +12,7 @@
 ### Usage
 
 ```tsx
-<TextEntityFilter {filter}/>
+<TextEntityFilter {filter} label={filter.name}/>
 ```
 -->
 
@@ -21,7 +22,7 @@
   import { concatClass } from '#lib/utils/components.ts';
   import type { TextEntityFilterProps } from './TextEntityFilter.type';
 
-  let { filter, placeholder, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
+  let { filter, label, placeholder, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -75,7 +76,7 @@
 
 <div {...concatClass(restProps, '')}>
   <label class={labelClass}>
-    <span class="sr-only">{t('entityFilters.text.ariaLabel')}</span>
+    <span class="sr-only">{label}</span>
     <!-- bind: keep — two-way DOM input bind:value; value is $state(filter.include) -->
     <input
       bind:value

@@ -12,7 +12,6 @@
     "reset": "Nulstil filtre",
     "selectAll": "Vælg alle",
     "text": {
-      "ariaLabel": "Tekst:",
       "placeholder": "Tekst der skal søges efter"
     },
     "unselectAll": "Fravælg alle"
