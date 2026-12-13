@@ -171,6 +171,7 @@
       "mute": "Stomm schalten",
       "pause": "Pauséieren",
       "play": "Ofspillen",
+      "playVideo": "Video ofspillen",
       "progressLabel": "Fortschrëtt vum Video",
       "progressValue": "{elapsed} vun {total}",
       "replay": "Nach eng Kéier spillen",

@@ -11,6 +11,7 @@ import { reportClientError } from '#lib/clientErrors/reporter.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { rejectWith, stubMediaPlayback } from '#lib/testing/media.ts';
 import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
+import type * as ReporterModule from '#lib/clientErrors/reporter.ts';
 import type { VideoMode } from './Video.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -18,7 +19,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 
 vi.mock('#lib/clientErrors/reporter.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#lib/clientErrors/reporter.ts')>()),
+  ...(await importOriginal<typeof ReporterModule>()),
   reportClientError: vi.fn()
 }));
 
@@ -376,7 +377,9 @@ describe('Video — play() rejections', () => {
     ['gotoAndPlay(0)', (player: Player) => player.gotoAndPlay(0)]
   ])('%s reports a failed play() through the shared handler', async (_, act) => {
     const unhandled = new Array<unknown>();
-    const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+    function onUnhandled(reason: unknown): void {
+      unhandled.push(reason);
+    }
     process.on('unhandledRejection', onUnhandled);
     teardown.push(() => process.off('unhandledRejection', onUnhandled));
     const error = new DOMException('x', 'NotSupportedError');

@@ -171,6 +171,7 @@
       "mute": "Heli välja",
       "pause": "Paus",
       "play": "Esita",
+      "playVideo": "Esita video",
       "progressLabel": "Video edenemine",
       "progressValue": "{elapsed}, kestus {total}",
       "replay": "Esita uuesti",

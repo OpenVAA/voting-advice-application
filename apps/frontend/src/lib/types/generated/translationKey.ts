@@ -698,6 +698,7 @@ export type TranslationKey =
   | 'components.video.mute'
   | 'components.video.pause'
   | 'components.video.play'
+  | 'components.video.playVideo'
   | 'components.video.progressLabel'
   | 'components.video.progressValue'
   | 'components.video.replay'

@@ -171,6 +171,7 @@
       "mute": "Mute",
       "pause": "Pause",
       "play": "Play",
+      "playVideo": "Play video",
       "progressLabel": "Video progress",
       "progressValue": "{elapsed} of {total}",
       "replay": "Replay",

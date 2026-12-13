@@ -171,6 +171,7 @@
       "mute": "Äänet pois",
       "pause": "Tauota",
       "play": "Toista",
+      "playVideo": "Toista video",
       "progressLabel": "Videon edistyminen",
       "progressValue": "{elapsed}, kesto {total}",
       "replay": "Toista uudelleen",

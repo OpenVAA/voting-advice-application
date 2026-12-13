@@ -171,6 +171,7 @@
       "mute": "Slå lyd fra",
       "pause": "Pause",
       "play": "Afspil",
+      "playVideo": "Afspil video",
       "progressLabel": "Videoens forløb",
       "progressValue": "{elapsed} af {total}",
       "replay": "Afspil igen",

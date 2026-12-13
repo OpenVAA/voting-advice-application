@@ -171,6 +171,7 @@
       "mute": "Couper le son",
       "pause": "Pause",
       "play": "Lecture",
+      "playVideo": "Lire la vidéo",
       "progressLabel": "Progression de la vidéo",
       "progressValue": "{elapsed} sur {total}",
       "replay": "Rejouer",
