@@ -12,6 +12,7 @@ import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
+import { stubMediaPlayback } from '#lib/testing/media.ts';
 import { DELAY } from '#lib/utils/timing.ts';
 
 /** The layout context's `navigation` object. `Layout` assigns its `closeDrawer` to `close`. */
@@ -77,24 +78,18 @@ if (typeof window.matchMedia !== 'function') {
 
 const Layout = (await import('./Layout.svelte')).default;
 
-/** jsdom implements no media playback: `play()` returns `undefined` instead of a promise, and the layout's `Video` chains `.catch()` on it. */
-const media = HTMLMediaElement.prototype;
-const originalMedia = { play: media.play, pause: media.pause, load: media.load };
+let restoreMedia: () => void;
 
 let restoreDialogs: () => void;
 
 beforeAll(() => {
   restoreDialogs = polyfillDialogs();
-  media.play = () => Promise.resolve();
-  media.pause = () => undefined;
-  media.load = () => undefined;
+  restoreMedia = stubMediaPlayback();
 });
 
 afterAll(() => {
   restoreDialogs();
-  media.play = originalMedia.play;
-  media.pause = originalMedia.pause;
-  media.load = originalMedia.load;
+  restoreMedia();
 });
 
 /** Stands in for `VoterNav` / `ContestantNav`: the element opening the menu moves focus to. */
