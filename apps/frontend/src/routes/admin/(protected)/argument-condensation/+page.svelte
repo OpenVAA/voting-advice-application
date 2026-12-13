@@ -6,8 +6,11 @@ Page for controlling the argument condensation feature.
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
+  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
@@ -36,7 +39,7 @@ Page for controlling the argument condensation feature.
   // Starting the job
   ////////////////////////////////////////////////////////////////////////
 
-  let selectedOption = $state('all');
+  let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
   let status = $state<'idle' | 'loading' | 'success' | 'error' | 'no-selections' | 'no-election'>('idle');
 
@@ -53,7 +56,7 @@ Page for controlling the argument condensation feature.
       value: 'selectedQuestions',
       label: t('adminApp.argumentCondensation.generate.selectedQuestions')
     }
-  ];
+  ] as const;
 
   let selectedIds = $state<Array<string>>([]);
   let availableQuestions = $state<Array<AnyQuestionVariant>>([]);
@@ -117,89 +120,62 @@ Page for controlling the argument condensation feature.
   <div class="flex flex-col items-center">
     <p class="mb-lg max-w-xl text-center">{t('adminApp.argumentCondensation.description')}</p>
 
-    <form method="POST" class="gap-lg grid w-full max-w-xl" use:enhance={handleSubmit}>
+    <form
+      method="POST"
+      class="gap-lg grid w-full max-w-xl"
+      use:enhance={handleSubmit}
+      data-testid="admin-argument-condensation-form">
       {#if status !== 'loading' && !argumentCondensationJob}
-        <!-- Election Selection -->
-        <div class="w-full">
-          <label for="election-select" class="label">
-            <span class="">{t('adminApp.argumentCondensation.generate.selectElection')}</span>
-          </label>
-          <select
-            id="election-select"
-            name="electionId"
-            class="select w-full"
-            bind:value={selectedElectionId}
-            onchange={() => (selectedIds = [])}
-            required>
-            <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
-            {#each ctx.dataRoot.elections as election}
-              <option value={election.id}>{election.name}</option>
-            {/each}
-          </select>
-        </div>
+        <FormField
+          kind="select"
+          id="election-select"
+          name="electionId"
+          label={t('adminApp.argumentCondensation.generate.selectElection')}
+          bind:value={selectedElectionId}
+          onchange={() => (selectedIds = [])}
+          required>
+          <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
+          {#each ctx.dataRoot.elections as election}
+            <option value={election.id}>{election.name}</option>
+          {/each}
+        </FormField>
 
-        <div class="gap-md flex flex-col items-center">
-          <fieldset class="w-full">
-            <legend class="sr-only">{t('adminApp.argumentCondensation.generate.questionType')}</legend>
-            <div class="gap-md flex flex-col">
-              {#each options as option}
-                <label class="label gap-sm cursor-pointer justify-start !p-0">
-                  <input
-                    type="radio"
-                    class="radio-primary radio"
-                    name={radioGroupName}
-                    value={option.value}
-                    bind:group={selectedOption}
-                    disabled={!selectedElectionId} />
-                  <span class="">{option.label}</span>
-                </label>
-              {/each}
-            </div>
-          </fieldset>
+        <RadioGroup
+          legend={t('adminApp.argumentCondensation.generate.questionType')}
+          legendProps={{ class: 'sr-only' }}
+          name={radioGroupName}
+          {options}
+          radioProps={() => ({ disabled: !selectedElectionId })}
+          bind:selected={selectedOption} />
 
-          {#if selectedOption === 'selectedQuestions' && selectedElectionId}
-            {#if questionError}
-              <div class="text-error my-16 text-center">
-                {t('adminApp.argumentCondensation.generate.errorLoadingQuestions', { error: questionError })}
-              </div>
-            {:else if availableQuestions.length === 0}
-              <div class="text-neutral my-16 text-center">
-                {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
-              </div>
-            {:else}
-              <div class="my-16 flex w-full flex-col space-y-8">
-                <label class="border-base-200 flex items-center space-x-10 border-b pb-8">
-                  <input
-                    type="checkbox"
-                    class="checkbox-primary checkbox"
-                    checked={selectedIds.length === availableQuestions.length}
-                    onchange={() => {
-                      if (selectedIds.length === availableQuestions.length) {
-                        selectedIds = [];
-                      } else {
-                        selectedIds = availableQuestions.map((question) => question.id);
-                      }
-                    }} />
-                  <span
-                    >{selectedIds.length === availableQuestions.length
-                      ? t('adminApp.argumentCondensation.generate.unselectAll')
-                      : t('adminApp.argumentCondensation.generate.selectAll')}</span>
-                </label>
-                {#each availableQuestions as question, i}
-                  <label class="border-base-200 flex items-start space-x-10 border-b pb-8 last:border-0">
-                    <input
-                      type="checkbox"
-                      name="questionIds"
-                      class="checkbox-primary checkbox"
-                      value={question.id}
-                      bind:group={selectedIds} />
-                    <span class="mt-2">{i + 1}: {question.name}</span>
-                  </label>
-                {/each}
-              </div>
-            {/if}
+        {#if selectedOption === 'selectedQuestions' && selectedElectionId}
+          {#if questionError}
+            <StatusBanner
+              mode="alert"
+              tone="error"
+              message={t('adminApp.argumentCondensation.generate.errorLoadingQuestions', { error: questionError })} />
+          {:else if availableQuestions.length === 0}
+            <p class="small-info text-center">
+              {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
+            </p>
+          {:else}
+            <CheckboxGroup
+              legend={t('adminApp.argumentCondensation.generate.selectedQuestions')}
+              legendClass="sr-only"
+              name="questionIds"
+              selectAll={{
+                label:
+                  selectedIds.length === availableQuestions.length
+                    ? t('adminApp.argumentCondensation.generate.unselectAll')
+                    : t('adminApp.argumentCondensation.generate.selectAll')
+              }}
+              options={availableQuestions.map((question, i) => ({
+                value: question.id,
+                label: `${i + 1}: ${question.name}`
+              }))}
+              bind:selected={selectedIds} />
           {/if}
-        </div>
+        {/if}
       {/if}
 
       <div class="gap-sm flex flex-col items-center">

@@ -6,9 +6,12 @@ Page for controlling the question info generation feature.
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
+  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
   import { LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
@@ -37,11 +40,9 @@ Page for controlling the question info generation feature.
   // Form state
   ////////////////////////////////////////////////////////////////////////
 
-  let selectedOption = $state('all');
+  let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
-  let status = $state<'idle' | 'loading' | 'success' | 'error' | 'no-selections' | 'no-election' | 'no-operations'>(
-    'idle'
-  );
+  let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
 
   // Generate a unique ID for the radio group
   const radioGroupName = getUUID();
@@ -56,7 +57,7 @@ Page for controlling the question info generation feature.
       value: 'selectedQuestions',
       label: t('adminApp.questionInfo.generate.selectedQuestions')
     }
-  ];
+  ] as const;
 
   let selectedQuestionIds = $state<Array<string>>([]);
   let availableQuestions = $state<Array<AnyQuestionVariant>>([]);
@@ -66,10 +67,41 @@ Page for controlling the question info generation feature.
   // Generation options state
   ////////////////////////////////////////////////////////////////////////
 
-  let selectedOperations = $state<Array<'terms' | 'infoSections'>>(['terms', 'infoSections']);
+  let selectedOperations = $state<Array<string>>(['terms', 'infoSections']);
+  const operationOptions = [
+    { value: 'terms', label: t('adminApp.questionInfo.options.terms') },
+    { value: 'infoSections', label: t('adminApp.questionInfo.options.infoSections') }
+  ];
   let sectionTopics = $state('');
   let customInstructions = $state('');
   let questionContext = $state('');
+
+  ////////////////////////////////////////////////////////////////////////
+  // What keeps the form from being submitted
+  ////////////////////////////////////////////////////////////////////////
+
+  const JOB_RUNNING_ID = 'question-info-job-running';
+  const NO_ELECTION_ID = 'question-info-no-election';
+  const NO_SELECTIONS_ID = 'question-info-no-selections';
+  const NO_OPERATIONS_ID = 'question-info-no-operations';
+
+  /** The first condition that keeps the submit disabled, each shown in a sentence the submit is described by. */
+  const blocker = $derived.by<'job-running' | 'no-election' | 'no-selections' | 'no-operations' | undefined>(() => {
+    if (questionInfoJob) return 'job-running';
+    if (!selectedElectionId) return 'no-election';
+    if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0) return 'no-selections';
+    if (selectedOperations.length === 0) return 'no-operations';
+    return undefined;
+  });
+
+  const BLOCKER_REASON_IDS = {
+    'job-running': JOB_RUNNING_ID,
+    'no-election': NO_ELECTION_ID,
+    'no-selections': NO_SELECTIONS_ID,
+    'no-operations': NO_OPERATIONS_ID
+  } as const;
+
+  const blockerReasonId = $derived(blocker ? BLOCKER_REASON_IDS[blocker] : undefined);
 
   ////////////////////////////////////////////////////////////////////////
   // Available questions
@@ -96,28 +128,13 @@ Page for controlling the question info generation feature.
   ////////////////////////////////////////////////////////////////////////
 
   async function handleSubmit({ cancel }: Parameters<SubmitFunction>[0]) {
+    // The submit is disabled while a blocker holds; a submission by other means is cancelled the same way.
+    if (blocker) {
+      cancel();
+      return;
+    }
+
     status = 'loading';
-
-    // Check if an election has been selected
-    if (!selectedElectionId) {
-      status = 'no-election';
-      cancel();
-      return;
-    }
-
-    // Check if any questions have been selected
-    if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0) {
-      status = 'no-selections';
-      cancel();
-      return;
-    }
-
-    // Check if at least one operation is selected
-    if (selectedOperations.length === 0) {
-      status = 'no-operations';
-      cancel();
-      return;
-    }
 
     return async ({ result, update: _update }: { result: ActionResult; update: () => Promise<void> }) => {
       if (result.type === 'error') {
@@ -138,174 +155,114 @@ Page for controlling the question info generation feature.
   <div class="flex flex-col items-center">
     <p class="mb-lg max-w-xl text-center">{t('adminApp.questionInfo.description')}</p>
 
-    <form method="POST" class="gap-lg grid w-full max-w-xl" use:enhance={handleSubmit}>
-      <!-- Hidden input for operations -->
+    <form
+      method="POST"
+      class="gap-lg grid w-full max-w-xl"
+      use:enhance={handleSubmit}
+      data-testid="admin-question-info-form">
       <input type="hidden" name="operations" value={selectedOperations.join(',')} />
       <input type="hidden" name="sectionTopics" value={sectionTopics} />
       <input type="hidden" name="customInstructions" value={customInstructions} />
       <input type="hidden" name="questionContext" value={questionContext} />
 
-      <!-- Election Selector -->
-      <div class="w-full">
-        <label for="electionId" class="label">
-          <span class="">{t('adminApp.questionInfo.selectElection')}</span>
-        </label>
-        <select id="electionId" name="electionId" class="select w-full" bind:value={selectedElectionId}>
-          <!-- An enabled prompt, so that a screen reader does not open the menu on a dimmed item -->
-          {#if !selectedElectionId}
-            <option value="">{t('adminApp.questionInfo.selectElection')}</option>
-          {/if}
-          {#each ctx.dataRoot.elections as election}
-            <option value={election.id}>{election.name}</option>
-          {/each}
-        </select>
-      </div>
+      <FormField
+        kind="select"
+        id="electionId"
+        name="electionId"
+        label={t('adminApp.questionInfo.selectElection')}
+        bind:value={selectedElectionId}>
+        <!-- An enabled prompt, so that a screen reader does not open the menu on a dimmed item -->
+        {#if !selectedElectionId}
+          <option value="">{t('adminApp.questionInfo.selectElection')}</option>
+        {/if}
+        {#each ctx.dataRoot.elections as election}
+          <option value={election.id}>{election.name}</option>
+        {/each}
+      </FormField>
 
-      <!-- All vs Selected Radio -->
       {#if selectedElectionId}
-        <div>
-          <label for={`${radioGroupName}-all`} class="label cursor-pointer justify-start space-x-8">
-            <input
-              type="radio"
-              id={`${radioGroupName}-all`}
-              name={radioGroupName}
-              class="radio-primary radio"
-              value="all"
-              bind:group={selectedOption} />
-            <span class="">{options[0].label}</span>
-          </label>
-          <label for={`${radioGroupName}-selected`} class="label cursor-pointer justify-start space-x-8">
-            <input
-              type="radio"
-              id={`${radioGroupName}-selected`}
-              name={radioGroupName}
-              class="radio-primary radio"
-              value="selectedQuestions"
-              bind:group={selectedOption} />
-            <span class="">{options[1].label}</span>
-          </label>
-        </div>
+        <RadioGroup
+          legend={t('adminApp.argumentCondensation.generate.questionType')}
+          legendProps={{ class: 'sr-only' }}
+          name={radioGroupName}
+          {options}
+          bind:selected={selectedOption} />
 
-        <!-- Question Multi-Select -->
-        {#if selectedOption === 'selectedQuestions' && selectedElectionId}
+        {#if selectedOption === 'selectedQuestions'}
           {#if questionError}
-            <div class="alert alert-error">
-              <span>{questionError}</span>
-            </div>
+            <StatusBanner mode="alert" tone="error" message={questionError} />
           {:else if availableQuestions.length > 0}
-            <div class="border-base-300 p-md max-h-64 overflow-y-auto rounded-lg border">
-              <div class="label">
-                <span class="font-semibold">{t('adminApp.questionInfo.selectQuestions')}</span>
-              </div>
-              {#each availableQuestions as question, i}
-                <label class="border-base-200 flex items-start space-x-10 border-b pb-8 last:border-0">
-                  <input
-                    type="checkbox"
-                    name="questionIds"
-                    class="checkbox-primary checkbox"
-                    value={question.id}
-                    bind:group={selectedQuestionIds} />
-                  <span class="mt-2">{i + 1}: {question.name}</span>
-                </label>
-              {/each}
-            </div>
+            <CheckboxGroup
+              legend={t('adminApp.questionInfo.selectQuestions')}
+              name="questionIds"
+              scrollable
+              options={availableQuestions.map((question, i) => ({
+                value: question.id,
+                label: `${i + 1}: ${question.name}`
+              }))}
+              bind:selected={selectedQuestionIds} />
           {:else}
-            <p class="text-neutral text-sm">{t('adminApp.questionInfo.noQuestions')}</p>
+            <p class="small-info">{t('adminApp.questionInfo.noQuestions')}</p>
           {/if}
         {/if}
       {/if}
 
-      <!-- Generation Options Section -->
       <div class="divider"></div>
-      <h3 class="text-lg font-semibold">{t('adminApp.questionInfo.options.heading')}</h3>
+      <h3 class="text-lg font-bold">{t('adminApp.questionInfo.options.heading')}</h3>
 
-      <!-- Target Language Selector -->
       <LanguageSelector name="language" />
 
-      <!-- Operations Checkboxes -->
-      <div>
-        <div class="label">
-          <span class="font-medium">{t('adminApp.questionInfo.options.whatToGenerate')}</span>
-        </div>
-        <label class="label cursor-pointer justify-start space-x-8">
-          <input type="checkbox" class="checkbox-primary checkbox" value="terms" bind:group={selectedOperations} />
-          <span class="">{t('adminApp.questionInfo.options.terms')}</span>
-        </label>
-        <label class="label cursor-pointer justify-start space-x-8">
-          <input
-            type="checkbox"
-            class="checkbox-primary checkbox"
-            value="infoSections"
-            bind:group={selectedOperations} />
-          <span class="">{t('adminApp.questionInfo.options.infoSections')}</span>
-        </label>
-      </div>
+      <CheckboxGroup
+        legend={t('adminApp.questionInfo.options.whatToGenerate')}
+        options={operationOptions}
+        bind:selected={selectedOperations} />
 
-      <!-- Section Topics Input -->
       {#if selectedOperations.includes('infoSections')}
-        <div class="w-full">
-          <label for="sectionTopics" class="label">
-            <span class="">{t('adminApp.questionInfo.sectionTopics.label')}</span>
-          </label>
-          <input
-            type="text"
-            id="sectionTopics"
-            class="input w-full"
-            placeholder={t('adminApp.questionInfo.sectionTopics.placeholder')}
-            bind:value={sectionTopics} />
-          <div class="label">
-            <span class="text-neutral">{t('adminApp.questionInfo.sectionTopics.help')}</span>
-          </div>
-        </div>
+        <FormField
+          kind="text"
+          id="sectionTopics"
+          label={t('adminApp.questionInfo.sectionTopics.label')}
+          hint={t('adminApp.questionInfo.sectionTopics.help')}
+          placeholder={t('adminApp.questionInfo.sectionTopics.placeholder')}
+          bind:value={sectionTopics} />
       {/if}
 
-      <!-- Custom Instructions Input -->
-      <div class="w-full">
-        <label for="customInstructions" class="label">
-          <span class="">{t('adminApp.questionInfo.customInstructions.label')}</span>
-        </label>
-        <textarea
-          id="customInstructions"
-          class="textarea h-24 w-full"
-          placeholder={t('adminApp.questionInfo.customInstructions.placeholder')}
-          bind:value={customInstructions}></textarea>
-        <div class="label">
-          <span class="text-neutral">{t('adminApp.questionInfo.customInstructions.help')}</span>
-        </div>
-      </div>
+      <FormField
+        kind="textarea"
+        id="customInstructions"
+        label={t('adminApp.questionInfo.customInstructions.label')}
+        hint={t('adminApp.questionInfo.customInstructions.help')}
+        placeholder={t('adminApp.questionInfo.customInstructions.placeholder')}
+        bind:value={customInstructions} />
 
-      <!-- Question Context Input -->
-      <div class="w-full">
-        <label for="questionContext" class="label">
-          <span class="">{t('adminApp.questionInfo.questionContext.label')}</span>
-        </label>
-        <input
-          type="text"
-          id="questionContext"
-          class="input w-full"
-          placeholder={t('adminApp.questionInfo.questionContext.placeholder')}
-          bind:value={questionContext} />
-        <div class="label">
-          <span class="text-neutral">{t('adminApp.questionInfo.questionContext.help')}</span>
-        </div>
-      </div>
+      <FormField
+        kind="text"
+        id="questionContext"
+        label={t('adminApp.questionInfo.questionContext.label')}
+        hint={t('adminApp.questionInfo.questionContext.help')}
+        placeholder={t('adminApp.questionInfo.questionContext.placeholder')}
+        bind:value={questionContext} />
 
-      <!-- Validation Error Messages -->
-      {#if status === 'no-election'}
-        <div class="alert alert-warning">
-          <span>{t('adminApp.questionInfo.validation.noElection')}</span>
-        </div>
-      {:else if status === 'no-selections'}
-        <div class="alert alert-warning">
-          <span>{t('adminApp.questionInfo.validation.noQuestions')}</span>
-        </div>
-      {:else if status === 'no-operations'}
-        <div class="alert alert-warning">
-          <span>{t('adminApp.questionInfo.validation.noOperations')}</span>
-        </div>
+      {#if blocker === 'no-election'}
+        <StatusBanner
+          id={NO_ELECTION_ID}
+          mode="static"
+          tone="warning"
+          message={t('adminApp.questionInfo.validation.noElection')} />
+      {:else if blocker === 'no-selections'}
+        <StatusBanner
+          id={NO_SELECTIONS_ID}
+          mode="static"
+          tone="warning"
+          message={t('adminApp.questionInfo.validation.noQuestions')} />
+      {:else if blocker === 'no-operations'}
+        <StatusBanner
+          id={NO_OPERATIONS_ID}
+          mode="static"
+          tone="warning"
+          message={t('adminApp.questionInfo.validation.noOperations')} />
       {/if}
 
-      <!-- Submit Button -->
       <div class="gap-sm flex flex-col items-center">
         <Button
           text={status === 'loading'
@@ -314,14 +271,11 @@ Page for controlling the question info generation feature.
           type="submit"
           variant="main"
           loading={status === 'loading'}
-          disabled={status === 'loading' ||
-            !!questionInfoJob ||
-            !selectedElectionId ||
-            (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0) ||
-            selectedOperations.length === 0} />
+          disabled={status === 'loading' || !!blocker}
+          disabledReasonId={blockerReasonId} />
 
-        {#if !!questionInfoJob}
-          <p class="text-neutral mt-1 text-xs">{t('adminApp.jobs.alreadyRunning')}</p>
+        {#if blocker === 'job-running'}
+          <p id={JOB_RUNNING_ID} class="small-info">{t('adminApp.jobs.alreadyRunning')}</p>
         {/if}
       </div>
     </form>
