@@ -62,7 +62,7 @@ function annotationsOf(test) {
 /**
  * Every test entry of a Playwright JSON report, one record each, in report order.
  *
- * A record holds `project`, `file`, `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs` and `endMs`, the start `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
+ * A record holds `project`, `file`, `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs`, `endMs`, `workerIndex` (the worker process that ran it) and `parallelIndex` (the worker slot it ran in), each `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
  */
 export function classifyTests(report) {
   const tests = [];
@@ -86,7 +86,9 @@ export function classifyTests(report) {
             results: results.map((r) => ({
               status: r.status ?? '',
               startMs: Date.parse(r.startTime ?? ''),
-              endMs: endOf(r)
+              endMs: endOf(r),
+              workerIndex: Number.isFinite(r.workerIndex) ? r.workerIndex : Number.NaN,
+              parallelIndex: Number.isFinite(r.parallelIndex) ? r.parallelIndex : Number.NaN
             })),
             annotations: annotationsOf(test)
           });
