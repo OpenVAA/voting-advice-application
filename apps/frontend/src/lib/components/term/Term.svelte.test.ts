@@ -20,7 +20,10 @@ afterEach(() => {
 
 function render(props: Partial<TermProps> = {}): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
-  component = mount(Term, { target, props: { definition: 'An ordered rating scale', children, ...props } as TermProps });
+  component = mount(Term, {
+    target,
+    props: { definition: 'An ordered rating scale', children, ...props } as TermProps
+  });
   flushSync();
   return target;
 }
