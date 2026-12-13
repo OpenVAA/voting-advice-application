@@ -705,7 +705,7 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-12: a check-code 429 during a rotation is account-access's per-caller limit (taken via the admin client), not a key failure; the probe waits out Retry-After with the poll stopped
 - [Phase 190.1]: 190.1-13: SvelteKit 3 landed with sv@1.7.0 (land-with-sv): Kit 3.4.0, adapter-node 6.0.5, adapter-static 4.0.1; config in kit.config.js; #lib/#types/#contestant/#layouts subpath imports
 - [Phase 190.1]: 190.1-13: SvelteKit 3 needs every env variable declared in apps/frontend/src/env.ts (all dynamic); the app reads them through #lib/server/privateEnv.ts and #lib/utils/publicEnv.ts
-- [Phase 190.1]: 190.1-13: cross-spawn 7.1.2 taken under the operator's release-age waiver for cross-spawn 7.1.x only; audit baseline accepted: [], yarn audit:deps exit 0
+- [Phase 190.1]: 190.1-13: cross-spawn 7.1.2 taken under the operator's release-age waiver for cross-spawn 7.1.x only; audit baseline accepted: [], yarn audit:deps exit 0, resolved 2026-12-13 (age gate passed 2026-12-06, checks re-run in phase 251)
 - [Phase 190.1]: 190.1-15: CI evidence run 46743429087 on 05f3deabb green on all 13 jobs (dependency-audit success, E2E 750); run 1 (46735022873) red at dev-seed-integration only, fixed by the workflow-only fccf0bc0e and pushed as ci-evidence/190.1-final-2 under its own bound approval, nothing re-run
 
 ### Pending Todos
