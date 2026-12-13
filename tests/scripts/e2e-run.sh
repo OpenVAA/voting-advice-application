@@ -16,6 +16,7 @@
 #   --no-watch         OPTIONAL. Start only the frontend dev server (`yarn dev:clean && yarn workspace @openvaa/frontend dev`), not `yarn _dev:concurrent`, which adds the shared-package watcher under `concurrently --kill-others-on-fail`. The Vite process is the same one either starts, so the preflight and the project scoping are unchanged. The packages must already be built (`yarn build`); CI passes it because its build step does that and nothing changes them during the run.
 #   --vite-debug       OPTIONAL. Start the dev server with DEBUG=vite:time,vite:deps, which adds to devserver.log, ISO-stamped, Vite's request durations (logged when a response ends, so a request that is never answered leaves no line) and the dependency optimizer's events. Recorded in env-posture.txt as vite_debug.
 #   --grep <pattern>   OPTIONAL. Passed to Playwright as --grep <pattern>, to run only the tests whose title matches. Recorded in env-posture.txt as grep.
+#   --no-restore       OPTIONAL. Skip the closing restore of the checkout's stack (`yarn db:stop`, then `yarn db:start`) that puts back the edge runtime the identity provider's function server replaced. Meant only for a run followed by stopping the stack, which discards the restore. The stack is left without its edge-runtime container, and a later wrapper run refuses such a stack with status 9 while preparing the identity provider, so before any other use of it run `yarn db:stop && yarn db:start`. restore.txt says the restore was skipped. Recorded in env-posture.txt as restore=skipped (restore=on without the flag).
 #   --workers <n>      OPTIONAL. A positive whole number, passed to Playwright as --workers=<n>, overriding the config's worker count. Recorded in env-posture.txt as workers_override.
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
@@ -39,7 +40,7 @@
 #
 # The identity provider's environment, described in full in tests/README.md § The identity provider's environment. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one `send-email` reads.
 # It serves the JWKS document on port 8777, starts the mock OIDC issuer on port 9443 (each moved by 10 per stack slot), and runs `supabase functions serve identity-callback --no-verify-jwt --env-file <the Edge file>`, which replaces the checkout's stack's edge runtime.
-# On every exit once the preparation began, the wrapper restores the stack with `yarn db:stop` then `yarn db:start` and records each check in restore.txt.
+# On every exit once the preparation began, the wrapper restores the stack with `yarn db:stop` then `yarn db:start` and records each check in restore.txt, unless --no-restore is given.
 # A preparation that fails, or a stack that is not restored, ends the run with status 9.
 # Certificate verification is never disabled: the dev server trusts the one committed certificate (tests/tests/support/mock-oidc-cert.pem) through NODE_EXTRA_CA_CERTS, and the browser contexts of the projects that navigate to the mock issuer set `ignoreHTTPSErrors`. A `yarn test:e2e` against a server started without this environment fails the identity-provider specs; it does not skip them.
 #
@@ -57,7 +58,7 @@
 #   6    the run produced one or more preflight failures, or produced no preflight SUCCESS line at all (an unconfirmed run is not evidence either way).
 #   7    the wrapper's preflight literals do not match tests/tests/support/preflight.ts, so its preflight verdict cannot be trusted.
 #   8    the run is VOID: the wrapper was not scheduled for SUSPEND_THRESHOLD_MS or more while it ran, as a rule because the host was suspended. Neither a pass nor a test failure, whatever Playwright had reported by then, and it overrides every other status in this table. The run directory holds VOID-host-suspend.txt, which records the gap, the host's state at the start of the run and at the start of teardown and, on macOS, the sleep log inside the gap; the run is made again under a new run directory, and its test failures are not diagnosed.
-#   9    the identity provider's environment could not be prepared -- the E2E project id did not resolve, the key server had no address to bind to, or the edge runtime did not reach it, among the rest -- or the checkout's stack could not be restored afterwards (restore.txt names the check that failed). It overrides 0 and 1: a run whose stack was not put back is not evidence of a green suite, and a preparation failure is not a test failure. Status 8 still overrides it.
+#   9    the identity provider's environment could not be prepared -- the E2E project id did not resolve, the key server had no address to bind to, or the edge runtime did not reach it, among the rest -- or the checkout's stack could not be restored afterwards (restore.txt names the check that failed). Under --no-restore no restore is made, so only the preparation half applies. It overrides 0 and 1: a run whose stack was not put back is not evidence of a green suite, and a preparation failure is not a test failure. Status 8 still overrides it.
 #   10   the root .env still assigns a Supabase key variable that was retired when the keys became publishable and secret keys, or its SUPABASE_SECRET_KEY holds the legacy service-role JWT, with which account-access drops every completion witness. The run stops before the database is prepared; the wrapper's output and env-names.log name each such line and what to set.
 #   130  the run was INTERRUPTED (SIGINT/SIGTERM). Never 0: a caller counting consecutive green runs must record an abort as an abort, not as a green.
 
@@ -109,6 +110,7 @@ GREP=""
 WORKERS=""
 DB_RESET=true
 WATCH=true
+RESTORE=true
 SELF_TEST=false
 DEV_PID=""
 HEARTBEAT_PID=""
@@ -736,6 +738,10 @@ while [ $# -gt 0 ]; do
       VITE_DEBUG=true
       shift
       ;;
+    --no-restore)
+      RESTORE=false
+      shift
+      ;;
     --grep)
       require_value --grep $#
       GREP="$2"
@@ -1072,6 +1078,15 @@ remove_identity_provider_files() {
   return 0
 }
 
+# Prints yes when teardown restores the checkout's stack: the function server replaced its edge runtime and --no-restore was not given. Prints no otherwise.
+restore_wanted() {
+  if [ "${IDP_STARTED:-false}" = true ] && [ "${RESTORE:-true}" = true ]; then
+    echo yes
+  else
+    echo no
+  fi
+}
+
 # Restores the checkout's stack after the function server: `yarn db:stop` then `yarn db:start`, because stopping the function server removes the edge-runtime container and `yarn db:start` alone does not bring it back. Writes every check into restore.txt; true only when every check held.
 restore_stack() {
   local ok=true s started_s stop_s fn code tries names p
@@ -1224,7 +1239,7 @@ cleanup() {
     MOCK_ISSUER_PID=""
   fi
   remove_identity_provider_files
-  if [ "$IDP_STARTED" = true ]; then
+  if [ "$(restore_wanted)" = yes ]; then
     trap '' INT TERM
     echo "e2e-run.sh: restoring the checkout's stack's edge runtime: yarn db:stop, then yarn db:start ..."
     if ! restore_stack; then
@@ -1233,6 +1248,9 @@ cleanup() {
         0 | 1) status=9 ;;
       esac
     fi
+  elif [ "$IDP_STARTED" = true ]; then
+    echo "e2e-run.sh: --no-restore -- the checkout's stack's edge runtime was left as the function server left it; run yarn db:stop && yarn db:start before other use of the stack"
+    echo "restore: skipped (--no-restore)" >> "$RUN_DIR/restore.txt"
   fi
   if [ -s "$RUN_DIR/$HEARTBEAT_LOG" ] && [ -f "$RUN_DIR/env-posture.txt" ]; then
     LC_ALL=C awk '{ if ($2 > max) max = $2 } END { printf "heartbeat_beats=%d\nheartbeat_max_late_ms=%d\n", NR, max }' "$RUN_DIR/$HEARTBEAT_LOG" >> "$RUN_DIR/env-posture.txt"
@@ -1313,6 +1331,7 @@ HOST_AT_START="$(host_snapshot start)"
   echo "vite_debug=$VITE_DEBUG"
   echo "grep=${GREP:-none}"
   echo "workers_override=${WORKERS:-none}"
+  if [ "$RESTORE" = true ]; then echo "restore=on"; else echo "restore=skipped"; fi
   echo "expected_retries=0"
   echo "expected_workers=$(expected_workers)"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
