@@ -1043,7 +1043,8 @@ const LONG_SERIAL_FIRST: ReadonlyArray<string> = [
   'contestant-password-recovery',
   'contestant-entity-selection',
   'contestant-entry-phone',
-  'contestant-journey'
+  'contestant-journey',
+  'admin-access'
 ];
 
 const unknownLongSerialFirst = LONG_SERIAL_FIRST.filter(
