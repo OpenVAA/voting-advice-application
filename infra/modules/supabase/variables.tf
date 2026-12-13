@@ -20,12 +20,23 @@ variable "database_password" {
 }
 
 variable "public_origin" {
-  description = "Public origin of the frontend that signs users in through this project, for example https://staging.example.org. The auth site address is this origin, and each allowed redirect is this origin followed by one of the callback paths in hosted-settings.json."
+  description = "Public origin of the frontend that signs users in through this project, for example https://staging.example.org. The auth site address is this origin, and the allowed redirects are this origin followed by each of the callback paths in hosted-settings.json; tenant_zone adds a wildcard host with the same paths."
   type        = string
 
   validation {
     condition     = can(regex("^https://[^/?#\\s]+$", var.public_origin))
     error_message = "public_origin must start with https:// and hold only a host (and an optional port): no path, no query and no trailing slash."
+  }
+}
+
+variable "tenant_zone" {
+  description = "The zone whose every subdomain's confirm page is an allowed redirect, for example vaa.staging.example.org: the allow list gains https://*.<tenant_zone> followed by each callback path. The auth service's * stops at a dot, so exactly one label in front of the zone is admitted. Null for a single-domain deployment. The deployment's AWS root takes the same value."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.tenant_zone == null || can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.tenant_zone))
+    error_message = "tenant_zone must be a bare lower-case DNS name of at least two labels: labels of a-z, 0-9 and hyphens joined by dots, with no scheme, no wildcard and no trailing dot."
   }
 }
 
