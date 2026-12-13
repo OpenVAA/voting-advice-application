@@ -19,12 +19,16 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     name: 'pageview',
     time: 1_792_400_000_000,
     app: 'voter',
+    project: '00000000-0000-0000-0000-0000000000c1',
+    host: 'vaa.example.org',
     attributes: { params: { entityTab: 'candidates' }, duration: 4_200 }
   },
   {
     name: 'answer',
     time: 1_792_400_001_000,
     app: 'voter',
+    project: '00000000-0000-0000-0000-0000000000c1',
+    host: 'vaa.example.org',
     visitId: PLANTED_VISIT_ID,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962', value: 'line one\nline two' }
   }

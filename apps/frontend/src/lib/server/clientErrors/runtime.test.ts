@@ -18,6 +18,13 @@ const enqueueClientErrorEvents = vi.hoisted(() => vi.fn((events: ReadonlyArray<A
 
 vi.mock('#lib/server/analytics/runtime.ts', () => ({ enqueueClientErrorEvents }));
 
+const requestStamp = vi.hoisted(() => vi.fn());
+
+vi.mock('#lib/server/analytics/stamp.ts', () => ({ requestStamp }));
+
+/** The stamp every request gets in a case that does not give its own. */
+const STAMP = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+
 /** The server's own origin. */
 const ORIGIN = 'https://vaa.example.org';
 
@@ -49,6 +56,8 @@ beforeEach(() => {
   vi.resetModules();
   written = [];
   enqueueClientErrorEvents.mockClear();
+  requestStamp.mockReset();
+  requestStamp.mockReturnValue(STAMP);
   vi.spyOn(process.stderr, 'write').mockImplementation((chunk: string | Uint8Array) => {
     written.push(String(chunk));
     return true;
@@ -92,6 +101,23 @@ describe('handleClientErrorRequest', () => {
     expect(await handleClientErrorRequest(report(undefined, false), ORIGIN)).toBe(204);
     expect(written).toHaveLength(1);
     expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
+  });
+
+  it('gives the event of each report the project and host asked for on that request', async () => {
+    const stampA = { project: '00000000-0000-0000-0000-00000000000a', host: 'a.vaa.example.org' };
+    const stampB = { project: '00000000-0000-0000-0000-00000000000b', host: 'b.vaa.example.org' };
+    requestStamp.mockReturnValueOnce(stampA).mockReturnValueOnce(stampB);
+    const { handleClientErrorRequest } = await import('./runtime');
+
+    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+
+    expect(requestStamp.mock.calls).toEqual([[ORIGIN], [ORIGIN]]);
+    const queued = enqueueClientErrorEvents.mock.calls.map(([events]) => events);
+    expect(queued.map((events) => events.map(({ name, project, host }) => ({ name, project, host })))).toEqual([
+      [{ name: '$exception', ...stampA }],
+      [{ name: '$exception', ...stampB }]
+    ]);
   });
 
   it('queues nothing for a report on a route that is not a page of the apps', async () => {

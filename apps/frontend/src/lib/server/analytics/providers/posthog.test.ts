@@ -12,6 +12,7 @@ import { toExceptionEvent } from '#lib/server/clientErrors/toExceptionEvent.ts';
 import { createPostHogProvider, toPostHogBatchItem } from './posthog';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { EventStamp } from '../stamp';
 import type { AnalyticsProvider } from './provider.type';
 
 const HOST = 'https://posthog-zz9plural.example';
@@ -58,17 +59,22 @@ const FORBIDDEN_MEMBERS = ['$ip', '$raw_user_agent', '$current_url', '$referrer'
 /** A planted attribute value, used to show that a failure record holds no event content. */
 const ATTRIBUTE_MARKER = 'attr-zz9plural-marker';
 
+/** The project and host every fixture event is stamped with. */
+const STAMP: EventStamp = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.example.org' };
+
 const EVENTS: ReadonlyArray<AnalyticsEvent> = [
   {
     name: 'pageview',
     time: Date.UTC(2026, 9, 19, 10, 0, 0, 0),
     app: 'voter',
+    ...STAMP,
     attributes: { params: { entityTab: 'candidates' }, duration: 4_200 }
   },
   {
     name: 'answer',
     time: Date.UTC(2026, 9, 19, 10, 0, 1, 500),
     app: 'voter',
+    ...STAMP,
     visitId: VISIT_ID,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962', value: ATTRIBUTE_MARKER }
   },
@@ -76,6 +82,7 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     name: 'answer_delete',
     time: Date.UTC(2026, 9, 19, 10, 0, 2, 0),
     app: 'contestant',
+    ...STAMP,
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962' }
   }
 ];
@@ -262,7 +269,7 @@ describe('toPostHogBatchItem', () => {
       err: { type: 'TypeError', message: 'x is not a function', stack: 'load /_app/x.js:2:3' },
       attributes: { kind: 'error', app: 'voter', routeId: '/(voters)/elections', build: 'b1', clientBuild: 'b1' }
     };
-    const event = toExceptionEvent(record);
+    const event = toExceptionEvent(record, STAMP);
     expect(event).toBeDefined();
     const item = toPostHogBatchItem(event!, () => 'fresh-id');
     expect(item.event).toBe('$exception');

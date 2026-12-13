@@ -7,6 +7,7 @@ import { analyticsConfig } from './env';
 import { createProvider } from './providers';
 import { createQueue, registerShutdownFlush } from './queue';
 import { relay } from './relay';
+import { requestStamp } from './stamp';
 import type { AnalyticsEvent, ExceptionEvent } from '#lib/analytics/analyticsEvent.type.ts';
 
 /** Puts events in the queue without waiting and returns how many were kept. */
@@ -42,12 +43,12 @@ export const enqueueClientErrorEvents: (events: ReadonlyArray<ExceptionEvent>) =
   analyticsConfig.provider === 'posthog' ? enqueue : () => 0;
 
 /**
- * Judge one usage request with the relay and queue what it carries.
+ * Judge one usage request with the relay and queue what it carries, stamped with the project and host asked for on this request.
  *
  * @param request - The incoming request; its body is read by the relay, never before.
  * @param origin - The server's own origin.
  * @returns The status the endpoint answers with.
  */
 export async function handleUsageRequest(request: Request, origin: string): Promise<number> {
-  return relay({ request, origin }, { config: analyticsConfig, enqueue });
+  return relay({ request, origin, ...requestStamp(origin) }, { config: analyticsConfig, enqueue });
 }

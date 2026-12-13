@@ -1,5 +1,5 @@
 /**
- * The analytics runtime's client error queue: only a PostHog deployment queues client error events, through the one queue the runtime builds.
+ * The analytics runtime: only a PostHog deployment queues client error events, through the one queue the runtime builds, and every usage request is handed to the relay with its own project and host.
  *
  * The runtime builds its provider and queue when the module loads, so each case loads a fresh copy with the configuration, the providers and the queue replaced.
  *
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VALID_EXCEPTION_EVENT } from '#lib/analytics/events.fixtures.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsConfig } from './config';
+import type { RelayInput } from './relay';
 
 /** A client error event. */
 const EVENT = VALID_EXCEPTION_EVENT;
@@ -45,6 +46,8 @@ afterEach(() => {
   vi.doUnmock('./env');
   vi.doUnmock('./providers');
   vi.doUnmock('./queue');
+  vi.doUnmock('./stamp');
+  vi.doUnmock('./relay');
 });
 
 describe('enqueueClientErrorEvents', () => {
@@ -66,5 +69,25 @@ describe('enqueueClientErrorEvents', () => {
     expect(enqueueClientErrorEvents([EVENT])).toBe(0);
     expect(enqueue).not.toHaveBeenCalled();
     expect(createQueue).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleUsageRequest', () => {
+  const ORIGIN = 'https://vaa.example.org';
+  const STAMP_A = { project: '00000000-0000-0000-0000-00000000000a', host: 'a.vaa.example.org' };
+  const STAMP_B = { project: '00000000-0000-0000-0000-00000000000b', host: 'b.vaa.example.org' };
+
+  it("asks for the stamp on every request and hands the relay that request's project and host", async () => {
+    const requestStamp = vi.fn().mockReturnValueOnce(STAMP_A).mockReturnValueOnce(STAMP_B);
+    const relay = vi.fn<(input: RelayInput) => Promise<number>>(async () => 204);
+    vi.doMock('./stamp', () => ({ requestStamp }));
+    vi.doMock('./relay', () => ({ relay }));
+    const { handleUsageRequest } = await loadRuntime('log');
+
+    expect(await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN)).toBe(204);
+    expect(await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN)).toBe(204);
+
+    expect(requestStamp.mock.calls).toEqual([[ORIGIN], [ORIGIN]]);
+    expect(relay.mock.calls.map(([{ project, host }]) => ({ project, host }))).toEqual([STAMP_A, STAMP_B]);
   });
 });
