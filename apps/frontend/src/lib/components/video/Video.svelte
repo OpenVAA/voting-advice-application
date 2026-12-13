@@ -9,7 +9,7 @@ You can hide some of the controls using the `hideControls` property, in which ca
 
 The player will try to unmute the video when the user first interacts with it. You can disable this by setting `autoUnmute` to `false`.
 
-User choices are held in the in-memory `videoPreferences` rune handle for the lifetime of the session; they are not persisted, so they do not survive a page reload. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`.
+User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide.
 
 ### Content properties
 
@@ -83,9 +83,11 @@ If not provided, the `video` element will be hidden until these properties are p
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
   import { videoPreferences } from './component-stores.svelte';
+  import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
+  import { VideoTracking } from './useVideoTracking.svelte';
+  import { buildTranscript, END_EPS, findCue, getVideoType, isAtEnd } from './videoCues';
   import type { VideoContent } from '@openvaa/app-shared';
-  import type { TrackingEvent } from '#lib/contexts/app/tracking/index.ts';
-  import type { OptionalVideoProps, PlayButtonAction, VideoProps, VideoTrackingEventData } from './Video.type';
+  import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
 
   ////////////////////////////////////////////////////////////////////////////////
   // CONSTANTS
@@ -95,18 +97,6 @@ If not provided, the `video` element will be hidden until these properties are p
    * The default skip amount
    */
   const DEFAULT_SKIP_AMOUNT = 10;
-  /**
-   * The time in ms to wait for a loading error to be resolved before an error message is shown. The same time out is also used to check for silent errors, i.e., when the video should be playing but is not.
-   */
-  const ERROR_DELAY = 4000;
-  /**
-   * The frequency with which to check for errors in playback.
-   */
-  const ERROR_CHECK_INTERVAL = 1005;
-  /**
-   * A small margin in seconds within which the video is treated as being at the end
-   */
-  const END_EPS = 0.05;
 
   ////////////////////////////////////////////////////////////////////////////////
   // PUBLIC PROPERTIES
@@ -173,7 +163,7 @@ If not provided, the `video` element will be hidden until these properties are p
    * Bindable: Whether the video is at the end (with a small margin)
    */
   $effect(() => {
-    atEnd = isAtEnd(currentTime);
+    atEnd = isAtEnd(currentTime, duration);
   });
 
   /**
@@ -187,95 +177,19 @@ If not provided, the `video` element will be hidden until these properties are p
   ////////////////////////////////////////////////////////////////////////////////
 
   /**
-   * For error detection:
-   * 1. Whenever play/pause is toggled, we save the expected state in the `shouldPlay` variable
-   * 2. We set an interval which checks whether the video is playing at that time and saves the latest timepoint when it was playing. If `shouldPlay` is `true` and the latest confirmed playing timepoint is older than `ERROR_DELAY`, we show an error message.
+   * Notices a video that should be playing but is not, and shows an error message when it does.
    */
+  const watchdog = new VideoErrorWatchdog(
+    () => ({ currentTime, transcriptVisible, hasContent }),
+    () => tracking.add({ error: true })
+  );
 
-  /**
-   * The current loading status of the video. The `error-pending` status is used when an error has occurred but we're still waiting for it to be resolved.
-   */
-  let status = $state<'waiting' | 'error' | 'error-pending' | 'normal'>('normal');
-  /**
-   * Allow the user to hide the error message
-   */
-  let hideError = $state(false);
-  /**
-   * An interval which checks whether the video is playing at that time and saves the latest timepoint when it was playing.
-   */
-  let errorCheckInterval: NodeJS.Timeout | undefined = undefined;
-  /**
-   * Whether the video should be playing now
-   */
-  let shouldPlay = $state(false);
-  /**
-   * The last known time and video `currentTime` when the video was playing or the time the component was mounted. We need both to double-check that the video is actually playing, because even the `playing` detector fails in some configurations
-   */
-  let lastPlaying = {
-    time: -1,
-    videoTime: -1
-  };
-
-  // Initialize error checking
-  onMount(() => setShouldPlay(!!autoPlay));
-
-  /**
-   * Call when explicitly toggling play/paused to use `errorCheckInterval` to check whether we should show an error message. This is automatically called by `setPaused()`.
-   * @param value - Whether the video should be playing
-   */
-  function setShouldPlay(value: boolean): void {
-    if (!hasContent || !value) {
-      clearErrorChecking();
-      return;
-    }
-    shouldPlay = value;
-    if (!errorCheckInterval) initErrorChecking();
-  }
-
-  /**
-   * Start the error checking regime
-   */
-  function initErrorChecking(): void {
-    clearErrorChecking();
-    hideError = false;
-    shouldPlay = !!(hasContent && autoPlay);
-    lastPlaying = {
-      time: Date.now(),
-      videoTime: currentTime
-    };
-    errorCheckInterval = setInterval(() => {
-      if (transcriptVisible) {
-        clearErrorChecking();
-        return;
-      }
-      // We can't use `playing` to decide whether the video is actually playing, so we'll assume the timepoint has to have changed
-      if (currentTime != lastPlaying.videoTime) {
-        lastPlaying = {
-          time: Date.now(),
-          videoTime: currentTime
-        };
-      }
-      if (!shouldPlay || Date.now() - lastPlaying.time < ERROR_DELAY) {
-        status = 'normal';
-        return;
-      }
-      status = 'error';
-      addToEvent({ error: true });
-    }, ERROR_CHECK_INTERVAL);
-  }
-
-  // Cleanup
-  function clearErrorChecking(): void {
-    if (errorCheckInterval) clearTimeout(errorCheckInterval);
-    status = 'normal';
-    errorCheckInterval = undefined;
-    shouldPlay = false;
-  }
+  onMount(() => watchdog.setShouldPlay(!!autoPlay));
 
   $effect(() => {
-    if (atEnd) clearErrorChecking();
+    if (atEnd) watchdog.stop();
   });
-  onDestroy(clearErrorChecking);
+  onDestroy(() => watchdog.stop());
 
   ////////////////////////////////////////////////////////////////////////////////
   // TRANSCRIPT
@@ -315,7 +229,7 @@ If not provided, the `video` element will be hidden until these properties are p
   ////////////////////////////////////////////////////////////////////////////////
 
   function handleEnded(): void {
-    addToEvent({ ended: true });
+    tracking.add({ ended: true });
     onEnded?.();
   }
 
@@ -323,68 +237,25 @@ If not provided, the `video` element will be hidden until these properties are p
   // TRACKING
   ////////////////////////////////////////////////////////////////////////////////
 
-  beforeNavigate(endVideoEvent);
-  onMount(startVideoEvent);
-
   /**
-   * The event data for the current video
+   * The analytics event of the current video
    */
-  let event: TrackingEvent<'video'> | undefined = undefined;
+  const tracking = new VideoTracking(
+    () => ({
+      hasContent,
+      src: video?.currentSrc,
+      currentTime,
+      duration,
+      atEnd: !!atEnd,
+      muted,
+      transcriptVisible,
+      captionsShown: !textTracksHidden
+    }),
+    () => onTrack
+  );
 
-  /**
-   * Start a new video event if none exists
-   */
-  function startVideoEvent(): void {
-    if (!hasContent) return;
-    if (event) return;
-    event = {
-      name: 'video',
-      data: {
-        startMuted: muted,
-        startWithTranscript: transcriptVisible,
-        startWithCaptions: showCaptions
-      }
-    };
-  }
-
-  /**
-   * Finalize the current video event
-   */
-  function endVideoEvent(): void {
-    if (!event) return;
-    // Before the metadata loads, the element reports a `NaN` duration. The vocabulary accepts only finite numbers, so the duration and the end point are then left out.
-    const knownDuration = Number.isFinite(duration) ? duration : undefined;
-    let endAt: VideoTrackingEventData['endAt'];
-    if (atEnd) endAt = 'end';
-    else if (knownDuration !== undefined) endAt = knownDuration !== 0 ? currentTime / knownDuration : 0;
-    event.data = {
-      ...event.data,
-      src: stripQueryAndFragment(video?.currentSrc),
-      duration: knownDuration,
-      endAt,
-      endMuted: muted,
-      endWithTranscript: transcriptVisible,
-      endWithCaptions: showCaptions
-    };
-    onTrack?.(event);
-    // Delete the reference to the video event
-    event = undefined;
-  }
-
-  /**
-   * Add properties to the video event
-   * @param data
-   */
-  function addToEvent(
-    data: Partial<VideoTrackingEventData> | ((current: VideoTrackingEventData) => VideoTrackingEventData)
-  ): void {
-    if (!event) startVideoEvent();
-    if (typeof data === 'function') {
-      event!.data = data(event!.data);
-    } else {
-      event!.data = { ...event!.data, ...data };
-    }
-  }
+  beforeNavigate(() => tracking.end());
+  onMount(() => tracking.start());
 
   ////////////////////////////////////////////////////////////////////////////////
   // CONTROL FUNCTIONS
@@ -449,7 +320,7 @@ If not provided, the `video` element will be hidden until these properties are p
    * @param show - If defined will define whether the captions should be shown, otherwise their visibility will be toggled.
    */
   export function toggleCaptions(show?: boolean): void {
-    const track = getTrack();
+    const track = video?.textTracks?.[0];
     if (!track) return;
     if (show == null) show = track.mode !== 'showing';
     track.mode = show ? 'showing' : 'hidden';
@@ -465,10 +336,10 @@ If not provided, the `video` element will be hidden until these properties are p
     if (!hasContent) return;
     if (show == null) show = !transcriptVisible;
     if (show === transcriptVisible) return;
-    if (show && !transcript) transcript = buildTranscript() ?? '';
+    if (show && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
     transcriptVisible = show;
     setPaused(show || !!atEnd);
-    addToEvent((data) => ({
+    tracking.add((data) => ({
       toggleTranscript: `${data.toggleTranscript ?? ''}${show ? 'true' : 'false'},`
     }));
     videoPreferences.update((p) => ({ ...p, transcriptVisible }));
@@ -483,14 +354,14 @@ If not provided, the `video` element will be hidden until these properties are p
   export function jump(steps: number): void {
     if (!video || !hasContent || (steps > 0 && atEnd)) return;
     let effectiveTime = video.currentTime;
-    const cues = getTrack()?.cues;
+    const cues = video.textTracks?.[0]?.cues;
     if (!skipByCue || cues == null) {
       gotoAndPlay(effectiveTime + (skipAmount ?? DEFAULT_SKIP_AMOUNT) * steps);
       return;
     }
-    const cue = (atEnd ? cues.length : findCue(effectiveTime)) + steps;
+    const cue = (atEnd ? cues.length : findCue(cues, effectiveTime)) + steps;
     seekTarget = cue < 0 ? 0 : cue >= cues.length ? duration : cues[cue].startTime;
-    addToEvent((data) => ({ jump: `${data.jump ?? ''}${steps},` }));
+    tracking.add((data) => ({ jump: `${data.jump ?? ''}${steps},` }));
     gotoAndPlay(seekTarget);
   }
 
@@ -517,7 +388,7 @@ If not provided, the `video` element will be hidden until these properties are p
     } else {
       video.play().catch(); // Closely repeated pause/play calls may result in a DOM error
     }
-    setShouldPlay(!paused);
+    watchdog.setShouldPlay(!paused);
   }
 
   /**
@@ -529,10 +400,10 @@ If not provided, the `video` element will be hidden until these properties are p
     return new Promise((resolve) => {
       if (!video) return resolve(false);
       // End the current video tracking event if it exists
-      endVideoEvent();
+      tracking.end();
       // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
       const tracksShown = !textTracksHidden;
-      const track = getTrack();
+      const track = video.textTracks?.[0];
       if (track) track.mode = 'hidden';
       ({
         // Content props
@@ -565,101 +436,17 @@ If not provided, the `video` element will be hidden until these properties are p
       });
       atEnd = false;
       seekTarget = undefined;
-      clearErrorChecking();
+      watchdog.stop();
       setTimeout(() => {
         video?.load();
-        if (transcriptVisible && !transcript) transcript = buildTranscript() ?? '';
+        if (transcriptVisible && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
         if (!transcriptVisible && autoPlay) togglePlay('play');
         if (track && tracksShown) track.mode = 'showing';
         // Start a new video tracking event
-        startVideoEvent();
+        tracking.start();
         resolve(true);
       }, 225);
     });
-  }
-
-  ////////////////////////////////////////////////////////////////////////////////
-  // OTHER FUNCTIONS
-  ////////////////////////////////////////////////////////////////////////////////
-
-  /**
-   * Get the text track.
-   * NB. This can be expanded later if we support multiple text tracks.
-   */
-  function getTrack(): TextTrack | undefined {
-    return video?.textTracks?.[0];
-  }
-
-  /**
-   * Create a transcript from the text track
-   */
-  function buildTranscript(): string | undefined {
-    const track = getTrack();
-    if (!track?.cues) return;
-    const blocks: Array<string> = [];
-    // A cue sometimes continues the previous one, so they may need to be concatenated
-    let combined = '';
-    for (const cue of [...track.cues].filter((cue) => 'text' in cue && typeof cue.text === 'string')) {
-      let continued = false;
-      let text = (cue as VTTCue).text.trim();
-      // The text continues in the next cue
-      if (text.match(/[-–—]$/)) {
-        text = text.slice(0, text.length - 1);
-        continued = true;
-      }
-      if (combined && !continued) {
-        // This was the last part to combine
-        text = `${combined} ${text}`;
-        combined = '';
-      }
-      // The text will still continue
-      if (continued) {
-        combined += ` ${text}`;
-        continue;
-      }
-      // The text is not continuing
-      blocks.push(text);
-    }
-    // We might have one last piece if the combined text was never finished
-    if (combined) blocks.push(combined);
-    return blocks.map((text) => `<p>${text}</p>`).join('\n');
-  }
-
-  /**
-   * Returns the index of the cue which would have been the current or the last to display for the given time, or -1 if the first cue would not have been displayed yet.
-   * @param timepoint - The time point on the video to check.
-   * @returns The index of the cue or `-1` if the first cue would not have been displayed.
-   * @throws Error if no cues are available.
-   */
-  function findCue(timepoint: number): number {
-    const cues = getTrack()?.cues;
-    if (!cues) throw new Error('No cues available.');
-    for (let i = 0; i < cues.length; i++) {
-      if (cues[i].startTime > timepoint) return i - 1;
-    }
-    return cues.length - 1;
-  }
-
-  /**
-   * The media URL as tracked: everything from the first `?` or `#` on is removed.
-   */
-  function stripQueryAndFragment(url: string | undefined): string | undefined {
-    return url?.split(/[?#]/, 1)[0];
-  }
-
-  /**
-   * Get the source type of a video source.
-   */
-  function getVideoType(src: string): string | undefined {
-    const match = src.match(/\.(\w+)$/);
-    return match ? `video/${match[1]}` : undefined;
-  }
-
-  /**
-   * Check whether the supplied time is at the end of the video.
-   */
-  function isAtEnd(timepoint: number): boolean {
-    return duration - timepoint <= END_EPS;
   }
 </script>
 
@@ -704,10 +491,10 @@ If not provided, the `video` element will be hidden until these properties are p
       bind:duration
       bind:muted
       bind:paused={boundPaused}
-      oncanplay={() => (status = 'normal')}
-      onplaying={() => (status = 'normal')}
-      onwaiting={() => (status = 'waiting')}
-      onerror={() => (status = 'error-pending')}
+      oncanplay={() => watchdog.markNormal()}
+      onplaying={() => watchdog.markNormal()}
+      onwaiting={() => watchdog.markBuffering()}
+      onerror={() => watchdog.markPending()}
       onended={handleEnded}
       autoplay={autoPlay && !transcriptVisible}
       {poster}
@@ -853,10 +640,10 @@ If not provided, the `video` element will be hidden until these properties are p
       inline
       size="md"
       class="duration-sm absolute top-[3.1rem] right-[0.8rem] !text-white transition-all
-        {status === 'waiting' || status === 'error-pending' ? '' : 'opacity-0'}" />
+        {watchdog.status === 'buffering' || watchdog.status === 'error-pending' ? '' : 'opacity-0'}" />
 
     <!-- Error message -->
-    {#if status === 'error' && !hideError}
+    {#if watchdog.status === 'error' && !watchdog.errorDismissed}
       <div
         role="status"
         aria-live="polite"
@@ -867,7 +654,7 @@ If not provided, the `video` element will be hidden until these properties are p
           {t('components.video.error')}
         </div>
         <Button onclick={() => toggleTranscript(true)} text={t('components.video.showTranscript')} />
-        <button onclick={() => (hideError = true)} class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
+        <button onclick={() => watchdog.dismissError()} class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
           <span aria-hidden="true">✕</span>
           <span class="sr-only">{t('common.close')}</span>
         </button>
