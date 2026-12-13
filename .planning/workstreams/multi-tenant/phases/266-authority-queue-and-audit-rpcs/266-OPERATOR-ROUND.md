@@ -27,13 +27,13 @@ ACC-02 says a project admin sees "every grant and open invitation ... other proj
 - [x] ★ **Grants: all, admins included. Open invitations: the read map.** A project admin sees open editor and entity invitations, and every project-scope grant including other admins', but not an open invitation that promises a project admin's grant. Account and global admins see that too.
   - **This ★ narrows ACC-02's own words.** ACC-02 reads "A project admin sees every grant and open invitation of the project, other project admins included"; at the ★ a project admin does **not** see an open project-admin invitation in `admin_project_people`. Confirm the narrowing by leaving the ★ ticked, or tick the box below to take ACC-02 literally. The phase's verification records ACC-02 as met at the ★ with this narrowing named.
 - [ ] **ACC-02 literally.** A project admin also sees open project-admin invitations.
-  - Change: plan 266-02 Task 2, the invitation filter of `admin_project_people` drops the `account.manage_admins` arm (one predicate), and the assertion "a project admin does not see an open project-admin invitation" in `85-project-people.test.sql` flips to "sees it". The negative control is unchanged.
+  - Change: plan 266-02 Task 1, the invitation filter of `admin_project_people` drops the `account.manage_admins` arm (one predicate), and the assertion "a project admin does not see an open project-admin invitation" in `85-project-people.test.sql` flips to "sees it". The negative control is unchanged.
 
 ### Q3. Which permission is "may manage a project's people"? (Open Question 3)
 
 - [x] ★ **`project.manage_editors` on the project.** Held by a project admin, an account admin and a global admin; not by a project editor or an entity editor.
 - [ ] **`account.manage_admins` on the project's account.** Only account and global admins list people; a project admin is refused.
-  - Change: plan 266-02 Task 2, the gate of `admin_project_people` and the `P0002` authority branch; `85` flips the project-admin cases to `42501`. This contradicts ACC-02's "a project admin sees every grant" and roadmap criterion 1: **stop** (a requirement change first).
+  - Change: plan 266-02 Task 1, the gate of `admin_project_people` and the `P0002` authority branch; `85` flips the project-admin cases to `42501`. This contradicts ACC-02's "a project admin sees every grant" and roadmap criterion 1: **stop** (a requirement change first).
 
 ### Q4. Is a bank-ID registration's grant recorded as a claim? (Open Question 4)
 
@@ -94,13 +94,13 @@ Not measured yet. `authenticated` runs under an 8 s statement timeout.
 
 - [x] ★ `admin_project_people(p_project_id, p_scope, p_offset, p_limit)`: an optional scope filter (`project` or `entity`), offset and limit clamped to 1..200, and a total for each list.
 - [ ] One unpaged reply with every grant and invitation.
-  - Change: plan 266-02 Task 2 drops the three arguments and the totals; plan 266-05 Tasks 1 and 2 drop them from the schema and the method.
+  - Change: plan 266-02 Task 1 drops the three arguments and the totals; plan 266-05 Tasks 1 and 2 drop them from the schema and the method.
 
 ### A5. Grants that reach the project from above are not listed
 
 - [x] ★ Only grants **of** the project (its project-scope grants and its entities' editor grants). Account and global admins who reach the project are not listed, so a project admin does not learn the operator's admins' addresses.
 - [ ] They are listed too.
-  - Change: plan 266-02 Task 2, one `UNION` arm over account grants on the project's account and global grants; `85` gains the assertion that a project admin sees `account_admin_a` and `super_admin` with their addresses.
+  - Change: plan 266-02 Task 1, one `UNION` arm over account grants on the project's account and global grants; `85` gains the assertion that a project admin sees `account_admin_a` and `super_admin` with their addresses.
 
 ### A7. `project_for_host` is not an admin-writer method
 
@@ -113,7 +113,7 @@ Not measured yet. `authenticated` runs under an 8 s statement timeout.
 
 - [x] ★ `OV106` (the caller would revoke the grant that authorises the call). Authority stays `42501`, not-found `P0002`, bad arguments `22023`, as in every existing admin RPC.
 - [ ] Every new refusal gets its own `OV` code.
-  - Change: plans 266-02 Tasks 2 and 3, 266-03 Task 1 (the `RAISE` codes and the `throws_ok` codes), 266-05 Task 2 (the code map). Codes would be `OV107` and up.
+  - Change: plans 266-02 Tasks 1 and 2, 266-03 Task 1 (the `RAISE` codes and the `throws_ok` codes), 266-05 Task 2 (the code map). Codes would be `OV107` and up.
 
 ### A9. No user-facing string upstream
 
@@ -161,5 +161,5 @@ These are not research assumptions, but they are visible to downstream and cheap
 
 ## Informational (no choice)
 
-- **A6** (a `STABLE` `user_can` called after a `DELETE` in the same `VOLATILE` function sees the delete) is proven by pgTAP in plan 266-02 Task 3, which also carries the fallback if it does not hold.
+- **A6** (a `STABLE` `user_can` called after a `DELETE` in the same `VOLATILE` function sees the delete) is proven by pgTAP in plan 266-02 Task 2, which also carries the fallback if it does not hold.
 - **A11** was checked while planning: `git diff HEAD...origin/akita-ship-wip -- apps/supabase/supabase/schema/506-invitation-rpcs.sql` has no hunk past line 1415, and `claim_invitations` is at lines 1660–1745 on this branch, so the base does not change it. Plan 266-07 re-checks it on the integrated tip.
