@@ -65,7 +65,9 @@ export function optionalChainedProjectTermInvocation(
   idToken: string,
   projectId: string
 ): Promise<unknown> {
-  return locals.supabase?.functions?.invoke('identity-callback', { body: { id_token: idToken, project_id: projectId } });
+  return locals.supabase?.functions?.invoke('identity-callback', {
+    body: { id_token: idToken, project_id: projectId }
+  });
 }
 
 /** NOT reported, for the first reason — it reaches no table. The adapter's public surface reached with the OPTIONAL access operator, which is the NEAREST MISS the boundary rule has: the receiver names Supabase, so only the method name distinguishes it from a violation, and a matcher one step wider would report it under either spelling of the operator. */
