@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Eng Nominatioun derbäisetzen",
+    "add": "Nominatiounen änneren",
     "constituencies": {
       "ingress": {
         "candidate": "Wielt de Walbezierk aus, an deem Dir kandidéiert.",
@@ -10,6 +10,7 @@
         "candidate": "An dësem Walbezierk fënnt keng Wahl statt, bei där Dir nominéiert kënnt ginn.",
         "organization": "An dësem Walbezierk fënnt keng Wahl statt, bei där Är Partei nominéiert ka ginn."
       },
+      "selectionRequired": "Wielt fir all Wal e Walbezierk aus fir weiderzefueren.",
       "severalKept": "Dir hutt e puer Nominatioune bei dëser Wahl. Si bleiwen, wéi se sinn; hir Detailer kënnt Dir am nächste Schrëtt änneren.",
       "title": {
         "candidate": "Wat ass Äre Walbezierk?",
@@ -91,10 +92,6 @@
         "candidate": "Et kann nach keng Partei ausgewielt ginn.",
         "organization": "Et kann nach keng Allianz ausgewielt ginn."
       },
-      "notNominatedHint": {
-        "candidate": "Hei nach net nominéiert. Wann Dir se auswielt, gëtt och d’Nominatioun vun der Partei derbäigesat, déi en Administrateur confirméiere muss.",
-        "organization": "Hei nach net nominéiert. Wann Dir se auswielt, gëtt och d’Nominatioun vun der Allianz derbäigesat, déi en Administrateur confirméiere muss."
-      },
       "other": {
         "candidate": "Aner",
         "organization": "Aner"
@@ -108,6 +105,31 @@
         "organization": "Numm vun der Allianz"
       },
       "unlisted": "Kann net méi ausgewielt ginn. Dir kënnt dëse Choix behalen oder en aneren treffen."
+    },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "D’Partei {requested}, déi Dir ugefrot hutt, gouf akzeptéiert.",
+        "organization": "D’Allianz {requested}, déi Dir ugefrot hutt, gouf akzeptéiert."
+      },
+      "created": {
+        "candidate": "D’Partei, déi Dir ugefrot hutt, gouf als {party} derbäigesat.",
+        "organization": "D’Allianz, déi Dir ugefrot hutt, gouf als {party} derbäigesat."
+      },
+      "dismissFailed": "D’Notiz konnt net verstoppt ginn. Probéiert w.e.g. nach eng Kéier.",
+      "linked": {
+        "candidate": "D’Partei, déi Dir ugefrot hutt, gouf mat {party} verbonnen.",
+        "organization": "D’Allianz, déi Dir ugefrot hutt, gouf mat {party} verbonnen."
+      },
+      "loadFailed": "D’Resultater vun de Parteien an Allianzen, déi Dir ugefrot hutt, konnten net geluede ginn.",
+      "reasonLabel": "Grond",
+      "rejected": {
+        "candidate": "D’Partei {requested}, déi Dir ugefrot hutt, gouf net akzeptéiert.",
+        "organization": "D’Allianz {requested}, déi Dir ugefrot hutt, gouf net akzeptéiert."
+      },
+      "removed": {
+        "candidate": "D’Partei, ënner där dës Nominatioun stoung, gouf geläscht. Dës Nominatioun huet elo keng Partei.",
+        "organization": "D’Allianz, ënner där dës Nominatioun stoung, gouf geläscht. Dës Nominatioun huet elo keng Allianz."
+      }
     },
     "requestedParent": "Vun Iech ugefrot. Dësen Numm ass nach net an der Applikatioun; en Administrateur wäert e kontrolléieren.",
     "state": {

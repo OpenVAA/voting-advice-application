@@ -76,6 +76,7 @@
     "confirmed": "Confirmed",
     "constituency": "Constituency",
     "continue": "Continue",
+    "dismiss": "Dismiss",
     "election": "Election",
     "electionList": "List",
     "electionSymbol": {
@@ -119,6 +120,7 @@
     "nomination": "Nomination",
     "openCloseMenu": "Toggle menu",
     "openMenu": "Open menu",
+    "menu": "Menu",
     "openVAA": "OpenVAA",
     "or": "Or",
     "organization": {

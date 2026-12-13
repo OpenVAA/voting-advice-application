@@ -3,6 +3,7 @@
     "emailDescription": "Käytämme tätä sähköpostia yhteydenottoon ja salasanan palauttamiseen. Se ei näy julkisessa profiilissasi.",
     "emailPendingInfo": "Tätä osoitetta ei ole vielä vahvistettu. Kunnes avaat linkin, jonka lähetimme siihen, kirjaudu pankkitunnuksilla.",
     "ingress": "Nämä asetukset vaikuttavat vain siihen, miten käytät tätä sovellusta. Mitään tänne antamiasi tietoja ei näytetä julkisesti.",
+    "mailLanguage": "Sinulle lähetettävät sähköpostit lähetetään kielellä, jolla käytit tätä sovellusta viimeksi.",
     "password": {
       "update": "Päivitä salasana",
       "updated": "Salasana on päivitetty!"

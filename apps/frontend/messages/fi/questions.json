@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectionRequired": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Valitse ainakin yksi teema aloittaaksesi.",
+            "minQuestions=1": "Valitse ainakin yksi teema aloittaaksesi.",
+            "minQuestions=*": "Valitse teemat, joissa on yhteensä ainakin {minQuestions} kysymystä, aloittaaksesi."
+          }
+        }
+      ],
       "start": "Vastaa {numQuestions} kysymykseen"
     },
     "multiChoice": {

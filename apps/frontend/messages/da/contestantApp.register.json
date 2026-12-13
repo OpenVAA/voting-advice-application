@@ -39,6 +39,7 @@
       "lowercase": "Lille bogstav",
       "number": "Tal",
       "repetition": "Indeholder gentagne tegn",
+      "strongerWith": "Stærkere med:",
       "symbol": "Symbol (såsom !?%#€)",
       "uppercase": "Stort bogstav",
       "username": "Undgå at bruge dit navn i adgangskoden"

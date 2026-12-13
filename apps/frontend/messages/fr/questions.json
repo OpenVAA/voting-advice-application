@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectionRequired": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Sélectionnez au moins une catégorie pour commencer.",
+            "minQuestions=1": "Sélectionnez au moins une catégorie pour commencer.",
+            "minQuestions=*": "Sélectionnez des catégories comptant au moins {minQuestions} questions au total pour commencer."
+          }
+        }
+      ],
       "start": "Répondre à {numQuestions} questions"
     },
     "multiChoice": {

@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectionRequired": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Wielt op mannst eng Kategorie fir unzefänken.",
+            "minQuestions=1": "Wielt op mannst eng Kategorie fir unzefänken.",
+            "minQuestions=*": "Wielt Kategorie mat am Ganzen op mannst {minQuestions} Froen fir unzefänken."
+          }
+        }
+      ],
       "start": "{numQuestions} Froen beäntwerten"
     },
     "multiChoice": {

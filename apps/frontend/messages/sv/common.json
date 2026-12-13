@@ -76,6 +76,7 @@
     "confirmed": "Bekräftat",
     "constituency": "Valkrets",
     "continue": "Fortsätt",
+    "dismiss": "Dölj",
     "election": "Val",
     "electionList": "Lista",
     "electionSymbol": {
@@ -119,6 +120,7 @@
     "nomination": "Utnämning",
     "openCloseMenu": "Växla meny",
     "openMenu": "Öppna menyn",
+    "menu": "Meny",
     "openVAA": "OpenVAA",
     "or": "Eller",
     "organization": {

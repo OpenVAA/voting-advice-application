@@ -1,10 +1,9 @@
 {
   "contestantApp.questions": {
-    "answerQuestion": "Vasta sellele küsimusele",
+    "answerOneByOne": "Vasta küsimustele ükshaaval",
     "answerQuestionFirst": "Palun vasta esmalt küsimusele",
     "answerSaveError": "Vastuse salvestamine ebaõnnestus",
-    "editAnswer": "Muuda oma vastust",
-    "enterMissingAnswers": "Vasta puuduvatele küsimustele",
+    "enterMissingAnswers": "Vasta puuduvatele küsimustele ükshaaval",
     "error": {
       "answerNotFound": "Küsimusele {questionId} vastust ei leitud",
       "invalidAnswer": "Salvestatud vastus küsimusele {questionId} on vigane",
@@ -21,6 +20,8 @@
     },
     "notAnswered": "Sa ei vastanud sellele küsimusele.",
     "openAnswerPrompt": "Põhjendused",
+    "orAnswerAllInOneGo": "või vasta kõigile korraga",
+    "selectionOutOfLimits": "Vastuse salvestamiseks vali nii palju valikuid, kui küsimus lubab.",
     "start": "Avalda oma arvamus",
     "tip": "Näed kõiki oma vastuseid sellel lehel, kui siia hiljem tagasi tuled.",
     "title": "Sinu arvamused",
@@ -33,7 +34,6 @@
           "numUnansweredQuestions=*": "Sul on veel {numUnansweredQuestions} vastamata küsimust."
         }
       }
-    ],
-    "viewAnswer": "Vaata oma vastust"
+    ]
   }
 }
