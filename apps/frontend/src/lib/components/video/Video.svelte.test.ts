@@ -4,18 +4,25 @@
  * Proves the public API that `VideoController`, the layout context and the banner's transcript toggle call (`load`, `togglePlay`, `toggleTranscript` and the `mode` binding) and the accessible names and roles of the player's markup. Assertions are on the DOM, never on component state.
  */
 
+import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reportClientError } from '#lib/clientErrors/reporter.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import { stubMediaPlayback } from '#lib/testing/media.ts';
-import { videoPreferences } from './component-stores.svelte';
+import { rejectWith, stubMediaPlayback } from '#lib/testing/media.ts';
+import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
 import type { VideoMode } from './Video.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, locale: 'en', darkMode: false })
 }));
 
-const { Video } = await import('.');
+vi.mock('#lib/clientErrors/reporter.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/clientErrors/reporter.ts')>()),
+  reportClientError: vi.fn()
+}));
+
+const { Video, VideoPlayButton } = await import('.');
 
 const CONTENT = {
   title: 'Introduction',
@@ -39,6 +46,8 @@ afterAll(() => restoreMedia());
 
 beforeEach(() => {
   videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: undefined });
+  loopPausedPreference.set(false);
+  vi.mocked(reportClientError).mockClear();
 });
 
 afterEach(() => {
@@ -53,6 +62,8 @@ type Player = {
   load: (props: Record<string, unknown>) => Promise<boolean>;
   togglePlay: (action?: 'play' | 'pause' | 'replay') => void;
   toggleTranscript: (show?: boolean) => void;
+  jump: (steps: number) => void;
+  gotoAndPlay: (timepoint: number) => void;
 };
 
 /** Mount a player with the given props and return it, its root and a record of the bound `mode`. */
@@ -233,5 +244,385 @@ describe('Video — the transcript', () => {
     const region = transcriptOf(root);
     expect(region.textContent).toContain('Hi');
     expect(region.querySelector('[onerror]')).toBeNull();
+  });
+});
+
+////////////////////////////////////////////////////////////////////////////////
+// Playback: the central play button, rejections, the start mode, mute rules and the waiting loop
+////////////////////////////////////////////////////////////////////////////////
+
+const LOOP_CONTENT = { ...CONTENT, waitingSources: ['/loop.webm'] };
+
+/** One call of the stubbed `play`: the element it was called on and whether that element was muted then. */
+type PlayCall = { element: HTMLMediaElement; muted: boolean };
+
+/**
+ * Replace `play` with a spy that records each call and answers it with `answer`, which receives the call's index from 0.
+ *
+ * @returns The live list of calls.
+ */
+function spyPlay(answer: (index: number) => Promise<void> = () => Promise.resolve()): Array<PlayCall> {
+  const calls = new Array<PlayCall>();
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+    calls.push({ element: this, muted: this.muted });
+    return answer(calls.length - 1);
+  });
+  return calls;
+}
+
+/** Replace `pause` with a spy that records the elements it was called on. */
+function spyPause(): Array<HTMLMediaElement> {
+  const elements = new Array<HTMLMediaElement>();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
+    elements.push(this);
+  });
+  return elements;
+}
+
+/** The calls made on the main `<video>`, not on the waiting loop. */
+function mainCalls(calls: Array<PlayCall>): Array<PlayCall> {
+  return calls.filter(({ element }) => element.dataset.testid !== 'video-loop');
+}
+
+/** The waiting-loop `<video>` of a mounted player, if rendered. */
+function loopOf(root: HTMLElement): HTMLVideoElement | null {
+  return root.querySelector<HTMLVideoElement>('[data-testid="video-loop"]');
+}
+
+/** The central play button of a mounted player, if rendered. */
+function playButtonOf(root: HTMLElement): HTMLButtonElement | null {
+  return root.querySelector<HTMLButtonElement>('[data-testid="video-play-button"]');
+}
+
+/** Give a video a finite duration, as its metadata would. */
+function setDuration(video: HTMLVideoElement, seconds: number): void {
+  Object.defineProperty(video, 'duration', { configurable: true, get: () => seconds });
+  video.dispatchEvent(new Event('durationchange'));
+}
+
+/** Let pending promise callbacks run. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  flushSync();
+}
+
+/** Mount a player, load `content` with `props` and wait for the load and its first play outcome. */
+async function renderLoaded(
+  content: Record<string, unknown>,
+  props: Record<string, unknown> = {}
+): Promise<ReturnType<typeof render>> {
+  vi.useFakeTimers();
+  const rendered = render(props);
+  setDuration(videoOf(rendered.root), 10);
+  const loaded = rendered.player.load({ ...content });
+  await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+  await expect(loaded).resolves.toBe(true);
+  await settle();
+  return rendered;
+}
+
+/** Stub `matchMedia` so that reduced motion is preferred. */
+function preferReducedMotion(): void {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('reduce')
+  })) as unknown as typeof window.matchMedia;
+  teardown.push(() => (window.matchMedia = original));
+}
+
+/** Make the browser ask to save data. */
+function askToSaveData(): void {
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+  teardown.push(() => Reflect.deleteProperty(navigator, 'connection'));
+}
+
+describe('Video — play() rejections', () => {
+  it('shows the play button and only logs at debug level when autoplay is blocked by policy', async () => {
+    const debug = vi.spyOn(log, 'debug');
+    spyPlay(rejectWith('NotAllowedError'));
+    const { root } = await renderLoaded(CONTENT);
+    expect(playButtonOf(root)).not.toBeNull();
+    expect(reportClientError).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the play button and reports any other rejection once', async () => {
+    const error = new DOMException('x', 'NotSupportedError');
+    spyPlay(() => Promise.reject(error));
+    const { root } = await renderLoaded(CONTENT);
+    expect(playButtonOf(root)).not.toBeNull();
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(error, 'rejection');
+  });
+
+  it('neither reports nor shows the play button for an aborted play()', async () => {
+    spyPlay(rejectWith('AbortError'));
+    const { root } = await renderLoaded(CONTENT);
+    expect(playButtonOf(root)).toBeNull();
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
+  it('retries a pressed play once muted when the policy refuses sound', async () => {
+    const calls = spyPlay((index) => (index === 0 ? rejectWith('NotAllowedError')() : Promise.resolve()));
+    const { root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    playButtonOf(root)!.click();
+    await settle();
+    expect(mainCalls(calls).map(({ muted }) => muted)).toEqual([false, true]);
+    expect(playButtonOf(root)).toBeNull();
+  });
+
+  it.each([
+    ['jump(1)', (player: Player) => player.jump(1)],
+    ['gotoAndPlay(0)', (player: Player) => player.gotoAndPlay(0)]
+  ])('%s reports a failed play() through the shared handler', async (_, act) => {
+    const unhandled = new Array<unknown>();
+    const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    teardown.push(() => process.off('unhandledRejection', onUnhandled));
+    const error = new DOMException('x', 'NotSupportedError');
+    spyPlay(() => Promise.reject(error));
+    const { player, root } = render({ ...CONTENT });
+    setDuration(videoOf(root), 100);
+    act(player);
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(error, 'rejection');
+    expect(unhandled).toEqual([]);
+  });
+
+  it.each([
+    ['jump(1)', (player: Player) => player.jump(1)],
+    ['gotoAndPlay(0)', (player: Player) => player.gotoAndPlay(0)]
+  ])('%s does not report an aborted play()', async (_, act) => {
+    spyPlay(rejectWith('AbortError'));
+    const { player, root } = render({ ...CONTENT });
+    setDuration(videoOf(root), 100);
+    act(player);
+    await settle();
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
+  it('ignores the play outcome of an earlier load', async () => {
+    let rejectFirst!: (error: unknown) => void;
+    spyPlay((index) => (index === 0 ? new Promise<void>((_, reject) => (rejectFirst = reject)) : Promise.resolve()));
+    const { player, root } = await renderLoaded(CONTENT);
+    const second = player.load({ ...CONTENT, title: 'Second' });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await expect(second).resolves.toBe(true);
+    await settle();
+    rejectFirst(new DOMException('x', 'NotAllowedError'));
+    await settle();
+    expect(playButtonOf(root)).toBeNull();
+  });
+});
+
+describe('Video — the start mode and the play button', () => {
+  it('shows the poster and the play button in click mode, and pressing it plays with sound', async () => {
+    const calls = spyPlay();
+    const { root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    expect(mainCalls(calls)).toHaveLength(0);
+    playButtonOf(root)!.click();
+    await settle();
+    expect(mainCalls(calls).map(({ muted }) => muted)).toEqual([false]);
+  });
+
+  it('disables the play button until the load settles', async () => {
+    spyPlay();
+    vi.useFakeTimers();
+    const { player, root } = render({ startMode: 'click' });
+    const loaded = player.load({ ...CONTENT });
+    flushSync();
+    expect(playButtonOf(root)!.disabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(playButtonOf(root)!.disabled).toBe(false);
+  });
+
+  it('merges a caller’s class into the play button’s own', () => {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const button = mount(VideoPlayButton as never, {
+      target,
+      props: { text: 'Play', onclick: () => undefined, class: 'extra' } as never
+    });
+    flushSync();
+    teardown.push(() => {
+      unmount(button);
+      target.remove();
+    });
+    const element = target.querySelector('button')!;
+    expect(element.classList.contains('extra')).toBe(true);
+    expect(element.classList.length).toBeGreaterThan(1);
+    expect(element.getAttribute('aria-label')).toBe('Play');
+  });
+});
+
+describe('Video — mute rules', () => {
+  beforeEach(() => videoPreferences.set({ muted: true, textTracksHidden: undefined, transcriptVisible: undefined }));
+
+  it('keeps the voter’s mute choice when resuming and replaying', async () => {
+    const calls = spyPlay();
+    spyPause();
+    const { player, root } = await renderLoaded(CONTENT);
+    player.togglePlay('pause');
+    player.togglePlay('play');
+    await settle();
+    videoOf(root).dispatchEvent(new Event('ended'));
+    flushSync();
+    player.togglePlay('replay');
+    await settle();
+    expect(mainCalls(calls).map(({ muted }) => muted)).toEqual([true, true, true]);
+  });
+
+  it('unmutes when the central play button is pressed from the poster', async () => {
+    const calls = spyPlay();
+    const { root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    playButtonOf(root)!.click();
+    await settle();
+    expect(mainCalls(calls).map(({ muted }) => muted)).toEqual([false]);
+  });
+});
+
+describe('Video — no start under the play button', () => {
+  it.each([
+    ['poster (click mode)', CONTENT, false],
+    ['loop', LOOP_CONTENT, false],
+    ['loop-paused', LOOP_CONTENT, true]
+  ])('closing the transcript in %s does not play the main video', async (_, content, loopPaused) => {
+    loopPausedPreference.set(loopPaused);
+    const calls = spyPlay();
+    spyPause();
+    const { player, root } = await renderLoaded(content, { startMode: 'click' });
+    player.toggleTranscript(true);
+    flushSync();
+    player.toggleTranscript(false);
+    await settle();
+    expect(mainCalls(calls)).toHaveLength(0);
+    expect(playButtonOf(root)).not.toBeNull();
+  });
+
+  it('jump and gotoAndPlay do not play the main video under the button', async () => {
+    const calls = spyPlay();
+    const { player, root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    player.jump(1);
+    player.gotoAndPlay(0);
+    await settle();
+    expect(mainCalls(calls)).toHaveLength(0);
+    expect(playButtonOf(root)).not.toBeNull();
+  });
+});
+
+describe('Video — the waiting loop', () => {
+  it('renders a muted, looping, playsinline loop hidden from assistive tech', async () => {
+    const calls = spyPlay();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    const loop = loopOf(root)!;
+    expect(loop).not.toBeNull();
+    expect(loop.getAttribute('aria-hidden')).toBe('true');
+    expect(loop.muted).toBe(true);
+    expect(loop.loop).toBe(true);
+    expect(loop.hasAttribute('playsinline')).toBe(true);
+    expect(calls.filter(({ element }) => element === loop)).toHaveLength(1);
+    expect(mainCalls(calls)).toHaveLength(0);
+    expect(playButtonOf(root)).not.toBeNull();
+  });
+
+  it('pressing play starts the main video from 0 with sound and removes the loop', async () => {
+    const calls = spyPlay();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    videoOf(root).currentTime = 5;
+    playButtonOf(root)!.click();
+    await settle();
+    expect(mainCalls(calls).map(({ muted }) => muted)).toEqual([false]);
+    expect(videoOf(root).currentTime).toBe(0);
+    expect(loopOf(root)).toBeNull();
+  });
+
+  it('togglePlay("pause") pauses the loop, and the next load plays it again', async () => {
+    const calls = spyPlay();
+    const paused = spyPause();
+    const { player, root } = await renderLoaded(LOOP_CONTENT);
+    const loop = loopOf(root)!;
+    player.togglePlay('pause');
+    expect(paused).toContain(loop);
+    expect(loop.paused).toBe(true);
+    expect(mainCalls(calls)).toHaveLength(0);
+    const loaded = player.load({ ...LOOP_CONTENT, title: 'Next' });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    await settle();
+    expect(calls.filter(({ element }) => element.dataset.testid === 'video-loop')).toHaveLength(2);
+  });
+
+  it('renders no loop with waitingLoop off, and the start mode applies', async () => {
+    const calls = spyPlay();
+    const { root } = await renderLoaded(LOOP_CONTENT, { waitingLoop: false });
+    expect(loopOf(root)).toBeNull();
+    expect(mainCalls(calls)).toHaveLength(1);
+  });
+
+  it('renders no loop under reduced motion, and shows the play button', async () => {
+    preferReducedMotion();
+    spyPlay();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    expect(loopOf(root)).toBeNull();
+    expect(playButtonOf(root)).not.toBeNull();
+  });
+
+  it('renders no loop when the browser asks to save data, and shows the play button', async () => {
+    askToSaveData();
+    spyPlay();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    expect(loopOf(root)).toBeNull();
+    expect(playButtonOf(root)).not.toBeNull();
+  });
+});
+
+describe('Video — accessibility of the play button and the loop', () => {
+  it('has no axe violations over the poster after a policy rejection', async () => {
+    spyPlay(rejectWith('NotAllowedError'));
+    const { root, target } = await renderLoaded(CONTENT);
+    expect(playButtonOf(root)).not.toBeNull();
+    markMetadataLoaded(videoOf(root));
+    vi.useRealTimers();
+    await expectNoAxeViolations(target);
+  });
+
+  it('has no axe violations while the waiting loop plays', async () => {
+    spyPlay();
+    const { root, target } = await renderLoaded(LOOP_CONTENT);
+    expect(loopOf(root)).not.toBeNull();
+    markMetadataLoaded(videoOf(root));
+    vi.useRealTimers();
+    await expectNoAxeViolations(target);
+  });
+});
+
+describe('Video — media attributes and errors', () => {
+  it('[media-attrs] has no autoplay attribute and preloads metadata, or nothing when saving data', async () => {
+    spyPlay();
+    const { player, root } = render({ ...CONTENT });
+    const video = videoOf(root);
+    expect(video.hasAttribute('autoplay')).toBe(false);
+    expect(video.getAttribute('preload')).toBe('metadata');
+    askToSaveData();
+    vi.useFakeTimers();
+    const loaded = player.load({ ...CONTENT });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(video.getAttribute('preload')).toBe('none');
+  });
+
+  it('[media-error] reports the failure of the last source by a code-derived name', () => {
+    const { root } = render({ ...CONTENT });
+    const sources = root.querySelectorAll('source');
+    sources[sources.length - 1].dispatchEvent(new Event('error'));
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    const [error, kind] = vi.mocked(reportClientError).mock.calls[0];
+    expect((error as Error).name).toBe('MediaErrNoSource');
+    expect(kind).toBe('error');
   });
 });
