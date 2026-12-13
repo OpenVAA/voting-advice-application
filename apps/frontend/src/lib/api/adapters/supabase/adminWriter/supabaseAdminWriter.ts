@@ -31,6 +31,7 @@ import {
   ParentEntityListSchema,
   PendingTasksAcrossPageSchema,
   PendingTasksPageSchema,
+  ProjectInvitationReplySchema,
   ProjectPeoplePageSchema,
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
@@ -471,7 +472,7 @@ export interface CreateProjectOptions {
 /**
  * The outcome of creating a project: `ok` with the new project's id, or a refusal.
  *
- * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the locales do not hold the default locale or name one the deployment does not support.
+ * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the locales are empty, repeat or misspell a code, or do not hold the default locale.
  */
 export type CreateProjectOutcome =
   | { type: 'ok'; projectId: string }
@@ -488,7 +489,7 @@ export type CreateProjectOutcome =
 /** The lifecycle statuses of a project. */
 export type ProjectStatus = Enums<'project_status'>;
 
-/** The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches it. */
+/** The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches every account. */
 export type SetProjectStatusOutcome =
   { type: 'ok' } | { type: 'forbidden' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'failure' };
 
@@ -526,6 +527,14 @@ export interface PendingTasksAcrossQuery {
 /** The outcome of reading one page of the combined pending-tasks queue. `invalid`: a kind the queue does not have. */
 export type PendingTasksAcrossOutcome =
   { type: 'ok'; page: PendingTasksAcrossPage } | { type: 'invalid' } | { type: 'failure' };
+
+/**
+ * The outcome of inviting a project editor or admin. `duplicate`: the address already holds an unclaimed project invitation of the project, whatever its role. `forbidden`: the caller may not promise that role. `invalid`: an address no invitation can go to, or an argument the function does not take.
+ */
+export type InviteProjectMemberOutcome = { type: 'ok'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
+
+/** The outcome of deleting an open invitation. */
+export type DeleteInvitationOutcome = { type: 'ok' } | { type: 'not-deleted' } | { type: 'failure' };
 
 /**
  * Supabase implementation of admin-specific write operations.
@@ -2099,6 +2108,59 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!parsed.success) return reportAnswerFailure('admin_pending_tasks_across', parsed.error);
     return { type: 'ok', page: parsed.data };
   }
+
+  /**
+   * Invite an address to edit this adapter's project, or to administer it. Nothing is mailed: the invitee signs in with the address and claims the grant.
+   *
+   * A project admin may invite an editor; an account or global admin an admin too. The insert policy of `invitations` decides, and this method does not re-derive it. The address is lower-cased, trimmed and checked first, because `create_invitations` does not check it, and the invitation is always bound to it: one without an address would get a code nothing in the Admin App can redeem.
+   * @param role - The role promised.
+   * @param email - The address.
+   * @param expiresAt - When the invitation expires; never when absent.
+   * @returns `ok` with the invitation, `duplicate`, `forbidden`, `invalid` (an address refused before any call included) or a failure.
+   */
+  async inviteProjectMember(
+    role: 'editor' | 'admin',
+    email: string,
+    expiresAt?: string
+  ): Promise<InviteProjectMemberOutcome> {
+    const address = email.trim().toLowerCase();
+    if (!isInvitableAddress(address)) return { type: 'invalid' };
+    const { data, error } = await this.supabase.rpc('create_invitations', {
+      p_project_id: this.projectId,
+      p_invitations: [
+        { scope: 'project', role, email: address, ...(expiresAt === undefined ? {} : { expires_at: expiresAt }) }
+      ],
+      p_confirm_entity: false
+    });
+    if (error) {
+      reportRpcFailure('create_invitations', error.code);
+      if (error.code === ADMIN_RPC_CODES.duplicate) return { type: 'duplicate' };
+      return rpcRefusalOf(error.code);
+    }
+    const reply = ProjectInvitationReplySchema.safeParse(data);
+    if (!reply.success) return reportAnswerFailure('create_invitations', reply.error);
+    return { type: 'ok', invitationId: reply.data[0].id };
+  }
+
+  /**
+   * Delete one open invitation of this adapter's project.
+   *
+   * `not-deleted` covers an invitation that does not exist, is claimed, is another project's or is not the caller's to delete: row-level security does not tell them apart.
+   * @param invitationId - The invitation.
+   * @returns `ok` for one deleted invitation, `not-deleted` for none, or a failure.
+   */
+  async deleteInvitation(invitationId: string): Promise<DeleteInvitationOutcome> {
+    const { data, error } = await this.scopedFrom('invitations')
+      .delete()
+      .eq('id', invitationId)
+      .is('claimed_at', null)
+      .select('id');
+    if (error) {
+      reportRpcFailure('invitations.delete', error.code);
+      return { type: 'failure' };
+    }
+    return data.length === 1 ? { type: 'ok' } : { type: 'not-deleted' };
+  }
 }
 
 /**
@@ -2180,6 +2242,13 @@ function sameIds(rows: ReadonlyArray<OrderKeyedRow>, ids: ReadonlyArray<string>)
 /** A row without its image column. */
 function withoutImage<TRow extends { image: unknown }>({ image: _image, ...row }: TRow): Omit<TRow, 'image'> {
   return row;
+}
+
+/** An address an invitation can go to: one `@`, no whitespace and a dot after the `@`, as `admin_create_invitation` requires, and not a bank-authenticated account's placeholder, as `private.is_placeholder_email` defines it (both in `507-admin-contestant-rpcs.sql`). */
+function isInvitableAddress(address: string): boolean {
+  const placeholderSuffix = '@bank-auth.placeholder';
+  if (address.length > placeholderSuffix.length && address.endsWith(placeholderSuffix)) return false;
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 }
 
 /** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */

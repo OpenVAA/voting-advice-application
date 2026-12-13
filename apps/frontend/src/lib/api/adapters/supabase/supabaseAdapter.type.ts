@@ -23,6 +23,7 @@ export type ProjectScopedTable =
   | 'elections'
   | 'factions'
   | 'feedback'
+  | 'invitations'
   | 'nominations'
   | 'organizations'
   | 'question_categories'

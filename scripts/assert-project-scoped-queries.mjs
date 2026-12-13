@@ -173,6 +173,7 @@ const PROJECT_SCOPED_TABLES = [
   'elections',
   'factions',
   'feedback',
+  'invitations',
   'nominations',
   'organizations',
   'question_categories',
@@ -324,7 +325,9 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `admin_project_people` returns one project's own grants and open invitations to a caller who holds
  * `project.manage_editors` on it, and `admin_revoke_grant` deletes one grant of one project under the
  * invitation map's rules on that project. Each takes the project as a required argument, so each is
- * held to check 4.
+ * held to check 4. `create_invitations` writes invitations of one project as the caller, under the
+ * insert policy of `invitations`; it takes the project as a required argument, so it is held to
+ * check 4 too.
  *
  * `create_project`, `set_project_status`, `get_user_projects` and `admin_pending_tasks_across` do not
  * act on the adapter's project, and the admin writer never passes it to them. `create_project`
@@ -359,6 +362,7 @@ const PROJECT_SCOPED_RPCS = {
     'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
   admin_project_people: 'requires p_project_id',
   admin_revoke_grant: 'requires p_project_id',
+  create_invitations: 'requires p_project_id',
   create_project: 'scoped-by-identity: an account id, authorised in the body by user_can at account scope',
   set_project_status:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",

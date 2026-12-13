@@ -20,7 +20,7 @@
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by `public.create_project`.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by `public.create_project`.
  * - `ownAuthority`: the revocation of the grant that authorises the caller to revoke it, raised by `public.admin_revoke_grant` in `511-access-rpcs.sql`.
- * - `invalidLocales`: a default locale that is not among the project's locales, or a locale the deployment does not support, raised by the `projects` locale checks through `public.create_project`.
+ * - `invalidLocales`: locales that are no valid list (empty, with a repeat or a malformed code, or without the default locale), raised by the `projects` locale checks through `public.create_project`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',

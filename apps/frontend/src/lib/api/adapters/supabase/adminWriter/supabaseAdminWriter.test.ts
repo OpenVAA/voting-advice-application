@@ -74,6 +74,8 @@ function createMockSupabaseClient() {
       updateChain,
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
+      is: vi.fn().mockReturnThis(),
+      delete: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
       maybeSingle: vi
         .fn()
@@ -2995,6 +2997,106 @@ describe('SupabaseAdminWriter', () => {
         expect(logged).toContain('admin_pending_tasks_across');
         expect(logged).not.toContain('hidden-value');
         expect(logged).not.toContain('Municipal election');
+      });
+    });
+  });
+  describe('project people writes', () => {
+    const INVITATION = '99999999-9999-4999-8999-999999999999';
+    const EXPIRES = '2027-01-01T00:00:00+00:00';
+    const ITEM = {
+      id: INVITATION,
+      scope: 'project',
+      target_type: null,
+      target_id: PROJECT_ID,
+      role: 'editor',
+      email: 'person@example.org',
+      expires_at: null,
+      code: null,
+      entity_confirmed: null
+    };
+
+    describe('inviteProjectMember', () => {
+      it("invites the checked address to the adapter's project and answers the invitation", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: [ITEM], error: null });
+        await expect(writer.inviteProjectMember('editor', ' Person@Example.org ')).resolves.toEqual({
+          type: 'ok',
+          invitationId: INVITATION
+        });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_invitations', {
+          p_project_id: PROJECT_ID,
+          p_invitations: [{ scope: 'project', role: 'editor', email: 'person@example.org' }],
+          p_confirm_entity: false
+        });
+      });
+
+      it('sends the expiry on the item when given', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: [{ ...ITEM, role: 'admin', expires_at: EXPIRES }], error: null });
+        await expect(writer.inviteProjectMember('admin', 'person@example.org', EXPIRES)).resolves.toEqual({
+          type: 'ok',
+          invitationId: INVITATION
+        });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_invitations', {
+          p_project_id: PROJECT_ID,
+          p_invitations: [{ scope: 'project', role: 'admin', email: 'person@example.org', expires_at: EXPIRES }],
+          p_confirm_entity: false
+        });
+      });
+
+      it.each([
+        ['23505', 'duplicate'],
+        ['42501', 'forbidden'],
+        ['22023', 'invalid'],
+        ['XX000', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.inviteProjectMember('editor', 'person@example.org')).resolves.toEqual({ type });
+      });
+
+      it('answers failure for a reply of two items or with an extra key, and logs no address', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: [ITEM, ITEM], error: null });
+        await expect(writer.inviteProjectMember('editor', 'person@example.org')).resolves.toEqual({ type: 'failure' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: [{ ...ITEM, code_hash: 'hidden' }], error: null });
+        const { result, records } = await withCapturedLogs(() =>
+          writer.inviteProjectMember('editor', 'person@example.org')
+        );
+        expect(result).toEqual({ type: 'failure' });
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('create_invitations');
+        expect(logged).not.toContain('person@example.org');
+      });
+
+      it.each(['person.example.org', 'per son@example.org', 'person@example', 'x@bank-auth.placeholder', '   '])(
+        'answers invalid for %j without calling the database',
+        async (address) => {
+          await expect(writer.inviteProjectMember('editor', address)).resolves.toEqual({ type: 'invalid' });
+          expect(mockSupabase.rpc).not.toHaveBeenCalled();
+        }
+      );
+    });
+
+    describe('deleteInvitation', () => {
+      it("deletes one open invitation of the adapter's project through the scoped table", async () => {
+        mockSupabase._mockResponses.invitations = { data: [{ id: INVITATION }], error: null };
+        await expect(writer.deleteInvitation(INVITATION)).resolves.toEqual({ type: 'ok' });
+        expect(tablesReached(mockSupabase)).toEqual(['invitations']);
+        const [{ chain }] = mockSupabase._chains;
+        expect(chain.delete).toHaveBeenCalledTimes(1);
+        expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+        expect(chain.eq).toHaveBeenCalledWith('id', INVITATION);
+        expect(chain.is).toHaveBeenCalledWith('claimed_at', null);
+        expect(chain.select).toHaveBeenCalledWith('id');
+      });
+
+      it('answers not-deleted for no row and failure for an error, logged by call and code', async () => {
+        mockSupabase._mockResponses.invitations = { data: [], error: null };
+        await expect(writer.deleteInvitation(INVITATION)).resolves.toEqual({ type: 'not-deleted' });
+        mockSupabase._mockResponses.invitations = { data: null, error: { code: '42501', message: 'x' } };
+        const { result, records } = await withCapturedLogs(() => writer.deleteInvitation(INVITATION));
+        expect(result).toEqual({ type: 'failure' });
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('invitations.delete');
+        expect(logged).toContain('42501');
+        expect(logged).not.toContain(INVITATION);
       });
     });
   });
