@@ -30,8 +30,8 @@ variable "public_origin" {
   type        = string
 }
 
-variable "assets_url" {
-  description = "Browser-facing origin of the Supabase API, on which a mailed logo's address is built. Set it when the project is served through a custom API domain; null sends the project's own https://<ref>.supabase.co."
+variable "tenant_zone" {
+  description = "The zone whose every subdomain's confirm page is an allowed redirect; the module holds its rule. Null for a single-domain deployment. Equal to tenant_zone of the deployment's AWS root."
   type        = string
   default     = null
 }
