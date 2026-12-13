@@ -21,11 +21,20 @@ If not provided, the `video` element will be hidden until these properties are p
 - `poster`: The poster image URL for the video.
 - `aspectRatio`: The aspect ratio of the video. This is needed so that the component can be sized correctly even before the data is loaded. Default: `1/1`
 - `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
+- `waitingSources`: Optional source URLs of a short, silent loop that plays muted while the voter has not yet pressed play.
+- `alignment`: Optional alignment of the video inside its box.
+
+### Starting playback
+
+The main video never starts by itself through the `autoplay` attribute: `load` decides how it starts. When the content has `waitingSources`, `waitingLoop` is on, and the voter neither prefers reduced motion nor saves data, the loop plays muted and hidden from assistive technology under a large play button. Otherwise, with `startMode` `'autoplay'` the main video starts muted, and with `'click'` its poster shows with the play button. When the browser refuses to play, the poster and the play button show; a refusal by the autoplay policy is logged at debug level only, and any other failure is reported to the client error relay.
+
+Pressing the play button starts the main video from the beginning with sound and removes the loop. While the button is shown, nothing else starts the main video. Resuming, replaying and the controls' play button keep the voter's mute choice.
 
 ### Other properties
 
 - `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
-- `autoPlay`: Whether to autoPlay the video (when content is provided). Default: `true`
+- `startMode`: How the main video of content without a waiting loop starts: `'autoplay'` (muted) or `'click'` (poster and play button). Default: `'autoplay'`
+- `waitingLoop`: Whether a video's waiting loop may play. Default: `true`
 - `autoUnmute`: Whether to automatically try to unmute the video when the user interacts with it. Default: `true`
 - `showCaptions`: Whether to show captions by default. Default: `true`
 - `showTranscript`: Whether to show the transcript instead of the video by default. Default: `false`
@@ -73,8 +82,10 @@ If not provided, the `video` element will be hidden until these properties are p
 -->
 
 <script lang="ts">
+  import { log } from '@openvaa/app-shared';
   import { onDestroy, onMount } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { reportClientError } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
@@ -82,13 +93,24 @@ If not provided, the `video` element will be hidden until these properties are p
   import { concatClass } from '#lib/utils/components.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
-  import { videoPreferences } from './component-stores.svelte';
+  import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
   import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
   import { VideoTracking } from './useVideoTracking.svelte';
   import VideoControls from './VideoControls.svelte';
   import { buildTranscript, END_EPS, findCue, getVideoType, isAtEnd } from './videoCues';
+  import {
+    classifyPlayRejection,
+    INITIAL_PLAYBACK_STATE,
+    loopEnvironmentAllowed,
+    readLoopEnvironment,
+    showsLoop,
+    showsPlayButton,
+    transition
+  } from './videoPlayback';
+  import VideoPlayButton from './VideoPlayButton.svelte';
   import type { VideoContent } from '@openvaa/app-shared';
   import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
+  import type { PlaybackEvent, PlaybackState } from './videoPlayback';
 
   ////////////////////////////////////////////////////////////////////////////////
   // CONSTANTS
@@ -111,8 +133,12 @@ If not provided, the `video` element will be hidden until these properties are p
     poster = $bindable(undefined),
     aspectRatio = $bindable(1),
     transcript = $bindable<string | undefined>(''),
+    waitingSources = $bindable(undefined),
+    // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
+    alignment = $bindable(undefined),
     hideControls = $bindable(undefined),
-    autoPlay = $bindable(true),
+    startMode = 'autoplay',
+    waitingLoop = true,
     autoUnmute = $bindable(true),
     showCaptions = $bindable(true),
     showTranscript = $bindable(false),
@@ -157,8 +183,45 @@ If not provided, the `video` element will be hidden until these properties are p
   let video: HTMLVideoElement | undefined;
   let currentTime = $state(0);
   let duration = $state<number>(0);
-  let boundPaused = $state<boolean>(false);
   let muted = $state(true);
+
+  /**
+   * Whether the main video is paused, read from the element on its media events. It is not a `bind:paused`, which would call `play()` itself, outside the rejection handling below.
+   */
+  let boundPaused = $state<boolean>(true);
+
+  function syncPaused(): void {
+    boundPaused = video?.paused ?? true;
+  }
+
+  /**
+   * The waiting-loop `<video>`, while it is rendered.
+   */
+  let loopVideo = $state<HTMLVideoElement | undefined>(undefined);
+
+  /**
+   * Whether the browser asked to save data when the current video was loaded.
+   */
+  let saveData = $state(false);
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // PLAYBACK STATE
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The phase the voter sees and the token of the current load.
+   */
+  let playback = $state.raw<PlaybackState>(INITIAL_PLAYBACK_STATE);
+
+  /**
+   * Whether the current `load()` has finished. The play button is disabled until it has.
+   */
+  let loadSettled = $state(true);
+
+  function dispatch(event: PlaybackEvent): void {
+    const next = transition(playback, event);
+    if (next !== playback) playback = next;
+  }
 
   /**
    * Bindable: Whether the video is at the end (with a small margin)
@@ -184,8 +247,6 @@ If not provided, the `video` element will be hidden until these properties are p
     () => ({ currentTime, transcriptVisible, hasContent }),
     () => tracking.add({ error: true })
   );
-
-  onMount(() => watchdog.setShouldPlay(!!autoPlay));
 
   $effect(() => {
     if (atEnd) watchdog.stop();
@@ -230,6 +291,7 @@ If not provided, the `video` element will be hidden until these properties are p
   ////////////////////////////////////////////////////////////////////////////////
 
   function handleEnded(): void {
+    dispatch({ type: 'ended' });
     tracking.add({ ended: true });
     onEnded?.();
   }
@@ -301,8 +363,12 @@ If not provided, the `video` element will be hidden until these properties are p
     switch (action) {
       case 'replay':
         return gotoAndPlay(0);
+      case 'pause':
+        // Navigation pauses through here, and the player stays mounted, hidden, so the loop must not keep playing.
+        loopVideo?.pause();
+        return setPaused(true);
       default:
-        setPaused(action === 'pause');
+        return startMain('resume');
     }
   }
 
@@ -384,13 +450,82 @@ If not provided, the `video` element will be hidden until these properties are p
    */
   function setPaused(paused: boolean): void {
     if (!video || !hasContent) return;
-    if (paused) {
-      video.pause();
-    } else {
-      video.play().catch(); // Closely repeated pause/play calls may result in a DOM error
-    }
-    watchdog.setShouldPlay(!paused);
+    if (!paused) return startMain('resume');
+    video.pause();
+    watchdog.setShouldPlay(false);
   }
+
+  /**
+   * Start the main video. Every `play()` of the main element goes through here, so that each rejection is handled once.
+   * @param source - `'press'` for the central play button, `'auto'` for the start after `load`, `'resume'` for every other path (the controls, `togglePlay`, `jump`, `gotoAndPlay` and closing the transcript).
+   */
+  function startMain(source: 'auto' | 'press' | 'resume'): void {
+    if (!video || !hasContent) return;
+    const leavingPrompt = showsPlayButton(playback.phase);
+    // While the play button is shown, only pressing it starts the main video.
+    if (source === 'resume' && leavingPrompt) return;
+    if (source === 'press' && leavingPrompt) {
+      // The press is the voter's gesture: the element is unmuted synchronously so that `play()` below starts with sound.
+      video.muted = false;
+      muted = false;
+      if (showsLoop(playback.phase)) video.currentTime = 0;
+      dispatch({ type: 'pressPlay' });
+    }
+    playMain(source);
+  }
+
+  /**
+   * Call `play()` on the main element and hand its outcome to the playback state.
+   */
+  function playMain(source: 'auto' | 'press' | 'resume'): void {
+    if (!video) return;
+    watchdog.setShouldPlay(true);
+    const token = playback.loadToken;
+    video.play().then(
+      () => dispatch({ type: 'playResolved', token }),
+      (error: unknown) => onPlayRejected(error, token, source)
+    );
+  }
+
+  /**
+   * Handle a rejected `play()` of the main element. A refusal by the autoplay policy is expected and only logged; an interrupted call, as from closely repeated pause and play, is ignored; anything else is reported.
+   */
+  function onPlayRejected(error: unknown, token: number, source: 'auto' | 'press' | 'resume'): void {
+    const kind = classifyPlayRejection(error);
+    const current = token === playback.loadToken;
+    if (kind === 'policy' && source === 'press' && current && video && !video.muted) {
+      // The browser refused sound even after the press: play muted instead.
+      video.muted = true;
+      muted = true;
+      return playMain('auto');
+    }
+    if (kind === 'policy') log.debug("Video playback was blocked by the browser's autoplay policy");
+    else if (kind === 'other') reportClientError(error, 'rejection');
+    if (kind !== 'abort' && current) watchdog.setShouldPlay(false);
+    dispatch({ type: 'playRejected', token, kind });
+  }
+
+  /**
+   * Handle a rejected `play()` of the waiting loop: the poster and the play button show instead.
+   */
+  function onLoopRejected(error: unknown, token: number): void {
+    const kind = classifyPlayRejection(error);
+    if (kind === 'abort') return;
+    if (kind === 'policy') log.debug("The video's waiting loop was blocked by the browser's autoplay policy");
+    else reportClientError(error, 'rejection');
+    dispatch({ type: 'loopRejected', token });
+  }
+
+  /**
+   * Play the waiting loop in the `loop` phase and pause it in `loop-paused`, again after every `load`.
+   */
+  $effect(() => {
+    const element = loopVideo;
+    const { phase, loadToken } = playback;
+    if (!element) return;
+    if (phase === 'loop') element.play().then(undefined, (error: unknown) => onLoopRejected(error, loadToken));
+    else if (phase === 'loop-paused') element.pause();
+  });
 
   /**
    * Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
@@ -400,6 +535,7 @@ If not provided, the `video` element will be hidden until these properties are p
   export function load(props: VideoContent & OptionalVideoProps): Promise<boolean> {
     return new Promise((resolve) => {
       if (!video) return resolve(false);
+      loadSettled = false;
       // End the current video tracking event if it exists
       tracking.end();
       // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
@@ -414,13 +550,14 @@ If not provided, the `video` element will be hidden until these properties are p
         poster,
         aspectRatio,
         transcript,
+        waitingSources,
+        alignment,
         // Optional props
         skipAmount,
         skipByCue,
         showTranscript,
         showCaptions,
         autoUnmute,
-        autoPlay,
         hideControls
       } = {
         // Use the current values as defaults for optional props
@@ -431,20 +568,33 @@ If not provided, the `video` element will be hidden until these properties are p
         showTranscript,
         showCaptions,
         autoUnmute,
-        autoPlay,
         hideControls,
         ...props
       });
       atEnd = false;
       seekTarget = undefined;
       watchdog.stop();
+      const environment = readLoopEnvironment();
+      saveData = environment.saveData;
+      dispatch({
+        type: 'load',
+        hasLoop: !!waitingSources?.length,
+        loopSetting: waitingLoop,
+        loopEnvironmentAllowed: loopEnvironmentAllowed(environment),
+        startMode,
+        loopPausedBySession: loopPausedPreference.current
+      });
+      const token = playback.loadToken;
       setTimeout(() => {
+        // A newer load has started: it finishes the work and settles the play button.
+        if (playback.loadToken !== token) return resolve(true);
         video?.load();
         if (transcriptVisible && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
-        if (!transcriptVisible && autoPlay) togglePlay('play');
+        if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
         if (track && tracksShown) track.mode = 'showing';
         // Start a new video tracking event
         tracking.start();
+        loadSettled = true;
         resolve(true);
       }, 225);
     });
@@ -496,13 +646,25 @@ If not provided, the `video` element will be hidden until these properties are p
       bind:currentTime
       bind:duration
       bind:muted
-      bind:paused={boundPaused}
-      oncanplay={() => watchdog.markNormal()}
-      onplaying={() => watchdog.markNormal()}
+      onplay={syncPaused}
+      onpause={() => {
+        syncPaused();
+        dispatch({ type: 'paused' });
+      }}
+      onemptied={syncPaused}
+      oncanplay={() => {
+        syncPaused();
+        watchdog.markNormal();
+      }}
+      onplaying={() => {
+        syncPaused();
+        watchdog.markNormal();
+        dispatch({ type: 'playing' });
+      }}
       onwaiting={() => watchdog.markBuffering()}
       onerror={() => watchdog.markPending()}
       onended={handleEnded}
-      autoplay={autoPlay && !transcriptVisible}
+      autoplay={startMode === 'autoplay' && !transcriptVisible}
       {poster}
       crossorigin="anonymous"
       disablepictureinpicture={true}
@@ -528,25 +690,56 @@ If not provided, the `video` element will be hidden until these properties are p
       </div>
     </video>
 
+    <!-- The decorative waiting loop, muted and hidden from assistive technology, over the idle main video -->
+    {#if showsLoop(playback.phase) && waitingSources?.length && !transcriptVisible}
+      <!-- bind: keep — single ref for play and pause -->
+      <video
+        bind:this={loopVideo}
+        data-testid="video-loop"
+        aria-hidden="true"
+        tabindex="-1"
+        muted
+        loop
+        playsinline
+        preload="auto"
+        crossorigin="anonymous"
+        {poster}
+        class="absolute inset-0 h-full w-full object-cover">
+        {#each waitingSources as src}
+          <source {src} type={getVideoType(src)} />
+        {/each}
+      </video>
+    {/if}
+
+    <!-- The play button over the poster or the waiting loop -->
+    {#if showsPlayButton(playback.phase) && !transcriptVisible}
+      <VideoPlayButton
+        text={t('components.video.playVideo')}
+        disabled={!loadSettled}
+        onclick={() => startMain('press')} />
+    {/if}
+
     <!-- All controls. These must not overlap. -->
-    <VideoControls
-      {currentTime}
-      {duration}
-      atEnd={!!atEnd}
-      {muted}
-      {textTracksHidden}
-      {playButtonAction}
-      {hideControls}
-      {jumpBackPressed}
-      {jumpForwardPressed}
-      {togglePlayPressed}
-      onTranscript={() => toggleTranscript(true)}
-      onCaptions={() => toggleCaptions()}
-      onJump={jump}
-      onTogglePlay={() => togglePlay()}
-      onSound={() => toggleSound()}
-      onScreenJump={screenJump}
-      onTryUnmute={tryUnmute} />
+    {#if !showsPlayButton(playback.phase)}
+      <VideoControls
+        {currentTime}
+        {duration}
+        atEnd={!!atEnd}
+        {muted}
+        {textTracksHidden}
+        {playButtonAction}
+        {hideControls}
+        {jumpBackPressed}
+        {jumpForwardPressed}
+        {togglePlayPressed}
+        onTranscript={() => toggleTranscript(true)}
+        onCaptions={() => toggleCaptions()}
+        onJump={jump}
+        onTogglePlay={() => togglePlay()}
+        onSound={() => toggleSound()}
+        onScreenJump={screenJump}
+        onTryUnmute={tryUnmute} />
+    {/if}
 
     <!-- Loading spinner -->
     <Loading
