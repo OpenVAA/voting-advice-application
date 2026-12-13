@@ -1,6 +1,7 @@
 /**
  * Holds the lint job of `.github/workflows/main.yaml`, `frontend-and-shared-module-validation`, to the gates the
- * repository requires of it, asserted by step position rather than described.
+ * repository requires of it, asserted by step position rather than described, and holds every job of the installing
+ * workflows to the local yarn-install action.
  *
  * The workflow is read as text, line by line: the scripts workspace declares no YAML parser, and the steps this file
  * asserts are all single-line `name:`, `run:` and `uses:` keys.
@@ -114,5 +115,118 @@ describe(`main.yaml ${LINT_JOB} docs link check`, () => {
     const links = steps.findIndex((step) => step.run === 'yarn workspace @openvaa/docs validate:links --check');
     expect(lint).toBeGreaterThanOrEqual(0);
     expect(links).toBeGreaterThan(lint);
+  });
+});
+
+/** The workflows whose jobs install the dependencies. */
+const INSTALLING_WORKFLOWS = ['main.yaml', 'docs.yml', 'release.yml', 'deploy.yml'] as const;
+const YARN_INSTALL_ACTION = './.github/actions/yarn-install';
+
+/** One step of a job: its `uses:` value, if any, and its whole-comment-free lines. */
+interface RawStep {
+  uses?: string;
+  lines: Array<string>;
+}
+
+/**
+ * The jobs of a workflow's text, each with its steps in order. A job is a two-space key below `jobs:`; a step starts at
+ * a `- ` line indented one level below the job's `steps:`. Whole-line comments are dropped.
+ */
+function workflowJobs(text: string): Array<{ job: string; steps: Array<RawStep> }> {
+  const lines = text.split('\n').filter((line) => !/^\s*#/.test(line));
+  const jobsAt = lines.indexOf('jobs:');
+  if (jobsAt === -1) return [];
+  const jobsEnd = lines.findIndex((line, i) => i > jobsAt && /^\S/.test(line));
+  const body = lines.slice(jobsAt + 1, jobsEnd === -1 ? undefined : jobsEnd);
+  const jobs: Array<{ job: string; steps: Array<RawStep> }> = [];
+  let stepIndent: string | undefined;
+  for (const line of body) {
+    const jobKey = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+    if (jobKey) {
+      jobs.push({ job: jobKey[1], steps: [] });
+      stepIndent = undefined;
+      continue;
+    }
+    const current = jobs.at(-1);
+    if (!current) continue;
+    const steps = /^(\s+)steps:\s*$/.exec(line);
+    if (steps) {
+      stepIndent = `${steps[1]}  - `;
+      continue;
+    }
+    if (stepIndent === undefined) continue;
+    if (line.startsWith(stepIndent)) current.steps.push({ lines: [] });
+    const step = current.steps.at(-1);
+    if (!step) continue;
+    step.lines.push(line);
+    const uses = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(line);
+    if (uses && step.uses === undefined) step.uses = uses[1];
+  }
+  return jobs;
+}
+
+/** True when a step runs a `yarn` command: a line whose command, or whose key's value, starts with `yarn `. */
+function runsYarn(step: RawStep): boolean {
+  return step.lines.some((line) => /^\s*(?:-\s+)?(?:[\w-]+:\s*)?yarn\s/.test(line));
+}
+
+/**
+ * The violations of the yarn-install rule by one workflow's text: in every job that runs a `yarn` command, the local
+ * yarn-install action comes before the first such step, and `actions/setup-node` comes before the action, because the
+ * install's preinstall guard rejects a Node below engines.node. A workflow may not name `threeal/setup-yarn-action`.
+ */
+function yarnInstallViolations(file: string, text: string): Array<string> {
+  const violations: Array<string> = [];
+  if (text.includes('threeal/setup-yarn-action')) violations.push(`${file}: names threeal/setup-yarn-action`);
+  for (const { job, steps } of workflowJobs(text)) {
+    const firstYarn = steps.findIndex(runsYarn);
+    if (firstYarn === -1) continue;
+    const install = steps.findIndex((step) => step.uses === YARN_INSTALL_ACTION);
+    const node = steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
+    if (install === -1 || install > firstYarn)
+      violations.push(`${file} ${job}: runs yarn before, or without, ${YARN_INSTALL_ACTION}`);
+    else if (node === -1 || node > install)
+      violations.push(`${file} ${job}: ${YARN_INSTALL_ACTION} runs before Node is set up`);
+  }
+  return violations;
+}
+
+describe('yarn-install action in every installing job', () => {
+  for (const file of INSTALLING_WORKFLOWS) {
+    it(`${file}: every job that runs yarn installs through ${YARN_INSTALL_ACTION}, after setup-node`, () => {
+      const text = readFileSync(resolve(REPO_ROOT, '.github/workflows', file), 'utf8');
+      expect(yarnInstallViolations(file, text)).toEqual([]);
+    });
+  }
+
+  it('main.yaml has installing jobs, and node-engine-range-negative-control runs no yarn', () => {
+    const jobs = workflowJobs(MAIN_WORKFLOW);
+    expect(jobs.filter(({ steps }) => steps.some(runsYarn)).length).toBeGreaterThanOrEqual(5);
+    const control = jobs.find(({ job }) => job === 'node-engine-range-negative-control');
+    expect(control?.steps.length).toBeGreaterThan(0);
+    expect(control?.steps.some(runsYarn)).toBe(false);
+  });
+
+  it('a job that swaps the action for threeal/setup-yarn-action is named', () => {
+    const planted = MAIN_WORKFLOW.replace(
+      /( {2}sql-lint:[\s\S]*?)uses: \.\/\.github\/actions\/yarn-install/,
+      '$1uses: threeal/setup-yarn-action@v2'
+    );
+    expect(planted).not.toBe(MAIN_WORKFLOW);
+    expect(yarnInstallViolations('main.yaml', planted)).toEqual([
+      'main.yaml: names threeal/setup-yarn-action',
+      `main.yaml sql-lint: runs yarn before, or without, ${YARN_INSTALL_ACTION}`
+    ]);
+  });
+
+  it('a job whose install precedes setup-node is named', () => {
+    const planted = MAIN_WORKFLOW.replace(
+      /( {2}dependency-audit:[\s\S]*?)( {6}- name: Setup Node\.js 24\.21\.0\n(?: {8}.*\n)+\n)( {6}- name: "Install the dependencies"\n {8}uses: \.\/\.github\/actions\/yarn-install\n\n)/,
+      '$1$3$2'
+    );
+    expect(planted).not.toBe(MAIN_WORKFLOW);
+    expect(yarnInstallViolations('main.yaml', planted)).toEqual([
+      `main.yaml dependency-audit: ${YARN_INSTALL_ACTION} runs before Node is set up`
+    ]);
   });
 });
