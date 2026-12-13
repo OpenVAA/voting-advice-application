@@ -248,10 +248,6 @@
       "openInContestantApp": "Ava kandidaatide rakenduses"
     },
     "pager": {
-      "label": "Leheküljed",
-      "next": "Järgmine lehekülg",
-      "pageOf": "Lehekülg {page}/{pages}",
-      "previous": "Eelmine lehekülg",
       "total": [
         {
           "declarations": ["input total"],

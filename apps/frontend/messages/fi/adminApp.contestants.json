@@ -248,10 +248,6 @@
       "openInContestantApp": "Avaa ehdokassovelluksessa"
     },
     "pager": {
-      "label": "Sivut",
-      "next": "Seuraava sivu",
-      "pageOf": "Sivu {page}/{pages}",
-      "previous": "Edellinen sivu",
       "total": [
         {
           "declarations": ["input total"],

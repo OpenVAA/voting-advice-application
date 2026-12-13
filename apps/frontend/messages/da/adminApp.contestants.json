@@ -248,10 +248,6 @@
       "openInContestantApp": "Åbn i kandidatmodulet"
     },
     "pager": {
-      "label": "Sider",
-      "next": "Næste side",
-      "pageOf": "Side {page} af {pages}",
-      "previous": "Forrige side",
       "total": [
         {
           "declarations": ["input total"],

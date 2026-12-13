@@ -248,10 +248,6 @@
       "openInContestantApp": "Open in Contestant App"
     },
     "pager": {
-      "label": "Pages",
-      "next": "Next page",
-      "pageOf": "Page {page} of {pages}",
-      "previous": "Previous page",
       "total": [
         {
           "declarations": ["input total"],

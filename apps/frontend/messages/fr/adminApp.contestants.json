@@ -248,10 +248,6 @@
       "openInContestantApp": "Ouvrir dans l’application des candidats"
     },
     "pager": {
-      "label": "Pagination",
-      "next": "Page suivante",
-      "pageOf": "Page {page} sur {pages}",
-      "previous": "Page précédente",
       "total": [
         {
           "declarations": ["input total"],

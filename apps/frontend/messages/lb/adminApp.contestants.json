@@ -248,10 +248,6 @@
       "openInContestantApp": "An der Kandidaten-App opmaachen"
     },
     "pager": {
-      "label": "Säiten",
-      "next": "Nächst Säit",
-      "pageOf": "Säit {page} vun {pages}",
-      "previous": "Vireg Säit",
       "total": [
         {
           "declarations": ["input total"],

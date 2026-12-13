@@ -248,10 +248,6 @@
       "openInContestantApp": "Öppna i kandidatappen"
     },
     "pager": {
-      "label": "Sidor",
-      "next": "Nästa sida",
-      "pageOf": "Sida {page} av {pages}",
-      "previous": "Föregående sida",
       "total": [
         {
           "declarations": ["input total"],
