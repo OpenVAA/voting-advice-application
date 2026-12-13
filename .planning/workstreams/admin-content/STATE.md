@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 241 (Wave B; 243 and 244 complete)
-Plan: 241-11 of 11 (gap closure from verification; 241-01..10 complete)
+Plan: 241 all 11 plans complete; closing full run 241-full-r3 (includes 241-11) and re-verification running
 Status: Executing
 Last activity: 2026-12-13
 

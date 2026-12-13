@@ -102,7 +102,7 @@ Plans:
 - [x] 241-08-PLAN.md — contestant page and its components on the kit (wave 4)
 - [x] 241-09-PLAN.md — `admin-a11y-scan` E2E project, markup guard in `lint:check`, admin-kit skill reference (wave 5)
 - [x] 241-10-PLAN.md — phase full E2E run `241-full` (wave 6)
-- [ ] 241-11-PLAN.md — gap closure from verification: LanguageSelector on the kit's select field (KIT-03 one select style; WCAG 2.5.3 label in name), targeted admin-access + admin-a11y-scan (wave 7)
+- [x] 241-11-PLAN.md — gap closure from verification: LanguageSelector on the kit's select field (KIT-03 one select style; WCAG 2.5.3 label in name), targeted admin-access + admin-a11y-scan (wave 7)
 **UI hint**: yes
 
 ### Phase 242: Draft Questions and Categories
@@ -227,7 +227,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 241. Admin Kit and Existing Pages Migrated | v2.21 | 10/11 | In progress | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 11/11 | In progress | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
