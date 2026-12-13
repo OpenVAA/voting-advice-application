@@ -1,10 +1,6 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import { StoredImageSchema } from './storedImage.schema';
-
-/**
- * A localised string as it is stored: an object keyed by locale. Mirrors `LocalizedString` in `../localized.type`.
- */
-const LocalizedStringSchema = z.record(z.string(), z.string());
 
 /**
  * The stored shape of the `app_settings.customization` JSONB column.

@@ -1,14 +1,10 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
   REGISTRATION_MODES
 } from '../../settings/contestantAppSettings';
-
-/**
- * A localised string as it is stored: an object keyed by locale. Mirrors `LocalizedString` in `../localized.type`.
- */
-const LocalizedStringSchema = z.record(z.string(), z.string());
 
 /**
  * The stored form of `NotificationData`.

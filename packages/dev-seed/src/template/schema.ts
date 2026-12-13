@@ -105,6 +105,10 @@ export const TemplateSchema = z
      * `false` makes the project's public data unreadable to anon, which is how the closed-project E2E state is reached (162.1 D-21). Teardown through the CLI (`yarn db:seed:teardown`) reopens the project (D-19).
      */
     openForVoters: z.boolean().optional(),
+    /**
+     * When `false`, the writer uploads no candidate portrait. Absent means `true`.
+     */
+    portraits: z.boolean().optional(),
     elections: perEntityFragment.optional(),
     constituency_groups: perEntityFragment.optional(),
     constituencies: perEntityFragment.optional(),
