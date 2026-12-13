@@ -105,7 +105,7 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Candidate-editing perm. One candidate with one independent nomination and no answers; two info and two opinion categories, a long-text and a multiple-choice info question, an open-answer opinion question. Distinct externalIdPrefix 'e2e-perm-candidate-editing-'.
   'perm-candidate-editing': permCandidateEditingTemplate,
 
-  // Access-gating perm. Serves every access mode, access.voterApp, access.contestantApp and access.underMaintenance, through a per-mode singleton re-seed in its spec, so no dataset of a single mode is registered. Distinct externalIdPrefix 'e2e-perm-access-disable-'.
+  // Access-gating perm. Serves both access modes, access.contestantApp and access.underMaintenance, through a per-mode singleton re-seed in its spec, so no dataset of a single mode is registered. Distinct externalIdPrefix 'e2e-perm-access-disable-'.
   'perm-access-disable': permAccessDisableTemplate,
 
   // Analytics overlay perm. Seeds app_settings analytics.trackEvents:true so the voter-prefs-tracking spec sees usage events beyond the page-view count.

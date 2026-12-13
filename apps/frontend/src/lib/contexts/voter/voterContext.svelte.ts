@@ -3,7 +3,6 @@ import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openv
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, setContext, untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
-import { resolveOrganizationMatching } from '#lib/utils/organizationMatching.ts';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { countAnswers } from './countAnswers';
@@ -119,7 +118,7 @@ export class VoterContextProvider implements VoterContext {
     nominationsAndQuestions: () => this.#nominationsAndQuestions.value,
     minAnswers: () => this.#minAnswers,
     calcSubmatches: () => this.#calcSubmatches,
-    parentMatchingMethod: () => this.#parentMatchingMethod
+    organizationMatchingMethod: () => this.#organizationMatchingMethod
   });
 
   #entityFilters = filterState({
@@ -197,8 +196,8 @@ export class VoterContextProvider implements VoterContext {
       .map(([type]) => type as EntityType)
   );
 
-  /** The parent entity matching method. A missing, empty or unknown stored value resolves to the shipped default, never to `'none'`. */
-  #parentMatchingMethod = $derived(resolveOrganizationMatching(this.#appSettings.matching?.organizationMatching));
+  /** The method with which organizations, factions and alliances are matched. */
+  #organizationMatchingMethod = $derived(this.#appSettings.matching.organizationMatching);
 
   // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has matches for it, otherwise the first type with matches. `undefined` when there is no election or its matches are not built yet.
   //

@@ -438,7 +438,7 @@ export const testIds = {
     consentPrompt: 'voter-consent-prompt',
     home: {
       startButton: 'voter-home-start',
-      // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN under access.voterApp=false maintenance mode), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
+      // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
       page: 'voter-home'
     },
     elections: {

@@ -3,7 +3,7 @@
  *
  * 1. **Session.** A request without a session is redirected to the login page.
  * 2. **The admin's grants in this project.** For a session whose token holds a grant of `ADMIN_GRANTS` somewhere, the grants that reach this project are read once, before any user-level data. A read that fails is logged and the request continues as any user's would. On those grants:
- *    - **Acting as an entity.** When the route names an entity and `isActAs` says the user acts as it (an admin grant reaches the project and no editor grant names that entity), the load serves the admin, not the entity's own users. The user-level data is read as below, and a failed read signs the user out as below. The admin's own gates, `ADMIN_GATES`, are decided on it, and a needed one redirects to the entity's page in the Admin App, as does a closed Admin App and an entity type the project does not serve. Otherwise the load returns `{ gate: null, user, entities: [], actAs }`, where `actAs` names the entity and the lock that holds for its own users. The contestant's gates are never asked and the preferred locale is not stored: both belong to the entity's own users, not to the admin. Nothing of this is stored between requests: every request decides it again from its route and the grants.
+ *    - **Acting as an entity.** When the route names an entity and `isActAs` says the user acts as it (an admin grant reaches the project and no editor grant names that entity), the load serves the admin, not the entity's own users. The user-level data is read as below, and a failed read signs the user out as below. The admin's own gates, `ADMIN_GATES`, are decided on it, and a needed one redirects to the entity's page in the Admin App, as does an entity type the project does not serve. Otherwise the load returns `{ gate: null, user, entities: [], actAs }`, where `actAs` names the entity and the lock that holds for its own users. The contestant's gates are never asked and the preferred locale is not stored: both belong to the entity's own users, not to the admin. Nothing of this is stored between requests: every request decides it again from its route and the grants.
  *    - **Admin-only, no entity.** A session whose grants open the Admin App and not this one, as `isAdminOnly` reads them, on a page that names no entity, is redirected to the Admin App's contestant list, so such a user never meets this app's gates or its empty entity list. A user who also edits a candidate or an organization here stays, on their own entities and on the app's root alike.
  * 3. **User-level data.** `getBasicUserData()`, which carries whether the user's account has a password, the state of its address, whether the identity's own party still has no name, and the user's terms-of-use acceptance for this project. When it cannot be read, or does not say as a boolean whether the account has a password, the user is signed out and redirected to the login page with `loginFailed`: a fact that was not read is neither "set" nor "not set". When the request's locale is one of the supported locales and differs from the preferred locale stored with the account, it is stored as the account's preferred locale, the locale the account's mail is sent in, before the gates so that a gated user is covered too; a failed store is logged and changes nothing else. The application settings are read next, once: a failed read is logged and answered with empty settings, which read as the shipped defaults.
  * 4. **Gates.** `firstNeededGate` over `CONTESTANT_GATES` decides, on the user-level data and two facts of the request, whether the user must pass a gate. The two facts are the identity provider's arrival marker, read from its cookie, and whether answers are locked, read from the settings. When a gate applies the load returns `{ gate, user, arrival }` and nothing below runs, so neither the entity list nor an entity is read for a gated user.
@@ -120,7 +120,7 @@ export async function load(event) {
   }
 
   /**
-   * The application settings, through this request's own provider instance, built over the same cookie-bearing client. A failed read is logged and answered with empty settings, which the accessors read as the shipped defaults: contestant editing open, the default served types, the Admin App open.
+   * The application settings, through this request's own provider instance, built over the same cookie-bearing client. A failed read is logged and answered with empty settings, which the accessors read as the shipped defaults: contestant editing open and the default served types.
    */
   async function readAppSettings(): Promise<DPDataType['appSettings']> {
     const dataProvider = createDataProvider({ fetch, locals });
@@ -133,7 +133,7 @@ export async function load(event) {
   }
 
   /**
-   * The data of an admin acting as the entity the route names. Every refusal leads to that entity's page in the Admin App, which says why when it can: the admin's own gate, a closed Admin App or an entity type the project does not serve.
+   * The data of an admin acting as the entity the route names. Every refusal leads to that entity's page in the Admin App, which says why when it can: the admin's own gate or an entity type the project does not serve.
    */
   async function actAsData(type: string, id: string) {
     const adminContestantPage = buildRoute({
@@ -146,7 +146,6 @@ export async function load(event) {
     if (!admin) return await signOutToLogin(event, lang, 'loginFailed');
     if (firstNeededGate({ user: admin }, ADMIN_GATES) !== null) return redirect(303, adminContestantPage);
     const appSettings = await readAppSettings();
-    if (appSettings?.access?.adminApp === false) return redirect(303, adminContestantPage);
     if (!getServedEntityTypes(appSettings).includes(type as ServedEntityType))
       return redirect(303, adminContestantPage);
     const actAs: ActAsState = {

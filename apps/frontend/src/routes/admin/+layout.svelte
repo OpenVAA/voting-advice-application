@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts">
-  import { Layout, MaintenancePage } from '#layouts/main/index.ts';
+  import { Layout } from '#layouts/main/index.ts';
   import { Alert } from '#lib/components/alert/index.ts';
   import { initAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -23,10 +23,9 @@
   // Init Admin Context
   ////////////////////////////////////////////////////////////////////
 
-  // `appType` is a rune handle from AdminContext (inherited from AppContext); `appType.set(...)` uses that handle's own `.set`. `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
+  // `appType` is a rune handle from AdminContext (inherited from AppContext); `appType.set(...)` uses that handle's own `.set`.
   const ctx = initAdminContext();
   const { appType, t } = ctx;
-  const appSettings = $derived(ctx.appSettings);
   appType.set('admin');
 
   // The session's load does not run again on a link, so `isAuthenticated` can stay true after the session has gone. The gate sends a live session away from an entry route, so a request that reaches one found no session.
@@ -51,20 +50,14 @@
   let isDrawerOpen = $state(false);
 </script>
 
-{#if !appSettings.access.adminApp}
-  <MaintenancePage
-    title={t('adminApp.common.notAccessible.title')}
-    content={t('adminApp.common.notAccessible.content')} />
-{:else}
-  <Layout {menuId} bind:isDrawerOpen>
-    {#snippet menu()}
-      <AdminNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
-    {/snippet}
-    {@render children?.()}
-  </Layout>
-  {#if ctx.logoutFailed}
-    <Alert title={t('error.general')} icon="warning" onClose={ctx.clearLogoutFailure}>
-      {t('common.logoutFailed')}
-    </Alert>
-  {/if}
+<Layout {menuId} bind:isDrawerOpen>
+  {#snippet menu()}
+    <AdminNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
+  {/snippet}
+  {@render children?.()}
+</Layout>
+{#if ctx.logoutFailed}
+  <Alert title={t('error.general')} icon="warning" onClose={ctx.clearLogoutFailure}>
+    {t('common.logoutFailed')}
+  </Alert>
 {/if}

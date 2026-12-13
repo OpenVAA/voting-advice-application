@@ -17,14 +17,12 @@ Displays information about the application.
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { resolveOrganizationMatching } from '#lib/utils/organizationMatching.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
-  const organizationMatching = $derived(resolveOrganizationMatching(appSettings.matching?.organizationMatching));
 
   const { topBarSettings } = getLayoutContext();
   topBarSettings.use({
@@ -53,10 +51,14 @@ Displays information about the application.
     {@html sanitizeHtml(t('about.content'))}
   </div>
 
-  {#if organizationMatching !== 'none'}
+  {#if appSettings.matching.organizationMatching !== 'none'}
     <h2 class="mb-md mt-xl">{t('about.organizationMatching.title')}</h2>
     <div data-testid="voter-about-organization-matching">
-      {@html sanitizeHtml(t('about.organizationMatching.content', { partyMatchingMethod: organizationMatching }))}
+      {@html sanitizeHtml(
+        t('about.organizationMatching.content', {
+          organizationMatching: appSettings.matching.organizationMatching
+        })
+      )}
     </div>
   {/if}
 

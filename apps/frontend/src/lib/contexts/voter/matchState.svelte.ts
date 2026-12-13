@@ -1,6 +1,5 @@
-import { ENTITY_TYPE } from '@openvaa/data';
+import { ENTITY_TYPE, removeDuplicates } from '@openvaa/data';
 import { imputeParentAnswers, unwrapProxiedMatch } from '#lib/utils/matching/index.ts';
-import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import { countAnswers } from './countAnswers';
 import { Voter } from './voter';
 import type { Id } from '@openvaa/core';
@@ -24,7 +23,7 @@ import type { SelectionTree } from './selectionTree.type';
  * @param algorithm - The matching algorithm
  * @param minAnswers - A getter returning the minimum number of answers required to perform matching, default `1`
  * @param calcSubmatches - A getter returning the `entityType`s for which to calculate submatches, default `[]`
- * @param parentMatchingMethod - A getter returning the parent matching method. `'impute'` preimputes answers for `Nomination`s with children, `'answersOnly'` matches parents on their own answers, and `'none'` leaves organizations, factions and alliances unmatched: they are returned as plain nominations, without a score.
+ * @param organizationMatchingMethod - A getter returning `matching.organizationMatching`. `'impute'` preimputes answers for `Nomination`s with children, `'answersOnly'` matches parents on their own answers, and `'none'` leaves organizations, factions and alliances unmatched: they are returned as plain nominations, without a score.
  * @returns A reactive match tree value.
  */
 type MatchStateDeps = {
@@ -33,7 +32,7 @@ type MatchStateDeps = {
   algorithm: MatchingAlgorithm;
   minAnswers: () => number;
   calcSubmatches: () => Array<EntityType>;
-  parentMatchingMethod: () => AppSettings['matching']['organizationMatching'];
+  organizationMatchingMethod: () => AppSettings['matching']['organizationMatching'];
 };
 
 class MatchStateImpl {
@@ -48,7 +47,7 @@ class MatchStateImpl {
     const nq = this.#deps.nominationsAndQuestions();
     const minAns = this.#deps.minAnswers() ?? 1;
     const submatches = this.#deps.calcSubmatches() ?? [];
-    const parentMethod = this.#deps.parentMatchingMethod();
+    const organizationMatching = this.#deps.organizationMatchingMethod();
 
     const voter = new Voter(currentAnswers);
     const tree: Partial<MatchTree> = {};
@@ -66,9 +65,9 @@ class MatchStateImpl {
           continue;
         }
 
-        // `none` means no party matching: parent entities are listed without a score, like any entity type before the voter has answered enough questions.
+        // `none` means no organization matching: organizations, factions and alliances are listed without a score, like any entity type before the voter has answered enough questions.
         if (
-          parentMethod === 'none' &&
+          organizationMatching === 'none' &&
           (entityType === ENTITY_TYPE.Organization ||
             entityType === ENTITY_TYPE.Faction ||
             entityType === ENTITY_TYPE.Alliance)
@@ -91,7 +90,7 @@ class MatchStateImpl {
         // Possibly impute parent entity answers
         let proxies: Array<MatchingProxy<AnyNominationVariant>> | undefined;
         if (entityType === ENTITY_TYPE.Organization || entityType === ENTITY_TYPE.Faction) {
-          switch (parentMethod) {
+          switch (organizationMatching) {
             case 'impute':
               proxies = imputeParentAnswers({
                 nominations: nominations as Array<OrganizationNomination | FactionNomination>,
@@ -106,12 +105,12 @@ class MatchStateImpl {
             case 'answersOnly':
               break;
             default:
-              throw new Error(`Unsupported parent matching method: ${parentMethod}`);
+              throw new Error(`Unsupported organization matching method: ${organizationMatching}`);
           }
         } else if (entityType === ENTITY_TYPE.Alliance) {
           // Org-first invariant: this branch reads orgProxiesById which is populated by the Organization branch above. The default seed orders sections ['candidate', 'organization', 'alliance'] so Org runs before Alliance within each electionContent iteration. A customer override that listed alliance first would result in an empty orgProxiesById Map; the alliance pass would then fall back to entity-answer reads (which are null for alliances → no impute → match scores degrade silently).
           // See JSDoc on imputeParentAnswers for the broader cascading-proxy pattern.
-          switch (parentMethod) {
+          switch (organizationMatching) {
             case 'impute':
               proxies = imputeParentAnswers({
                 nominations: nominations as Array<AllianceNomination>,
@@ -122,7 +121,7 @@ class MatchStateImpl {
             case 'answersOnly':
               break;
             default:
-              throw new Error(`Unsupported parent matching method: ${parentMethod}`);
+              throw new Error(`Unsupported organization matching method: ${organizationMatching}`);
           }
         }
 

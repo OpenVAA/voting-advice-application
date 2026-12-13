@@ -304,7 +304,7 @@ describe('SupabaseDataProvider', () => {
 
     it('fetches from app_settings table and returns the validated settings JSONB', async () => {
       const mockSettings = {
-        access: { contestantApp: true, voterApp: true, adminApp: false },
+        access: { contestantApp: true, underMaintenance: false },
         header: { showFeedback: true, showHelp: true }
       };
       mockSupabase._mockResponses['app_settings'] = {
@@ -380,12 +380,12 @@ describe('SupabaseDataProvider', () => {
     });
 
     // REGRESSION (162.1 D-16). Zero `app_settings` rows is what anon reads on a project that is not open for voters. The provider used to map that to `{}`, the voter app then rejected the empty election data in the root layout, and every route including both login pages rendered the global error page. Zero rows now asks the project's own openness, and only that answer decides.
-    it('returns the voter app as inaccessible when zero settings rows come back and the project is not open for voters', async () => {
+    it('answers the project as closed when zero settings rows come back and the project is not open for voters', async () => {
       mockClosedProject(NOTHING_DECLARED);
 
-      const result = (await provider.getAppSettings()) as DynamicSettingsTestNarrow;
+      const result = await provider.getAppSettings();
 
-      expect(result.access?.voterApp).toBe(false);
+      expect(result.projectClosed).toBe(true);
       // The whole `access` object is carried over the shipped defaults, so the other gates are stated in the provider's own answer.
       expect(result.access?.contestantApp).toBe(true);
       expect(mockSupabase.rpc).toHaveBeenCalledWith('project_open_for_voters', {
@@ -416,13 +416,14 @@ describe('SupabaseDataProvider', () => {
         });
       });
 
-      it('answers the shipped access gates with the voter app closed and the shipped contestant app root when the project declares nothing', async () => {
+      it('answers the project as closed, the shipped access gates and the shipped contestant app root when the project declares nothing', async () => {
         mockClosedProject(NOTHING_DECLARED);
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -440,7 +441,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: true },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -453,7 +455,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -470,7 +473,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: true },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -483,7 +487,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -507,7 +512,7 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(result.contestantApp?.servedEntityTypes).toEqual({
           candidate: { registrationModes: ['email', 'code'] },
           organization: { registrationModes: [] }
@@ -538,8 +543,7 @@ describe('SupabaseDataProvider', () => {
         expect(result.access).toEqual({
           ...dynamicSettings.access,
           contestantApp: false,
-          contestantEditing: 'locked',
-          voterApp: false
+          contestantEditing: 'locked'
         });
         expect(records).toHaveLength(0);
       });
@@ -551,7 +555,7 @@ describe('SupabaseDataProvider', () => {
         });
         const locked = await provider.getAppSettings();
 
-        expect(locked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'locked', voterApp: false });
+        expect(locked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'locked' });
 
         mockClosedProject({
           access: { contestantApp: null, contestantEditing: 'open' },
@@ -559,7 +563,7 @@ describe('SupabaseDataProvider', () => {
         });
         const unlocked = await provider.getAppSettings();
 
-        expect(unlocked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'open', voterApp: false });
+        expect(unlocked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'open' });
       });
 
       it('leaves a contestant editing that is null out, so that the shipped one stands', async () => {
@@ -572,7 +576,7 @@ describe('SupabaseDataProvider', () => {
 
         // The shipped value itself, so a change to the defaults cannot make the comparison pass on something else.
         expect(dynamicSettings.access.contestantEditing).toBe('open');
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(0);
       });
 
@@ -586,12 +590,11 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp']);
+        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp', 'projectClosed']);
         expect(result.contestantApp?.questions).toEqual({ hideHero: false, hideVideo: false });
         expect(result.access).toEqual({
           ...dynamicSettings.access,
           contestantApp: false,
-          voterApp: false,
           underMaintenance: false,
           contestantEditing: 'locked'
         });
@@ -612,7 +615,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(1);
         expect(records[0].severityText).toBe('ERROR');
         expect(records[0].attributes).toEqual({
@@ -633,7 +636,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(1);
       });
 
@@ -676,11 +679,14 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('asks neither RPC when the caller can read the settings row', async () => {
-      mockSupabase._mockResponses['app_settings'] = { data: { settings: { access: { voterApp: true } } }, error: null };
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { access: { contestantApp: true } } },
+        error: null
+      };
 
       const result = await provider.getAppSettings();
 
-      expect(result).toEqual({ access: { voterApp: true } });
+      expect(result).toEqual({ access: { contestantApp: true } });
       expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 

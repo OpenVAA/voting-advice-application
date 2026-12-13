@@ -41,7 +41,7 @@ const DEFAULT_SETTINGS = {
   candidate: ['email', 'code'] as Modes,
   organization: [] as Modes,
   answersLocked: false,
-  voterApp: false
+  projectClosed: true
 };
 
 const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
@@ -56,7 +56,8 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
           settings.entityTypes.map((entityType) => [entityType, { registrationModes: settings[entityType] }])
         )
       },
-      access: { contestantEditing: settings.answersLocked ? 'locked' : 'open', voterApp: settings.voterApp }
+      projectClosed: settings.projectClosed,
+      access: { contestantEditing: settings.answersLocked ? 'locked' : 'open' }
     };
   }
 }));
@@ -614,10 +615,10 @@ describe('the links under the entries', () => {
     expect(precedes(one(target, SIGN_IN), help), 'the help link follows the entries').toBe(true);
   });
 
-  it('leads to the voter app only where it is accessible', () => {
+  it('leads to the voter app only while the project is open', () => {
     const target = render();
     expect(target.querySelector(VOTER_APP)).toBeNull();
-    box.set({ voterApp: true });
+    box.set({ projectClosed: false });
     flushSync();
     one(target, VOTER_APP).click();
     expect(goto).toHaveBeenCalledWith(buildRoute({ route: 'Home' }, { params: {} }), { refreshAll: true });

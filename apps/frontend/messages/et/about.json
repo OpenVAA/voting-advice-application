@@ -7,12 +7,12 @@
     "organizationMatching": {
       "content": [
         {
-          "declarations": ["input partyMatchingMethod"],
-          "selectors": ["partyMatchingMethod"],
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
           "match": {
-            "partyMatchingMethod=answersOnly": "<p>Erakondade tulemused on arvutatud erakondade antud vastuste põhjal.</p> ",
-            "partyMatchingMethod=impute": "<p>Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste mediaani või moodi põhjal.</p> <p>Pane tähele, et erakonna kandidaadid võivad küsimustes oma erakonnaga eriarvamusel olla, seega ei pruugi nii arvutatud seisukoht vastata erakonna seisukohale.</p>",
-            "partyMatchingMethod=*": "<p>Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste põhjal.</p>"
+            "organizationMatching=answersOnly": "<p>Erakondade tulemused on arvutatud erakondade antud vastuste põhjal.</p> ",
+            "organizationMatching=impute": "<p>Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste mediaani või moodi põhjal.</p> <p>Pane tähele, et erakonna kandidaadid võivad küsimustes oma erakonnaga eriarvamusel olla, seega ei pruugi nii arvutatud seisukoht vastata erakonna seisukohale.</p>",
+            "organizationMatching=*": "<p>Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste põhjal.</p>"
           }
         }
       ],

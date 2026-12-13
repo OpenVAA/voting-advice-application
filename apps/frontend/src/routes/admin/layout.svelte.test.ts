@@ -42,9 +42,6 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
   initAdminContext: () => ({
     appType: { set: () => undefined },
     t: (key: string) => key,
-    appSettings: {
-      access: { adminApp: true }
-    },
     clearLogoutFailure,
     get logoutFailed() {
       return state.logoutFailed;
@@ -64,7 +61,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 }));
 
 // The components the layout renders around its page and its message, none of which these cases look at. Each stand-in renders nothing.
-vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
+vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined }));
 vi.mock('#lib/dynamic-components/navigation/admin/index.ts', () => ({ AdminNav: () => undefined }));
 
 const AdminLayout = (await import('./+layout.svelte')).default;

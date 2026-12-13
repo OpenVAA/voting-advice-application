@@ -96,11 +96,9 @@ describe('BASE_APP_SETTINGS — base dataset settings contract', () => {
     });
   });
 
-  it('access block enables candidate/voter/admin apps, not under maintenance, contestant editing open', () => {
+  it('access block enables the contestant app, not under maintenance, contestant editing open', () => {
     expect(BASE_APP_SETTINGS.access).toEqual({
       contestantApp: true,
-      voterApp: true,
-      adminApp: true,
       underMaintenance: false,
       contestantEditing: 'open'
     });

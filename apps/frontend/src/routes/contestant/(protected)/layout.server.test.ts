@@ -4,7 +4,7 @@
  * The load runs four stages (session, user-level data and the settings, gates, the served entity list) and reads no entity: that is the entity-level load's, one level down. What this file holds:
  *
  * 0. **A session whose grants in this project open the Admin App and not this one, on a page that names no entity,** is redirected to the Admin App's contestant list before anything is read, so such a user meets none of this app's gates. A project, account or global admin is, and so is a project editor; an admin who also edits a candidate or an organization and the editor of an entity alone are not. The grants are the writer's read of those that reach this project, asked only of a session whose token holds an admin grant: an admin of another project only stays, an admin here who edits a candidate of another project only is redirected, and a read that fails is logged and redirects nobody.
- * 0a. **An admin on a page that names an entity acts as it**, unless an editor grant of theirs names that very entity: the load returns no gate, the admin, no entities and the act-as state, which names the entity and the lock the settings put on its own users. Neither the contestant's gates nor the entity list are asked, and the preferred locale is not stored, whatever the admin's terms acceptance, address or arrival marker. The admin's own gate, a closed Admin App and an entity type the project does not serve each redirect to the entity's page in the Admin App. An admin who edits the entity, a candidate's editor on another entity's page, an admin of another project only and a failed read of the grants all take the path of any user, and a token with no admin grant is not asked for the grants at all.
+ * 0a. **An admin on a page that names an entity acts as it**, unless an editor grant of theirs names that very entity: the load returns no gate, the admin, no entities and the act-as state, which names the entity and the lock the settings put on its own users. Neither the contestant's gates nor the entity list are asked, and the preferred locale is not stored, whatever the admin's terms acceptance, address or arrival marker. The admin's own gate and an entity type the project does not serve each redirect to the entity's page in the Admin App. An admin who edits the entity, a candidate's editor on another entity's page, an admin of another project only and a failed read of the grants all take the path of any user, and a token with no admin grant is not asked for the grants at all.
  * 1. **A gated user gets the gate, the user and the arrival marker, and nothing else.** The settings are read once, before the gates; the entity list is not read and nobody is signed out, so no outcome of a later stage can pre-empt the gate. The list read is set up to REJECT in that case, so reaching it would fail it. A user whose account has no password gets the set-password gate, before the terms of use. An identity-provider account with no address gets the identity-provider gate.
  * 1a. **The two facts of the request.** The arrival marker is read from its cookie, and only `created` and `existing` count; the answers lock is read from the settings, and a failed settings read leaves answers unlocked. The marker only adds the identity-provider gate.
  * 2. **A user past the gates gets the user and the served entities**: the list is read after the user-level data and filtered by the entity types the project serves. The result holds no entity data, no question data and no part of the session.
@@ -420,15 +420,6 @@ describe('routes/contestant/(protected)/+layout.server.ts — an admin acting as
     expect(redirected).toMatchObject({ status: 303, location: ADMIN_CONTESTANT_ROUTE });
     expect(getUserEntities).not.toHaveBeenCalled();
     expect(updateUserSettings).not.toHaveBeenCalled();
-  });
-
-  it("redirects to the entity's page in the Admin App while the Admin App is closed", async () => {
-    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
-    getAppSettings.mockResolvedValue({ ...settingsServing(['candidate']), access: { adminApp: false } });
-
-    const redirected = await redirectOf(makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS }));
-
-    expect(redirected).toMatchObject({ status: 303, location: ADMIN_CONTESTANT_ROUTE });
   });
 
   it("redirects to the entity's page in the Admin App for an entity type the project does not serve", async () => {

@@ -24,7 +24,7 @@ The settings and their types are documented in [dynamicSettings.type.ts](https:/
 
 Settings related to a user survey. If not defined, no survey will be shown. Not defined by default.
 
-- `linkTemplate`: The link to the survey. This is passed to the translation function, which will replace `{sessionId}` with the URL-encoded session id if available or an empty string otherwise.
+- `linkTemplate`: The link to the survey, required when `survey` is set: a `survey` without it is ignored. This is passed to the translation function, which will replace `{sessionId}` with the URL-encoded session id if available or an empty string otherwise.
 - `showIn`: Where the survey prompt should be shown: any of `frontpage`, `entityDetails`, `navigation` and `resultsPopup`. The `resultsPopup` option means that the survey will be shown in a popup after a timeout starting when the user reaches the results page. Use `results.showSurveyPopup` to set the delay.
 
 ### `entityDetails`
@@ -79,10 +79,10 @@ Settings controlling which entities are shown in the app.
 Settings related to the matching algorithm.
 
 - `minimumAnswers`: The minimum number of voter answers needed before matching results are available. Default: `5`.
-- `organizationMatching`: The method with which parties are matched. The options are:
-  - `none`: no party matching is done
-  - `answersOnly`: matching is only performed on the parties' explicit answers
-  - `impute`: missing party answers are substituted with an answer imputed from the party's candidates' answers. This is the default.
+- `organizationMatching`: The method with which parties are matched, and with them factions and electoral alliances. The options are:
+  - `none`: parties, factions and alliances are listed without a match score
+  - `answersOnly`: they are matched on their own explicit answers only
+  - `impute`: a party's or faction's missing answers are substituted with an answer imputed from its candidates' answers, and an alliance's from its member parties' answers. This is the default.
 
 ### `questions`
 
@@ -134,13 +134,13 @@ Settings related to election and constituency selection in VAAs with multiple el
 Settings related to access to the applications.
 
 - `contestantApp`: If `true`, the Contestant App (the app candidates and parties use, named after `servedEntityTypes`; see below) can be accessed. Default: `true`.
-- `voterApp`: If `true`, the Voter App can be accessed. Default: `true`.
-- `adminApp`: If `true`, the Admin App can be accessed. Default: `true`.
 - `underMaintenance`: If `true`, an under maintenance error page will be shown when attempting to access any part of the app. Default: `false`.
 - `contestantEditing`: What candidates and parties may still edit in the Contestant App. Administrators and project editors can always edit everything. Default: `open`.
   - `open`: Candidates and parties edit their answers, profile and nominations.
   - `nominationsLocked`: They can no longer add, change or remove their own nominations, and still edit their answers and profile.
   - `locked`: They can no longer edit anything, and no way to register is offered.
+
+There is no setting that closes the Voter App or the Admin App. The Voter App is closed to the public while the project is not open for voters, which is set on the project itself rather than in the settings, and who may use the Admin App is decided by the users' rights. The former settings `access.voterApp` and `access.adminApp` are not read: the app rejects a stored `access` that still names either as a whole, and reads its other values, `contestantApp` included, at their defaults until the old key is removed.
 
 ### `notifications`
 

@@ -25,7 +25,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
 - `contestantApp.servedEntityTypes`: The entity types the project serves and the registration modes of each, which decide the app's name in the heading, whether "Register" is offered, as `listedRegistrationModes` reads them, and whether "Sign in with Bank ID" is, as `identityProviderSignInOffered` reads them.
 - `access.contestantEditing`: Whether the locked sentence is shown, which it is under `locked`. While it is, no registration mode is listed.
-- `access.voterApp`: Whether a link to the voter app is shown.
+- `projectClosed`: Whether a link to the voter app is shown, which it is unless the project is closed for voters.
 
 -->
 
@@ -195,7 +195,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         href={getRoute.current('ContestantAppHelp')}
         text={t('contestantApp.help.title')}
         data-testid="login-help-link" />
-      {#if contestantCtx.appSettings.access.voterApp}
+      {#if !contestantCtx.appSettings.projectClosed}
         <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
         <Button
           onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
