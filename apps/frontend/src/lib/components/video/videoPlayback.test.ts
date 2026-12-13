@@ -88,9 +88,10 @@ describe('transition: phase × event matrix', () => {
   });
 
   it.each(phaseTable({ paused: 'playing', ended: 'playing' }))('%s + playing → %s', (from, to) => {
-    expect(transition(stateIn(from), { type: 'playing' }).phase, 'only the promise starts poster or starting-main').toBe(
-      to
-    );
+    expect(
+      transition(stateIn(from), { type: 'playing' }).phase,
+      'only the promise starts poster or starting-main'
+    ).toBe(to);
   });
 
   it.each(phaseTable({ playing: 'ended' }))('%s + ended → %s', (from, to) => {
@@ -152,9 +153,12 @@ describe('transition: stale tokens', () => {
 });
 
 describe('transition: load token', () => {
-  it.each([['load', loadEvent()] as const, ['unload', { type: 'unload' } as const]])('%s increments it', (_l, event) => {
-    expect(transition(stateIn('playing'), event).loadToken).toBe(TOKEN + 1);
-  });
+  it.each([['load', loadEvent()] as const, ['unload', { type: 'unload' } as const]])(
+    '%s increments it',
+    (_l, event) => {
+      expect(transition(stateIn('playing'), event).loadToken).toBe(TOKEN + 1);
+    }
+  );
 
   const OTHERS: Array<[PlaybackPhase, PlaybackEvent]> = [
     ['loop', { type: 'toggleLoop' }],
