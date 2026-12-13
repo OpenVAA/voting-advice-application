@@ -263,7 +263,8 @@ test.describe('the contestant list', () => {
     page
   }) => {
     const jobsPath = buildRoute({ route: 'AdminAppJobs', locale: 'en' });
-    const factorAnalysisPath = buildRoute({ route: 'AdminAppFactorAnalysis', locale: 'en' });
+    // The Admin App has no factor-analysis page, so the path is written out rather than built from a ROUTE key.
+    const factorAnalysisPath = '/admin/factor-analysis';
     // The base locale is served without a prefix; every other locale carries its code as the first path segment.
     const locales = [
       { locale: 'en', home: buildRoute({ route: 'AdminAppHome', locale: 'en' }), prefix: '(?:/en)?' },
