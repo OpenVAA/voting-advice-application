@@ -44,37 +44,53 @@ export type Database = {
       };
       admin_audit_log: {
         Row: {
+          account_id: string | null;
           action: string;
           actor_id: string | null;
           created_at: string;
-          entity_id: string;
-          entity_type: Database['public']['Enums']['entity_type'];
+          details: NonNullable<Json>;
+          entity_id: string | null;
+          entity_type: Database['public']['Enums']['entity_type'] | null;
           fields: string[];
           id: number;
-          project_id: string;
+          project_id: string | null;
+          subject_user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          account_id?: string | null;
           action: string;
           actor_id?: string | null;
           created_at?: string;
-          entity_id: string;
-          entity_type: Database['public']['Enums']['entity_type'];
+          details?: NonNullable<Json>;
+          entity_id?: string | null;
+          entity_type?: Database['public']['Enums']['entity_type'] | null;
           fields?: string[];
           id?: never;
-          project_id: string;
+          project_id?: string | null;
+          subject_user_id?: string | null;
         };
         Update: {
+          account_id?: string | null;
           action?: string;
           actor_id?: string | null;
           created_at?: string;
-          entity_id?: string;
-          entity_type?: Database['public']['Enums']['entity_type'];
+          details?: NonNullable<Json>;
+          entity_id?: string | null;
+          entity_type?: Database['public']['Enums']['entity_type'] | null;
           fields?: string[];
           id?: never;
-          project_id?: string;
+          project_id?: string | null;
+          subject_user_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'admin_audit_log_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'admin_audit_log_project_id_fkey';
             columns: ['project_id'];
