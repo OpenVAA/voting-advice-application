@@ -706,6 +706,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        no tenant zone (`validate_project_domain`), and `OV104` the primary host demoted directly,
        moved away or deleted while its project has other hosts (`validate_project_domain`,
        `enforce_project_domain_primary`). No adapter maps them yet. `80-project-domains.test.sql`.
+     - **`OV105` is a feedback row for an archived project**, raised by the `enforce_feedback_project`
+       trigger of `public.feedback` (`107-feedback.sql`, SECURITY DEFINER) for every writer. A
+       suspended project still takes feedback. No adapter maps it.
+       `34-feedback-project-guard.test.sql`.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.

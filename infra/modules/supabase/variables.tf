@@ -30,7 +30,7 @@ variable "public_origin" {
 }
 
 variable "tenant_zone" {
-  description = "The zone whose every subdomain's confirm page is an allowed redirect, for example vaa.staging.example.org: the allow list gains https://*.<tenant_zone> followed by each callback path. The auth service's * stops at a dot, so exactly one label in front of the zone is admitted. Null for a single-domain deployment. The deployment's AWS root takes the same value."
+  description = "The zone whose every subdomain's confirm page is an allowed redirect, for example vaa.staging.example.org: the allow list gains https://*.<tenant_zone> followed by each callback path. The auth service's * stops at a dot, so of the zone's hosts exactly one label in front of the zone is admitted; it does not stop at a query mark, so the list is not the boundary of a tenant host and a redirect target taken from a request is checked by its parsed host first. Null for a single-domain deployment. The deployment's AWS root takes the same value."
   type        = string
   default     = null
 

@@ -248,6 +248,22 @@ describe('isRedirectAdmitted', () => {
   });
 
   it.each([
+    ['a host that ends at a query mark', 'http://evil-host?x.localhost:5173/auth/confirm'],
+    ['an address written in hexadecimal before a query mark', 'http://0xC0000201?x.localhost:5173/auth/confirm'],
+    ['a query', 'http://t.localhost:5173/auth/confirm?next=1'],
+    ['a fragment', 'http://t.localhost:5173/auth/confirm#x'],
+    ['credentials', 'http://user:secret@t.localhost:5173/auth/confirm'],
+    ['a host that a parser rewrites', 'http://T.localhost:5173/auth/confirm']
+  ])('is false for a requested URL with %s, even when the service answers with it', (_label, asked) => {
+    expect(isRedirectAdmitted({ requested: asked, location: asked })).toBe(false);
+  });
+
+  it('is true for a tenant subdomain the service answers with', () => {
+    const asked = 'http://t.localhost:5173/fi/auth/confirm';
+    expect(isRedirectAdmitted({ requested: asked, location: `${asked}#error=access_denied` })).toBe(true);
+  });
+
+  it.each([
     ['a missing header', null],
     ['an undefined header', undefined],
     ['an empty header', ''],
