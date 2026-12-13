@@ -299,10 +299,10 @@ jobs:
       - name: "Run yarn check:schema-equivalence (schema/ and migrations/ build the same database)"
         run: yarn check:schema-equivalence
 
-      # Runs infra/scripts/bootstrap.sql more than once on a fresh database in an isolated instance of its own and
-      # asserts the rows it writes. It stops that instance before it exits, so it runs before the shared
-      # stack starts.
-      - name: "Run the bootstrap check (bootstrap.sql writes its rows and a second run keeps them)"
+      # Runs infra/scripts/bootstrap.sql and each of its two steps alone on a fresh database in an isolated
+      # instance of its own and asserts the rows they write and their refusals. It stops that instance
+      # before it exits, so it runs before the shared stack starts.
+      - name: "Run the bootstrap check (the one command, each step alone, and their refusals)"
         run: bash infra/scripts/check-bootstrap.sh
 
       # Runs infra/scripts/contestant-access.sql against a row bootstrap.sql wrote, in an isolated instance of its own,
