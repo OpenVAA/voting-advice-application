@@ -45,7 +45,7 @@ export const INTERCHANGE_CHOICE_QUESTION_TYPES = [
 ] as const satisfies ReadonlyArray<InterchangeQuestionType>;
 
 /** The category types, as the database's `category_type` enum names them. */
-export const INTERCHANGE_CATEGORY_TYPES = ['info', 'opinion', 'default'] as const;
+export const INTERCHANGE_CATEGORY_TYPES = ['info', 'opinion'] as const;
 
 /** The entity types an `entity_type` list may name, as the database's `entity_type` enum names them. */
 export const INTERCHANGE_ENTITY_TYPES = ['candidate', 'organization', 'faction', 'alliance'] as const;
