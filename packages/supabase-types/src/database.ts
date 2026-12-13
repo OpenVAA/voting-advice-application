@@ -1531,6 +1531,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_pending_tasks_across: {
+        Args: { p_kind: string; p_limit: number; p_offset: number; p_project_ids: string[]; p_search: string };
+        Returns: Json;
+      };
       admin_project_people: {
         Args: {
           p_limit?: number;

@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Authority, queue and audit
 --
--- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its open invitations under the invitation read map, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row.
+-- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its open invitations under the invitation read map, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row. One more read, admin_pending_tasks_across, answers one page of pending tasks over every project the caller reaches or a given list, each row naming its project, ordered and paged by one query under the rules of admin_pending_tasks, a project where the caller lacks `project.edit_entities` contributing nothing and raising nothing.
 --
 -- WHAT IT LEAVES. public.grant_role_permissions, public.user_can, the invitation policies, public.admin_pending_tasks, the 24 contestant actions and the three writers of entity rows, private.audit_record, private.audit_record_as and private.audit_acting_write.
 --------------------------------------------------------------------------------
@@ -815,3 +815,299 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.admin_revoke_grant (uuid, uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_pending_tasks_across: one page of pending tasks over many projects, oldest first
+--
+-- Arguments: the projects, null for every project or a list (a NULL entry and a repeated id are ignored); the kind, null for every kind or one of `requested-party`, `requested-alliance`, `placeholder`, `unconfirmed` and `name-change` (any other raises 22023, asked first); a free-text query; the offset, at least 0; and the page size, clamped to 1..50.
+--
+-- The working set is the projects asked for where the caller holds `project.edit_entities`, computed once before the query. A project outside it, listed or not, existing or not, contributes no row and raises nothing, so the reply tells no one which project ids exist.
+--
+-- Returns `{ "rows", "total", "projects" }`: the page, ordered by `sort_at`, kind and id across every project of the working set; the number of rows that pass the filters; and the working set, ordered by name and id, each `{ "id", "name", "default_locale", "may_resolve" }`, `may_resolve` being whether the caller holds `nomination.confirm` on that project. Each row is `{ "project_id", "task" }`, `task` being the row admin_pending_tasks returns for that task. An empty working set answers `{ "rows": [], "total": 0, "projects": [] }`.
+--
+-- The kinds, the grouping of requested parents, the accept effect's name match, the search and the order are those of admin_pending_tasks (509-admin-nomination-review-rpcs.sql), asked of each row's own project; 87-pending-tasks-across.test.sql pins the two equal for one project, so a change to one is a change to both. There is no election filter: an election belongs to one project, and the per-project call filters by election. It writes nothing.
+--
+-- SECURITY DEFINER for the reasons admin_pending_tasks is: the placeholder test reads public.grants, and a parent's name is returned where the caller's policies might refuse it. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_pending_tasks_across (
+  p_project_ids uuid[],
+  p_kind text,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
+  v_search text := NULLIF(lower(btrim(p_search)), '');
+  v_projects uuid[];
+  v_result jsonb;
+BEGIN
+  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'placeholder', 'unconfirmed', 'name-change') THEN
+    RAISE EXCEPTION 'admin_pending_tasks_across: unknown kind'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(array_agg(p.id ORDER BY p.id), '{}')
+  INTO v_projects
+  FROM public.projects p
+  WHERE (p_project_ids IS NULL OR p.id = ANY (p_project_ids))
+    AND COALESCE(public.user_can('project', p.id, 'project.edit_entities'), false);
+
+  IF cardinality(v_projects) = 0 THEN
+    RETURN jsonb_build_object('rows', '[]'::jsonb, 'total', 0, 'projects', '[]'::jsonb);
+  END IF;
+
+  WITH noms AS (
+    SELECT
+      n.id,
+      n.project_id,
+      n.entity_type,
+      COALESCE(n.candidate_id, n.organization_id, n.faction_id, n.alliance_id) AS entity_id,
+      n.election_id,
+      n.custom_data ->> 'requestedParentOrganization' AS requested,
+      n.election_symbol,
+      n.created_at,
+      to_jsonb(n.updated_at) AS version,
+      public.nomination_requests_parent(n.custom_data) AS requests,
+      private.nomination_is_placeholder(n) AS placeholder,
+      n.confirmed,
+      COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false) AS parent_required,
+      jsonb_build_object('id', e.id, 'name', e.name) AS election,
+      jsonb_build_object('id', co.id, 'name', co.name) AS constituency,
+      CASE
+        WHEN c.id IS NOT NULL THEN to_jsonb(concat_ws(' ', c.first_name, c.last_name))
+        ELSE COALESCE(o.name, f.name, a.name)
+      END AS contestant_name,
+      COALESCE(c.confirmed, o.confirmed, f.confirmed, a.confirmed) AS entity_confirmed,
+      CASE
+        WHEN c.id IS NOT NULL THEN concat_ws(' ', c.first_name, c.last_name)
+        ELSE (
+          SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(
+            CASE WHEN jsonb_typeof(COALESCE(o.name, f.name, a.name)) = 'object' THEN COALESCE(o.name, f.name, a.name) END
+          ) t
+        )
+      END AS name_text,
+      (
+        SELECT string_agg(t.value, E'\n')
+        FROM jsonb_each_text(
+          CASE WHEN jsonb_typeof(COALESCE(po.name, pf.name, pa.name)) = 'object' THEN COALESCE(po.name, pf.name, pa.name) END
+        ) t
+      ) AS parent_text
+    FROM public.nominations n
+    JOIN public.elections e ON e.id = n.election_id
+    JOIN public.constituencies co ON co.id = n.constituency_id
+    LEFT JOIN public.candidates c ON c.id = n.candidate_id
+    LEFT JOIN public.organizations o ON o.id = n.organization_id
+    LEFT JOIN public.factions f ON f.id = n.faction_id
+    LEFT JOIN public.alliances a ON a.id = n.alliance_id
+    LEFT JOIN public.nominations pn ON pn.id = n.parent_nomination_id
+    LEFT JOIN public.organizations po ON po.id = pn.organization_id
+    LEFT JOIN public.factions pf ON pf.id = pn.faction_id
+    LEFT JOIN public.alliances pa ON pa.id = pn.alliance_id
+    WHERE n.project_id = ANY (v_projects)
+      AND private.nomination_writable(n, e, n.entity_type)
+  ), grp AS (
+    SELECT
+      CASE WHEN noms.entity_type = 'candidate' THEN 'requested-party' ELSE 'requested-alliance' END AS kind,
+      noms.election_id,
+      noms.project_id,
+      COALESCE(private.requested_name_key(noms.requested), '') AS name_key,
+      min(noms.created_at) AS sort_at,
+      (array_agg(noms.election))[1] AS election,
+      (array_agg(noms.requested ORDER BY noms.created_at, noms.id))[1] AS requested_name,
+      bool_or(noms.parent_required) AS parent_required,
+      jsonb_agg(
+        jsonb_build_object(
+          'nomination_id', noms.id,
+          'version', noms.version,
+          'entity_type', noms.entity_type,
+          'entity_id', noms.entity_id,
+          'contestant_name', noms.contestant_name,
+          'constituency', noms.constituency)
+        ORDER BY noms.created_at, noms.id) AS members,
+      string_agg(concat_ws(E'\n', noms.requested, noms.name_text), E'\n') AS haystack
+    FROM noms
+    WHERE noms.requests
+      AND noms.entity_type IN ('candidate', 'organization')
+    GROUP BY 1, 2, 3, 4
+  ), tasks AS (
+    SELECT
+      grp.project_id,
+      grp.kind,
+      'group:' || grp.election_id || ':' || md5(grp.name_key)
+        || CASE WHEN grp.kind = 'requested-alliance' THEN ':alliance' ELSE '' END AS id,
+      grp.sort_at,
+      jsonb_build_object(
+        'election', grp.election,
+        'requested_name', grp.requested_name,
+        'name_key', grp.name_key,
+        'parent_required', grp.parent_required,
+        'accept_effect', CASE
+          WHEN mt.matches = 0 THEN jsonb_build_object('type', 'create')
+          WHEN mt.matches = 1 THEN jsonb_build_object('type', 'link', 'entity_id', mt.entity_id, 'name', mt.name)
+          ELSE jsonb_build_object('type', 'ambiguous')
+        END,
+        'members', grp.members) AS body,
+      concat_ws(E'\n', grp.haystack, grp.name_key) AS haystack
+    FROM grp
+    CROSS JOIN LATERAL (
+      SELECT
+        count(*) AS matches,
+        (array_agg(m.id ORDER BY m.id))[1] AS entity_id,
+        (array_agg(m.name ORDER BY m.id))[1] AS name
+      FROM (
+        SELECT o.id, o.name
+        FROM public.organizations o
+        WHERE grp.kind = 'requested-party'
+          AND o.project_id = grp.project_id
+          AND jsonb_typeof(o.name) = 'object'
+          AND EXISTS (SELECT 1 FROM jsonb_each_text(o.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
+        UNION ALL
+        SELECT a.id, a.name
+        FROM public.alliances a
+        WHERE grp.kind = 'requested-alliance'
+          AND a.project_id = grp.project_id
+          AND jsonb_typeof(a.name) = 'object'
+          AND EXISTS (SELECT 1 FROM jsonb_each_text(a.name) AS v WHERE private.requested_name_key(v.value) = grp.name_key)
+      ) m
+    ) mt
+    UNION ALL
+    SELECT
+      noms.project_id,
+      'placeholder',
+      noms.id::text,
+      noms.created_at,
+      jsonb_build_object(
+        'nomination_id', noms.id,
+        'version', noms.version,
+        'entity_type', noms.entity_type,
+        'entity_id', noms.entity_id,
+        'name', noms.contestant_name,
+        'election', noms.election,
+        'constituency', noms.constituency,
+        'children_count', (
+          SELECT count(*)
+          FROM public.nominations ch
+          WHERE ch.parent_nomination_id = noms.id
+        ),
+        'parent_required', EXISTS (
+          SELECT 1
+          FROM public.nominations ch
+          JOIN public.elections ce ON ce.id = ch.election_id
+          WHERE ch.parent_nomination_id = noms.id
+            AND public.nomination_shape_rule(ce.nomination_shape, ch.entity_type) = 'parent_required'
+        ),
+        'created_at', noms.created_at),
+      noms.name_text
+    FROM noms
+    WHERE noms.placeholder
+      AND NOT noms.requests
+    UNION ALL
+    SELECT
+      noms.project_id,
+      'unconfirmed',
+      noms.id::text,
+      noms.created_at,
+      jsonb_build_object(
+        'nomination_id', noms.id,
+        'version', noms.version,
+        'entity_type', noms.entity_type,
+        'entity_id', noms.entity_id,
+        'contestant_name', noms.contestant_name,
+        'entity_confirmed', noms.entity_confirmed,
+        'election', noms.election,
+        'constituency', noms.constituency,
+        'election_symbol', noms.election_symbol),
+      concat_ws(E'\n', noms.name_text, noms.parent_text, noms.election_symbol)
+    FROM noms
+    WHERE NOT noms.confirmed
+      AND NOT noms.requests
+      AND NOT noms.placeholder
+    UNION ALL
+    SELECT
+      r.project_id,
+      'name-change',
+      r.id::text,
+      r.created_at,
+      jsonb_build_object(
+        'request_id', r.id,
+        'request_version', to_jsonb(r.updated_at),
+        'entity_type', r.entity_type,
+        'entity_id', COALESCE(r.candidate_id, r.organization_id),
+        'entity_version', to_jsonb(COALESCE(c.updated_at, o.updated_at)),
+        'current', CASE
+          WHEN c.id IS NOT NULL THEN jsonb_build_object('first_name', c.first_name, 'last_name', c.last_name)
+          ELSE jsonb_build_object('name', o.name)
+            || CASE WHEN o.short_name IS NOT NULL THEN jsonb_build_object('short_name', o.short_name) ELSE '{}'::jsonb END
+        END,
+        'requested', r.details),
+      concat_ws(
+        E'\n',
+        c.first_name || ' ' || c.last_name,
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END) t),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.short_name) = 'object' THEN o.short_name END) t),
+        concat_ws(' ', r.details ->> 'first_name', r.details ->> 'last_name'),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(r.details -> 'name') = 'object' THEN r.details -> 'name' END) t),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(r.details -> 'short_name') = 'object' THEN r.details -> 'short_name' END) t))
+    FROM public.contestant_requests r
+    LEFT JOIN public.candidates c ON c.id = r.candidate_id
+    LEFT JOIN public.organizations o ON o.id = r.organization_id
+    WHERE r.project_id = ANY (v_projects)
+      AND r.kind = 'name'
+      AND r.status = 'pending'
+      AND (c.id IS NOT NULL OR o.id IS NOT NULL)
+  ), matched AS (
+    SELECT tasks.*
+    FROM tasks
+    WHERE (p_kind IS NULL OR tasks.kind = p_kind)
+      AND (v_search IS NULL OR strpos(lower(COALESCE(tasks.haystack, '')), v_search) > 0)
+  ), page AS (
+    SELECT matched.*
+    FROM matched
+    ORDER BY matched.sort_at, matched.kind, matched.id
+    LIMIT v_limit OFFSET v_offset
+  )
+  SELECT jsonb_build_object(
+    'rows', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'project_id', page.project_id,
+          'task', jsonb_build_object('kind', page.kind, 'id', page.id, 'sort_at', page.sort_at) || page.body)
+        ORDER BY page.sort_at, page.kind, page.id)
+      FROM page
+    ), '[]'::jsonb),
+    'total', (SELECT count(*) FROM matched),
+    'projects', (
+      SELECT jsonb_agg(
+        jsonb_build_object(
+          'id', p.id,
+          'name', p.name,
+          'default_locale', public.project_default_locale(p.id),
+          'may_resolve', COALESCE(public.user_can('project', p.id, 'nomination.confirm'), false))
+        ORDER BY p.name, p.id)
+      FROM public.projects p
+      WHERE p.id = ANY (v_projects)
+    )
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_pending_tasks_across (uuid[], text, text, integer, integer)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_pending_tasks_across (uuid[], text, text, integer, integer) TO authenticated;
