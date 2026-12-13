@@ -68,8 +68,58 @@ Lower duration: **133.26 s**. Vitest 5.1.1 prints the breakdown as shares of the
 
 ## After
 
-(filled by Task 2)
+`apps/frontend/vitest.config.ts` runs the frontend suite as two Vitest projects that both extend the root config (`extends: true`): `node` includes the 46 directory globs of `NODE_TEST_GLOBS`, and `jsdom` takes every other test file (`exclude: [...configDefaults.exclude, ...NODE_TEST_GLOBS]`). Pool and isolation are unchanged (forks, `isolate: true`).
+
+### Classification
+
+- 279 plain (`*.test.ts`, not `*.svelte.test.ts`) frontend test files: 57 declare `@vitest-environment node`, 164 contain none of the rule's tokens (matched on word boundaries, so `windowSize` is not `window`), 58 contain one (in the server and route tests, mostly `location` from a redirect's header).
+- A directory joins the node project only when every plain test file under it (with `**`) or directly in it (without) is eligible; the topmost such directories give 48 globs and 126 files (87 jsdom today, 39 already node by docblock).
+- Run under node with no config change (`yarn vitest run --environment node <the 87 files>`): 86 passed, `src/lib/utils/aria/rovingIndex.test.ts` failed 6 tests (it builds `KeyboardEvent`s), so `src/lib/utils/aria/**` stays in jsdom.
+- The direct imports of the candidates, searched for `typeof window|document|navigator|localStorage|sessionStorage`, `BROWSER`, `$app/env`'s `browser` and `globalThis.window|document`: `src/routes/+layout.ts` (tested by `src/routes/layout.load.test.ts`) reads `browser` from `$app/env`, which the test alias resolves to the constant `false` in either environment; `src/routes/*.test.ts` stays in jsdom anyway. The other hit, `src/hooks.client.ts`, has the word only in a comment.
+- Each glob ends in `!(*.svelte).test.ts`, so `*.svelte.test.ts` files in a node directory stay in jsdom (no `*.svelte.test.ts` in `vitest list --project node`). Route paths escape `(group)` and `[param]`, which are glob syntax; unescaped they matched nothing (5 files).
+- Final layout: `jsdom` 327 files, `node` 123 files (84 moved from jsdom, 39 already node by docblock).
+- A probe run (three throwaway files, deleted) confirmed that a `@vitest-environment` docblock overrides its project's environment both ways.
+
+### Same tests, same files
+
+```bash
+cd apps/frontend
+yarn vitest list --filesOnly | sort > before.txt                           # at 9c0de74ac, before the change
+for p in jsdom node; do yarn vitest list --filesOnly --project $p; done | sort > after.txt
+diff before.txt after.txt                                                  # empty
+comm -12 jsdom.txt node.txt                                                # empty: no file in both projects
+```
+
+| | Before | After |
+|---|---|---|
+| Test Files | 450 passed, 1 skipped (451) | 450 passed, 1 skipped (451) |
+| Tests | 12245 passed, 33 skipped (12278) | 12245 passed, 33 skipped (12278) |
+| Files listed | 450 | 450 (327 jsdom + 123 node), `diff` empty |
+
+### Frontend alone
+
+| Run | Wall s | Duration |
+|-----|-------:|----------|
+| After 1 | 124.1 | Duration 122.99s (environment 50%, tests 24%, import 16%, transform 9%, worker 1%) |
+| After 2 | 117.5 | Duration 116.44s (environment 53%, tests 26%, import 17%, transform 3%, worker 1%) |
+
+Lower duration **116.44 s** against 133.26 s before: **-16.82 s, -12.6 %** (mean of the two: 133.35 s -> 119.72 s, -10.2 %). Run 1 follows the config change and pays a cold transform cache (transform 9 %).
+
+### Turbo and the composite script
+
+| Measure | Before | After |
+|---------|-------:|------:|
+| `yarn turbo run test:unit --summarize` run | 158.9 s | 144.3 s (-14.6 s, -9.2 %) |
+| its frontend task | 153.9 s | 140.0 s |
+| `yarn test:unit` wall | 176.2 s | 174.7 s, 162.8 s |
+| its Turbo part | 2m36.0s | 2m34.7s, 2m22.4s (frontend task 138.6 s in the second, from `TURBO_RUN_SUMMARY=true`) |
+
+Under Turbo the frontend shares the 4 CPUs with dev-seed and the other workspaces for its first 50 s, which dilutes the saving. The composite script's wall varies by more than 10 s between runs on this host (its `test:unit:infra` suite, which the change does not touch, took 20.7 s before and 12.5 s after), so the single before-sample bounds its saving only loosely: 1.5 s to 13.4 s.
 
 ## Verdict
 
-(filled by Task 2)
+**The split is kept.** The plan's conditions hold: identical test files (the `vitest list` diff is empty, 450 files, no file in both projects), identical totals (12245 passed, 33 skipped; 450 files passed, 1 skipped), all green, and the frontend suite's lower duration fell 12.6 % (133.26 s -> 116.44 s), above the 10 % bar. Turbo's `test:unit`, whose critical path is the frontend task, fell 14.6 s (9.2 %).
+
+The saving is smaller than research C5's 1-1.5 min because the token rule is strict at directory level: 58 plain files hit a token (mostly `location` from a redirect's header in server tests), and each disqualifies its whole directory, so 84 of the 164 token-free files moved. Moving more needs per-file globs or a looser rule, and either would change the rule this plan set.
+
+Restacked branches: none of origin/feat/voter-production-readiness, origin/feat/admin-content-editing, origin/akita-ship-wip or origin/feat/v2.18-contestant-production touches `apps/frontend/vitest.config.ts`. Of the test files they add, all `*.svelte.test.ts` stay in jsdom; `src/lib/contexts/voter/countAnswers.test.ts` and `src/lib/utils/matching/borda.test.ts` (voter-production-readiness) land in node through `src/lib/contexts/voter/**` and `src/lib/utils/matching/**`, both token-free, so a restack must confirm they pass there; `src/lib/admin/contestants/contestantDisplayName.test.ts` (v2.18-contestant-production) stays in jsdom.
