@@ -11,4 +11,5 @@ export { default as Radio } from './Radio.svelte';
 export * from './Radio.type';
 export { default as RadioGroup } from './RadioGroup.svelte';
 export * from './RadioGroup.type';
+export * from './radioGroupKeys';
 export * from './shared';

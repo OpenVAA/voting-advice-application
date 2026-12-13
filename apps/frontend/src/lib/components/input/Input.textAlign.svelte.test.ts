@@ -29,7 +29,7 @@ const OPTIONS = [
 const KINDS: Array<{ type: InputType; props: Record<string, unknown>; control: string }> = [
   { type: 'text', props: { value: 'x', placeholder: 'Placeholder' }, control: 'input[type="text"]' },
   { type: 'email', props: { value: '', placeholder: 'name@example.com' }, control: 'input[type="email"]' },
-  { type: 'select', props: { value: 'a', options: OPTIONS }, control: 'select' }
+  { type: 'select', props: { value: 'a', options: OPTIONS }, control: '[role="combobox"]' }
 ];
 
 let target: HTMLElement;

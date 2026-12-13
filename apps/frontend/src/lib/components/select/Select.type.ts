@@ -13,13 +13,25 @@ export type SelectProps = HTMLAttributes<HTMLElement> & {
    */
   autocomplete?: 'on' | 'off';
   /**
+   * Whether a single option is chosen automatically and shown as text instead of a control. With `false`, a single option is offered like any number of options. @default true
+   */
+  autoSelectSingle?: boolean;
+  /**
+   * Whether the control is disabled. A disabled combobox cannot be focused and opens no list. @default false
+   */
+  disabled?: boolean;
+  /**
    * The optional name for the form element (possibly hidden) holding the select value.
    */
   name?: string;
   /**
-   * The `aria-label` and placeholder text for the select input. Default `t('components.select.placeholder')`.
+   * The accessible name of the control, given as its `aria-label` unless `aria-labelledby` names it. Default `t('components.select.placeholder')`.
    */
   label?: string;
+  /**
+   * The prompt the control shows while nothing is chosen. @default `label`
+   */
+  placeholder?: string;
   /**
    * Set to `true` if using the component on a dark (`base-300`) background. @default false
    */

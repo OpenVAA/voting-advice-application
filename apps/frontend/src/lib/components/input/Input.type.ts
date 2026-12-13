@@ -138,7 +138,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   error?: string;
   /**
-   * When the single-line text kinds (`text`, `url`, `email`) take an entry in. With `'change'`, when it is committed. With `'input'`, on every keystroke: the value is set to the text as typed and `onChange` is called, without the judgement a commit makes, which still runs when the entry is committed. Other kinds ignore it. @default 'change'
+   * When the text kinds take an entry in. With `'change'`, when it is committed. With `'input'`, a single-line kind (`text`, `url`, `email`) takes it on every keystroke: the value is set to the text as typed and `onChange` is called, without the judgement a commit makes, which still runs when the entry is committed. A textarea kind (`textarea`, `textarea-multilingual`) with `'input'` reports the text once typing has paused for `TEXTAREA_COMMIT_DELAY_MS`, at once when the field is committed, and before the input is destroyed. Such a report goes to the `onChange` given when the text was typed, so a handler that depends on route state must bind its target in the function it passes. Other kinds ignore it. @default 'change'
    */
   commitOn?: 'change' | 'input';
   /**

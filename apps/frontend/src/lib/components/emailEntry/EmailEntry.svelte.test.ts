@@ -121,7 +121,7 @@ function messageOf(target: HTMLElement, selector: string): string | undefined {
   const alerts = target.querySelectorAll(selector);
   expect(alerts.length).toBeLessThanOrEqual(1);
   if (!alerts.length) return undefined;
-  expect(alerts[0].getAttribute('role')).toBe('alert');
+  expect(alerts[0].parentElement?.getAttribute('aria-live')).toBe('assertive');
   return alerts[0].textContent ?? '';
 }
 
@@ -321,7 +321,7 @@ describe('EmailEntry', () => {
 
       expect(validate()).toBe(true);
 
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
       expect(email.hasAttribute('aria-invalid')).toBe(false);
       expect(confirmation.hasAttribute('aria-invalid')).toBe(false);
     });
@@ -332,7 +332,7 @@ describe('EmailEntry', () => {
 
       expect(validate()).toBe(true);
 
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     });
 
     it('asks for an address at each empty field and moves focus to the first', () => {
@@ -390,7 +390,7 @@ describe('EmailEntry', () => {
       type(confirmation, 'someone@example.org');
 
       expect(validate()).toBe(true);
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     });
   });
 
@@ -398,7 +398,7 @@ describe('EmailEntry', () => {
     const IN_USE = 'contestantApp.identityProvider.emailInUse';
     const INVITED = 'contestantApp.identityProvider.emailInvited';
 
-    it('shows the message at the address field as an alert with the reason `in-use`, and moves focus to the field', () => {
+    it('shows the message at the address field in a live region with the reason `in-use`, and moves focus to the field', () => {
       const { target, email, confirmation, showEmailError } = render();
       type(email, 'someone@example.org');
       type(confirmation, 'someone@example.org');
@@ -476,7 +476,7 @@ describe('EmailEntry', () => {
 
       expect(validate()).toBe(true);
 
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     });
 
     it('marks no message with a reason before it is called', () => {

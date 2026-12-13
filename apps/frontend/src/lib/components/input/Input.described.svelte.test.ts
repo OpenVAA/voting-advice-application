@@ -33,6 +33,8 @@ const Input = (await import('./Input.svelte')).default;
 const ID = 'subject';
 const INFO_ID = `${ID}-info`;
 const ERROR_ID = `${ID}-error`;
+const TRANSLATION_INFO_ID = `${ID}-translation-info`;
+const SELECTION_ID = `${ID}-selection`;
 /** The shared test id of an `Input`'s inline error. */
 const ERROR = '[data-testid="input-error"]';
 const TOGGLE = '[data-testid="multilingual-toggle"]';
@@ -136,7 +138,7 @@ describe('the info line', () => {
     for (const control of revealed) expect(describedBy(control)).toContain(INFO_ID);
   });
 
-  it.each<Kind>(['text', 'textarea', 'select', 'text-multilingual', 'select-multiple', 'multiple-text', 'image'])(
+  it.each<Kind>(['text', 'textarea', 'select', 'multiple-text', 'image'])(
     'is joined to the description the caller of a %s input passed',
     (kind) => {
       mountKind(kind, { info: 'Help.', 'aria-describedby': 'note' });
@@ -144,6 +146,19 @@ describe('the info line', () => {
       for (const control of controls(kind)) expect(describedBy(control)).toEqual(['note', INFO_ID]);
     }
   );
+
+  it('is joined to the description the caller of a text-multilingual input passed, before the translation info', () => {
+    mountKind('text-multilingual', { info: 'Help.', 'aria-describedby': 'note' });
+
+    expect(describedBy(controls('text-multilingual')[0])).toEqual(['note', INFO_ID, TRANSLATION_INFO_ID]);
+  });
+
+  it('is joined to the description the caller of a select-multiple input passed, after the selection', () => {
+    mountKind('select-multiple', { info: 'Help.', 'aria-describedby': 'note' });
+
+    expect(describedBy(controls('select-multiple')[0])).toEqual([SELECTION_ID, 'note', INFO_ID]);
+    expect(target.querySelector(`#${SELECTION_ID}`)?.textContent).toBe('components.input.selectedOptions');
+  });
 
   it('gives a control no description when the input shows none', () => {
     mountKind('text');
@@ -156,6 +171,81 @@ describe('the info line', () => {
     mountKind('text', { 'aria-describedby': 'note' });
 
     expect(describedBy(controls('text')[0])).toEqual(['note']);
+  });
+});
+
+describe('the translation info', () => {
+  const MULTILINGUAL_KINDS: Array<Kind> = ['text-multilingual', 'textarea-multilingual', 'multiple-text-multilingual'];
+
+  it.each(MULTILINGUAL_KINDS)('is a description of its own, apart from the info line, under a %s input', (kind) => {
+    mountKind(kind, { info: 'Help.' });
+
+    expect(target.querySelector(`#${TRANSLATION_INFO_ID}`)?.textContent).toBe('components.input.multilingualInfo');
+    expect(target.querySelector(`#${INFO_ID}`)?.textContent).toBe('Help.');
+  });
+
+  it.each(MULTILINGUAL_KINDS)(
+    'describes the displayed locale’s field of a %s input alone, and only while the translations are hidden',
+    (kind) => {
+      mountKind(kind, { info: 'Help.' });
+
+      const [displayed] = controls(kind);
+      expect(describedBy(displayed)).toEqual([INFO_ID, TRANSLATION_INFO_ID]);
+
+      target.querySelector<HTMLElement>(TOGGLE)?.click();
+      flushSync();
+
+      const revealed = controls(kind);
+      expect(revealed).toHaveLength(i18n.locales.length);
+      for (const control of revealed) expect(describedBy(control)).toEqual([INFO_ID]);
+
+      target.querySelector<HTMLElement>(TOGGLE)?.click();
+      flushSync();
+
+      expect(describedBy(controls(kind)[0])).toEqual([INFO_ID, TRANSLATION_INFO_ID]);
+    }
+  );
+
+  it('describes the displayed locale’s field and not the required locale’s, both on screen while the translations are hidden', () => {
+    mountKind('text-multilingual', { required: true, requiredLocale: 'fi', value: {} });
+
+    const [displayed, required] = controls('text-multilingual');
+    expect(displayed.id).toBe(`${ID}-en`);
+    expect(required.id).toBe(`${ID}-fi`);
+    expect(describedBy(displayed)).toContain(TRANSLATION_INFO_ID);
+    expect(describedBy(required)).not.toContain(TRANSLATION_INFO_ID);
+  });
+
+  it('describes the first row of a multiple-text-multilingual input alone', () => {
+    mountKind('multiple-text-multilingual', { value: [{ en: 'x' }, { en: 'y' }] });
+
+    const rows = controls('multiple-text-multilingual');
+    expect(rows).toHaveLength(2);
+    expect(describedBy(rows[0])).toEqual([TRANSLATION_INFO_ID]);
+    expect(rows[1].hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('is not rendered, and describes nothing, when the caller switches it off', () => {
+    mountKind('text-multilingual', { multilingualInfo: '' });
+
+    expect(target.querySelector(`#${TRANSLATION_INFO_ID}`)).toBeNull();
+    expect(controls('text-multilingual')[0].hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('the translations toggle', () => {
+  it('is named by its visible text while the translations are hidden, and by its label, which holds the text, while they are shown', () => {
+    mountKind('text-multilingual');
+    const toggle = target.querySelector<HTMLElement>(TOGGLE)!;
+
+    expect(toggle.hasAttribute('aria-label')).toBe(false);
+    expect(toggle.textContent).toContain('components.input.showTranslations');
+
+    toggle.click();
+    flushSync();
+
+    expect(toggle.textContent).toContain('components.input.hideTranslations');
+    expect(toggle.getAttribute('aria-label')).toBe('components.input.hideTranslationsLabel');
   });
 });
 
@@ -174,7 +264,7 @@ describe('an inline error', () => {
       const error = target.querySelector(ERROR);
       expect(error, 'expected the inline error to be rendered').not.toBeNull();
       expect(error?.id).toBe(ERROR_ID);
-      expect(error?.getAttribute('role')).toBe('alert');
+      expect(error?.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(controls(kind)[0].getAttribute('aria-invalid')).toBe('true');
       expect(describedBy(controls(kind)[0])).toEqual([ERROR_ID]);
 
@@ -200,7 +290,7 @@ describe('an inline error', () => {
 
     const error = target.querySelector(ERROR);
     expect(error?.id).toBe(ERROR_ID);
-    expect(error?.getAttribute('role')).toBe('alert');
+    expect(error?.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(describedBy(controls('image')[0])).toEqual([INFO_ID, ERROR_ID]);
     expect(fileInput!.getAttribute('aria-invalid')).toBe('true');
   });

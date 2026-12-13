@@ -48,13 +48,13 @@ const PasswordSetter = (await import('./PasswordSetter.svelte')).default;
 /** The child validator validates on a 200 ms debounce, so `validPassword` does not move until this much fake time has passed. */
 const DEBOUNCE_MS = 200;
 
-/** A password that satisfies every enforced rule in `passwordValidation.ts`: length, uppercase, lowercase, digit, symbol. */
+/** A password that satisfies every enforced rule in `passwordValidation.ts`: its length, and no username in it. */
 const VALID_PASSWORD = 'Abcdef1!';
 
 /** Another password that satisfies every enforced rule. */
 const OTHER_VALID_PASSWORD = 'Zyxwvu9?';
 
-/** A password that breaks the length rule and three of the character rules. */
+/** A password that breaks the length rule. */
 const RULE_BREAKING_PASSWORD = 'abc';
 
 /** A made-up address of the account the password is for. */
@@ -385,9 +385,7 @@ describe('PasswordSetter', () => {
     it('state the rule list’s own rules to the browser on the first field alone', () => {
       const { password, confirmation } = render();
 
-      expect(password.getAttribute('passwordrules')).toBe(
-        `minlength: ${minPasswordLength}; required: upper; required: lower; required: digit; required: special;`
-      );
+      expect(password.getAttribute('passwordrules')).toBe(`minlength: ${minPasswordLength};`);
       expect(confirmation.hasAttribute('passwordrules')).toBe(false);
     });
 
@@ -451,7 +449,7 @@ describe('PasswordSetter', () => {
       const error = harness.passwordError();
       expect(error).not.toBeNull();
       expect(error!.textContent).toContain(NOT_VALID_KEY);
-      expect(error!.getAttribute('role')).toBe('alert');
+      expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.password.getAttribute('aria-invalid')).toBe('true');
       expect(harness.password.getAttribute('aria-describedby')).toBe(error!.id);
       expect(error!.id).not.toBe('');
@@ -493,7 +491,7 @@ describe('PasswordSetter', () => {
       const error = harness.confirmationError();
       expect(error).not.toBeNull();
       expect(error!.textContent).toContain(DONT_MATCH_KEY);
-      expect(error!.getAttribute('role')).toBe('alert');
+      expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.confirmation.getAttribute('aria-invalid')).toBe('true');
       expect(harness.confirmation.getAttribute('aria-describedby')).toBe(error!.id);
       expect(harness.passwordError()).toBeNull();

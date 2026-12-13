@@ -166,3 +166,56 @@ describe('QuestionChoices — display mode, multiple choice', () => {
     expectClasses(input('C'), { present: [...DIMMED, 'rounded-sm'], absent: FULL_SIZE });
   });
 });
+
+describe('QuestionChoices — the constraint of a multiple-choice question', () => {
+  /** A multiple-choice question that takes two choices. */
+  function twoOfThree(): QuestionChoicesProps['question'] {
+    const q = question(OBJECT_TYPE.MultipleChoiceCategoricalQuestion);
+    (q as unknown as { customData: object }).customData = { minSelections: 2, maxSelections: 2 };
+    return q;
+  }
+
+  function helper(): HTMLElement {
+    const found = target.querySelector<HTMLElement>('[data-testid="question-choice-helper"]');
+    expect(found, 'expected the constraint sentence').not.toBeNull();
+    return found!;
+  }
+
+  function toggle(value: string): void {
+    input(value).click();
+    flushSync();
+  }
+
+  it('is the description of the group of checkboxes, after one the caller passed', () => {
+    mountSubject({ question: twoOfThree(), 'aria-describedby': 'caller-note' });
+    const fieldset = target.querySelector('fieldset')!;
+    const id = helper().id;
+    expect(id).not.toBe('');
+    expect(fieldset.getAttribute('aria-describedby')).toBe(`caller-note ${id}`);
+  });
+
+  it('describes nothing in display mode, where it is not rendered', () => {
+    mountSubject({ question: twoOfThree(), mode: 'display', selectedIds: ['A'] });
+    expect(target.querySelector('[data-testid="question-choice-helper"]')).toBeNull();
+    expect(target.querySelector('fieldset')!.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('is drawn in the warning colour while the number chosen is outside it, where asked', () => {
+    mountSubject({ question: twoOfThree(), warnUnmetConstraint: true });
+    expect(helper().classList).toContain('text-warning');
+    toggle('A');
+    expect(helper().classList).toContain('text-warning');
+    toggle('B');
+    expect(helper().classList).not.toContain('text-warning');
+    expect(helper().classList).toContain('text-secondary');
+    toggle('C');
+    expect(helper().classList).toContain('text-warning');
+  });
+
+  it('keeps its secondary colour whatever is chosen, unless asked', () => {
+    mountSubject({ question: twoOfThree() });
+    toggle('A');
+    expect(helper().classList).not.toContain('text-warning');
+    expect(helper().classList).toContain('text-secondary');
+  });
+});

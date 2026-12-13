@@ -196,7 +196,7 @@ describe('Input of the password kind', () => {
     it('is described by the error and marked invalid while the error is shown', () => {
       const { target, input } = render({ error: ERROR, errorTestId: 'given' });
 
-      const alerts = target.querySelectorAll('[role="alert"]');
+      const alerts = target.querySelectorAll('[aria-live="assertive"] > *');
       expect(alerts).toHaveLength(1);
       expect(alerts[0].id).toBe(`${ID}-error`);
       expect(alerts[0].getAttribute('data-testid')).toBe('given');
@@ -367,12 +367,12 @@ describe('Input of the password kind', () => {
 
     it('clears a bound error on an edit, for the caller too', () => {
       const { target, parent, input } = render({ error: ERROR });
-      expect(target.querySelector('[role="alert"]')).not.toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).not.toBeNull();
 
       type(input, 'a');
 
       expect(parent.error).toBeUndefined();
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
       expect(input.hasAttribute('aria-invalid')).toBe(false);
       expect(input.hasAttribute('aria-describedby')).toBe(false);
     });

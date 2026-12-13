@@ -1,7 +1,7 @@
 /**
  * `EntitySelector`, mounted for real: a single-choice group whose options are entity cards and plain rows.
  *
- * The entities are objects of a real `DataRoot`, and the card inside an entity option is the real `EntityCard` against a fake app context. The keyboard model is the browser's own for radios that share a name, which jsdom does not implement, so these tests assert the structure that gives it: one name, no `tabindex` and no key press the component answers.
+ * The entities are objects of a real `DataRoot`, and the card inside an entity option is the real `EntityCard` against a fake app context. The radios share one name and carry no `tabindex`, so the group is one tab stop; the arrow keys, Home, End and Enter are the group's own (`radioGroupKeys.ts`).
  */
 
 import { DataRoot } from '@openvaa/data';
@@ -228,12 +228,12 @@ describe('EntitySelector — the group', () => {
     expect(root.getAttribute('aria-required')).toBe('true');
   });
 
-  it('carries aria-invalid in error and is described by its error line, an alert', () => {
+  it('carries aria-invalid in error and is described by its error line, in a live region', () => {
     const { root } = render({ error: 'Choose a list.' });
 
     const line = root.querySelector(ERROR);
     expect(line).not.toBeNull();
-    expect(line!.getAttribute('role')).toBe('alert');
+    expect(line!.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(textReadOut(line!)).toBe('Choose a list.');
     expect(line!.id).not.toBe('');
     expect(root.getAttribute('aria-invalid')).toBe('true');
@@ -303,22 +303,61 @@ describe('EntitySelector — the radios', () => {
     }
   );
 
-  it('answers no key press itself', () => {
+  it('moves and chooses with the arrow keys, wrapping at either end, past an open detail', () => {
+    const detail = createRawSnippet(() => ({ render: () => '<div data-testid="detail"><input type="text" /></div>' }));
+    const { root, selected, changes } = render({ selected: 'blue', detail });
+
+    expect(press(radioOf(root, 'blue'), 'ArrowDown').defaultPrevented).toBe(true);
+    expect(selected()).toBe('other');
+    expect(document.activeElement).toBe(radioOf(root, 'other'));
+    press(radioOf(root, 'other'), 'ArrowDown');
+    expect(selected()).toBe('none');
+    press(radioOf(root, 'none'), 'ArrowUp');
+    expect(selected()).toBe('other');
+    expect(changes).toEqual(['other', 'none', 'other']);
+  });
+
+  it('moves to the first and last option with Home and End, and chooses the focused one with Enter', () => {
+    const { root, selected, changes } = render();
+
+    press(radioOf(root, 'green'), 'End');
+    expect(selected()).toBe('other');
+    press(radioOf(root, 'other'), 'Home');
+    expect(selected()).toBe('none');
+    press(radioOf(root, 'blue'), 'Enter');
+    expect(selected()).toBe('blue');
+    expect(changes).toEqual(['other', 'none', 'blue']);
+  });
+
+  it('leaves Space and keys with a modifier to the browser', () => {
     const { root, selected, changes } = render({ selected: 'green' });
 
     const radio = radioOf(root, 'green');
-    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', ' ', 'Enter', 'Home', 'End'])
-      for (const type of ['keydown', 'keypress', 'keyup']) {
-        const notPrevented = radio.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
-        expect(notPrevented, `${type} ${key}`).toBe(true);
-      }
+    expect(press(radio, ' ').defaultPrevented).toBe(false);
+    const withModifier = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      metaKey: true,
+      bubbles: true,
+      cancelable: true
+    });
+    radio.dispatchEvent(withModifier);
     flushSync();
-
-    expect(radio.checked).toBe(true);
+    expect(withModifier.defaultPrevented).toBe(false);
     expect(selected()).toBe('green');
     expect(changes).toEqual([]);
   });
 });
+
+/**
+ * Dispatch a keydown on a radio, as the browser does on the focused one.
+ * @returns The dispatched event.
+ */
+function press(radio: HTMLInputElement, key: string): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  radio.dispatchEvent(event);
+  flushSync();
+  return event;
+}
 
 describe('EntitySelector — what an option shows', () => {
   it.each([

@@ -2,13 +2,13 @@
 @component Component for real-time password validation UI.
 Password is validated against rules defined in `passwordValidation.ts`.
 
-A progress bar is shown that indicates the number of completed rules.
+A progress bar is shown that indicates the share of completed positive rules, which serves as the password's strength.
 The progress bar is colored based on the validation state.
 
 There are two types of rules:
-- Positive rules: These are basic requirements that must be met for the password to be valid.
-These are always enforced and their status is shown in the UI.
-Completed positive rules are shown in a different color with a checkmark.
+- Positive rules: These are qualities of a good password, and their status is always shown in the UI.
+Enforced positive rules must be met for the password to be valid; the others only add to its strength and are listed under a "Stronger with:" label.
+Completed positive rules are shown in a different color.
 - Negative rules: These are rules that are used to prevent bad password practises.
 These can be either enforced or non-enforced. Negative rules are shown if they are violated.
 
@@ -101,6 +101,8 @@ When using this component, the `validPassword` property should be bound to a boo
   }
 
   const validationRules = $derived(filterRules(validationDetails, false, false));
+  const requiredRules = $derived(validationRules.filter((rule) => rule.enforced));
+  const strengthRules = $derived(validationRules.filter((rule) => !rule.enforced));
   const negativeEnforcedRules = $derived(filterRules(validationDetails, true, true));
   const negativeNonEnforcedRules = $derived(filterRules(validationDetails, true, false));
 
@@ -116,18 +118,36 @@ When using this component, the `validPassword` property should be bound to a boo
   });
 </script>
 
+{#snippet ruleText(rule: ValidationDetail)}
+  {#if rule.status}
+    <span class="text-primary font-bold">{rule.message}</span>
+  {:else}
+    {rule.message}
+  {/if}
+{/snippet}
+
 <div class="m-sm flex w-full flex-col">
   <ul class="m-sm items-start">
-    <!-- Show each validation rule and its state, completed rules are shown in a different color with a checkmark -->
-    {#each Object.values(validationRules) as rule}
+    <!-- Show each validation rule and its state, completed rules are shown in a different color -->
+    {#each requiredRules as rule}
       <li>
-        {#if rule.status}
-          <span class="text-primary font-bold">{rule.message}</span>
-        {:else}
-          {rule.message}
-        {/if}
+        {@render ruleText(rule)}
       </li>
     {/each}
+
+    <!-- The rules that only add to the strength, under a label that says they are not required -->
+    {#if strengthRules.length > 0}
+      <li>
+        {t('contestantApp.register.passwordValidation.strongerWith')}
+        <ul class="ms-md" data-testid="password-validator-strength-rules">
+          {#each strengthRules as rule}
+            <li>
+              {@render ruleText(rule)}
+            </li>
+          {/each}
+        </ul>
+      </li>
+    {/if}
 
     <!-- Show negative rules if they are violated -->
     {#each Object.values(negativeEnforcedRules) as rule}

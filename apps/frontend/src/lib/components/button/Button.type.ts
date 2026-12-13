@@ -32,6 +32,14 @@ export type ButtonProps = ButtonBaseElementProps & {
    */
   disabled?: boolean | null;
   /**
+   * The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described by the sentence, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`.
+   */
+  disabledReasonId?: string | null;
+  /**
+   * Called when the button is pressed while it is disabled with a `disabledReasonId`, e.g. to move focus to the field that needs attention.
+   */
+  onDisabledPress?: ((e: MouseEvent) => void) | null;
+  /**
    * Type of the button, which defines it's appearance. @default 'normal'
    */
   variant?: 'main' | 'prominent' | 'icon' | 'normal' | 'responsive-icon' | 'secondary' | 'floating-icon' | null;
