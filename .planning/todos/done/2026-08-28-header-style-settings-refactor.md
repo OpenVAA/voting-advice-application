@@ -69,3 +69,9 @@ inside this header, both want to change what the header takes from context, and 
 
 Phase 158 is the routing and auth surface. This is a settings-shape and component-derivation change
 in the app shell, named by no `REVIEW-RT-*` criterion.
+
+---
+
+## Resolution
+
+**Closed 2026-12-13**: resolved by v2.20 Phase 218, plan 218-01 (`890145549`, `b2ad1581a`). `headerStyle` is replaced by one setting, `header.background` (`base-100 | base-200 | base-300`, default `base-300`), which is applied as a class over the theme's variables, so it follows the colour scheme in CSS with no `darkMode` read. Older stored rows that still carry `headerStyle` parse, and the value is discarded. The header never carries an image: the pages that set one draw it in their own content through `PosterImage`.

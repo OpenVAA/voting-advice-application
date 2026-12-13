@@ -75,3 +75,9 @@ them together is probably cheaper than doing them apart.
 [#765 feat[Svelte 5]: set `Banner` action items by passing components](https://github.com/openvaa/voting-advice-application/issues/765)
 
 GitHub issue #765 asks specifically that the Banner's action items be set by passing components (in Svelte 5: snippets) instead of the fixed set toggled by `topBarSettings.actions` (logout, feedback, help, results, video transcript toggle).
+
+---
+
+## Resolution
+
+**Closed 2026-12-13**: resolved by v2.20 Phase 218, plan 218-02 (`aeee14f43`). `Banner.svelte` is static and reads no app context. Each app's root layout passes an `actions` snippet through `Layout` and `Header`. The per-app compositions (`VoterTopBarActions`, `ContestantTopBarActions`, `AdminTopBarActions`) are built from shared action buttons under `apps/frontend/src/lib/dynamic-components/topBarActions/`. The header test ids and the button order are unchanged.
