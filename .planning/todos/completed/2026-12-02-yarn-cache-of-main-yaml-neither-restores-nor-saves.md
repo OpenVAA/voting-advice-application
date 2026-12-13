@@ -25,6 +25,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Port deploy.yml Yarn steps (composite action) to main.yaml, docs.yml, release.yml; saves ~30 s a job and a reset-connection failure mode"
+resolves_phase: 251
 ---
 
 ## Problem
@@ -43,3 +44,25 @@ read.
 Take the same Yarn steps into `main.yaml`'s seven jobs, `docs.yml` and `release.yml`, preferably as one composite action that
 `deploy.yml` shares, with the rule `yarn-install` of `infra/scripts/deploy-workflow.test.ts` as the model for a guard. Observe a
 restore hit in a `main.yaml` run through the `ci-evidence/**` channel, at the next phase's end.
+
+## Resolution (phase 251, plan 06)
+
+The fix was already in the tree. The composite action `.github/actions/yarn-install` (Yarn from Corepack,
+`actions/cache/restore` and `actions/cache/save` v6.1.0 pinned by commit, an immutable install tried three times,
+a save only on a miss after a successful install) came from akita commit `b40bbdd85`, through the merge `db7eefe31`.
+main.yaml's seven installing jobs, `docs.yml`, `release.yml` and `deploy.yml` all use it, and no workflow names
+`threeal/setup-yarn-action`.
+
+Static proof:
+
+- `scripts/tests/mainWorkflowGates.test.ts` (commit `3d5384af3`), describe "yarn-install action in every installing
+  job": in main.yaml, docs.yml, release.yml and deploy.yml, every job that runs a `yarn` command installs through the
+  action first, with `actions/setup-node` before it, and no workflow names `threeal/setup-yarn-action`. Red when
+  `supabase-types-drift`'s install was swapped for `threeal/setup-yarn-action@v2` in main.yaml, naming the job; two
+  standing planted copies keep both halves of the rule red-proven. `infra/scripts/local-actions.test.ts` and the
+  `yarn-install` rule of `infra/scripts/deploy-workflow.test.ts` hold the action itself and deploy.yml.
+- `yarn lint:workflows`: actionlint found nothing.
+
+Live check still owed: in the first main.yaml runs after this branch reaches CI, the second of two consecutive runs
+shows a cache restore in each installing job (the action's restore step logs a hit). Record that run's id here when it
+exists. The CI timings of run 48626024304 (2026-12-10, "Setup Yarn 28 s") predate the merge.

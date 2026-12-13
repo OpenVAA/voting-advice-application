@@ -40,3 +40,9 @@ and the rule beside the line gives 15.
 - The next push to `deploy/staging` carries the line.
 
 Neither needs a run or a deploy of its own.
+
+## Note (phase 251, 2026-12-13)
+
+The line is unchanged in main.yaml at this phase's tip: `e2e-visual` carries `timeout-minutes: 15` with its comment.
+No CI run was triggered from this workstream, so no run has used it yet. The todo closes when the next main.yaml run
+shows `e2e-visual` green under the 15-minute limit and the next push to `deploy/staging` carries the line.
