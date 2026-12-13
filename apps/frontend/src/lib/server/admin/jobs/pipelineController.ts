@@ -1,20 +1,12 @@
 /**
- * Custom controller that integrates with the job store directly This controller can be used to track progress of a sequential pipeline of operations This way we can track progress of long running jobs more granularly
+ * A controller that tracks the progress of a sequential pipeline of operations and reports it, with the job's messages, to the job's {@link LiveJob}, which writes them to the job's `admin_jobs` row.
  *
- *  Supports hierarchical operations where operations can be broken down into sub-operations at execution time for more granular progress tracking.
+ * Supports hierarchical operations where operations can be broken down into sub-operations at execution time for more granular progress tracking.
  */
 
 import { AbortError, BaseController } from '@openvaa/core';
-import {
-  addJobErrorMessage,
-  addJobInfoMessage,
-  addJobWarningMessage,
-  completeJob,
-  failJob,
-  getJob,
-  updateJobProgress
-} from './jobStore';
 import type { Controller } from '@openvaa/core';
+import type { LiveJob } from './jobStore';
 
 /**
  * An operation is a step in a pipeline that can be tracked separately This way we can track progress of long running jobs more granularly
@@ -31,7 +23,7 @@ interface Operation {
  * Supports hierarchical operations where operations can be broken down into sub-operations at execution time for more granular progress tracking.
  */
 export class PipelineController extends BaseController implements Controller {
-  private jobId: string;
+  private job: LiveJob;
   private operations: Array<Operation> = [];
   private currentOperationIndex: number = 0;
   private totalProgress: number = 0;
@@ -43,9 +35,12 @@ export class PipelineController extends BaseController implements Controller {
   //  Current sub-operation index for the current operation
   private currentSubOperationIndex: number = 0;
 
-  constructor(jobId: string) {
+  /**
+   * @param job - The running job the controller reports to.
+   */
+  constructor(job: LiveJob) {
     super();
-    this.jobId = jobId;
+    this.job = job;
   }
 
   /**
@@ -355,75 +350,43 @@ export class PipelineController extends BaseController implements Controller {
 
     this.totalProgress = this.totalWeight > 0 ? progressSum / this.totalWeight : 0;
 
-    // Update job store
     this.updateJobProgress(this.totalProgress);
   }
 
   private updateJobProgress(progress: number): void {
-    // Update job store directly instead of making HTTP call
-    updateJobProgress(this.jobId, progress);
+    this.job.setProgress(progress);
   }
 
   /**
-   * Override info to also update job store
+   * Log an info message and add it to the job's messages.
    */
   info(message: string): void {
-    // Call parent controller first
     super.info(message);
-
-    // Then update job store directly
-    addJobInfoMessage(this.jobId, message);
+    this.job.addMessage('info', message);
   }
 
   /**
-   * Override warning to also update job store
+   * Log a warning and add it to the job's messages.
    */
   warning(message: string): void {
-    // Call parent controller first
     super.warning(message);
-
-    // Then update job store directly
-    addJobWarningMessage(this.jobId, message);
+    this.job.addMessage('warning', message);
   }
 
   /**
-   * Override error to also update job store
+   * Log an error and add it to the job's messages.
    */
   error(message: string): void {
-    // Call parent controller first
     super.error(message);
-
-    // Then update job store directly
-    addJobErrorMessage(this.jobId, message);
+    this.job.addMessage('error', message);
   }
 
   /**
-   * Mark job as completed
-   */
-  complete(): void {
-    completeJob(this.jobId);
-  }
-
-  /**
-   * Mark job as failed
-   */
-  fail(errorMessage?: string): void {
-    if (errorMessage) {
-      addJobErrorMessage(this.jobId, errorMessage);
-    }
-    failJob(this.jobId);
-  }
-
-  /**
-   * Check if an abort has been requested and throw AbortError if so.
+   * Throw an `AbortError` if an admin has asked the job to stop, or its record has been ended elsewhere.
    */
   checkAbort(): void {
-    const job = getJob(this.jobId);
-    if (!job) {
-      throw new Error(`[PipelineController] Job ${this.jobId} not found in the job store. Could not abort.`);
-    }
-    if (job.status === 'aborting') {
-      throw new AbortError(`[PipelineController] Abort requested for job ${this.jobId}`);
+    if (this.job.abortRequested) {
+      throw new AbortError(`[PipelineController] Abort requested for job ${this.job.id}`);
     }
   }
 }

@@ -61,3 +61,8 @@ CREATE INDEX IF NOT EXISTS idx_admin_jobs_project_id ON public.admin_jobs (proje
 CREATE INDEX IF NOT EXISTS idx_admin_jobs_election_id ON public.admin_jobs (election_id);
 
 CREATE INDEX IF NOT EXISTS idx_admin_jobs_job_type ON public.admin_jobs (job_type);
+
+-- A project runs at most one job of each feature at a time: a second start of a feature while one is live fails on this index.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_jobs_one_live_job_per_feature ON public.admin_jobs (project_id, job_type)
+WHERE
+  end_status IN ('running', 'aborting');

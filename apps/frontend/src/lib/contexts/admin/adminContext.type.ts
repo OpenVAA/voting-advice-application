@@ -52,7 +52,7 @@ export type AdminContext = AppContext &
     jobs: JobStates;
 
     ////////////////////////////////////////////////////////////////////
-    // Wrappers for writer methods. `updateQuestion` and `insertJobResult` are admin-writer methods; the rest are DataWriter methods.
+    // Wrappers for writer methods. `updateQuestion` is an admin-writer method; the rest are DataWriter methods.
     ////////////////////////////////////////////////////////////////////
 
     updateQuestion(opts: Parameters<AdminWriter['updateQuestion']>[0]): ReturnType<AdminWriter['updateQuestion']>;
@@ -61,13 +61,9 @@ export type AdminContext = AppContext &
 
     getPastJobs(opts: Parameters<DataWriter['getPastJobs']>[0]): ReturnType<DataWriter['getPastJobs']>;
 
-    startJob(opts: Parameters<DataWriter['startJob']>[0]): ReturnType<DataWriter['startJob']>;
-
     getJobProgress(opts: Parameters<DataWriter['getJobProgress']>[0]): ReturnType<DataWriter['getJobProgress']>;
 
     abortJob(opts: Parameters<DataWriter['abortJob']>[0]): ReturnType<DataWriter['abortJob']>;
 
     abortAllJobs(): ReturnType<DataWriter['abortAllJobs']>;
-
-    insertJobResult(opts: Parameters<AdminWriter['insertJobResult']>[0]): ReturnType<AdminWriter['insertJobResult']>;
   };

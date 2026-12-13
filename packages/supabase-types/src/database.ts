@@ -91,6 +91,7 @@ export type Database = {
           election_id: string | null;
           end_status: string;
           end_time: string | null;
+          heartbeat_at: string;
           id: string;
           input: Json | null;
           job_id: string;
@@ -98,6 +99,7 @@ export type Database = {
           messages: Json | null;
           metadata: Json | null;
           output: Json | null;
+          progress: number;
           project_id: string;
           start_time: string | null;
           updated_at: string;
@@ -109,6 +111,7 @@ export type Database = {
           election_id?: string | null;
           end_status: string;
           end_time?: string | null;
+          heartbeat_at?: string;
           id?: string;
           input?: Json | null;
           job_id: string;
@@ -116,6 +119,7 @@ export type Database = {
           messages?: Json | null;
           metadata?: Json | null;
           output?: Json | null;
+          progress?: number;
           project_id: string;
           start_time?: string | null;
           updated_at?: string;
@@ -126,6 +130,7 @@ export type Database = {
           election_id?: string | null;
           end_status?: string;
           end_time?: string | null;
+          heartbeat_at?: string;
           id?: string;
           input?: Json | null;
           job_id?: string;
@@ -133,6 +138,7 @@ export type Database = {
           messages?: Json | null;
           metadata?: Json | null;
           output?: Json | null;
+          progress?: number;
           project_id?: string;
           start_time?: string | null;
           updated_at?: string;
@@ -1488,6 +1494,7 @@ export type Database = {
         Returns: boolean;
       };
       email_invitation_hold: { Args: { p_email: string; p_project_id: string }; Returns: string };
+      fail_stale_admin_jobs: { Args: { p_project_id: string }; Returns: number };
       get_caller_account_state: { Args: Record<PropertyKey, never>; Returns: Json };
       get_entity_basic_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };

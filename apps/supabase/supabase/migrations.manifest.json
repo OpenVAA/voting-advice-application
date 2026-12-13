@@ -124,6 +124,10 @@
     {
       "file": "00030_category_type_info_or_opinion.sql",
       "sha256": "22b07883f9e0f0e27cacb0f1078bdcceb3bb6ec050111d41c424913d0c06429e"
+    },
+    {
+      "file": "00031_admin_jobs_job_store.sql",
+      "sha256": "9a04b6cda51c50fbd24cced861847384d7384303c7ea5208603243ac6bbe3d74"
     }
   ]
 }

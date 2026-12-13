@@ -154,7 +154,7 @@ export class AdminContextProvider implements AdminContext {
 
   ////////////////////////////////////////////////////////////////////
   // Wrappers for writer methods NB. Authentication is carried by the Supabase session cookie, not by these wrappers. They are arrow fields so they survive detach from the instance.
-  // `updateQuestion` and `insertJobResult` build an admin writer for the single call they make; the rest build a DataWriter the same way, and neither kind outlives the call it was built for.
+  // `updateQuestion` builds an admin writer for the single call it makes; the rest build a DataWriter the same way, and neither kind outlives the call it was built for.
   ////////////////////////////////////////////////////////////////////
 
   updateQuestion = (
@@ -171,10 +171,6 @@ export class AdminContextProvider implements AdminContext {
     return prepareDataWriter().getPastJobs(opts);
   };
 
-  startJob = (opts: Parameters<DataWriter['startJob']>[0]): ReturnType<DataWriter['startJob']> => {
-    return prepareDataWriter().startJob(opts);
-  };
-
   getJobProgress = (opts: Parameters<DataWriter['getJobProgress']>[0]): ReturnType<DataWriter['getJobProgress']> => {
     return prepareDataWriter().getJobProgress(opts);
   };
@@ -185,12 +181,6 @@ export class AdminContextProvider implements AdminContext {
 
   abortAllJobs = (): ReturnType<DataWriter['abortAllJobs']> => {
     return prepareDataWriter().abortAllJobs();
-  };
-
-  insertJobResult = (
-    opts: Parameters<AdminContext['insertJobResult']>[0]
-  ): ReturnType<AdminContext['insertJobResult']> => {
-    return prepareAdminWriter().insertJobResult(opts);
   };
 
   constructor() {

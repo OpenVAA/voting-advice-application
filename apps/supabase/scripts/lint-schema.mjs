@@ -44,7 +44,7 @@ const AUTHORITY_SCHEMAS = ['public', 'storage'];
 // LIST 1 — tables whose READ permission set may legitimately intersect their WRITE permission set.
 // Each entry is [schema, table, permission]; only that one member is tolerated on that one table.
 const SAME_PERMISSION_ALLOW = [
-  // § 3.2 enumerates no separate admin-jobs READ member. The operator ticked S-4 selecting `project.edit_questions`, and 162-11 put all three `admin_jobs` policies on it: the job queue's read and its write are ONE capability, held by whoever administers the project's questions. The intersection is the matrix's construction, not a collapse.
+  // § 3.2 enumerates no separate admin-jobs READ member. The operator ticked S-4 selecting `project.edit_questions`, and every `admin_jobs` policy takes it: the job queue's read and its write are ONE capability, held by whoever administers the project's questions. The intersection is the matrix's construction, not a collapse.
   ['public', 'admin_jobs', 'project.edit_questions'],
   // Whoever may promise a grant may read the promises; the matrix names no separate read member for grant administration. The invitation policies ask `project.manage_editors` for a project editor's promise on the read, the insert and the delete alike, so the intersection is that one capability and not a collapse. The entity arm does keep a read member (`project.read_entities`) apart from its write member (`project.edit_entities`) and needs no entry.
   ['public', 'invitations', 'project.manage_editors'],

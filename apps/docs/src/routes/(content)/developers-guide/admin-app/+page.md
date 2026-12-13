@@ -104,7 +104,7 @@ Both generation tools run as jobs. Starting one records a job, runs it on the se
 
 ### Jobs
 
-`/admin/jobs` shows the running and finished jobs with their progress and messages, and lets the admin abort one job or all of them. The list of running jobs is kept in the frontend server's memory, so it is lost when the server restarts and is not shared between server instances. Each finished, failed or aborted job is also written to the `admin_jobs` table.
+`/admin/jobs` shows the running and finished jobs with their progress and messages, and lets the admin abort one job or all of them. Each job is a row of the `admin_jobs` table from its start to its end, so every server instance shows the same jobs and the finished ones survive a restart. A project runs at most one job of each tool at a time. The server instance running a job writes its row about once a second; a running job whose row has not been written for 30 seconds, because its instance stopped, is shown as failed.
 
 ## Packages
 

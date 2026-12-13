@@ -18,7 +18,9 @@ import type {
   ActiveJobQueryParams,
   JobInfo,
   JobMessage,
-  PastJobQueryParams
+  JobStatus,
+  PastJobQueryParams,
+  PastJobStatus
 } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
@@ -274,10 +276,9 @@ export interface DataWriter {
   // Methods for the Admin App
   ////////////////////////////////////////////////////////////////////
 
-  // Job management methods for the Admin App
+  // Job management methods for the Admin App. A job is started by the feature's form action, not through this interface.
   getActiveJobs: (opts: GetActiveJobsOptions) => DWReturnType<Array<JobInfo>>;
   getPastJobs: (opts: GetPastJobsOptions) => DWReturnType<Array<JobInfo>>;
-  startJob: (opts: StartJobOptions) => DWReturnType<JobInfo>;
   getJobProgress: (opts: GetJobProgressOptions) => DWReturnType<JobInfo>;
   abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult>;
   abortAllJobs: () => DWReturnType<DataApiActionResult>;
@@ -709,24 +710,46 @@ export type UpdateEntityPropertiesResult =
   | { type: 'changed' };
 
 /**
- * Result of an admin job.
- * TODO: Define in a more logical place when saved job listing is implemented.
+ * What starts an admin job's `admin_jobs` row.
  */
-export type AdminJobRecord = {
-  jobId: JobInfo['id'];
+export type StartJobRecordOptions = {
   jobType: AdminFeature;
-  electionId: Id;
-  /**
-   * Author email
-   */
+  /** The email address of the admin who starts the job, read from the verified session. */
   author: string;
-  endStatus: 'completed' | 'failed' | 'aborted'; // TODO: this could be dynamic, right?
-  startTime?: string;
-  endTime?: string;
-  input?: Serializable;
-  output?: Serializable;
-  messages?: Array<JobMessage>;
-  metadata?: Serializable;
+  /** The election the run is scoped to. */
+  electionId?: Id;
+};
+
+/**
+ * One write of a live job's `admin_jobs` row by the task running the job. Every write moves the row's heartbeat; one carrying `endStatus` ends the job and sets its end time.
+ */
+export type UpdateJobRecordOptions = {
+  jobId: JobInfo['id'];
+  data: {
+    /** The share of the job done, from 0 to 1. */
+    progress?: number;
+    /** Every message of the job so far, which replace the stored ones. */
+    messages?: Array<JobMessage>;
+    endStatus?: PastJobStatus;
+    /** The run's input parameters, recorded verbatim. */
+    input?: Serializable | null;
+    /** The results the job accumulated, up to the point it ended. */
+    output?: Serializable | null;
+    /** The feature's own summary of the run, such as `{ questionsProcessed: n }`. */
+    metadata?: Serializable | null;
+  };
+};
+
+/**
+ * Which of the project's jobs to list. Live jobs are those `running` or `aborting`; the others have ended.
+ */
+export type ListJobRecordsOptions = {
+  live: boolean;
+  jobType?: AdminFeature;
+  /** Only jobs in one of these states. */
+  statuses?: ReadonlyArray<JobStatus>;
+  /** Only jobs whose row was written after this time. */
+  updatedAfter?: Date;
 };
 
 ////////////////////////////////////////////////////////////////////
@@ -961,18 +984,12 @@ export type GetActiveJobsOptions = ActiveJobQueryParams;
 
 export type GetPastJobsOptions = PastJobQueryParams;
 
-export type StartJobOptions = {
-  feature: string;
-  author: string;
-};
-
 export type GetJobProgressOptions = {
   jobId: string;
 };
 
 export type AbortJobOptions = {
   jobId: string;
+  /** Not recorded: the job records that an abort was requested, not why. */
   reason?: string;
 };
-
-export type InsertJobResultOptions = { data: AdminJobRecord };

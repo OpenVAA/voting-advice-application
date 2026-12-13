@@ -1518,7 +1518,7 @@ CREATE POLICY "admin_delete_feedback" ON public.feedback FOR DELETE TO authentic
 -- =====================================================================
 ALTER TABLE public.admin_jobs ENABLE ROW LEVEL SECURITY;
 
--- All three policies take `project.edit_questions`. No permission covers job records, and the jobs exist to edit questions through the question custom-data RPC, so whoever may write a question's custom data may record and read the job that wrote it.
+-- All four policies take `project.edit_questions`. No permission covers job records, and the jobs exist to edit questions through the question custom-data RPC, so whoever may write a question's custom data may record and read the job that wrote it.
 --
 -- Read and write are deliberately not split: the only read-shaped permission, `project.read_structure`, is held by entity grantees, and using it would expose the initiating admin's address in `author` and the LLM job's prompt and output in `input`, `output` and `messages` to every candidate in the project.
 CREATE POLICY "admin_select_admin_jobs" ON public.admin_jobs FOR
@@ -1530,7 +1530,7 @@ SELECT
     )
   );
 
--- Insert: `SupabaseAdminWriter.insertJobResult` reaches this policy with the initiating admin's own bearer token.
+-- Insert: `SupabaseAdminWriter.startJobRecord` reaches this policy with the initiating admin's own bearer token.
 CREATE POLICY "admin_insert_admin_jobs" ON public.admin_jobs FOR INSERT TO authenticated
 WITH
   CHECK (
@@ -1540,7 +1540,25 @@ WITH
     )
   );
 
--- Delete: this table has no UPDATE policy, so deletion is the only way to alter a job record, and giving it the same holders as insert keeps the audit trail no easier to erase than to write.
+-- Update: the task running a job writes its progress, messages and end status, and an admin's abort request sets `aborting`, each with the admin's own bearer token. Only a live row (`running` or `aborting`) is reached, so a finished job record is not altered; `fail_stale_admin_jobs` reaches the same rows.
+CREATE POLICY "admin_update_admin_jobs" ON public.admin_jobs
+FOR UPDATE
+  TO authenticated USING (
+    (
+      SELECT
+        user_can ('project', project_id, 'project.edit_questions')
+    )
+    AND end_status IN ('running', 'aborting')
+  )
+WITH
+  CHECK (
+    (
+      SELECT
+        user_can ('project', project_id, 'project.edit_questions')
+    )
+  );
+
+-- Delete: a finished job record is never updated, so deletion is the only way to alter it, and giving it the same holders as insert keeps the audit trail no easier to erase than to write.
 CREATE POLICY "admin_delete_admin_jobs" ON public.admin_jobs FOR DELETE TO authenticated USING (
   (
     SELECT

@@ -37,7 +37,6 @@ import type {
   SetEntityNominationsResult,
   SetPropertiesOptions,
   SignOutOrigin,
-  StartJobOptions,
   UpdateEntityPropertiesResult,
   UserEntity,
   UserSettings,
@@ -226,19 +225,12 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsPast, params })) as Array<JobInfo>;
   }
 
-  async startJob(body: StartJobOptions): Promise<JobInfo> {
-    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobStart, body })) as JobInfo;
-  }
-
   async getJobProgress({ jobId }: GetJobProgressOptions): Promise<JobInfo> {
     return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId }) })) as JobInfo;
   }
 
-  async abortJob({ jobId, reason }: AbortJobOptions): Promise<DataApiActionResult> {
-    return (await this.post({
-      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }),
-      body: { reason: reason || 'Admin requested abort' }
-    })) as DataApiActionResult;
+  async abortJob({ jobId }: AbortJobOptions): Promise<DataApiActionResult> {
+    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }) })) as DataApiActionResult;
   }
 
   async abortAllJobs(): Promise<DataApiActionResult> {

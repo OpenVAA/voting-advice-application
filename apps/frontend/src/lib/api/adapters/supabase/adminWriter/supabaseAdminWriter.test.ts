@@ -4,7 +4,6 @@ import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import type { LogRecord, NominationAction } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AdminFeature } from '#lib/admin/features.ts';
 import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
@@ -34,9 +33,21 @@ function createMockSupabaseClient() {
       maybeSingle: vi
         .fn()
         .mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
-      insert: vi
-        .fn()
-        .mockImplementation(() => Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null })),
+      // An insert settles with the table's `_insert` response, whether awaited directly or through `.select(…).single()`.
+      insert: vi.fn().mockImplementation(() => {
+        const settled = () => Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null });
+        return {
+          select: () => ({ single: settled }),
+          then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+            settled().then(resolve, reject)
+        };
+      }),
+      update: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(),
+      not: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      gt: vi.fn().mockReturnThis(),
       // A read awaited without a terminal method settles with the table's configured response.
       then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
         Promise.resolve(mockResponses[table] ?? { data: null, error: null }).then(resolve, reject)
@@ -200,63 +211,149 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
-  describe('insertJobResult', () => {
-    it('inserts the job record with the configured project id and reaches no other table', async () => {
-      mockSupabase._mockResponses['admin_jobs_insert'] = {
-        data: null,
-        error: null
-      };
+  describe('the job store', () => {
+    /** An `admin_jobs` row as the job-record reads select it. */
+    const JOB_ROW = {
+      job_id: 'j1',
+      job_type: 'ArgumentCondensation',
+      author: 'admin@test.com',
+      end_status: 'running',
+      progress: 0.25,
+      start_time: '2026-01-01T00:00:00.000Z',
+      end_time: null,
+      heartbeat_at: '2026-01-01T00:00:05.000Z',
+      messages: [
+        { type: 'info', message: 'Loading', timestamp: '2026-01-01T00:00:01.000Z' },
+        { type: 'warning', message: 'Slow', timestamp: '2026-01-01T00:00:02.000Z' },
+        { type: 'error', message: 'Failed once', timestamp: '2026-01-01T00:00:03.000Z' },
+        { type: 'debug', message: 'Not a job message', timestamp: '2026-01-01T00:00:04.000Z' },
+        'not an object'
+      ],
+      created_at: '2026-01-01T00:00:00.000Z'
+    };
 
-      const result = await writer.insertJobResult({
-        data: {
-          jobId: 'j1',
-          // reason: the fixture's job type is outside the AdminFeature union; the cast avoids widening the production type
-          jobType: 'generateArguments' as unknown as AdminFeature,
-          electionId: 'e1',
-          author: 'admin@test.com',
-          endStatus: 'completed'
-        }
+    /** The chain the writer built for its one `admin_jobs` access. */
+    function jobsChain(): ReturnType<MockClient['from']> {
+      const entries = mockSupabase._chains.filter((entry) => entry.table === 'admin_jobs');
+      expect(entries).toHaveLength(1);
+      return entries[0].chain;
+    }
+
+    it('startJobRecord inserts a running row for the configured project, authored as given, and reads it back as a job', async () => {
+      mockSupabase._mockResponses['admin_jobs_insert'] = { data: JOB_ROW, error: null };
+
+      const job = await writer.startJobRecord({
+        jobType: 'ArgumentCondensation',
+        author: 'admin@test.com',
+        electionId: 'e1'
       });
 
-      expect(result).toEqual({ type: 'success' });
-      // The project comes from the adapter's configuration, so the insert is the only table access.
-      expect(tablesReached(mockSupabase)).toEqual(['admin_jobs']);
       const [payload] = insertPayloadsFor(mockSupabase, 'admin_jobs');
-      expect(payload.project_id).toBe(PROJECT_ID);
-      // Every other inserted column survived the conversion.
       expect(payload).toMatchObject({
-        job_id: 'j1',
-        job_type: 'generateArguments',
-        election_id: 'e1',
+        project_id: PROJECT_ID,
+        job_type: 'ArgumentCondensation',
         author: 'admin@test.com',
-        end_status: 'completed',
-        start_time: null,
-        end_time: null,
-        input: null,
-        output: null,
-        messages: null,
-        metadata: null
+        election_id: 'e1',
+        end_status: 'running'
+      });
+      expect(typeof payload.job_id).toBe('string');
+      expect(job).toEqual({
+        id: 'j1',
+        jobType: 'ArgumentCondensation',
+        author: 'admin@test.com',
+        status: 'running',
+        progress: 0.25,
+        startTime: '2026-01-01T00:00:00.000Z',
+        lastActivityTime: '2026-01-01T00:00:05.000Z',
+        infoMessages: [{ type: 'info', message: 'Loading', timestamp: '2026-01-01T00:00:01.000Z' }],
+        warningMessages: [{ type: 'warning', message: 'Slow', timestamp: '2026-01-01T00:00:02.000Z' }],
+        errorMessages: [{ type: 'error', message: 'Failed once', timestamp: '2026-01-01T00:00:03.000Z' }]
       });
     });
 
-    it('throws on insert error', async () => {
+    it('startJobRecord answers undefined when the feature already has a live job', async () => {
       mockSupabase._mockResponses['admin_jobs_insert'] = {
         data: null,
-        error: { message: 'RLS violation' }
+        error: { code: '23505', message: 'duplicate key value violates unique constraint' }
       };
 
-      await expect(
-        writer.insertJobResult({
-          data: {
-            jobId: 'j2',
-            // reason: the fixture's job type is outside the AdminFeature union; the cast avoids widening the production type
-            jobType: 'generateArguments' as unknown as AdminFeature,
-            electionId: 'e1',
-            author: 'a',
-            endStatus: 'completed'
-          }
-        })
-      ).rejects.toThrow('insertJobResult: RLS violation');
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).resolves.toBeUndefined();
+    });
+
+    it('startJobRecord throws on any other error', async () => {
+      mockSupabase._mockResponses['admin_jobs_insert'] = {
+        data: null,
+        error: { code: '42501', message: 'RLS violation' }
+      };
+
+      await expect(writer.startJobRecord({ jobType: 'ArgumentCondensation', author: 'a' })).rejects.toThrow(
+        'startJobRecord: RLS violation'
+      );
+    });
+
+    it('updateJobRecord writes a live row of the project only, and answers the status it reads back', async () => {
+      mockSupabase._mockResponses['admin_jobs'] = { data: { end_status: 'aborting' }, error: null };
+
+      const status = await writer.updateJobRecord({ jobId: 'j1', data: { progress: 1.5, messages: [] } });
+
+      expect(status).toBe('aborting');
+      const chain = jobsChain();
+      expect(chain.update).toHaveBeenCalledWith({ progress: 1, messages: [] });
+      expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+      expect(chain.eq).toHaveBeenCalledWith('job_id', 'j1');
+      expect(chain.in).toHaveBeenCalledWith('end_status', ['running', 'aborting']);
+    });
+
+    it('updateJobRecord sets the end time with the end status, and answers undefined when the row is no longer live', async () => {
+      mockSupabase._mockResponses['admin_jobs'] = { data: null, error: null };
+
+      const status = await writer.updateJobRecord({
+        jobId: 'j1',
+        data: { endStatus: 'completed', metadata: { n: 1 } }
+      });
+
+      expect(status).toBeUndefined();
+      const [values] = jobsChain().update.mock.calls[0] as [Record<string, unknown>];
+      expect(values).toMatchObject({ end_status: 'completed', metadata: { n: 1 } });
+      expect(typeof values.end_time).toBe('string');
+    });
+
+    it("listJobRecords fails the project's stale jobs first, then lists its live jobs", async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: 0, error: null });
+      mockSupabase._mockResponses['admin_jobs'] = { data: [JOB_ROW], error: null };
+
+      const jobs = await writer.listJobRecords({ live: true, jobType: 'ArgumentCondensation' });
+
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('fail_stale_admin_jobs', { p_project_id: PROJECT_ID });
+      expect(mockSupabase.rpc.mock.invocationCallOrder[0]).toBeLessThan(mockSupabase.from.mock.invocationCallOrder[0]);
+      const chain = jobsChain();
+      expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+      expect(chain.in).toHaveBeenCalledWith('end_status', ['running', 'aborting']);
+      expect(chain.eq).toHaveBeenCalledWith('job_type', 'ArgumentCondensation');
+      expect(jobs.map(({ id, status }) => ({ id, status }))).toEqual([{ id: 'j1', status: 'running' }]);
+    });
+
+    it('listJobRecords lists ended jobs written after a time', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: 0, error: null });
+      mockSupabase._mockResponses['admin_jobs'] = { data: [], error: null };
+
+      await writer.listJobRecords({ live: false, updatedAfter: new Date('2026-01-01T00:00:00.000Z') });
+
+      const chain = jobsChain();
+      expect(chain.not).toHaveBeenCalledWith('end_status', 'in', '(running,aborting)');
+      expect(chain.gt).toHaveBeenCalledWith('updated_at', '2026-01-01T00:00:00.000Z');
+    });
+
+    it('requestJobAbort sets a running job of the project aborting and counts the jobs it reached', async () => {
+      mockSupabase._mockResponses['admin_jobs'] = { data: [{ job_id: 'j1' }], error: null };
+
+      await expect(writer.requestJobAbort('j1')).resolves.toBe(1);
+
+      const chain = jobsChain();
+      expect(chain.update).toHaveBeenCalledWith({ end_status: 'aborting' });
+      expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+      expect(chain.eq).toHaveBeenCalledWith('end_status', 'running');
+      expect(chain.eq).toHaveBeenCalledWith('job_id', 'j1');
     });
   });
 

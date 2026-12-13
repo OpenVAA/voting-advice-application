@@ -16,19 +16,18 @@ import { generateQuestionInfo } from './generateQuestionInfo';
  *
  * ## The observation point, and why it is the error path
  *
- * The mocked `loadElectionData` parks on the gate and then REJECTS. That carries the job into its `catch`, and — for a non-`AbortError` — through `controller.fail(…)` to the job recorder's `insertJobResult`. That call is the FIRST writer call the job makes after it resumes, which is exactly what a post-resume observation needs. Driving the success path instead would require standing up an LLM provider, a question set and a nomination set, none of which bears on the defect.
+ * The mocked `loadElectionData` parks on the gate and then REJECTS. That carries the job into its `catch`, and — for a non-`AbortError` — through the job recorder to the live job's last write, `updateJobRecord`. That call is the FIRST writer call the job makes after it resumes, which is exactly what a post-resume observation needs. Driving the success path instead would require standing up an LLM provider, a question set and a nomination set, none of which bears on the defect.
  *
  * ## How a writer call is attributed to a CREDENTIAL
  *
- * Each logical admin gets a `taggedSource(tag)`: a tagged fetch, a tagged client, and a verified-session helper answering with that admin's own token. `credentialOf` is the ONE reader: handed the source a writer was built from, it reports which credential that writer holds and whether that credential's client can reach the request's session store. A source naming `locals` is by construction the request's own cookie-bearing client, so it reports `request:<tag>` and a live adapter; a source naming a `client` reports that client's own tag and whatever the client carries. The reader is identical in both halves of every control below — what changes between RED and GREEN is which source the JOB hands in, never how the fake reads it. `insertJobResult`'s payload carries `jobId`, so each recorded write names both the job that made it and the credential that carried it.
+ * Each logical admin gets a `taggedSource(tag)`: a tagged fetch, a tagged client, and a verified-session helper answering with that admin's own token. `credentialOf` is the ONE reader: handed the source a writer was built from, it reports which credential that writer holds and whether that credential's client can reach the request's session store. A source naming `locals` is by construction the request's own cookie-bearing client, so it reports `request:<tag>` and a live adapter; a source naming a `client` reports that client's own tag and whatever the client carries. The reader is identical in both halves of every control below — what changes between RED and GREEN is which source the JOB hands in, never how the fake reads it. `updateJobRecord`'s payload carries `jobId`, so each recorded write names both the job that made it and the credential that carried it.
  *
  * ## Collaborators mocked, and why each one
  *
  * - `#lib/admin/utils/loadElectionData.ts` — the interleaving point itself; parks on the gate, then rejects.
  * - `#lib/api/adminWriter` — the SUBJECT, faked in BOTH shapes at once: the module-scope `adminWriter` with its single configuration slot, and the `createAdminWriter` factory whose every call closes over its own. The fake never changes between the two halves of the control; which shape the job reaches for is the job's own choice, and that choice is the thing under measurement.
  * - `#lib/api/dataProvider` — for `createSupabaseJobClient` alone, the seam through which each job obtains its own credential-bearing client. Faked so the client is an inspectable stub rather than a real one; the real factory's own contract is asserted in `lib/supabase/job.test.ts`, off the object it hands the library.
- * - `../jobs/jobStore` — `getJob` must return a truthy job or the `catch` skips `insertJobResult` entirely and the observation point is never reached; `getAllMessagesFromJob` and `markAborted` are reached from the same path.
- * - `../jobs/pipelineController` — `PipelineController` is constructed on the job's first line and `controller.fail(…)` runs on the error path.
+ * - `../jobs/pipelineController` — `PipelineController` is constructed with the job's `LiveJob` and `controller.error(…)` runs on the error path. The `LiveJob` itself is real: it writes through the faked writer, and its first heartbeat is a second away, after every case here has ended the job.
  * - `../../llm/llmProvider`, `@openvaa/argument-condensation` and `@openvaa/question-info` — not reached on the error path, but imported at module load; mocked so importing the two jobs under test costs nothing.
  *
  * ## Ordering discipline
@@ -53,7 +52,7 @@ type JobSource = { fetch: Fetch; locals: App.Locals };
 
 /** Mock handles declared through `vi.hoisted` so the factories below can close over them and a case can reconfigure any of them. */
 const mocks = vi.hoisted(() => {
-  /** Every `insertJobResult` the jobs make, in the order made, each naming the job that made it and the credential the writer carried at that moment. */
+  /** Every `updateJobRecord` the jobs make, in the order made, each naming the job that made it and the credential the writer carried at that moment. */
   const writes: Array<{ jobId: string; observedTag: string | undefined; carriesJarAdapter: boolean }> = [];
 
   /** Which job entered its own data load, in order — the driver record that proves the interleaving actually happened. */
@@ -92,9 +91,10 @@ const mocks = vi.hoisted(() => {
     return { type: 'success' };
   }
 
-  const insertJobResult = vi.fn(async ({ data }: { data: { jobId: string } }) =>
-    record(data.jobId, { observedTag: shared.tag, carriesJarAdapter: true })
-  );
+  const updateJobRecord = vi.fn(async ({ jobId }: { jobId: string }) => {
+    record(jobId, { observedTag: shared.tag, carriesJarAdapter: true });
+    return 'running' as const;
+  });
   const updateQuestion = vi.fn(async () => ({ type: 'success' }) as const);
   const adminWriterInit = vi.fn((config: WriterSource) => {
     shared.tag = config.fetch.adminTag;
@@ -104,7 +104,10 @@ const mocks = vi.hoisted(() => {
   const createAdminWriter = vi.fn((source: WriterSource) => {
     const own = credentialOf(source);
     return {
-      insertJobResult: vi.fn(async ({ data }: { data: { jobId: string } }) => record(data.jobId, own)),
+      updateJobRecord: vi.fn(async ({ jobId }: { jobId: string }) => {
+        record(jobId, own);
+        return 'running' as const;
+      }),
       updateQuestion: vi.fn(async () => ({ type: 'success' }) as const)
     };
   });
@@ -122,15 +125,12 @@ const mocks = vi.hoisted(() => {
     shared,
     constructed,
     loadElectionData: vi.fn(),
-    insertJobResult,
+    updateJobRecord,
     updateQuestion,
     adminWriterInit,
     createAdminWriter,
     createSupabaseJobClient,
-    getJob: vi.fn(),
-    getAllMessagesFromJob: vi.fn(),
-    markAborted: vi.fn(),
-    controllerFail: vi.fn(),
+    controllerError: vi.fn(),
     controllerInfo: vi.fn()
   };
 });
@@ -142,7 +142,7 @@ vi.mock('#lib/admin/utils/loadElectionData.ts', () => ({
 vi.mock('#lib/api/adminWriter.ts', () => ({
   adminWriter: {
     init: mocks.adminWriterInit,
-    insertJobResult: mocks.insertJobResult,
+    updateJobRecord: mocks.updateJobRecord,
     updateQuestion: mocks.updateQuestion
   },
   createAdminWriter: mocks.createAdminWriter
@@ -152,21 +152,14 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
   createSupabaseJobClient: mocks.createSupabaseJobClient
 }));
 
-vi.mock('../jobs/jobStore', () => ({
-  getJob: mocks.getJob,
-  getAllMessagesFromJob: mocks.getAllMessagesFromJob,
-  markAborted: mocks.markAborted
-}));
-
 vi.mock('../jobs/pipelineController', () => ({
   PipelineController: class {
-    constructor(jobId: string) {
-      mocks.constructed.push(jobId);
+    constructor(job: { id: string }) {
+      mocks.constructed.push(job.id);
     }
-    fail = mocks.controllerFail;
+    error = mocks.controllerError;
     info = mocks.controllerInfo;
     warning = vi.fn();
-    complete = vi.fn();
     initializePipeline = vi.fn();
   }
 }));
@@ -245,8 +238,6 @@ function resetRecords(): void {
   mocks.createAdminWriter.mockClear();
   mocks.createSupabaseJobClient.mockClear();
   mocks.loadElectionData.mockClear();
-  mocks.getJob.mockImplementation((jobId: string) => ({ jobType: 'AdminJob', author: `admin-for-${jobId}` }));
-  mocks.getAllMessagesFromJob.mockImplementation(() => []);
 }
 
 describe('admin job lifetime — criterion C4, B4/D11', () => {
@@ -279,9 +270,9 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
     expect(settled).toEqual(['rejected']);
   });
 
-  // LEDGER ROW 3, filled by `157.2-06`. Job 1 starts and parks inside `await loadElectionData(…)`, job 2 starts and rebinds the shared `adminWriter`, then job 1 resumes into its error path and reaches `insertJobResult` — the first writer call it makes after resuming, and therefore the observation point. RED on the shared writer: job 1's call carries job 2's configuration.
+  // LEDGER ROW 3, filled by `157.2-06`. Job 1 starts and parks inside `await loadElectionData(…)`, job 2 starts and rebinds the shared `adminWriter`, then job 1 resumes into its error path and reaches `updateJobRecord` — the first writer call it makes after resuming, and therefore the observation point. RED on the shared writer: job 1's call carries job 2's configuration.
   describe('two overlapping jobs must not share one writer', () => {
-    it('each job observes its own writer at the post-resume insertJobResult call', async () => {
+    it('each job observes its own writer at the post-resume updateJobRecord call', async () => {
       resetRecords();
       const gate = deferred();
 
@@ -357,7 +348,7 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
   });
 
   /**
-   * THE JOB-IDENTIFIER GUARD. The identifier used to be carried straight into `new PipelineController(jobId)` and into the job recorder with no validity test between them, so an absent one produced a job whose record half was broken from its first instruction. These cases run against BOTH features from one place, so a divergence between the two siblings fails rather than passing quietly in the one nobody looked at.
+   * THE JOB-IDENTIFIER GUARD. An absent or blank identifier is refused before the live job, its controller and the job recorder are built from it. These cases run against BOTH features from one place, so a divergence between the two siblings fails rather than passing quietly in the one nobody looked at.
    *
    * The rejection point is asserted by OBSERVATION, not by position: the pipeline controller records every construction, the writer factory records every call, and the data load records every entry. All three being empty is what "before any job machinery exists" means, and it is what a guard moved below one of them would break.
    */

@@ -227,7 +227,7 @@ Every row derived from `pg_policies`.
 |---|---|
 | `accounts` | `authenticated_select_accounts` [SELECT TO authenticated] · `admin_insert_accounts` [INSERT TO authenticated] · `admin_update_accounts` [UPDATE TO authenticated] · `admin_delete_accounts` [DELETE TO authenticated] |
 | `admin_audit_log` | `admin_select_admin_audit_log` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_entities')`; no write policy and no write grant: rows are appended only by `private.audit_record` / `private.audit_record_as`, from the admin RPCs, from `admin_audit_record` and from the three contestant writers (`answers.write`, `profile.write`, `nominations.write` for a caller who is not the entity's own editor) |
-| `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_delete_admin_jobs` [DELETE TO authenticated] |
+| `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_update_admin_jobs` [UPDATE TO authenticated] — live rows (`running`, `aborting`) only · `admin_delete_admin_jobs` [DELETE TO authenticated] |
 | `alliances` | `anon_select_alliances` [SELECT TO anon] · `authenticated_select_alliances` [SELECT TO authenticated] · `admin_insert_alliances` [INSERT TO authenticated] · `admin_update_alliances` [UPDATE TO authenticated] · `entity_update_own_alliances` [UPDATE TO authenticated] · `admin_delete_alliances` [DELETE TO authenticated] |
 | `app_settings` | `anon_select_app_settings` [SELECT TO anon] · `authenticated_select_app_settings` [SELECT TO authenticated] · `admin_insert_app_settings` [INSERT TO authenticated] · `admin_update_app_settings` [UPDATE TO authenticated] · `admin_delete_app_settings` [DELETE TO authenticated] |
 | `candidates` | `anon_select_candidates` [SELECT TO anon] · `authenticated_select_candidates` [SELECT TO authenticated] · `admin_insert_candidates` [INSERT TO authenticated] · `admin_update_candidates` [UPDATE TO authenticated] · `entity_update_own_candidates` [UPDATE TO authenticated] · `admin_delete_candidates` [DELETE TO authenticated] |
@@ -574,7 +574,7 @@ These apply to every policy in the schema.
 | `email_invitation_hold` | `57-email-invitation-hold.test.sql` |
 | `identity_provider_entity_types`, `identity_account_find` and a switched-off Contestant App refusing every entity invitation and its link request, and allowing a project-scope one | `59-identity-provider-entry.test.sql` |
 | project-structure authority | `17-project-structure-authority.test.sql` |
-| content policies (`questions`, `app_settings`, `feedback`, `admin_jobs`) | `22-content-policies.test.sql` |
+| content policies (`questions`, `app_settings`, `feedback`, `admin_jobs`) | `22-content-policies.test.sql`; the `admin_jobs` UPDATE policy, live-job index and stale rule in `79-admin-job-store.test.sql` |
 | storage authority, and the table/storage pairing | `20-storage-authority.test.sql`, `28-storage-table-parity.test.sql` |
 | storage cleanup: the enqueued single-object DELETEs and the D-20 limits (pgTAP), and the objects' disappearance in committed state (Playwright) | `31-storage-cleanup.test.sql`, `tests/tests/specs/storage/storage-cleanup.spec.ts` |
 | both uniqueness keys, by name and in both directions | `26-uniqueness-keys.test.sql` |

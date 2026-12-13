@@ -50,7 +50,14 @@ import type {
 import type { Enums, Json } from '@openvaa/supabase-types';
 import type { z } from 'zod';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
-import type { InsertJobResultOptions, SetQuestionOptions } from '#lib/api/base/dataWriter.type.ts';
+import type {
+  ListJobRecordsOptions,
+  SetQuestionOptions,
+  StartJobRecordOptions,
+  UpdateJobRecordOptions
+} from '#lib/api/base/dataWriter.type.ts';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { JobInfo, JobMessage, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
@@ -181,6 +188,19 @@ export type AdminCreateInvitationOutcome =
 /** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
 export const PENDING_TASKS_PAGE_SIZE = 50;
 
+/** The columns of an `admin_jobs` row a `JobInfo` is read from. */
+const JOB_RECORD_COLUMNS =
+  'job_id, job_type, author, end_status, progress, start_time, end_time, heartbeat_at, messages, created_at';
+
+/** The statuses of a live job, one whose task is still running it. */
+const LIVE_JOB_STATUSES: Array<JobStatus> = ['running', 'aborting'];
+
+/** Every value of `admin_jobs.end_status`. */
+const JOB_STATUSES: ReadonlyArray<JobStatus> = ['running', 'aborting', 'completed', 'failed', 'aborted'];
+
+/** The most jobs one listing returns. */
+export const JOB_LIST_LIMIT = 100;
+
 /**
  * What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue.
  *
@@ -226,7 +246,7 @@ export type ParentEntitiesOutcome = { type: 'success'; entities: Array<ParentEnt
  *
  * It provides the access point for:
  * - Question custom data operations (merge_question_custom_data RPC)
- * - Admin job result storage (admin_jobs table)
+ * - The admin job store (admin_jobs table)
  * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
@@ -278,26 +298,103 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * Insert a completed admin job result into the admin_jobs table.
-   * The project comes from the adapter's configured project, not from the job's electionId.
+   * Start an admin job: insert its `admin_jobs` row as `running`.
+   *
+   * The database admits one live job per project and feature, so a start while the feature has a live job is refused by the unique index and answers `undefined`. A live job whose task has stopped writing is set to `failed` before the row is inserted, so it does not hold the feature.
+   * @param options - The feature, the admin starting it and the election it is scoped to.
+   * @returns The new job, or `undefined` when a job of the feature is already live.
    */
-  async insertJobResult({ data }: InsertJobResultOptions): Promise<DataApiActionResult> {
-    // `AdminJobRecord` carries no project id and the `admin_jobs` table requires one for RLS. The scoped table access supplies it from the adapter's configured project, so this insert needs no lookup of its own.
-    const { error } = await this.scopedFrom('admin_jobs').insert({
-      job_id: data.jobId,
-      job_type: data.jobType,
-      election_id: data.electionId,
-      author: data.author,
-      end_status: data.endStatus,
-      start_time: data.startTime ?? null,
-      end_time: data.endTime ?? null,
-      input: data.input ?? null,
-      output: data.output ?? null,
-      messages: data.messages ?? null,
-      metadata: data.metadata ?? null
-    });
-    if (error) throw new Error(`insertJobResult: ${error.message}`);
-    return { type: 'success' as const };
+  async startJobRecord({ jobType, author, electionId }: StartJobRecordOptions): Promise<JobInfo | undefined> {
+    const { data, error } = await this.scopedFrom('admin_jobs')
+      .insert({
+        job_id: crypto.randomUUID(),
+        job_type: jobType,
+        author,
+        election_id: electionId ?? null,
+        end_status: 'running',
+        start_time: new Date().toISOString()
+      })
+      .select(JOB_RECORD_COLUMNS)
+      .single();
+    if (error && isRefusal(error, 'duplicate')) return undefined;
+    if (error) throw new Error(`startJobRecord: ${error.message}`);
+    return jobInfoFromRow(data);
+  }
+
+  /**
+   * Write a live job's row, as the task running the job does about once a second and once more when the job ends.
+   *
+   * Only a live row (`running` or `aborting`) is written: a finished row, or one the stale rule has set to `failed`, is left as it is.
+   * @param options - The job and the columns to write.
+   * @returns The job's status after the write, `aborting` when an admin has asked it to stop, or `undefined` when the job is no longer live.
+   */
+  async updateJobRecord({ jobId, data }: UpdateJobRecordOptions): Promise<JobStatus | undefined> {
+    const { progress, messages, endStatus, input, output, metadata } = data;
+    const { data: row, error } = await this.scopedFrom('admin_jobs')
+      .update({
+        ...(progress === undefined ? {} : { progress: Math.max(0, Math.min(1, progress)) }),
+        ...(messages === undefined ? {} : { messages: messages as unknown as Json }),
+        ...(endStatus === undefined ? {} : { end_status: endStatus, end_time: new Date().toISOString() }),
+        ...(input === undefined ? {} : { input: input as Json }),
+        ...(output === undefined ? {} : { output: output as Json }),
+        ...(metadata === undefined ? {} : { metadata: metadata as Json })
+      })
+      .eq('job_id', jobId)
+      .in('end_status', LIVE_JOB_STATUSES)
+      .select('end_status')
+      .maybeSingle();
+    if (error) throw new Error(`updateJobRecord: ${error.message}`);
+    return row ? toJobStatus(row.end_status) : undefined;
+  }
+
+  /**
+   * List the project's live or ended jobs, newest first. The project's stale live jobs are first set to `failed`, so a job whose task has stopped is listed as ended.
+   * @param options - Which jobs to list.
+   * @returns The jobs, at most {@link JOB_LIST_LIMIT}.
+   */
+  async listJobRecords({ live, jobType, statuses, updatedAfter }: ListJobRecordsOptions): Promise<Array<JobInfo>> {
+    const { error: staleError } = await this.supabase.rpc('fail_stale_admin_jobs', { p_project_id: this.projectId });
+    if (staleError) throw new Error(`listJobRecords: ${staleError.message}`);
+    let query = this.scopedFrom('admin_jobs')
+      .select(JOB_RECORD_COLUMNS)
+      .order('start_time', { ascending: false })
+      .limit(JOB_LIST_LIMIT);
+    query = live ? query.in('end_status', LIVE_JOB_STATUSES) : query.not('end_status', 'in', `(${LIVE_JOB_STATUSES})`);
+    if (jobType) query = query.eq('job_type', jobType);
+    if (statuses) query = query.in('end_status', [...statuses]);
+    if (updatedAfter) query = query.gt('updated_at', updatedAfter.toISOString());
+    const { data, error } = await query;
+    if (error) throw new Error(`listJobRecords: ${error.message}`);
+    return data.map(jobInfoFromRow);
+  }
+
+  /**
+   * Read one job of the project.
+   * @param jobId - The job's id.
+   * @returns The job, or `undefined` when the project has no such job.
+   */
+  async getJobRecord(jobId: string): Promise<JobInfo | undefined> {
+    const { error: staleError } = await this.supabase.rpc('fail_stale_admin_jobs', { p_project_id: this.projectId });
+    if (staleError) throw new Error(`getJobRecord: ${staleError.message}`);
+    const { data, error } = await this.scopedFrom('admin_jobs')
+      .select(JOB_RECORD_COLUMNS)
+      .eq('job_id', jobId)
+      .maybeSingle();
+    if (error) throw new Error(`getJobRecord: ${error.message}`);
+    return data ? jobInfoFromRow(data) : undefined;
+  }
+
+  /**
+   * Ask running jobs of the project to stop by setting them `aborting`. The task running each job reads this on its next write and stops at its next abort check.
+   * @param jobId - The job to stop, or none to stop every running job of the project.
+   * @returns The number of jobs asked to stop.
+   */
+  async requestJobAbort(jobId?: string): Promise<number> {
+    let query = this.scopedFrom('admin_jobs').update({ end_status: 'aborting' }).eq('end_status', 'running');
+    if (jobId) query = query.eq('job_id', jobId);
+    const { data, error } = await query.select('job_id');
+    if (error) throw new Error(`requestJobAbort: ${error.message}`);
+    return data.length;
   }
 
   /**
@@ -908,4 +1005,64 @@ function candidateEntity(row: AdminCandidateRow): AdminContestantEntity {
 /** An organization row as the admin page edits it. */
 function organizationEntity(row: AdminOrganizationRow): AdminContestantEntity {
   return { entityType: 'organization', ...adminEntityFields(row), name: row.name };
+}
+
+/**
+ * Read a stored `end_status` as a job status.
+ * @param value - The column's value.
+ * @returns The status; a value the column's check constraint does not admit reads as `failed`.
+ */
+function toJobStatus(value: string): JobStatus {
+  return (JOB_STATUSES as ReadonlyArray<string>).includes(value) ? (value as JobStatus) : 'failed';
+}
+
+/**
+ * Read the stored messages of a job. The column is an opaque JSON array written by the task running the job; an entry without a known type, a message and a timestamp is skipped.
+ * @param value - The `messages` column.
+ * @returns The messages, in their stored order.
+ */
+function jobMessagesFromColumn(value: Json | null): Array<JobMessage> {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry): entry is JobMessage =>
+      typeof entry === 'object' &&
+      entry !== null &&
+      !Array.isArray(entry) &&
+      (entry.type === 'info' || entry.type === 'warning' || entry.type === 'error') &&
+      typeof entry.message === 'string' &&
+      typeof entry.timestamp === 'string'
+  );
+}
+
+/**
+ * Build the `JobInfo` the Admin App shows from a job's row.
+ * @param row - The row's {@link JOB_RECORD_COLUMNS}.
+ * @returns The job.
+ */
+function jobInfoFromRow(row: {
+  job_id: string;
+  job_type: string;
+  author: string;
+  end_status: string;
+  progress: number;
+  start_time: string | null;
+  end_time: string | null;
+  heartbeat_at: string;
+  messages: Json | null;
+  created_at: string;
+}): JobInfo {
+  const messages = jobMessagesFromColumn(row.messages);
+  return {
+    id: row.job_id,
+    jobType: row.job_type as AdminFeature,
+    author: row.author,
+    status: toJobStatus(row.end_status),
+    progress: row.progress,
+    startTime: row.start_time ?? row.created_at,
+    ...(row.end_time ? { endTime: row.end_time } : {}),
+    lastActivityTime: row.heartbeat_at,
+    infoMessages: messages.filter(({ type }) => type === 'info'),
+    warningMessages: messages.filter(({ type }) => type === 'warning'),
+    errorMessages: messages.filter(({ type }) => type === 'error')
+  };
 }

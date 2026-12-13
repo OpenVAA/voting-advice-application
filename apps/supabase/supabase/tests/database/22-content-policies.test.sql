@@ -1,6 +1,6 @@
 -- 22-content-policies.test.sql: the authority grid for the content, configuration, feedback and job tables
 --
--- This file asserts the seventeen `user_can` policies on `questions`, `question_categories`, `app_settings`, `feedback` and `admin_jobs`, and the two ungated `feedback` INSERT policies. No E2E spec reaches `admin_jobs` or `feedback` under row-level security (the only `admin_jobs` caller is a service-role teardown client, and nothing reads or deletes `feedback`), so for those two tables this file is the whole evidence. Every `user_can` policy carries a pair: one caller who may and one who may not, differing in exactly the permission under test.
+-- This file asserts the eighteen `user_can` policies on `questions`, `question_categories`, `app_settings`, `feedback` and `admin_jobs`, and the two ungated `feedback` INSERT policies. No E2E spec reaches `admin_jobs` or `feedback` under row-level security (the only `admin_jobs` caller is a service-role teardown client, and nothing reads or deletes `feedback`), so for those two tables this file is the whole evidence. Every `user_can` policy carries a pair: one caller who may and one who may not, differing in exactly the permission under test.
 --
 -- The settings permissions are split by table: `project.edit_project_settings` governs `projects` and is admin-only, `project.edit_app_settings` governs `app_settings` and a project EDITOR holds it too. One key of `app_settings.settings` is read by policies, contestant editing `access.contestantEditing`, and section 3b shows the editor setting it. The two are granted to the same roles everywhere except the project editor, so the split is observable only against an identity holding one and not the other. None of the eight identities of `create_test_data ()` does: they are two project admins, three candidates, one organization, one account admin and one super admin.
 --
@@ -1189,11 +1189,11 @@ SELECT
   );
 
 -- =====================================================================
--- Section 9: `admin_jobs` -- three policies, three pairs, THE DISCLOSURE DIRECTION
+-- Section 9: `admin_jobs` -- the SELECT, INSERT and DELETE policies, three pairs, THE DISCLOSURE DIRECTION
 --
 -- This table holds the initiating operator's address in `author` and the LLM job's prompt, response and progress in `input`, `output` and `messages`. Nothing in the E2E suite reaches it under row-level security -- the suite's only caller is a SERVICE-ROLE teardown client -- so a widened policy here is invisible everywhere except in these six assertions.
 --
--- All three policies take `project.edit_questions`. The jobs exist to edit questions and both features end in `merge_question_custom_data`, so whoever may write a question's custom data may record and read the job that wrote it. That admits the root, account and project admins and the project editor, and no entity user, so no entity user reads the author address or the prompt. `project.read_structure` would not do for the SELECT: every entity user holds it.
+-- All four policies take `project.edit_questions`; the UPDATE policy, which reaches live jobs only, is asserted in 79-admin-job-store.test.sql. The jobs exist to edit questions and both features end in `merge_question_custom_data`, so whoever may write a question's custom data may record and read the job that wrote it. That admits the root, account and project admins and the project editor, and no entity user, so no entity user reads the author address or the prompt. `project.read_structure` would not do for the SELECT: every entity user holds it.
 --
 -- Read and write are deliberately not split on this table, unlike the other content tables, because the only project-scope read permission is the one that discloses.
 -- =====================================================================
@@ -1280,7 +1280,7 @@ SELECT
       )
     ),
     0,
-    'candidate_a CANNOT delete a project A admin_jobs row -- the only record of who ran an LLM job over the project''s questions, and there is no UPDATE policy, so deletion is the only way to alter it'
+    'candidate_a CANNOT delete a project A admin_jobs row -- the only record of who ran an LLM job over the project''s questions, and a finished row is never updated, so deletion is the only way to alter it'
   );
 
 -- =====================================================================
@@ -1471,7 +1471,7 @@ SELECT
   );
 
 -- =====================================================================
--- Section 13: the structural policy-to-permission map over all seventeen `user_can` policies
+-- Section 13: the structural policy-to-permission map over all eighteen `user_can` policies
 --
 -- The instrument for the distinction no behavioural assertion in this estate can make. `feedback.read` and `feedback.manage` are coextensive across all eight user types of the role x permission matrix (`grant_role_permissions`), so exchanging them between the two `feedback` policies leaves every assertion above green and reddens only this one.
 --
@@ -1523,6 +1523,7 @@ SELECT
       'admin_insert_questions=project.edit_questions',
       'admin_select_admin_jobs=project.edit_questions',
       'admin_select_feedback=feedback.read',
+      'admin_update_admin_jobs=project.edit_questions',
       'admin_update_app_settings=project.edit_app_settings',
       'admin_update_question_categories=project.edit_questions',
       'admin_update_questions=project.edit_questions',
@@ -1530,7 +1531,7 @@ SELECT
       'authenticated_select_question_categories=project.read_structure',
       'authenticated_select_questions=project.read_structure'
     ),
-    'the derived policy-to-permission map equals the declared one, element for element, over all seventeen user_can policies'
+    'the derived policy-to-permission map equals the declared one, element for element, over all eighteen user_can policies'
   );
 
 SELECT

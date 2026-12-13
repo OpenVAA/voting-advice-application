@@ -1,260 +1,125 @@
 /**
- * Centralized job store for tracking admin operations across different features This is a global in-memory store that will be replaced with a database later
+ * The task-side half of the admin job store.
+ *
+ * The store itself is the `admin_jobs` table: the feature's form action inserts a job's row through the admin writer's `startJobRecord`, and the `/api/admin/jobs/**` endpoints read the rows and request aborts through the same writer, so every frontend task sees the same jobs. A {@link LiveJob} is the one process-local piece: the running job's own progress and messages, written to its row on a timer, which is also the job's heartbeat.
  */
 
+import { log } from '@openvaa/app-shared';
 import { DEFAULT_MAX_MESSAGES } from '#lib/admin/components/jobs/shared.ts';
-import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo, JobMessage, PastJobStatus } from './jobStore.type';
-
-// Global in-memory job stores
-const activeJobs = new Map<string, JobInfo>();
-const pastJobs = new Map<string, JobInfo>();
+import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { Serializable } from '@openvaa/core';
+import type { JobMessage, PastJobStatus } from './jobStore.type';
 
 /**
- * Create a new job entry
- * @param feature - The feature name (e.g., 'argument-condensation')
- * @param author - Admin email who started the job
- * @returns The created job ID
+ * How often a running job writes its row. The database reads a live job whose row has not been written for 30 seconds as failed (`fail_stale_admin_jobs`), so this must stay well under that.
  */
-export function createJob(feature: AdminFeature, author: string): JobInfo {
-  const jobId = crypto.randomUUID();
-  const now = new Date();
+export const JOB_HEARTBEAT_INTERVAL_MS = 1000;
 
-  const job: JobInfo = {
-    id: jobId,
-    jobType: feature,
-    author,
-    status: 'running',
-    progress: 0,
-    startTime: now.toISOString(),
-    lastActivityTime: now.toISOString(),
-    infoMessages: [],
-    warningMessages: [],
-    errorMessages: []
-  };
+/** The writer calls a live job makes. Typed off the selector so this module names no adapter. */
+type JobRecordWriter = Pick<ReturnType<typeof createAdminWriter>, 'updateJobRecord'>;
 
-  activeJobs.set(jobId, job);
-
-  return job;
-}
+/** What a job's last write records beside its end status. */
+export type JobEndRecord = {
+  input?: Serializable | null;
+  output?: Serializable | null;
+  metadata?: Serializable | null;
+};
 
 /**
- * Update job progress
- * @param jobId - The job ID to update
- * @param progress - Progress value between 0 and 1
+ * A job this process is running, bound to its `admin_jobs` row.
+ *
+ * Progress and messages are held here and written to the row every {@link JOB_HEARTBEAT_INTERVAL_MS}, whether or not they changed, so the write doubles as the heartbeat. Each write reads back the row's status: `aborting` means an admin asked the job to stop, and a row that is no longer live means the job has been ended elsewhere (by the stale rule, for one). Either sets {@link LiveJob.abortRequested}, which the job's controller turns into an `AbortError` at its next abort check.
+ *
+ * The timer is unreferenced, so a running job does not keep the process alive, and {@link LiveJob.finish} stops it.
  */
-export function updateJobProgress(jobId: string, progress: number): void {
-  const job = activeJobs.get(jobId);
-  if (job) {
-    job.progress = Math.max(0, Math.min(1, progress));
-    job.lastActivityTime = new Date().toISOString();
-  }
-}
+export class LiveJob {
+  readonly id: string;
+  readonly #writer: JobRecordWriter;
+  #progress = 0;
+  #messages: Array<JobMessage> = [];
+  #abortRequested = false;
+  #finished = false;
+  #timer: ReturnType<typeof setInterval> | undefined;
+  #write: Promise<void> | undefined;
 
-/**
- * Add a message to a job. Internal function.
- * @param jobId - The job ID to update
- * @param messageType - The type of message ('info', 'warning', 'error')
- * @param message - The message content
- */
-function addJobMessage(jobId: string, messageType: 'info' | 'warning' | 'error', message: string): void {
-  const job = activeJobs.get(jobId);
-  if (!job) return;
-
-  const jobMessage = {
-    type: messageType,
-    message,
-    timestamp: new Date().toISOString()
-  };
-
-  // Simple switch - still eliminates duplication
-  switch (messageType) {
-    case 'info':
-      job.infoMessages.push(jobMessage);
-      if (job.infoMessages.length > DEFAULT_MAX_MESSAGES) {
-        job.infoMessages = job.infoMessages.slice(-DEFAULT_MAX_MESSAGES);
-      }
-      break;
-    case 'warning':
-      job.warningMessages.push(jobMessage);
-      if (job.warningMessages.length > DEFAULT_MAX_MESSAGES) {
-        job.warningMessages = job.warningMessages.slice(-DEFAULT_MAX_MESSAGES);
-      }
-      break;
-    case 'error':
-      job.errorMessages.push(jobMessage);
-      if (job.errorMessages.length > DEFAULT_MAX_MESSAGES) {
-        job.errorMessages = job.errorMessages.slice(-DEFAULT_MAX_MESSAGES);
-      }
-      break;
+  /**
+   * @param jobId - The id of the job's row, as `startJobRecord` returned it.
+   * @param writer - The job's own admin writer, which carries the initiating admin's credential for the whole run.
+   */
+  constructor(jobId: string, writer: JobRecordWriter) {
+    this.id = jobId;
+    this.#writer = writer;
+    this.#timer = setInterval(() => void this.#heartbeat(), JOB_HEARTBEAT_INTERVAL_MS);
+    this.#timer.unref?.();
   }
 
-  job.lastActivityTime = new Date().toISOString();
-}
-/**
- * Add an info message to a job
- * @param jobId - The job ID to update
- * @param message - The info message to add
- */
-export function addJobInfoMessage(jobId: string, message: string): void {
-  addJobMessage(jobId, 'info', message);
-}
-
-/**
- * Add a warning message to a job
- * @param jobId - The job ID to update
- * @param message - The warning message to add
- */
-export function addJobWarningMessage(jobId: string, message: string): void {
-  addJobMessage(jobId, 'warning', message);
-}
-
-/**
- * Add an error message to a job
- * @param jobId - The job ID to update
- * @param message - The error message to add
- */
-export function addJobErrorMessage(jobId: string, message: string): void {
-  addJobMessage(jobId, 'error', message);
-}
-
-/**
- * Move a job from active to past jobs
- * @param jobId - The job ID to move
- * @param status - The final status of the job
- */
-function moveJobToPast(jobId: string, status: PastJobStatus): void {
-  const job = activeJobs.get(jobId);
-  if (job) {
-    // Update job with final status and end time
-    job.status = status;
-    job.endTime = new Date().toISOString();
-    job.lastActivityTime = new Date().toISOString();
-
-    // Move to past jobs
-    pastJobs.set(jobId, job);
-
-    // Remove from active jobs immediately
-    activeJobs.delete(jobId);
-  }
-}
-
-/**
- * Finalize a job. Internal function.
- * @param jobId - The job ID to finalize
- * @param status - The final status of the job
- * @param errorMessage - Optional error message to add
- */
-function finalizeJob(jobId: string, status: PastJobStatus, errorMessage?: string): void {
-  const job = activeJobs.get(jobId);
-  if (!job) return;
-
-  if (status === 'completed') {
-    job.progress = 1;
-  } else if (status === 'failed' && errorMessage) {
-    addJobErrorMessage(jobId, errorMessage);
+  /** Whether the job should stop: an admin asked it to, or its row is no longer live. */
+  get abortRequested(): boolean {
+    return this.#abortRequested;
   }
 
-  moveJobToPast(jobId, status);
-}
+  /** The job's messages so far, oldest first. */
+  get messages(): ReadonlyArray<JobMessage> {
+    return this.#messages;
+  }
 
-/**
- * Mark a job as completed
- * @param jobId - The job ID to complete
- */
-export function completeJob(jobId: string): void {
-  finalizeJob(jobId, 'completed');
-}
+  /**
+   * Set the share of the job done.
+   * @param value - From 0 to 1; a value outside is clamped.
+   */
+  setProgress(value: number): void {
+    this.#progress = Math.max(0, Math.min(1, value));
+  }
 
-/**
- * Mark a job as failed
- * @param jobId - The job ID to fail
- * @param errorMessage - Optional error message to add
- */
-export function failJob(jobId: string, errorMessage?: string): void {
-  finalizeJob(jobId, 'failed', errorMessage);
-}
-
-/**
- * Clean up all past jobs for a feature (useful for testing/reset)
- * @param feature - The feature name to clean up
- */
-export function cleanupPastJobsForFeature(feature: string): void {
-  for (const [jobId, job] of pastJobs.entries()) {
-    if (job.jobType === feature) {
-      pastJobs.delete(jobId);
+  /**
+   * Add a message. Each type keeps its newest {@link DEFAULT_MAX_MESSAGES}.
+   * @param type - The message's level.
+   * @param message - The message text.
+   */
+  addMessage(type: JobMessage['type'], message: string): void {
+    this.#messages.push({ type, message, timestamp: new Date().toISOString() });
+    const ofType = this.#messages.filter((m) => m.type === type);
+    if (ofType.length > DEFAULT_MAX_MESSAGES) {
+      const dropped = new Set(ofType.slice(0, ofType.length - DEFAULT_MAX_MESSAGES));
+      this.#messages = this.#messages.filter((m) => !dropped.has(m));
     }
   }
-}
 
-/**
- * Request cooperative abort for a running job Sets status to 'aborting' and logs a warning
- * @param jobId - The job ID
- * @param reason - Optional reason
- */
-export function requestAbort(jobId: string, reason?: string): void {
-  const job = activeJobs.get(jobId);
-  if (job) {
-    job.status = 'aborting'; // Set status to 'aborting', but keep in active jobs
-    addJobWarningMessage(jobId, `Abort requested: ${reason ?? 'No message provided'}`);
-    job.lastActivityTime = new Date().toISOString();
+  /**
+   * End the job: stop the heartbeat and write the end status with the job's last progress and messages. A job already ended does nothing, and so does a row that is no longer live.
+   * @param status - How the job ended.
+   * @param record - The input, output and summary to record.
+   */
+  async finish(status: PastJobStatus, record: JobEndRecord = {}): Promise<void> {
+    if (this.#finished) return;
+    this.#finished = true;
+    clearInterval(this.#timer);
+    await this.#write;
+    if (status === 'completed') this.#progress = 1;
+    await this.#writer.updateJobRecord({
+      jobId: this.id,
+      data: { progress: this.#progress, messages: this.#messages, endStatus: status, ...record }
+    });
   }
-}
 
-/**
- * Check if an abort has been requested for a job
- */
-export function isAbortRequested(jobId: string): boolean {
-  const job = activeJobs.get(jobId);
-  return job?.status === 'aborting';
-}
-
-/**
- * Mark a job as aborted (move to past with status 'aborted')
- */
-export function markAborted(jobId: string): void {
-  const job = activeJobs.get(jobId);
-  if (job) {
-    addJobWarningMessage(jobId, 'Job aborted');
+  /** One heartbeat write, skipped while the previous one is still under way. */
+  async #heartbeat(): Promise<void> {
+    if (this.#finished || this.#write) return;
+    this.#write = this.#writer
+      .updateJobRecord({ jobId: this.id, data: { progress: this.#progress, messages: this.#messages } })
+      .then((status) => {
+        if (this.#finished || status === 'running') return;
+        if (!this.#abortRequested)
+          this.addMessage('warning', status === 'aborting' ? 'Abort requested' : 'Job ended elsewhere');
+        this.#abortRequested = true;
+      })
+      .catch((error: unknown) => {
+        // The next heartbeat writes again; a job whose writes keep failing reads as failed once its heartbeat is stale.
+        log.warn('An admin job could not write its heartbeat.', { jobId: this.id, err: error });
+      })
+      .finally(() => {
+        this.#write = undefined;
+      });
+    await this.#write;
   }
-  moveJobToPast(jobId, 'aborted');
-}
-
-/**
- * Get a specific job by ID (checks both active and past jobs)
- * @param jobId - The job ID to retrieve
- * @returns The job info or undefined if not found
- */
-export function getJob(jobId: string): JobInfo | undefined {
-  return activeJobs.get(jobId) || pastJobs.get(jobId);
-}
-
-/**
- * Get all messages from a job (info, warning, error) sorted by timestamp
- * @param jobId - The job ID to retrieve messages from
- * @returns Array of all messages sorted by timestamp, or empty array if job not found
- */
-export function getAllMessagesFromJob(jobId: string): Array<JobMessage> {
-  const job = getJob(jobId);
-  if (!job) return [];
-
-  return [...job.infoMessages, ...job.warningMessages, ...job.errorMessages].sort((a, b) =>
-    a.timestamp.localeCompare(b.timestamp)
-  );
-}
-
-/**
- * Get all active jobs
- * @returns Array of all active jobs
- */
-export function getActiveJobs(): Array<JobInfo> {
-  return Array.from(activeJobs.values());
-}
-
-/**
- * Get all past jobs
- * @returns Array of all past jobs
- */
-export function getPastJobs(): Array<JobInfo> {
-  return Array.from(pastJobs.values());
 }

@@ -505,21 +505,11 @@ No personal address is written into Terraform or the repository. On staging, on 
 
 ## Admin jobs and more than one task
 
-**When:** before starting a long-running Admin App job, such as argument condensation or question info generation, on a stack that may run more than one task.
+**When:** before starting a long-running Admin App job, such as argument condensation or question info generation, or before a deploy while one runs.
 
-The Admin App keeps the state of its jobs, their progress, their messages and an abort request, in the memory of the server process that started the job: [`apps/frontend/src/lib/server/admin/jobs/jobStore.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/admin/jobs/jobStore.ts) holds them in two in-memory maps. The load balancer sends each request to any serving task, so a progress poll that reaches another task than the one running the job does not see the job.
+An Admin App job's state, its progress, its messages and an abort request, is a row of the `admin_jobs` table, so any serving task answers a progress poll or an abort for it, however many tasks run. The job itself runs in the task that received the admin's request, which writes the row about once a second.
 
-- With exactly one task serving, progress polling is reliable.
-- With two or more tasks serving, it is not: a poll may show the job missing or stale, and an abort may not reach it.
-- Staging can run two tasks: its `terraform.tfvars` sets `task_floor = 1` and `task_ceiling = 2`, so target tracking starts a second task under load, and a rollout runs the old and the new task side by side for a while.
-
-The workaround is to run Admin jobs while one task serves, at a quiet time and with no deploy in progress, or to pin the ceiling at one for the job's duration and put it back afterwards:
-
-```hcl
-task_ceiling = 1   # for the job's duration; back to 2 afterwards
-```
-
-The change is planned and applied like any other change of the root, with the running digest, and committed both ways. Expected: the plan changes the scalable target's `max_capacity` alone, from 2 to 1, and the service runs one task until the ceiling is raised again. A rollout still starts its new task beside the old one before stopping the old (`deployment_maximum_percent = 200`), so make no deploy while the job runs either way. Moving the job store out of memory, so that job progress holds with more than one task, is future work (FUT-01).
+A job does not move between tasks. When the task running it stops, during a rollout, a scale-in or a crash, the job stops with it, and 30 seconds after its last write the Admin App shows it as failed; a new job of the same tool can then be started. To keep a long job from being cut short, start it with no deploy in progress and make none until it ends.
 
 ## Cost
 

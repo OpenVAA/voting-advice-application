@@ -10,7 +10,7 @@
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
- * - `duplicate`: an open invitation of the same address to the same entity, raised by the unique index on `public.invitations` through `public.admin_create_invitation`.
+ * - `duplicate`: an open invitation of the same address to the same entity, raised by the unique index on `public.invitations` through `public.admin_create_invitation`; or a second live job of one feature in a project, raised by the unique index on `public.admin_jobs`.
  * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
  */
 export const REFUSAL_CODES = {
