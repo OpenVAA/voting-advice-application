@@ -13,6 +13,7 @@
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasOpenDialog, pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
+import { stubMediaPlayback } from '#lib/testing/media.ts';
 
 /** The layout context's `navigation` object. `Layout` assigns its `closeDrawer` to `close`. */
 const navigation: { close?: () => void } = {};
@@ -77,21 +78,13 @@ if (typeof window.matchMedia !== 'function') {
 
 const Layout = (await import('./Layout.svelte')).default;
 
-/** jsdom implements no media playback: `play()` returns `undefined` instead of a promise, and the layout's `Video` chains `.catch()` on it. */
-const media = HTMLMediaElement.prototype;
-const originalMedia = { play: media.play, pause: media.pause, load: media.load };
+let restoreMedia: () => void;
 
 beforeAll(() => {
-  media.play = () => Promise.resolve();
-  media.pause = () => undefined;
-  media.load = () => undefined;
+  restoreMedia = stubMediaPlayback();
 });
 
-afterAll(() => {
-  media.play = originalMedia.play;
-  media.pause = originalMedia.pause;
-  media.load = originalMedia.load;
-});
+afterAll(() => restoreMedia());
 
 /** Stands in for `VoterNav` / `ContestantNav`: the element `openDrawer()` moves focus to. */
 const menu = createRawSnippet(() => ({
