@@ -501,17 +501,22 @@ Not a rename/migration phase in the strict sense, but `VideoContent` and setting
 | A6 | Vidstack's iOS fullscreen caption behaviour | Spike | Decided in the spike |
 | A7 | All package dispositions (slopcheck not run) | Package audit | Human checkpoint before install |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Spike subject, given the deprecation.** D-13 locks Vidstack, which is now deprecated with a 2028 end of security support.
    - Recommendation: keep D-13 as written, record the deprecation as a finding, and ask the user at the start of the spike plan whether to (a) proceed with Vidstack only, (b) add `@videojs/html` 10.x as a second subject, or (c) close the spike on the deprecation alone. Plan for (a) with the decision rule above.
+   - **RESOLVED:** D-16 — the spike subject is Video.js 10 (`@videojs/html`), not Vidstack (plan 221-05).
 2. **WebKit in this container.** WebKit 26.6 (playwright webkit v2359) is not in `/opt/pw-browsers` (only Chromium), and `cdn.playwright.dev` / `playwright.download.prss.microsoft.com` are refused by the session proxy. CI's `yarn playwright install --with-deps` would install it.
    - Recommendation: ask the user to allow `cdn.playwright.dev` so that `yarn playwright install --with-deps webkit` works here (system deps also need apt). Until then, the WebKit project cannot meet the hard rule's local runs. **Do not** add an unconditional WebKit project: it would be red or "did not run" in every local full run. Fallback if the host stays blocked: cover D-14 in Chromium (mobile emulation, play stub, reduced motion, saveData stub) in this phase, and declare a WebKit project only behind an explicit env opt-in that CI sets, with a loud assertion (in the `assert-a11y-scan-wiring` spirit) that it is declared in CI. The user must accept that WebKit evidence then comes from CI.
+   - **RESOLVED:** D-17 — Chromium locally (mobile emulation, play stub, reduced motion, saveData stub); WebKit only in CI, as the env-gated `perm-question-video-webkit` project with a wiring guard (plan 221-14), its CI result recorded at closure (plan 221-15).
 3. **Fitted-mode box height.** "Fills the available container area" has no defined height, because the Layout wrapper's height is content-driven.
    - Recommendation: a token `--video-fittedHeight: min(36rem, 100cqw)` (square cap on phones, 36rem on desktop), confirmed at the UI checkpoint; or a project setting later.
+   - **RESOLVED:** `min(36rem, 100cqw)` exposed as `--video-fittedHeight`, recorded in 221-AUDIT.md § Decisions (plan 221-01), confirmed at the 221-14 UI checkpoint (the 221-13 checkpoint before plan 221-11 was inserted and later plans renumbered).
 4. **"Session" for loop-pause persistence (D-04).** In-memory (until reload) or `sessionStorage` (survives reload in the tab)?
    - Recommendation: `sessionStorage`, which is closer to the user's wording; one key, no personal data.
+   - **RESOLVED:** `sessionStorage`, key `video-loopPaused`, through `sessionStorageState` (plans 221-10 and 221-12).
 5. **Settings visibility for closed projects.** `get_public_app_settings` serves only four values to callers who cannot read the settings row. The Voter App is off in a closed project, so the new `video` settings are irrelevant there. No action, but note it.
+   - **RESOLVED:** no action.
 
 ## Environment Availability
 
