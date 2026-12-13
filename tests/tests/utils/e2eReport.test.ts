@@ -23,6 +23,7 @@ type Kind = 'passed' | 'failed' | 'flaky' | 'skipped' | 'didNotRun';
 type TestRecord = {
   project: string;
   file: string;
+  specFile: string;
   title: string;
   kind: Kind;
   durationMs: number;
@@ -207,6 +208,34 @@ describe('classifyTests', () => {
     );
     expect(only.results[0].startMs).toBe(Date.parse('2026-11-28T10:00:00.000Z'));
     expect(Number.isNaN(only.results[1].startMs)).toBe(true);
+  });
+
+  it('records the spec file of a test a helper declares as the file of its top-level suite', () => {
+    const report = {
+      suites: [
+        {
+          title: 'a.spec.ts',
+          file: 'a.spec.ts',
+          specs: [],
+          suites: [
+            {
+              title: 'scans',
+              file: 'a.spec.ts',
+              specs: [
+                {
+                  title: 'scan',
+                  file: 'utils/scans.ts',
+                  tests: [{ projectName: 'chromium', status: 'expected', annotations: [], results: [] }]
+                }
+              ],
+              suites: []
+            }
+          ]
+        }
+      ]
+    };
+    const [only] = reportModule.classifyTests(report);
+    expect(only).toMatchObject({ file: 'utils/scans.ts', specFile: 'a.spec.ts', title: 'scans › scan' });
   });
 
   it('records the worker process and slot of each result, and NaN when the reporter wrote none', () => {

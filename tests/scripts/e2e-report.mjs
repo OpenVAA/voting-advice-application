@@ -62,13 +62,14 @@ function annotationsOf(test) {
 /**
  * Every test entry of a Playwright JSON report, one record each, in report order.
  *
- * A record holds `project`, `file`, `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs`, `endMs`, `workerIndex` (the worker process that ran it) and `parallelIndex` (the worker slot it ran in), each `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
+ * A record holds `project`, `file` (where the test is declared, which is a helper's file for a test a helper declares), `specFile` (the spec file the runner loaded it from: the file of its top-level suite), `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs`, `endMs`, `workerIndex` (the worker process that ran it) and `parallelIndex` (the worker slot it ran in), each `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
  */
 export function classifyTests(report) {
   const tests = [];
-  function walk(suites, titles) {
+  function walk(suites, titles, specFile) {
     for (const suite of suites ?? []) {
       const own = suite.title && suite.title !== suite.file ? [...titles, suite.title] : titles;
+      const ownSpecFile = specFile ?? suite.file ?? '(no file)';
       for (const spec of suite.specs ?? []) {
         for (const test of spec.tests ?? []) {
           const results = test.results ?? [];
@@ -76,6 +77,7 @@ export function classifyTests(report) {
           tests.push({
             project: test.projectName || '(no project)',
             file: spec.file ?? suite.file ?? '(no file)',
+            specFile: ownSpecFile,
             title: [...own, spec.title ?? '(no title)'].join(TITLE_SEPARATOR),
             kind: kindOf(test),
             durationMs: results.reduce((sum, r) => sum + (r.duration ?? 0), 0),
@@ -94,7 +96,7 @@ export function classifyTests(report) {
           });
         }
       }
-      walk(suite.suites, own);
+      walk(suite.suites, own, ownSpecFile);
     }
   }
   walk(Array.isArray(report?.suites) ? report.suites : [], []);

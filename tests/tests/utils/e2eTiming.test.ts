@@ -33,6 +33,8 @@ type ResultFixture = {
 type TestFixture = {
   title: string;
   file?: string;
+  /** The file the test is declared in, when a helper outside the spec file declares it. */
+  declaredIn?: string;
   project?: string;
   status: 'expected' | 'unexpected' | 'flaky' | 'skipped';
   results: Array<ResultFixture>;
@@ -52,7 +54,7 @@ function buildReport(tests: Array<TestFixture>): Record<string, unknown> {
     file,
     specs: fileTests.map((t) => ({
       title: t.title,
-      file,
+      file: t.declaredIn ?? file,
       tests: [
         {
           projectName: t.project ?? 'chromium',
@@ -501,6 +503,21 @@ describe('the schedule analysis of a run directory', () => {
       lowerBoundS: 9,
       slackS: 1
     });
+  });
+
+  it('counts a test a helper declares in the serial group of the spec file that loads it', () => {
+    const dir = scheduleRunDir();
+    const report = JSON.parse(fs.readFileSync(path.join(dir, 'results.json'), 'utf8'));
+    const scan = buildReport([{ ...ran('A', 'scan', 10, 12, 0, 0, 'a1.spec.ts'), declaredIn: 'utils/scans.ts' }]) as {
+      suites: Array<{ specs: Array<unknown> }>;
+      stats: { expected: number };
+    };
+    const a1 = report.suites.find((suite: { file: string }) => suite.file === 'a1.spec.ts');
+    a1.specs.push(...scan.suites[0].specs);
+    report.stats.expected += 1;
+    fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify(report));
+    const { schedule } = scheduleOf(dir);
+    expect(schedule.phases[1].longestSerialS).toBe(10);
   });
 
   it('counts the slots and worker processes used and the utilisation of the slots', () => {
