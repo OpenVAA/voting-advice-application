@@ -1,5 +1,6 @@
 import type { Id } from '@openvaa/core';
 import type { AnyNominationVariant, AnyQuestionVariant, Image, QuestionCategory } from '@openvaa/data';
+import type { VideoAlignment } from '../settings/videoSettings';
 import type { ArgumentType } from './argumentType';
 import type {
   LocalizedQuestionArguments,
@@ -235,9 +236,17 @@ export type VideoContent = {
    */
   poster: string;
   /**
-   * The aspect ratio of the video. This is needed so that the component can be sized correctly even before the data is loaded.
+   * The source URLs of an optional short, silent loop shown muted before the voter presses play. It is only played when the project's `video.waitingLoop` setting is on.
    */
-  aspectRatio: number;
+  waitingSources?: Array<string>;
+  /**
+   * The aspect ratio of the video's box. When given, the box takes this ratio until the video's own ratio is known and the measured one after that. When absent, the box fills its container and the video covers it, cropped as `alignment` sets.
+   */
+  aspectRatio?: number;
+  /**
+   * Which part of the video stays visible when it is cropped to fill its box. Only used when `aspectRatio` is absent. Default: `center`.
+   */
+  alignment?: VideoAlignment;
   /**
    * Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
    */

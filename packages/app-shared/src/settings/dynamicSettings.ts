@@ -21,6 +21,10 @@ export const dynamicSettings: DynamicSettings = {
     showHelp: true,
     background: 'base-300'
   },
+  video: {
+    waitingLoop: true,
+    startMode: 'autoplay'
+  },
   entities: {
     hideIfMissingAnswers: {
       candidate: true,

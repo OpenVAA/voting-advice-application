@@ -22,6 +22,7 @@ export * from './settings/headerSettings';
 export * from './settings/staticSettings';
 export * from './settings/staticSettings.type';
 export * from './settings/theme';
+export * from './settings/videoSettings';
 export * from './utils/bySortOrderThenId';
 export * from './utils/fetchAllRows';
 export * from './utils/color';

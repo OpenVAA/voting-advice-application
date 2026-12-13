@@ -557,6 +557,7 @@ If not provided, the `video` element will be hidden until these properties are p
         hideControls
       } = {
         // Use the current values as defaults for optional props
+        aspectRatio,
         transcript,
         skipAmount,
         skipByCue,
