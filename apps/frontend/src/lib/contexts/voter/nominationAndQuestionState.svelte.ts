@@ -82,13 +82,14 @@ class NominationAndQuestionStateImpl {
               nominations = nominations.filter((n) => answersEvery(n.entity, opinionQuestions));
             }
             if (entityType === ENTITY_TYPE.Organization && hideIfMissing?.candidate) {
-              // An organization whose candidates stand in factions has them under its factions, and one in an organization-only election has none; only an organization every one of whose candidates is hidden is dropped.
+              // An organization's candidates are read from the election's candidate nominations, which the purge below leaves intact, so a recomputed tree drops the same organizations. They stand directly under the organization or under one of its factions, and an organization in an organization-only election has none; only an organization every one of whose candidates is hidden is dropped.
+              const candidateNominations = election.getNominations(ENTITY_TYPE.Candidate, constituency);
               nominations = (nominations as Array<OrganizationNomination>).filter((organization) => {
-                const candidateIds = (
-                  organization.hasFactions
-                    ? organization.factionNominations.flatMap((f) => f.candidateNominations)
-                    : organization.candidateNominations
-                ).map((c) => c.id);
+                const candidateIds = candidateNominations
+                  .filter(
+                    (c) => c.parentNomination === organization || c.parentNomination?.parentNomination === organization
+                  )
+                  .map((c) => c.id);
                 for (const parent of [organization, ...organization.factionNominations]) {
                   parent.data.candidateNominationIds = parent.data.candidateNominationIds?.filter(
                     (id) => !candidateNominationsWithMissingAnswers?.has(id)

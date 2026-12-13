@@ -22,7 +22,7 @@ import { parseWithPartialPreserve } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredImage } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
-import type { LocalizedChoice, StoredSettings } from '@openvaa/app-shared';
+import type { LocalizedChoice, StoredImage, StoredSettings } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
   AnyNominationVariantPublicData,
@@ -32,6 +32,7 @@ import type {
   ConstituencyGroupData,
   DataObjectData,
   ElectionData,
+  Image,
   QuestionCategoryData
 } from '@openvaa/data';
 import type { DataProvider, DPReturnType } from '#lib/api/base/dataProvider.type.ts';
@@ -77,6 +78,15 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
     settings.contestantApp = { servedEntityTypes: contestantApp.servedEntityTypes };
   if (analytics.trackEvents != null) settings.analytics = { trackEvents: analytics.trackEvents };
   return settings;
+}
+
+/**
+ * The `resolveImage` an entity's answers are parsed with: an image answer is stored as its storage path and read as an `Image` with the path's public URL.
+ * @param supabaseUrl - The Supabase project URL the public URL is built on.
+ * @returns A resolver for `parseAnswers`.
+ */
+function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image {
+  return (stored) => parseStoredImage(stored, supabaseUrl) ?? { url: '' };
 }
 
 /**
@@ -402,6 +412,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   protected async _getNominationData(options?: GetNominationsOptions): Promise<DPDataType['nominations']> {
     const locale = options?.locale ?? this.locale;
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
+    const resolveImage = answerImageResolver(supabaseUrl);
 
     // The `get_nominations` RPC accepts a single uuid per election and constituency.
     // When the caller passes arrays (the multi-election voter flow in `(voters)/(located)/+layout.ts` threads the URL's `electionId` and `constituencyId` arrays through), fan out into one call per (election, constituency) pair and concatenate the results. Reading only the first id would drop the other elections' nominations and break the multi-election partial-coverage dialog. The two-election topologies under `tests/tests/specs/perm/` (`perm-2e-shared`, `perm-2e-asymmetric`) cover this.
@@ -524,7 +535,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
             answersOf(
               parseAnswersColumn(row.entity_answers, { column: 'get_nominations.entity_answers', id: entityId })
             ) ?? null,
-            locale
+            locale,
+            { resolveImage }
           )
         };
 
@@ -595,6 +607,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   protected async _getEntityData(options?: GetEntitiesOptions): Promise<DPDataType['entities']> {
     const locale = options?.locale ?? this.locale;
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
+    const resolveImage = answerImageResolver(supabaseUrl);
 
     // Determine which entity tables to query based on entityType filter
     const types: Array<{ table: 'candidates' | 'organizations'; entityType: string }> = [];
@@ -627,7 +640,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: `${table}.image`, id: row.id })),
           answers: parseAnswers(
             answersOf(parseAnswersColumn(row.answers, { column: `${table}.answers`, id: row.id })) ?? null,
-            locale
+            locale,
+            { resolveImage }
           )
         } as AnyEntityVariantData);
       }
@@ -682,7 +696,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       return {
         ...obj,
         // QuestionCategoryData uses 'type' not 'categoryType'
-        type: row.category_type ?? 'opinion',
+        type: row.category_type,
         image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: 'question_categories.image', id: row.id }))
       } as QuestionCategoryData;
     });

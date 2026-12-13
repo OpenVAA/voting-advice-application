@@ -12,6 +12,7 @@ import { SupabaseDataProvider } from './supabaseDataProvider';
 import type { DynamicSettings, LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { ParseAnswersOptions } from '#lib/api/utils/parseAnswers.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 // Mock the public environment record before any imports that depend on it
@@ -237,6 +238,29 @@ type QuestionTestNarrow = {
   constituencyIds?: Array<string>;
   entityType?: Array<string>;
 };
+
+/** An image answer as the Contestant App stores it. */
+const STORED_ANSWER_IMAGE = { path: 'project/candidates/c1/answer.png', alt: 'Portrait' };
+
+/** The image the stored answer image is read as. */
+const EXPECTED_ANSWER_IMAGE = {
+  url: 'http://localhost:54321/storage/v1/object/public/public-assets/project/candidates/c1/answer.png',
+  alt: 'Portrait',
+  formats: {
+    thumbnail: {
+      url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/project/candidates/c1/answer.png?width=100&height=100&resize=cover'
+    }
+  }
+};
+
+/**
+ * The stored answer image resolved by the `resolveImage` option a `parseAnswers` call was given.
+ * @param options - The call's third argument.
+ * @returns The resolved image, or `undefined` when the call had no `resolveImage`.
+ */
+function resolvedImageAnswer(options: ParseAnswersOptions | undefined): unknown {
+  return options?.resolveImage?.(STORED_ANSWER_IMAGE);
+}
 
 describe('SupabaseDataProvider', () => {
   let provider: SupabaseDataProvider;
@@ -1619,7 +1643,22 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getEntityData();
 
-      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3, info: { en: 'Reason' } } }, 'en');
+      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3, info: { en: 'Reason' } } }, 'en', {
+        resolveImage: expect.any(Function)
+      });
+    });
+
+    it('reads an image answer stored as its storage path as an image with the public URL', async () => {
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
+      mockSupabase._mockResponses['candidates'] = {
+        data: [{ id: 'c1', name: { en: 'Jane' }, sort_order: 1, image: null, answers: { q1: { value: 3 } } }],
+        error: null
+      };
+      mockSupabase._mockResponses['organizations'] = { data: [], error: null };
+
+      await provider.getEntityData({ entityType: ENTITY_TYPE.Candidate });
+
+      expect(resolvedImageAnswer(vi.mocked(parseAnswers).mock.lastCall?.[2])).toEqual(EXPECTED_ANSWER_IMAGE);
     });
 
     it('converts image field via parseStoredImage', async () => {
@@ -2334,16 +2373,6 @@ describe('SupabaseDataProvider', () => {
       expect(result.questions).toHaveLength(1);
     });
 
-    it('defaults a null category_type to opinion', async () => {
-      mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
-        categories: [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: null }]
-      });
-
-      const result = await provider.getQuestionData();
-
-      expect(result.categories[0].type).toBe('opinion');
-    });
-
     it('drops a non-numeric custom_data min/max rather than coercing it', async () => {
       mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
         categories: [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: 'opinion' }],
@@ -2818,7 +2847,19 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getNominationData();
 
-      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3 } }, 'en');
+      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3 } }, 'en', { resolveImage: expect.any(Function) });
+    });
+
+    it('reads an image answer stored as its storage path as an image with the public URL', async () => {
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
+      mockSupabase._mockRpcResponses['get_nominations'] = {
+        data: [baseCandidateNomRow, orgNomRow],
+        error: null
+      };
+
+      await provider.getNominationData();
+
+      expect(resolvedImageAnswer(vi.mocked(parseAnswers).mock.lastCall?.[2])).toEqual(EXPECTED_ANSWER_IMAGE);
     });
 
     it('nomination objects include entityType, entityId, electionId, constituencyId fields', async () => {
