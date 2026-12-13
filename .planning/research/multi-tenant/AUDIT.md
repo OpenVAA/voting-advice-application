@@ -82,7 +82,7 @@ Work:
 | `src/lib/server/admin/jobs/jobStore.ts:10-11` | `activeJobs` and `pastJobs` have no project key; the cleanup is per feature only |
 | `src/lib/server/analytics/runtime.ts:34` | One queue and one provider (fine if events are stamped, § 6) |
 
-Overrides and the default locale should become request-scoped: pass them through `event.locals` or the layout data, never module state on the server.
+Overrides and the default locale should become request-scoped: pass them through `event.locals` or the layout data, never module state on the server. **Fixed by XC-56 on `akita-ship-wip` (§ 10).**
 
 ## 3. Authority and ACL
 
@@ -214,7 +214,7 @@ These decisions are recorded in `.planning/reviews/akita-ship-wip-OPENVAA-REVIEW
 
 - **XC-4: recommended option ticked.** `access.voterApp` and `access.adminApp` are retired. The adapter derives a `projectClosed` flag from `projects.open_for_voters`, which RLS enforces. `perm-access-disable` and `perm-closed-project` are rewritten in the same change. This is the closure signal that project suspend and close (§ 7 item 1) build on.
 - **SRV-1: recommended option ticked.** The static-file data mode is deleted: `dataAdapter 'local'`, `LOCAL_DATA_DIR`, the `apiRoute` adapter, the server-side local adapter, `/api/data` and the file-writing `/api/feedback`. The code is archived on `archive/static-file-data-mode`. Every deployment, single- or multi-project, is Supabase-backed.
-- **§ 2.3 leaks are not part of that review's fix run.** Its XC-1 to XC-3 fixes touch only the voter loads' stored-over-static merge. The override map and `setDefaultLocale` stay a separate change unless the operator adds them to that run.
+- **XC-56 (filed 2026-12-13, `bd439c851`, "fixed by default") takes over § 2.3's i18n leaks.** `overrideMap` and `setDefaultLocale` become request-scoped. Server readers take both values from the request, the project comes from the adapter's `projectId` (never `PUBLIC_PROJECT_ID` directly), any cache and the `projectDefaultLocale` memo are keyed by project id, and negative controls cover an override that is then removed and interleaved SSR default locales. It lands with that review's fix run. The job store and analytics rows of § 2.3 stay with this workstream.
 
 ## 11. Requirement: prune StaticSettings to their minimum (operator, 2026-12-13)
 
