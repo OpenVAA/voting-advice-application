@@ -53,6 +53,15 @@ Settings related to the actions in the app header.
 - `showHelp`: Whether to show the help icon by default in the header. Default: `true`.
 - `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
 
+### `video`
+
+Settings for the videos shown with questions and categories.
+
+- `waitingLoop`: Whether a video's waiting loop plays before the voter presses play. When off, every video behaves as if it had no waiting loop. Default: `true`.
+- `startMode`: How a video without a waiting loop starts: `autoplay` (muted autoplay) or `click` (the poster with a play button). Default: `autoplay`.
+
+Regardless of these settings, a voter who prefers reduced motion, has data saving on, or whose browser blocks autoplay sees the poster and a play button instead of the loop.
+
 ### `entities`
 
 Settings controlling which entities are shown in the app.
