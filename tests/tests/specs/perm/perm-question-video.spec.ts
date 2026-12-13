@@ -20,6 +20,8 @@
  *
  *  5. WAITING LOOP (unauthenticated). The q3 loop's own pause toggle works by keyboard and its choice outlasts a reload. The loop gives way to the poster and the play button under reduced motion, under data saving and when a phone refuses its `play()`, and the project's `video.waitingLoop: false` removes it, so q3 starts like a video without one.
  *
+ *  6. SIZING (unauthenticated, desktop and phone). A box with a configured ratio keeps it when the metadata loads, also when the video's own ratio differs and is letterboxed inside it; q5, which has no configured ratio, fills the layout's container, covers it at the centre and keeps its size on load.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -530,6 +532,197 @@ test.describe('perm-question-video (waiting loop on a phone — unauthenticated)
 
     await video.playButton.click();
     await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
+  });
+});
+
+/** A rectangle's size, in CSS pixels. */
+interface BoxSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * Walk the voter from the home page to q5, the third category's question, whose video has no configured ratio, and wait for it to paint.
+ */
+async function walkToFittedQuestion(page: Page, options: WalkOptions = {}): Promise<void> {
+  const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
+  const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  await walkToQuestion(page, 'q3', options);
+  // q3 → the second category's intro → q4 → the third category's intro → q5.
+  for (let category = 0; category < 2; category++) {
+    await nextButton.click();
+    await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    await categoryStart.dispatchEvent('click');
+    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+  }
+}
+
+/**
+ * Wait until the layout has fully opened the player and return the size of its root.
+ *
+ * The layout's container grows from zero height to the player's own once the video loads; the size is read only after the container has reached the root's height, so a resize that a test later detects is the player's own.
+ */
+async function openPlayerBox(page: Page): Promise<BoxSize> {
+  const player = page.getByTestId(testIds.shared.video);
+  await expect(player).toBeInViewport({ timeout: 15_000 });
+  await expect
+    .poll(
+      () =>
+        player.evaluate((element: HTMLElement) => {
+          const own = element.getBoundingClientRect().height;
+          const container = element.parentElement!.getBoundingClientRect().height;
+          return own > 0 && Math.abs(container - own) < 0.5;
+        }),
+      { timeout: 15_000 }
+    )
+    .toBe(true);
+  return playerBox(page);
+}
+
+/** The size of the player's root. */
+async function playerBox(page: Page): Promise<BoxSize> {
+  return page.getByTestId(testIds.shared.video).evaluate((element: HTMLElement) => {
+    const { width, height } = element.getBoundingClientRect();
+    return { width, height };
+  });
+}
+
+/** The width of the layout's container around the player. */
+async function playerContainerWidth(page: Page): Promise<number> {
+  return page
+    .getByTestId(testIds.shared.video)
+    .evaluate((element: HTMLElement) => element.parentElement!.getBoundingClientRect().width);
+}
+
+/** The `readyState` of the main video. */
+async function mainReadyState(page: Page): Promise<number> {
+  return mainVideoOf(page).evaluate((element: HTMLVideoElement) => element.readyState);
+}
+
+/** The computed `object-fit` and `object-position` of the main video. */
+async function mainObjectFit(page: Page): Promise<{ fit: string; position: string }> {
+  return mainVideoOf(page).evaluate((element: HTMLVideoElement) => {
+    const style = getComputedStyle(element);
+    return { fit: style.objectFit, position: style.objectPosition };
+  });
+}
+
+/** Expect two boxes to be the same size, within half a pixel. */
+function expectSameBox(after: BoxSize, before: BoxSize): void {
+  expect(Math.abs(after.width - before.width)).toBeLessThan(0.5);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(0.5);
+}
+
+/** Expect a box to have a ratio, within 0.01. */
+function expectRatio(box: BoxSize, ratio: number): void {
+  expect(Math.abs(box.width / box.height - ratio)).toBeLessThan(0.01);
+}
+
+/** The window field the resize counter keeps. */
+interface ResizeCounterWindow {
+  __playerResizes: number;
+}
+
+/** Count every resize of the player's root from now on, after the observer's initial callback. */
+async function countPlayerResizes(page: Page): Promise<void> {
+  await page.getByTestId(testIds.shared.video).evaluate((element: HTMLElement) => {
+    const counterWindow = window as unknown as Window & ResizeCounterWindow;
+    counterWindow.__playerResizes = 0;
+    let initial = true;
+    new ResizeObserver(() => {
+      if (initial) initial = false;
+      else counterWindow.__playerResizes++;
+    }).observe(element);
+  });
+}
+
+/** The number of resizes {@link countPlayerResizes} has counted. */
+async function playerResizes(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as Window & ResizeCounterWindow).__playerResizes);
+}
+
+// Each test registers its own media route after the file's own, so its hold and overrides apply. Each walks its own fresh page, so the tests share no state and a failure in one does not skip the others.
+test.describe('perm-question-video (sizing — unauthenticated)', () => {
+  test("fitted q5: the box keeps its size when the video's metadata loads", async ({ page }, testInfo) => {
+    const media = await serveVideoMedia(page, { hold: 'q5' });
+
+    await walkToFittedQuestion(page);
+
+    const before = await openPlayerBox(page);
+    expect(await mainReadyState(page)).toBe(0);
+    media.release();
+    await expect.poll(() => mainReadyState(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+
+    expectSameBox(await playerBox(page), before);
+    expect(await mainObjectFit(page)).toEqual({ fit: 'cover', position: '50% 50%' });
+    expect(Math.abs(before.width - (await playerContainerWidth(page)))).toBeLessThan(0.5);
+    await attachPlayer(page, testInfo, 'fitted-desktop');
+  });
+
+  test('configured 16:9 q1 matching its video: the box keeps its size when metadata loads', async ({
+    page
+  }, testInfo) => {
+    const media = await serveVideoMedia(page, { hold: 'q1' });
+
+    await walkToQuestion(page, 'q1');
+
+    const before = await openPlayerBox(page);
+    expect(await mainReadyState(page)).toBe(0);
+    media.release();
+    await expect.poll(() => mainReadyState(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+
+    const after = await playerBox(page);
+    expectSameBox(after, before);
+    expectRatio(after, 16 / 9);
+    await attachPlayer(page, testInfo, 'ratio-16x9');
+  });
+
+  test('a configured ratio that differs from the video keeps its box and letterboxes the video', async ({
+    page
+  }, testInfo) => {
+    const media = await serveVideoMedia(page, { overrides: { q1: 'main-0p8' }, hold: 'q1' });
+
+    await walkToQuestion(page, 'q1');
+
+    const before = await openPlayerBox(page);
+    expectRatio(before, 16 / 9);
+    expect(await mainReadyState(page)).toBe(0);
+    await countPlayerResizes(page);
+    media.release();
+    // The 0.8 clip is 288 pixels wide, which proves the override was the clip that loaded.
+    await expect
+      .poll(
+        () =>
+          mainVideoOf(page).evaluate(
+            (element: HTMLVideoElement) => element.readyState >= 1 && element.videoWidth === 288
+          ),
+        { timeout: 15_000 }
+      )
+      .toBe(true);
+
+    const after = await playerBox(page);
+    expectSameBox(after, before);
+    expectRatio(after, 16 / 9);
+    expect(await playerResizes(page)).toBe(0);
+    expect((await mainObjectFit(page)).fit).toBe('contain');
+    await attachPlayer(page, testInfo, 'ratio-16x9-letterboxed');
+  });
+});
+
+// A phone-sized, touch-capable viewport, scoped to its own describe so the emulation does not reach the desktop slices.
+test.describe('perm-question-video (sizing on a phone — unauthenticated)', () => {
+  test.use(phoneUse(COMMON_PHONE));
+
+  test('phone: the fitted box fills the container width and caps its height at that width', async ({
+    page
+  }, testInfo) => {
+    await walkToFittedQuestion(page, { awaitConsentClosed: true });
+
+    const box = await openPlayerBox(page);
+    expect(Math.abs(box.width - (await playerContainerWidth(page)))).toBeLessThan(0.5);
+    expect(Math.abs(box.height - Math.min(576, box.width))).toBeLessThan(0.5);
+    await attachPlayer(page, testInfo, 'fitted-phone');
   });
 });
 
