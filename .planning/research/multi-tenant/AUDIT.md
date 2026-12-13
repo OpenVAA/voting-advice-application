@@ -216,6 +216,27 @@ These decisions are recorded in `.planning/reviews/akita-ship-wip-OPENVAA-REVIEW
 - **SRV-1: recommended option ticked.** The static-file data mode is deleted: `dataAdapter 'local'`, `LOCAL_DATA_DIR`, the `apiRoute` adapter, the server-side local adapter, `/api/data` and the file-writing `/api/feedback`. The code is archived on `archive/static-file-data-mode`. Every deployment, single- or multi-project, is Supabase-backed.
 - **§ 2.3 leaks are not part of that review's fix run.** Its XC-1 to XC-3 fixes touch only the voter loads' stored-over-static merge. The override map and `setDefaultLocale` stay a separate change unless the operator adds them to that run.
 
+## 11. Requirement: prune StaticSettings to their minimum (operator, 2026-12-13)
+
+**Goal:** `StaticSettings` hold only what is deployment-wide by nature. Every value a tenant could reasonably want to differ is a per-project value, with the static one as its default.
+
+**Starting point.** The settings as they stand after the `akita-ship-wip` review fixes (SRV-1 removes the adapter choice).
+
+| Key | After the review | Requirement |
+|---|---|---|
+| `admin.email` | unchanged | **STATIC-01.** It stays as the deployment's default and super-admin contact. Each project resolves its own admin contact in this order: <br>1. an explicit project setting (`customization.adminEmail`, or a `projects` column); <br>2. the address of a project admin user, where one exists (chosen deterministically, e.g. the oldest `(project, admin)` grant holder); <br>3. the static `admin.email`. <br>Every consumer reads the resolved value: `Feedback.svelte:153`, `ContactSupport.svelte:86`, mail templates, and the Edge Functions' reply-to. **Exposure:** a project admin's address must not reach anon clients unless it is explicitly the published contact. Resolve it on the server, and show a user's address only after the admin has opted in. |
+| `appVersion` (`version`, `requireUserDataVersion`, `source`) | unchanged | **STATIC-02.** Stays static. It is deployment-wide by nature. |
+| `dataAdapter` → `pageSize` only | renamed candidate `supabase.pageSize` | **STATIC-03.** The frontend does need it: every `fetchAllRows` call in `supabaseDataProvider.ts:262-561` requests `range(0, pageSize-1)`. So it cannot move *only* to `config.toml`. Today it is stated three times, all `50000`: `staticSettings.ts:17`, `config.toml:29` (`max_rows`) and `infra/modules/supabase/hosted-settings.json:5` (`max_rows`). Remove it from `StaticSettings`. The frontend reads one constant (e.g. `SUPABASE_PAGE_SIZE` in `@openvaa/supabase-types`), and a unit test asserts it equals `max_rows` in both `config.toml` and `hosted-settings.json`, so the three cannot drift. It is not tenant-configurable. |
+| `colors` (light, dark) | unchanged | **STATIC-04.** These become the **defaults** that each project's v2.20 branding (BRAND-01, phase 219: theme inputs in `customization`, derived at SSR) overrides. Requirement on v2.20: the derivation runs **per request from the project's stored inputs**, and the build-time CSS from `vite.instanceTheme.ts` is only the default theme, never per-instance output that a project cannot override. |
+| `font` (`name`, `url`, `style`) | unchanged | **STATIC-05.** Same as STATIC-04: a default, overridden by the project's BRAND-02 font (upload or URL in `customization`), resolved per request. |
+| `supportedLocales` | unchanged | **STATIC-06.** Redefined as **the locales available to any project**: the compiled Paraglide catalogue set. Each project stores its own non-empty subset with a default (`projects.locales text[]` plus the existing `projects.default_locale`, CHECK default ∈ locales, and a trigger or app check that every entry is in the static set). Every locale-dependent surface uses the project's subset: <br>- the language switcher; <br>- the `url` strategy's unprefixed base locale (the project's default, not a compile-time `baseLocale`; see § 4); <br>- the contestant and admin locale lists (`dataWriter.ts:118`, admin entity `+page.server.ts:54,90`, contestant `+layout.server.ts:86`); <br>- `requiredLocale` inputs; <br>- the zod checks on localized values; <br>- mail locale selection; <br>- `email_*` preferred-locale validation. <br>A locale removed from a project hides that locale's stored translations; it does not delete them. |
+
+**Done when:**
+- `StaticSettings` holds exactly `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales`, with the meanings above.
+- `dataAdapter` is gone.
+- A project with its own admin contact, theme, font and locale subset renders and mails with them, and a project without them falls back to the static values. Both cases are covered in a two-project E2E spec.
+- The `instance/staticSettings.json` overlay documentation states which keys are defaults and which are deployment-wide.
+
 ## Sources
 
 - **Read-only audits of 2026-12-13:**
