@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: Completed 221-11-PLAN.md
-last_updated: "2026-12-13T21:20:00.000Z"
+stopped_at: Completed 221-12-PLAN.md
+last_updated: "2026-12-13T22:15:00.000Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 20
-  percent: 59
+  completed_plans: 21
+  percent: 62
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
-Plan: 12 of 15
+Plan: 13 of 15
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [██████░░░░] 59%
+Progress: [██████░░░░] 62%
 
 ## Progress
 
@@ -42,7 +42,7 @@ Progress: [██████░░░░] 59%
 
 **Velocity:**
 
-- Total plans completed: 12
+- Total plans completed: 13
 - Phase 221 P02: 15 min, 2 tasks, 10 files
 - Phase 221 P03: 15 min, 3 tasks, 4 files
 - Phase 221 P04: 50 min, 3 tasks, 13 files
@@ -53,6 +53,7 @@ Progress: [██████░░░░] 59%
 - Phase 221 P09: 40 min, 3 tasks, 14 files
 - Phase 221 P10: 115 min, 3 tasks, 17 files
 - Phase 221 P11: 140 min, 3 tasks, 7 files
+- Phase 221 P12: 125 min, 3 tasks, 17 files
 
 ## Accumulated Context
 
@@ -65,6 +66,7 @@ Progress: [██████░░░░] 59%
 - [Phase 221]: 221-08: VideoTracking.add() merges an updater's result into the event; the watchdog owns error dismissal and watches every requested play regardless of autoPlay
 - [Phase 221]: 221-09: VideoControls calls onTryUnmute before the caption, jump and play handlers, so the shell passes plain action handlers; the transcript region takes focus under an accepted a11y_no_noninteractive_tabindex warning
 - [Phase 221]: 221-10: startMain('auto' | 'press' | 'resume') is the only caller of the main element's play(); while the central button shows, 'resume' does nothing; the main element's paused state is read from its events, not bind:paused (which calls play() itself); load() runs its synchronous body untracked because callers load from effects
+- [Phase 221]: 221-12: VideoLoopToggle (an icon Button named by its action, pauseLoop/resumeLoop) renders in the loop phases only and writes loopPausedPreference on every press; load() recomputes textTracksHidden from the showCaptions it is given while the voter has made no caption choice; a test focuses a control in the Layout's player only after toBeInViewport, since the container stays collapsed and inert until load() settles
 - [Phase 221]: 221-11: Layout reads appCtx.appSettings.video.startMode/waitingLoop in markup and passes them to Video; the load-error status keeps its wording, drops aria-live, takes no focus, closes through a labelled icon Button and fades 0 ms under reduced motion
 - [Phase 221]: 221-04: route.fulfill({ path }) with a plain 200 is enough for Chromium to load fixture media; no Range/206 handling
 - [Phase 221]: 221-04: serveVideoMedia overrides and hold are keyed on the clip label (q1, q3-loop, q5) and apply to both the WebM and MP4 source
@@ -89,5 +91,5 @@ Progress: [██████░░░░] 59%
 
 ## Session Continuity
 
-**Stopped At:** Completed 221-11-PLAN.md
+**Stopped At:** Completed 221-12-PLAN.md
 **Resume File:** None
