@@ -50,6 +50,7 @@ Every user interface for these affordances is built downstream, in the private `
 - [ ] **RES-01**: A deployment runs in one of two project-resolution modes:
   - `single` (the default): the project is `PUBLIC_PROJECT_ID`, and behaviour is unchanged.
   - `host`: the project is resolved per request from the request's host through `project_domains`. An unknown or unverified host answers 404.
+    - A deployment may also name a short list of **deployment hosts** that belong to no project (the central bank-ID callback host of INFRA-04, and a central admin host if the operator rules for one). They serve only their own routes and answer 404 for every project route.
 
   The mode is one setting, and a deployment that does not set it behaves exactly as before.
 - [ ] **RES-02**: Every server and browser read and write uses the request's project:
@@ -81,6 +82,8 @@ Every user interface for these affordances is built downstream, in the private `
   - `verified_at`.
 
   The frontend server and the Edge Functions look up a host through one function. Writes are limited to account and global admins, and the table is not readable by anon.
+
+  A subdomain label is validated in the database: one lowercase DNS label, and not one of a reserved list (`www`, `admin`, `auth`, `api`, `origin`, `mail` and the deployment hosts of RES-01).
 - [ ] **TEN-02**: An account or global admin creates a project with one RPC. The project gets:
   - its name, default locale and locale subset;
   - a seeded `app_settings` row that serves the deployment's default registration modes;
@@ -91,9 +94,12 @@ Every user interface for these affordances is built downstream, in the private `
   - A suspended project serves its closed state to voters (built on XC-4's `projectClosed`) and refuses contestant writes.
   - An archived project is not served at any host.
   - Status changes need `account.manage_projects`.
+  - The status is separate from `projects.open_for_voters`, which stays the project admin's own switch: `suspended` is the operator's, and it overrides an open project.
 - [ ] **TEN-04**: The deployment bootstrap is split:
-  - `bootstrap.sql` writes only the per-deployment rows: `deployment_settings`, `storage_config` and the operator's account.
-  - Every project is created through TEN-02, including the first one of a single-project deployment.
+  - the per-deployment rows (`deployment_settings`, `storage_config`, the operator's account) are one step, and the first project is another;
+  - the first project's step and the TEN-02 RPC run the same private SQL, so a bootstrapped project and an RPC-created project are seeded alike. The step stays idempotent, takes an operator-chosen project id and runs with no signed-in user, as today;
+  - the local seed, dev-seed and the E2E datasets keep creating their fixed-id projects as they do now.
+- [ ] **TEN-06**: A documented, idempotent operator script grants `(global, admin)` to a named existing user. It is the only way the first global admin is made, because an invitation cannot promise a global or account grant.
 - [ ] **TEN-05**: Each project stores its own locale subset, with a default inside it, drawn from `StaticSettings.supportedLocales`. Every locale surface honours the subset:
   - the language switcher;
   - the unprefixed URL locale, which is the project's default;
@@ -128,6 +134,7 @@ These are database and adapter work only; the UI is downstream.
 
   Account- and global-scope actions that have no project are recorded too.
 - [ ] **ACC-06**: Every RPC added in TEN and ACC has a typed method on the admin writer, with unit tests. The adapter returns a typed refusal for each `OV` code the RPCs raise.
+- [ ] **ACC-07**: The admin writer has typed methods to invite a project editor or project admin (through the existing `create_invitations`) and to delete an open invitation, each under today's authority and with unit tests. Today the adapter can only invite an entity's editor.
 
 ### Per-project configuration (CFG)
 
@@ -158,6 +165,7 @@ AUDIT § 11.
   - No per-instance theme is compiled that a project cannot override.
 - [ ] **STATIC-05**: The static `font` is only the default font; the project's stored font (v2.20 BRAND-02) overrides it per request.
 - [ ] **STATIC-06**: `supportedLocales` means "the locales any project may use", and TEN-05's subset is drawn from it.
+  - The `logo` key, still in `StaticSettings` on this branch, is not kept: the logo is per-project branding (v2.20), with the bundled default as fallback.
   - **Done when** `StaticSettings` holds exactly `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales`.
 
 ### Analytics (ANL)
@@ -174,7 +182,9 @@ AUDIT § 11.
   - wildcard DNS pointing only at the distribution.
 
   The existing single-domain deployment plans with no change.
-- [ ] **INFRA-02**: CloudFront forwards the viewer host to the origin, and the app trusts it only from the distribution.
+- [ ] **INFRA-02**: The viewer's host reaches the app in `x-forwarded-host`, written by a CloudFront Function.
+  - The `Host` header itself cannot be forwarded, because the origin certificate names the origin host.
+  - A value the viewer sends in that header is overwritten, and the load balancer already refuses every request that lacks the origin secret, so only the distribution can set it.
 - [ ] **INFRA-03**: The Supabase module emits one wildcard redirect entry for the tenant zone (and the local `config.toml` an equivalent).
   - The `settings.tftest.hcl` assertion is updated.
   - A sign-in link to a new subdomain needs no settings change.
@@ -182,7 +192,8 @@ AUDIT § 11.
   - the tenant host's authorize step carries the tenant in a signed, browser-bound `state`;
   - the central callback verifies the token and registers the identity in the named project;
   - it returns the browser to the tenant host, which establishes the session on its own origin;
-  - the return host is checked against `project_domains`, so the callback is no open redirect.
+  - the return host is checked against `project_domains`, so the callback is no open redirect;
+  - the central host is a reserved name inside the tenant zone. Today's state, nonce and PKCE cookies are bound to the host that set them, so the design either scopes them to the zone or keeps the code exchange on the tenant host; the phase decides which and proves the browser binding.
 - [ ] **INFRA-05**: The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario.
 
 ### Extension seams for the downstream (SEAM)
@@ -220,10 +231,24 @@ AUDIT § 11.
 - [ ] **CLOSE-02**: A full E2E run is green in `single` mode against the last full run with the summed deltas. The two-project `host`-mode spec is green.
 - [ ] **CLOSE-03**: A single-project deployment upgrades from v2.21 to this milestone with:
   - no setting changes;
-  - no behaviour change;
-  - a migration that creates its `project_domains` row from `ORIGIN`.
+  - no behaviour change.
+
+  A `single`-mode deployment does no host lookup, so it needs no `project_domains` row.
 
   This is proven on a scratch deployment or on the hosted staging project.
+
+## Assumptions awaiting an operator ruling
+
+Each is written into a requirement above as the working assumption. A different ruling changes only the requirement named.
+
+| # | Question | Assumed | Changes |
+|---|---|---|---|
+| 1 | Is the Admin App served on each tenant host, on one central admin host, or both? | Each tenant host; a central host is downstream's to add as a deployment host | RES-01, SEAM-02 |
+| 2 | Admin contact order: is an explicit project setting first, and must a project admin opt in before their address is published? | Yes to both, because the contact is shown to anonymous visitors | STATIC-01 |
+| 3 | May a project admin see the project's other admins in the people list? | Not settled: under "same as the invitation read map" they may not | ACC-02 |
+| 4 | One shared mail sender for every project? | Yes, with the project's name and contact as reply-to | EDGE-03 |
+| 5 | Is "full admin" the `(global, admin)` grant? | Yes | TEN-06, ACC-03 |
+| 6 | Per-project limits on mail sends are deferred. One project's bulk mail can then hurt the shared sender's reputation for all. Accept for now? | Deferred | Future |
 
 ## Future Requirements
 
@@ -249,7 +274,7 @@ AUDIT § 11.
 
 ## Traceability
 
-Filled in by the roadmap (2026-12-13): 41 of 41 v1 requirements mapped, each to exactly one phase.
+Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07): 43 of 43 v1 requirements mapped, each to exactly one phase.
 
 | Requirement | Phase | Status |
 |---|---|---|
@@ -265,6 +290,7 @@ Filled in by the roadmap (2026-12-13): 41 of 41 v1 requirements mapped, each to 
 | TEN-02 | Phase 262 | Pending |
 | TEN-03 | Phase 262 | Pending |
 | TEN-04 | Phase 262 | Pending |
+| TEN-06 | Phase 262 | Pending |
 | TEN-05 | Phase 268 | Pending |
 | ACC-01 | Phase 266 | Pending |
 | ACC-02 | Phase 266 | Pending |
@@ -272,6 +298,7 @@ Filled in by the roadmap (2026-12-13): 41 of 41 v1 requirements mapped, each to 
 | ACC-04 | Phase 266 | Pending |
 | ACC-05 | Phase 266 | Pending |
 | ACC-06 | Phase 266 | Pending |
+| ACC-07 | Phase 266 | Pending |
 | CFG-01 | Phase 260 | Pending |
 | CFG-02 | Phase 267 | Pending |
 | CFG-03 | Phase 267 | Pending |

@@ -198,15 +198,15 @@ Ordered so that the upstream gains value even in single-tenant mode.
 
 ## 9. Open decisions for the operator
 
-1. Central admin host vs Admin App on each tenant domain (or both).
-2. Per-action scoping: option A (narrowing `permissions[]`) vs named roles.
-3. May a project admin appoint and remove other project admins (R6)? Who may remove whom?
-4. Is "full admin" `(global, admin)`, or `(account, admin)` with one account per operator or customer? (Accounts could model customers that own several projects.)
-5. Analytics: one shared PostHog with a project property, or a destination per tenant? Do tenants get dashboard access?
-6. Mail sender: shared `openvaa.org` sender vs per-custom-domain SES identities.
-7. Custom-domain issuance: Terraform var list (operator-attended) vs API-driven automation.
-8. Locales: compile the union with per-project limits, or keep the locale set per deployment?
-9. Keep single-tenant mode (env pin) as a supported upstream configuration? Recommended: yes.
+1. Central admin host vs Admin App on each tenant domain (or both). **Open.** Assumed per tenant host (§ 13).
+2. Per-action scoping: option A (narrowing `permissions[]`) vs named roles. **Closed:** neither, the current model stays (§ 12.1).
+3. May a project admin appoint and remove other project admins (R6)? Who may remove whom? **Closed:** no; a global admin does (§ 12.1).
+4. Is "full admin" `(global, admin)`, or `(account, admin)` with one account per operator or customer? (Accounts could model customers that own several projects.) **Assumed** `(global, admin)`, to confirm (§ 13).
+5. Analytics: one shared PostHog with a project property, or a destination per tenant? Do tenants get dashboard access? **Closed:** shared, stamp only (§ 12.1).
+6. Mail sender: shared `openvaa.org` sender vs per-custom-domain SES identities. **Assumed** shared, to confirm (§ 13).
+7. Custom-domain issuance: Terraform var list (operator-attended) vs API-driven automation. **Deferred** with custom domains.
+8. Locales: compile the union with per-project limits, or keep the locale set per deployment? **Closed:** the union, with a subset per project (§ 11).
+9. Keep single-tenant mode (env pin) as a supported upstream configuration? Recommended: yes. **Kept:** `single` mode is the default.
 
 ## 10. Related decisions taken elsewhere
 
@@ -250,7 +250,7 @@ These rulings override the rows of § 1, the options of § 3.2, and the items of
 
 ### 12.2 Wildcard callbacks (answer to the R9 question)
 
-**Supabase Auth: yes.** GoTrue's redirect allowlist accepts glob patterns: `*` matches within a host label or path segment, and `**` matches across separators. One entry, `https://*.openvaa.org/**/auth/confirm` (or `https://*.openvaa.org/**`), admits every tenant subdomain's confirm page.
+**Supabase Auth: yes, by its documentation; not yet observed on this project's hosted instance** (Phase 264 observes it). GoTrue's redirect allowlist accepts glob patterns: `*` matches within a host label or path segment, and `**` matches across separators. One entry, `https://*.openvaa.org/**/auth/confirm` (or `https://*.openvaa.org/**`), admits every tenant subdomain's confirm page.
 
 - `account-access` does not re-implement the matching: `redirectAdmitted` (`account-access/index.ts:304-318`) asks GoTrue's own `/auth/v1/verify` whether a `redirect_to` is admitted. So a wildcard entry is honoured by the Edge Function too, with no code change there.
 - Changes needed:
@@ -341,6 +341,37 @@ Output: a findings document in this directory with a recommended option for item
 | 9 | Infra: wildcard subdomain, wildcard redirect and central OIDC callback; custom domains later. |
 | New | **CONFIG-01**: audit and prioritisation, best run before phase 5, because its table decides what resolution per request must carry. |
 | New | **IDP-01**: follow-up audit, after phase 5. |
+
+## 13. Verification review (2026-12-13)
+
+A second pass over this audit, the requirements and the roadmap, each point checked against the tree.
+
+**Corrected**
+
+- **The viewer's host does not reach the app today.** `infra/modules/frontend-service/edge.tf:97` uses `Managed-AllViewerExceptHostHeader`, because the origin certificate names the origin host. So host resolution needs a CloudFront Function that copies the host into `x-forwarded-host`; forwarding `Host` itself is not an option. The origin is already closed to anything but the distribution (the load balancer answers 403 without the `x-origin-verify` secret, `origin.tf:80-111`), so that header can be trusted once the function overwrites it.
+- **Bootstrap and seeds.** `infra/scripts/bootstrap.sql` creates the first project idempotently, with an operator-chosen id and no signed-in user; dev-seed's `ensureProject` upserts fixed ids with the service role. A create-project RPC gated on the caller's grants cannot replace either, so the bootstrap is split into two steps that share the RPC's private SQL, and the seeds stay as they are.
+- **No `project_domains` row for a single-project upgrade.** `single` mode does no host lookup, and a migration cannot read `ORIGIN`.
+- **Central bank-ID callback.** `api/oidc/authorize` sets host-only cookies (`oidc_state`, `oidc_nonce`, `oidc_code_verifier`) and `api/oidc/callback` reads them and sets the session on the same host. A central callback host cannot read them unless they are scoped to the tenant zone, so the central host must sit inside that zone, as a reserved name, or the code exchange must stay on the tenant host.
+- **Deployment hosts.** "Unknown host answers 404" needs an exception for hosts that belong to no project (the central callback host).
+- **The prerequisites are on a diverged line.** `akita-ship-wip` and this branch share only the v2.19 tip `146c14b1d` (102 and 78 commits ahead). XC-4, SRV-1 and XC-56 arrive by rebase after that branch merges to `main`.
+- **`logo`** is still a `StaticSettings` key on this branch and was missing from § 11's list.
+
+**Added**
+
+- The first global admin: an invitation cannot promise a global or account grant, and only `grant-project-admin.sql` exists. (TEN-06)
+- The frontend adapter can invite only an entity's editor (`admin_create_invitation`); inviting a project editor or admin and deleting an open invitation have no adapter method. (ACC-07)
+- Subdomain label validation and reserved names. (TEN-01)
+- Lifecycle status vs `open_for_voters`: separate, the operator's status wins. (TEN-03)
+
+**Confirmed**
+
+XC-4, SRV-1 and XC-56 as recorded on the review branch; the E2E baseline `242-full` 1028/1028 at `32d4a3a23`; the invitation authority at `305-invitations.sql:250-256`; `redirectAdmitted` asking GoTrue; the workstream resolving in `gsd-sdk`; phases 260+ and v2.22 unused elsewhere.
+
+**Not checked**
+
+`deploy-nuortenvaalikone`'s `instance/` and `infra/envs/` (the operator: not a model for this work); the identity provider's redirect rules; wildcard redirects on the hosted Supabase project.
+
+**Awaiting a ruling:** the six assumptions listed in the requirements file.
 
 ## Sources
 
