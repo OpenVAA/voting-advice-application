@@ -159,7 +159,20 @@ Plans:
   3. An admin reorders categories and questions both by dragging and by keyboard alone, and after a reload the new order stands; a failed save leaves the old order whole.
   4. An admin publishes and unpublishes a question or category; publishing an unready item (missing names, choices or translations) is refused with the reason, and publishing a draft category states how many questions it makes public.
   5. Deleting a question names how many answers it removes, requires type-to-confirm and offers unpublishing instead; deleting a category that still holds questions is impossible and the dialog says why. An `admin-questions` E2E project covers these flows, mutating only rows it owns, and the phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 12 plans
+Plans:
+- [ ] 245-01-PLAN.md — precondition, phase scripts and baseline, the `adminApp.questions` catalogue in 7 locales
+- [ ] 245-02-PLAN.md — app-shared row/payload schemas, external id, list query, readiness and list model (TDD)
+- [ ] 245-03-PLAN.md — admin writer reads and writes for questions and categories
+- [ ] 245-04-PLAN.md — route constants, `admin-questions` E2E project, data, fixture, first red tests and scan entry
+- [ ] 245-05-PLAN.md — reorder model, zone drag attachment and ReorderControls
+- [ ] 245-06-PLAN.md — the questions list page with filters, status, readiness and answer counts
+- [ ] 245-07-PLAN.md — publish and unpublish of questions and categories with readiness refusals
+- [ ] 245-08-PLAN.md — delete question (type-to-confirm, answer count, unpublish instead) and delete category
+- [ ] 245-09-PLAN.md — category create and edit pages, list links and created banner
+- [ ] 245-10-PLAN.md — `admin_reorder_questions` RPC, migration 00036, pgTAP 83 [db]
+- [ ] 245-11-PLAN.md — reorder mode (keyboard and drag, one-transaction save, stale and leave paths)
+- [ ] 245-12-PLAN.md — AdminNav and front-page entries, bundle check, full E2E run `245-full`
 **UI hint**: yes
 
 ### Phase 246: Question Editor
