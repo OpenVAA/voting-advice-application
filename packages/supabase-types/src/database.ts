@@ -1737,6 +1737,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_project_status: {
+        Args: { p_project_id: string; p_status: Database['public']['Enums']['project_status'] };
+        Returns: undefined;
+      };
       storage_path_can: {
         Args: {
           p_id: string;

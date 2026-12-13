@@ -439,8 +439,8 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'admin_detach_entity_editor,admin_get_nomination_panel,admin_pending_tasks,claim_invitations,dismiss_contestant_notice,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_default_locale,project_for_host,project_open_for_voters,request_entity_name_change,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same eight plus admin_detach_entity_editor, admin_get_nomination_panel, admin_pending_tasks, claim_invitations, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_nomination_parent_options, get_user_project_grants and request_entity_name_change'
+    'admin_detach_entity_editor,admin_get_nomination_panel,admin_pending_tasks,claim_invitations,dismiss_contestant_notice,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_default_locale,project_for_host,project_open_for_voters,request_entity_name_change,set_project_status,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same eight plus admin_detach_entity_editor, admin_get_nomination_panel, admin_pending_tasks, claim_invitations, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_nomination_parent_options, get_user_project_grants, request_entity_name_change and set_project_status'
   );
 
 -- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused.
