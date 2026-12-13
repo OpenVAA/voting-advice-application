@@ -163,9 +163,11 @@ SELECT
         count(*)::integer
       FROM
         public.admin_audit_log
+      WHERE
+        project_id = test_id ('project_a')
     ),
     0,
-    'AUDIT-LOG: another project''s admin reads no row'
+    'AUDIT-LOG: another project''s admin reads no row of project A'
   );
 
 -- No signed-in user: the claims are cleared and the definer helper is called as the owner.

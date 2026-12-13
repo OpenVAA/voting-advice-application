@@ -1664,7 +1664,7 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --
 -- WHAT IT MATCHES. The rows of p_project_id that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
 --
--- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
+-- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per claimed invitation, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns in `details` and no address, through the audit writer of 511-access-rpcs.sql. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
 --
 -- EACH ROW BY ITSELF. Rows are taken in the order they were created, and each is claimed or skipped on its own:
 -- - an entity-scope row whose target is no longer an entity of the row's project is skipped with the reason `target_not_in_project` and stays open (no foreign key holds the target, so it is asked again here);
@@ -1748,6 +1748,7 @@ BEGIN
       UPDATE public.invitations i
       SET claimed_by = v_uid, claimed_at = now(), pending_email = NULL, pending_email_at = NULL
       WHERE i.id = v_row.id;
+      PERFORM private.audit_append(v_uid, v_row.project_id, NULL, 'grant.claim', '{}', v_spec, v_uid);
       v_claimed := v_claimed || jsonb_build_array(v_spec);
     END IF;
   END LOOP;
