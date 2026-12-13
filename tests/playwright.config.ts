@@ -1192,7 +1192,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI || process.env.GITHUB_ACTIONS === 'true',
   /* Retry tests on CI */
   retries: process.env.CI ? 3 : 0,
-  /* Opt out of parallel tests on CI. Under GitHub Actions without CI (the wrapper unsets it), 4 workers match the 4-vCPU runner: on it 6 workers finish no sooner (1415 s against 1382 s at 4) and double the cold-start setup times, past the 10 s readiness budgets. A declared slow host (E2E_SLOW_HOST=1) runs 3: on a 4-CPU cloud container 6 workers pushed the load average past 27 and timed out the 10 s readiness waits, while 3 ran the full suite green. */
+  /* Opt out of parallel tests on CI. Under GitHub Actions without CI (the wrapper unsets it), 4 workers match the 4-vCPU runner: on it 6 workers finish no sooner (1415 s against 1382 s at 4) and double the cold-start setup times, past the 10 s readiness budgets. A declared slow host (E2E_SLOW_HOST=1) runs 3: on a 4-CPU cloud container 6 workers pushed the load average past 27 and timed out the 10 s readiness waits, while 3 ran the full suite green. `tests/scripts/e2e-run.sh` mirrors this expression in `config_workers` for the run's env-posture.txt, and `e2eRunPosture.test.ts` keeps the two in step. */
   workers: process.env.CI ? 1 : process.env.GITHUB_ACTIONS === 'true' ? 4 : ON_SLOW_HOST ? 3 : 6,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */

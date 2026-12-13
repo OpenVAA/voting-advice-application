@@ -368,6 +368,28 @@ edge_jwks_probe() {
   docker exec "$EDGE_CONTAINER" timeout 10 bash -c 'exec 3<> "/dev/tcp/host.docker.internal/$1" && printf "GET /jwks HTTP/1.1\r\nHost: host.docker.internal\r\n\r\n" >&3 && head -n 1 <&3' probe "$IDP_JWKS_PORT" 2> /dev/null | tr -d '\r' || true
 }
 
+# --- the worker count ------------------------------------------------------------------
+
+# The worker count tests/playwright.config.ts resolves with CI unset, as this script leaves it: 4 under GitHub Actions, 3 on a declared slow host (E2E_SLOW_HOST=1), otherwise 6. e2eRunPosture.test.ts holds it to the config's expression.
+config_workers() {
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    echo 4
+  elif [ "${E2E_SLOW_HOST:-}" = 1 ]; then
+    echo 3
+  else
+    echo 6
+  fi
+}
+
+# The worker count the run uses: --workers when one was given, otherwise the config's.
+expected_workers() {
+  if [ -n "${WORKERS:-}" ]; then
+    echo "$WORKERS"
+  else
+    config_workers
+  fi
+}
+
 # --- heartbeat self-test --------------------------------------------------------------
 
 ST_SIGNALS=0
@@ -1292,7 +1314,7 @@ HOST_AT_START="$(host_snapshot start)"
   echo "grep=${GREP:-none}"
   echo "workers_override=${WORKERS:-none}"
   echo "expected_retries=0"
-  echo "expected_workers=$( [ "${GITHUB_ACTIONS:-}" = true ] && echo 4 || echo 6 )"
+  echo "expected_workers=$(expected_workers)"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
   echo "suspend_threshold_ms=$SUSPEND_THRESHOLD_MS"
   echo "host_state_interval_s=$HOST_STATE_INTERVAL_S"
