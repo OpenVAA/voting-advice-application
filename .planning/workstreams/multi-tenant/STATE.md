@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Completed 266-01-PLAN.md (audit scope); next 266-02"
-last_updated: "2026-12-13T21:47:21.654Z"
+stopped_at: Completed 266-02-PLAN.md; next 266-03-PLAN.md
+last_updated: "2026-12-13T22:11:42.036Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 15
   completed_phases: 5
   total_plans: 23
-  completed_plans: 17
+  completed_plans: 18
   percent: 33
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [███████░░░] 74%
+Progress: [████████░░] 78%
 
 ## Accumulated Context
 
@@ -46,12 +46,14 @@ Progress: [███████░░░] 74%
 - 2026-12-13: Phase 266 plan 01 executed (`266-01-SUMMARY.md`): the audit log holds project, account and deployment rows, written by `private.audit_append`, four `record_audit` triggers and `claim_invitations`; four-arm read policy; migration `00031` created (plans 02 and 03 extend it). pgTAP 91 files, 4292 tests green. ACC-05 stays Pending until plan 02 writes `grant.revoke`.
 - Decision (266-01): `private.audit_append` stores an actor who is no `auth.users` row as NULL, so the log never refuses a write of a session that outlived its user.
 - Decision (266-01): a pgTAP count of a project's audit rows must filter by `entity_id` or `action`: `create_test_data()` now leaves `project.create` and `settings.write` rows. Files 64, 66 and 72 each gained one such predicate; the base's rewrites of those files need the same at the rebase.
+- 2026-12-13: Phase 266 plan 02 executed (`266-02-SUMMARY.md`): `get_user_projects`, `admin_project_people` and `admin_revoke_grant` (refusal `OV106`, `grant.revoke` audit row) in `511`, migration `00031` extended. pgTAP 94 files, 4393 tests green. ACC-01, ACC-02 (at the Q2 narrowing), ACC-03 and ACC-05 complete.
+- Decision (266-02): A6 held. A `STABLE` `user_can` called after the `DELETE` in `admin_revoke_grant` sees it, so the self rule is a post-delete re-check and the `private.user_can_without_grant` fallback was not built.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
 
-Last session: 2026-12-13T21:47:14.421Z
-Stopped at: Completed 266-01-PLAN.md; next 266-02-PLAN.md
+Last session: 2026-12-13T22:11:39.081Z
+Stopped at: Completed 266-02-PLAN.md; next 266-03-PLAN.md
 Resume file: None

@@ -122,9 +122,9 @@ Every user interface for these affordances is built downstream, in the private `
 
 These are database and adapter work only; the UI is downstream.
 
-- [ ] **ACC-01**: A signed-in user lists the projects their grants reach, with their effective role and permission set in each, through one RPC.
-- [ ] **ACC-02**: A caller who may manage a project's people lists that project's grants and its open invitations through one RPC. A project admin sees every grant and open invitation of the project, other project admins included; a project editor sees none.
-- [ ] **ACC-03**: A caller revokes a grant through one RPC, under the invitation insert map:
+- [x] **ACC-01**: A signed-in user lists the projects their grants reach, with their effective role and permission set in each, through one RPC.
+- [x] **ACC-02**: A caller who may manage a project's people lists that project's grants and its open invitations through one RPC. A project admin sees every grant and open invitation of the project, other project admins included; a project editor sees none.
+- [x] **ACC-03**: A caller revokes a grant through one RPC, under the invitation insert map:
   - a project admin revokes project editors and entity editors;
   - an account or global admin also revokes project admins.
 
@@ -133,7 +133,7 @@ These are database and adapter work only; the UI is downstream.
   - Every row names its project.
   - Ordering and paging are one query.
   - The per-project authority is unchanged.
-- [ ] **ACC-05**: The audit log records:
+- [x] **ACC-05**: The audit log records:
   - grant claims and revocations;
   - invitation creation and deletion;
   - project creation and status changes;
@@ -319,11 +319,11 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | TEN-04 | Phase 262 | Complete |
 | TEN-06 | Phase 262 | Complete |
 | TEN-05 | Phase 268 | Pending |
-| ACC-01 | Phase 266 | Pending |
-| ACC-02 | Phase 266 | Pending |
-| ACC-03 | Phase 266 | Pending |
+| ACC-01 | Phase 266 | Complete |
+| ACC-02 | Phase 266 | Complete |
+| ACC-03 | Phase 266 | Complete |
 | ACC-04 | Phase 266 | Pending |
-| ACC-05 | Phase 266 | Pending |
+| ACC-05 | Phase 266 | Complete |
 | ACC-06 | Phase 266 | Pending |
 | ACC-07 | Phase 266 | Pending |
 | CFG-01 | Phase 260 | Complete |
