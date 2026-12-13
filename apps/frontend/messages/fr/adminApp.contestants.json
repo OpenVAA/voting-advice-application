@@ -31,8 +31,8 @@
       "removeImage": "Supprimer l’image",
       "replaceInvitation": "Renouveler l’invitation",
       "reveal": "Afficher l’identifiant",
-      "save": "Enregistrer",
-      "saveAgain": "Enregistrer à nouveau",
+      "save": "Enregistrer les noms",
+      "saveAgain": "Enregistrer à nouveau les noms",
       "sendLink": "Envoyer le lien de connexion",
       "unconfirm": "Retirer la confirmation",
       "uploadImage": "Téléverser une image"
@@ -96,7 +96,6 @@
       "firstName": "Prénom",
       "image": "Photo",
       "lastName": "Nom de famille",
-      "localized": "{field} ({language})",
       "name": "Nom",
       "noImage": "Aucune image",
       "shortName": "Nom court"

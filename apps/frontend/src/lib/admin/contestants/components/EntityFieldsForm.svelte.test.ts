@@ -119,6 +119,13 @@ describe('EntityFieldsForm', () => {
     expect(LOCALES.map(({ code }) => input(target, `short_name.${code}`)!.value)).toEqual(['', '', 'P']);
   });
 
+  it('gives each locale input of a localized name the test id of its column and locale', () => {
+    const target = render(organization);
+    for (const column of ['name', 'short_name'])
+      for (const { code } of LOCALES)
+        expect(input(target, `${column}.${code}`)!.dataset.testid).toBe(`admin-contestant-field-${column}-${code}`);
+  });
+
   it('on a changed result announces it and holds the given entity, so every input and the version are the current row', () => {
     const current: ContestantEntityView = { ...candidate, firstName: 'Anni', version: NEXT_VERSION };
     const target = render(current, true);

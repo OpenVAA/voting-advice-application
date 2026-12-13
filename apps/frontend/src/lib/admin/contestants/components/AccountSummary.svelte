@@ -25,7 +25,9 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
@@ -41,9 +43,9 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
   const uid = $props.id();
   const headingId = `${uid}-heading`;
   const addressId = `${uid}-address`;
-  const addressHelpId = `${uid}-address-help`;
 
   let detachForm = $state<HTMLFormElement | undefined>();
+  let detachDialog: ConfirmDialog | undefined = $state();
 
   const person = $derived(account.email ?? t('adminApp.contestants.account.noEmail'));
   const identifier = $derived(revealed ?? account.masked_identifier);
@@ -105,35 +107,41 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     {#if account.masked_identifier !== null && revealed == null}
       <form method="POST" action="?/reveal" use:enhance={submit}>
         <input type="hidden" name="userId" value={account.user_id} />
-        <button type="submit" class="btn btn-outline btn-sm" data-testid="admin-contestant-reveal"
-          >{t('adminApp.contestants.actions.reveal')}</button>
+        <Button
+          type="submit"
+          text={t('adminApp.contestants.actions.reveal')}
+          class="w-auto"
+          data-testid="admin-contestant-reveal" />
       </form>
     {/if}
 
     <form method="POST" action="?/changeAddress" use:enhance={submit} class="gap-sm flex flex-wrap items-end">
       <input type="hidden" name="userId" value={account.user_id} />
-      <div class="flex grow flex-col">
-        <label for={addressId} class="font-bold">{t('adminApp.contestants.dialogs.changeAddress.label')}</label>
-        <input
-          id={addressId}
-          type="email"
-          name="email"
-          required
-          autocomplete="off"
-          class="input input-bordered w-full"
-          aria-describedby={addressHelpId}
-          data-testid="admin-contestant-change-address-input" />
-        <p id={addressHelpId} class="text-sm">{t('adminApp.contestants.dialogs.changeAddress.body')}</p>
-      </div>
-      <button type="submit" class="btn btn-outline" data-testid="admin-contestant-change-address"
-        >{t('adminApp.contestants.actions.changeAddress')}</button>
+      <FormField
+        kind="email"
+        id={addressId}
+        label={t('adminApp.contestants.dialogs.changeAddress.label')}
+        hint={t('adminApp.contestants.dialogs.changeAddress.body')}
+        name="email"
+        required
+        autocomplete="off"
+        containerProps={{ class: 'grow' }}
+        data-testid="admin-contestant-change-address-input" />
+      <Button
+        type="submit"
+        text={t('adminApp.contestants.actions.changeAddress')}
+        class="w-auto"
+        data-testid="admin-contestant-change-address" />
     </form>
 
     <div class="gap-sm flex flex-wrap">
       <form method="POST" action="?/sendLink" use:enhance={submit}>
         <input type="hidden" name="userId" value={account.user_id} />
-        <button type="submit" class="btn btn-outline" data-testid="admin-contestant-send-link"
-          >{t('adminApp.contestants.actions.sendLink')}</button>
+        <Button
+          type="submit"
+          text={t('adminApp.contestants.actions.sendLink')}
+          class="w-auto"
+          data-testid="admin-contestant-send-link" />
       </form>
 
       <CopyLinkDialog target={{ userId: account.user_id }} {contestantName} data-testid="admin-contestant-copy-link" />
@@ -142,17 +150,24 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       <form method="POST" action="?/detach" use:enhance={submit} bind:this={detachForm} class="hidden">
         <input type="hidden" name="userId" value={account.user_id} />
       </form>
-      <ButtonWithConfirmation
+      <Button
+        type="button"
         text={t('adminApp.contestants.actions.detach')}
         color="warning"
-        modalTitle={t('adminApp.contestants.dialogs.detach.title')}
+        class="w-auto"
+        onclick={() => detachDialog?.openModal()}
+        data-testid="admin-contestant-detach" />
+      <!-- bind: keep — detachDialog is a $state single ref; read in the trigger's handler -->
+      <ConfirmDialog
+        bind:this={detachDialog}
+        tone="danger"
+        title={t('adminApp.contestants.dialogs.detach.title')}
         confirmLabel={t('adminApp.contestants.actions.detach')}
-        onConfirm={() => detachForm?.requestSubmit()}
-        data-testid="admin-contestant-detach">
+        onConfirm={() => detachForm?.requestSubmit()}>
         <p data-testid="admin-contestant-detach-body">
           {t('adminApp.contestants.dialogs.detach.body', { person, contestant: contestantName })}
         </p>
-      </ButtonWithConfirmation>
+      </ConfirmDialog>
     </div>
   {/if}
 </section>

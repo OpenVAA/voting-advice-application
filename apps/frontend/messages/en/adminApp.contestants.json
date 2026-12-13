@@ -31,8 +31,8 @@
       "removeImage": "Remove image",
       "replaceInvitation": "Reissue invitation",
       "reveal": "Show identifier",
-      "save": "Save",
-      "saveAgain": "Save again",
+      "save": "Save names",
+      "saveAgain": "Save names again",
       "sendLink": "Send sign-in link",
       "unconfirm": "Remove confirmation",
       "uploadImage": "Upload image"
@@ -96,7 +96,6 @@
       "firstName": "First name",
       "image": "Image",
       "lastName": "Last name",
-      "localized": "{field} ({language})",
       "name": "Name",
       "noImage": "No image",
       "shortName": "Short name"

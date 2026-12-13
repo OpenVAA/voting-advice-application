@@ -31,8 +31,8 @@
       "removeImage": "Fjern billede",
       "replaceInvitation": "Forny invitation",
       "reveal": "Vis identifikator",
-      "save": "Gem",
-      "saveAgain": "Gem igen",
+      "save": "Gem navnene",
+      "saveAgain": "Gem navnene igen",
       "sendLink": "Send login-link",
       "unconfirm": "Fjern bekræftelse",
       "uploadImage": "Upload billede"
@@ -96,7 +96,6 @@
       "firstName": "Fornavn",
       "image": "Billede",
       "lastName": "Efternavn",
-      "localized": "{field} ({language})",
       "name": "Navn",
       "noImage": "Intet billede",
       "shortName": "Kort navn"

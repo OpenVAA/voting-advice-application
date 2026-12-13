@@ -31,8 +31,8 @@
       "removeImage": "Eemalda pilt",
       "replaceInvitation": "Uuenda kutset",
       "reveal": "Näita tunnust",
-      "save": "Salvesta",
-      "saveAgain": "Salvesta uuesti",
+      "save": "Salvesta nimed",
+      "saveAgain": "Salvesta nimed uuesti",
       "sendLink": "Saada sisselogimislink",
       "unconfirm": "Eemalda kinnitus",
       "uploadImage": "Laadi pilt üles"
@@ -96,7 +96,6 @@
       "firstName": "Eesnimi",
       "image": "Pilt",
       "lastName": "Perekonnanimi",
-      "localized": "{field} ({language})",
       "name": "Nimi",
       "noImage": "Pilt puudub",
       "shortName": "Lühinimi"

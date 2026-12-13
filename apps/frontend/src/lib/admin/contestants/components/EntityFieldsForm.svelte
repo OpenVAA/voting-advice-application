@@ -24,12 +24,15 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 -->
 
 <script lang="ts">
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import type { LocalizedText } from '@openvaa/app-shared';
-  import type { TranslationKey } from '#types/index.ts';
-  import type { EditedLocale, EntityFieldsFormProps } from './ContestantPage.type';
+  import type { EntityFieldsFormProps } from './ContestantPage.type';
 
   let { entity, locales, changed = false, submit, ...restProps }: EntityFieldsFormProps = $props();
 
@@ -38,35 +41,10 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 
   const uid = $props.id();
 
-  function localizedLabel(field: TranslationKey, locale: EditedLocale): string {
-    return t('adminApp.contestants.fields.localized', { field: t(field), language: locale.name });
-  }
-
-  function textIn(value: LocalizedText | null, code: string): string {
-    return value && Object.hasOwn(value, code) ? value[code] : '';
+  function valuesOf(value: LocalizedText | null): Record<string, string> {
+    return value ?? {};
   }
 </script>
-
-{#snippet localizedInputs(column: string, field: TranslationKey, value: LocalizedText | null)}
-  <fieldset class="gap-sm flex flex-col">
-    <legend class="font-bold">{t(field)}</legend>
-    {#each locales as locale (locale.code)}
-      {@const id = `${uid}-${column}-${locale.code}`}
-      <div class="flex flex-col">
-        <label for={id}>{localizedLabel(field, locale)}</label>
-        <input
-          {id}
-          type="text"
-          name="{column}.{locale.code}"
-          lang={locale.code}
-          maxlength="200"
-          value={textIn(value, locale.code)}
-          class="input input-bordered w-full"
-          data-testid="admin-contestant-field-{column}-{locale.code}" />
-      </div>
-    {/each}
-  </fieldset>
-{/snippet}
 
 <form
   method="POST"
@@ -77,46 +55,59 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   <input type="hidden" name="expectedVersion" value={entity.version} />
 
   {#if changed}
-    <div
-      role="alert"
-      class="text-warning-content bg-warning p-md rounded-lg"
-      data-testid="admin-contestant-fields-changed">
-      {t('adminApp.contestants.changed')}
-    </div>
+    <StatusBanner
+      mode="alert"
+      tone="warning"
+      message={t('adminApp.contestants.changed')}
+      data-testid="admin-contestant-fields-changed" />
   {/if}
 
   {#if entity.entityType === 'candidate'}
     <div class="gap-sm flex flex-wrap">
-      <div class="flex grow flex-col">
-        <label for="{uid}-first" class="font-bold">{t('adminApp.contestants.fields.firstName')}</label>
-        <input
-          id="{uid}-first"
-          type="text"
-          name="first_name"
-          required
-          maxlength="200"
-          value={entity.firstName}
-          class="input input-bordered w-full"
-          data-testid="admin-contestant-field-first_name" />
-      </div>
-      <div class="flex grow flex-col">
-        <label for="{uid}-last" class="font-bold">{t('adminApp.contestants.fields.lastName')}</label>
-        <input
-          id="{uid}-last"
-          type="text"
-          name="last_name"
-          required
-          maxlength="200"
-          value={entity.lastName}
-          class="input input-bordered w-full"
-          data-testid="admin-contestant-field-last_name" />
-      </div>
+      <FormField
+        kind="text"
+        id="{uid}-first"
+        label={t('adminApp.contestants.fields.firstName')}
+        name="first_name"
+        required
+        maxlength={200}
+        value={entity.firstName}
+        containerProps={{ class: 'grow' }}
+        data-testid="admin-contestant-field-first_name" />
+      <FormField
+        kind="text"
+        id="{uid}-last"
+        label={t('adminApp.contestants.fields.lastName')}
+        name="last_name"
+        required
+        maxlength={200}
+        value={entity.lastName}
+        containerProps={{ class: 'grow' }}
+        data-testid="admin-contestant-field-last_name" />
     </div>
   {:else}
-    {@render localizedInputs('name', 'adminApp.contestants.fields.name', entity.name)}
+    <LocalizedField
+      id="{uid}-name"
+      label={t('adminApp.contestants.fields.name')}
+      name="name"
+      {locales}
+      values={valuesOf(entity.name)}
+      maxlength={200}
+      testIdPrefix="admin-contestant-field-name" />
   {/if}
-  {@render localizedInputs('short_name', 'adminApp.contestants.fields.shortName', entity.shortName)}
+  <LocalizedField
+    id="{uid}-short_name"
+    label={t('adminApp.contestants.fields.shortName')}
+    name="short_name"
+    {locales}
+    values={valuesOf(entity.shortName)}
+    maxlength={200}
+    testIdPrefix="admin-contestant-field-short_name" />
 
-  <button type="submit" class="btn btn-primary self-start" data-testid="admin-contestant-fields-save"
-    >{t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}</button>
+  <Button
+    type="submit"
+    variant="main"
+    text={t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}
+    class="w-auto self-start"
+    data-testid="admin-contestant-fields-save" />
 </form>

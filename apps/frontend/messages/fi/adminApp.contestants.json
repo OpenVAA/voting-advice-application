@@ -31,8 +31,8 @@
       "removeImage": "Poista kuva",
       "replaceInvitation": "Uusi kutsu",
       "reveal": "Näytä tunniste",
-      "save": "Tallenna",
-      "saveAgain": "Tallenna uudelleen",
+      "save": "Tallenna nimet",
+      "saveAgain": "Tallenna nimet uudelleen",
       "sendLink": "Lähetä kirjautumislinkki",
       "unconfirm": "Poista vahvistus",
       "uploadImage": "Lataa kuva"
@@ -96,7 +96,6 @@
       "firstName": "Etunimi",
       "image": "Kuva",
       "lastName": "Sukunimi",
-      "localized": "{field} ({language})",
       "name": "Nimi",
       "noImage": "Ei kuvaa",
       "shortName": "Lyhyt nimi"

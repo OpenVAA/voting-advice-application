@@ -102,7 +102,6 @@ export type TranslationKey =
   | 'adminApp.contestants.fields.firstName'
   | 'adminApp.contestants.fields.image'
   | 'adminApp.contestants.fields.lastName'
-  | 'adminApp.contestants.fields.localized'
   | 'adminApp.contestants.fields.name'
   | 'adminApp.contestants.fields.noImage'
   | 'adminApp.contestants.fields.shortName'

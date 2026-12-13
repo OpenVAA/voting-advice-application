@@ -31,8 +31,8 @@
       "removeImage": "Bild ewechhuelen",
       "replaceInvitation": "Invitatioun erneieren",
       "reveal": "Identifiant weisen",
-      "save": "Späicheren",
-      "saveAgain": "Nach eng Kéier späicheren",
+      "save": "Nimm späicheren",
+      "saveAgain": "Nimm nach eng Kéier späicheren",
       "sendLink": "Login-Link schécken",
       "unconfirm": "Bestätegung ewechhuelen",
       "uploadImage": "Bild eroplueden"
@@ -96,7 +96,6 @@
       "firstName": "Virnumm",
       "image": "Bild",
       "lastName": "Familljennumm",
-      "localized": "{field} ({language})",
       "name": "Numm",
       "noImage": "Kee Bild",
       "shortName": "Kuerznumm"

@@ -31,8 +31,8 @@
       "removeImage": "Ta bort bild",
       "replaceInvitation": "Förnya inbjudan",
       "reveal": "Visa identifierare",
-      "save": "Spara",
-      "saveAgain": "Spara igen",
+      "save": "Spara namnen",
+      "saveAgain": "Spara namnen igen",
       "sendLink": "Skicka inloggningslänk",
       "unconfirm": "Ta bort bekräftelse",
       "uploadImage": "Ladda upp bild"
@@ -96,7 +96,6 @@
       "firstName": "Förnamn",
       "image": "Bild",
       "lastName": "Efternamn",
-      "localized": "{field} ({language})",
       "name": "Namn",
       "noImage": "Ingen bild",
       "shortName": "Kort namn"
