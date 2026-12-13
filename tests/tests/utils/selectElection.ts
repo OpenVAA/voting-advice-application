@@ -8,7 +8,7 @@
  *
  * Focus-convergent: see `settleNavigationFocus` below. Selecting an election that is already active is a no-op click, while selecting another one is a real navigation, and the residual DOM focus state differs between the two paths — which leaks into a screenshot. The helper converges it before returning, so a caller gets the same focus state whichever election the page showed before.
  *
- * NOTE (known duplication): `voter-journey.spec.ts` carries a stricter variant (`expectElectionOptionAndSelect`, which adds a group-accessible-name lock it owns). A third copy once lived in `numberScale.probe.spec.ts`; that probe was deleted as redundant with `voter-journey.spec.ts`, which consumes every fixture it proved.
+ * NOTE (known duplication): `voter-journey.spec.ts` carries a stricter variant (`expectElectionOptionAndSelect`, which adds a group-accessible-name lock it owns).
  */
 
 import { expect } from '@playwright/test';
