@@ -141,8 +141,8 @@ These are database and adapter work only; the UI is downstream.
   - app settings and customization writes.
 
   Account- and global-scope actions that have no project are recorded too.
-- [ ] **ACC-06**: Every RPC added in TEN and ACC has a typed method on the admin writer, with unit tests. The adapter returns a typed refusal for each `OV` code the RPCs raise.
-- [ ] **ACC-07**: The admin writer has typed methods to invite a project editor or project admin (through the existing `create_invitations`) and to delete an open invitation, each under today's authority and with unit tests. Today the adapter can only invite an entity's editor.
+- [x] **ACC-06**: Every RPC added in TEN and ACC has a typed method on the admin writer, with unit tests. The adapter returns a typed refusal for each `OV` code the RPCs raise.
+- [x] **ACC-07**: The admin writer has typed methods to invite a project editor or project admin (through the existing `create_invitations`) and to delete an open invitation, each under today's authority and with unit tests. Today the adapter can only invite an entity's editor.
 
 ### Per-project configuration (CFG)
 
@@ -324,8 +324,8 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | ACC-03 | Phase 266 | Complete |
 | ACC-04 | Phase 266 | Complete |
 | ACC-05 | Phase 266 | Complete |
-| ACC-06 | Phase 266 | Pending |
-| ACC-07 | Phase 266 | Pending |
+| ACC-06 | Phase 266 | Complete |
+| ACC-07 | Phase 266 | Complete |
 | CFG-01 | Phase 260 | Complete |
 | CFG-02 | Phase 267 | Pending |
 | CFG-03 | Phase 267 | Pending |

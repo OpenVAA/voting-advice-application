@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 266-03-PLAN.md; next 266-05-PLAN.md
-last_updated: "2026-12-13T22:36:25.987Z"
+stopped_at: Completed 266-05-PLAN.md; next 266-06-PLAN.md
+last_updated: "2026-12-13T22:49:06.645Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 15
   completed_phases: 5
   total_plans: 23
-  completed_plans: 20
+  completed_plans: 21
   percent: 33
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
-Plan: 4 of 7 done (266-01, 266-02, 266-03, 266-04); next 266-05
+Plan: 5 of 7 done (266-01, 266-02, 266-03, 266-04, 266-05); next 266-06
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [█████████░] 87%
+Progress: [█████████░] 91%
 
 ## Accumulated Context
 
@@ -52,6 +52,8 @@ Progress: [█████████░] 87%
 - Decision (266-04): the scripts' audited branch discards its output with `\o /dev/null`, not `\gset`, because `\gset` on a second run's empty result is a psql error under ON_ERROR_STOP.
 - 2026-12-13: Phase 266 plan 03 executed (`266-03-SUMMARY.md`): `admin_pending_tasks_across` in `511`, migration `00031` extended; pgTAP file 87 pins it equal to `admin_pending_tasks` per project (rows, order, total; every kind, a search, two offsets), both negative controls seen red. pgTAP 95 files, 4431 tests green. ACC-04 complete.
 - Decision (266-03): operator round Q5 stays at its star: the reachable-set call over five seeded projects (6508 nominations, 3252 tasks) took 647 ms against the 4000 ms bound, about the sum of the five per-project calls (620 ms). At the rebase onto `akita-ship-wip`, a red equality assertion in file 87 means the base changed `admin_pending_tasks`' rules and the combined body is re-derived from the base's.
+- 2026-12-13: Phase 266 plan 05 executed (`266-05-SUMMARY.md`): `SupabaseAdminWriter` gains `createProject`, `setProjectStatus`, `listMyProjects`, `listProjectPeople`, `revokeGrant`, `listPendingTasksAcross`, `inviteProjectMember` and `deleteInvitation`, each a typed outcome union (OV101/102/103/106, 23505, 23514, 42501, P0002, 22023 mapped); strict reply schemas in `@openvaa/app-shared` `projectAdministration.schema.ts`; `invitations` joins `ProjectScopedTable` and the guard's table list. OV106 adapter-map control seen red. Frontend unit 12412 passed (+44); only the known `labelWrap` red. ACC-06 and ACC-07 complete.
+- Decision (266-05): `create_project`, `set_project_status`, `get_user_projects` and `admin_pending_tasks_across` are dispositioned `scoped-by-identity` in the scoped-query guard; the four cross-project methods never read `this.projectId`. Phase 265 note: the "fourteen scoped tables" comment in `supabaseAdapter.ts` is now fifteen and must lose its count.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
@@ -59,5 +61,5 @@ Progress: [█████████░] 87%
 ## Session Continuity
 
 Last session: 2026-12-13T22:36:25.972Z
-Stopped at: Completed 266-03-PLAN.md; next 266-05-PLAN.md
+Stopped at: Completed 266-05-PLAN.md; next 266-06-PLAN.md
 Resume file: None
