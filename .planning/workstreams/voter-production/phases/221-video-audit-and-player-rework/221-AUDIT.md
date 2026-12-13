@@ -59,7 +59,7 @@ Severity: High (the voter can be left without a working control or the requireme
 | A27 | Tracking | `startWithCaptions` and `endWithCaptions` record the `showCaptions` prop, not the real `textTracksHidden` | Low | `:345`, `:367` | fix-in-221 | Analytics truthfulness; check the `events.schema.ts` vocabulary | 221-08 | open |
 | A28 | Transcript | `buildTranscript` interpolates raw cue text into HTML, safe only because `sanitizeHtml` runs at render | Low | `:624`, `:693` | accepted | The sanitiser is applied at the only render site; Phase 222 replaces the caption and transcript renderer (threat T-221-01) | — | open |
 | A29 | Mobile | `disablepictureinpicture`; iOS native fullscreen drops app overlays, so app captions vanish there | Med | `:714`; PITFALLS 6 | fix-in-222 | The native track in fullscreen is part of 222's caption work | Phase 222 | open |
-| A30 | Library | Library versus native: the Video.js 10 (`@videojs/html`) spike outcome; Vidstack is deprecated (D-16) | — | RESEARCH § Summary | pending — plan 221-05 | Decided by the spike on D-13's four criteria; plan 221-05 replaces this row's disposition | 221-05 | open |
+| A30 | Library | Library versus native: the Video.js 10 (`@videojs/html`) spike outcome; Vidstack is deprecated (D-16) | — | RESEARCH § Summary; `221-SPIKE-NOTES.md` | accepted | Verdict: native. Parity was reachable, but captions are the browser's own (no SRT, `::cue` only, same iOS fullscreen path), the question route gains 82.1 KB gzip (ceiling 50 KB) and the 10.x line is ten weeks old; see § Library decision | 221-05 | closed |
 | A31 | Autoplay / Motion | The main video still autoplays (muted) under reduced motion when no loop exists | Low | `:711` | accepted | The main video shows a visible pause control, and the operator can choose click-to-play (D-02), so existing deployments see no change | — | open |
 | A32 | State | The buffering status is named `waiting`, which collides with the waiting loop | Med | `:198`, `:708`, `:855` | fix-in-221 | RESEARCH Pitfall 1: rename to `buffering`, separate from the playback phase | 221-08 | open |
 | A33 | Testing | The E2E placeholder media 404, so the visibility spec never plays, and once media errors are reported every video question would send reports | Med | `perm-question-video.ts:37-39` | fix-in-221 | RESEARCH Pitfall 6: serve real tiny fixtures | 221-04 | open |
@@ -68,7 +68,7 @@ Severity: High (the voter can be left without a working control or the requireme
 
 **Pitfall 5 mapping (PITFALLS.md Pitfall 5 → rows):** muted autoplay blocked in Low Power Mode with events still firing → A2; the swallowed rejection → A1; Chrome Media Engagement Index → A4; reduced motion and WCAG 2.2.2 → A5; `preload="auto"` data cost → A6; `saveData` being Chromium-only (and `prefers-reduced-data` unshipped) → A7; two elements versus one → A8.
 
-**Counts:** 35 rows. fix-in-221: 24 (A1-A3, A5, A6, A8-A19, A25-A27, A32-A35). fix-in-222: 6 (A20-A24, A29). accepted: 4 (A4, A7, A28, A31). pending: 1 (A30, plan 221-05).
+**Counts:** 35 rows. fix-in-221: 24 (A1-A3, A5, A6, A8-A19, A25-A27, A32-A35). fix-in-222: 6 (A20-A24, A29). accepted: 5 (A4, A7, A28, A30, A31).
 
 ## Decisions
 
@@ -84,7 +84,35 @@ Severity: High (the voter can be left without a working control or the requireme
 
 ## Library decision
 
-To be written by plan 221-05 (Video.js 10 spike, D-16).
+**Subject:** `@videojs/html` 10.9.0, Video.js 10 (D-16, replacing Vidstack, which is deprecated with security fixes only until January 2028). Prototyped by plan 221-05 in a throwaway worktree (`spike/221-videojs` from `1c33f31aa`, never pushed, removed with its branch): a `VideojsVideo.svelte` with the same `load`/`togglePlay`/`toggleTranscript`/`bind:mode`/`onTrack` contract, mounted in place of `Video` in `Layout.svelte`. Per-check evidence, sizes and versions: `221-SPIKE-NOTES.md`.
+
+**Approvals.** Package: the user approved `@videojs/html@10.9.0` at the legitimacy checkpoint; the installed tarball's integrity equals the approved `sha512-/qa5/PXbCyTJEEXke1y7aI/aZ8mc2DIE8LUjPXCnVO3oe3SPfDgqBIks+GmI8KUscVrZXrkYjTilhfqpK4KPvA==`. Age gate: the repo's `npmMinimalAgeGate: 7d` blocked the 2-day-old release; the user chose to override it for 10.9.0 in the throwaway worktree only. It was done in the worktree's own `.yarnrc.yml` (`npmPreapprovedPackages: ['@videojs/*', 'video.js@10.9.0']`; the unscoped `video.js@10.9.0` is a 48 KB, script-free dependency of `@videojs/core` from the same repository and release). The main tree's `.yarnrc.yml` and lockfile never changed.
+
+### 1. Feature parity (checks 2–7)
+
+All six pass without patching library internals: `load` swaps sources, poster and track and returns `Promise<boolean>`; transcript mode and `toggleTranscript` work; ±1 cue jump runs on the library's `watchTextCues`/`textCues`/`seek`; `onTrack` produces every `VideoTrackingEventData` field; a muted `<background-video>` loop hands over to the main video with sound on a real press; a stubbed `play()` rejection surfaces as a rejected `store.play()` and our play button appears. What the library leaves to us is what plans 06–15 already build: the loop is a second element outside the player store (Decision 1 with a library element in it, and no reduced-motion or pause handling of its own); `store.error` stays `null` on a rejection, so classifying and reporting it (A1, D-07) remains our code; the packaged skin's markup is private, so the transcript and skip controls either sit outside it or require ejecting the skin source, and the skin keeps its own two play buttons next to ours.
+Criterion verdict: library
+
+### 2. Captions for Phase 222 (check 8)
+
+No gain over native. Video.js 10 renders captions with the browser ("Style them with the `::cue` pseudo-element"); there is no app-rendered caption layer (A20) and no SRT parser (a `.srt` track loads with 0 cues, A22). Per-locale selection is the platform's `textTracks` behind `selectSubtitlesTrack` or a radio-group component. In iOS fullscreen it falls back to `webkitSetPresentationMode('fullscreen')` on the `<video>`, where the system player draws the native track, the same path a native player has (A29). Phase 222's own renderer would still be needed on top of the library.
+Criterion verdict: native
+
+### 3. Weight and SSR (check 1 and the measured weight)
+
+SSR renders the custom-element markup with no errors, hydration logs nothing, and the production build passes with static imports; the skin's shadow DOM and controls exist only after the client upgrade. Weight fails the rule: the voter question route's client assets grow from 560.7 to 642.8 KB gzip, **+82.1 KB** net of the removed `Video.svelte` (ceiling 50 KB), in one 87.6 KB chunk loaded by the main layout on every page. Footprint: 15 packages, 20 optional peers. Maturity: 10.0.0 shipped 2026-10-01 and nine minors followed in ten weeks; adopting it means taking releases newer than the repo's 7-day age gate or lagging them, on a line with no track record over the project's support horizon.
+Criterion verdict: native
+
+### 4. A11y and iOS (check 9 and the source)
+
+The library's controls are accessible: jsdom axe passes, Chromium axe finds 0 WCAG 2.1 AA violations, and a keyboard walk reaches every control with a name. It adds nothing on iOS: inline playback is the `playsinline` attribute we already set, fullscreen on iPhone is the native presentation (above), and Low Power Mode appears only as a documented constraint ("can block even muted autoplay … keep a manual play control"), with no detection or state of its own. Both the library and the native plan reach the same a11y and iOS outcome; the library adds a second set of play buttons to reconcile.
+Criterion verdict: native
+
+**Decision rule:** Video.js wins only if checks 2–7 pass without patching internals (met), criterion 2 is clearly better than native plus our own renderer (not met), the added gzip on question routes is at most 50 KB (not met: 82.1 KB), and maturity is acceptable for the support horizon (not met). Three of the four conditions fail.
+
+Verdict: native
+
+Plans 221-06..221-15 proceed as written.
 
 ## Carried to Phase 222
 
