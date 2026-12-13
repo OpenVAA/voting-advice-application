@@ -239,14 +239,14 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
   FROM public.questions q
   LEFT JOIN answered a ON a.question_key = q.id::text
   WHERE q.project_id = p_project_id
-    AND (SELECT public.user_can ('project', p_project_id, 'project.edit_questions'))
+    AND (SELECT COALESCE(public.user_can ('project', p_project_id, 'project.edit_questions'), false))
   GROUP BY q.id;
 $$;
 REVOKE EXECUTE ON FUNCTION public.admin_question_answer_counts (uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_question_answer_counts (uuid) TO authenticated;
 ```
 
-(Shape, not final text — the planner writes the formatted body once in `schema/505` and copies it into the migration.) One pass per entity table; counts are `0`, never NULL, so all three output columns are non-null (one `RPC-NULLABILITY.md` section, 0 overridden). "Answered" = the key is present, which is exactly what `cascade_question_delete_to_jsonb_answers` removes and `validate_question_type_change` re-validates (MANAGE-05's "how many answers it removes"). "Parties" = rows of `public.organizations` (only `candidates` and `organizations` carry `answers`). A caller without the permission gets zero rows (no raise), as `admin_get_entity_user_data` does.
+(Shape, not final text — the planner writes the formatted body once in `schema/505` and copies it into the migration.) One pass per entity table; counts are `0`, never NULL, so all three output columns are non-null (one `RPC-NULLABILITY.md` section, 0 overridden). "Answered" = the entity holds an answer entry for the question (the key is present; an entry whose value is an empty array or JSON null counts, unlike the data model's `isAnswered`), which is exactly what `cascade_question_delete_to_jsonb_answers` removes and `validate_question_type_change` re-validates (MANAGE-05's "how many answers it removes"). "Parties" = rows of `public.organizations` (only `candidates` and `organizations` carry `answers`). A caller without the permission gets zero rows (no raise), as `admin_get_entity_user_data` does.
 
 ### Anti-Patterns to Avoid
 - **Naming the version trigger anything sorting after `set_updated_at`** — every versioned write becomes a conflict (measured).
@@ -333,14 +333,17 @@ Precedents to copy (shape, not text):
 | A6 | "Would break" = fits old effective bounds and not new ones [ASSUMED interpretation, chosen on measured data] | Pattern 2 | If the operator wants strict re-validation, loosening on projects with legacy out-of-bounds answers is refused |
 | A7 | Reusing OV007 for question/category conflicts and taking OV012 for "stored answers would break" [ASSUMED design choice] | Patterns 2–3 | Code renumbering at merge if v2.20/v2.18 take OV012 first |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should multiple-choice answers be bound-checked on write too (exact ranking mirror)?**
    - Known: today nothing refuses an out-of-bounds MCC answer; 16 seeded answers violate; the Contestant App gates Save on `isAnswered`, so its own writes are in bounds.
    - Unclear: whether the operator wants `bulk_import`/dev-seed held to the bounds.
    - Recommendation: out of scope for 243 (changes the answer-write contract and needs dev-seed emitter fixes); record as a follow-up todo. Pattern 2 satisfies MODEL-05 as written.
+   - RESOLVED: out of scope for 243; `validate_answer_value`'s `multipleChoiceCategorical` branch stays unchanged (243-01 decision), and 243-02 Task 1 records the answer-write bound check as the pending todo `.planning/todos/pending/2026-12-13-multiple-choice-answer-bounds-at-write.md` for the operator.
 2. **Category-side move guard:** recommended (cheap, symmetric) but not strictly in the success criteria; the planner may drop it if it prefers the minimal trigger, recording that `project_id` moves of categories stay unguarded.
+   - RESOLVED: in scope. 243-01 implements it as the `question_categories` arm of `validate_question_category_project` (`BEFORE UPDATE OF project_id`, 23514), with a pgTAP cell in 79.
 3. **Plan split:** one schema plan is natural because there is one migration; if the planner splits tests per criterion, all of them still land in one `[db]` commit with `00028`.
+   - RESOLVED: two plans. 243-01 holds the whole database change (red pgTAP 79, then schema, migration `00028`, types and nullability in one `[db] [package]` commit, then targeted E2E); 243-02 holds the skill listings, the todo, the number re-check and the phase's full E2E run.
 
 ## Environment Availability
 
