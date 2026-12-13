@@ -19,5 +19,6 @@ export * from './settings/headerSettings';
 export * from './settings/staticSettings';
 export * from './settings/staticSettings.type';
 export * from './settings/theme';
+export * from './settings/videoSettings';
 export * from './utils/color';
 export * from './utils/mergeSettings';

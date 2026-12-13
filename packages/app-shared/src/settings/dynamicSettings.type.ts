@@ -3,6 +3,7 @@ import type { ENTITY_TYPE, EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 import type { HeaderBackground } from './headerSettings';
+import type { VideoStartMode } from './videoSettings';
 
 /**
  * These settings can be set either by editing the `dynamicSettings.ts` file or overwritten with settings loaded by the `DataProvider`.
@@ -67,6 +68,19 @@ export type DynamicSettings = {
      * The base shade of the theme painted behind the header, the same in both colour schemes through the theme's variables. Only base shades are offered, because the theme guarantees the header's text and icons against them.
      */
     background: HeaderBackground;
+  };
+  /**
+   * Settings for the videos shown with questions and categories.
+   */
+  video: {
+    /**
+     * Whether a video's waiting loop plays before the voter presses play. When false, every video behaves as if it had no waiting loop.
+     */
+    waitingLoop: boolean;
+    /**
+     * How a video without a waiting loop starts: muted autoplay or the poster with a play button.
+     */
+    startMode: VideoStartMode;
   };
   /**
    * Settings controlling which entities are shown in the app.
