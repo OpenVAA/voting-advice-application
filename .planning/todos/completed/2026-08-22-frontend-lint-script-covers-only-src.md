@@ -11,6 +11,7 @@ keywords: [eslint, lint-scope, config-files, lint-script, coverage, dev-seed, te
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "frontend"
@@ -94,3 +95,16 @@ the fallout, which is the actual work:
 Extend the fix to packages/dev-seed (tests/ holds ~46 unlinted spec files), and the 8 packages whose lint is also 'eslint src/'. Caution: keep the negctl-*.ts fixtures under tests/fixtures out of autofix, or check git diff on them afterwards; expect the warning baseline to move.
 
 The merged todo is kept at `.planning/todos/completed/2026-08-23-dev-seed-lint-script-covers-only-src.md`.
+
+## Resolution (phase 251, 2026-12-13)
+
+The lint script is `eslint .` in apps/frontend (8d6d933e6) and in the ten packages that named only `src/`: app-shared, argument-condensation, core, data, dev-seed, dev-tools, filters, llm, matching and question-info (c9fc34c22). No `ignores` entry was added. The widening found 58 errors, all fixed:
+
+- apps/frontend: 17, all in `scripts/flatten-current-codemod.mjs` (no-console 13, import-x/no-duplicates 2, simple-import-sort 1, quotes 1). Its report now goes through `process.stdout.write`. The dry-run output is byte-identical before and after (`cmp` on the default, `.ts`-glob and no-match runs, stdout and stderr). The root config files, `tools/`, `tests/` and the other scripts were already clean.
+- packages/dev-seed: 41. The 14 autofixable ones are in c9fc34c22. In a4c237bde, 26 `func-style` sites became function declarations and the turbo dry-run rethrow carries `{ cause }`. `tests/fixtures` is unchanged. dev-seed unit tests: 82 files / 1336 tests passed both before and after.
+- The other nine packages: 0 errors.
+
+Red/green: before the change, a `var  unused = 1` planted in `apps/frontend/vite.config.ts` left `yarn workspace @openvaa/frontend lint` at exit 0. After it, the same plant exits 1 with `no-var` in vite.config.ts, and `turbo run lint` fails `@openvaa/frontend#lint`. The same holds for dev-seed with a plant in `tests/assets.test.ts`: exit 0 before, exit 1 after.
+
+Step 4: root `lint:check` already runs `eslint tests` over all of `tests/`. Root `scripts/*.mjs` is outside every gate, and plan 251-04 records that scope.
+

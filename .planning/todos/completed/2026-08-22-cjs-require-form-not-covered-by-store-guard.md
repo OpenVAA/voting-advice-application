@@ -6,7 +6,7 @@ files:
   - apps/frontend/eslint.config.mjs
   - apps/frontend/src/lib/_guards/eslint-store-guard.test.ts
 source: Phase 143 code review, finding IN-01 (143-REVIEW.md)
-resolves_phase: null
+resolves_phase: 251
 tags: [frontend, tooling, improvement]
 keywords: [eslint, store-guard, cjs, require, no-require-imports]
 audit_acknowledged:
@@ -65,3 +65,13 @@ folds it into a phase that is running them anyway.
   lint script's `src/`-only scope.
 - The phase also recorded that the **computed-specifier** form `import(n)` is genuinely open and no
   static rule can close it — stated in the ledger rather than papered over.
+
+## Resolution (phase 251, 2026-12-13)
+
+Both options, in f99039336:
+
+1. A new comment above the guard block in `apps/frontend/eslint.config.mjs` says the `.cjs` reach covers an ESM `import` in a `.cjs` file, and that the `require('svelte/store')` form is closed by `@typescript-eslint/no-require-imports`. The diff to that file changes comment lines only.
+2. The self-test `eslint-store-guard.test.ts` has a new `require() form` block covering `.cjs`, `.js` and `.ts`. Each probe must trigger `@typescript-eslint/no-require-imports` and parse without a fatal message. The matrix now has 36 cases.
+
+Red/green: with `'@typescript-eslint/no-require-imports': 'off'` planted in the guard block, the three rule cases fail (3 failed / 33 passed). With the plant reverted, all 36 pass. The gates were re-run after the config edit: `yarn lint:check` exits 0, and the frontend `test:unit` passes 453 files, 1 skipped, with 12199 tests passed and 33 skipped.
+
