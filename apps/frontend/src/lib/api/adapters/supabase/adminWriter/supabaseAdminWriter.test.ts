@@ -2474,4 +2474,273 @@ describe('SupabaseAdminWriter', () => {
       });
     });
   });
+
+  describe('project administration', () => {
+    const ACCOUNT = '55555555-5555-4555-8555-555555555555';
+    const OTHER_PROJECT = '66666666-6666-4666-8666-666666666666';
+    const NEW_PROJECT = '77777777-7777-4777-8777-777777777777';
+    const GRANT = '88888888-8888-4888-8888-888888888888';
+    const TIME = '2026-12-01T10:00:00.123456+00:00';
+    const USER_PROJECT = {
+      project_id: OTHER_PROJECT,
+      account_id: ACCOUNT,
+      name: 'Municipal election',
+      status: 'active',
+      default_locale: 'en',
+      role: { scope: 'account', role: 'admin' },
+      permissions: ['project.read_structure']
+    };
+    const PEOPLE = {
+      grants: {
+        rows: [
+          {
+            grant_id: GRANT,
+            user_id: 'u1',
+            email: 'editor@example.test',
+            scope: 'project',
+            role: 'editor',
+            target_type: null,
+            target_id: PROJECT_ID,
+            created_at: TIME
+          }
+        ],
+        total: 1
+      },
+      invitations: { rows: [], total: 0 }
+    };
+    const ACROSS_PAGE = {
+      rows: [],
+      total: 0,
+      projects: [{ id: OTHER_PROJECT, name: 'Municipal election', default_locale: 'en', may_resolve: false }]
+    };
+
+    /** The arguments of the last `rpc` call, serialized, to assert that the adapter's own project is not among them. */
+    function lastRpcArguments(): string {
+      return JSON.stringify(mockSupabase.rpc.mock.lastCall?.[1] ?? null);
+    }
+
+    describe('createProject', () => {
+      it('asks for the project in the named account and answers its id, without sending the adapter project', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: NEW_PROJECT, error: null });
+        await expect(
+          writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'fi' })
+        ).resolves.toEqual({ type: 'ok', projectId: NEW_PROJECT });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_project', {
+          p_account_id: ACCOUNT,
+          p_name: 'Regional election',
+          p_default_locale: 'fi'
+        });
+        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
+        await writer.createProject({
+          accountId: ACCOUNT,
+          name: 'Regional election',
+          defaultLocale: 'fi',
+          locales: ['fi', 'sv'],
+          subdomain: 'regional'
+        });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_project', {
+          p_account_id: ACCOUNT,
+          p_name: 'Regional election',
+          p_default_locale: 'fi',
+          p_locales: ['fi', 'sv'],
+          p_subdomain: 'regional'
+        });
+        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['P0002', 'not-found'],
+        ['22023', 'invalid'],
+        ['OV101', 'invalid-label'],
+        ['OV102', 'reserved-label'],
+        ['OV103', 'no-tenant-zone'],
+        ['23505', 'host-taken'],
+        ['23514', 'invalid-locales'],
+        ['XX000', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(
+          writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'fi' })
+        ).resolves.toEqual({ type });
+      });
+
+      it('logs a failure by the call and the code alone, and answers failure for a reply that is no id', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'x' } });
+        const { records } = await withCapturedLogs(() =>
+          writer.createProject({
+            accountId: ACCOUNT,
+            name: 'Secret election',
+            defaultLocale: 'fi',
+            subdomain: 'secret-host'
+          })
+        );
+        expect(records).toHaveLength(1);
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('create_project');
+        expect(logged).toContain('XX000');
+        expect(logged).not.toContain('Secret election');
+        expect(logged).not.toContain('secret-host');
+        expect(logged).not.toContain(ACCOUNT);
+        mockSupabase.rpc.mockResolvedValueOnce({ data: { id: NEW_PROJECT }, error: null });
+        await expect(
+          writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'fi' })
+        ).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('setProjectStatus', () => {
+      it('sets the status of the named project, not the adapter project', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.setProjectStatus(OTHER_PROJECT, 'suspended')).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_status', {
+          p_project_id: OTHER_PROJECT,
+          p_status: 'suspended'
+        });
+        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['P0002', 'not-found'],
+        ['22023', 'invalid'],
+        ['OV106', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.setProjectStatus(OTHER_PROJECT, 'archived')).resolves.toEqual({ type });
+      });
+    });
+
+    describe('listMyProjects', () => {
+      it('asks with no argument and answers the parsed projects', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: [USER_PROJECT], error: null });
+        await expect(writer.listMyProjects()).resolves.toEqual({ type: 'ok', projects: [USER_PROJECT] });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('get_user_projects');
+        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
+      });
+
+      it('answers failure for an error and for an entry with an extra key, logging the refused path and not the value', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.listMyProjects()).resolves.toEqual({ type: 'failure' });
+        mockSupabase.rpc.mockResolvedValueOnce({
+          data: [{ ...USER_PROJECT, code_hash: 'hidden-hash-value' }],
+          error: null
+        });
+        const { result, records } = await withCapturedLogs(() => writer.listMyProjects());
+        expect(result).toEqual({ type: 'failure' });
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('get_user_projects');
+        expect(logged).not.toContain('hidden-hash-value');
+        expect(logged).not.toContain('Municipal election');
+      });
+    });
+
+    describe('listProjectPeople', () => {
+      it("asks for one page of the adapter's project, and sends the scope only when given", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: PEOPLE, error: null });
+        await expect(writer.listProjectPeople({ page: 1 })).resolves.toEqual({ type: 'ok', people: PEOPLE });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_project_people', {
+          p_project_id: PROJECT_ID,
+          p_offset: 0,
+          p_limit: 50
+        });
+        await writer.listProjectPeople({ scope: 'entity', page: 3 });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_project_people', {
+          p_project_id: PROJECT_ID,
+          p_scope: 'entity',
+          p_offset: 100,
+          p_limit: 50
+        });
+      });
+
+      it('answers forbidden, invalid and failure', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.listProjectPeople({ page: 1 })).resolves.toEqual({ type: 'forbidden' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '22023', message: 'x' } });
+        await expect(writer.listProjectPeople({ page: 1 })).resolves.toEqual({ type: 'invalid' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'x' } });
+        await expect(writer.listProjectPeople({ page: 1 })).resolves.toEqual({ type: 'failure' });
+      });
+
+      it('answers failure for a grant row with an extra key, logging the refused path and not the value', async () => {
+        const leaked = { ...PEOPLE.grants.rows[0], code_hash: 'hidden-hash-value' };
+        mockSupabase.rpc.mockResolvedValue({ data: { ...PEOPLE, grants: { rows: [leaked], total: 1 } }, error: null });
+        const { result, records } = await withCapturedLogs(() => writer.listProjectPeople({ page: 1 }));
+        expect(result).toEqual({ type: 'failure' });
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('admin_project_people');
+        expect(logged).toContain('grants.rows.0');
+        expect(logged).not.toContain('hidden-hash-value');
+        expect(logged).not.toContain('editor@example.test');
+      });
+    });
+
+    describe('revokeGrant', () => {
+      it("revokes the grant in the adapter's project", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.revokeGrant(GRANT)).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_revoke_grant', {
+          p_project_id: PROJECT_ID,
+          p_grant_id: GRANT
+        });
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['P0002', 'not-found'],
+        ['22023', 'invalid'],
+        ['OV106', 'own-authority'],
+        ['XX000', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.revokeGrant(GRANT)).resolves.toEqual({ type });
+      });
+    });
+
+    describe('listPendingTasksAcross', () => {
+      it('asks for every reachable project, kind and text with null, and never sends the adapter project', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: ACROSS_PAGE, error: null });
+        await expect(writer.listPendingTasksAcross({ page: 1 })).resolves.toEqual({ type: 'ok', page: ACROSS_PAGE });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks_across', {
+          p_project_ids: null,
+          p_kind: null,
+          p_search: null,
+          p_offset: 0,
+          p_limit: 50
+        });
+        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
+        await writer.listPendingTasksAcross({
+          projectIds: [OTHER_PROJECT],
+          kind: 'unconfirmed',
+          search: 'green',
+          page: 3
+        });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks_across', {
+          p_project_ids: [OTHER_PROJECT],
+          p_kind: 'unconfirmed',
+          p_search: 'green',
+          p_offset: 100,
+          p_limit: 50
+        });
+        expect(lastRpcArguments()).not.toContain(PROJECT_ID);
+      });
+
+      it('answers invalid for 22023 and failure for another code', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '22023', message: 'x' } });
+        await expect(writer.listPendingTasksAcross({ page: 1 })).resolves.toEqual({ type: 'invalid' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.listPendingTasksAcross({ page: 1 })).resolves.toEqual({ type: 'failure' });
+      });
+
+      it('answers failure for a page with an extra key, logging the refused path and not the value', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: { ...ACROSS_PAGE, leaked: 'hidden-value' }, error: null });
+        const { result, records } = await withCapturedLogs(() => writer.listPendingTasksAcross({ page: 1 }));
+        expect(result).toEqual({ type: 'failure' });
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('admin_pending_tasks_across');
+        expect(logged).not.toContain('hidden-value');
+        expect(logged).not.toContain('Municipal election');
+      });
+    });
+  });
 });

@@ -15,6 +15,11 @@
  * - `notEmpty`: a category delete while questions still name it, raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`.
  * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
  * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`, and passed through unchanged by `public.admin_import_questions`.
+ * - `invalidLabel`: a subdomain that is no valid DNS label, raised by `public.create_project` in `511-access-rpcs.sql`.
+ * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by `public.create_project`.
+ * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by `public.create_project`.
+ * - `ownAuthority`: the revocation of the grant that authorises the caller to revoke it, raised by `public.admin_revoke_grant` in `511-access-rpcs.sql`.
+ * - `invalidLocales`: a default locale that is not among the project's locales, or a locale the deployment does not support, raised by the `projects` locale checks through `public.create_project`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -31,7 +36,12 @@ export const REFUSAL_CODES = {
   notFound: 'P0002',
   notEmpty: '23503',
   questionSetChanged: 'OV013',
-  answersInvalidated: 'OV012'
+  answersInvalidated: 'OV012',
+  invalidLabel: 'OV101',
+  reservedLabel: 'OV102',
+  noTenantZone: 'OV103',
+  ownAuthority: 'OV106',
+  invalidLocales: '23514'
 } as const;
 
 /**

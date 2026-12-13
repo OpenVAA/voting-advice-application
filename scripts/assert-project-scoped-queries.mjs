@@ -318,6 +318,21 @@ const NON_PROJECT_SCOPED_TABLES = {
  * rights, and the entity tables' row-level security admits only an entity the caller edits or whose
  * project the caller holds `project.edit_entities` on, so it is dispositioned by identity, as
  * `upsert_answers` is.
+ *
+ * `admin_project_people` returns one project's own grants and open invitations to a caller who holds
+ * `project.manage_editors` on it, and `admin_revoke_grant` deletes one grant of one project under the
+ * invitation map's rules on that project. Each takes the project as a required argument, so each is
+ * held to check 4.
+ *
+ * `create_project`, `set_project_status`, `get_user_projects` and `admin_pending_tasks_across` do not
+ * act on the adapter's project, and the admin writer never passes it to them. `create_project`
+ * takes an account and asks `account.manage_projects` on it in its body. `set_project_status` takes
+ * the project the caller names, not the adapter's, and asks `account.manage_projects` on that
+ * project's account in its body; dispositioning it `requires p_project_id` would claim the key is
+ * the adapter's project, which overstates. `get_user_projects` takes no argument and lists the
+ * projects the caller's own grants reach. `admin_pending_tasks_across` takes a list of projects, or
+ * none for every project, and keeps only those where `user_can` grants the caller
+ * `project.edit_entities`. Each is dispositioned by identity.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -338,6 +353,14 @@ const PROJECT_SCOPED_RPCS = {
   admin_question_answers_fit: 'requires p_project_id',
   admin_import_questions: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
+  admin_pending_tasks_across:
+    'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
+  admin_project_people: 'requires p_project_id',
+  admin_revoke_grant: 'requires p_project_id',
+  create_project: 'scoped-by-identity: an account id, authorised in the body by user_can at account scope',
+  set_project_status:
+    "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
+  get_user_projects: "scoped-by-identity: auth.uid() alone; lists the projects the caller's own grants reach",
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',
