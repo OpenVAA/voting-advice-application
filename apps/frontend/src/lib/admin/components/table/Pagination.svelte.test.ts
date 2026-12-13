@@ -56,7 +56,8 @@ describe('Pagination', () => {
     const nav = byTestId(target, 'test-pager')!;
     expect(nav.tagName).toBe('NAV');
     expect(nav.getAttribute('aria-label')).toBe('adminApp.kit.pagination.label');
-    for (const cls of ['flex', 'flex-wrap', 'items-center', 'justify-center', 'gap-sm']) expect(nav.classList).toContain(cls);
+    for (const cls of ['flex', 'flex-wrap', 'items-center', 'justify-center', 'gap-sm'])
+      expect(nav.classList).toContain(cls);
     expect(byTestId(target, 'test-previous')).toBeNull();
     expect(nav.querySelector('span')?.textContent).toBe('adminApp.kit.pagination.pageOf{"page":1,"pages":3}');
     const next = byTestId(target, 'test-next')!;

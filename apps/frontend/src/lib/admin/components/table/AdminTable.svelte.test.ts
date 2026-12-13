@@ -286,6 +286,9 @@ describe('AdminTable sorting', () => {
     expect(inactiveIcon.classList).toContain('text-secondary');
     expect(note.querySelector('svg')).toBeNull();
 
+    expect(target.querySelector('caption')?.textContent).toBe(
+      'The rows adminApp.kit.table.sortedAscending{"column":"Name"}'
+    );
     const sentence = target.querySelector('caption .sr-only')!;
     expect(sentence.textContent).toBe('adminApp.kit.table.sortedAscending{"column":"Name"}');
     await expectNoAxeViolations(target);
