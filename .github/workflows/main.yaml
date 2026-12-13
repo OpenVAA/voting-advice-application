@@ -267,8 +267,8 @@ jobs:
   # the critical path.
   sql-lint:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 3 min 49 s, before the seed, drift and pgTAP checks joined it; with them an
-    # estimate of about 5 min until a CI run measures it.
+    # Timeout basis: an estimate of about 5 min for the combined steps, to be replaced by the slowest
+    # observed run once one is measured.
     # Plus 10 for each of the bootstrap and contestant-access checks.
     timeout-minutes: 30
     steps:
