@@ -89,7 +89,19 @@ A wave's phases have no dependency on each other and can run at the same time. A
   2. An admin moving through the existing Admin pages meets one button, input and select style and kit dialogs everywhere; a check finds no raw `btn`/`input`/`select` markup outside the kit and no hand-assembled dialog.
   3. Kit components change colour with a project's DaisyUI theme variables (semantic colours only); any external library is importable only from `lib/admin/components/**`, a lint rule refuses it elsewhere (seen failing), and the voter app's chunks and global CSS are unchanged by it.
   4. An E2E axe project scans every Admin App page in light and dark scheme and reports no violation, and the phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 10 plans in 6 waves, run one at a time in the worktree `/home/user/wt-241`
+
+Plans:
+- [x] 241-01-PLAN.md — phase scripts (`e2e-hold.sh`, `project-pins.mjs`, `testid-diff.sh`), `adminApp.kit.json` in 7 locales, FormField, CheckboxGroup, LocalizedField, ErrorSummary (wave 1)
+- [x] 241-02-PLAN.md — StatusBanner, EmptyState, the KIT-03 markup guard `assert-admin-kit-markup.mjs` (wave 1)
+- [x] 241-03-PLAN.md — AdminDialog and ConfirmDialog (wave 2)
+- [x] 241-04-PLAN.md — AdminTable sorting, Pagination, empty state (wave 2)
+- [ ] 241-05-PLAN.md — contestant list and pending-tasks list on the kit (wave 3)
+- [ ] 241-06-PLAN.md — the four Pending-tasks dialog components on the kit (wave 3)
+- [ ] 241-07-PLAN.md — question-info, argument-condensation and jobs pages on the kit; JobDetails and FeatureJobs localized (retro review I18N-1, its FeatureJobs/JobDetails half) (wave 3)
+- [ ] 241-08-PLAN.md — contestant page and its components on the kit (wave 4)
+- [ ] 241-09-PLAN.md — `admin-a11y-scan` E2E project, markup guard in `lint:check`, admin-kit skill reference (wave 5)
+- [ ] 241-10-PLAN.md — phase full E2E run `241-full` (wave 6)
 **UI hint**: yes
 
 ### Phase 242: Draft Questions and Categories
@@ -214,10 +226,10 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 241. Admin Kit and Existing Pages Migrated | v2.21 | 0/TBD | Not started | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 4/10 | In progress | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
-| 244. Question Interchange Format | v2.21 | 0/5 | Planned | - |
+| 244. Question Interchange Format | v2.21 | 2/5 | In progress | - |
 | 245. Category and Question Management | v2.21 | 0/TBD | Not started | - |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
