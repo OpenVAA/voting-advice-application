@@ -153,7 +153,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 // One locale, so the menu renders no language selection.
 vi.mock('#lib/contexts/app/index.ts', () => ({
-  getAppContext: () => ({ t: (key: string) => key, locales: { current: ['en'] }, locale: 'en' })
+  getAppContext: () => ({ t: (key: string) => key, locales: ['en'], locale: 'en' })
 }));
 
 const ContestantNav = (await import('./ContestantNav.svelte')).default;

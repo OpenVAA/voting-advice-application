@@ -1,14 +1,6 @@
 import { ucFirst } from '#lib/utils/text/ucFirst.ts';
 
 /**
- * Checks if a URL is absolute.
- * @returns true if absolute, false if not.
- */
-export function isAbsoluteUrl(url: string): boolean {
-  return url.startsWith('http://') || url.startsWith('https://');
-}
-
-/**
  * Ensures an url is valid.
  * @param url - The URL string to check.
  * @param options.checkDomain - If `true`, the domain is checked.

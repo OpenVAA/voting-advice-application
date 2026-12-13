@@ -125,7 +125,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     let showSubMatches = false;
     // A header-only card makes no question lookup at all: the data root throws for a question it has not loaded.
     if (!headerOnly && (type === ENTITY_TYPE.Candidate || type === ENTITY_TYPE.Organization)) {
-      showSubMatches = appSettings.results?.cardContents?.[type]?.includes('submatches') ?? false;
+      showSubMatches = appSettings.results.cardContents[type].includes('submatches');
       if (variant !== 'details') {
         cardQuestions = getCardQuestions({
           type,
@@ -143,25 +143,29 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
       variant === 'list' &&
       unwrapped.nomination &&
       isObjectType(unwrapped.nomination, OBJECT_TYPE.OrganizationNomination) &&
-      appSettings.results?.cardContents?.organization?.includes('children')
+      appSettings.results.cardContents.organization.includes('children')
     ) {
-      subcards = findCandidateNominations({ matches: voterContext?.matches, nomination: unwrapped.nomination }).map(
-        (e) => ({
-          entity: e
-        })
-      );
+      subcards = findCandidateNominations({
+        matches: voterContext?.matches,
+        nomination: unwrapped.nomination,
+        locale: ctx.locale
+      }).map((e) => ({
+        entity: e
+      }));
     } else if (
       !headerOnly &&
       variant === 'list' &&
       unwrapped.nomination &&
       isObjectType(unwrapped.nomination, OBJECT_TYPE.AllianceNomination) &&
-      appSettings.results?.cardContents?.alliance?.includes('children')
+      appSettings.results.cardContents.alliance?.includes('children')
     ) {
-      subcards = findOrganizationNominations({ matches: voterContext?.matches, nomination: unwrapped.nomination }).map(
-        (e) => ({
-          entity: e
-        })
-      );
+      subcards = findOrganizationNominations({
+        matches: voterContext?.matches,
+        nomination: unwrapped.nomination,
+        locale: ctx.locale
+      }).map((e) => ({
+        entity: e
+      }));
       subcardsMaxOverride = Infinity; // render all member orgs, not just top-3
     }
 

@@ -1,5 +1,8 @@
 /**
- * Order rows the way `get_questions` orders one call's result, by `sort_order` with nulls last and then by id, so a merged multi-election read keeps that order.
+ * Order rows the way the database orders its lists, by `sort_order` with nulls last and then by id. Can be passed to `Array.prototype.sort()`.
+ * @param a - The first row.
+ * @param b - The second row.
+ * @returns A negative number when `a` comes first, a positive one when `b` does, and 0 only for equal `sort_order` and id.
  */
 export function bySortOrderThenId(
   a: { id: string; sort_order: number | null },

@@ -12,6 +12,7 @@
 
 import { requestedParentName } from '@openvaa/app-shared';
 import { allowedParentTypes, ENTITY_TYPE } from '@openvaa/data';
+import { byName } from '#lib/utils/sorting.ts';
 import { admissibleElectionsOf, choosesSeveralConstituenciesOf } from './editorFacts';
 import type { Id } from '@openvaa/core';
 import type { EntityType, NominationShape } from '@openvaa/data';
@@ -400,7 +401,6 @@ export function parentChoicesOf({
   const rule = card.parentRule;
   if (rule.types.length === 0) return { options: [], selected: undefined, required: false };
 
-  const collator = new Intl.Collator(locale);
   const listedIds = new Set<Id>();
   const entities = listed
     .filter((entity) => {
@@ -408,7 +408,13 @@ export function parentChoicesOf({
       listedIds.add(entity.id);
       return true;
     })
-    .sort((a, b) => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort(
+      byName(
+        locale,
+        (entity) => entity.name,
+        (entity) => entity.id
+      )
+    );
 
   const options: Array<ParentOption> = [];
 

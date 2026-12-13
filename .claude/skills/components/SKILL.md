@@ -177,9 +177,9 @@ behaviour is a Svelte 5 referential-equality property that is invisible at the c
 statement — the full treatment, with its mechanism, its canonical patterns and its four
 external references, is in `.claude/skills/components/context-reactivity.md`:
 
-- **Two property classes.** Contexts expose *stable references* (`t`, `getRoute`, `darkMode`,
+- **Two property classes.** Contexts expose *stable references* (`t`, `getRoute`, `locales`,
   `answers`, `userData`, the lifecycle functions), which are safe to destructure, and *reactive
-  accessors* (`appSettings`, `dataRoot`, `locale`, `selectedElections`, `opinionQuestions`,
+  accessors* (`appSettings`, `dataRoot`, `locale`, `darkMode`, `selectedElections`, `opinionQuestions`,
   `matches`, and ~20 more), which are not. The contestant context's task accessors — `taskState`,
   `tasks`, `nextStep`, `previewOpen` and `nominations` — are reactive accessors too.
 - **NEVER destructure a reactive accessor.** Destructuring invokes the getter once at

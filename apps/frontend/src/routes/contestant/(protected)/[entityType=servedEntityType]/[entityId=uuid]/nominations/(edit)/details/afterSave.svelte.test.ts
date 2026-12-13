@@ -155,7 +155,7 @@ vi.mock('#lib/contexts/auth/index.ts', () => ({
 vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({ prepareDataWriter: () => writer }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => undefined }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({

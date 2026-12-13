@@ -1,6 +1,6 @@
 import { order } from '@openvaa/data';
 import { unwrapEntity } from './entities';
-import type { AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
+import type { AnyEntityVariant, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
 
 /**
  * Moves items with a specified value to the front of the array while retaining the order of other items.
@@ -48,23 +48,56 @@ export function sortQuestions(questions: Array<AnyQuestionVariant>): Array<AnyQu
 }
 
 /**
- * Compare `MaybeWrappedEntity`s by either `Match` value (desc) or `electionSymbol` (asc) or `name` (asc) in that order.
+ * Compare two ids by UTF-16 code unit, so that their order depends on no locale.
  */
-export function compareMaybeWrappedEntities<TEntity extends MaybeWrappedEntityVariant>(a: TEntity, b: TEntity): number {
-  const { match: matchA, nomination: nominationA, entity: entityA } = unwrapEntity(a);
-  const { match: matchB, nomination: nominationB, entity: entityB } = unwrapEntity(b);
-  let order = 0;
-  // Compare matches
-  if (matchA || matchB) {
-    order = (matchB?.score ?? -Infinity) - (matchA?.score ?? -Infinity);
-  }
-  // Compare election symbols
-  if (order === 0 && (nominationA || nominationB)) {
-    if (nominationA && nominationB) order = compareElectionSymbols(nominationA, nominationB);
-    else order = nominationA ? -1 : 1;
-  }
-  if (order === 0) order = entityA.name.localeCompare(entityB.name);
-  return order;
+export function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Build a comparator that orders items by their localized name, ignoring case and accents, and breaks ties by id.
+ * @param locale - The locale whose collation to use.
+ * @param nameOf - Returns the name to compare.
+ * @param idOf - Returns the id that orders items with equal names. Without it, such items compare as equal.
+ * @returns A comparator for `Array.prototype.sort` and `toSorted`.
+ */
+export function byName<TItem>(
+  locale: string,
+  nameOf: (item: TItem) => string,
+  idOf?: (item: TItem) => string
+): (a: TItem, b: TItem) => number {
+  const collator = new Intl.Collator(locale, { sensitivity: 'base' });
+  return (a, b) => collator.compare(nameOf(a), nameOf(b)) || (idOf ? compareIds(idOf(a), idOf(b)) : 0);
+}
+
+/**
+ * Build a comparator for `MaybeWrappedEntity`s that orders them by `Match` value (desc), then `electionSymbol` (asc), then `name` (asc) and lastly id.
+ * @param locale - The locale whose collation orders the election symbols and names.
+ */
+export function compareMaybeWrappedEntities(
+  locale: string
+): <TEntity extends MaybeWrappedEntityVariant>(a: TEntity, b: TEntity) => number {
+  const compareNames = byName<AnyEntityVariant>(
+    locale,
+    (entity) => entity.name,
+    (entity) => entity.id
+  );
+  return (a, b) => {
+    const { match: matchA, nomination: nominationA, entity: entityA } = unwrapEntity(a);
+    const { match: matchB, nomination: nominationB, entity: entityB } = unwrapEntity(b);
+    let order = 0;
+    // Compare matches
+    if (matchA || matchB) {
+      order = (matchB?.score ?? -Infinity) - (matchA?.score ?? -Infinity);
+    }
+    // Compare election symbols
+    if (order === 0 && (nominationA || nominationB)) {
+      if (nominationA && nominationB) order = compareElectionSymbols(nominationA, nominationB, locale);
+      else order = nominationA ? -1 : 1;
+    }
+    if (order === 0) order = compareNames(entityA, entityB);
+    return order;
+  };
 }
 
 /**

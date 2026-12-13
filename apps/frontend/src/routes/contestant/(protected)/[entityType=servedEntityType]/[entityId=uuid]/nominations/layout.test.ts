@@ -12,26 +12,28 @@ import type { ElectionData } from '@openvaa/data';
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 
-/** One election of each nomination shape, and a second-round election that admits candidates alone. */
-const ELECTION_DATA: Array<ElectionData> = [
-  { id: 'closed', name: 'Closed lists', constituencyGroupIds: ['regions'], nominationShape: 'organization_list' },
-  {
-    id: 'open',
-    name: 'Lists and independents',
-    constituencyGroupIds: ['nation'],
-    nominationShape: 'organization_list_and_independents'
-  },
-  { id: 'candidates', name: 'Candidates alone', constituencyGroupIds: ['nation'], nominationShape: 'candidate_only' },
-  { id: 'parties', name: 'Parties alone', constituencyGroupIds: ['nation'], nominationShape: 'organization_only' },
-  {
-    id: 'second-round',
-    name: 'Second round',
-    constituencyGroupIds: ['nation'],
-    nominationShape: 'candidate_only',
-    multipleRounds: true,
-    round: 2
-  }
-];
+/** One election of each nomination shape, and a second-round election that admits candidates alone, ordered as listed. */
+const ELECTION_DATA: Array<ElectionData> = (
+  [
+    { id: 'closed', name: 'Closed lists', constituencyGroupIds: ['regions'], nominationShape: 'organization_list' },
+    {
+      id: 'open',
+      name: 'Lists and independents',
+      constituencyGroupIds: ['nation'],
+      nominationShape: 'organization_list_and_independents'
+    },
+    { id: 'candidates', name: 'Candidates alone', constituencyGroupIds: ['nation'], nominationShape: 'candidate_only' },
+    { id: 'parties', name: 'Parties alone', constituencyGroupIds: ['nation'], nominationShape: 'organization_only' },
+    {
+      id: 'second-round',
+      name: 'Second round',
+      constituencyGroupIds: ['nation'],
+      nominationShape: 'candidate_only',
+      multipleRounds: true,
+      round: 2
+    }
+  ] satisfies Array<ElectionData>
+).map((election, order) => ({ ...election, order }));
 
 const CONSTITUENCY_DATA = {
   groups: [
@@ -42,7 +44,7 @@ const CONSTITUENCY_DATA = {
     { id: 'whole-country', name: 'The whole country' },
     { id: 'region-1', name: 'Region 1' },
     { id: 'region-2', name: 'Region 2' }
-  ]
+  ].map((constituency, order) => ({ ...constituency, order }))
 };
 
 /** A nomination as far as the facts read one. */

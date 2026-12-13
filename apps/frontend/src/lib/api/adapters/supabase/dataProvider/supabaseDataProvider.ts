@@ -1,4 +1,5 @@
 import {
+  bySortOrderThenId,
   dynamicSettings,
   fetchAllRows,
   getCustomDataBounds,
@@ -13,8 +14,8 @@ import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
-import { bySortOrderThenId } from '../utils/bySortOrderThenId';
 import { convertFilterValue } from '../utils/convertFilterValue';
+import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
 import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';
@@ -707,9 +708,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
         // `allow_open` maps to a top-level `allowOpen`, but frontend consumers (the candidate question editor, EntityOpinions) read `customData.allowOpen`, so the column is bridged into customData. An explicit `custom_data.allowOpen` value takes precedence over the column.
         // The annotation keeps the passthrough keys (min, max, minSelections and others) indexable as `unknown`; the inferred spread type would be only `{ allowOpen: boolean }`.
+        // The generated arguments, info sections and terms are stored as a list for each locale; the list of the requested locale is resolved here.
         const customData: { allowOpen: boolean } & Record<string, unknown> = {
           allowOpen: (row.allow_open as boolean | null) ?? true,
-          ...((obj.customData as Record<string, unknown> | undefined) ?? {})
+          ...localizeCustomDataLists(
+            (obj.customData as Record<string, unknown> | undefined) ?? {},
+            locale,
+            this.defaultLocale
+          )
         };
 
         // The bounds have no column: a number question's value range is authored in `custom_data.{ min, max }`, and the fewest and most choices a multiple-choice answer selects or ranks in `custom_data.{ minSelections, maxSelections }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `MultipleChoiceQuestion` getters read the selection bounds. They are lifted to top-level fields for number and multiple-choice rows only, and only when they are numbers, so the zero-range check never fires on an absent key and a ranking question with neither bound requires a complete ranking.

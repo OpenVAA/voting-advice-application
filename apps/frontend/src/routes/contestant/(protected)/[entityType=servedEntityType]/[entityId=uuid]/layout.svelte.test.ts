@@ -91,7 +91,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the logout button's modal is imported. The stub answers "no preference".

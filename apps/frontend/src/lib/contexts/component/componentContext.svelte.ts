@@ -14,7 +14,7 @@ const CONTEXT_KEY = Symbol();
  * They are STABLE references (CLAUDE.md): `locale` is constant within a page lifecycle and `t`/`translate`/`locales` are plain values, so a one-time own-property copy is sufficient.
  *
  * `darkMode` is a delegation GETTER over a private `new DarkMode()` field.
- * A prototype getter is SAFE here because `appContext` reads it via DIRECT property access (`componentCtx.darkMode`) and OVERRIDES it with its own `{ current }` handle — no spread ever needs to carry `darkMode`. There is deliberately no `{ current }` handle re-export: the `DarkMode` class is composed directly and forwarded via the getter.
+ * A prototype getter is SAFE here because `appContext` reads it via DIRECT property access (`componentCtx.darkMode`) and installs its own own-enumerable accessor over it — no spread ever needs to carry `darkMode`. There is deliberately no `{ current }` handle re-export: the `DarkMode` class is composed directly and forwarded via the getter.
  */
 export class ComponentContextProvider implements ComponentContext {
   // i18n surface — declared with definite-assignment; populated as OWN properties in the constructor (spread-safe) via `Object.assign(this, getI18nContext())`.

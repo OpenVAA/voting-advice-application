@@ -191,7 +191,7 @@ export class AdminContextProvider implements AdminContext {
     // Forward appContext INSTEAD of spreading it: appContext is an own-enumerable class instance, so every member can be copied onto this instance.
     // authContext is NOT assigned — its members are forwarded individually above. appContext carries NO auth key, so this forward cannot overwrite isAuthenticated (a getter-only accessor) or the auth arrow fields — no exclusion needed.
     //
-    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / locale) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
+    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / darkMode) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
     inheritContextMembers(this, this.#appContext);
 
     onMount(() =>

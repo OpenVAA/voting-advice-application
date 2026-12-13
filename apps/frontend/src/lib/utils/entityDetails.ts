@@ -5,8 +5,8 @@ import type { AnyEntityVariant, DataRoot, EntityType } from '@openvaa/data';
 import type { MatchTree } from '#lib/contexts/voter/matchState.svelte.ts';
 
 /**
- * Get the relevant `entity` and `title` properties to pass to `EntityDetails` based on the inputs.
- * The `entity` returned is either a `Match`, `Nomination` or `Entity` in this order of preference.
+ * Get the entity to show in the entity details drawer.
+ * The entity returned is either a `Match`, `Nomination` or `Entity` in this order of preference.
  * @param dataRoot - The `DataRoot` object
  * @param entityType - The type of the entity
  * @param entityId - The id of the entity
@@ -14,7 +14,7 @@ import type { MatchTree } from '#lib/contexts/voter/matchState.svelte.ts';
  * @param nominationId - The optional id of the `Nomination`.
  * @throws If any object cannot be found or if the entity corresponding to the nomination does not match `entityId`.
  */
-export function getEntityAndTitle({
+export function getDrawerEntity({
   dataRoot,
   entityType,
   entityId,
@@ -26,12 +26,7 @@ export function getEntityAndTitle({
   entityId: Id;
   matches?: MatchTree;
   nominationId?: Id;
-}): {
-  title: string;
-  entity: MaybeWrappedEntityVariant;
-} {
-  let entity: MaybeWrappedEntityVariant;
-  let title: string;
+}): MaybeWrappedEntityVariant {
   if (nominationId) {
     // Find the nomination in the matches, so we get the score. Note that target may be either a Match or a Nomination
     const target = matches
@@ -40,13 +35,9 @@ export function getEntityAndTitle({
     if (!target) throw new Error(`Nomination of type ${entityType} with id ${nominationId} not found.`);
     // Make sure that the nomination matches the entity we are looking for
     const { entity: nakedEntity } = unwrapEntity<AnyEntityVariant>(target);
-    title = nakedEntity.name;
     if (nakedEntity.id !== entityId)
       throw new Error(`Nomination with ${nominationId} does not match that of entity ${entityId}.`);
-    entity = target;
-  } else {
-    entity = dataRoot.getEntity(entityType, entityId);
-    title = entity.name;
+    return target;
   }
-  return { title, entity };
+  return dataRoot.getEntity(entityType, entityId);
 }

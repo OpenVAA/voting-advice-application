@@ -1,3 +1,4 @@
+import { bySortOrderThenId } from '@openvaa/app-shared';
 import type { ContestantListPage, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
@@ -53,7 +54,7 @@ export function contestantColumns(
   const parentLabel = NOMINATION_PARENT_LABEL[type];
   const nominationColumns = [...elections]
     .filter((election) => electionFilter === undefined || election.id === electionFilter)
-    .sort(bySortOrder)
+    .sort(bySortOrderThenId)
     .map((election): ContestantNominationColumn => ({
       kind: 'nomination',
       electionId: election.id,
@@ -95,11 +96,3 @@ export const NOMINATION_PARENT_LABEL: Readonly<Record<ServedEntityType, Translat
   candidate: 'adminApp.contestants.columns.party',
   organization: 'adminApp.contestants.columns.alliance'
 };
-
-/** Order elections by sort order, one without a sort order last, ties by id. */
-function bySortOrder(a: ContestantListElection, b: ContestantListElection): number {
-  const left = a.sort_order ?? Number.POSITIVE_INFINITY;
-  const right = b.sort_order ?? Number.POSITIVE_INFINITY;
-  if (left !== right) return left < right ? -1 : 1;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}

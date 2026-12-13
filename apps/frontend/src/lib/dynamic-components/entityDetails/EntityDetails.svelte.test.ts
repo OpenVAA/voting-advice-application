@@ -118,7 +118,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
           showMissingElectionSymbol: { candidate: false, organization: false },
           showMissingAnswers: { candidate: false, organization: false }
         },
-        results: { cardContents: {}, sections: [] },
+        results: { cardContents: { candidate: [], organization: [] }, sections: [] },
         questions: { showCategoryTags: false }
       };
     },
@@ -139,7 +139,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     locales: ['en'],
     t: (key: string) => key,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
-    darkMode: { current: false }
+    darkMode: false
   })
 }));
 

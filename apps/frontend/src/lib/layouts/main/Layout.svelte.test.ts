@@ -29,7 +29,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     track: () => undefined,
-    darkMode: { current: false },
+    darkMode: false,
     appType: { current: 'admin' },
     appCustomization: { current: {} },
     appSettings: {

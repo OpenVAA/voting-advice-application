@@ -333,8 +333,8 @@ describe('GetQuestions', () => {
     expect(election.getQuestions({ constituency }).map((q) => q.id)).toEqual(['every-round-question']);
     election.data.round = 1;
     expect(election.getQuestions({ constituency }).map((q) => q.id)).toEqual([
-      'first-round-question',
-      'every-round-question'
+      'every-round-question',
+      'first-round-question'
     ]);
   });
 });

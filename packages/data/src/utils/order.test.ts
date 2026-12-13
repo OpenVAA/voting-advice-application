@@ -14,4 +14,11 @@ describe('order', () => {
   test('sort in ascending order with unspecified last', () => {
     expect([order2, order0, order1].sort(order)).toEqual(ordered);
   });
+  test('break ties by ascending id, including between unspecified orders', () => {
+    const a1 = new MockDataObject({ data: { id: 'a', order: 1 }, root });
+    const b1 = new MockDataObject({ data: { id: 'b', order: 1 }, root });
+    const a = new MockDataObject({ data: { id: 'a' }, root });
+    const b = new MockDataObject({ data: { id: 'b' }, root });
+    expect([b, b1, a, a1].sort(order)).toEqual([a1, b1, a, b]);
+  });
 });

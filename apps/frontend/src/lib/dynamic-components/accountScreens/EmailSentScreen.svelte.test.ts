@@ -13,7 +13,7 @@ const fakes = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: fakes.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: fakes.t, darkMode: false })
 }));
 
 // The app context is the Admin App's, so a support link the screen renders leads to an email.

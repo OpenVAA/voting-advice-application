@@ -54,7 +54,7 @@ const CANDIDATE: UserEntity = {
   confirmed: true
 };
 
-/** A closed-list election held by region, and an open election held in the whole country. */
+/** A closed-list election held by region, and an open election held in the whole country, in that order. */
 const ELECTION_DATA: Array<ElectionData> = [
   {
     id: 'regional',
@@ -68,7 +68,7 @@ const ELECTION_DATA: Array<ElectionData> = [
     constituencyGroupIds: ['nation'],
     nominationShape: NOMINATION_SHAPE.OrganizationListAndIndependents
   }
-];
+].map((election, order) => ({ ...election, order }));
 
 const CONSTITUENCY_DATA = {
   groups: [
@@ -79,7 +79,7 @@ const CONSTITUENCY_DATA = {
     { id: 'region-1', name: 'Region 1' },
     { id: 'region-2', name: 'Region 2' },
     { id: 'whole-country', name: 'The whole country' }
-  ]
+  ].map((constituency, order) => ({ ...constituency, order }))
 };
 
 const CONSTITUENCY_NAMES: Record<string, string> = Object.fromEntries(
@@ -192,7 +192,7 @@ vi.mock('$app/navigation', () => ({
 }));
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({

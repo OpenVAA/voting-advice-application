@@ -102,7 +102,7 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({

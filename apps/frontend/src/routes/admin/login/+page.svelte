@@ -46,10 +46,10 @@
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // `darkMode` / `getRoute` are stable rune-native `{ readonly current }` handles from AdminContext (inherited from AppContext); read `.current` directly.
-  // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
+  // `getRoute` is a stable rune-native `{ readonly current }` handle from AdminContext (inherited from AppContext); read `.current` directly.
+  // `appSettings` and `darkMode` are reactive accessors — read via `ctx.X`, never destructure (the alias below tracks `appSettings`).
   const ctx = getAdminContext();
-  const { darkMode, getRoute, t } = ctx;
+  const { getRoute, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
   const { pageStyles, topBarSettings } = getLayoutContext();
 
@@ -119,7 +119,7 @@
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
   topBarSettings.use({
-    imageSrc: darkMode.current ? '/images/hero-admin.png' : '/images/hero-admin.png'
+    imageSrc: ctx.darkMode ? '/images/hero-admin.png' : '/images/hero-admin.png'
   });
 </script>
 

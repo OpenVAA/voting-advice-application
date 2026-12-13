@@ -28,6 +28,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 -->
 
 <script lang="ts">
+  import { getCustomData } from '@openvaa/app-shared';
   import { ENTITY_TYPE, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { activeTabIndex, tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -39,7 +40,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { findCandidateNominations, findOrganizationNominations } from '#lib/utils/matches.ts';
   import { sortQuestions } from '#lib/utils/sorting.ts';
   import { EntityChildren, EntityInfo, EntityOpinions } from './';
-  import type { CustomData, EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
+  import type { EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { AnswerState } from '#lib/contexts/voter/index.ts';
   import type { VoterContext } from '#lib/contexts/voter/voterContext.type.ts';
@@ -94,9 +95,9 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     const tabs = contentTabs.map((ct) => ct.id);
     if (tabs.includes('children')) {
       if (isObjectType(nomination, OBJECT_TYPE.OrganizationNomination))
-        return findCandidateNominations({ matches: voterContext?.matches, nomination });
+        return findCandidateNominations({ matches: voterContext?.matches, nomination, locale: ctx.locale });
       if (isObjectType(nomination, OBJECT_TYPE.AllianceNomination))
-        return findOrganizationNominations({ matches: voterContext?.matches, nomination });
+        return findOrganizationNominations({ matches: voterContext?.matches, nomination, locale: ctx.locale });
     }
     return [];
   });
@@ -110,27 +111,22 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     return undefined;
   });
 
-  let infoQuestions: Array<AnyQuestionVariant> = $derived.by(() => {
+  /** The applicable or answered questions the info and opinion tabs show, without the hidden ones. */
+  let shownQuestions: Array<AnyQuestionVariant> = $derived.by(() => {
     const { entity: nakedEntity, nomination } = unwrapEntity(entity);
     const tabs = contentTabs.map((ct) => ct.id);
-    if (tabs.includes('info') || tabs.includes('opinions')) {
-      let questions = nomination ? nomination.applicableQuestions : nakedEntity.answeredQuestions;
-      questions = questions.filter((q) => !(q.customData as CustomData['Question'])?.hidden);
-      return sortQuestions(questions.filter((q) => q.category.type !== 'opinion'));
-    }
-    return [];
+    if (!tabs.includes('info') && !tabs.includes('opinions')) return [];
+    const questions = nomination ? nomination.applicableQuestions : nakedEntity.answeredQuestions;
+    return questions.filter((q) => !getCustomData(q).hidden);
   });
 
-  let opinionQuestions: Array<AnyQuestionVariant> = $derived.by(() => {
-    const { entity: nakedEntity, nomination } = unwrapEntity(entity);
-    const tabs = contentTabs.map((ct) => ct.id);
-    if (tabs.includes('info') || tabs.includes('opinions')) {
-      let questions = nomination ? nomination.applicableQuestions : nakedEntity.answeredQuestions;
-      questions = questions.filter((q) => !(q.customData as CustomData['Question'])?.hidden);
-      return sortQuestions(questions.filter((q) => q.category.type === 'opinion'));
-    }
-    return [];
-  });
+  let infoQuestions: Array<AnyQuestionVariant> = $derived(
+    sortQuestions(shownQuestions.filter((q) => q.category.isInfo))
+  );
+
+  let opinionQuestions: Array<AnyQuestionVariant> = $derived(
+    sortQuestions(shownQuestions.filter((q) => q.category.isOpinion))
+  );
 
   function handleContentTabChange(tab: ContentTab): void {
     track('entityDetails_changeTab', { section: tab.id });

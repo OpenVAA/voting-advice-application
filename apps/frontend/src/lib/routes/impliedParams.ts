@@ -27,7 +27,7 @@ export function getImpliedElectionIds({
     elections = dataRoot.getElectionsHeldIn(constituencies, elections);
   }
   // Elections can be implied if there is only one election or if the app settings disallow selection and the caller honours that setting
-  if (elections.length === 1 || (honourDisallowSelection && appSettings.elections?.disallowSelection))
+  if (elections.length === 1 || (honourDisallowSelection && appSettings.elections.disallowSelection))
     return elections.map((e) => e.id);
   return undefined;
 }

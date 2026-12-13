@@ -98,7 +98,8 @@ describe('FindQuestions', () => {
       type: QUESTION_CATEGORY_TYPE.Opinion,
       entityType: ENTITY_TYPE.Candidate // No opinion question has an entityType filter
     });
-    const ids = [8, 9, 10, 11, 12, 13].map((i) => `question-${i}`);
+    // Categories and questions with equal orders come in ascending id order
+    const ids = [10, 8, 9, 11, 12, 13].map((i) => `question-${i}`);
     expect(questions?.map((q) => q.id)).toEqual(ids);
   });
   test('Should apply filters to categories', () => {

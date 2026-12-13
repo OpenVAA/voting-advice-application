@@ -139,7 +139,7 @@ vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({
   prepareDataWriter: () => ({ getNotices, dismissNotice })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({

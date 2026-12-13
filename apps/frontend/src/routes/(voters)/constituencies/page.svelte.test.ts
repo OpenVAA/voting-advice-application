@@ -70,7 +70,7 @@ vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }))
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/constituencies') } }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: { current: false } })
+  getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({

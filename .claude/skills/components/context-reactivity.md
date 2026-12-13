@@ -23,7 +23,7 @@ under destructuring**.
 
 ### 1a. Stable references — safe to destructure
 
-The translation function `t`; the route helper `getRoute` (still a `{ current }` handle); `darkMode`;
+The translation function `t`; the route helper `getRoute` (still a `{ current }` handle); `locales`;
 `answers`; the `userData` object (whose internal `$state` getters are accessed by property); and the
 lifecycle functions (`logout`, `track`, `*Countdown`). On the contestant
 context also the two nomination functions, `setEntityNominations` and `getNominationParentOptions`:
@@ -40,7 +40,8 @@ const { t, getRoute } = getVoterContext();
 
 Getters returning `$state`- or `$derived`-backed values that change over time. `appSettings`,
 `dataRoot` and `locale` (which became reactive accessors in v2.13 Phase 113 — the handle flatten;
-previously stable `{ current }` handles, now bare reactive fields). Plus: `selectedElections`,
+previously stable `{ current }` handles, now bare reactive fields) and `darkMode`, which follows the
+colour-scheme preference. Plus: `selectedElections`,
 `selectedConstituencies`, `opinionQuestions`, `infoQuestions`, `infoQuestionCategories`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,

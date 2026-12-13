@@ -35,7 +35,7 @@ const CONTEXT_KEY = Symbol();
  * Constructed via `new AppContextProvider()` inside `initAppContext()`, at component-init time — the constructor runs `$effect`, which requires it.
  *
  * ── Spread safety: explicit forwarding, never an instance spread ─────────────
- * This context NEVER spreads an upstream context into itself. Every forwarded member is an EXPLICIT OWN-ENUMERABLE instance property installed in the constructor — explicit getter forwarding, never instance spread — by three mechanisms: a SELECTIVE `Object.assign` value copy for the two stable componentCtx members and for the forwarded tracking members; `inheritContextMembers`, the shared descriptor-preserving forwarder also used by the three downstream orchestrators, for the WHOLE dataCtx surface; and `Object.defineProperty(…)` / handle-object fields for this context's own reactive members.
+ * This context NEVER spreads an upstream context into itself. Every forwarded member is an EXPLICIT OWN-ENUMERABLE instance property installed in the constructor — explicit getter forwarding, never instance spread — by three mechanisms: a SELECTIVE `Object.assign` value copy for the stable componentCtx members and for the forwarded tracking members; `inheritContextMembers`, the shared descriptor-preserving forwarder also used by the three downstream orchestrators, for the WHOLE dataCtx surface; and `Object.defineProperty(…)` / handle-object fields for this context's own reactive members.
  *
  * ── The DECISIVE downstream-spread constraint ────────────────────────────────
  * `contestantContext.svelte.ts`, `adminContext.svelte.ts` and `voterContext.svelte.ts` ALL do `{ ...appContext }`. `{ ...instance }` copies only OWN-ENUMERABLE properties; Svelte 5 compiles bare `$state`/`$derived` class fields AND prototype `get` accessors to PRIVATE backing + PROTOTYPE accessors, which object spread silently drops (proven headlessly by `appContext.spread.svelte.test.ts`). Therefore EVERY member this context exposes is installed as an OWN-ENUMERABLE instance property — never a bare `$state`/`$derived` field, never a prototype getter. This is the load-bearing discipline of this file: a prototype getter here would silently drop the member from the three downstream spreads.
@@ -113,21 +113,21 @@ export class AppContextProvider implements AppContext {
   // OWN-ENUMERABLE members (declared here for typing; INSTALLED in the constructor so the spreads downstream copy them). Definite-assignment `!`.
   ////////////////////////////////////////////////////////////////////
 
-  // Reactive `{ current, set?, update? }` handles installed via `const self = this`.
+  // Reactive `{ current, set? }` handles installed via `const self = this`.
   readonly appType!: AppContext['appType'];
-  // appSettings/locale are BARE own-enumerable reactive accessors, installed via `Object.defineProperty(…, { enumerable: true })` so they survive the downstream `{ ...appContext }` spreads.
+  // appSettings/darkMode are BARE own-enumerable reactive accessors, installed via `Object.defineProperty(…, { enumerable: true })` so they survive the downstream `{ ...appContext }` spreads.
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
-  readonly locale!: AppContext['locale'];
-  readonly locales!: AppContext['locales'];
   readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
   readonly userPreferences!: AppContext['userPreferences'];
   readonly popupQueue!: PopupState;
 
-  // Forwarded STABLE componentCtx members — a SELECTIVE forward (only these two are copied, by reference; see the forwarding block for why not wholesale).
+  // Forwarded STABLE componentCtx members — a SELECTIVE forward (copied by reference; see the forwarding block for why not wholesale).
+  readonly locale!: AppContext['locale'];
+  readonly locales!: AppContext['locales'];
   readonly t!: AppContext['t'];
   readonly translate!: AppContext['translate'];
 
@@ -157,9 +157,6 @@ export class AppContextProvider implements AppContext {
       },
       set(v: AppType) {
         self.#appTypeValue = v;
-      },
-      update(fn: (v: AppType) => AppType) {
-        self.#appTypeValue = fn(self.#appTypeValue);
       }
     };
 
@@ -176,12 +173,6 @@ export class AppContextProvider implements AppContext {
     this.appCustomization = {
       get current() {
         return self.#appCustomizationValue;
-      },
-      set(v: AppCustomization) {
-        self.#appCustomizationValue = v;
-      },
-      update(fn: (v: AppCustomization) => AppCustomization) {
-        self.#appCustomizationValue = fn(self.#appCustomizationValue);
       }
     };
 
@@ -194,25 +185,14 @@ export class AppContextProvider implements AppContext {
       }
     };
 
-    // Read-only `{ current }` rune handles over the SAME ComponentContext value (single source of truth). Each handle is a STABLE own-enumerable VALUE field assigned once here (same approach as the writable handles above and the held handles `getRoute` / `userPreferences` / `popupQueue`), so the handle reference is reference-equal across reads (`ctx.locale === ctx.locale`) AND identical to the spread copy (`{ ...appContext }.locale === appContext.locale`). The inner `get current()` re-reads the backing `$derived`/`$state` per access, so reads stay live and reactive in the tracking scope. The `{ ...appContext }` downstream spreads copy these own-enumerable values intact. There are deliberately no read-only app-settings / locale mirrors over these same backings — internal consumers read the canonical handles directly.
-    // BARE own-enumerable reactive accessor: read `ctx.locale` directly. Installed via Object.defineProperty(enumerable:true) so it survives the downstream spreads. `locales`/`darkMode` stay `{ current }` (out of scope).
-    Object.defineProperty(this, 'locale', {
+    // BARE own-enumerable reactive accessor over ComponentContext's `darkMode`, the same shape ComponentContext gives it: read `ctx.darkMode` directly, never destructured. Installed via Object.defineProperty(enumerable:true) so it survives the downstream spreads, and `inheritContextMembers` forwards it live to the voter, contestant and admin contexts.
+    Object.defineProperty(this, 'darkMode', {
       get() {
-        return self.#componentCtx.locale;
+        return self.#componentCtx.darkMode;
       },
       enumerable: true,
       configurable: true
     });
-    this.locales = {
-      get current() {
-        return self.#componentCtx.locales;
-      }
-    };
-    this.darkMode = {
-      get current() {
-        return self.#componentCtx.darkMode;
-      }
-    };
 
     // The route-builder + userPreferences + popupQueue handles are held directly.
     this.getRoute = this.#getRoute;
@@ -257,9 +237,11 @@ export class AppContextProvider implements AppContext {
     // Everything installed here is own-enumerable — `Object.assign` writes plain own-enumerable data properties, and the forwarder passes `enumerable: true` — so all of it survives the three downstream `{ ...appContext }` spreads, the load-bearing spread-safety discipline documented at the top of this file.
     ////////////////////////////////////////////////////////////////////
 
-    // componentCtx — EXPLICIT SELECTIVE forward, deliberately NOT wholesale. This context OVERRIDES `locale` (bare accessor) and `locales` / `darkMode` (`{ current }` handles) with its own members installed above, so a wholesale inherit would clobber them; and `componentCtx.darkMode` is a prototype getter (not own-enumerable), so a wholesale inherit would not even see it.
-    // Only the two STABLE members belong here, copied by reference.
+    // componentCtx — EXPLICIT SELECTIVE forward, deliberately NOT wholesale: `componentCtx.darkMode` is a prototype getter (not own-enumerable), so a wholesale inherit would not see it; it is installed above as an own accessor instead.
+    // The STABLE members are copied by reference: `locale` is constant within a page lifecycle and `locales`, `t` and `translate` are plain values.
     Object.assign(this, {
+      locale: this.#componentCtx.locale,
+      locales: this.#componentCtx.locales,
       t: this.#componentCtx.t,
       translate: this.#componentCtx.translate
     });
@@ -318,7 +300,7 @@ export class AppContextProvider implements AppContext {
   // Utility methods for popups and setting user preferences (arrow fields — survive detach after the downstream spread)
   ////////////////////////////////////////////////////////////////////
 
-  startFeedbackPopupCountdown = (delay = 3 * 60): void => {
+  startFeedbackPopupCountdown = (delay: number): void => {
     if (this.#feedbackTimeout) clearTimeout(this.#feedbackTimeout);
     if (delay <= 0) return;
     this.#feedbackTimeout = setTimeout(() => {
@@ -335,7 +317,7 @@ export class AppContextProvider implements AppContext {
   };
 
   // Repeated arming is SAFE, and the status guard below is what makes it so — not the arming site. The results layout arms this countdown from an `$effect` that deliberately re-runs on every app-settings change (settings arrive after mount, via async data load), so a user who closes the popup will be re-armed again moments later. Only a persisted status can tell that second countdown it has already been answered, which is why the pushed item carries an `onClose` that writes one.
-  startSurveyPopupCountdown = (delay = 5 * 60): void => {
+  startSurveyPopupCountdown = (delay: number): void => {
     if (this.#surveyTimeout) clearTimeout(this.#surveyTimeout);
     if (delay <= 0) return;
     this.#surveyTimeout = setTimeout(() => {

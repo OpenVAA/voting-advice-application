@@ -47,7 +47,7 @@ const DEFAULT_SETTINGS = {
 const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
   getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {}, url: page.url }) },
   appCustomization: { current: {} },
-  darkMode: { current: false },
+  darkMode: false,
   get appSettings() {
     const settings = held.current;
     return {
@@ -69,7 +69,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 const { topBarUse } = vi.hoisted(() => ({ topBarUse: vi.fn() }));

@@ -27,6 +27,7 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
 <script lang="ts">
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { byName } from '#lib/utils/sorting.ts';
   import type { Constituency } from '@openvaa/data';
   import type { SingleGroupConstituencySelectorProps } from './SingleGroupConstituencySelector.type';
 
@@ -63,7 +64,15 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
   ////////////////////////////////////////////////////////////////////
 
   function sort(constituencies: Array<Constituency>): Array<Constituency> {
-    return disableSorting ? constituencies : constituencies.sort((a, b) => a.name.localeCompare(b.name, locale));
+    return disableSorting
+      ? constituencies
+      : constituencies.toSorted(
+          byName(
+            locale,
+            (constituency) => constituency.name,
+            (constituency) => constituency.id
+          )
+        );
   }
 </script>
 

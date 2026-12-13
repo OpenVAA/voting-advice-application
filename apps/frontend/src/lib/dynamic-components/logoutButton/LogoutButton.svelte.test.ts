@@ -129,7 +129,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string, parameters?: Record<string, unknown>) =>
       tShowsParameters && parameters ? saidWith(key, parameters) : key,
-    darkMode: { current: false }
+    darkMode: false
   })
 }));
 

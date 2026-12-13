@@ -158,7 +158,7 @@ export function usesSingleConstituencyGroup({
   appSettings: AppSettings;
   constituencyGroups: Array<ConstituencyGroup>;
 }): ConstituencyGroup | undefined {
-  const id = appSettings.elections?.startFromConstituencyGroup;
+  const id = appSettings.elections.startFromConstituencyGroup;
   if (!id) return undefined;
   const group = constituencyGroups.find((g) => g.id === id);
   if (!group && constituencyGroups.length && !reportedGroupIds.has(id)) {
