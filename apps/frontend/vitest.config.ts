@@ -12,7 +12,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 //   - contains none of the tokens `window`, `document`, `localStorage`, `sessionStorage`, `navigator`, `location`, `HTMLElement`, `mount(`, `render(`, `@testing-library`, `jsdom`, `@vitest-environment-options`,
 //   - passes under node, and
 //   - imports directly no source that branches on `typeof window` / `typeof document`, `BROWSER` or `$app/env`'s `browser`.
-// A test file matched by none of these globs, including every new one, runs in jsdom.
+// A new test file outside these directories runs in jsdom; a new plain test file inside one runs in node unless it declares `@vitest-environment jsdom`, so it must meet the conditions above.
 // Glob syntax in a route path, `(group)` and `[param]`, is escaped.
 // A `@vitest-environment` docblock overrides its project's environment.
 const NODE_TEST_GLOBS = [
