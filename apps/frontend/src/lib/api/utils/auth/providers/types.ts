@@ -4,7 +4,7 @@
  * This module defines the shared interface and types that every identity provider implementation must satisfy. The abstraction enables switching between providers via environment configuration without changing application code.
  *
  * Each provider implements three core operations:
- * 1. Building the authorization URL (JAR for Idura; a provider bound by PKCE adds a code challenge)
+ * 1. Building the authorization URL (JAR for Idura)
  * 2. Exchanging the authorization code for an id_token
  * 3. Decrypting and verifying the id_token to extract identity claims
  */
@@ -16,19 +16,9 @@
  *
  * The `-ftn` suffix names the claim mapping, not the provider: the provider implementation is generic, and the Finnish-specific part is its `IDURA_FTN_AUTH_CONFIG`.
  *
- * Signicat, or another OIDC provider, is supported by adding its keyword here together with a provider module, its entry in `IDENTITY_PROVIDERS` and the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately.
+ * Signicat, or another OIDC provider, is supported by adding its keyword here together with a provider module, its entry in `IDENTITY_PROVIDERS` and the `identity-callback` Edge Function's `PROVIDER_CONFIGS`, and configuring it separately. A provider that needs PKCE adds it with its own module.
  */
 export type ProviderType = 'idura-ftn';
-
-/**
- * The browser-bound proof that ties an OIDC callback to the browser that started the flow.
- *
- * The callback endpoint demands this proof before it redeems an authorization code, and rejects the callback without it. Without such a binding, an attacker could stop their own login at the redirect and hand the code to a victim, whose browser would then be signed in as the attacker (login CSRF).
- *
- * - `'state'` - the authorization request carries a server-generated `state` that the authorize endpoint stores in the `oidc_state` cookie. The callback requires that cookie and an equal `?state=` query parameter.
- * - `'pkce'` - the authorization request carries a PKCE `code_challenge`. The matching verifier is kept in the `oidc_code_verifier` cookie, and the callback requires it.
- */
-export type CallbackBinding = 'state' | 'pkce';
 
 /**
  * Configuration for identity claim extraction from the id_token.
@@ -74,20 +64,6 @@ export interface AuthorizeParams {
   redirectUri: string;
 
   /**
-   * PKCE code verifier, for a provider bound by PKCE.
-   *
-   * Idura uses JAR (JWT Authorization Request) instead of PKCE.
-   */
-  codeVerifier?: string;
-
-  /**
-   * PKCE code challenge derived from the code verifier, for a provider bound by PKCE.
-   *
-   * Idura uses JAR (JWT Authorization Request) instead of PKCE.
-   */
-  codeChallenge?: string;
-
-  /**
    * The application's locale, sent to the provider as `ui_locales` so that its screens open in it, where the provider honours the parameter.
    *
    * Only the language subtag is sent (see `uiLocalesFor`). Idura receives it inside the signed request object.
@@ -113,7 +89,7 @@ export interface AuthorizeResult {
   /**
    * CSRF protection state parameter (Idura only).
    *
-   * For Idura: included in the JAR and must be stored in a cookie for verification on callback. A provider bound by PKCE returns none.
+   * For Idura: included in the JAR and must be stored in a cookie for verification on callback.
    */
   state?: string;
 
@@ -134,13 +110,6 @@ export interface TokenExchangeParams {
 
   /** The redirect URI that was used in the authorization request (must match). */
   redirectUri: string;
-
-  /**
-   * PKCE code verifier, for a provider bound by PKCE.
-   *
-   * Idura uses `private_key_jwt` client assertion instead of PKCE + client_secret.
-   */
-  codeVerifier?: string;
 }
 
 /**
@@ -189,13 +158,6 @@ export interface IdentityProvider {
 
   /** Claim mapping configuration for this provider. */
   readonly authConfig: AuthConfig;
-
-  /**
-   * Which browser-bound proof the callback requires for this provider's flow. See `CallbackBinding`.
-   *
-   * Required, so that a provider which leaves it out does not compile: the callback cannot otherwise know how to bind that provider's flow to the browser that started it.
-   */
-  readonly callbackBinding: CallbackBinding;
 
   /**
    * Build the authorization URL to redirect the user to.

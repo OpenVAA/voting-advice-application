@@ -3,7 +3,7 @@
  *
  * 1. An error the provider reports is mapped to a code first — its cancel to `cancelled`, every other value to `provider_error` — so no value the provider chose reaches an address. The flow cookies are cleared.
  * 2. A callback with no code is `missing_code`, and the flow cookies are cleared.
- * 3. The browser-bound proof the active provider declares in `callbackBinding` is demanded: a `state` equal to the `oidc_state` cookie (Idura), or the `oidc_code_verifier` cookie (a provider bound by PKCE). A callback without it is `invalid_state`, before any token request, and the flow cookies are cleared.
+ * 3. The browser-bound proof is demanded: a `state` equal to the `oidc_state` cookie. A callback without it is `invalid_state`, before any token request, and the flow cookies are cleared.
  * 4. The code is exchanged for an id_token and the token's claims are verified. A rejected token is `invalid_token`; any other failure of the exchange is `token_exchange_failed`.
  * 5. For a registration, the entity type the flow was started for is checked against the registration matrix again, over the application settings read anonymously as the authorize endpoint reads them, by the function that endpoint decides by (`identityProviderEntityType`): a named type must be served and allow the provider's mode, an absent one is taken only when exactly one served type allows it, and while answers are locked every type is refused. A refusal is `mode_not_allowed`; a failed settings read is `registration_failed`. A flow the authorize endpoint started as a sign-in, which its intent cookie records, skips this step: it creates nothing, so neither the registration modes nor the answers lock refuse it.
  * 6. The `identity-callback` Edge Function is invoked with the id_token, the project and the type, or for a sign-in with the intent `sign_in` and no type, and with this server's secret in the credential header: the function answers this server alone. For a registration it decides again, finds or creates the account and its entity, and answers one closed `result` with a sign-in token; for a sign-in it signs in the account the identity already has, or answers `no_account`, which is reported as `no_account`. A failed answer is mapped to a code by `oidcErrorFromFunction`; an unset or malformed project, and an unset secret, are `configuration_error`, and nothing is invoked.
@@ -12,7 +12,7 @@
  *
  * The id_token never reaches the browser: it is exchanged and handed on within this request. The entity type, intent and locale cookies the authorize endpoint set are read once and deleted on every path, the successful one included. Every address this route sends the browser to is in the recorded locale when it is a supported one, and otherwise in the request's own, so a user who started in one locale returns in it.
  *
- * Every failure redirects to the identity provider's error screen with one code of `OIDC_ERROR`, which the screen shows as one of four classes. Idura's flow (JAR + private_key_jwt) lands here, and so would a provider bound by PKCE.
+ * Every failure redirects to the identity provider's error screen with one code of `OIDC_ERROR`, which the screen shows as one of four classes. Idura's flow (JAR + private_key_jwt) lands here.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -64,41 +64,17 @@ export async function GET(event: RequestEvent): Promise<never> {
     const provider = getActiveProvider();
     const redirectUri = url.origin + url.pathname;
 
-    // Bind this callback to the browser that started the flow, using the proof the provider declares. Neither binding has a legitimate case for a missing proof: the authorize step always leaves it behind in this browser, so its absence means the code was started elsewhere -- the login-CSRF shape, where an attacker hands their own code to a victim -- or the flow cookie expired. Either way the code is not redeemed.
-    let codeVerifier: string | undefined;
-    switch (provider.callbackBinding) {
-      case 'state': {
-        const storedState = cookies.get(COOKIE.oidcState);
-        if (!storedState || !returnedState || returnedState !== storedState) {
-          clearFlowCookies(cookies);
-          throw redirect(303, errorScreen(OIDC_ERROR.invalidState, locale));
-        }
-        cookies.delete(COOKIE.oidcState, { path: '/' });
-        break;
-      }
-      case 'pkce': {
-        // The authorize endpoint keeps the verifier in an httpOnly cookie for this route. The provider issues no `state`, so none is required here.
-        codeVerifier = cookies.get(COOKIE.oidcCodeVerifier);
-        if (!codeVerifier) {
-          clearFlowCookies(cookies);
-          throw redirect(303, errorScreen(OIDC_ERROR.invalidState, locale));
-        }
-        cookies.delete(COOKIE.oidcCodeVerifier, { path: '/' });
-        break;
-      }
-      default: {
-        // Unreachable while every `CallbackBinding` has a case above: the `never` assignment stops compiling when a binding is added without one. A provider whose binding this route cannot check is refused rather than trusted.
-        const unhandled: never = provider.callbackBinding;
-        log.error(`[oidc/callback] Unrecognised callback binding: ${String(unhandled)}`);
-        clearFlowCookies(cookies);
-        throw redirect(303, errorScreen(OIDC_ERROR.invalidState, locale));
-      }
+    // Bind this callback to the browser that started the flow. A missing proof has no legitimate case: the authorize step always leaves the state cookie behind in this browser, so its absence means the code was started elsewhere -- the login-CSRF shape, where an attacker hands their own code to a victim -- or the flow cookie expired. Either way the code is not redeemed.
+    const storedState = cookies.get(COOKIE.oidcState);
+    if (!storedState || !returnedState || returnedState !== storedState) {
+      clearFlowCookies(cookies);
+      throw redirect(303, errorScreen(OIDC_ERROR.invalidState, locale));
     }
+    cookies.delete(COOKIE.oidcState, { path: '/' });
 
     const { idToken } = await provider.exchangeCodeForToken({
       authorizationCode: code,
-      redirectUri,
-      codeVerifier
+      redirectUri
     });
 
     const claims = await provider.getIdTokenClaims(idToken);
@@ -153,7 +129,6 @@ function flowLocale(recorded: string | undefined, current: string): string {
 function clearFlowCookies(cookies: Cookies): void {
   cookies.delete(COOKIE.oidcState, { path: '/' });
   cookies.delete(COOKIE.oidcNonce, { path: '/' });
-  cookies.delete(COOKIE.oidcCodeVerifier, { path: '/' });
   cookies.delete(COOKIE.oidcEntityType, { path: '/' });
   cookies.delete(COOKIE.oidcIntent, { path: '/' });
   cookies.delete(COOKIE.oidcLocale, { path: '/' });

@@ -65,7 +65,6 @@ describe('COOKIE — the cookie names this application chooses', () => {
       'identity_provider_arrival',
       'logout-deadline',
       'logout-pending',
-      'oidc_code_verifier',
       'oidc_entity_type',
       'oidc_intent',
       'oidc_locale',

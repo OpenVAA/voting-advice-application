@@ -5,7 +5,7 @@
  *
  * `#lib/api/dataProvider` is replaced, so no Supabase client is built: `createDataProvider` answers a provider whose `getAppSettings` each case controls. The matrix functions are the real ones, and the function the registration screen reads its types from is wrapped in a spy that calls through, so a case can show the endpoint asks that same function.
  *
- * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key. For a provider bound by PKCE, a stub registered under its own keyword: verifies the server generates the PKCE pair and keeps the verifier in an httpOnly cookie.
+ * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key.
  *
  * @vitest-environment node
  */
@@ -17,8 +17,6 @@ import { identityProviderEntityType } from '#lib/contestant/utils/registrationOf
 import { COOKIE } from '#lib/cookies/index.ts';
 import { POST } from './+server';
 import type { RegistrationMode } from '@openvaa/app-shared';
-import type * as ProvidersModule from '#lib/api/utils/auth/providers/index.ts';
-import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
 import type * as RegistrationOfferModule from '#lib/contestant/utils/registrationOffer.ts';
 
 // Use vi.hoisted for dynamic mock state (signing keys injected in beforeAll)
@@ -63,40 +61,6 @@ vi.mock('#lib/utils/constants.ts', () => ({
 }));
 
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
-
-/** The keyword under which `getActiveProvider` answers `PKCE_PROVIDER`, the stand-in for a provider bound by PKCE. */
-const PKCE_PROVIDER_TYPE = 'pkce-stub';
-
-/** A provider bound by PKCE that passes the challenge it is given into its authorize url, as such a provider does. */
-const PKCE_PROVIDER = {
-  type: PKCE_PROVIDER_TYPE as IdentityProvider['type'],
-  authConfig: { identityMatchProp: 'sub', extractClaims: [], firstNameProp: 'given_name', lastNameProp: 'family_name' },
-  callbackBinding: 'pkce',
-  async getAuthorizeUrl({ redirectUri, codeChallenge }) {
-    const url = new URL('https://pkce.example/authorize');
-    url.searchParams.set('redirect_uri', redirectUri);
-    url.searchParams.set('code_challenge', codeChallenge ?? '');
-    url.searchParams.set('code_challenge_method', 'S256');
-    return { authorizeUrl: url.href, clientSideRedirect: true };
-  },
-  async exchangeCodeForToken() {
-    throw new Error('not exercised');
-  },
-  async getIdTokenClaims() {
-    throw new Error('not exercised');
-  }
-} satisfies IdentityProvider;
-
-vi.mock('#lib/api/utils/auth/providers/index.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof ProvidersModule>();
-  return {
-    ...actual,
-    getActiveProvider: () =>
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE === PKCE_PROVIDER_TYPE
-        ? PKCE_PROVIDER
-        : actual.getActiveProvider()
-  };
-});
 
 vi.mock('#lib/contestant/utils/registrationOffer.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof RegistrationOfferModule>();
@@ -270,12 +234,6 @@ describe('POST /api/oidc/authorize', () => {
 
       expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcState, expect.any(String), FLOW_COOKIE_OPTIONS);
       expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcNonce, expect.any(String), FLOW_COOKIE_OPTIONS);
-    });
-
-    it('sets no PKCE verifier cookie', async () => {
-      const event = createMockRequestEvent({ entityType: 'candidate' });
-      await POST(event);
-      expect(cookieSet(event, COOKIE.oidcCodeVerifier)).toBeUndefined();
     });
 
     it('gives the provider its own origin and the callback path, whatever redirect the body names', async () => {
@@ -454,64 +412,6 @@ describe('POST /api/oidc/authorize', () => {
         expect(event.cookies.set).not.toHaveBeenCalled();
       }
     );
-  });
-
-  describe('a provider bound by PKCE', () => {
-    beforeEach(() => {
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = PKCE_PROVIDER_TYPE;
-    });
-
-    it('generates the PKCE pair, keeps the verifier in an httpOnly cookie and gives the provider its challenge', async () => {
-      const event = createMockRequestEvent({ entityType: 'candidate' });
-      const response = await POST(event);
-      expect(response.status).toBe(200);
-
-      expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcCodeVerifier, expect.any(String), FLOW_COOKIE_OPTIONS);
-      const verifier = cookieSet(event, COOKIE.oidcCodeVerifier)!;
-      const expected = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
-        .toString('base64url')
-        .replace(/=+$/, '');
-
-      const { authorizeUrl } = await response.json();
-      const url = new URL(authorizeUrl);
-      expect(url.searchParams.get('code_challenge')).toBe(expected);
-      expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-    });
-
-    it('ignores a challenge and a redirect the body sends', async () => {
-      const event = createMockRequestEvent({
-        entityType: 'candidate',
-        codeChallenge: 'client-chosen-challenge',
-        redirectUri: 'https://attacker.example/steal'
-      });
-      const { authorizeUrl } = await (await POST(event)).json();
-      const url = new URL(authorizeUrl);
-      expect(url.searchParams.get('code_challenge')).not.toBe('client-chosen-challenge');
-      expect(url.searchParams.get('redirect_uri')).toBe(CALLBACK);
-    });
-
-    it('sets the type cookie and no state or nonce cookie', async () => {
-      const event = createMockRequestEvent({ entityType: 'candidate' });
-      await POST(event);
-      expect(cookieSet(event, COOKIE.oidcEntityType)).toBe('candidate');
-      expect(cookieSet(event, COOKIE.oidcState)).toBeUndefined();
-      expect(cookieSet(event, COOKIE.oidcNonce)).toBeUndefined();
-    });
-
-    it('generates a new verifier for every start', async () => {
-      const first = createMockRequestEvent({ entityType: 'candidate' });
-      const second = createMockRequestEvent({ entityType: 'candidate' });
-      await POST(first);
-      await POST(second);
-      expect(cookieSet(first, COOKIE.oidcCodeVerifier)).not.toBe(cookieSet(second, COOKIE.oidcCodeVerifier));
-    });
-
-    it('refuses a forbidden type before generating anything', async () => {
-      const event = createMockRequestEvent({ entityType: 'organization' });
-      const response = await POST(event);
-      expect(response.status).toBe(403);
-      expect(event.cookies.set).not.toHaveBeenCalled();
-    });
   });
 
   it('answers 500 and sets no cookie when the provider cannot build the URL', async () => {

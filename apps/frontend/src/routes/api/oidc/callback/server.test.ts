@@ -1,7 +1,7 @@
 /**
  * OIDC callback endpoint tests.
  *
- * Tests the GET handler the identity provider redirects back to. Each provider declares the browser-bound proof its callback requires (`callbackBinding`), and the handler must refuse to exchange a code that arrives without that proof: otherwise an attacker could hand their own authorization code to a victim and sign the victim in as the attacker (login CSRF).
+ * Tests the GET handler the identity provider redirects back to. The handler must refuse to exchange a code that arrives without the browser-bound proof, a `state` equal to the state cookie: otherwise an attacker could hand their own authorization code to a victim and sign the victim in as the attacker (login CSRF).
  *
  * Every failure lands on the identity provider's error screen with one code of the closed set, and no value the provider sent reaches the address: its cancel is `cancelled`, any other value `provider_error`.
  *
@@ -11,7 +11,7 @@
  *
  * Right after it has established the session, the route withdraws every count of the logout modal the request carries, so no count a closed tab left can end that session. A callback that fails before then leaves the count in place.
  *
- * The real Idura provider and the real `getActiveProvider` factory drive the route; only the provider's network-facing methods are spied. The PKCE binding, which no registered provider declares, is driven by a stub provider that `getActiveProvider` answers under its own keyword. The data provider the route reads the settings and the project through is replaced, and so is the request's Supabase client.
+ * The real Idura provider and the real `getActiveProvider` factory drive the route; only the provider's network-facing methods are spied. The data provider the route reads the settings and the project through is replaced, and so is the request's Supabase client.
  *
  * @vitest-environment node
  */
@@ -22,7 +22,6 @@ import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { GET } from './+server';
-import type * as ProvidersModule from '#lib/api/utils/auth/providers/index.ts';
 import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
 
 const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted(() => ({
@@ -72,36 +71,6 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider,
   createSupabaseAnonClient: () => ({})
 }));
-
-/** The keyword under which `getActiveProvider` answers `pkceProvider`. */
-const PKCE_PROVIDER_TYPE = 'pkce-stub';
-
-/** A provider bound by PKCE. Its network-facing methods are spied per test with `stubProvider`. */
-const pkceProvider: IdentityProvider = {
-  type: PKCE_PROVIDER_TYPE as IdentityProvider['type'],
-  authConfig: { identityMatchProp: 'sub', extractClaims: [], firstNameProp: 'given_name', lastNameProp: 'family_name' },
-  callbackBinding: 'pkce',
-  async getAuthorizeUrl() {
-    throw new Error('not exercised');
-  },
-  async exchangeCodeForToken() {
-    throw new Error('not stubbed');
-  },
-  async getIdTokenClaims() {
-    throw new Error('not stubbed');
-  }
-};
-
-vi.mock('#lib/api/utils/auth/providers/index.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof ProvidersModule>();
-  return {
-    ...actual,
-    getActiveProvider: () =>
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE === PKCE_PROVIDER_TYPE
-        ? pkceProvider
-        : actual.getActiveProvider()
-  };
-});
 
 const PROJECT_ID = '00000000-0000-4000-8000-0000000000aa';
 const SIGN_IN_TOKEN = 'function-sign-in-token';
@@ -243,8 +212,7 @@ describe('GET /api/oidc/callback', () => {
       expect(exchange).toHaveBeenCalledTimes(1);
       expect(exchange).toHaveBeenCalledWith({
         authorizationCode: 'c-1',
-        redirectUri: 'http://localhost/api/oidc/callback',
-        codeVerifier: undefined
+        redirectUri: 'http://localhost/api/oidc/callback'
       });
       expect(tokenWasSetInACookie(event)).toBe(false);
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcState, { path: '/' });
@@ -288,7 +256,6 @@ describe('GET /api/oidc/callback', () => {
       await expect(GET(event)).rejects.toMatchObject({ status: 303 });
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcState, { path: '/' });
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcNonce, { path: '/' });
-      expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcCodeVerifier, { path: '/' });
     });
 
     it('reports a rejected token as invalid_token and sets no cookie that holds the token', async () => {
@@ -308,63 +275,6 @@ describe('GET /api/oidc/callback', () => {
       const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' });
       await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('token_exchange_failed') });
       expect(tokenWasSetInACookie(event)).toBe(false);
-    });
-  });
-
-  describe('a provider bound by PKCE', () => {
-    let exchange: ReturnType<typeof stubProvider>;
-
-    beforeEach(() => {
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = PKCE_PROVIDER_TYPE;
-      exchange = stubProvider(pkceProvider);
-    });
-
-    it('rejects a code that arrives without the PKCE verifier cookie', async () => {
-      const event = createEvent('code=attacker-code');
-      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: INVALID_STATE });
-      expect(exchange).not.toHaveBeenCalled();
-      expect(tokenWasSetInACookie(event)).toBe(false);
-    });
-
-    it('exchanges the code with the verifier, needs no state, and registers the user', async () => {
-      const event = createEvent('code=c-1', { [COOKIE.oidcCodeVerifier]: 'v-1' });
-      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
-      expect(exchange).toHaveBeenCalledTimes(1);
-      expect(exchange).toHaveBeenCalledWith({
-        authorizationCode: 'c-1',
-        redirectUri: 'http://localhost/api/oidc/callback',
-        codeVerifier: 'v-1'
-      });
-      expect(invoke).toHaveBeenCalledTimes(1);
-      expect(tokenWasSetInACookie(event)).toBe(false);
-      expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcCodeVerifier, { path: '/' });
-    });
-
-    it("reports the provider's cancel as cancelled whatever the cookies are", async () => {
-      const event = createEvent('error=access_denied', { [COOKIE.oidcCodeVerifier]: 'v-1' });
-      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('cancelled') });
-      expect(exchange).not.toHaveBeenCalled();
-    });
-
-    it('reports any other provider value as provider_error whatever the cookies are', async () => {
-      const event = createEvent('error=server_error', { [COOKIE.oidcCodeVerifier]: 'v-1' });
-      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('provider_error') });
-      expect(exchange).not.toHaveBeenCalled();
-    });
-
-    it('reports a missing code as missing_code, before any binding check', async () => {
-      const event = createEvent('');
-      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: errorScreen('missing_code') });
-      expect(exchange).not.toHaveBeenCalled();
-    });
-
-    it.each([
-      ['a provider error', 'error=server_error'],
-      ['a missing code', '']
-    ])('clears the verifier cookie on %s, so the flow state cannot be retried', async (_name, query) => {
-      const event = createEvent(query, { [COOKIE.oidcCodeVerifier]: 'v-1' });
-      await expect(GET(event)).rejects.toMatchObject({ status: 303 });
-      expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcCodeVerifier, { path: '/' });
     });
   });
 
@@ -412,22 +322,6 @@ describe('GET /api/oidc/callback', () => {
         ['a success', 'code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' }, () => undefined]
       ])('deletes the type cookie on %s', async (_name, query, cookies, arrange) => {
         arrange();
-        const event = createEvent(query, { ...cookies, ...TYPE });
-        await expect(GET(event)).rejects.toMatchObject({ status: 303 });
-        expect(typeCookieDeleted(event)).toBe(true);
-      });
-    });
-
-    describe('a provider bound by PKCE', () => {
-      beforeEach(() => {
-        mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = PKCE_PROVIDER_TYPE;
-        stubProvider(pkceProvider);
-      });
-
-      it.each<[string, string, Record<string, string>]>([
-        ['a missing verifier cookie', 'code=c-1', {}],
-        ['a success', 'code=c-1', { [COOKIE.oidcCodeVerifier]: 'v-1' }]
-      ])('deletes the type cookie on %s', async (_name, query, cookies) => {
         const event = createEvent(query, { ...cookies, ...TYPE });
         await expect(GET(event)).rejects.toMatchObject({ status: 303 });
         expect(typeCookieDeleted(event)).toBe(true);
@@ -996,12 +890,6 @@ describe('GET /api/oidc/callback', () => {
 
       await expect(GET(event)).rejects.toMatchObject({ status: 303 });
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcLocale, { path: '/' });
-    });
-  });
-
-  describe('provider declarations', () => {
-    it('binds Idura callbacks by state', () => {
-      expect(iduraProvider.callbackBinding).toBe('state');
     });
   });
 });

@@ -46,7 +46,6 @@ const UNRESOLVABLE_QUESTION_ID = '00000000-0000-4000-8000-00000000dead';
 const HTTP_ONLY_COOKIE_NAMES = [
   'oidc_state',
   'oidc_nonce',
-  'oidc_code_verifier',
   'oidc_entity_type',
   'oidc_intent',
   'oidc_locale',

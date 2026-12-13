@@ -10,7 +10,7 @@ One provider is implemented, for the Finnish Trust Network:
 
 The frontend picks the provider from `PUBLIC_IDENTITY_PROVIDER_TYPE`, and the Edge Function from `IDENTITY_PROVIDER_TYPE`. The two must name the same provider; any other value is refused with an "Unknown identity provider type" error. The provider modules live in [`lib/api/utils/auth/providers`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api/utils/auth/providers).
 
-Signicat is another option, but it must be configured separately: it needs a provider module of its own in that directory, registered in `IDENTITY_PROVIDERS`, its claim mapping in the Edge Function's `PROVIDER_CONFIGS`, and its settings. An earlier Signicat implementation was removed because it was tested against a version of Signicat's API that has since changed. The callback routes already support a provider that binds its callback with a PKCE code verifier, kept in the `httpOnly` `oidc_code_verifier` cookie.
+Signicat is another option, but it must be configured separately: it needs a provider module of its own in that directory, registered in `IDENTITY_PROVIDERS`, its claim mapping in the Edge Function's `PROVIDER_CONFIGS`, and its settings. An earlier Signicat implementation was removed because it was tested against a version of Signicat's API that has since changed. A provider that needs PKCE adds it with its own module.
 
 ## When it is offered
 
@@ -39,13 +39,12 @@ Every step that handles a token runs on the server: in a SvelteKit server route 
 
 1. **Start.** The route `/api/oidc/authorize` reads the app settings and refuses (`403`, `mode_not_allowed`) a type the registration matrix does not allow for the identity provider; an absent type is taken only when exactly one served type allows it, and a failed settings read is a `503`. The registration screen sends a refusal of the type to the error screen with `mode_not_allowed`, and any other failure with `registration_failed`. The route then builds the callback URL from its own origin, whatever the browser sends, and asks the active provider for an authorization URL:
    - Idura: the server signs the request object with the signing key, and stores the request's `state` and `nonce` in `httpOnly` cookies for ten minutes. The signing key never reaches the browser.
-   - A provider bound by PKCE: the server makes the code verifier and challenge, gives the challenge to the provider, and stores the verifier in the `httpOnly` `oidc_code_verifier` cookie for the callback.
 
    The chosen type is stored in the `httpOnly` `oidc_entity_type` cookie with the same attributes. It only selects which type is registered: every reader checks the matrix again, and the callback deletes it on every path. Beside it, the request's locale is stored in the `httpOnly` `oidc_locale` cookie with the same attributes. The browser then goes to the provider.
 
 2. **Callback.** The provider redirects to the server route `/api/oidc/callback` with an authorization code, or with an error. The route first reads the `oidc_locale` cookie once and deletes it, on every path; every address it sends the browser to, the error screen's and the Contestant App's root, is in that locale when it is a supported one, and otherwise in the request's own. The route then:
    1. maps an error the provider reports to a code first: its cancel to `cancelled`, every other value to `provider_error`. A callback with neither a code nor an error is `missing_code`;
-   2. checks the browser-bound proof the provider declares: the returned `state` must equal the `oidc_state` cookie (Idura), or, for a provider bound by PKCE, the `oidc_code_verifier` cookie must be present. Without it, the code is not redeemed (`invalid_state`);
+   2. checks the browser-bound proof: the returned `state` must equal the `oidc_state` cookie. Without it, the code is not redeemed (`invalid_state`);
    3. exchanges the code for an ID token at the provider (`token_exchange_failed` when that fails);
    4. decrypts and verifies the ID token (below; `invalid_token` when it is rejected);
    5. reads and deletes the `oidc_entity_type` and `oidc_intent` cookies and, for a registration, checks the type against the registration matrix again, over the app settings read as the authorize route reads them and with the same function, `identityProviderEntityType`, so every type is refused while answers are locked: a refused type is `mode_not_allowed`, and a failed settings read `registration_failed`;
