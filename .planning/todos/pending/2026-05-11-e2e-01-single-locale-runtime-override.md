@@ -25,6 +25,7 @@ triage:
   possibly_stale: maybe
   worked_on_elsewhere: "none"
   note: "Runtime override landed (phase 90); only the single-locale E2E path remains"
+resolves_phase: 268
 ---
 
 # E2E-01 single-locale variant — runtime-override mechanism
