@@ -109,9 +109,13 @@ AFTER DELETE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.cascade_question_delete_to_jsonb_answers ();
 
 --------------------------------------------------------------------------------
--- Question edit protection: type, choices and ranking bounds
+-- Question edit protection: type, choices, ranking bounds and multiple-choice bounds
 --
--- Re-validates every stored answer of the question when its type or its choices change, or, for a ranking (preferenceOrder) question, its custom_data "minSelections" or "maxSelections", and refuses the edit naming the first entity whose answer would become invalid. Only those two keys of custom_data are compared, and only for a ranking, so a write of any other key, or of any key of another type's custom_data, re-validates nothing.
+-- Re-validates every stored answer of the question when its type or its choices change, or, for a ranking (preferenceOrder) or multiple-choice (multipleChoiceCategorical) question, its custom_data "minSelections" or "maxSelections", and refuses the edit naming the first entity whose answer would become invalid. Only those two keys of custom_data are compared, and only for those two types, so a write of any other key, or of any key of another type's custom_data, re-validates nothing.
+--
+-- A ranking answer is re-validated by validate_answer_value, which enforces the ranking bounds. A multiple-choice answer is checked against the bounds here, because validate_answer_value checks no count for it: the edit is refused when the answer fits the old effective bounds (or the question was not multiple-choice before) and does not fit the new ones (multiple_choice_selection_fits). An answer already outside the old bounds, an empty selection, and every loosening are accepted.
+--
+-- Every refusal carries SQLSTATE OV012, so a writer tells "stored answers would break" apart by the code alone.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_question_type_change () RETURNS trigger
 SET
@@ -123,7 +127,7 @@ BEGIN
   -- Only act on type, choices or bounds changes
   IF OLD.type IS NOT DISTINCT FROM NEW.type
      AND OLD.choices IS NOT DISTINCT FROM NEW.choices
-     AND (NEW.type != 'preferenceOrder'
+     AND (NEW.type NOT IN ('preferenceOrder', 'multipleChoiceCategorical')
           OR ((OLD.custom_data -> 'minSelections') IS NOT DISTINCT FROM (NEW.custom_data -> 'minSelections')
               AND (OLD.custom_data -> 'maxSelections') IS NOT DISTINCT FROM (NEW.custom_data -> 'maxSelections'))) THEN
     RETURN NEW;
@@ -141,9 +145,21 @@ BEGIN
   LOOP
     BEGIN
       PERFORM public.validate_answer_value(p_entity_record.answer_value, NEW.type, p_valid_choices, NEW.custom_data);
+      IF NEW.type = 'multipleChoiceCategorical'
+         AND jsonb_typeof(p_entity_record.answer_value -> 'value') = 'array'
+         AND p_entity_record.answer_value -> 'value' != '[]'::jsonb
+         AND NOT public.multiple_choice_selection_fits(p_entity_record.answer_value -> 'value', NEW.choices, NEW.custom_data)
+         AND (OLD.type IS DISTINCT FROM 'multipleChoiceCategorical'
+              OR public.multiple_choice_selection_fits(p_entity_record.answer_value -> 'value', OLD.choices, OLD.custom_data)) THEN
+        IF public.multiple_choice_selection_fits(p_entity_record.answer_value -> 'value', NEW.choices, COALESCE(NEW.custom_data, '{}'::jsonb) || '{"maxSelections": null}'::jsonb) THEN
+          RAISE EXCEPTION 'Multiple-choice answer selects more choices than the question allows';
+        END IF;
+        RAISE EXCEPTION 'Multiple-choice answer selects fewer choices than the question requires';
+      END IF;
     EXCEPTION WHEN OTHERS THEN
       RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for candidate % would be invalid: %',
-        NEW.id, p_entity_record.id, SQLERRM;
+        NEW.id, p_entity_record.id, SQLERRM
+        USING ERRCODE = 'OV012';
     END;
   END LOOP;
 
@@ -156,9 +172,21 @@ BEGIN
   LOOP
     BEGIN
       PERFORM public.validate_answer_value(p_entity_record.answer_value, NEW.type, p_valid_choices, NEW.custom_data);
+      IF NEW.type = 'multipleChoiceCategorical'
+         AND jsonb_typeof(p_entity_record.answer_value -> 'value') = 'array'
+         AND p_entity_record.answer_value -> 'value' != '[]'::jsonb
+         AND NOT public.multiple_choice_selection_fits(p_entity_record.answer_value -> 'value', NEW.choices, NEW.custom_data)
+         AND (OLD.type IS DISTINCT FROM 'multipleChoiceCategorical'
+              OR public.multiple_choice_selection_fits(p_entity_record.answer_value -> 'value', OLD.choices, OLD.custom_data)) THEN
+        IF public.multiple_choice_selection_fits(p_entity_record.answer_value -> 'value', NEW.choices, COALESCE(NEW.custom_data, '{}'::jsonb) || '{"maxSelections": null}'::jsonb) THEN
+          RAISE EXCEPTION 'Multiple-choice answer selects more choices than the question allows';
+        END IF;
+        RAISE EXCEPTION 'Multiple-choice answer selects fewer choices than the question requires';
+      END IF;
     EXCEPTION WHEN OTHERS THEN
       RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for organization % would be invalid: %',
-        NEW.id, p_entity_record.id, SQLERRM;
+        NEW.id, p_entity_record.id, SQLERRM
+        USING ERRCODE = 'OV012';
     END;
   END LOOP;
 

@@ -1,6 +1,7 @@
 -- Question categories and questions
 --
 -- Includes two validation triggers: choice-type questions must have a valid choices array, and the entity type filter of a question and of a category must be null or an array of entity types.
+-- Includes two guards on both tables: a question names a category of its own project (validate_question_category_project), and an update that names `updated_at` must name the stored one (enforce_row_version).
 CREATE TABLE public.question_categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid NOT NULL REFERENCES public.projects (id) ON DELETE CASCADE,
@@ -46,6 +47,77 @@ EXECUTE FUNCTION public.update_updated_at ();
 CREATE TRIGGER validate_entity_type_list
 BEFORE INSERT OR UPDATE OF entity_type ON public.question_categories FOR EACH ROW
 EXECUTE FUNCTION public.validate_entity_type_list ();
+
+--------------------------------------------------------------------------------
+-- validate_question_category_project: a question and its category belong to one project
+--
+-- The foreign key names the category, not its project, so without this a question of project A could name a category of project B, by a direct write or by bulk_import's bare-UUID reference. On `questions` it refuses an insert, or an update of `category_id` or `project_id`, whose category is not of the question's project; on `question_categories` it refuses moving a category to another project while it holds a question of its current one. Both refusals are SQLSTATE 23514 (check_violation): no editor offers another project's category, so the refusal is tampering or a defect, never a message an administrator reads.
+--
+-- Checked for every writer, administrators and service_role included, because a cross-project reference is corrupt data whoever wrote it. SECURITY DEFINER so the lookup does not depend on the writer's own row-level security, which could hide the category or the question it asks about.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.validate_question_category_project () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'questions' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.question_categories c WHERE c.id = NEW.category_id AND c.project_id = NEW.project_id
+    ) THEN
+      RAISE EXCEPTION 'Question category % does not belong to the question''s project %', NEW.category_id, NEW.project_id
+        USING ERRCODE = 'check_violation';
+    END IF;
+  ELSIF NEW.project_id IS DISTINCT FROM OLD.project_id AND EXISTS (
+    SELECT 1 FROM public.questions q WHERE q.category_id = NEW.id AND q.project_id <> NEW.project_id
+  ) THEN
+    RAISE EXCEPTION 'Question category % holds questions of another project than %', NEW.id, NEW.project_id
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.validate_question_category_project ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+--------------------------------------------------------------------------------
+-- enforce_row_version: an update that names the version must name the stored one
+--
+-- The version of a question or a question category is its `updated_at`. An update whose SET list names `updated_at` is refused with SQLSTATE OV007 when the value differs from the stored one, so a save made from a stale read does not overwrite another writer's newer edit, and with 22023 when the value is NULL. A writer that does not name `updated_at` is not checked: bulk_import, merge_question_custom_data and every other writer that sets other columns only.
+--
+-- A writer sends the exact `updated_at` string its read returned and never passes it through a JavaScript `Date`, whose millisecond precision turns every save into a false OV007 against the microsecond `timestamptz`.
+--
+-- Reads only OLD and NEW, so it is not SECURITY DEFINER.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.enforce_row_version () RETURNS trigger LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NEW.updated_at IS NULL THEN
+    RAISE EXCEPTION '%: the version is required', TG_TABLE_NAME
+      USING ERRCODE = '22023';
+  END IF;
+  IF NEW.updated_at IS DISTINCT FROM OLD.updated_at THEN
+    RAISE EXCEPTION '%: the row has changed since it was read', TG_TABLE_NAME
+      USING ERRCODE = 'OV007';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Refuses moving a category that holds questions to another project.
+CREATE TRIGGER validate_question_category_project
+BEFORE UPDATE OF project_id ON public.question_categories FOR EACH ROW
+EXECUTE FUNCTION public.validate_question_category_project ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.question_categories FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();
 
 CREATE TABLE public.questions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -225,3 +297,14 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER validate_question_choices_before_insert_or_update
 BEFORE INSERT OR UPDATE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.validate_question_choices ();
+
+-- Refuses a question whose category is of another project.
+CREATE TRIGGER validate_question_category_project
+BEFORE INSERT OR UPDATE OF category_id,
+project_id ON public.questions FOR EACH ROW
+EXECUTE FUNCTION public.validate_question_category_project ();
+
+-- A write that names `updated_at` must name the stored one; the name sorts before `set_updated_at`, which then stores the new version.
+CREATE TRIGGER enforce_row_version
+BEFORE UPDATE OF updated_at ON public.questions FOR EACH ROW
+EXECUTE FUNCTION public.enforce_row_version ();

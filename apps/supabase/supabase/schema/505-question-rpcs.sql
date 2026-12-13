@@ -2,6 +2,7 @@
 --
 -- Functions:
 -- - get_questions() - return question categories and their questions in one round trip
+-- - admin_question_answer_counts() - each question's number of candidate and organization answers, for a caller who edits the project's questions
 --------------------------------------------------------------------------------
 -- get_questions RPC: returns question categories and questions in a single round trip
 --
@@ -78,3 +79,50 @@ $$;
 GRANT
 EXECUTE ON FUNCTION public.get_questions (uuid, uuid, uuid, integer) TO anon,
 authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_question_answer_counts: each question's number of candidate and organization answers, for a caller who edits the project's questions
+--
+-- One row for every question of p_project_id, drafts included, with the number of candidates and the number of organizations holding an answer entry for the question. A count is the number of entities whose `answers` hold the question's key, whatever its value, an empty array included: the entries a question delete removes and a question edit re-validates. A question nobody answered has 0 and 0.
+--
+-- Returns no row -- never raises -- to a caller without `project.edit_questions` on p_project_id. The permission is asked once per call.
+--
+-- SECURITY INVOKER: the counts cover only the rows the caller's own row-level security admits, and every holder of `project.edit_questions` also holds `project.read_entities`, which admits every entity of the project. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_question_answer_counts (p_project_id uuid) RETURNS TABLE (
+  question_id uuid,
+  candidate_count integer,
+  organization_count integer
+) LANGUAGE sql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+  WITH answered AS (
+    SELECT k AS question_key, true AS is_candidate
+    FROM public.candidates c, jsonb_object_keys(c.answers) AS k
+    WHERE c.project_id = p_project_id
+      AND jsonb_typeof(c.answers) = 'object'
+    UNION ALL
+    SELECT k AS question_key, false AS is_candidate
+    FROM public.organizations o, jsonb_object_keys(o.answers) AS k
+    WHERE o.project_id = p_project_id
+      AND jsonb_typeof(o.answers) = 'object'
+  )
+  SELECT
+    q.id,
+    (count(a.question_key) FILTER (WHERE a.is_candidate))::integer,
+    (count(a.question_key) FILTER (WHERE NOT a.is_candidate))::integer
+  FROM public.questions q
+  LEFT JOIN answered a ON a.question_key = q.id::text
+  WHERE q.project_id = p_project_id
+    AND (SELECT COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false))
+  GROUP BY q.id;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_question_answer_counts (uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_question_answer_counts (uuid) TO authenticated;

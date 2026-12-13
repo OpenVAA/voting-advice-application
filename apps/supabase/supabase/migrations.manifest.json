@@ -112,6 +112,10 @@
     {
       "file": "00027_question_drafts.sql",
       "sha256": "24ef5aa5a0f711d1bdc5a575049127277b4bc301e8ccc40e169e192ad2f80fce"
+    },
+    {
+      "file": "00028_question_integrity_guards.sql",
+      "sha256": "3bff7d1608a872176736821c57b4183e3d312a1b4e0fb30c47e2d0c6e9e6631d"
     }
   ]
 }

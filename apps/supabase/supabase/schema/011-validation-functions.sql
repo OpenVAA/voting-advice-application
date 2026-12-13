@@ -290,6 +290,40 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- multiple_choice_selection_fits: does a multiple-choice answer select a number of choices within the question's effective bounds?
+--
+-- p_value is the answer's `value`, not the `{"value", "info"}` object. The effective bounds are those of the data model's `getEffectiveSelectionBounds` with the multiple-choice defaults: with n choices and the bounds read from p_custom_data's "minSelections" and "maxSelections" only when they are numbers, the least is `minSelections` (default 1, and at least 1) and the most is `maxSelections` (default n), each at most n. The answer fits when the number of distinct choices it selects lies within them. A value that is null, not an array or an empty array selects nothing and never fits, and neither does any answer while `maxSelections` is 0.
+--
+-- validate_question_type_change asks it for a question's old and new settings, to refuse only an edit that newly breaks a stored answer.
+--
+-- Reads no table, so it is IMMUTABLE and not SECURITY DEFINER. It lives in `public` because this file is applied before the `private` schema exists.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.multiple_choice_selection_fits (
+  p_value jsonb,
+  p_choices jsonb,
+  p_custom_data jsonb
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN jsonb_typeof(p_value) IS DISTINCT FROM 'array' THEN false
+    WHEN jsonb_array_length(p_value) = 0 THEN false
+    ELSE (
+      SELECT count(DISTINCT e) BETWEEN LEAST(GREATEST(COALESCE(b.min_selections, 1), 1), b.choice_count)
+        AND LEAST(COALESCE(b.max_selections, b.choice_count), b.choice_count)
+      FROM (
+        SELECT
+          CASE WHEN jsonb_typeof(p_choices) = 'array' THEN jsonb_array_length(p_choices) ELSE 0 END AS choice_count,
+          CASE WHEN jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN (p_custom_data ->> 'minSelections')::numeric END AS min_selections,
+          CASE WHEN jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN (p_custom_data ->> 'maxSelections')::numeric END AS max_selections
+      ) AS b
+      CROSS JOIN jsonb_array_elements(p_value) AS e
+      GROUP BY b.choice_count, b.min_selections, b.max_selections
+    )
+  END;
+$$;
+
+--------------------------------------------------------------------------------
 -- nomination_shape_rule: the nomination shape x entity type matrix, encoded once
 --
 -- Answers, for one nomination shape and one entity type, one of the three members of `public.nomination_admission`:
