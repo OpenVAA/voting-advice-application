@@ -29,13 +29,15 @@ import {
   orderKeyBetween,
   orderKeyMoves,
   ParentEntityListSchema,
+  PendingTasksAcrossPageSchema,
   PendingTasksPageSchema,
+  ProjectPeoplePageSchema,
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
   SendEmailResultSchema,
   staticSettings,
-  STORED_IMAGE_CACHE_CONTROL
+  UserProjectsSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
@@ -50,7 +52,7 @@ import {
 } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
-import { isRefusal } from '../utils/refusalCodes';
+import { isRefusal, REFUSAL_CODES } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
@@ -77,12 +79,14 @@ import type {
   OrderKeyMove,
   ParentEntity,
   PendingTaskKind,
+  PendingTasksAcrossPage,
   PendingTasksPage,
+  ProjectPeoplePage,
   QuestionReorderPayload,
   SendEmailResult,
   ServedEntityType,
-  StoredCustomization,
-  StoredImage
+  StoredImage,
+  UserProject
 } from '@openvaa/app-shared';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { AdminFeature } from '#lib/admin/features.ts';
@@ -453,6 +457,75 @@ const ScopeExternalIdRowsSchema = z.array(z.strictObject({ id: z.string(), exter
 
 /** The project row an export names its file after. */
 const ProjectNameRowSchema = z.strictObject({ name: z.string() });
+/** What a new project is created with. An absent `locales` gives the project its default locale alone; an absent `subdomain` gives it no host. */
+export interface CreateProjectOptions {
+  /** The account the project is created in. */
+  accountId: string;
+  name: string;
+  defaultLocale: string;
+  locales?: Array<string>;
+  /** The label of the project's primary host under the deployment's tenant zone. */
+  subdomain?: string;
+}
+
+/**
+ * The outcome of creating a project: `ok` with the new project's id, or a refusal.
+ *
+ * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the locales do not hold the default locale or name one the deployment does not support.
+ */
+export type CreateProjectOutcome =
+  | { type: 'ok'; projectId: string }
+  | { type: 'forbidden' }
+  | { type: 'not-found' }
+  | { type: 'invalid' }
+  | { type: 'invalid-label' }
+  | { type: 'reserved-label' }
+  | { type: 'no-tenant-zone' }
+  | { type: 'host-taken' }
+  | { type: 'invalid-locales' }
+  | { type: 'failure' };
+
+/** The lifecycle statuses of a project. */
+export type ProjectStatus = Enums<'project_status'>;
+
+/** The outcome of changing a project's status. `not-found`: no such project, told only to a caller whose authority reaches it. */
+export type SetProjectStatusOutcome =
+  { type: 'ok' } | { type: 'forbidden' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'failure' };
+
+/** The outcome of listing the projects the caller reaches. */
+export type UserProjectsOutcome = { type: 'ok'; projects: Array<UserProject> } | { type: 'failure' };
+
+/** The grants and the open invitations of one page of a project's people, as `admin_project_people` takes its limit. */
+export const PROJECT_PEOPLE_PAGE_SIZE = 50;
+
+/** What one page of a project's people is asked with. An absent scope lists both. */
+export interface ProjectPeopleQuery {
+  scope?: 'project' | 'entity';
+  /** The page, from 1. */
+  page: number;
+}
+
+/** The outcome of reading one page of a project's people. `forbidden`: the caller does not hold `project.manage_editors` on the project. */
+export type ProjectPeopleOutcome = { type: 'ok'; people: ProjectPeoplePage } | AdminRpcRefusal;
+
+/**
+ * The outcome of revoking a grant. `not-found`: the grant is not one of the project's, told only to a caller who may manage its editors. `own-authority`: the grant is what authorises the caller to revoke it, and it is kept.
+ */
+export type RevokeGrantOutcome = { type: 'ok' } | { type: 'not-found' } | { type: 'own-authority' } | AdminRpcRefusal;
+
+/** What one page of the combined pending-tasks queue is asked with. An absent filter does not narrow the queue; absent `projectIds` reads every project the caller reaches. */
+export interface PendingTasksAcrossQuery {
+  projectIds?: Array<string>;
+  kind?: PendingTaskKind;
+  /** The search text. */
+  search?: string;
+  /** The page, from 1. */
+  page: number;
+}
+
+/** The outcome of reading one page of the combined pending-tasks queue. `invalid`: a kind the queue does not have. */
+export type PendingTasksAcrossOutcome =
+  { type: 'ok'; page: PendingTasksAcrossPage } | { type: 'invalid' } | { type: 'failure' };
 
 /**
  * Supabase implementation of admin-specific write operations.
@@ -464,7 +537,8 @@ const ProjectNameRowSchema = z.strictObject({ name: z.string() });
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
- * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
+ * - The question editor: the editor's question read, the category list, the last order key of a category, question creation and the version-guarded question save
+ * - Project administration: projects, people, grants and the combined queue
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
@@ -1881,6 +1955,149 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       return { type: 'failure' };
     }
     return { type: 'success', entity };
+  }
+
+  /**
+   * Create a project in an account. The project is created closed to voters. Acts on the account named, never on this adapter's project.
+   * @param options - The account, the name, the locales and the subdomain.
+   * @returns `ok` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales` or a failure.
+   */
+  async createProject({
+    accountId,
+    name,
+    defaultLocale,
+    locales,
+    subdomain
+  }: CreateProjectOptions): Promise<CreateProjectOutcome> {
+    const { data, error } = await this.supabase.rpc('create_project', {
+      p_account_id: accountId,
+      p_name: name,
+      p_default_locale: defaultLocale,
+      ...(locales === undefined ? {} : { p_locales: locales }),
+      ...(subdomain === undefined ? {} : { p_subdomain: subdomain })
+    });
+    if (error) {
+      reportRpcFailure('create_project', error.code);
+      switch (error.code) {
+        case REFUSAL_CODES.notFound:
+          return { type: 'not-found' };
+        case REFUSAL_CODES.invalidLabel:
+          return { type: 'invalid-label' };
+        case REFUSAL_CODES.reservedLabel:
+          return { type: 'reserved-label' };
+        case REFUSAL_CODES.noTenantZone:
+          return { type: 'no-tenant-zone' };
+        case REFUSAL_CODES.duplicate:
+          return { type: 'host-taken' };
+        case REFUSAL_CODES.invalidLocales:
+          return { type: 'invalid-locales' };
+        default:
+          return rpcRefusalOf(error.code);
+      }
+    }
+    if (typeof data !== 'string') {
+      reportRpcFailure('create_project', 'reply');
+      return { type: 'failure' };
+    }
+    return { type: 'ok', projectId: data };
+  }
+
+  /**
+   * Change the lifecycle status of the project named, which need not be this adapter's.
+   * @param projectId - The project.
+   * @param status - The new status.
+   * @returns `ok`, `forbidden`, `not-found`, `invalid` or a failure.
+   */
+  async setProjectStatus(projectId: string, status: ProjectStatus): Promise<SetProjectStatusOutcome> {
+    const { error } = await this.supabase.rpc('set_project_status', { p_project_id: projectId, p_status: status });
+    if (!error) return { type: 'ok' };
+    reportRpcFailure('set_project_status', error.code);
+    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
+    return rpcRefusalOf(error.code);
+  }
+
+  /**
+   * Every project the caller's own grants reach, in every account and whatever its status, each with the widest grant that reaches it and the permissions the caller holds there. Asks about no particular project.
+   * @returns `ok` with the projects, or a failure.
+   */
+  async listMyProjects(): Promise<UserProjectsOutcome> {
+    const { data, error } = await this.supabase.rpc('get_user_projects');
+    if (error) {
+      reportRpcFailure('get_user_projects', error.code);
+      return { type: 'failure' };
+    }
+    const parsed = UserProjectsSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('get_user_projects', parsed.error);
+    return { type: 'ok', projects: parsed.data };
+  }
+
+  /**
+   * One page of this adapter's project's own grants and of its open invitations. Grants that reach the project from its account or from above are not listed.
+   * @param query - The scope and the page.
+   * @returns `ok` with the page, `forbidden`, `invalid` or a failure.
+   */
+  async listProjectPeople({ scope, page }: ProjectPeopleQuery): Promise<ProjectPeopleOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_project_people', {
+      p_project_id: this.projectId,
+      ...(scope === undefined ? {} : { p_scope: scope }),
+      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PROJECT_PEOPLE_PAGE_SIZE,
+      p_limit: PROJECT_PEOPLE_PAGE_SIZE
+    });
+    if (error) {
+      reportRpcFailure('admin_project_people', error.code);
+      return rpcRefusalOf(error.code);
+    }
+    const parsed = ProjectPeoplePageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_project_people', parsed.error);
+    return { type: 'ok', people: parsed.data };
+  }
+
+  /**
+   * Revoke one grant of this adapter's project. Which grants the caller may revoke is the database's to decide.
+   * @param grantId - The grant.
+   * @returns `ok`, `forbidden`, `not-found`, `invalid`, `own-authority` or a failure.
+   */
+  async revokeGrant(grantId: string): Promise<RevokeGrantOutcome> {
+    const { error } = await this.supabase.rpc('admin_revoke_grant', {
+      p_project_id: this.projectId,
+      p_grant_id: grantId
+    });
+    if (!error) return { type: 'ok' };
+    reportRpcFailure('admin_revoke_grant', error.code);
+    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
+    if (isRefusal(error, 'ownAuthority')) return { type: 'own-authority' };
+    return rpcRefusalOf(error.code);
+  }
+
+  /**
+   * One page of the pending tasks of many projects, oldest first: the projects named, or every project the caller reaches. A project where the caller may not edit entities contributes nothing. Never asks about this adapter's project unless it is named.
+   * @param query - The projects, the filters and the page.
+   * @returns `ok` with the page, `invalid` or a failure.
+   */
+  async listPendingTasksAcross({
+    projectIds,
+    kind,
+    search,
+    page
+  }: PendingTasksAcrossQuery): Promise<PendingTasksAcrossOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_pending_tasks_across', {
+      // reason: the generator types every argument non-null, and NULL is how the function is told to read every project the caller reaches.
+      p_project_ids: (projectIds ?? null) as Array<string>,
+      // reason: as above, NULL being how the function is told not to filter by kind.
+      p_kind: (kind ?? null) as string,
+      // reason: as above, NULL being how the function is told not to filter by text.
+      p_search: (search ?? null) as string,
+      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
+      p_limit: PENDING_TASKS_PAGE_SIZE
+    });
+    if (error) {
+      reportRpcFailure('admin_pending_tasks_across', error.code);
+      if (isRefusal(error, 'invalid')) return { type: 'invalid' };
+      return { type: 'failure' };
+    }
+    const parsed = PendingTasksAcrossPageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_pending_tasks_across', parsed.error);
+    return { type: 'ok', page: parsed.data };
   }
 }
 
