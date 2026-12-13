@@ -208,7 +208,13 @@ describe('resolveTemplate — question interchange files', () => {
     writeFileSync(jsonPath, JSON.stringify(fixtureRaw));
     writeFileSync(csvPath, writeCsv(flattenQuestionTable(doc)));
     writeFileSync(badJsonPath, JSON.stringify(badDoc));
-    writeFileSync(badCsvPath, writeCsv([['format_version', 'kind', 'external_id', 'draft'], ['1', 'question', 'q1', 'maybe']]));
+    writeFileSync(
+      badCsvPath,
+      writeCsv([
+        ['format_version', 'kind', 'external_id', 'draft'],
+        ['1', 'question', 'q1', 'maybe']
+      ])
+    );
     writeFileSync(notUtf8CsvPath, new Uint8Array([0x6b, 0x69, 0x6e, 0x64, 0x0a, 0xff, 0xfe, 0xfd]));
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));

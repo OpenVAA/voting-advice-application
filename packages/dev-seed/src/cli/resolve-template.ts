@@ -3,13 +3,18 @@
  *
  * Resolution algorithm:
  *   1. Arg starts with `./`, `/`, or `../` => filesystem path.
- *   2. Arg ends in `.ts`, `.js`, or `.json` => filesystem path.
+ *   2. Arg ends in `.ts`, `.js`, `.json` or `.csv` => filesystem path.
  *   3. Otherwise => built-in name lookup in the provided map.
  *   4. Unknown name => error listing built-ins + suggesting path form.
  *
  * Loader:
  *   - `.ts` / `.js` => `await import(pathToFileURL(absPath).href)`. tsx runtime handles `.ts` transformation. Reads `mod.default` or `mod.template`.
- *   - `.json` => `JSON.parse(readFileSync(absPath, 'utf8'))` + zod validate.
+ *   - `.json` => `JSON.parse(readFileSync(absPath, 'utf8'))`. A document whose `format` is the question interchange format's marker is parsed by `parseQuestionInterchange` and converted by `templateFromQuestionInterchange`; any other JSON is a template, zod validated.
+ *   - `.csv` => the question interchange format's table form: `readCsv`, then `unflattenQuestionTable`, then the same conversion.
+ *
+ * Question interchange files:
+ *   - The conversion bakes the effective external-id prefix into the document's category references, so the prefix is passed in (`options.externalIdPrefix`, else the CLI default `seed_`) rather than applied afterwards.
+ *   - An invalid file is refused before anything is written, with one error listing each issue's code at its path, and the table form's row and column where the issue has them.
  *
  * Validation:
  *   - Every resolved template runs through `validateTemplate()` before return.
@@ -26,8 +31,25 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  parseQuestionInterchange,
+  QUESTION_INTERCHANGE_FORMAT,
+  readCsv,
+  unflattenQuestionTable
+} from '@openvaa/app-shared';
+import { templateFromQuestionInterchange } from '../interchange/templateFromQuestionInterchange';
 import { validateTemplate } from '../template/schema';
+import type { InterchangeIssue, QuestionInterchangeParseResult } from '@openvaa/app-shared';
 import type { Template } from '../template/types';
+
+/** The external-id prefix a question interchange file is converted with when none is passed; the seed CLI's default. */
+const DEFAULT_EXTERNAL_ID_PREFIX = 'seed_';
+
+/** The options of {@link resolveTemplate}. */
+export interface ResolveTemplateOptions {
+  /** The effective `--external-id-prefix`. Used only when the argument is a question interchange file; see this module's header. */
+  externalIdPrefix?: string;
+}
 
 /**
  * Resolve a `--template` argument to a validated Template.
@@ -36,12 +58,21 @@ import type { Template } from '../template/types';
  *            (e.g. `'default'`, `'e2e/base'`) or a filesystem path (`'./my.ts'`, `'/abs/path.json'`, `'../rel.js'`).
  * @param builtIns Map of built-in template name => Template. May be empty
  *            (`{}`), in which case every non-path argument is unknown.
+ * @param options The effective external-id prefix, for a question interchange file.
  */
-export async function resolveTemplate(arg: string, builtIns: Record<string, Template>): Promise<Template> {
+export async function resolveTemplate(
+  arg: string,
+  builtIns: Record<string, Template>,
+  options: ResolveTemplateOptions = {}
+): Promise<Template> {
+  const externalIdPrefix = options.externalIdPrefix ?? DEFAULT_EXTERNAL_ID_PREFIX;
   if (isPath(arg)) {
     const absPath = isAbsolute(arg) ? arg : resolve(arg);
     if (absPath.endsWith('.json')) {
-      return loadJsonTemplate(absPath);
+      return loadJsonTemplate(absPath, externalIdPrefix);
+    }
+    if (absPath.endsWith('.csv')) {
+      return loadQuestionTable(absPath, externalIdPrefix);
     }
     return loadModuleTemplate(absPath);
   }
@@ -61,7 +92,7 @@ export async function resolveTemplate(arg: string, builtIns: Record<string, Temp
 }
 
 /**
- * step 1+2: path if starts with `./`, `/`, `../` OR ends in.ts/.js/.json.
+ * step 1+2: path if starts with `./`, `/`, `../` OR ends in .ts/.js/.json/.csv.
  */
 function isPath(arg: string): boolean {
   return (
@@ -70,22 +101,80 @@ function isPath(arg: string): boolean {
     arg.startsWith('../') ||
     arg.endsWith('.ts') ||
     arg.endsWith('.js') ||
-    arg.endsWith('.json')
+    arg.endsWith('.json') ||
+    arg.endsWith('.csv')
   );
 }
 
 /**
- * JSON loader: read + JSON.parse + zod validate.
+ * JSON loader: read + JSON.parse, then a question interchange document is converted and any other value zod validated.
  * JSON parse errors bubble up with their default message; zod errors include field paths via `validateTemplate`.
  */
-function loadJsonTemplate(absPath: string): Template {
+function loadJsonTemplate(absPath: string, externalIdPrefix: string): Template {
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(absPath, 'utf8'));
   } catch (err) {
     throw new Error(`Failed to parse JSON template at ${absPath}: ${(err as Error).message}`, { cause: err });
   }
+  if (isQuestionInterchangeEnvelope(raw)) {
+    return templateFromParse(absPath, parseQuestionInterchange(raw), externalIdPrefix);
+  }
   return validateTemplate(raw);
+}
+
+/** A JSON value carrying the question interchange format's marker, whatever else it holds. */
+function isQuestionInterchangeEnvelope(raw: unknown): boolean {
+  return (
+    typeof raw === 'object' &&
+    raw !== null &&
+    !Array.isArray(raw) &&
+    (raw as { format?: unknown }).format === QUESTION_INTERCHANGE_FORMAT
+  );
+}
+
+/** The English wording of `readCsv`'s refusal codes. */
+const CSV_READ_ERRORS = {
+  not_utf8: 'the file is not UTF-8 text; save it as CSV UTF-8',
+  unclosed_quote: 'a quoted field is never closed'
+} as const;
+
+/**
+ * CSV loader: the question interchange format's table form.
+ */
+function loadQuestionTable(absPath: string, externalIdPrefix: string): Template {
+  const read = readCsv(readFileSync(absPath));
+  if (!read.success) {
+    throw new Error(`Failed to read question table at ${absPath}: ${CSV_READ_ERRORS[read.code]} (${read.code}).`);
+  }
+  return templateFromParse(absPath, unflattenQuestionTable(read.rows), externalIdPrefix);
+}
+
+/**
+ * Convert an accepted document, or throw one error listing every issue of a refused one.
+ */
+function templateFromParse(
+  absPath: string,
+  parsed: QuestionInterchangeParseResult,
+  externalIdPrefix: string
+): Template {
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid question interchange file at ${absPath} (${parsed.issues.length} issue(s)):\n` +
+        parsed.issues.map((issue) => `  - ${describeIssue(issue)}`).join('\n')
+    );
+  }
+  return validateTemplate(templateFromQuestionInterchange(parsed.data, { externalIdPrefix }));
+}
+
+/** One issue as `<code> at <path>`, with the table form's row and column when present, and its params. */
+function describeIssue({ code, path, row, column, params }: InterchangeIssue): string {
+  const where = path.length > 0 ? path.join('.') : '(document)';
+  const cell = [row !== undefined ? `row ${row}` : '', column !== undefined ? `column ${column}` : '']
+    .filter(Boolean)
+    .join(', ');
+  const details = params ? ` ${JSON.stringify(params)}` : '';
+  return `${code} at ${where}${cell ? ` (${cell})` : ''}${details}`;
 }
 
 /**

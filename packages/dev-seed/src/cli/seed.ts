@@ -79,7 +79,9 @@ if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && values['project-id'] === 
 try {
   // Lazy-load the built-in template map + per-template overrides map; `loadBuiltIns` tolerates an absent module via its catch.
   const builtIns = await loadBuiltIns();
-  const template = await resolveTemplate(templateArg, builtIns.templates);
+  // The prefix goes in before resolution: a question interchange file bakes it into its category references.
+  const externalIdPrefix = values['external-id-prefix'];
+  const template = await resolveTemplate(templateArg, builtIns.templates, { externalIdPrefix });
 
   // Apply --seed override (parse string to int; reject non-integer). Validate the FULL token first — `Number.parseInt('12abc', 10)` returns 12, silently accepting a typo'd seed as a different-but-valid deterministic dataset.
   // A strict integer-only regex rejects partial-numeric/garbage input loudly.
@@ -92,9 +94,9 @@ try {
     (template as Template & { seed?: number }).seed = parsed;
   }
 
-  // Apply --external-id-prefix override.
-  if (values['external-id-prefix'] !== undefined) {
-    (template as Template & { externalIdPrefix?: string }).externalIdPrefix = values['external-id-prefix'];
+  // Apply --external-id-prefix override. For a question interchange file it sets the value the conversion already used.
+  if (externalIdPrefix !== undefined) {
+    (template as Template & { externalIdPrefix?: string }).externalIdPrefix = externalIdPrefix;
   }
 
   // Apply --project-id override. The template schema's UUID-shape check is not re-run after resolveTemplate, so the flag is checked here.

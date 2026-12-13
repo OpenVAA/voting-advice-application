@@ -13,7 +13,9 @@ Seeds the active local Supabase with template-driven synthetic data
 
 Options:
   -t, --template <name-or-path>    Template to apply. Built-in names resolve first;
-                                    paths ending in .ts/.js/.json load from filesystem.
+                                    paths ending in .ts/.js/.json/.csv load from filesystem;
+                                    a question interchange file (.json or .csv)
+                                    seeds exactly its categories and questions.
                                     [default: default]
       --seed <integer>              Override template.seed for deterministic RNG.
       --external-id-prefix <str>    Override generator's external_id prefix
