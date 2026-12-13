@@ -150,7 +150,9 @@ describe('ConfirmDialog', () => {
     expect(field.getAttribute('autocomplete')).toBe('off');
     expect(field.getAttribute('spellcheck')).toBe('false');
     const label = target.querySelector(`label[for="${field.id}"]`);
-    expect(label?.textContent).toContain(`adminApp.kit.confirmDialog.typeToConfirm.label${JSON.stringify({ phrase: PHRASE })}`);
+    expect(label?.textContent).toContain(
+      `adminApp.kit.confirmDialog.typeToConfirm.label${JSON.stringify({ phrase: PHRASE })}`
+    );
 
     const confirm = byTestId(target, CONFIRM);
     expect(confirm.getAttribute('aria-disabled')).toBe('true');
