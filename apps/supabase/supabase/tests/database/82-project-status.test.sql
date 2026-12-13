@@ -2,6 +2,8 @@
 --
 -- A project whose `status` is not `active` is closed to voters and locked to contestants whatever `open_for_voters` and its settings say: `project_open_for_voters` answers false, so anon reads none of its rows and none of its stored files; `private.project_contestant_editing` answers `locked`, so the entity's own editor is refused by `upsert_answers`, `update_entity_properties`, `set_entity_nominations` and `request_entity_name_change` (OV002), by the self-update policy and by the entity-scope storage write; and `private.project_contestant_app_closed` answers true, so no invitation is honoured and the identity provider registers no one. A project admin and a project editor still write. Setting the status back to `active` restores each, and `open_for_voters` is never written by a status change.
 --
+-- Section 2 asserts `public.set_project_status`: an account admin of the project's account and a global admin change the status, every other caller is refused with 42501 and changes nothing, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and the function is the only writer of the column.
+--
 -- The same checks run for `suspended` and for `archived` from one function, between two runs of the checks for an active project. Every assertion's description begins with `PROJECT-STATUS: `.
 --
 -- Depends on:
@@ -9,6 +11,7 @@
 -- - 100-tenancy.sql (public.projects.status)
 -- - 301-auth-functions.sql (project_open_for_voters, private.project_contestant_editing, private.project_contestant_app_closed, identity_provider_entity_types)
 -- - 400-storage.sql (storage_path_can, storage_path_is_public)
+-- - 510-tenancy-rpcs.sql (set_project_status)
 -- - 503-entity-rpcs.sql, 506-invitation-rpcs.sql, 509-admin-nomination-review-rpcs.sql (the contestant writes and private.invitation_mode_allowed)
 BEGIN;
 
@@ -20,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (58);
+  plan (83);
 
 SELECT
   create_test_data ();
@@ -459,6 +462,334 @@ SELECT
     pg_temp.helper_answers (gen_random_uuid()),
     'f locked t',
     'PROJECT-STATUS: a project that does not exist is not open for voters, reads locked and reads closed'
+  );
+
+-- =====================================================================
+-- Section 2: public.set_project_status
+--
+-- Project A holds one host, so that an archived project can be asked at it.
+-- =====================================================================
+SELECT
+  reset_role ();
+
+UPDATE private.deployment_settings
+SET
+  tenant_zone = 'vaa.example.org';
+
+INSERT INTO
+  public.project_domains (host, project_id, kind)
+VALUES
+  (
+    'status.vaa.example.org',
+    test_id ('project_a'),
+    'subdomain'
+  );
+
+-- One refused caller: the call raises 42501 and the status of project A is unchanged after it.
+CREATE FUNCTION pg_temp.refused_caller (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
+BEGIN
+  PERFORM public.set_test_user('authenticated', p_user_id);
+
+  RETURN NEXT throws_ok(
+    format($sql$SELECT public.set_project_status (%L, 'suspended')$sql$, public.test_id('project_a')),
+    '42501',
+    NULL,
+    format('PROJECT-STATUS: %s cannot change the status of project A', p_who)
+  );
+
+  PERFORM public.reset_role();
+
+  RETURN NEXT is(
+    (SELECT p.status::text FROM public.projects p WHERE p.id = public.test_id('project_a')),
+    'active',
+    format('PROJECT-STATUS: project A is still active after the call of %s', p_who)
+  );
+END;
+$fn$;
+
+SELECT
+  ok (
+    COALESCE(
+      (
+        SELECT
+          p.prosecdef
+          AND p.proconfig = ARRAY['search_path=""']
+        FROM
+          pg_proc p
+        WHERE
+          p.oid = to_regprocedure(
+            'public.set_project_status(uuid, public.project_status)'
+          )
+      ),
+      false
+    ),
+    'PROJECT-STATUS: set_project_status is SECURITY DEFINER and pins an empty search_path'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'anon',
+        to_regprocedure(
+          'public.set_project_status(uuid, public.project_status)'
+        ),
+        'EXECUTE'
+      )
+      AND has_function_privilege(
+        'authenticated',
+        to_regprocedure(
+          'public.set_project_status(uuid, public.project_status)'
+        ),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'PROJECT-STATUS: anon cannot EXECUTE set_project_status and authenticated can'
+  );
+
+-- The fixture's grant rows are written by the first set_test_user call that is handed an identity's grants.
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  checks.line
+FROM
+  (
+    VALUES
+      (
+        1,
+        test_user_id ('admin_a'),
+        'a project admin of project A'
+      ),
+      (
+        2,
+        'cccccccc-cccc-cccc-cccc-000000000821'::uuid,
+        'a project editor of project A'
+      ),
+      (
+        3,
+        'cccccccc-cccc-cccc-cccc-000000000822'::uuid,
+        'an admin of account B'
+      ),
+      (
+        4,
+        test_user_id ('candidate_a'),
+        'a candidate of project A'
+      ),
+      (
+        5,
+        test_user_id ('candidate_b'),
+        'a user with no grant in account A'
+      )
+  ) AS callers (n, user_id, who)
+  CROSS JOIN LATERAL pg_temp.refused_caller (callers.user_id, callers.who) AS checks (line)
+ORDER BY
+  callers.n;
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT public.set_project_status (%L, 'suspended')$$,
+      test_id ('project_a')
+    ),
+    'PROJECT-STATUS: an admin of account A suspends project A'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        format(
+          '%s %s %s',
+          p.status,
+          p.open_for_voters,
+          public.project_open_for_voters (p.id)
+        )
+      FROM
+        public.projects p
+      WHERE
+        p.id = test_id ('project_a')
+    ),
+    'suspended t f',
+    'PROJECT-STATUS: the row reads suspended, open_for_voters is untouched and the project is closed to voters'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('super_admin'),
+    test_user_grants ('super_admin')
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT public.set_project_status (%L, 'archived')$$,
+      test_id ('project_a')
+    ),
+    'PROJECT-STATUS: a global admin archives project A'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        format(
+          '%s %s',
+          p.status,
+          COALESCE(
+            public.project_for_host ('status.vaa.example.org')::text,
+            'no project'
+          )
+        )
+      FROM
+        public.projects p
+      WHERE
+        p.id = test_id ('project_a')
+    ),
+    'archived no project',
+    'PROJECT-STATUS: the row reads archived and the project resolves at no host'
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$SELECT public.set_project_status (%L, 'active')$$,
+      test_id ('project_a')
+    ),
+    'PROJECT-STATUS: a global admin sets an archived project back to active'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        format(
+          '%s %s',
+          p.status,
+          public.project_for_host ('status.vaa.example.org')
+        )
+      FROM
+        public.projects p
+      WHERE
+        p.id = test_id ('project_a')
+    ),
+    format('active %s', test_id ('project_a')),
+    'PROJECT-STATUS: the row reads active and the project resolves at its host again'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.set_project_status ('82820000-0000-4000-8000-00000000dead', 'suspended')$$,
+    'P0002',
+    NULL,
+    'PROJECT-STATUS: a global admin is told that a project does not exist'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.set_project_status ('82820000-0000-4000-8000-00000000dead', 'suspended')$$,
+    '42501',
+    NULL,
+    'PROJECT-STATUS: an account admin asking for a project that does not exist is refused as for one it may not manage'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.set_project_status (%L, 'suspended')$$,
+      test_id ('project_b')
+    ),
+    '42501',
+    NULL,
+    'PROJECT-STATUS: an admin of account A cannot change the status of a project of account B'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.set_project_status (%L, NULL)$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'PROJECT-STATUS: a NULL status is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE public.projects SET status = 'suspended' WHERE id = %L$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'PROJECT-STATUS: an account admin cannot write the status through the table'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('super_admin'),
+    test_user_grants ('super_admin')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE public.projects SET status = 'suspended' WHERE id = %L$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'PROJECT-STATUS: a global admin cannot write the status through the table'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        string_agg(
+          p.status::text,
+          ','
+          ORDER BY
+            p.id
+        )
+      FROM
+        public.projects p
+      WHERE
+        p.id IN (test_id ('project_a'), test_id ('project_b'))
+    ),
+    'active,active',
+    'PROJECT-STATUS: both projects are active after the refused calls and writes'
   );
 
 SELECT

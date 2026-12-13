@@ -336,6 +336,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      lower-cases its argument and strips the port and trailing dots itself. NULL alike for an unknown
      host, an unverified host and a host of an archived project; a suspended project still resolves.
      No policy calls it. `80-project-domains.test.sql`.
+   - `set_project_status(project_id, status)` (`510-tenancy-rpcs.sql`): the one writer of
+     `projects.status` for an API role, since the column is outside every column grant. `42501`
+     unless the caller holds `account.manage_projects` on the project's account; a project that does
+     not exist is `P0002` only for a holder of that permission at global scope and `42501` for
+     everyone else, so it is no existence oracle; `22023` for a NULL argument. Every transition is
+     allowed. Executable by `authenticated`, not by `anon`. `82-project-status.test.sql`.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.

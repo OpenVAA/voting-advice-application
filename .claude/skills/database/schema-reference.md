@@ -732,6 +732,14 @@ The functions behind the Admin App's Pending tasks, the contestant page's Nomina
 | admin_pending_tasks(p_project_id, p_kind, p_election_id, p_query, p_offset, p_limit) -> jsonb | 509 | SECURITY DEFINER, STABLE | authenticated | One page (at most 50 rows, oldest first) of `requested-party` and `requested-alliance` groups by election and name key (members, `parent_required`, `accept_effect` link/create/ambiguous), `provisional` (asking for no parent, with the party's own `entity_confirmed`), `unconfirmed` and `name-change` rows, with `total`, `may_resolve_nominations` (`nomination.confirm`), `may_resolve_names` (`project.edit_entities`), `default_locale` and `elections`. NULL without `project.edit_entities`, asked before the kind's 22023. Kinds 1 to 4 only over `private.nomination_writable`. Searches names only, never an address or a reason |
 | admin_request_notice_claim(p_actor, p_project_id, p_batch_id, p_limit) -> jsonb | 508 | SECURITY DEFINER | service_role only | Sets `mailed_at` on the unmailed notices `p_actor` decided in the batch for the oldest `p_limit` contestants (clamped to 1..100, 1 for NULL) and answers `{ contestants, remaining }`, each contestant with the editors' addresses (placeholder and blank ones left out, one per address) and the stored `preferred_locale` as it is, and its notices with the outcome from `status` and `details.created`; the `contestant-admin` `notify` operation mails them and asks again while `remaining` is above zero. Not undone when a send fails |
 
+### Tenancy functions
+
+How an account admin or a global admin manages projects, in `510-tenancy-rpcs.sql`.
+
+| Function | File | Security | EXECUTE | Purpose |
+| --- | --- | --- | --- | --- |
+| set_project_status(p_project_id uuid, p_status project_status) -> void | 510 | SECURITY DEFINER | authenticated | The one writer of `projects.status` for an API role; writes nothing else, and every transition is allowed, `archived` back to `active` included. `42501` unless the caller holds `account.manage_projects` on the project's account (an account admin and a global admin; not a project admin). Authority is asked before existence: a project that does not exist is `P0002` for a holder of the permission at global scope and `42501` for everyone else. `22023` for a NULL argument. `82-project-status.test.sql` |
+
 ## COLUMN_MAP / PROPERTY_MAP Bridge
 
 The type bridge in `packages/supabase-types/src/` connects DB column names to TypeScript property names:
