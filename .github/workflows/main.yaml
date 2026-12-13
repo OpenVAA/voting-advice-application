@@ -147,6 +147,11 @@ jobs:
       - name: "Install the dependencies"
         uses: ./.github/actions/yarn-install
 
+      # A red here is fixed by running `yarn dedupe` and committing the lockfile.
+      # `scripts/tests/mainWorkflowGates.test.ts` asserts this step's position.
+      - name: "Check the lockfile holds no duplicate resolutions (yarn dedupe --check)"
+        run: yarn dedupe --check
+
       - name: "Build all shared modules"
         run: yarn build
 
