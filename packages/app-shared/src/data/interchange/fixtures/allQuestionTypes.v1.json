@@ -44,19 +44,18 @@
       "info": { "en": "First line.\nSecond line.", "fi": "Ensimmäinen rivi.\nToinen rivi." },
       "sort_order": 1,
       "custom_data": {
-        "infoSections": [
-          {
-            "title": { "en": "Background", "fi": "Tausta" },
-            "content": { "en": "Some background.", "fi": "Hieman taustaa." }
-          }
-        ],
-        "terms": [
-          {
-            "triggers": { "en": ["yourself"], "fi": ["itseäsi"] },
-            "title": { "en": "Yourself", "fi": "Itse" },
-            "content": { "en": "You, the candidate.", "fi": "Sinä, ehdokas." }
-          }
-        ]
+        "infoSections": {
+          "en": [{ "title": "Background", "content": "Some background." }],
+          "fi": [{ "title": "Tausta", "content": "Hieman taustaa." }]
+        },
+        "terms": {
+          "en": [{ "triggers": ["yourself"], "title": "Yourself", "content": "You, the candidate." }],
+          "fi": [{ "triggers": ["itseäsi"], "title": "Itse", "content": "Sinä, ehdokas." }]
+        },
+        "arguments": {
+          "en": [{ "type": "likertPros", "arguments": [{ "content": "Describing yourself helps voters know you." }] }],
+          "fi": [{ "type": "likertPros", "arguments": [{ "content": "Kuvaus auttaa äänestäjiä tuntemaan sinut." }] }]
+        }
       },
       "required": false
     },
