@@ -24,6 +24,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "CI time optimisation only"
+resolves_phase: 251
 ---
 
 ## Problem
@@ -105,3 +106,35 @@ TBD, and **sequenced after Phase 163 lands** so the full job set is visible. Ske
 Filed during Phase 164 plan 04, Task 3, under decision **D-N2**. The plan that requested this entry
 framed it as "two CI jobs each pay for a Supabase start"; measured, it is **five today and six after
 Phase 163**, and the entry records the measured figure.
+
+## Resolution (phase 251, plan 06)
+
+Per-job verdicts, with the read-only evidence and the required-checks reads:
+`.planning/workstreams/test-speed-debt/phases/251-ci-speed-and-tooling/251-SUPABASE-JOBS.md`.
+
+| Job | Verdict |
+| --- | --- |
+| `e2e-tests` | separate: critical path, fresh stack, the wrapper owns its edge runtime |
+| `e2e-visual` | separate: `PLAYWRIGHT_VISUAL` for the whole run, data-bound baselines, ~5 min more on the critical path if merged |
+| `dev-seed-integration` | separate: writes ~327 `seed_` candidates and the writer integration's rows |
+| `sql-lint` | host: read-only on the shared stack, no filter, already has Node, the install and the CLI |
+| `supabase-types-drift` | merged into `sql-lint` |
+| `supabase-tests` | merged into `sql-lint`, pgTAP last |
+
+Branch protection on `main` requires no status check (`contexts: []`, `checks: []`), and the only ruleset rule on `main`
+is a Copilot review, so removing two jobs blocks no merge.
+
+Commit `a2211d6fb`. `sql-lint` now runs, on one stack: the seed check (status 3, all three findings), `yarn db:types`
+and the path-scoped diff, `yarn db:lint:sql`, then `supabase test db`, then stops the stack. The seed, drift, lint and
+pgTAP steps run unless cancelled. The job keeps no `paths-filter`: `rpcNullabilityGate.test.ts` now asserts that on
+`sql-lint` (`DRIFT_JOB`), `deploymentChecksWiring.test.ts` asserts the seed check between `supabase start` and the lint
+and pgTAP directly before the stop, and `ciStackPortsGate.test.ts` lists the four stack jobs exactly. All three were red
+against the old main.yaml and green after the edit. pgTAP now runs on every change instead of only on
+`apps/supabase/**`, `packages/supabase-types/**` and `infra/scripts/check-seed.sql` changes: a widened gate.
+
+Saving, estimated from run 48626024304 (2026-12-10): two jobs' setup and two `supabase start` runs of about 90 s each,
+about 3-4 runner minutes a run. Wall time is unchanged: `e2e-tests` is the critical path. Docker layer caching of the
+Supabase images was not tried.
+
+CI evidence still owed: the first main.yaml run after this branch reaches CI shows `sql-lint` green with every step run,
+and its duration, which replaces the estimate in the job's timeout comment (30 min stands until then).
