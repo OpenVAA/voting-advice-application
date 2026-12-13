@@ -5,6 +5,9 @@ created: 2026-05-10
 context: Captured at v2.8 milestone close. The Luxembourg and Danish VAA deployments have evolved with field-driven fixes and feature additions that have not yet been folded back into the upstream OpenVAA tree. Identify the deltas, classify them, and merge what's generally useful.
 tags: [frontend, improvement]
 keywords: [forks, luxembourg, danish, forward-port, upstream]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Incorporate changes from Luxembourg and Danish VAAs

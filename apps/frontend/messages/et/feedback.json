@@ -7,7 +7,7 @@
     "emailIntro": "Soovi korral võid meile saata ka e-kirja aadressile",
     "error": {
       "emailIntro": "Palume saata oma tagasiside e-kirjaga, klõpsates allolevale nupule. Juba kirjutatud tekst kopeeritakse automaatselt kaasa.",
-      "emailSubject": "Tagasiside",
+      "emailSubject": "Tagasiside: {appName}",
       "message": "Vabandust, tagasiside saatmisel tekkis viga."
     },
     "popupTitle": "Mida arvad valimiskompassist?",

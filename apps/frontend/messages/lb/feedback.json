@@ -7,7 +7,7 @@
     "emailIntro": "Wann Dir wëllt, kënnt Dir eis och per E-Mail kontaktéieren op",
     "error": {
       "emailIntro": "Schéckt wgl. Äre Feedback per E-Mail mam Knäppchen hei drënner. Är bis elo geschriwwe Bemierkunge ginn automatesch dobäigesat.",
-      "emailSubject": "Feedback",
+      "emailSubject": "Feedback: {appName}",
       "message": "Et deet eis leed, et gouf e Feeler beim Schécken vum Feedback."
     },
     "popupTitle": "Kënnt Dir de Wal-Kompass bewäerten?",

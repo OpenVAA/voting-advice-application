@@ -13,6 +13,9 @@ files:
   - apps/frontend/package.json (`@inlang/paraglide-js ^2.15.0`, `jsdom ^30.1.1`)
 tags: [tooling, frontend, docs, improvement]
 keywords: [dependency-bump, age-rule, major-version, tsup, glob, paraglide, jsdom, mdsvex, changesets]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

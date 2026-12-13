@@ -12,7 +12,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
-- `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it from the question's `isAnswered`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
+- `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it with `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
 - `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
@@ -31,13 +31,13 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   {question}
   mode="display"
   answer={answers.answers[question.id]}
-  otherAnswer={candidate.getAnswer(question)}
-  otherLabel={t('contestantApp.common.candidateAnswerLabel')} />
+  otherAnswer={entity.getAnswer(question)}
+  otherLabel={entity.shortName} />
 ```
 -->
 
 <script lang="ts">
-  import { log } from '@openvaa/app-shared';
+  import { isMultiChoiceCountValid, log } from '@openvaa/app-shared';
   import {
     isBooleanQuestion,
     isMultipleChoiceCategoricalQuestion,
@@ -83,10 +83,10 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     });
   });
 
-  /** Whether a selection is a saveable answer: for a multiple-choice or preference-order question, by the question's own `isAnswered`, which checks the number chosen against its effective bounds; for any other question, always. */
+  /** Whether a selection is a saveable answer: for a multiple-choice or preference-order question, by the shared `isMultiChoiceCountValid` gate, which checks the number chosen against the question's effective bounds; for any other question, always. */
   function computeValid(ids: Array<Id>): boolean {
     if (isPreferenceOrderQuestion(question) || isMultipleChoiceCategoricalQuestion(question))
-      return question.isAnswered({ value: ids });
+      return isMultiChoiceCountValid(question, ids.length);
     return true;
   }
 

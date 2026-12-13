@@ -1,14 +1,15 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
   REGISTRATION_MODES
 } from '../../settings/contestantAppSettings';
-
-/**
- * A localised string as it is stored: an object keyed by locale. Mirrors `LocalizedString` in `../localized.type`.
- */
-const LocalizedStringSchema = z.record(z.string(), z.string());
+import {
+  ORGANIZATION_MATCHING_METHODS,
+  RESULTS_SECTIONS,
+  SURVEY_PLACEMENTS
+} from '../../settings/dynamicSettings.type';
 
 /**
  * The stored form of `NotificationData`.
@@ -64,7 +65,7 @@ const ServedEntityTypesSchema = z
  *
  * 1. **Every field is optional here.** The column is `NOT NULL DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppSettings` reads the row with `maybeSingle`, so `{}` MUST parse. The provider merges the parsed value over the shipped `dynamicSettings` defaults, which is where the required members come from.
  *
- *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` is the exception: an invalid one parses as absent, so it never resets the served entity types beside it. `survey.{linkTemplate,showIn}` are optional for this reason, and `storedSettings.schema.test.ts` pins a partial payload, asserting on a SIBLING setting. The one member that stays required is `CardContentSchema`'s `question`, which is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
+ *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` is the exception: an invalid one parses as absent, so it never resets the served entity types beside it. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
  *
  *    A member being optional does NOT mean an unknown member is tolerated; see the strictness note below. Optionality is about members this schema KNOWS and a writer may omit.
  * 2. **`notifications.*.title` and `.content` stay locale objects.** See {@link StoredNotificationSchema}.
@@ -76,8 +77,8 @@ const ServedEntityTypesSchema = z
 export const StoredSettingsSchema = z.strictObject({
   survey: z
     .strictObject({
-      linkTemplate: z.string().optional(),
-      showIn: z.array(z.string()).optional()
+      linkTemplate: z.string().min(1),
+      showIn: z.array(z.enum(SURVEY_PLACEMENTS)).optional()
     })
     .optional(),
   entityDetails: z
@@ -118,7 +119,7 @@ export const StoredSettingsSchema = z.strictObject({
   matching: z
     .strictObject({
       minimumAnswers: z.number().optional(),
-      organizationMatching: z.string().optional()
+      organizationMatching: z.enum(ORGANIZATION_MATCHING_METHODS).optional()
     })
     .optional(),
   questions: z
@@ -141,7 +142,7 @@ export const StoredSettingsSchema = z.strictObject({
           alliance: z.array(CardContentSchema).optional()
         })
         .optional(),
-      sections: z.array(z.string()).optional(),
+      sections: z.array(z.enum(RESULTS_SECTIONS)).min(1).optional(),
       showFeedbackPopup: z.number().optional(),
       showSurveyPopup: z.number().optional()
     })
@@ -156,8 +157,6 @@ export const StoredSettingsSchema = z.strictObject({
   access: z
     .strictObject({
       contestantApp: z.boolean().optional(),
-      voterApp: z.boolean().optional(),
-      adminApp: z.boolean().optional(),
       underMaintenance: z.boolean().optional(),
       contestantEditing: z.enum(CONTESTANT_EDITING_VALUES).optional()
     })

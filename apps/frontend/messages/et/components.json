@@ -26,12 +26,13 @@
         "invalidUrl": "Veebiaadress ei ole kehtiv.",
         "oversizeFile": "Fail on liiga suur. Maksimaalne suurus on {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Peida",
       "hideTranslationsLabel": "Peida tõlked",
       "imageInfo": "Pildi maksimaalne suurus on {maxFilesize} MB. Palun ole kannatlik salvestamisel, sest pildi laadimine võib veidi aega võtta.",
       "itemPosition": "kirje {position}/{count}",
-      "moveOptionDown": "Liiguta {option} alla",
-      "moveOptionUp": "Liiguta {option} üles",
+      "moveOptionDown": "Liiguta {option} alla, {position}, {field}",
+      "moveOptionUp": "Liiguta {option} üles, {position}, {field}",
       "multilingualInfo": "Soovi korral saad sisestada oma vastuse kõigis rakenduse keeltes.",
       "noColor": "Värv puudub",
       "noImage": "Pilt puudub",
@@ -39,6 +40,7 @@
       "optionAdded": "{option} lisatud. {selection}",
       "optionMoved": "{option} on nüüd kohal {position}/{count}",
       "optionRemoved": "{option} eemaldatud. {selection}",
+      "removeOptionInField": "Eemalda valik: {option}, {position}, {field}",
       "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
       "selectAnother": "Vali veel",
       "selectFirst": "Vali esimene",
@@ -54,16 +56,19 @@
       "add": "Lisa kirje",
       "itemMoved": "Kirje on nüüd kohal {position}/{count}",
       "itemRemoved": "Kirje {position} eemaldatud",
-      "moveDown": "Liiguta alla",
-      "moveUp": "Liiguta üles",
+      "moveDown": "Liiguta alla, {position}",
+      "moveUp": "Liiguta üles, {position}",
       "namedItemMoved": "„{text}“ on nüüd kohal {position}/{count}",
       "namedItemRemoved": "„{text}“ eemaldatud",
-      "remove": "Eemalda kirje"
+      "remove": "Eemalda kirje, {position}"
     },
     "passwordInput": {
-      "password": "Parool",
-      "placeholder": "Parool",
       "showPassword": "Näita parool"
+    },
+    "passwordValidator": {
+      "met": "Täidetud:",
+      "notMet": "Täitmata:",
+      "strength": "Parooli tugevus"
     },
     "preHeading": {
       "roleDescription": "Pealkirja eelrida"
@@ -76,6 +81,8 @@
       "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
       "rankOption": "Pane {option} kohale {rank}",
       "rowControl": "{action}, koht {position}/{count}, {question}",
+      "moveOptionUp": "Liiguta {option} üles",
+      "moveOptionDown": "Liiguta {option} alla",
       "sharedCell": "{both}:",
       "removeOption": "Eemalda {option} järjestusest",
       "startOver": "Alusta otsast",
@@ -143,6 +150,18 @@
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
       "placeholder": "Vali allpool olev valik"
     },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund jäänud",
+            "seconds=*": "{seconds} sekundit jäänud"
+          }
+        }
+      ]
+    },
     "video": {
       "captions": "Subtiitrid",
       "error": "Vabandust, video laadimisel näib olevat raskusi. Võid proovida lehte uuesti laadida või kasutada allpool olevat nuppu tekstivaatele lülitumiseks.",
@@ -152,7 +171,8 @@
       "mute": "Heli välja",
       "pause": "Paus",
       "play": "Esita",
-      "progessbarLabel": "Aega jäänud",
+      "progressLabel": "Video edenemine",
+      "progressValue": "{elapsed}, kestus {total}",
       "replay": "Esita uuesti",
       "showCaptions": "Näita subtiitreid",
       "showTranscript": "Näita video tekstina",

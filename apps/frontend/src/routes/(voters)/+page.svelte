@@ -22,8 +22,8 @@ The frontpage of the app for voters.
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getAppContext();
-  const { appCustomization, darkMode, getRoute, t } = ctx;
-  // appSettings is a reactive accessor — read via ctx.X, never destructure.
+  const { appCustomization, getRoute, t } = ctx;
+  // appSettings and darkMode are reactive accessors — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
   const { pageStyles, topBarSettings } = getLayoutContext();
 
@@ -33,7 +33,7 @@ The frontpage of the app for voters.
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
   topBarSettings.use({
-    imageSrc: darkMode.current
+    imageSrc: ctx.darkMode
       ? (appCustomization.current.poster?.urlDark ?? appCustomization.current.poster?.url ?? '/images/hero.png')
       : (appCustomization.current.poster?.url ?? '/images/hero.png')
   });

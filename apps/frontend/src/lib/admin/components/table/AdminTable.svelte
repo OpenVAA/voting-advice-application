@@ -10,6 +10,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - With a sort, each sortable column's header holds one control, a link when the sort has `href` and a button otherwise, which sorts by that column: ascending for a new column, the other direction for the active one. Only the active column's header carries `aria-sort`, and the caption ends with a visually hidden sentence naming the sort. The caller holds the sort and orders the rows: the table never reorders them.
 - With a pagination, a `Pagination` is rendered below the table, also when there are no rows.
 - With no rows and an `empty` snippet, the snippet is rendered in place of the table.
+- A row the selection's `isSelectable` refuses has an empty first cell and no checkbox. The header's checkbox counts, selects and clears only the selectable rows on the page, and is disabled when there are none.
 
 ### Properties
 
@@ -19,7 +20,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - `caption`: the table's caption.
 - `regionLabel`: the accessible name of the scroll region.
 - `regionTestId`, `tableTestId`, `rowTestId`: the `data-testid`s of the region, the table and each body row.
-- `selection`: `{ selected, label, selectAllLabel, onChange }`. Without it, the table has no checkboxes.
+- `selection`: `{ selected, label, selectAllLabel, onChange, isSelectable? }`. Without it, the table has no checkboxes.
 - `sort`: `{ column, direction, href, onSort }`, applying to the columns marked `sortable`. Without it, no header sorts.
 - `pagination`: the properties of the `Pagination` below the table.
 - `empty`: rendered in place of the table when there are no rows.
@@ -33,7 +34,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
   rowId={(row) => row.id}
   {columns}
   caption={t('adminApp.pendingTasks.title')}
-  regionLabel={t('adminApp.pendingTasks.region')}
+  regionLabel={t('adminApp.pendingTasks.regionLabel')}
   selection={{ selected, label: (row) => row.name, selectAllLabel, onChange: (next) => (selected = next) }}
   sort={{ column: query.sort, direction: query.direction, href: (column, direction) => listHref({ ...query, sort: column, direction }) }}
   pagination={{ page: query.page, pageCount, href: (page) => listHref({ ...query, page }) }}>
@@ -69,11 +70,14 @@ A table of the Admin App: a caption, a column header per column and a row per it
 
   const { t } = getAppContext();
 
-  const stickyClass = 'sticky left-0 z-10 bg-base-100';
+  const stickyClass = 'sticky start-0 z-10 bg-base-100';
 
-  const selectedOnPage = $derived(selection ? rows.filter((row) => selection.selected.has(rowId(row))).length : 0);
-  const allOnPageSelected = $derived(rows.length > 0 && selectedOnPage === rows.length);
-  const someOnPageSelected = $derived(selectedOnPage > 0 && selectedOnPage < rows.length);
+  const selectableRows = $derived(selection ? rows.filter(isSelectable) : []);
+  const selectedOnPage = $derived(
+    selection ? selectableRows.filter((row) => selection.selected.has(rowId(row))).length : 0
+  );
+  const allOnPageSelected = $derived(selectableRows.length > 0 && selectedOnPage === selectableRows.length);
+  const someOnPageSelected = $derived(selectedOnPage > 0 && selectedOnPage < selectableRows.length);
 
   let selectAllBox: HTMLInputElement | undefined = $state();
 
@@ -107,8 +111,12 @@ A table of the Admin App: a caption, a column header per column and a row per it
     return sort.direction === 'ascending' ? 'descending' : 'ascending';
   }
 
+  function isSelectable(row: TRow): boolean {
+    return !selection?.isSelectable || selection.isSelectable(row);
+  }
+
   function toggleRow(row: TRow): void {
-    if (!selection) return;
+    if (!selection || !isSelectable(row)) return;
     const next = new Set(selection.selected);
     const id = rowId(row);
     if (next.has(id)) next.delete(id);
@@ -120,7 +128,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     if (!selection) return;
     const next = new Set(selection.selected);
     const clear = allOnPageSelected;
-    for (const row of rows) {
+    for (const row of selectableRows) {
       if (clear) next.delete(rowId(row));
       else next.add(rowId(row));
     }
@@ -165,7 +173,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
                 class="checkbox checkbox-primary"
                 aria-label={selection.selectAllLabel}
                 checked={allOnPageSelected}
-                disabled={rows.length === 0}
+                disabled={selectableRows.length === 0}
                 onchange={toggleAll} />
             </th>
           {/if}
@@ -197,12 +205,14 @@ A table of the Admin App: a caption, a column header per column and a row per it
           <tr data-testid={rowTestId}>
             {#if selection}
               <td>
-                <input
-                  type="checkbox"
-                  class="checkbox checkbox-primary"
-                  aria-label={selection.label(row)}
-                  checked={selection.selected.has(rowId(row))}
-                  onchange={() => toggleRow(row)} />
+                {#if isSelectable(row)}
+                  <input
+                    type="checkbox"
+                    class="checkbox checkbox-primary"
+                    aria-label={selection.label(row)}
+                    checked={selection.selected.has(rowId(row))}
+                    onchange={() => toggleRow(row)} />
+                {/if}
               </td>
             {/if}
             {#each columns as column (column.id)}

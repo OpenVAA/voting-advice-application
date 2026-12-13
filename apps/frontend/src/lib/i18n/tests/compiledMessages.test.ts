@@ -1,8 +1,9 @@
+import { ORGANIZATION_MATCHING_METHODS } from '@openvaa/app-shared';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
-import { ORGANIZATION_MATCHING_METHODS } from '#lib/utils/organizationMatching.ts';
+import { readLocaleCatalog } from '../../../../scripts/i18n/messageCatalog';
 import { withEmptyDefaults } from '../utils/emptyParams';
 
 /**
@@ -23,7 +24,6 @@ const DATE = '2026-01-15T12:00:00.000Z';
 const TEXT = 'text';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
-const messagesDir = path.join(frontendRoot, 'messages');
 const compiledIndexPath = path.join(frontendRoot, 'src', 'lib', 'paraglide', 'messages', '_index.js');
 const inlangSettings = JSON.parse(fs.readFileSync(path.join(frontendRoot, 'project.inlang', 'settings.json'), 'utf8'));
 const baseLocale: string = inlangSettings.baseLocale;
@@ -40,38 +40,6 @@ interface Variant {
   declarations?: Array<string>;
   selectors?: Array<string>;
   match?: Record<string, string>;
-}
-
-function isMessageLeaf(value: unknown): boolean {
-  return (
-    typeof value === 'string' ||
-    Array.isArray(value) ||
-    (typeof value === 'object' &&
-      value !== null &&
-      ('declarations' in value || 'selectors' in value || 'match' in value))
-  );
-}
-
-/**
- * Every message of one locale, keyed by its full translation key: each file's single top-level key is its namespace.
- */
-function readCatalogue(locale: string): Map<string, unknown> {
-  const messages = new Map<string, unknown>();
-  function walk(tree: unknown, prefix: string): void {
-    if (isMessageLeaf(tree)) {
-      messages.set(prefix, tree);
-      return;
-    }
-    if (typeof tree !== 'object' || tree === null) return;
-    for (const [key, value] of Object.entries(tree)) walk(value, `${prefix}.${key}`);
-  }
-  for (const pattern of pathPatterns) {
-    const filename = path.basename(pattern.split('{locale}').join(locale));
-    const namespace = filename.replace(/\.json$/, '');
-    const content = JSON.parse(fs.readFileSync(path.join(messagesDir, locale, filename), 'utf8'));
-    walk(content[namespace], namespace);
-  }
-  return messages;
 }
 
 /**
@@ -129,7 +97,12 @@ function combinations(values: Record<string, ReadonlyArray<unknown>>): Array<Rec
   );
 }
 
-const catalogues = new Map(locales.map((locale) => [locale, readCatalogue(locale)]));
+const catalogues = new Map(
+  locales.map((locale) => [
+    locale,
+    new Map(Object.entries(readLocaleCatalog({ frontendDir: frontendRoot, locale, pathPatterns })))
+  ])
+);
 const baseKeys = [...catalogues.get(baseLocale)!.keys()].sort();
 
 test('the compiled message index exists', () => {
@@ -152,33 +125,34 @@ test.each(baseKeys)('%s', (key) => {
 });
 
 /**
- * The key of the sentence the About page shows under its party-matching heading, with the page's matching method as `partyMatchingMethod`.
+ * The key of the sentence the About page shows under its organization-matching heading, with the page's matching method as `organizationMatching`.
  */
-const PARTY_MATCHING_KEY = 'about.organizationMatching.content';
+const ORGANIZATION_MATCHING_KEY = 'about.organizationMatching.content';
 
 /**
  * The text of the variant a method reaches in one locale's catalogue: the variant whose selector value is the method itself, otherwise the catch-all.
  */
-function partyMatchingVariant(locale: string, method: string): string | undefined {
+function organizationMatchingVariant(locale: string, method: string): string | undefined {
   const message =
-    catalogues.get(locale)!.get(PARTY_MATCHING_KEY) ?? catalogues.get(baseLocale)!.get(PARTY_MATCHING_KEY);
+    catalogues.get(locale)!.get(ORGANIZATION_MATCHING_KEY) ??
+    catalogues.get(baseLocale)!.get(ORGANIZATION_MATCHING_KEY);
   const variants: Array<Variant> = Array.isArray(message) ? message : [message as Variant];
   const match = variants[0]?.match ?? {};
-  return match[`partyMatchingMethod=${method}`] ?? match['partyMatchingMethod=*'];
+  return match[`organizationMatching=${method}`] ?? match['organizationMatching=*'];
 }
 
-describe('the party-matching sentence, for every method the About page passes', () => {
+describe('the organization-matching sentence, for every method the About page passes', () => {
   const methods = ORGANIZATION_MATCHING_METHODS.filter((method) => method !== 'none');
   const cases = locales.flatMap((locale) => methods.map((method) => [locale, method] as const));
 
   test.each(cases)('%s, %s', (locale, method) => {
     if (!compiled) throw new Error(`${compiledIndexPath} is missing: run \`${COMPILE_COMMAND}\` first`);
-    const fn = compiled[PARTY_MATCHING_KEY] as CompiledMessage;
-    const text = fn({ partyMatchingMethod: method }, { locale });
-    expect(text, `${PARTY_MATCHING_KEY} answers with its own key for ${method} in ${locale}`).not.toBe(
-      PARTY_MATCHING_KEY
+    const fn = compiled[ORGANIZATION_MATCHING_KEY] as CompiledMessage;
+    const text = fn({ organizationMatching: method }, { locale });
+    expect(text, `${ORGANIZATION_MATCHING_KEY} answers with its own key for ${method} in ${locale}`).not.toBe(
+      ORGANIZATION_MATCHING_KEY
     );
-    expect(text).toBe(partyMatchingVariant(locale, method));
+    expect(text).toBe(organizationMatchingVariant(locale, method));
   });
 });
 

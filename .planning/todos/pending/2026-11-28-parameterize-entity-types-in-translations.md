@@ -10,6 +10,9 @@ files:
   - apps/frontend/messages/
   - apps/frontend/src/lib/i18n/
   - packages/app-shared/src/settings/dynamicSettings.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Parameterize entity types in voter translations

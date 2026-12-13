@@ -1,6 +1,6 @@
 -- 00-helpers.test.sql: Shared test helpers, fixtures, and constants
 --
--- This file runs first (alphabetical ordering) and creates persistent helper functions that subsequent test files depend on. set_test_user() simulates an authenticated or anon user with JWT claims; reset_role() switches back to the postgres superuser for fixture insertion; test_user_id() and test_id() return predictable UUIDs for a named test user or entity; test_user_grants() returns a named user's public.grants rows, the fixture's authority map; test_seed_identity_grants() and test_seed_fixture_grants() write those rows; test_grants_claim() projects them into the JWT `grants` claim; set_test_grants() merges them into the current session's claims; set_test_retired_claim() builds a token carrying a `user_roles` key and no `grants` key, for the assertions that such a token confers nothing; test_rls_digest() digests the caller's view of every row-level-security table; create_test_data() creates a complete multi-tenant test dataset.
+-- This file runs first (alphabetical ordering) and creates persistent helper functions that subsequent test files depend on. set_test_user() simulates an authenticated or anon user with JWT claims; reset_role() switches back to the postgres superuser for fixture insertion; test_user_id() and test_id() return predictable UUIDs for a named test user or entity; test_user_grants() returns a named user's public.grants rows, the fixture's authority map; test_seed_identity_grants() and test_seed_fixture_grants() write those rows; test_grants_claim() projects them into the JWT `grants` claim; set_test_grants() merges them into the current session's claims; set_test_retired_claim() builds a token carrying a `user_roles` key and no `grants` key, for the assertions that such a token confers nothing; test_rls_digest() digests the caller's view of every row-level-security table; test_entity_version() reads a candidate's or an organization's version as the owner; create_test_data() creates a complete multi-tenant test dataset.
 --
 -- Architecture: Function definitions are COMMITted (persisted for other test files to use). Smoke tests run in a separate BEGIN/ROLLBACK transaction.
 -- The `supabase db reset` between test runs removes these functions.
@@ -372,6 +372,23 @@ SET
   ), '[]'::jsonb)
   FROM public.grants g
   WHERE g.user_id = p_user_id;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_entity_version: the version a write of an entity passes
+--
+-- The row's `updated_at` for a candidate or an organization, NULL for any other type. SECURITY DEFINER, so it reads the row as the owner and a caller who cannot read the row still names a version.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_entity_version (
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT CASE p_entity_type
+    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
+    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
+  END;
 $$;
 
 --------------------------------------------------------------------------------

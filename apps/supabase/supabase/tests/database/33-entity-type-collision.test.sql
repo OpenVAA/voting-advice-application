@@ -6,7 +6,7 @@
 --
 -- The collision rows, one extra auth user and its entity grant are created inside this transaction rather than in create_test_data (), so no other file's fixture moves.
 --
--- Depends on: 00-helpers.test.sql (create_test_data, set_test_user, reset_role, test_id, test_user_id, test_user_grants).
+-- Depends on: 00-helpers.test.sql (create_test_data, set_test_user, reset_role, test_id, test_user_id, test_user_grants, test_entity_version).
 BEGIN;
 
 SET
@@ -21,19 +21,6 @@ SELECT
 
 SELECT
   create_test_data ();
-
--- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-$fn$;
 
 -- =====================================================================
 -- Extra fixture, local to this transaction
@@ -566,7 +553,7 @@ SELECT
         test_id ('question_b')::text,
         '{"value": 1}'::jsonb
       ),
-      pg_temp.version_of ('candidate', test_id ('org_a')),
+      test_entity_version ('candidate', test_id ('org_a')),
       false
     ) -> 'answers',
     jsonb_build_object(
@@ -580,7 +567,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), pg_temp.version_of ('organization', %L), false)$$,
+      $$SELECT public.upsert_answers ('organization', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), test_entity_version ('organization', %L), false)$$,
       test_id ('org_a'),
       test_id ('question_a')::text,
       test_id ('org_a')
@@ -644,7 +631,7 @@ SELECT
         test_id ('question_a')::text,
         '{"value": 2}'::jsonb
       ),
-      pg_temp.version_of ('organization', test_id ('org_a')),
+      test_entity_version ('organization', test_id ('org_a')),
       false
     ) -> 'answers',
     jsonb_build_object(
@@ -663,7 +650,7 @@ SELECT
         test_id ('question_b')::text,
         '{"value": 2}'::jsonb
       ),
-      pg_temp.version_of ('candidate', test_id ('org_a')),
+      test_entity_version ('candidate', test_id ('org_a')),
       true
     ) -> 'answers',
     jsonb_build_object(

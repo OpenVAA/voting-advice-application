@@ -1,13 +1,12 @@
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext } from 'svelte';
 import { announceLogout } from '#lib/auth/logoutAnnouncement.ts';
 import { withdrawAnyCount } from '#lib/auth/logoutDeadline.ts';
 import { page } from '$app/state';
+import { defineContext } from '../utils/defineContext';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { AuthContext } from './authContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<AuthContext>('Auth');
 
 /**
  * The auth context as a Svelte 5 CLASS.
@@ -87,8 +86,7 @@ export class AuthContextProvider implements AuthContext {
 }
 
 export function getAuthContext(): AuthContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getAuthContext() called before initAuthContext()');
-  return getContext<AuthContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -96,7 +94,5 @@ export function getAuthContext(): AuthContext {
  * @returns The context object
  */
 export function initAuthContext(): AuthContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initAuthContext() called for a second time');
-
-  return setContext<AuthContext>(CONTEXT_KEY, new AuthContextProvider());
+  return context.init(() => new AuthContextProvider());
 }

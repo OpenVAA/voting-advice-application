@@ -30,7 +30,7 @@ const { afterNavigateCallbacks, fakePage, goto, onNavigateCallbacks } = vi.hoist
     goto: vi.fn(async (href: string) => {
       fakePage.url = new URL(href, 'http://localhost');
     }),
-    onNavigateCallbacks: [] as Array<(navigation: { type: string; shallow: boolean }) => void>
+    onNavigateCallbacks: [] as Array<() => void>
   };
 });
 
@@ -46,7 +46,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   afterNavigate: (callback: () => void) => {
     afterNavigateCallbacks.push(callback);
   },
-  onNavigate: (callback: (navigation: { type: string; shallow: boolean }) => void) => {
+  onNavigate: (callback: () => void) => {
     onNavigateCallbacks.push(callback);
   }
 }));
@@ -129,7 +129,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string, parameters?: Record<string, unknown>) =>
       tShowsParameters && parameters ? saidWith(key, parameters) : key,
-    darkMode: { current: false }
+    darkMode: false
   })
 }));
 
@@ -207,7 +207,7 @@ function navigate(writePage: () => void = () => undefined): void {
     onNavigateCallbacks.length + afterNavigateCallbacks.length,
     'the button should listen for navigations'
   ).toBeGreaterThan(0);
-  for (const callback of onNavigateCallbacks) callback({ type: 'link', shallow: false });
+  for (const callback of onNavigateCallbacks) callback();
   writePage();
   flushSync();
   for (const callback of afterNavigateCallbacks) callback();
@@ -261,9 +261,11 @@ function openDialog(target: HTMLElement): HTMLDialogElement {
   return dialog!;
 }
 
-/** The button of the open dialog with this text. */
+/** The button of the open dialog with this text or this `aria-label`. */
 function dialogButton(target: HTMLElement, text: string): HTMLButtonElement {
-  const found = [...openDialog(target).querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+  const found = [...openDialog(target).querySelectorAll('button')].find(
+    (b) => b.textContent?.includes(text) || b.getAttribute('aria-label') === text
+  );
   expect(found, `the modal should have a button with ${text}`).toBeDefined();
   return found!;
 }

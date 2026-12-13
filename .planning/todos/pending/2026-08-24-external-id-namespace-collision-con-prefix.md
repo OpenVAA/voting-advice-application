@@ -7,6 +7,9 @@ files:
   - packages/dev-seed/src/generators/ConstituenciesGenerator.ts
 tags: [dev-seed, bug]
 keywords: [external-id, namespace, collision, constituencies, templates]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

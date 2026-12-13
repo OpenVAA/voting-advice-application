@@ -1,16 +1,16 @@
 -- 70-act-as.test.sql: an administrator reads and writes a contestant's data in the Contestant App
 --
--- The three admin reads `admin_get_entity_user_data`, `admin_get_entity_nominations` and `admin_get_nomination_parent_options` answer a global admin, an account admin, a project admin and a project editor of the entity's project with what the entity's own editor reads, and answer no row or NULL to everyone else, anon by privilege. The three writers `upsert_answers`, `update_entity_properties` and `set_entity_nominations` admit those four roles under each of the three locks: contestant editing `locked`, `nominationsLocked`, and the Contestant App switched off. A write that lands and changes something, by a caller who holds the admin permission and is not the entity's own editor, adds one row of public.admin_audit_log naming the changed question ids, column names or nomination ids; the entity's own editor, an unchanged write and a refused write add none. An admin's edit of a confirmed nomination keeps it confirmed; a project editor's turns it off. Every assertion's description begins with `ACT-AS: `.
+-- The three editor reads `get_entity_user_data`, `get_entity_nominations` and `get_nomination_parent_options` answer a global admin, an account admin, a project admin and a project editor of the entity's project with what the entity's own editor reads, and answer no row or NULL to everyone else but the entity's own editor, anon by privilege. The three writers `upsert_answers`, `update_entity_properties` and `set_entity_nominations` admit those four roles under each of the three locks: contestant editing `locked`, `nominationsLocked`, and the Contestant App switched off. A write that lands and changes something, by a caller who holds the admin permission and is not the entity's own editor, adds one row of public.admin_audit_log naming the changed question ids, column names or nomination ids, a name change recorded as `entity.update`; the entity's own editor, an unchanged write and a refused write add none. An admin's edit of a confirmed nomination keeps it confirmed; a project editor's turns it off. Every assertion's description begins with `ACT-AS: `.
 --
 -- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file, so a stale version is the current one less a second.
 --
 -- The project editor is an auth user of this transaction only, as in 12-user-can.test.sql.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role, test_entity_version)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
--- - 503-entity-rpcs.sql (the editor and admin reads, upsert_answers, update_entity_properties, set_entity_nominations)
--- - 507-admin-contestant-rpcs.sql (private.audit_record)
+-- - 503-entity-rpcs.sql (the editor reads, upsert_answers, update_entity_properties, set_entity_nominations)
+-- - 507-admin-contestant-rpcs.sql (private.audit_acting_write)
 BEGIN;
 
 SET
@@ -20,7 +20,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (99);
+  plan (94);
 
 SELECT
   create_test_data ();
@@ -78,19 +78,6 @@ CREATE FUNCTION pg_temp.as_user (p_who text) RETURNS void LANGUAGE sql AS $fn$
   );
 $fn$;
 
--- The row's version, read as the fixture owner.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
-$fn$;
-
 -- The writable nominations of an entity with their versions, read as the fixture owner.
 CREATE FUNCTION pg_temp.versions_now (p_type text, p_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -141,7 +128,7 @@ CREATE FUNCTION pg_temp.write_answers (p_type text, p_id uuid, p_value integer) 
     p_type::public.entity_type,
     p_id,
     jsonb_build_object(public.test_id('question_a')::text, jsonb_build_object('value', p_value)),
-    pg_temp.version_of (p_type::public.entity_type, p_id)
+    public.test_entity_version (p_type::public.entity_type, p_id)
   );
 $fn$;
 
@@ -150,7 +137,7 @@ CREATE FUNCTION pg_temp.write_last_name (p_name text) RETURNS jsonb LANGUAGE sql
     'candidate',
     public.test_id('candidate_a'),
     jsonb_build_object('last_name', p_name),
-    pg_temp.version_of ('candidate', public.test_id('candidate_a'))
+    public.test_entity_version ('candidate', public.test_id('candidate_a'))
   );
 $fn$;
 
@@ -170,7 +157,7 @@ CREATE TEMP TABLE reads (name text PRIMARY KEY, value jsonb);
 GRANT ALL ON reads TO authenticated;
 
 -- =====================================================================
--- The admin reads: who they answer
+-- The editor reads: which administrators they answer
 -- =====================================================================
 -- The entity's own editor reads first, so each admin's read can be compared with it.
 SELECT
@@ -207,21 +194,21 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'candidate',
           test_id ('candidate_a')
         ) AS r
     ),
-    'ACT-AS: admin_get_entity_user_data answers a project admin one row of the candidate, with its confirmation and version'
+    'ACT-AS: get_entity_user_data answers a project admin one row of the candidate, with its confirmation and version'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -234,12 +221,12 @@ SELECT
       WHERE
         name = 'nominations'
     ),
-    'ACT-AS: admin_get_entity_nominations answers a project admin what get_entity_nominations answers the entity''s own editor'
+    'ACT-AS: get_entity_nominations answers a project admin what it answers the entity''s own editor'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a'),
@@ -253,7 +240,7 @@ SELECT
       WHERE
         name = 'parents'
     ),
-    'ACT-AS: admin_get_nomination_parent_options answers a project admin what get_nomination_parent_options answers the entity''s own editor'
+    'ACT-AS: get_nomination_parent_options answers a project admin what it answers the entity''s own editor'
   );
 
 SELECT
@@ -266,21 +253,21 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'candidate',
           test_id ('candidate_a')
         ) AS r
     ),
-    'ACT-AS: admin_get_entity_user_data answers an account admin one row of the candidate, with its confirmation and version'
+    'ACT-AS: get_entity_user_data answers an account admin one row of the candidate, with its confirmation and version'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -293,12 +280,12 @@ SELECT
       WHERE
         name = 'nominations'
     ),
-    'ACT-AS: admin_get_entity_nominations answers an account admin what get_entity_nominations answers the entity''s own editor'
+    'ACT-AS: get_entity_nominations answers an account admin what it answers the entity''s own editor'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a'),
@@ -312,7 +299,7 @@ SELECT
       WHERE
         name = 'parents'
     ),
-    'ACT-AS: admin_get_nomination_parent_options answers an account admin what get_nomination_parent_options answers the entity''s own editor'
+    'ACT-AS: get_nomination_parent_options answers an account admin what it answers the entity''s own editor'
   );
 
 SELECT
@@ -325,21 +312,21 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'candidate',
           test_id ('candidate_a')
         ) AS r
     ),
-    'ACT-AS: admin_get_entity_user_data answers a global admin one row of the candidate, with its confirmation and version'
+    'ACT-AS: get_entity_user_data answers a global admin one row of the candidate, with its confirmation and version'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -352,12 +339,12 @@ SELECT
       WHERE
         name = 'nominations'
     ),
-    'ACT-AS: admin_get_entity_nominations answers a global admin what get_entity_nominations answers the entity''s own editor'
+    'ACT-AS: get_entity_nominations answers a global admin what it answers the entity''s own editor'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a'),
@@ -371,7 +358,7 @@ SELECT
       WHERE
         name = 'parents'
     ),
-    'ACT-AS: admin_get_nomination_parent_options answers a global admin what get_nomination_parent_options answers the entity''s own editor'
+    'ACT-AS: get_nomination_parent_options answers a global admin what it answers the entity''s own editor'
   );
 
 SELECT
@@ -384,21 +371,21 @@ SELECT
         count(*) = 1
         AND bool_and(r.confirmed IS NOT NULL)
         AND bool_and(
-          r.updated_at = pg_temp.version_of ('candidate', test_id ('candidate_a'))
+          r.updated_at = test_entity_version ('candidate', test_id ('candidate_a'))
         )
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'candidate',
           test_id ('candidate_a')
         ) AS r
     ),
-    'ACT-AS: admin_get_entity_user_data answers a project editor one row of the candidate, with its confirmation and version'
+    'ACT-AS: get_entity_user_data answers a project editor one row of the candidate, with its confirmation and version'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -411,12 +398,12 @@ SELECT
       WHERE
         name = 'nominations'
     ),
-    'ACT-AS: admin_get_entity_nominations answers a project editor what get_entity_nominations answers the entity''s own editor'
+    'ACT-AS: get_entity_nominations answers a project editor what it answers the entity''s own editor'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a'),
@@ -430,7 +417,7 @@ SELECT
       WHERE
         name = 'parents'
     ),
-    'ACT-AS: admin_get_nomination_parent_options answers a project editor what get_nomination_parent_options answers the entity''s own editor'
+    'ACT-AS: get_nomination_parent_options answers a project editor what it answers the entity''s own editor'
   );
 
 SELECT
@@ -441,7 +428,7 @@ SELECT
     (
       SELECT
         jsonb_array_length(
-          public.admin_get_entity_nominations (
+          public.get_entity_nominations (
             test_id ('project_a'),
             'candidate',
             test_id ('candidate_a')
@@ -457,7 +444,7 @@ SELECT
       SELECT
         r.name ->> 'en'
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'organization',
           test_id ('org_a')
@@ -471,7 +458,7 @@ SELECT
       WHERE
         o.id = test_id ('org_a')
     ),
-    'ACT-AS: admin_get_entity_user_data answers a project admin the row of an organization'
+    'ACT-AS: get_entity_user_data answers a project admin the row of an organization'
   );
 
 SELECT
@@ -480,91 +467,49 @@ SELECT
       SELECT
         count(*)
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_b'),
           'candidate',
           test_id ('candidate_a')
         )
     ),
     0::bigint,
-    'ACT-AS: admin_get_entity_user_data answers no row when the project named is not the entity''s'
+    'ACT-AS: get_entity_user_data answers no row when the project named is not the entity''s'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_b'),
       'candidate',
       test_id ('candidate_a')
     ),
     NULL,
-    'ACT-AS: admin_get_entity_nominations answers NULL when the project named is not the entity''s'
+    'ACT-AS: get_entity_nominations answers NULL when the project named is not the entity''s'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_b'),
       'candidate',
       test_id ('candidate_a'),
       '[]'::jsonb
     ),
     NULL,
-    'ACT-AS: admin_get_nomination_parent_options answers NULL when the project named is not the entity''s'
+    'ACT-AS: get_nomination_parent_options answers NULL when the project named is not the entity''s'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (NULL, 'candidate', test_id ('candidate_a')),
+    public.get_entity_nominations (NULL, 'candidate', test_id ('candidate_a')),
     NULL,
-    'ACT-AS: admin_get_entity_nominations answers NULL for a NULL argument'
+    'ACT-AS: get_entity_nominations answers NULL for a NULL argument'
   );
 
 -- =====================================================================
--- The admin reads: who they refuse
+-- The editor reads: who they refuse
 -- =====================================================================
-SELECT
-  pg_temp.as_user ('candidate_a');
-
-SELECT
-  is (
-    (
-      SELECT
-        count(*)
-      FROM
-        public.admin_get_entity_user_data (
-          test_id ('project_a'),
-          'candidate',
-          test_id ('candidate_a')
-        )
-    ),
-    0::bigint,
-    'ACT-AS: admin_get_entity_user_data answers the candidate''s own editor, who holds no admin grant no row'
-  );
-
-SELECT
-  is (
-    public.admin_get_entity_nominations (
-      test_id ('project_a'),
-      'candidate',
-      test_id ('candidate_a')
-    ),
-    NULL,
-    'ACT-AS: admin_get_entity_nominations answers the candidate''s own editor, who holds no admin grant NULL'
-  );
-
-SELECT
-  is (
-    public.admin_get_nomination_parent_options (
-      test_id ('project_a'),
-      'candidate',
-      test_id ('candidate_a'),
-      '[]'::jsonb
-    ),
-    NULL,
-    'ACT-AS: admin_get_nomination_parent_options answers the candidate''s own editor, who holds no admin grant NULL'
-  );
-
 SELECT
   pg_temp.as_user ('candidate_b');
 
@@ -574,37 +519,37 @@ SELECT
       SELECT
         count(*)
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'candidate',
           test_id ('candidate_a')
         )
     ),
     0::bigint,
-    'ACT-AS: admin_get_entity_user_data answers a candidate of another project no row'
+    'ACT-AS: get_entity_user_data answers a candidate of another project no row'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
     ),
     NULL,
-    'ACT-AS: admin_get_entity_nominations answers a candidate of another project NULL'
+    'ACT-AS: get_entity_nominations answers a candidate of another project NULL'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a'),
       '[]'::jsonb
     ),
     NULL,
-    'ACT-AS: admin_get_nomination_parent_options answers a candidate of another project NULL'
+    'ACT-AS: get_nomination_parent_options answers a candidate of another project NULL'
   );
 
 SELECT
@@ -616,37 +561,37 @@ SELECT
       SELECT
         count(*)
       FROM
-        public.admin_get_entity_user_data (
+        public.get_entity_user_data (
           test_id ('project_a'),
           'candidate',
           test_id ('candidate_a')
         )
     ),
     0::bigint,
-    'ACT-AS: admin_get_entity_user_data answers another project''s admin no row'
+    'ACT-AS: get_entity_user_data answers another project''s admin no row'
   );
 
 SELECT
   is (
-    public.admin_get_entity_nominations (
+    public.get_entity_nominations (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
     ),
     NULL,
-    'ACT-AS: admin_get_entity_nominations answers another project''s admin NULL'
+    'ACT-AS: get_entity_nominations answers another project''s admin NULL'
   );
 
 SELECT
   is (
-    public.admin_get_nomination_parent_options (
+    public.get_nomination_parent_options (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a'),
       '[]'::jsonb
     ),
     NULL,
-    'ACT-AS: admin_get_nomination_parent_options answers another project''s admin NULL'
+    'ACT-AS: get_nomination_parent_options answers another project''s admin NULL'
   );
 
 SELECT
@@ -655,81 +600,41 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT * FROM public.admin_get_entity_user_data (%L, 'candidate', %L)$$,
+      $$SELECT * FROM public.get_entity_user_data (%L, 'candidate', %L)$$,
       test_id ('project_a'),
       test_id ('candidate_a')
     ),
     '42501',
     NULL,
-    'ACT-AS: anon cannot execute admin_get_entity_user_data'
+    'ACT-AS: anon cannot execute get_entity_user_data'
   );
 
 SELECT
   throws_ok (
     format(
-      $$SELECT public.admin_get_entity_nominations (%L, 'candidate', %L)$$,
+      $$SELECT public.get_entity_nominations (%L, 'candidate', %L)$$,
       test_id ('project_a'),
       test_id ('candidate_a')
     ),
     '42501',
     NULL,
-    'ACT-AS: anon cannot execute admin_get_entity_nominations'
+    'ACT-AS: anon cannot execute get_entity_nominations'
   );
 
 SELECT
   throws_ok (
     format(
-      $$SELECT public.admin_get_nomination_parent_options (%L, 'candidate', %L, '[]'::jsonb)$$,
+      $$SELECT public.get_nomination_parent_options (%L, 'candidate', %L, '[]'::jsonb)$$,
       test_id ('project_a'),
       test_id ('candidate_a')
     ),
     '42501',
     NULL,
-    'ACT-AS: anon cannot execute admin_get_nomination_parent_options'
+    'ACT-AS: anon cannot execute get_nomination_parent_options'
   );
 
 SELECT
   reset_role ();
-
-SELECT
-  ok (
-    NOT has_function_privilege(
-      'anon',
-      'private.entity_nominations_projection(uuid, public.entity_type, uuid)',
-      'EXECUTE'
-    )
-    AND NOT has_function_privilege(
-      'authenticated',
-      'private.entity_nominations_projection(uuid, public.entity_type, uuid)',
-      'EXECUTE'
-    )
-    AND NOT has_function_privilege(
-      'service_role',
-      'private.entity_nominations_projection(uuid, public.entity_type, uuid)',
-      'EXECUTE'
-    ),
-    'ACT-AS: no API role may execute private.entity_nominations_projection'
-  );
-
-SELECT
-  ok (
-    NOT has_function_privilege(
-      'anon',
-      'private.nomination_parent_options_projection(uuid, public.entity_type, uuid, jsonb)',
-      'EXECUTE'
-    )
-    AND NOT has_function_privilege(
-      'authenticated',
-      'private.nomination_parent_options_projection(uuid, public.entity_type, uuid, jsonb)',
-      'EXECUTE'
-    )
-    AND NOT has_function_privilege(
-      'service_role',
-      'private.nomination_parent_options_projection(uuid, public.entity_type, uuid, jsonb)',
-      'EXECUTE'
-    ),
-    'ACT-AS: no API role may execute private.nomination_parent_options_projection'
-  );
 
 -- =====================================================================
 -- The locks: every admin role writes under each of them
@@ -1146,9 +1051,9 @@ SELECT
 
 SELECT
   is (
-    pg_temp.audit_count ('profile.write', test_id ('candidate_a')),
+    pg_temp.audit_count ('entity.update', test_id ('candidate_a')),
     1,
-    'ACT-AS: a project admin''s changing property write adds one profile.write row'
+    'ACT-AS: a project admin''s changing name write adds one entity.update row'
   );
 
 SELECT
@@ -1159,11 +1064,11 @@ SELECT
       FROM
         public.admin_audit_log l
       WHERE
-        l.action = 'profile.write'
+        l.action = 'entity.update'
         AND l.actor_id = test_user_id ('admin_a')
     ),
     ARRAY['last_name'],
-    'ACT-AS: the profile.write row names the changed column, never its value'
+    'ACT-AS: the entity.update row names the changed column, never its value'
   );
 
 SELECT
@@ -1174,7 +1079,7 @@ SELECT
     'candidate',
     test_id ('candidate_a'),
     '{"first_name": "Alice", "last_name": "Alphabet"}'::jsonb,
-    pg_temp.version_of ('candidate', test_id ('candidate_a'))
+    test_entity_version ('candidate', test_id ('candidate_a'))
   );
 
 SELECT
@@ -1182,7 +1087,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.audit_count ('profile.write', test_id ('candidate_a')),
+    pg_temp.audit_count ('entity.update', test_id ('candidate_a')),
     1,
     'ACT-AS: an admin''s property write that changes nothing adds no row'
   );
@@ -1195,7 +1100,7 @@ SELECT
     'candidate',
     test_id ('candidate_a'),
     '{"first_name": "Alice", "last_name": "Alpha"}'::jsonb,
-    pg_temp.version_of ('candidate', test_id ('candidate_a'))
+    test_entity_version ('candidate', test_id ('candidate_a'))
   );
 
 SELECT
@@ -1213,7 +1118,7 @@ SELECT
       FROM
         public.admin_audit_log l
       WHERE
-        l.action = 'profile.write'
+        l.action = 'entity.update'
     ),
     ARRAY[ARRAY['last_name'], ARRAY['last_name']],
     'ACT-AS: a property write that sets an unchanged and a changed column names only the changed one'
@@ -1426,7 +1331,7 @@ SELECT
       $$SELECT public.upsert_answers ('candidate', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), %L::timestamptz)$$,
       test_id ('candidate_a'),
       test_id ('question_a'),
-      pg_temp.version_of ('candidate', test_id ('candidate_a')) - interval '1 second'
+      test_entity_version ('candidate', test_id ('candidate_a')) - interval '1 second'
     ),
     'OV007',
     NULL,
@@ -1438,7 +1343,7 @@ SELECT
     format(
       $$SELECT public.update_entity_properties ('candidate', %L, '{"last_name": "Stale"}'::jsonb, %L::timestamptz)$$,
       test_id ('candidate_a'),
-      pg_temp.version_of ('candidate', test_id ('candidate_a')) - interval '1 second'
+      test_entity_version ('candidate', test_id ('candidate_a')) - interval '1 second'
     ),
     'OV007',
     NULL,
@@ -1452,7 +1357,7 @@ SELECT
       test_id ('candidate_a'),
       jsonb_build_object(
         test_id ('nomination_cand_a'),
-        pg_temp.version_of ('candidate', test_id ('candidate_a')) - interval '1 second'
+        test_entity_version ('candidate', test_id ('candidate_a')) - interval '1 second'
       )
     ),
     'OV003',

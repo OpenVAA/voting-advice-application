@@ -1,5 +1,5 @@
 /**
- * The contestant page's nominations: the load's panel and `mayConfirm`, and the three nomination actions. Each action runs the admin gate before the form is read, refuses malformed input with 400 before any write, sends the posted versions as received, and answers `done`, `partial`, `changed` (409, with the nominations read again) or a refusal.
+ * The contestant page's nominations: the load's panel and `mayConfirm`, and the three nomination actions; and the fields save's named refusal of an empty required name. Each action runs the admin gate before the form is read, refuses malformed input with 400 before any write, sends the posted versions as received, and answers `done`, `partial`, `changed` (409, with the nominations read again) or a refusal.
  *
  * @vitest-environment node
  */
@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => {
   const callerMayOnProject = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
-  const requireAdminAction = vi.fn();
+  const requireAdminIdentity = vi.fn();
+  const updateEntity = vi.fn();
   return {
     getContestantEntity,
     getContestantAccount,
@@ -20,21 +21,22 @@ const mocks = vi.hoisted(() => {
     callerMayOnProject,
     nominationActions,
     notifyOutcome,
-    requireAdminAction,
+    requireAdminIdentity,
+    updateEntity,
     createAdminWriter: vi.fn(() => ({
       getContestantEntity,
       getContestantAccount,
       getNominationPanel,
       callerMayOnProject,
       nominationActions,
-      notifyOutcome
+      notifyOutcome,
+      updateEntity
     }))
   };
 });
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
-vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
-vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => 'en' }));
+vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 
 const { actions, load } = await import('./+page.server');
 
@@ -57,16 +59,21 @@ function runLoad(admitted = true) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
-type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations';
+type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations' | 'saveFields';
 
-/** Post one of the nomination actions with the given fields, recording when the form is read. */
-async function post(name: ActionName, fields: Record<string, string>, order: Array<string> = []) {
+/** Post one of the actions with the given fields, recording when the form is read. */
+async function post(
+  name: ActionName,
+  fields: Record<string, string>,
+  order: Array<string> = [],
+  eventParams: Record<string, string> = params
+) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
   const event = {
     fetch,
     locals: {},
-    params,
+    params: eventParams,
     request: {
       formData: async () => {
         order.push('formData');
@@ -85,21 +92,24 @@ beforeEach(() => {
     mocks.callerMayOnProject,
     mocks.nominationActions,
     mocks.notifyOutcome,
-    mocks.requireAdminAction
+    mocks.requireAdminIdentity,
+    mocks.updateEntity
   ])
     mock.mockReset();
   mocks.createAdminWriter.mockClear();
-  mocks.getContestantEntity.mockResolvedValue({ type: 'ok', entity: ENTITY });
-  mocks.getContestantAccount.mockResolvedValue({ type: 'ok', summary: SUMMARY });
-  mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: PANEL });
+  mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ENTITY });
+  mocks.getContestantAccount.mockResolvedValue({ type: 'success', summary: SUMMARY });
+  mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: PANEL });
   mocks.callerMayOnProject.mockResolvedValue(true);
-  mocks.requireAdminAction.mockResolvedValue(undefined);
+  mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
 });
 
 describe('the contestant page load', () => {
-  it('answers the nominations and mayConfirm from the database', async () => {
+  it('answers the contestant, the nominations and mayConfirm from the database', async () => {
     const data = await runLoad();
+    expect(Object.keys(data).sort()).toEqual(['contestant', 'mayConfirm', 'nominations']);
     expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true });
+    expect(mocks.getContestantAccount).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);
     expect(mocks.callerMayOnProject).toHaveBeenCalledWith('nomination.confirm');
   });
@@ -124,6 +134,52 @@ describe('the contestant page load', () => {
   });
 });
 
+describe('the fields save', () => {
+  const CANDIDATE = {
+    entityType: 'candidate',
+    id: ENTITY_ID,
+    version: VERSION,
+    firstName: 'Anna',
+    lastName: 'Aalto',
+    shortName: null
+  };
+  const ORGANIZATION = {
+    entityType: 'organization',
+    id: ENTITY_ID,
+    version: VERSION,
+    name: { en: 'Party' },
+    shortName: null
+  };
+  const NAME_MISSING = { status: 422, data: { type: 'refused', reason: 'name-missing' } };
+
+  it.each([
+    ['a blank first name', { first_name: '  ', last_name: 'Aalto' }],
+    ['a blank last name', { first_name: 'Anna', last_name: '' }]
+  ])("refuses a candidate's %s as name-missing and makes no write", async (_, names) => {
+    mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: CANDIDATE });
+    expect(await post('saveFields', { expectedVersion: VERSION, ...names })).toMatchObject(NAME_MISSING);
+    expect(mocks.updateEntity).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 for a candidate's absent name, which is malformed rather than empty", async () => {
+    mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: CANDIDATE });
+    expect(await post('saveFields', { expectedVersion: VERSION, first_name: 'Anna' })).toMatchObject({
+      status: 400,
+      data: { type: 'error' }
+    });
+  });
+
+  it("refuses an organization's name left with no text in any locale as name-missing and makes no write", async () => {
+    mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: ORGANIZATION });
+    const answer = await post('saveFields', { expectedVersion: VERSION, 'name.en': ' ' }, [], {
+      entityType: 'organization',
+      entityId: ENTITY_ID
+    });
+    expect(answer).toMatchObject(NAME_MISSING);
+    expect(mocks.updateEntity).not.toHaveBeenCalled();
+  });
+});
+
 describe('the nomination actions', () => {
   it.each<[ActionName, Record<string, string>]>([
     ['setNominationConfirmed', { nominationId: NOMINATION, version: VERSION, confirmed: 'true' }],
@@ -134,11 +190,11 @@ describe('the nomination actions', () => {
     async (name, fields) => {
       const order: Array<string> = [];
       const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
-      mocks.requireAdminAction.mockImplementation(async () => {
+      mocks.requireAdminIdentity.mockImplementation(async () => {
         order.push('gate');
-        return denial;
+        return { outcome: 'forbidden' };
       });
-      expect(await post(name, fields, order)).toBe(denial);
+      expect(await post(name, fields, order)).toMatchObject(denial);
       expect(order).toEqual(['gate']);
       expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     }
@@ -213,11 +269,11 @@ describe('the nomination actions', () => {
 
   it('setNominationConfirmed sends one confirm with the version as received, and answers done with the nominations read again', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('setNominationConfirmed', {
       nominationId: NOMINATION,
       version: VERSION,
@@ -230,7 +286,7 @@ describe('the nomination actions', () => {
 
   it('setNominationConfirmed sends one unconfirm for confirmed=false', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
@@ -245,7 +301,7 @@ describe('the nomination actions', () => {
 
   it('saveNominationSymbol sends one symbol, trimmed, and a blank symbol as null', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
@@ -266,18 +322,18 @@ describe('the nomination actions', () => {
 
   it('answers a changed row with 409 and the nominations read again', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'changed' }]
     });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('saveNominationSymbol', { nominationId: NOMINATION, version: VERSION, symbol: '7' });
     expect(answer).toMatchObject({ status: 409, data: { type: 'changed', nominations: REREAD } });
   });
 
   it('answers a refused row with 422 and its outcome', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'failed' }]
     });
@@ -294,7 +350,7 @@ describe('the nomination actions', () => {
 
   it('answers a row outcome of forbidden with 403', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'forbidden' }]
     });
@@ -308,7 +364,7 @@ describe('the nomination actions', () => {
 
   it.each([
     ['forbidden', 403],
-    ['bad-input', 400],
+    ['invalid', 400],
     ['failure', 500]
   ])('answers a call the writer answers %s with %i', async (type, status) => {
     mocks.nominationActions.mockResolvedValue({ type });
@@ -322,7 +378,7 @@ describe('the nomination actions', () => {
 
   it('answers done with null nominations when the read after a landed write fails', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'done' }]
     });
@@ -337,11 +393,11 @@ describe('the nomination actions', () => {
 
   it('mails the batch when a call recorded notices', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: BATCH,
       results: [{ index: 0, outcome: 'done' }]
     });
-    mocks.notifyOutcome.mockResolvedValue({ type: 'sent', mailed: 1, failed: 0 });
+    mocks.notifyOutcome.mockResolvedValue({ type: 'success', mailed: 1, failed: 0 });
     await post('setNominationConfirmed', { nominationId: NOMINATION, version: VERSION, confirmed: 'true' });
     expect(mocks.notifyOutcome).toHaveBeenCalledWith(BATCH);
   });
@@ -352,14 +408,14 @@ describe('the nomination actions', () => {
       { id: OTHER_NOMINATION, version: OTHER_VERSION }
     ];
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [
         { index: 0, outcome: 'done' },
         { index: 1, outcome: 'done' }
       ]
     });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('confirmAllNominations', { nominations: JSON.stringify(entries) });
     expect(mocks.nominationActions).toHaveBeenCalledWith([
       { action: 'confirm', id: NOMINATION, version: VERSION },
@@ -373,8 +429,8 @@ describe('the nomination actions', () => {
       { index: 0, outcome: 'done' },
       { index: 1, outcome: 'changed' }
     ];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: null, results });
-    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: null, results });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'success', nominations: REREAD });
     const answer = await post('confirmAllNominations', {
       nominations: JSON.stringify([
         { id: NOMINATION, version: VERSION },
@@ -386,7 +442,7 @@ describe('the nomination actions', () => {
 
   it('confirmAllNominations answers 409 when every row had changed', async () => {
     mocks.nominationActions.mockResolvedValue({
-      type: 'done',
+      type: 'success',
       batchId: null,
       results: [{ index: 0, outcome: 'changed' }]
     });

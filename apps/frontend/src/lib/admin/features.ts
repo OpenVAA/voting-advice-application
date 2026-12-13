@@ -5,15 +5,14 @@ import type { Route } from '#lib/routes/index.ts';
  */
 export type AdminFeature = 'ArgumentCondensation' | 'QuestionInfoGeneration';
 
-/** Central registry for all feature-related info. Used as a source of truth for feature routes, admin job names, etc.
+/**
+ * Central registry for all feature-related info. Its keys are the `AdminFeature` names, which also identify a feature's jobs (`JobInfo.jobType`, `admin_jobs.job_type`).
  *
  * @example
  * ```ts
  * import { ADMIN_FEATURE } from '#lib/admin/features.ts';
  *
- * const argCond = ADMIN_FEATURE.ArgumentCondensation;
- * const argCondRoute = argCond.route;     // used to navigate to the feature in the Admin App
- * const argCondJobName = argCond.jobName; // used to identify the job in the jobs database
+ * const argCondRoute = ADMIN_FEATURE.ArgumentCondensation.route; // used to navigate to the feature in the Admin App
  * ```
  */
 export const ADMIN_FEATURE: Record<AdminFeature, { route: Route }> = {

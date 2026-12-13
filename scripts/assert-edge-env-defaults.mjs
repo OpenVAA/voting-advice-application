@@ -70,7 +70,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { commentSpans, inSpans } from './lib/comment-spans.mjs';
+import { commentMapOf, inSpans, lineNumberOf } from './lib/comment-spans.mjs';
 
 const SELF = 'scripts/assert-edge-env-defaults.mjs';
 const REPO_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -142,46 +142,6 @@ function readSource(relPath) {
 }
 
 /**
- * Build the comment map for one file: the absolute character ranges that are comment TEXT, and
- * the absolute start offset of each line so a match index can be turned back into a line number.
- *
- * The spans come from the shared classifier, so a `//` inside a string literal and a `/*` inside
- * a template literal are correctly NOT comments, and a doc comment spanning many lines is
- * correctly all comment.
- */
-function commentMapOf(text) {
-  const state = { inBlockC: false, inBlockHtml: false, inTemplate: false, lineIndex: 0 };
-  const lines = text.split('\n');
-  const spans = [];
-  const lineStarts = [];
-  let offset = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    lineStarts.push(offset);
-    state.lineIndex = i;
-    for (const [start, end] of commentSpans(line, TS_FAMILY, state)) {
-      spans.push([offset + start, offset + end]);
-    }
-    offset += line.length + 1;
-  }
-
-  return { spans, lineStarts };
-}
-
-/** The 1-based line number containing absolute character index `idx`. */
-function lineNumberOf(lineStarts, idx) {
-  let lo = 0;
-  let hi = lineStarts.length - 1;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (lineStarts[mid] <= idx) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo + 1;
-}
-
-/**
  * Every match of `re` in `text` that is NOT inside a comment, as `{ index, line, text }`.
  *
  * The whole file is scanned rather than each line separately, deliberately. Prettier keeps every
@@ -230,7 +190,7 @@ function main() {
   // --- Check 1: no environment read followed by a defaulting operator ---
   for (const rel of files) {
     const text = sources.get(rel);
-    const map = commentMapOf(text);
+    const map = commentMapOf(text, TS_FAMILY);
     for (const hit of codeMatches(text, ENV_DEFAULT_RE, map)) {
       const operator = hit.text.includes('??') ? '??' : '||';
       violate(
@@ -251,7 +211,7 @@ function main() {
     if (!present.has(`${rel.slice(0, -'.ts'.length)}.test.ts`)) continue;
 
     const text = sources.get(rel);
-    const map = commentMapOf(text);
+    const map = commentMapOf(text, TS_FAMILY);
 
     for (const hit of codeMatches(text, REMOTE_IMPORT_RE, map)) {
       violate(

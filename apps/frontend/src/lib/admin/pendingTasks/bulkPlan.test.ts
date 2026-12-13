@@ -1,101 +1,11 @@
 import { NominationActionsSchema } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { planBulk } from './bulkPlan';
-import type { QueueRow } from '@openvaa/app-shared';
-
-const ELECTION = { id: 'e1', name: { en: 'Election' } };
-const CONSTITUENCY = { id: 'c1', name: { en: 'Helsinki' } };
-const V1 = '2026-12-04T10:00:00.123456+00:00';
-const V2 = '2026-12-04T11:00:00.654321+00:00';
-
-type GroupRow = Extract<QueueRow, { kind: 'requested-party' }>;
-type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
-
-function group(id: string, overrides: Partial<GroupRow> = {}): GroupRow {
-  return {
-    kind: 'requested-party',
-    id,
-    sort_at: V1,
-    election: ELECTION,
-    requested_name: 'Uusi Puolue',
-    name_key: 'uusi puolue',
-    parent_required: false,
-    accept_effect: { type: 'create' },
-    members: [
-      {
-        nomination_id: `${id}-n1`,
-        version: V1,
-        entity_type: 'candidate',
-        entity_id: 'c-1',
-        contestant_name: 'Anna A',
-        constituency: CONSTITUENCY
-      },
-      {
-        nomination_id: `${id}-n2`,
-        version: V2,
-        entity_type: 'candidate',
-        entity_id: 'c-2',
-        contestant_name: 'Bertil B',
-        constituency: CONSTITUENCY
-      }
-    ],
-    ...overrides
-  };
-}
-
-function placeholder(id: string, parentRequired = false): PlaceholderRow {
-  return {
-    kind: 'placeholder',
-    id,
-    sort_at: V1,
-    nomination_id: id,
-    version: V1,
-    entity_type: 'organization',
-    entity_id: 'o-1',
-    election: ELECTION,
-    constituency: CONSTITUENCY,
-    name: { en: 'Placeholder' },
-    children_count: 2,
-    parent_required: parentRequired,
-    created_at: V1
-  };
-}
-
-function unconfirmed(id: string): QueueRow {
-  return {
-    kind: 'unconfirmed',
-    id,
-    sort_at: V1,
-    nomination_id: id,
-    version: V2,
-    entity_type: 'candidate',
-    entity_id: 'c-3',
-    election: ELECTION,
-    constituency: CONSTITUENCY,
-    contestant_name: 'Carl C',
-    entity_confirmed: true,
-    election_symbol: null
-  };
-}
-
-function nameChange(id: string): QueueRow {
-  return {
-    kind: 'name-change',
-    id,
-    sort_at: V1,
-    request_id: id,
-    request_version: V1,
-    entity_type: 'candidate',
-    entity_id: 'c-4',
-    entity_version: V2,
-    current: { first_name: 'Old', last_name: 'Name' },
-    requested: { first_name: 'New', last_name: 'Name' }
-  };
-}
+import { planBulk, reasonField, rowActions } from './bulkPlan';
+import { groupRow, nameChangeRow, provisionalRow, unconfirmedRow, V1, V2 } from './testRows.testUtils';
 
 describe('planBulk — accept', () => {
   it('accepts a group that links, counting it as a link, with every member and its version unchanged', () => {
-    const row = group('g1', { accept_effect: { type: 'link', entity_id: 'p1', name: { en: 'Party' } } });
+    const row = groupRow('g1', { accept_effect: { type: 'link', entity_id: 'p1', name: { en: 'Party' } } });
     const plan = planBulk([row], 'accept');
     expect(plan.actions).toEqual([
       {
@@ -107,25 +17,33 @@ describe('planBulk — accept', () => {
       }
     ]);
     expect(plan.rowIdOfAction).toEqual(['g1']);
-    expect(plan.counts).toEqual({ link: 1, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 });
+    expect(plan.counts).toEqual({
+      link: 1,
+      create: 0,
+      confirm: 0,
+      approve: 0,
+      reject: 0,
+      deleteParty: 0,
+      deleteAlliance: 0
+    });
     expect(plan.skipped).toEqual([]);
   });
 
   it('accepts a group that creates, counting it as a create', () => {
-    const plan = planBulk([group('g1')], 'accept');
+    const plan = planBulk([groupRow('g1')], 'accept');
     expect(plan.actions[0].action).toBe('accept');
     expect(plan.counts.create).toBe(1);
     expect(plan.counts.link).toBe(0);
   });
 
   it('skips a group whose match is ambiguous, as one that needs a choice', () => {
-    const plan = planBulk([group('g1', { accept_effect: { type: 'ambiguous' } })], 'accept');
+    const plan = planBulk([groupRow('g1', { accept_effect: { type: 'ambiguous' } })], 'accept');
     expect(plan.actions).toEqual([]);
     expect(plan.skipped).toEqual([{ rowId: 'g1', why: 'needs-choice' }]);
   });
 
-  it('confirms a placeholder and an unconfirmed nomination with their versions', () => {
-    const plan = planBulk([placeholder('p1', true), unconfirmed('u1')], 'accept');
+  it('confirms a provisional party and an unconfirmed nomination with their versions', () => {
+    const plan = planBulk([provisionalRow('p1', true), unconfirmedRow('u1')], 'accept');
     expect(plan.actions).toEqual([
       { action: 'confirm', id: 'p1', version: V1 },
       { action: 'confirm', id: 'u1', version: V2 }
@@ -134,7 +52,7 @@ describe('planBulk — accept', () => {
   });
 
   it('approves a name change with both versions', () => {
-    const plan = planBulk([nameChange('r1')], 'accept');
+    const plan = planBulk([nameChangeRow('r1')], 'accept');
     expect(plan.actions).toEqual([
       { action: 'approve-name', request_id: 'r1', request_version: V1, entity_version: V2 }
     ]);
@@ -142,24 +60,32 @@ describe('planBulk — accept', () => {
   });
 
   it('sends no reason with an accept', () => {
-    const plan = planBulk([nameChange('r1'), placeholder('p1')], 'accept', 'Because');
+    const plan = planBulk([nameChangeRow('r1'), provisionalRow('p1')], 'accept', 'Because');
     for (const action of plan.actions) expect(action).not.toHaveProperty('reason');
   });
 });
 
 describe('planBulk — reject', () => {
-  it('never sends a plain reject for a parent-required row, neither a group nor a placeholder', () => {
-    const plan = planBulk([group('g1', { parent_required: true }), placeholder('p1', true)], 'reject', 'No');
+  it('never sends a plain reject for a parent-required row, neither a group nor a provisional party', () => {
+    const plan = planBulk([groupRow('g1', { parent_required: true }), provisionalRow('p1', true)], 'reject', 'No');
     expect(plan.actions).toEqual([]);
     expect(plan.skipped).toEqual([
       { rowId: 'g1', why: 'parent-required' },
       { rowId: 'p1', why: 'parent-required' }
     ]);
-    expect(plan.counts).toEqual({ link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 });
+    expect(plan.counts).toEqual({
+      link: 0,
+      create: 0,
+      confirm: 0,
+      approve: 0,
+      reject: 0,
+      deleteParty: 0,
+      deleteAlliance: 0
+    });
   });
 
   it('rejects a group with the reason and every member unchanged', () => {
-    const plan = planBulk([group('g1')], 'reject', 'Not a party');
+    const plan = planBulk([groupRow('g1')], 'reject', 'Not a party');
     expect(plan.actions).toEqual([
       {
         action: 'reject',
@@ -173,20 +99,26 @@ describe('planBulk — reject', () => {
     expect(plan.counts.reject).toBe(1);
   });
 
-  it('deletes a placeholder that needs no parent, with the reason', () => {
-    const plan = planBulk([placeholder('p1')], 'reject', 'Duplicate');
+  it('deletes a provisional party that needs no parent, with the reason', () => {
+    const plan = planBulk([provisionalRow('p1')], 'reject', 'Duplicate');
     expect(plan.actions).toEqual([{ action: 'delete', id: 'p1', version: V1, reason: 'Duplicate' }]);
-    expect(plan.counts.delete).toBe(1);
+    expect(plan.counts.deleteParty).toBe(1);
+  });
+
+  it('counts a removed provisional alliance apart from a party', () => {
+    const plan = planBulk([{ ...provisionalRow('p1'), entity_type: 'alliance' }, provisionalRow('p2')], 'reject');
+    expect(plan.counts.deleteAlliance).toBe(1);
+    expect(plan.counts.deleteParty).toBe(1);
   });
 
   it('does not apply to an unconfirmed nomination', () => {
-    const plan = planBulk([unconfirmed('u1')], 'reject');
+    const plan = planBulk([unconfirmedRow('u1')], 'reject');
     expect(plan.actions).toEqual([]);
     expect(plan.skipped).toEqual([{ rowId: 'u1', why: 'not-applicable' }]);
   });
 
   it('rejects a name change with the reason', () => {
-    const plan = planBulk([nameChange('r1')], 'reject', 'Offensive');
+    const plan = planBulk([nameChangeRow('r1')], 'reject', 'Offensive');
     expect(plan.actions).toEqual([
       { action: 'reject-name', request_id: 'r1', request_version: V1, reason: 'Offensive' }
     ]);
@@ -194,16 +126,16 @@ describe('planBulk — reject', () => {
   });
 
   it('sends one trimmed reason for every row, and none when it is blank', () => {
-    const withReason = planBulk([group('g1'), placeholder('p1'), nameChange('r1')], 'reject', '  Same  ');
+    const withReason = planBulk([groupRow('g1'), provisionalRow('p1'), nameChangeRow('r1')], 'reject', '  Same  ');
     for (const action of withReason.actions) expect(action).toHaveProperty('reason', 'Same');
-    const blank = planBulk([group('g1'), placeholder('p1'), nameChange('r1')], 'reject', '   ');
+    const blank = planBulk([groupRow('g1'), provisionalRow('p1'), nameChangeRow('r1')], 'reject', '   ');
     for (const action of blank.actions) expect(action).not.toHaveProperty('reason');
   });
 });
 
 describe('planBulk — the plan as a whole', () => {
   it('keeps the rows’ order, maps each action to its row, and answers actions the server schema accepts', () => {
-    const rows = [unconfirmed('u1'), group('g1'), placeholder('p1'), nameChange('r1')];
+    const rows = [unconfirmedRow('u1'), groupRow('g1'), provisionalRow('p1'), nameChangeRow('r1')];
     for (const intent of ['accept', 'reject'] as const) {
       const plan = planBulk(rows, intent, 'Reason');
       expect(plan.actions.length).toBe(plan.rowIdOfAction.length);
@@ -216,14 +148,13 @@ describe('planBulk — the plan as a whole', () => {
 
   it('splits a group larger than one action takes into actions of at most 1000 members, counted once, beside the other rows', () => {
     const members = Array.from({ length: 2500 }, (_, i) => ({
+      ...groupRow('big').members[0],
       nomination_id: `big-n${i}`,
       version: V1,
-      entity_type: 'candidate' as const,
       entity_id: `c-${i}`,
-      contestant_name: `Member ${i}`,
-      constituency: CONSTITUENCY
+      contestant_name: `Member ${i}`
     }));
-    const rows = [group('big', { members }), unconfirmed('u1')];
+    const rows = [groupRow('big', { members }), unconfirmedRow('u1')];
 
     const accept = planBulk(rows, 'accept');
     expect(accept.actions.map((action) => ('members' in action ? action.members.length : 1))).toEqual([
@@ -234,7 +165,15 @@ describe('planBulk — the plan as a whole', () => {
       members.map(({ nomination_id }) => nomination_id)
     );
     expect(accept.rowIdOfAction).toEqual(['big', 'big', 'big', 'u1']);
-    expect(accept.counts).toEqual({ link: 0, create: 1, confirm: 1, approve: 0, reject: 0, delete: 0 });
+    expect(accept.counts).toEqual({
+      link: 0,
+      create: 1,
+      confirm: 1,
+      approve: 0,
+      reject: 0,
+      deleteParty: 0,
+      deleteAlliance: 0
+    });
     expect(NominationActionsSchema.safeParse(accept.actions).success).toBe(true);
 
     const reject = planBulk(rows, 'reject', 'No');
@@ -251,7 +190,33 @@ describe('planBulk — the plan as a whole', () => {
       actions: [],
       rowIdOfAction: [],
       skipped: [],
-      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
+      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, deleteParty: 0, deleteAlliance: 0 }
     });
+  });
+});
+
+describe('reasonField', () => {
+  it('carries a trimmed reason, and none for a blank or absent one', () => {
+    expect(reasonField('  Not registered ')).toEqual({ reason: 'Not registered' });
+    expect(reasonField('   ')).toEqual({});
+    expect(reasonField(undefined)).toEqual({});
+  });
+});
+
+describe('rowActions', () => {
+  it("answers one row's actions as the bulk plan sends them", () => {
+    for (const row of [groupRow('g1'), provisionalRow('p1'), unconfirmedRow('u1'), nameChangeRow('r1')])
+      for (const intent of ['accept', 'reject'] as const) {
+        const actions = rowActions(row, intent, ' Why ');
+        const plan = planBulk([row], intent, ' Why ');
+        if (Array.isArray(actions)) expect(actions).toEqual(plan.actions);
+        else expect(plan.skipped).toEqual([{ rowId: row.id, why: actions.why }]);
+      }
+  });
+
+  it('rejects a name change with the trimmed reason', () => {
+    expect(rowActions(nameChangeRow('r1'), 'reject', '  Typo ')).toEqual([
+      { action: 'reject-name', request_id: 'r1', request_version: V1, reason: 'Typo' }
+    ]);
   });
 });

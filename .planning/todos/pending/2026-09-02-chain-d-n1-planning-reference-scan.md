@@ -1,6 +1,9 @@
 ---
 tags: [ci, tooling, improvement]
 keywords: [comment-hygiene, planning-references, lint-check, guard]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Chain D-N1's planning-reference scan into `lint:check`

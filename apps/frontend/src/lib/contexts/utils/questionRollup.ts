@@ -1,9 +1,8 @@
 import { log } from '@openvaa/app-shared';
-import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
+import { removeDuplicates } from '@openvaa/data';
 import { error } from '@sveltejs/kit';
-import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import type { Id } from '@openvaa/core';
-import type { Constituency, Election, EntityType, QuestionCategoryType } from '@openvaa/data';
+import type { Constituency, Election, EntityType } from '@openvaa/data';
 
 /**
  * Roll a data root's question categories up into the four collections both orchestrator contexts need: the informational and opinion category groups, and the flattened question list for each group.
@@ -37,7 +36,10 @@ export type RollupQuestion = {
 /** The minimal category surface the rollup reads. The real `QuestionCategory` satisfies it structurally, and so can a plain test fixture. */
 export type RollupCategory = {
   readonly id: Id;
-  readonly type: QuestionCategoryType;
+  /** Whether the category holds informational questions, as `QuestionCategory.isInfo` says. */
+  readonly isInfo: boolean;
+  /** Whether the category holds opinion questions, as `QuestionCategory.isOpinion` says. */
+  readonly isOpinion: boolean;
   appliesTo(targets: QuestionRollupTargets): boolean;
   getApplicableQuestions(targets: QuestionRollupTargets): ReadonlyArray<RollupQuestion>;
 };
@@ -88,13 +90,13 @@ export function rollUpQuestionCategories<TCategory extends RollupCategory>({
     dataRoot.questionCategories?.filter((c) => c.appliesTo(targets) && c.getApplicableQuestions(targets).length > 0) ??
     [];
 
-  const infoCategories = applicableCategories.filter((c) => c.type !== QUESTION_CATEGORY_TYPE.Opinion);
-  const opinionCategories = applicableCategories.filter((c) => c.type === QUESTION_CATEGORY_TYPE.Opinion);
+  const infoCategories = applicableCategories.filter((c) => c.isInfo);
+  const opinionCategories = applicableCategories.filter((c) => c.isOpinion);
 
   const infoQuestions = infoCategories.flatMap(applicableQuestions);
   const opinionQuestions = opinionCategories.flatMap((c) => {
     const questions = applicableQuestions(c);
-    if (c.type === QUESTION_CATEGORY_TYPE.Opinion && questions.some((q) => !q.isMatchable))
+    if (questions.some((q) => !q.isMatchable))
       error(500, `Some opinion questions in category ${c.id} is not matchable.`);
     return questions;
   });

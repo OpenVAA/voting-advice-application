@@ -41,7 +41,6 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
 <script lang="ts">
   import { Input } from '#lib/components/input/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import type { EmailFieldProps } from './EmailField.type';
 
   let {
@@ -70,7 +69,7 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
   const { t } = getComponentContext();
 
   // Generated once, so that the id is the same on every read.
-  const fallbackId = getUUID();
+  const fallbackId = $props.id();
   const id = $derived(idProp ?? fallbackId);
 
   let field: Input | undefined = $state();

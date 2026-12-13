@@ -280,23 +280,26 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   {@attach dragHandle}><Icon name="dragHandle" /></span>
                 <span class="grow wrap-anywhere" data-testid="ranked-label">{choice.label}</span>
                 <Button
+                  type="button"
                   variant="icon"
                   icon="moveUp"
-                  text={rowName(t('components.input.moveOptionUp', { option: choice.label }), index)}
+                  text={rowName(t('components.ranking.moveOptionUp', { option: choice.label }), index)}
                   disabled={disabled || index === 0}
                   data-move="up"
                   data-index={index}
                   onclick={() => handleMove(choice, 'up')} />
                 <Button
+                  type="button"
                   variant="icon"
                   icon="moveDown"
-                  text={rowName(t('components.input.moveOptionDown', { option: choice.label }), index)}
+                  text={rowName(t('components.ranking.moveOptionDown', { option: choice.label }), index)}
                   disabled={disabled || index === selection.selected.length - 1}
                   data-move="down"
                   data-index={index}
                   onclick={() => handleMove(choice, 'down')} />
                 {#if !completeRequired}
                   <Button
+                    type="button"
                     variant="icon"
                     icon="close"
                     text={rowName(t('components.ranking.removeOption', { option: choice.label }), index)}
@@ -321,6 +324,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
     {#if showStartOver}
       <Button
+        type="button"
         class="mt-md"
         text={t('components.ranking.startOver')}
         {disabled}

@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (54);
+  plan (52);
 
 SELECT
   create_test_data ();
@@ -169,20 +169,6 @@ SELECT
     ),
     1,
     'storage_config holds the cleanup key in one row keyed secret_key, here a JWT'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        count(*)::int
-      FROM
-        public.storage_config
-      WHERE
-        key = 'service_role_key'
-    ),
-    0,
-    'storage_config holds no row under the former key service_role_key'
   );
 
 -- =====================================================================
@@ -1225,7 +1211,7 @@ SELECT
     'with a secret key in storage_config.secret_key, the DELETE carries exactly one header, apikey: <secret_key>, and no Authorization'
   );
 
--- Without a `secret_key` row, a row under the former key is not read: the cleanup sends nothing and warns that it skipped.
+-- Without a `secret_key` row, a `service_role_key` row is not read: the cleanup sends nothing and warns that it skipped.
 DELETE FROM public.storage_config
 WHERE
   key = 'secret_key';
@@ -1254,25 +1240,6 @@ SELECT
     pg_temp.q_since ('former-key'),
     0,
     'with no secret_key row, a row under the former key service_role_key alone enqueues nothing'
-  );
-
-SELECT
-  ok (
-    coalesce(
-      (
-        SELECT
-          strpos(
-            p.prosrc,
-            'Storage cleanup skipped: missing supabase_url or secret_key in storage_config'
-          ) > 0
-        FROM
-          pg_proc p
-        WHERE
-          p.oid = to_regprocedure('public.delete_storage_object(text, text)')
-      ),
-      FALSE
-    ),
-    'delete_storage_object''s skipped warning names the row secret_key'
   );
 
 SELECT

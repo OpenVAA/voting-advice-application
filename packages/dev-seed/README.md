@@ -48,6 +48,7 @@ never have to type `yarn workspace @openvaa/dev-seed ...` for common operations.
 | `--external-id-prefix <str>`      | string | `seed_`                | Override for the `external_id` prefix on every row (teardown filter contract)                      |
 | `--project-id <uuid>`             | string | template's `projectId` | Seed into this project instead of the template's; required for a non-local Supabase host           |
 | `--allow-remote`                  | flag   | off                    | Permit a non-local Supabase host for this invocation (see Security Notes); requires `--project-id` |
+| `--confirm-ref <ref>`             | string | —                      | Required for a non-local `load`/`load-served` seed; equals the URL's and the staging tfvars' ref   |
 | `-h`, `--help`                    | flag   | —                      | Show help and exit                                                                                 |
 
 Template argument resolution (name-first, path-fallback):
@@ -145,8 +146,8 @@ authoritative list is the `BUILT_IN_TEMPLATES` map in
 built-in that leaves its project **closed to voters**: it declares
 `openForVoters: false`, so the writer's last pass sets
 `projects.open_for_voters = false` and the project's public data becomes
-unreadable to anon. It keeps `access.voterApp: true`, so a maintenance page seen
-against it is caused by the closure, not by the access flag.
+unreadable to anon. It keeps the app out of maintenance, so a maintenance page
+seen against it is caused by the closure.
 
 > ⚠ `yarn db:seed --template perm-closed-project` closes the **default**
 > project (`00000000-0000-0000-0000-000000000001`), the one a local `yarn dev`
@@ -195,9 +196,9 @@ whether that project is open for voters: openness is set when the project is
 bootstrapped, and an anonymous read of these rows needs it open.
 
 Every row carries the prefix `smoke_`, so
-`yarn db:seed:teardown --prefix smoke_` removes exactly its content rows. Like
-every teardown, it keeps the settings row it merged into and leaves the project
-open for voters.
+`yarn db:seed:teardown --prefix smoke_ --allow-remote --project-id <the deployment's public_project_id>`
+removes exactly its content rows. It keeps the settings row it merged into, and
+with `--project-id` it leaves the project's openness as it is.
 
 ### `load` and `load-served`
 
@@ -234,6 +235,31 @@ import { loadTemplate } from '/path/to/repo/packages/dev-seed/src/templates/load
 export default { ...loadTemplate, candidates: { count: 50 }, nominations: { count: 50 } };
 ```
 
+### Writes at election scale
+
+PostgREST runs each `bulk_import` and `bulk_delete` call as one statement under
+the role's `statement_timeout`, which a hosted project holds to a few seconds.
+The seed and the teardown therefore size their calls by `BULK_CALL_MAX_ROWS`
+(1,000 rows, in `src/bulkCalls.ts`):
+
+- **At most 1,000 rows** in all, which is every E2E template and `default`: one
+  `bulk_import` call, one transaction. A failure rolls the whole write back.
+  The teardown makes its one `bulk_delete` call naming every table by the
+  prefix.
+- **More than 1,000 rows**, such as `load`, `load-served` and `smoke`: several
+  calls of at most 1,000 rows each, **each its own transaction**. The seed sends
+  the elections, constituency groups and constituencies in the first call and
+  the rest in `bulk_import`'s collection order, so every reference names a row
+  of the same or an earlier call. The teardown reads the prefix's row ids and
+  deletes them by id, nominations first and children before parents, then the
+  candidates and other entities, and the questions only after the entities
+  that answered them.
+
+Above the limit a failed call leaves the calls before it committed, and the
+seed's error names the call (`call 3 of 11; calls 1 to 2 are committed`).
+Running the same seed again completes it, since `bulk_import` upserts by
+external id; running the teardown again removes what is left.
+
 ### Load-test accounts
 
 `yarn workspace @openvaa/dev-seed load-accounts <subcommand>` gives the seeded
@@ -241,15 +267,23 @@ export default { ...loadTemplate, candidates: { count: 50 }, nominations: { coun
 account is a confirmed Auth user `<prefix><NNNN>@<domain>` (prefix `load-207-`
 and domain `example.org` by default; never `openvaa.test`) with the password in
 `LOAD_CANDIDATE_PASSWORD`, the editor grant on its candidate and an accepted
-terms of use. Results print as `key=value` lines; `--help` lists every flag.
+terms of use. Every subcommand requires `--project-id`. `teardown` and
+`verify-clean` require `--email-domain` and match only addresses of that shape:
+a user under the prefix at another domain, or with anything but digits after
+the prefix, is never touched. `teardown` removes only the named project's load
+accounts, the matching users who edit one of its `load_` candidates, so run it
+before the candidates are torn down; a concurrent run in another project keeps
+its accounts. `verify-clean` counts the matching users of every project, since
+by then no grant ties them to one. Results print as `key=value` lines; `--help`
+lists every flag.
 
-| Subcommand       | Does                                                                                          | Prints                                                |
-| ---------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                | `project_ensured=`                                    |
-| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)             | `accounts_created=`, `out=`                           |
-| `teardown`       | Pages through every Auth user and deletes those under `--prefix`, with their grants and terms | `accounts_removed=`                                   |
-| `drop-project`   | Deletes the settings row and the project row; the content rows cascade                        | `settings_dropped=`, `project_dropped=`               |
-| `verify-clean`   | Reads back users under the prefix, `load_` candidates and the project row; exit 1 unless 0    | `clean_users=`, `clean_candidates=`, `clean_project=` |
+| Subcommand       | Does                                                                                                  | Prints                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                        | `project_ensured=`                                    |
+| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)                     | `accounts_created=`, `out=`                           |
+| `teardown`       | Deletes the users `<prefix><NNNN>@<domain>` that edit a `load_` candidate of the project, with grants | `accounts_removed=`                                   |
+| `drop-project`   | Deletes the project row; the settings row and the content rows cascade                                | `project_dropped=`                                    |
+| `verify-clean`   | Reads back users `<prefix><NNNN>@<domain>`, `load_` candidates and the project row; exit 1 unless 0   | `clean_users=`, `clean_candidates=`, `clean_project=` |
 
 The accounts file lies outside the repository and must not exist yet. It holds
 `{ projectId, electionId, constituencyId, questions: { opinion, infoLongText,
@@ -261,16 +295,18 @@ without sending mail. It never holds the password.
 `--allow-remote` and `--confirm-ref <ref>`, and is admitted only when the URL is
 `https://<ref>.supabase.co` and `<ref>` equals both `--confirm-ref` and the
 staging `project_ref` in `infra/envs/staging/supabase/terraform.tfvars`, read at
-run time. `DEV_SEED_ALLOW_REMOTE` does not stand in for the flags here. A hosted
-run also needs `--project-id`. `ensure-project` and `drop-project` refuse the
+run time. `DEV_SEED_ALLOW_REMOTE` does not stand in for the flags here.
+`ensure-project` and `drop-project` refuse the
 default and the E2E project always; `create` and `teardown` accept them only
-with `--served-project`.
+with `--served-project`. The seed of `load` or `load-served` into a non-local
+host is held to the same staging project: `yarn db:seed` refuses it without
+`--confirm-ref <ref>` naming that project.
 
 A run in a project of its own, locally (set `SUPABASE_URL` and
 `SUPABASE_SECRET_KEY` from `supabase status -o env`, or let the repo-root
 `.env` supply them) or on staging (add
 `--allow-remote --confirm-ref <staging ref>` to every `load-accounts` call and
-`--allow-remote` to the seed and teardown calls):
+to the seed call, and `--allow-remote` to the teardown call):
 
 ```bash
 L=$(node -e "console.log(crypto.randomUUID())")
@@ -279,10 +315,10 @@ yarn workspace @openvaa/dev-seed load-accounts ensure-project --project-id $L
 yarn db:seed --template load --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts create --project-id $L --count 5000 --out /path/outside/repo/accounts.json
 # … the load run …
-yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L --email-domain example.org
 yarn db:seed:teardown --prefix load_ --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts drop-project --project-id $L
-yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L   # exit 0: all three counts 0
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L --email-domain example.org   # exit 0: all three counts 0
 unset LOAD_CANDIDATE_PASSWORD
 ```
 
@@ -555,13 +591,12 @@ Optional:
   empty one, leaves the locality guard on. Set it per invocation, never in the
   repo-root `.env`.
 
-Missing env → `seed` exits 1 with an actionable message: the `Writer`
-constructor enforces both at construction time (NF-02), before any client is
-built. **`seed:teardown` does not go through the `Writer`** — it constructs
-`SupabaseAdminClient` directly, and that module falls back to
-`http://localhost:54321` and the published Supabase CLI demo service-role JWT
-when either variable is unset. So an unset environment makes teardown act on the
-local instance rather than fail; it never makes it act on nothing.
+Both CLIs require `SUPABASE_SECRET_KEY`: an unset or blank key makes `seed` and
+`seed:teardown` exit 1 with a message that names the variable and the command
+that prints it, before any client is built. `seed` also requires `SUPABASE_URL`,
+which the `Writer` constructor enforces (NF-02). **`seed:teardown` does not go
+through the `Writer`** — it constructs `SupabaseAdminClient` directly, which
+falls back to `http://localhost:54321` when `SUPABASE_URL` is unset.
 
 Both CLIs also fall back to `PUBLIC_SUPABASE_URL` when `SUPABASE_URL` is unset,
 and auto-load the repo-root `.env`. See the warning under Security Notes: that
@@ -577,7 +612,7 @@ executes any top-level code in the file. This is the SAME trust model as
 JSON templates (`.json` extension) parse as pure data and cannot execute code
 (T-58-05-02).
 
-**The service-role client only talks to a local Supabase.** The key bypasses
+**The service-role client only talks to a local Supabase.** The secret key bypasses
 RLS, `db:seed` writes in bulk, and `db:seed:teardown` deletes every row whose
 `external_id` matches the prefix across 10 content tables. So every service-role
 client dev-seed builds — both CLIs, the `Writer`, and the E2E harness through its
@@ -630,7 +665,7 @@ Run `yarn db:start` first.
 **`Error: Cannot reach Supabase at http://127.0.0.1:54321. Is 'supabase start' running?`**
 Check `yarn db:status`. If services are down, run `yarn db:start`.
 
-**`Error: Refusing to use the service-role key against non-local Supabase host '<host>'. ...`**
+**`Error: Refusing to use the secret key against non-local Supabase host '<host>'. ...`**
 `SUPABASE_URL` (or `PUBLIC_SUPABASE_URL`, when `SUPABASE_URL` is unset) names a
 host outside the local allowlist — often a repo-root `.env` or an exported shell
 variable pointing at a hosted instance. Point it back at the local stack
@@ -652,6 +687,13 @@ Check the `external_id` prefix — teardown filters on `external_id LIKE ${prefi
 If your rows use a different prefix, pass `--prefix <your-prefix>`. The
 2-char minimum guard (T-58-07-02) prevents accidental mass-delete from a
 single-character prefix.
+
+**`bulkImport failed: canceling statement due to statement timeout`** (or `bulkDelete failed: …`)
+One call outlasted the role's `statement_timeout`. A dataset of more than
+`BULK_CALL_MAX_ROWS` rows is already split into calls of that size (see
+_Writes at election scale_); a call that still times out needs a smaller
+`BULK_CALL_MAX_ROWS` in `src/bulkCalls.ts`. Re-run the same command afterwards:
+the rows earlier calls committed are upserted or deleted again without harm.
 
 **Portrait upload fails mid-run.**
 Storage upload failure is a seed-blocking error (not a warning) — the run

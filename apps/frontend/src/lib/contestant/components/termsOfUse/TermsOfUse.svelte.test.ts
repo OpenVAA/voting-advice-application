@@ -32,7 +32,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 const { TermsOfUse } = await import('.');

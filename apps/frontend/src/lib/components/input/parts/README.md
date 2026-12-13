@@ -22,8 +22,9 @@ siblings.
 translations toggle reveals the translations. The three parts that render such a field —
 `MultilingualTextPart`, `SelectMultiplePart` and `MultipleTextPart` — each keep their own element
 references and export `focus()`; `Input` holds the rendered part through `bind:this` and calls that
-method. Where focus goes after an action inside a part — a move, a deletion, a removal — the part
-decides itself, as only it knows its rows. No element reference is passed to a part as a prop: a part that writes into a
+method. Where focus goes after an action inside a part — a move or a removal — the part
+decides itself, as only it knows its rows. A part finds those controls by a `data-` attribute of its own
+(`data-option-action`, `data-row-part`), never by a test id. No element reference is passed to a part as a prop: a part that writes into a
 `$state` object its parent owns is reported by a dev build of Svelte as `ownership_invalid_mutation`.
 `Input.focusReturn.svelte.test.ts` holds both the focus return and the absence of that warning.
 
@@ -38,3 +39,8 @@ through `createLiveAnnouncer` (`../liveAnnouncer.svelte.ts`). The announcer writ
 `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the newly focused
 control: VoiceOver drops an announcement written while focus is still moving. Rows are rendered by
 position, so that a move or a removal moves no focused element out of the document.
+
+**The reorderable parts share their reordering.** `SelectMultiplePart` and `MultipleTextPart` (with
+`Input`'s `handleMoveOption`) swap an item with its neighbour through `swapAdjacent`, return focus after
+a move through `focusMoveButton` and name an item's position through `itemPosition`, all in
+`./reorder.ts`.

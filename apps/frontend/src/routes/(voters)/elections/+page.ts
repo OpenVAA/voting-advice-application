@@ -5,23 +5,21 @@
  *
  * | `startFromConstituencyGroup` | `electionId`       | `constituencyId`    | Action                               |
  * | ---------------------------- | ------------------ | ------------------- | ------------------------------------ |
- * | Set                          | Implied            | Set                 | Redirect to Questions                |
- * | Set                          | Not implied        | Set                 | Do nothing (show Election selector)  |
- * | Set                          | Any                | Not set             | Redirect to Constituencies           |
- * | Not set                      | Implied            | Any                 | Redirect to Constituencies           |
- * | Not set                      | Not implied        | Any                 | Do nothing (show Election selector)  |
+ * | Names a group                | Implied            | Set                 | Redirect to Questions                |
+ * | Names a group                | Not implied        | Set                 | Do nothing (show Election selector)  |
+ * | Names a group                | Any                | Not set             | Redirect to Constituencies           |
+ * | Names none                   | Implied            | Any                 | Redirect to Constituencies           |
+ * | Names none                   | Not implied        | Any                 | Do nothing (show Election selector)  |
  *
- * Not implied = Set or not set as long as not implied.
+ * Not implied = Set or not set as long as not implied. `startFromConstituencyGroup` names a group when `usesSingleConstituencyGroup` finds it among the constituency groups.
  * If `startFromConstituencyGroup` is not set and both ids can be implied, the Constituency selector route will redirect to Questions, but we leave the decision to that route.
  *
  * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  */
 
-import { staticSettings } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { t } from '#lib/i18n/index.ts';
 import { buildRoute, electionsStepOutcome, parseParams, selectionDataOf } from '#lib/routes/index.ts';
-import { mergeAppSettings } from '#lib/utils/settings.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 export async function load({ parent, params, route, url }) {
@@ -30,8 +28,7 @@ export async function load({ parent, params, route, url }) {
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
     electionData: await electionData,
-    constituencyData: await constituencyData,
-    mergeSettings: (data) => mergeAppSettings(staticSettings, data)
+    constituencyData: await constituencyData
   });
   if (!selectionData) error(500, t('error.default'));
   const { appSettings, dataRoot } = selectionData;

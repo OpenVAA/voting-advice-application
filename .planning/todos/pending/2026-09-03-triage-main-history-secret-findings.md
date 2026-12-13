@@ -1,6 +1,9 @@
 ---
 tags: [ci, improvement]
 keywords: [trufflehog, secret-scan, git-history, credentials]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Triage the ~21 trufflehog findings in `origin/main`'s history

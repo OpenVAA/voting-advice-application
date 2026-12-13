@@ -38,7 +38,6 @@ Lists the ways the project lets a visitor register, and leads each where it must
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -63,7 +62,8 @@ Lists the ways the project lets a visitor register, and leads each where it must
   // The notice for a browser that has confirmed an address
   ////////////////////////////////////////////////////////////////////
 
-  const registeredNoticeTitleId = getUUID();
+  const uid = $props.id();
+  const registeredNoticeTitleId = `${uid}-registered-notice-title`;
   let titleHeading: HTMLHeadingElement | undefined = $state();
   /** Whether the notice was dismissed while the page is shown. */
   let registeredDismissed = $state(false);
@@ -106,9 +106,9 @@ Lists the ways the project lets a visitor register, and leads each where it must
   // The panels' forms
   ////////////////////////////////////////////////////////////////////
 
-  const emailFormId = getUUID();
-  const codeFormId = getUUID();
-  const providerFormId = getUUID();
+  const emailFormId = `${uid}-email-form`;
+  const codeFormId = `${uid}-code-form`;
+  const providerFormId = `${uid}-provider-form`;
 
   /** The entity types the provider's panel registers, in the order they are offered. Not empty while the provider's mode is listed. */
   const providerEntityTypes = $derived(identityProviderEntityTypes(contestantCtx.appSettings));

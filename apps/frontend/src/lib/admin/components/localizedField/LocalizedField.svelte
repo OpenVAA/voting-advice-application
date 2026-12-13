@@ -26,7 +26,7 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
 
 ```tsx
 <LocalizedField
-  label={t('adminApp.contestants.fields.shortName')}
+  label={t('common.shortName')}
   name="short_name"
   {locales}
   values={entity.shortName ?? {}}

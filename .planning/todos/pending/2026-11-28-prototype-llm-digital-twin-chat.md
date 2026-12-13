@@ -10,6 +10,9 @@ files:
   - packages/llm/
   - apps/frontend/src/lib/server/
   - apps/frontend/src/lib/dynamic-components/entityDetails/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Prototype LLM digital twin chat for parties

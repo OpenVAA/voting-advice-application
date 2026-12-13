@@ -13,7 +13,8 @@
  * Env enforcement: the constructor reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `process.env` and THROWS with a descriptive error if either is missing. The admin client it then builds refuses a non-local `SUPABASE_URL` unless `WriterOptions.allowRemote` or `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement is intentionally at construction (not at module import) so pure generators remain env-free — `yarn test:unit` can exercise them without an env fixture. Callers that need the write path (the CLI, and the tests/ subclass integration tests) see a loud, actionable error before any admin client is created.
  *
  * Rollback semantics:
- *   - `bulk_import` runs as a SINGLE PL/pgSQL transaction (SECURITY INVOKER; migration line 2738). A mid-collection FK / constraint violation aborts the RPC and nothing commits — the 10 bulk-import tables roll back atomically.
+ *   - A dataset of at most `BULK_CALL_MAX_ROWS` (1,000) rows, which is every E2E template and the `default` template, goes to `bulk_import` in ONE call, a single PL/pgSQL transaction (SECURITY INVOKER). A mid-collection FK / constraint violation aborts the RPC and nothing commits — the 10 bulk-import tables roll back atomically.
+ *   - A larger dataset, such as the `load` template's election-scale candidate list, goes in several calls of at most that many rows (`planImportCalls` in `./bulkCalls`), because one call would outlast a hosted project's `statement_timeout`. Each call is its own transaction: a failed call leaves the calls before it committed, and its error names the call. Re-running the seed completes the write, since `bulk_import` upserts by external id; `seed:teardown` removes it.
  *   - `importAnswers` and `linkQuestionScopes` run in SEPARATE transactions. A failure there leaves `bulk_import` rows committed. That is acceptable because generators pre-validate refs in memory, so most orphan-FK cases are caught client-side before the RPC fires.
  *   - `updateAppSettings` runs one `merge_jsonb_column` RPC per row, or two for a row that names a `SETTINGS_REPLACED_WHOLE` member: first a merge that sets that path to `null`, then the row. Each RPC is its own transaction, so a failure between the two leaves that member `null`.
  *   - The settings are parsed before Pass 1, so a refused settings row writes nothing. A question reference that names no question is found only at Pass 5, once the questions are written, so it fails the write after the entity rows are committed.
@@ -27,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { StoredSettingsSchema } from '@openvaa/app-shared';
 import { assertKnownRowProps } from './assertKnownRowProps';
 import { resolveAppSettingsExternalIds, settingsContainsExternalIdRefs } from './resolveAppSettingsExternalIds';
-import { SupabaseAdminClient } from './supabaseAdminClient';
+import { SupabaseAdminClient, supabaseSecretKey } from './supabaseAdminClient';
 
 /**
  * Absolute path to the committed portrait assets directory.
@@ -59,9 +60,9 @@ export class Writer {
    *
    * THROWS if `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing from `process.env`, or if `SUPABASE_URL` is not local and neither `opts.allowRemote` nor `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement at construction means the pure generators stay env-free.
    *
-   * @throws Error when either required env var is missing. Error messages
-   *         name the env var and point to `supabase start` / `supabase status -o env`.
-   *         The secret key's also names the retired variable it replaces.
+   * @throws Error when `SUPABASE_URL` is missing; the message points to `supabase start`.
+   * @throws Error when `SUPABASE_SECRET_KEY` is missing, thrown by {@link supabaseSecretKey}; the message names the retired
+   *         variable it replaces and points to `yarn workspace @openvaa/supabase supabase status -o env`.
    * @throws Error when `SUPABASE_URL` is not local and no opt-out is set.
    */
   constructor(opts: WriterOptions = {}) {
@@ -73,14 +74,7 @@ export class Writer {
           'Expected format: http://127.0.0.1:54321'
       );
     }
-    if (!process.env.SUPABASE_SECRET_KEY) {
-      throw new Error(
-        'SUPABASE_SECRET_KEY is required but not set. ' +
-          'It replaces SUPABASE_SERVICE_ROLE_KEY, which is no longer read: rename that variable. ' +
-          'For a local stack the value is the SECRET_KEY line of `supabase status -o env`.'
-      );
-    }
-    this.client = new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, opts.projectId, {
+    this.client = new SupabaseAdminClient(process.env.SUPABASE_URL, supabaseSecretKey(), opts.projectId, {
       allowRemote: opts.allowRemote
     });
     this.logger = opts.logger ?? (() => {});
@@ -96,7 +90,7 @@ export class Writer {
    *   2. Remove `feedback` and `app_settings` — handled separately.
    *   2b. **Pass 0** — `assertKnownRowProps`, called on the pre-deletion `data` Throws on the first row property the pipeline does not read, or that the RPC's `skip_columns` would discard, naming the key, the collection and the row's `external_id`. Runs on the PRE-DELETION `data`, so `app_settings`, `feedback`, `accounts` and `projects` are guarded rather than silently exempt — see the call site.
    *   2c. **Pass 0b** — every `app_settings` row is parsed with `StoredSettingsSchema`, its question references stood in for by a placeholder id, since the questions are not written yet. A refused row throws, naming the template and each refused path, before anything is written.
-   *   3. `bulkImport` — single transaction write of 10 tables (rollback is atomic; `bulk_import` runs inside a single transaction, so any collection-level failure rolls back the entire batch).
+   *   3. `bulkImport` — the write of 10 tables: one transaction for a dataset of at most `BULK_CALL_MAX_ROWS` rows, so any collection-level failure rolls back the entire batch; for a larger dataset one transaction per call, as stated under the rollback semantics above.
    *      `bulk_import`'s internal `processing_order` resolves ref sentinels between collections. An election's constituency groups and a constituency group's constituencies travel as the items' link keys, and `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` after the constituencies and before the first nomination, in the same transaction.
    *   4. `importAnswers` — stitches `candidate.answersByExternalId` → `candidate.answers` JSONB by resolving question external_ids to UUIDs (separate transaction).
    *   5. `linkQuestionScopes` — processes the `_elections` / `_constituencies` sentinels of question categories and questions: updates their `election_ids` / `constituency_ids` JSONB (separate transaction). The constituency join tables are already written by step 3.
@@ -106,7 +100,7 @@ export class Writer {
    *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place (162.1 D-21).
    *
    * @param options.openForVoters - the resolved template's `openForVoters`; both callers (`cli/seed.ts`, the E2E `setupFromTemplate`) pass it, because this method receives rows, not the template.
-   * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual.
+   * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual; both callers pass it.
    * @param options.templateName - the template's name or path, which a refusal of its settings names.
    * @throws Error when an `app_settings` row is refused by `StoredSettingsSchema`; nothing is written then.
    */

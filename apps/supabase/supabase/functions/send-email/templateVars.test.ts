@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { escapeHtml, pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars';
+import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars';
 
 /**
  * Every key `resolve_email_variables` can put in the `variables` JSONB, verbatim from the SQL that builds it.
@@ -120,10 +120,6 @@ describe('renderTemplateHtml (162-REVIEW WR-02)', () => {
     const vars = { 'organization.name': 'Puolue', 'nomination.election.name': 'Vaalit 2027' };
     const text = '{{organization.name}} / {{ nomination.election.name }}';
     expect(renderTemplateHtml(text, vars)).toBe(renderTemplate(text, vars));
-  });
-
-  it('escapeHtml escapes the ampersand first, so an existing reference is not double-decoded', () => {
-    expect(escapeHtml('&lt;')).toBe('&amp;lt;');
   });
 });
 

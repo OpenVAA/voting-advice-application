@@ -60,7 +60,7 @@ import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
-import { messageOf } from '../../utils/messages';
+import { fillMessage, messageOf } from '../../utils/messages';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
@@ -92,10 +92,10 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `address:` a changed address is confirmed at once, a notice reaches both addresses, and only the new one signs in; a taken and a placeholder-domain address are refused.
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
  * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
- * - `detach:` the dialog names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
+ * - `detach:` the prompt in place of the button names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
  * - `invitation:` an unclaimed invitation is reissued to a changed address; the same request posted from another contestant's page is refused and changes nothing.
  * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its actions (403) and the admin write functions.
- * - Axe scans, light and dark: the contestant page, and its confirmation, copy-link and detach dialogs.
+ * - Axe scans, light and dark: the contestant page, its confirmation and copy-link dialogs, and its detach prompt.
  * - `act-as:` the contestant page's Open in Contestant App link opens, in the same tab, the home of a reserved candidate with no account under a banner that names the candidate and no lock, and Exit returns to the contestant page.
  * - `act-as:` acting as that candidate, the admin finds the names read-only, saves an info answer on the profile, an opinion answer and a nomination's election symbol, each read back; the preview leads to the home while a question is unanswered and opens once every one is.
  * - `act-as:` acting as a candidate that has an editor, the admin meets no terms, set-password or address gate and no Log out, in the top bar or on the home, also after a reload; no terms acceptance is written and the editor's account is issued no session.
@@ -250,7 +250,7 @@ test.describe('the contestant list', () => {
     await expect(list.fieldCell(fullNameOf(CANDIDATE_C), 'externalId')).toHaveText(CANDIDATE_C.externalId);
 
     const fix = fullNameOf(CANDIDATE_FIX);
-    await expect(list.fieldCell(fix, 'state')).toHaveText(messageOf(MESSAGES, 'states.signedIn'));
+    await expect(list.fieldCell(fix, 'state')).toHaveText(messageOf(MESSAGES, 'states.email'));
     await expect(list.fieldCell(fix, 'email')).toHaveText(personas.candidate.email);
 
     const idp = fullNameOf(CANDIDATE_IDP);
@@ -305,8 +305,9 @@ test.describe('the contestant list', () => {
     );
 
     await page.reload();
+    await list.expectLoaded();
     await list.expectUrl({ tab: 'organization' });
-    await expect(list.row(ORGANIZATION.name)).toBeVisible({ timeout: 30_000 });
+    await expect(list.row(ORGANIZATION.name)).toBeVisible();
     await expect(
       page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX.organization}`)
     ).toHaveAttribute('aria-selected', 'true');
@@ -388,7 +389,8 @@ test.describe('the contestant list', () => {
 
     // The page is in the address: a page past the last shows nothing, and its previous-page link keeps the search and the filters.
     await list.open({ q: CANDIDATE_A.lastName, state: 'none', page: '2' });
-    await expect(page.getByTestId(LIST_TEST_IDS.noResult)).toBeVisible({ timeout: 30_000 });
+    await list.expectLoaded();
+    await expect(page.getByTestId(LIST_TEST_IDS.noResult)).toBeVisible();
     await expect(page.getByTestId(LIST_TEST_IDS.pager)).toBeVisible();
     await list.previousPage();
     await list.expectUrl({ q: CANDIDATE_A.lastName, state: 'none', page: null });
@@ -399,8 +401,10 @@ test.describe('the contestant list', () => {
   test("refusal: a candidate and another project's admin are refused the list page", async ({ browser, page }) => {
     // The control: the project's admin is shown the list at the same address.
     await signInToAdminApp(page, personas.admin);
-    await createAdminContestantsList(page).open();
-    await expect(page.getByTestId(LIST_TEST_IDS.table)).toBeVisible({ timeout: 30_000 });
+    const list = createAdminContestantsList(page);
+    await list.open();
+    await list.expectLoaded();
+    await expect(page.getByTestId(LIST_TEST_IDS.table)).toBeVisible();
 
     const contestantContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const contestantPage = await contestantContext.newPage();
@@ -592,7 +596,7 @@ test.describe('the contestant page', () => {
 
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
-    await contestant.field('first_name').fill(renamed);
+    await contestant.fillField('first_name', renamed);
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(renamed);
@@ -617,7 +621,8 @@ test.describe('the contestant page', () => {
     // A party's short name: one locale saved, every other stored locale kept.
     await contestant.open('organization', await entityIdOf(ORGANIZATION.externalId));
     await expect(contestant.field('short_name', 'en')).toHaveValue(ORGANIZATION.shortName);
-    await contestant.field('short_name', 'fi').fill('ACP-fi');
+    await contestant.openFieldTranslations('short_name');
+    await contestant.fillField('short_name', 'ACP-fi', 'fi');
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     const organization = await adminContestants.readEntity(ORGANIZATION.externalId);
@@ -665,7 +670,7 @@ test.describe('the contestant page', () => {
 
     const confirmDialog = await contestant.openConfirmDialog();
     await expect(confirmDialog).toContainText(
-      messageOf(MESSAGES, 'dialogs.confirm.body').replace('{contestant}', fixName)
+      fillMessage(messageOf(MESSAGES, 'dialogs.confirm.body.candidate'), { contestant: fixName })
     );
     await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
@@ -675,7 +680,7 @@ test.describe('the contestant page', () => {
 
     const unconfirmDialog = await contestant.openConfirmDialog();
     await expect(unconfirmDialog).toContainText(
-      messageOf(MESSAGES, 'dialogs.unconfirm.body').replace('{contestant}', fixName)
+      fillMessage(messageOf(MESSAGES, 'dialogs.unconfirm.body'), { contestant: fixName })
     );
     await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
     await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {
@@ -701,7 +706,7 @@ test.describe('the contestant page', () => {
     // Another writer changes the last name after the page was read.
     await adminContestants.writeEntityNames(CANDIDATE_FIX.externalId, { last_name: elsewhere });
 
-    await contestant.field('first_name').fill(draft);
+    await contestant.fillField('first_name', draft);
     await contestant.saveFields();
     await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), {
       timeout: TIMEOUTS.slowPage
@@ -714,7 +719,7 @@ test.describe('the contestant page', () => {
     );
 
     // Saving again writes the admin's edit over the current row and keeps the other writer's change.
-    await contestant.field('first_name').fill(draft);
+    await contestant.fillField('first_name', draft);
     const saveReloaded = nextPageDataReload(page);
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
@@ -800,11 +805,11 @@ test.describe('the contestant page', () => {
     const account = contestant.account(personas.candidate.email);
 
     await contestant.changeAddress(account, personas.admin.email);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.taken'), {
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.inUse'), {
       timeout: TIMEOUTS.slowPage
     });
     await contestant.changeAddress(account, PLACEHOLDER_DOMAIN_ADDRESS);
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.placeholder'), {
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.placeholderAddress'), {
       timeout: TIMEOUTS.slowPage
     });
     expect(await adminContestants.personaExists(personas.candidate.email)).toBe(true);
@@ -818,8 +823,10 @@ test.describe('the contestant page', () => {
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
     const dialog = await contestant.openCopyLinkDialog(contestant.account(personas.candidate.email));
-    await expect(dialog).toContainText(messageOf(MESSAGES, 'dialogs.copyLink.body').replace('{contestant}', fixName));
-    await expect(dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-link`)).toHaveCount(0);
+    await expect(dialog).toContainText(
+      fillMessage(messageOf(MESSAGES, 'dialogs.copyLink.body'), { contestant: fixName })
+    );
+    await expect(dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-value`)).toHaveCount(0);
     const link = await contestant.showCopiedLink(dialog);
     assertSignInLinkShape(link, { locale: 'en', type: 'recovery' });
     await contestant.closeCopyLinkDialog(dialog);
@@ -896,10 +903,11 @@ test.describe('the contestant page', () => {
 
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', id);
-    const dialog = await contestant.openDetachDialog(contestant.account(personas.candidate.email));
-    await expect(dialog).toContainText(personas.candidate.email);
-    await expect(dialog).toContainText(fixName);
-    await dialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.detach'), exact: true }).click();
+    const account = contestant.account(personas.candidate.email);
+    const prompt = await contestant.openDetachPrompt(account);
+    await expect(prompt).toContainText(personas.candidate.email);
+    await expect(prompt).toContainText(fixName);
+    await contestant.confirmDetach(account);
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.detached'), {
       timeout: TIMEOUTS.slowPage
     });
@@ -961,11 +969,14 @@ test.describe('the contestant page', () => {
   test("refusal: a candidate and another project's admin are refused the contestant page, its actions (403) and the admin RPCs", async ({
     browser,
     page,
+    adminContestants,
     adminContestantPage: contestant
   }) => {
     const id = await entityIdOf(CANDIDATE_FIX.externalId);
     const path = contestantPageAddress('candidate', id);
     const unknownUser = crypto.randomUUID();
+    const versionOf = async (): Promise<string> =>
+      String((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.updated_at);
 
     // The controls: the project's admin is shown the page, an action of it answers past the gate, and an admin function answers past its own.
     await signInToAdminApp(page, personas.admin);
@@ -1000,14 +1011,22 @@ test.describe('the contestant page', () => {
       await outsiderSession.close();
       await context.close();
 
-      const version = String(
-        (await new SupabaseAdminClient().findData('candidates', { id: { $eq: id } })).data?.[0]?.updated_at
+      // The confirmation is the property only an administrator sets: the candidate, the entity's own editor, is refused it by enforce_entity_immutability, and another project's admin reads no row to write.
+      const version = await versionOf();
+      const write = await rpcAs(persona, 'update_entity_properties', {
+        p_entity_type: 'candidate',
+        p_entity_id: id,
+        p_properties: { confirmed: true },
+        p_expected_version: version
+      });
+      expect(write.code, 'update_entity_properties').toBe('P0001');
+      expect((write.body as { message?: string }).message, 'update_entity_properties').toMatch(
+        persona === personas.candidate
+          ? /requires the entity\.confirm permission/
+          : /^Entity not found or access denied/
       );
+      expect(await versionOf(), 'the refused write left the row as it was').toBe(version);
       const calls: Array<[string, Record<string, unknown>]> = [
-        [
-          'admin_update_entity',
-          { p_entity_type: 'candidate', p_entity_id: id, p_changes: { first_name: 'X' }, p_expected_version: version }
-        ],
         ['admin_detach_entity_editor', { p_entity_type: 'candidate', p_entity_id: id, p_user_id: unknownUser }],
         [
           'admin_create_invitation',
@@ -1092,9 +1111,9 @@ test.describe('the contestant page', () => {
 
   declareLightAndDarkScans(
     {
-      name: 'admin-contestant-detach-dialog',
+      name: 'admin-contestant-detach-prompt',
       routeId: 'AdminAppContestant',
-      contentTestId: PAGE_TEST_IDS.detachBody,
+      contentTestId: `${PAGE_TEST_IDS.detach}-prompt`,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
         await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
@@ -1102,10 +1121,10 @@ test.describe('the contestant page', () => {
       reach: async (page) => {
         const contestant = createAdminContestantPage(page);
         await contestant.expectLoaded();
-        await contestant.openDetachDialog(contestant.account(personas.candidate.email));
+        await contestant.openDetachPrompt(contestant.account(personas.candidate.email));
       },
       proveReach: async (page) => {
-        await expect(page.getByTestId(PAGE_TEST_IDS.detachBody)).toContainText(personas.candidate.email);
+        await expect(page.getByTestId(`${PAGE_TEST_IDS.detach}-prompt`)).toContainText(personas.candidate.email);
       }
     },
     test
@@ -1215,7 +1234,7 @@ test.describe('acting as a contestant', () => {
     await signInToAdminApp(page, personas.admin);
 
     // The profile: the names are read-only, and an info answer is saved as it is typed.
-    await pages.entityPages.open(alpha, 'profile');
+    await pages.entityPages.request(alpha, 'profile');
     await pages.entityPages.expectOnProfile(alpha);
     await pages.profile.expectLoaded();
     await pages.banner.expectBanner(alphaName);
@@ -1256,12 +1275,12 @@ test.describe('acting as a contestant', () => {
     expect(municipal?.election_symbol).toBe(ACT_AS_SYMBOL);
 
     // The preview follows the contestant's rule: closed, and led to the home, while a question is unanswered; open once every question is answered.
-    await pages.entityPages.open(alpha, 'preview');
+    await pages.entityPages.request(alpha, 'preview');
     await pages.entityPages.expectOnHome(alpha);
     await pages.banner.expectBanner(alphaName);
     await expect(page.getByTestId(testIds.contestant.home.preview)).toHaveAttribute('data-preview', 'closed');
     await adminContestants.copyAnswers(FULLY_ANSWERED_CANDIDATE, CANDIDATE_A.externalId);
-    await pages.entityPages.open(alpha, 'preview');
+    await pages.entityPages.request(alpha, 'preview');
     await pages.entityPages.expectOnPreview(alpha);
     await pages.banner.expectBanner(alphaName);
   });
@@ -1347,14 +1366,14 @@ test.describe('acting as a contestant', () => {
     const stored = () => storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_INFO_QUESTION.externalId);
     const pages = actAsPagesOf(page);
     await signInToAdminApp(page, personas.admin);
-    await pages.entityPages.open(fix, 'profile');
+    await pages.entityPages.request(fix, 'profile');
     await pages.entityPages.expectOnProfile(fix);
     await pages.profile.expectLoaded();
     await pages.banner.expectBanner(fixName);
 
     const own = await contestantSignedIn(browser, personas.candidate, fix);
     const ownPages = actAsPagesOf(own.page);
-    await ownPages.entityPages.open(fix, 'profile');
+    await ownPages.entityPages.request(fix, 'profile');
     await ownPages.entityPages.expectOnProfile(fix);
     await ownPages.profile.expectLoaded();
     await ownPages.banner.expectNoBanner();
@@ -1403,16 +1422,19 @@ test.describe('acting as a contestant', () => {
       .not.toBe('null');
     expect(await byAdmin('answers.write')).toHaveLength(1);
 
-    await pages.entityPages.open(fix, 'profile');
+    await pages.entityPages.request(fix, 'profile');
     await pages.entityPages.expectOnProfile(fix);
     await pages.profile.expectLoaded();
     await pages.profile.uploadPortrait({ path: PORTRAIT });
     await pages.profile.expectLogo();
     await pages.profile.save({ expect: 'navigation' });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toBeNull();
-    const profileWrites = await byAdmin('profile.write');
-    expect(profileWrites).toHaveLength(1);
-    expect(profileWrites[0].fields).toContain('image');
+    // update_entity_properties records an image as `entity.image`, and the unchanged names and colour add no row.
+    const imageWrites = await byAdmin('entity.image');
+    expect(imageWrites).toHaveLength(1);
+    expect(imageWrites[0].fields).toEqual(['image']);
+    expect(await byAdmin('profile.write')).toHaveLength(0);
+    expect(await byAdmin('entity.update')).toHaveLength(0);
 
     await pages.nominationEditor.openStep(fix, 'details', {
       elections: [ELECTION_EXTERNAL_IDS.regional],
@@ -1428,7 +1450,7 @@ test.describe('acting as a contestant', () => {
 
     await contestant.open('candidate', await adminContestants.entityIdOf(CANDIDATE_FIX.externalId));
     // The audit rows on the reserved row stay across tests, so the entries are those of this test's admin.
-    for (const action of ['answersWrite', 'profileWrite', 'nominationsWrite']) {
+    for (const action of ['answersWrite', 'entityImage', 'nominationsWrite']) {
       const entry = contestant
         .historyEntries()
         .filter({ hasText: messageOf(MESSAGES, `history.actions.${action}`) })
@@ -1468,7 +1490,7 @@ test.describe('acting as a contestant', () => {
     await signInToAdminApp(page, personas.admin);
     await page.goto(home, { waitUntil: 'domcontentloaded' });
     await createContestantActAsBanner(page).expectBanner(alphaName);
-    expect((await rpcAs(personas.admin, 'admin_get_entity_user_data', entity)).body).toEqual([
+    expect((await rpcAs(personas.admin, 'get_entity_user_data', entity)).body).toEqual([
       expect.objectContaining({ id })
     ]);
     const cookieName = await sessionCookieNameOf(page);
@@ -1484,13 +1506,13 @@ test.describe('acting as a contestant', () => {
       await createContestantActAsBanner(outsider).expectNoBanner();
       await context.close();
 
-      const userData = await rpcAs(persona, 'admin_get_entity_user_data', entity);
+      const userData = await rpcAs(persona, 'get_entity_user_data', entity);
       expect(userData.status).toBe(200);
       expect(userData.body).toEqual([]);
-      const nominations = await rpcAs(persona, 'admin_get_entity_nominations', entity);
+      const nominations = await rpcAs(persona, 'get_entity_nominations', entity);
       expect(nominations.status).toBe(200);
       expect(nominations.body).toBeNull();
-      const parentOptions = await rpcAs(persona, 'admin_get_nomination_parent_options', { ...entity, p_contests: [] });
+      const parentOptions = await rpcAs(persona, 'get_nomination_parent_options', { ...entity, p_contests: [] });
       expect(parentOptions.status).toBe(200);
       expect(parentOptions.body).toBeNull();
 
@@ -1531,7 +1553,7 @@ test.describe('acting as a contestant', () => {
       contentTestId: testIds.contestant.profile.identity,
       open: async (page) => {
         await signInToAdminApp(page, personas.admin);
-        await createContestantEntityPages(page, new SupabaseAdminClient()).open(reserved(CANDIDATE_A), 'profile');
+        await createContestantEntityPages(page, new SupabaseAdminClient()).request(reserved(CANDIDATE_A), 'profile');
       },
       reach: (page) => createContestantProfilePage(page).expectLoaded(),
       proveReach: async (page) => {

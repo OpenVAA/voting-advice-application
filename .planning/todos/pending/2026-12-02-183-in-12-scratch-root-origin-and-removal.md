@@ -10,6 +10,9 @@ files:
   - infra/envs/scratch/supabase/main.tf
 tags: [terraform, supabase, auth]
 keywords: [scratch-root, throwaway-project, public_origin, site_url, redirect-allow-list]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -7,18 +7,17 @@
     "organizationMatching": {
       "content": [
         {
-          "declarations": ["input partyMatchingMethod"],
-          "selectors": ["partyMatchingMethod"],
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
           "match": {
-            "partyMatchingMethod=answersOnly": "<p>The party results have been calculated based on the answers provided by the parties.</p> ",
-            "partyMatchingMethod=impute": "<p>The party results have been calculated based on their provided answers or, if a party has not answered the questions, from the mode or median of its candidates' responses in the constituency.</p> <p>Note that a party's candidates may disagree with their party on certain issues, so this calculated stance may not fully represent the party's official position.</p>",
-            "partyMatchingMethod=*": "<p>The party results have been calculated based on their provided answers or, if a party has not answered the questions, based on the responses of its candidates in the constituency.</p>"
+            "organizationMatching=answersOnly": "<p>The party results have been calculated based on the answers provided by the parties.</p> ",
+            "organizationMatching=impute": "<p>The party results have been calculated based on their provided answers or, if a party has not answered the questions, from the mode or median of its candidates' responses in the constituency.</p> <p>Note that a party's candidates may disagree with their party on certain issues, so this calculated stance may not fully represent the party's official position.</p>",
+            "organizationMatching=*": "<p>The party results have been calculated based on their provided answers or, if a party has not answered the questions, based on the responses of its candidates in the constituency.</p>"
           }
         }
       ],
       "title": "Party Matching"
     },
-    "returnButton": "Return Home",
     "source": {
       "content": "The source code for the application is available on",
       "sitename": "GitHub",

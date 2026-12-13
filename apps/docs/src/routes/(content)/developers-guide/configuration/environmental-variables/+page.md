@@ -26,7 +26,7 @@ The dev server restarts by itself when you edit the root `.env`.
 
 ## The Edge Function `.env`
 
-The local Edge runtime does not read the repo-root `.env`. The three Edge Functions read `apps/supabase/supabase/functions/.env`:
+The local Edge runtime does not read the repo-root `.env`. The four Edge Functions read `apps/supabase/supabase/functions/.env`:
 
 ```bash
 cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
@@ -62,27 +62,25 @@ A Supabase project has two kinds of API key, and no key is a pair between the tw
 - **The publishable key**, `sb_publishable_` followed by its token, acts as the `anon` role. It is public by design: the frontend server and every browser send it, and row-level security decides what it reaches. The root `.env` assigns it once, as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Because every page publishes that value, the frontend server refuses to start, and a client refuses to be created, when it holds a secret key or a JWT whose role is `service_role`.
 - **The secret key**, `sb_secret_` followed by its token, acts as the `service_role` role and bypasses row-level security. Nothing in the frontend reads it. The root `.env` assigns it once, as `SUPABASE_SECRET_KEY`, for the seed tool, the E2E wrapper and the E2E specs; it has no `PUBLIC_` twin.
 
-Where a stack or a deployment still issues the legacy JWTs, the anon JWT works as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The service-role JWT does not work as `SUPABASE_SECRET_KEY`: the Edge Functions accept it only when the platform gives them no secret key, so `account-access` would ignore the requests the E2E suite signs with it.
+Where a stack or a deployment still issues the legacy JWTs, the anon JWT works as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. In the root `.env`, the service-role JWT does not work as `SUPABASE_SECRET_KEY`, and `scripts/assert-env-names-current.mjs` refuses it: the Edge Functions accept it only when the platform gives them no secret key, so `account-access` would ignore the requests the E2E suite signs with it. The [Bootstrap](#bootstrap) run still accepts a service-role JWT as `SUPABASE_SECRET_KEY`, where a deployment still uses one.
 
-The Edge Functions take their keys from the platform, not from either `.env`. Each reads the entry of the platform's JSON dictionary, `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS`, that `FUNCTIONS_PUBLISHABLE_KEY_NAME` or `FUNCTIONS_SECRET_KEY_NAME` names, and falls back to the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, only when that entry is missing. The functions' `.env` template lists none of the four key variables. It does declare the two names, with the value `default`, the name the local stack always gives its keys, and the functions refuse to run without them; a hosted project sets them through the Supabase root's variables `functions_publishable_key_name` and `functions_secret_key_name`.
+The Edge Functions take their keys from the platform, not from either `.env`; [Edge Functions § Configuration](/developers-guide/backend/edge-functions#configuration) describes how they pick one.
 
-A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY`, or whose `SUPABASE_SECRET_KEY` holds a JWT, is refused by `scripts/assert-env-names-current.mjs`, which runs first in `yarn dev`, the seed commands, `yarn check:env-local` and the E2E wrapper; see [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
-
-The functions' `.env` takes the same renames, and `yarn check:env-local` refuses it on the same lines. Since no function reads a key from that file, each of those lines may be deleted there instead. A functions' `.env` copied before the two key-name variables existed lacks `FUNCTIONS_SECRET_KEY_NAME=default` and `FUNCTIONS_PUBLISHABLE_KEY_NAME=default`: copy both from `apps/supabase/supabase/functions/.env.example`. `yarn check:env-local` names each line still retired and each required variable still missing, and prints no value.
+A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY`, or whose `SUPABASE_SECRET_KEY` holds a JWT, is refused by `scripts/assert-env-names-current.mjs`; [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows how to fix it.
 
 ## Reading variables in the frontend
 
 SvelteKit sees only the variables that [`src/env.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/env.ts) declares, each read at run time. Two modules hand them to the rest of the app, and every other module imports a `constants` object from one of them:
 
-- [`#lib/utils/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$app/env/public`, through `#lib/utils/publicEnv.ts`: the `PUBLIC_` variables, usable anywhere.
-- [`#lib/server/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$app/env/private`, through `#lib/server/privateEnv.ts`: the private variables, usable only on the server.
+- [`#lib/utils/constants.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$app/env/public`, through `#lib/utils/publicEnv.ts`: the `PUBLIC_` variables, usable anywhere.
+- [`#lib/server/constants.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$app/env/private`, through `#lib/server/privateEnv.ts`: the private variables, usable only on the server.
 
 ```ts
 import { constants } from '#lib/utils/constants.ts';
 const projectId = constants.PUBLIC_PROJECT_ID;
 ```
 
-Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
+Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `idura-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
 
 Because `src/env.ts` declares every variable as dynamic, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
 
@@ -131,11 +129,11 @@ Measure the depth on the running deployment rather than counting proxies on pape
 
 All three are in seconds and are read by the frontend server when it starts.
 
-| Variable             | What it does                                                                                                                                                     | When unset                 | Set in a deployment                     |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------- |
-| `KEEP_ALIVE_TIMEOUT` | How long the server keeps an idle connection open. Set it above the load balancer's idle timeout, so the load balancer, not the server, closes idle connections. | Node's default, 5 seconds  | Task environment, `value` (`65` on AWS) |
-| `HEADERS_TIMEOUT`    | How long the server waits for a request's headers. Set it above `KEEP_ALIVE_TIMEOUT`, so a reused connection is never cut while its next request is arriving.    | Node's default, 60 seconds | Task environment, `value` (`66` on AWS) |
-| `SHUTDOWN_TIMEOUT`   | How long the server waits for requests in flight after a stop signal before it exits. Set it below the container's stop timeout, so the process exits by itself. | `30`                       | Task environment, `value` (`25` on AWS) |
+| Variable             | What it does                                                                                                                                                                                                                                                                                                 | When unset                 | Set in a deployment                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- | --------------------------------------- |
+| `KEEP_ALIVE_TIMEOUT` | How long the server keeps an idle connection open. Set it above the load balancer's idle timeout, so the load balancer, not the server, closes idle connections.                                                                                                                                             | Node's default, 5 seconds  | Task environment, `value` (`65` on AWS) |
+| `HEADERS_TIMEOUT`    | How long the server waits for a request's headers. Set it above `KEEP_ALIVE_TIMEOUT`, so a reused connection is never cut while its next request is arriving.                                                                                                                                                | Node's default, 60 seconds | Task environment, `value` (`66` on AWS) |
+| `SHUTDOWN_TIMEOUT`   | How long the server waits for requests in flight after a stop signal before it exits. Set it at least 15 seconds below the container's stop timeout: after the drain the server forwards its queued analytics in one call, with a 10-second timeout, and exits by itself at most 11 seconds after the drain. | `30`                       | Task environment, `value` (`25` on AWS) |
 
 ## Analytics
 
@@ -162,10 +160,9 @@ The frontend server reads these when it starts; none is `PUBLIC_`, so none reach
 
 [Bank authentication](/developers-guide/contestant-app/bank-authentication) describes the flow, and [`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md) explains how to make the keys. The `PUBLIC_` and private variables are read by the frontend server, the `PUBLIC_` ones by browsers too, and the un-prefixed twins by `identity-callback` from its secrets.
 
-- `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`: `signicat-ftn` or `idura-ftn`. Unset, the frontend falls back to `signicat-ftn`.
+- `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`: `idura-ftn`, the one provider implemented. Unset, the frontend falls back to `idura-ftn`; any other value is refused. Signicat must be configured separately (see [Bank authentication](/developers-guide/contestant-app/bank-authentication)).
 - `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_CLIENT_ID`: the client id at the provider. `identity-callback` checks it as the token's audience.
-- `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`: the private decryption keys, the provider's key-set URL and its issuer. Both providers use them, so change them when you switch providers.
-- For Signicat: `PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT`, `IDENTITY_PROVIDER_TOKEN_ENDPOINT`, `IDENTITY_PROVIDER_CLIENT_SECRET`.
+- `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`: the private decryption keys, the provider's key-set URL and its issuer.
 - For Idura: `IDURA_DOMAIN`, `IDURA_SIGNING_JWKS`, `IDURA_SIGNING_KEY_KID`.
 - `IDENTITY_CALLBACK_SERVER_SECRET`: the secret the frontend server sends to `identity-callback` in the `x-identity-callback-secret` header. The function refuses every request without it. Generate one random value of at least 32 bytes per deployment (for example `openssl rand -hex 32`) and set the same value for the frontend server and as a secret of the function; locally, in the root `.env` and in the functions' `.env`. It is not a `PUBLIC_` variable and never reaches a browser. Without it, bank authentication ends on the error screen with `configuration_error`. The E2E wrapper generates its own for each run.
 
@@ -211,7 +208,6 @@ These are read by the development tooling and set in the root `.env`; no deploym
 - `SUPABASE_URL`: the un-prefixed twin of `PUBLIC_SUPABASE_URL`, which the local Edge runtime sets for the functions itself. The seed tool uses `SUPABASE_URL`, falling back to `PUBLIC_SUPABASE_URL`.
 - `SUPABASE_SECRET_KEY`: the local stack's secret key, which `supabase status -o env` prints, read by the seed tool, the E2E wrapper script and the E2E specs. It bypasses row-level security; see [Bootstrap](#bootstrap).
 - `E2E_PROJECT_ID`: commented out in the template. The E2E harness reads it to override the project its suite owns, `00000000-0000-0000-0000-0000000000e2`. Keep it commented out, as the template says.
-- `LOCAL_DATA_DIR`: the directory of JSON files for the `local` data adapter, read by the frontend server. It is used only when `dataAdapter.type` in the [static settings](/developers-guide/configuration/static-settings) is `local`.
 
 For the local stack, `yarn workspace @openvaa/supabase supabase status -o env` prints the keys (see [Quick start](/developers-guide/quick-start)).
 

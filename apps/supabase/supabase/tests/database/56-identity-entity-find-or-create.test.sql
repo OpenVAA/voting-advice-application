@@ -828,6 +828,7 @@ SELECT
     'IEF: the second pair''s call keeps the first pair''s registration and the identity keys: the user holds both registrations, and the metadata holds the identity keys and the auth service''s members and nothing else'
   );
 
+-- The later sign-in names a provider value the account does not hold yet, so the assertion below can see the metadata rewritten.
 SET
   LOCAL ROLE service_role;
 
@@ -842,7 +843,7 @@ SELECT
           'candidate',
           'Maija',
           'Mäkinen',
-          '{"identity_provider": "signicat-ftn", "identity_match_prop": "sub", "identity_match_value": "ief-match-6", "hetu": null, "birthdate": null}'::jsonb
+          '{"identity_provider": "other-ftn", "identity_match_prop": "sub", "identity_match_value": "ief-match-6", "hetu": null, "birthdate": null}'::jsonb
         )::text,
         true
       )
@@ -863,7 +864,7 @@ SELECT
         auth.users u
       WHERE
         u.id = 'cccccccc-cccc-cccc-cccc-0000000056a6'
-    ) = 'signicat-ftn'
+    ) = 'other-ftn'
     AND (
       SELECT
         t56_registrations (u.id)

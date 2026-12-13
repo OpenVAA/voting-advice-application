@@ -10,6 +10,9 @@ related-phases: [77]
 related-requirements: [SETTINGS-02]
 tags: [voter, frontend, contexts, feat]
 keywords: [voter-app, answer-info, product-gap, open-comments, customData.allowOpen, open-answer, allow-open, voter-comments]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # SETTINGS-02 voter-side `answer.info` authoring PRODUCT-GAP

@@ -14,6 +14,10 @@ trigger: |
   DATA_END
 created: 2026-09-21
 updated: 2026-09-21
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: awaiting_human_verify
 ---
 
 # Debug: Idura bank auth — empty client_id, same-origin redirect
@@ -950,4 +954,3 @@ files_changed:
   - apps/frontend/src/routes/api/oidc/callback/+server.ts (false closed-set comment corrected;
     actionable log line)
   - apps/frontend/src/routes/api/oidc/token/+server.ts (same, twin call site)
-

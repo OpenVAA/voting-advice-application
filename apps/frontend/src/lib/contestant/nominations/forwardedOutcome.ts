@@ -12,13 +12,6 @@ export type ForwardedOutcome = 'changed';
 /** The entity whose save an outcome is held for. */
 export type ForwardedOutcomeEntity = { type: string; id: string };
 
-const held = new Map<string, ForwardedOutcome>();
-
-/** The key of an entity's held outcome. */
-function keyOf(entity: ForwardedOutcomeEntity): string {
-  return `${entity.type}:${entity.id}`;
-}
-
 /** Hold an outcome for an entity, before the re-read that may forward the user, and take it back on the step that shows it. */
 export const forwardedOutcome = {
   /**
@@ -41,3 +34,10 @@ export const forwardedOutcome = {
     return outcome;
   }
 };
+
+const held = new Map<string, ForwardedOutcome>();
+
+/** The key of an entity's held outcome. */
+function keyOf(entity: ForwardedOutcomeEntity): string {
+  return `${entity.type}:${entity.id}`;
+}

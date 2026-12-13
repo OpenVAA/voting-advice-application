@@ -19,7 +19,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { readReport, ReportError, resolveFromRepo } from './e2e-report.mjs';
+import { COLOUR, readReport, ReportError, resolveFromRepo, VOID_MARKER } from './e2e-report.mjs';
 
 const args = process.argv.slice(2);
 let runDir = '';
@@ -66,13 +66,9 @@ function testsOf(runDirectory, role) {
   }
 }
 
-const VOID_MARKER = 'VOID-host-suspend.txt';
 const isVoid = fs.existsSync(path.join(dir, VOID_MARKER));
 
 const tests = testsOf(dir, 'the run');
-
-/** Colour sequences, removed before a log line is parsed. */
-const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
 
 /** The run phases, by offset from the run's start. */
 const BUCKETS = [

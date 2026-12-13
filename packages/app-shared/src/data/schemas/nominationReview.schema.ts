@@ -1,22 +1,25 @@
+import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
+import { SERVED_ENTITY_TYPES } from '../../settings/contestantAppSettings';
 
 /**
- * The answers an administrator's nomination review reads, and the actions it sends: the pending-tasks queue (`admin_pending_tasks`), the actions and their per-row outcomes (`admin_nomination_actions`), a name-change request's reply (`request_entity_name_change`), an entity's notices (`get_entity_notices`, `admin_get_entity_notices`), an entity's nomination panel (`admin_get_nomination_panel`), a project's parties or alliances and the `notify` result of the `contestant-admin` Edge Function.
+ * The answers an administrator's nomination review reads, and the actions it sends: the pending-tasks queue (`admin_pending_tasks`), the actions and their per-row outcomes (`admin_nomination_actions`), a name-change request's reply (`request_entity_name_change`), an entity's notices (`get_entity_notices`), an entity's nomination panel (`admin_get_nomination_panel`), a project's parties or alliances and the `notify` result of the `contestant-admin` Edge Function.
  *
  * Every object is strict at its own level, because strictness does not descend: a key the producer adds without this file following is a refused answer rather than a silently dropped field. Every version is the `updated_at` string exactly as PostgREST delivered it, passed back untouched.
  */
 
 /** The kinds of pending task, as `admin_pending_tasks` names them. */
-export const QUEUE_KINDS = [
+export const PENDING_TASK_KINDS = [
   'requested-party',
   'requested-alliance',
-  'placeholder',
+  'provisional',
   'unconfirmed',
   'name-change'
 ] as const;
 
 /** A kind of pending task. */
-export type QueueKind = (typeof QUEUE_KINDS)[number];
+export type PendingTaskKind = (typeof PENDING_TASK_KINDS)[number];
 
 /** The outcomes of one action of `admin_nomination_actions`. */
 export const NOMINATION_ACTION_OUTCOMES = [
@@ -34,27 +37,24 @@ export const NOMINATION_ACTION_OUTCOMES = [
 export type NominationActionOutcome = (typeof NOMINATION_ACTION_OUTCOMES)[number];
 
 /** The entity types the database names. */
-const EntityTypeSchema = z.enum(['candidate', 'organization', 'faction', 'alliance']);
-
-/** Text by locale, as the database stores a localized name. */
-const LocalizedTextSchema = z.record(z.string(), z.string());
+const EntityTypeSchema = z.enum(ENTITY_TYPE);
 
 /** A version: an `updated_at` string as PostgREST delivered it. */
 const VersionSchema = z.string().min(1);
 
-/** An election or a constituency by id and localized name. */
-const NamedSchema = z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable() });
+/** An object by id and localized name: an election, a constituency, or a party or alliance a link or merge can name. */
+const NamedSchema = z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable() });
 
 /** A contestant's name: a candidate's first and last name as one string, another entity's localized name. */
-const ContestantNameSchema = z.union([z.string(), LocalizedTextSchema]).nullable();
+const ContestantNameSchema = z.union([z.string(), LocalizedStringSchema]).nullable();
 
 /** The names a candidate asks for or holds. */
 const CandidateNamesSchema = z.strictObject({ first_name: z.string(), last_name: z.string() });
 
 /** The names an organization asks for or holds. `short_name` is absent when it holds none or a request leaves it as it is, and null in a request that asks for it to be cleared. */
 const OrganizationNamesSchema = z.strictObject({
-  name: LocalizedTextSchema,
-  short_name: LocalizedTextSchema.nullable().optional()
+  name: LocalizedStringSchema,
+  short_name: LocalizedStringSchema.nullable().optional()
 });
 
 /** An entity's names, of a candidate or of an organization. */
@@ -63,18 +63,18 @@ const EntityNamesSchema = z.union([CandidateNamesSchema, OrganizationNamesSchema
 /** The names an entity holds now. An organization's stored name may be null. */
 const CurrentNamesSchema = z.union([
   CandidateNamesSchema,
-  z.strictObject({ name: LocalizedTextSchema.nullable(), short_name: LocalizedTextSchema.optional() })
+  z.strictObject({ name: LocalizedStringSchema.nullable(), short_name: LocalizedStringSchema.optional() })
 ]);
 
 /** What accepting a requested-party group does: link to the one party with the name, refuse because several have it, or create the party. */
 const AcceptEffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('create') }),
   z.strictObject({ type: z.literal('ambiguous') }),
-  z.strictObject({ type: z.literal('link'), entity_id: z.string(), name: LocalizedTextSchema.nullable() })
+  z.strictObject({ type: z.literal('link'), entity_id: z.string(), name: LocalizedStringSchema.nullable() })
 ]);
 
 /** One member of a requested-party group, oldest first. */
-const QueueGroupMemberSchema = z.strictObject({
+const PendingTaskGroupMemberSchema = z.strictObject({
   nomination_id: z.string(),
   version: VersionSchema,
   entity_type: EntityTypeSchema,
@@ -84,21 +84,21 @@ const QueueGroupMemberSchema = z.strictObject({
 });
 
 /** The keys every queue row has. */
-const QueueRowBase = { id: z.string(), sort_at: z.string() };
+const PendingTaskBase = { id: z.string(), sort_at: z.string() };
 
 /** The keys of a requested-parent group, of either kind. */
-const QueueGroupFields = {
-  ...QueueRowBase,
+const PendingTaskGroupFields = {
+  ...PendingTaskBase,
   election: NamedSchema,
   requested_name: z.string(),
   name_key: z.string(),
   parent_required: z.boolean(),
   accept_effect: AcceptEffectSchema,
-  members: z.array(QueueGroupMemberSchema).min(1)
+  members: z.array(PendingTaskGroupMemberSchema).min(1)
 };
 
-/** The keys a placeholder, an unconfirmed nomination and their members name a nomination by. */
-const QueueNominationFields = {
+/** The keys a provisional parent, an unconfirmed nomination and their members name a nomination by. */
+const PendingTaskNominationFields = {
   nomination_id: z.string(),
   version: VersionSchema,
   entity_type: EntityTypeSchema,
@@ -108,32 +108,33 @@ const QueueNominationFields = {
 };
 
 /** A row of the queue, discriminated by `kind`. */
-const QueueRowSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('requested-party'), ...QueueGroupFields }),
-  z.strictObject({ kind: z.literal('requested-alliance'), ...QueueGroupFields }),
+const PendingTaskSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('requested-party'), ...PendingTaskGroupFields }),
+  z.strictObject({ kind: z.literal('requested-alliance'), ...PendingTaskGroupFields }),
   z.strictObject({
-    kind: z.literal('placeholder'),
-    ...QueueRowBase,
-    ...QueueNominationFields,
-    name: LocalizedTextSchema.nullable(),
+    kind: z.literal('provisional'),
+    ...PendingTaskBase,
+    ...PendingTaskNominationFields,
+    name: LocalizedStringSchema.nullable(),
+    entity_confirmed: z.boolean(),
     children_count: z.number().int().nonnegative(),
     parent_required: z.boolean(),
     created_at: z.string()
   }),
   z.strictObject({
     kind: z.literal('unconfirmed'),
-    ...QueueRowBase,
-    ...QueueNominationFields,
+    ...PendingTaskBase,
+    ...PendingTaskNominationFields,
     contestant_name: ContestantNameSchema,
     entity_confirmed: z.boolean(),
     election_symbol: z.string().nullable()
   }),
   z.strictObject({
     kind: z.literal('name-change'),
-    ...QueueRowBase,
+    ...PendingTaskBase,
     request_id: z.string(),
     request_version: VersionSchema,
-    entity_type: z.enum(['candidate', 'organization']),
+    entity_type: z.enum(SERVED_ENTITY_TYPES),
     entity_id: z.string(),
     entity_version: VersionSchema,
     current: CurrentNamesSchema,
@@ -141,11 +142,12 @@ const QueueRowSchema = z.discriminatedUnion('kind', [
   })
 ]);
 
-/** The answer of `admin_pending_tasks`: one page of rows, the number that pass the filters, whether the caller may resolve them, the project's default locale and its elections. */
+/** The answer of `admin_pending_tasks`: one page of rows, the number that pass the filters, whether the caller may resolve the nomination rows (`nomination.confirm`) and the name-change rows (`project.edit_entities`), the project's default locale and its elections. */
 export const PendingTasksPageSchema = z.strictObject({
-  rows: z.array(QueueRowSchema),
+  rows: z.array(PendingTaskSchema),
   total: z.number().int().nonnegative(),
-  may_resolve: z.boolean(),
+  may_resolve_nominations: z.boolean(),
+  may_resolve_names: z.boolean(),
   default_locale: z.string(),
   elections: z.array(NamedSchema)
 });
@@ -156,8 +158,8 @@ const VersionedIdSchema = z.strictObject({ id: z.string(), version: VersionSchem
 /** The most nominations one group action acts on, as `admin_nomination_actions` takes them. */
 export const MAX_ACTION_MEMBERS = 1000;
 
-/** The 1 to {@link MAX_ACTION_MEMBERS} distinct nominations a group action acts on. */
-const MembersSchema = z
+/** The 1 to {@link MAX_ACTION_MEMBERS} distinct nominations one call names with their versions. */
+export const VersionedIdsSchema = z
   .array(VersionedIdSchema)
   .min(1)
   .max(MAX_ACTION_MEMBERS)
@@ -173,18 +175,18 @@ const ColorSchema = z.strictObject({ normal: z.string(), dark: z.string().option
 
 /** One action of `admin_nomination_actions`, discriminated by `action`. */
 export const NominationActionSchema = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('link'), members: MembersSchema, parent_entity_id: z.string() }),
+  z.strictObject({ action: z.literal('link'), members: VersionedIdsSchema, parent_entity_id: z.string() }),
   z.strictObject({
     action: z.literal('create'),
-    members: MembersSchema,
+    members: VersionedIdsSchema,
     entity: z.strictObject({
-      name: LocalizedTextSchema,
-      short_name: LocalizedTextSchema.nullable().optional(),
+      name: LocalizedStringSchema,
+      short_name: LocalizedStringSchema.nullable().optional(),
       color: ColorSchema.nullable().optional()
     })
   }),
-  z.strictObject({ action: z.literal('accept'), members: MembersSchema }),
-  z.strictObject({ action: z.literal('reject'), members: MembersSchema, reason: ReasonSchema }),
+  z.strictObject({ action: z.literal('accept'), members: VersionedIdsSchema }),
+  z.strictObject({ action: z.literal('reject'), members: VersionedIdsSchema, reason: ReasonSchema }),
   z.strictObject({ action: z.literal('confirm'), id: z.string(), version: VersionSchema }),
   z.strictObject({ action: z.literal('unconfirm'), id: z.string(), version: VersionSchema }),
   z.strictObject({
@@ -228,10 +230,10 @@ export const NominationActionsReplySchema = z.strictObject({
   results: z.array(NominationActionResultSchema)
 });
 
-/** What a decided parent notice says: the name asked for, the outcome, and the party it is about. */
+/** What a decided parent notice says: the name asked for, whether an approval created the party, and the party it is about. The outcome is the notice's `status`. */
 const ParentNoticeDetailsSchema = z.strictObject({
   requested: z.string().nullable(),
-  outcome: z.enum(['linked', 'created', 'rejected', 'removed']),
+  created: z.literal(true).optional(),
   parent_entity_type: EntityTypeSchema.optional(),
   parent_entity_id: z.string().optional()
 });
@@ -261,7 +263,7 @@ const EntityNoticeSchema = z.discriminatedUnion('kind', [
   })
 ]);
 
-/** The answer of the two notice reads: the entity's pending name request or null, and its undismissed decided notices, newest first. */
+/** The answer of `get_entity_notices`: the entity's pending name request or null, and its undismissed decided notices, newest first. */
 export const EntityNoticesSchema = z.strictObject({
   pending: z.strictObject({ id: z.string(), updated_at: VersionSchema, requested: EntityNamesSchema }).nullable(),
   notices: z.array(EntityNoticeSchema)
@@ -271,17 +273,17 @@ export const EntityNoticesSchema = z.strictObject({
 const PanelParentSchema = z.strictObject({
   entity_type: EntityTypeSchema,
   entity_id: z.string(),
-  name: LocalizedTextSchema.nullable(),
-  short_name: LocalizedTextSchema.nullable()
+  name: LocalizedStringSchema.nullable(),
+  short_name: LocalizedStringSchema.nullable()
 });
 
 /** One nomination of the admin panel: the `get_entity_nominations` element with its parent's status. */
 const NominationPanelElementSchema = z.strictObject({
   id: z.string(),
   election_id: z.string(),
-  election_name: LocalizedTextSchema.nullable(),
+  election_name: LocalizedStringSchema.nullable(),
   constituency_id: z.string(),
-  constituency_name: LocalizedTextSchema.nullable(),
+  constituency_name: LocalizedStringSchema.nullable(),
   election_round: z.number().int().nullable(),
   election_symbol: z.string().nullable(),
   confirmed: z.boolean(),
@@ -289,7 +291,7 @@ const NominationPanelElementSchema = z.strictObject({
   updated_at: VersionSchema,
   writable: z.boolean(),
   parent: PanelParentSchema.nullable(),
-  parent_status: z.enum(['requested', 'placeholder', 'linked', 'none']),
+  parent_status: z.enum(['requested', 'provisional', 'linked', 'none']),
   parent_nomination_id: z.string().nullable(),
   parent_confirmed: z.boolean().nullable(),
   parent_required: z.boolean()
@@ -301,21 +303,20 @@ export const NominationPanelSchema = z.array(NominationPanelElementSchema);
 /** The answer of `request_entity_name_change`: the pending request's id and version. */
 export const NameChangeRequestReplySchema = z.strictObject({ id: z.string(), updated_at: VersionSchema });
 
-/** The answer of `notify`: how many mails the transport accepted and how many it did not. */
+/** The answer of `notify`: how many mails the transport accepted and how many it did not, and whether notices of the batch remain for another call. */
 export const NotifyReplySchema = z.strictObject({
   mailed: z.number().int().nonnegative(),
-  failed: z.number().int().nonnegative()
+  failed: z.number().int().nonnegative(),
+  more: z.boolean()
 });
 
 /** The parties or alliances of a project, by id and localized name, as a link or merge choice lists them. */
-export const ParentEntityListSchema = z.array(z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable() }));
+export const ParentEntityListSchema = z.array(NamedSchema);
 
 /** The answer of `admin_pending_tasks`. */
 export type PendingTasksPage = z.infer<typeof PendingTasksPageSchema>;
 /** One row of the queue. */
-export type QueueRow = z.infer<typeof QueueRowSchema>;
-/** One member of a requested-parent group. */
-export type QueueGroupMember = z.infer<typeof QueueGroupMemberSchema>;
+export type PendingTask = z.infer<typeof PendingTaskSchema>;
 /** What accepting a requested-party group does. */
 export type AcceptEffect = z.infer<typeof AcceptEffectSchema>;
 /** An entity's names, of a candidate or of an organization. */
@@ -324,15 +325,11 @@ export type EntityNames = z.infer<typeof EntityNamesSchema>;
 export type NominationAction = z.infer<typeof NominationActionSchema>;
 /** The result of one action. */
 export type NominationActionResult = z.infer<typeof NominationActionResultSchema>;
-/** The answer of `admin_nomination_actions`. */
-export type NominationActionsReply = z.infer<typeof NominationActionsReplySchema>;
 /** An entity's pending name request and decided notices. */
 export type EntityNotices = z.infer<typeof EntityNoticesSchema>;
 /** One decided notice. */
 export type EntityNotice = z.infer<typeof EntityNoticeSchema>;
 /** One nomination of the admin panel. */
 export type NominationPanelElement = z.infer<typeof NominationPanelElementSchema>;
-/** The answer of `notify`. */
-export type NotifyReply = z.infer<typeof NotifyReplySchema>;
 /** A party or alliance a link or merge can name. */
 export type ParentEntity = z.infer<typeof ParentEntityListSchema>[number];

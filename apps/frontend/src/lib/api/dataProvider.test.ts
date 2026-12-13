@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
-import { resolveAdapterConfig } from './dataProvider';
+import { createDataProvider, resolveAdapterConfig } from './dataProvider';
 import type { AdapterSource } from './dataProvider';
 
 /**
@@ -10,6 +10,15 @@ import type { AdapterSource } from './dataProvider';
  *
  * The last case is the one that matters, and it is written against a deliberately malformed source because a well-typed one cannot express the state under test.
  */
+
+// The adapter built from a configuration resolves the project id at construction, so the public environment record carries one.
+vi.mock('#lib/utils/publicEnv.ts', () => ({
+  env: {
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+  }
+}));
 
 const browserMocks = vi.hoisted(() => ({ client: { id: 'the-tab-singleton' } }));
 vi.mock('#lib/supabase/browser.ts', () => ({
@@ -64,10 +73,14 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     });
   });
 
-  it('leaves the locale undefined and fills the default locale from #lib/i18n when the caller names neither', () => {
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('from-parent') });
+  it('leaves both locales undefined when the caller names neither, and the adapter built from it falls back to #lib/i18n', () => {
+    const source = { fetch: globalThis.fetch, client: fakeClient('from-parent') };
+    const config = resolveAdapterConfig(source);
     expect(config.locale).toBeUndefined();
-    expect(config.defaultLocale).toBe(getDefaultLocale());
+    expect(config.defaultLocale).toBeUndefined();
+    const provider = createDataProvider(source);
+    expect(provider.locale).toBe('');
+    expect(provider.defaultLocale).toBe(getDefaultLocale());
   });
 
   describe('once the project default is applied', () => {
@@ -75,14 +88,20 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       setDefaultLocale(null);
     });
 
-    it('gives every arm the applied default locale', () => {
+    it('gives the adapter built from every arm the applied default locale', () => {
       const other = locales.find((locale) => locale !== getDefaultLocale());
       expect(other).toBeDefined();
       setDefaultLocale(other);
       const client = fakeClient('from-parent');
-      expect(resolveAdapterConfig({ fetch: globalThis.fetch, client }).defaultLocale).toBe(other);
-      expect(resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client } }).defaultLocale).toBe(other);
-      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true }).defaultLocale).toBe(other);
+      const sources: Array<AdapterSource> = [
+        { fetch: globalThis.fetch, client },
+        { fetch: globalThis.fetch, locals: { supabase: client } },
+        { fetch: globalThis.fetch, browser: true }
+      ];
+      for (const source of sources) {
+        expect(resolveAdapterConfig(source).defaultLocale).toBeUndefined();
+        expect(createDataProvider(source).defaultLocale).toBe(other);
+      }
     });
 
     it("keeps a caller's own default locale", () => {

@@ -44,7 +44,7 @@ Everything that differs between entity types is a text whose key the page builds
   } from '#lib/contestant/nominations/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { electionsHeldIn, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import {
     afterConstituencies,
@@ -134,6 +134,8 @@ Everything that differs between entity types is a text whose key the page builds
 
   /** Whether every selector has a constituency. Bound to the selector. */
   let selectionComplete = $state(false);
+  /** The element around the constituency selector, in which the disabled Continue looks for the first control to focus. */
+  let selectorArea = $state<HTMLElement>();
 
   /**
    * The constituency selected on arrival for each election the selector is handed.
@@ -205,14 +207,14 @@ Everything that differs between entity types is a text whose key the page builds
   const noElectionHeld = $derived(
     ready &&
       selectionComplete &&
-      !!contestantCtx.appSettings.elections?.startFromConstituencyGroup &&
-      !electionsHeldIn({
-        elections: admissible,
-        constituencies: constituenciesStoodFor({
+      !!useSingleGroup &&
+      !contestantCtx.dataRoot.getElectionsHeldIn(
+        constituenciesStoodFor({
           elections: admissible,
           constituencies: constituenciesOf(contestantCtx.dataRoot, chosenConstituencyIds)
-        })
-      }).length
+        }),
+        admissible
+      ).length
   );
 
   const canSubmit = $derived(ready && selectionComplete && forward !== undefined);
@@ -243,21 +245,24 @@ Everything that differs between entity types is a text whose key the page builds
   {#if !ready}
     <Loading />
   {:else if toChoose.length}
-    {#if severalConstituencies}
-      <MultiConstituencySelector
-        elections={toChoose}
-        {useSingleGroup}
-        bind:selected={selectedMany}
-        bind:selectionComplete
-        data-testid="contestant-nomination-constituencies-list" />
-    {:else}
-      <ConstituencySelector
-        elections={toChoose}
-        {useSingleGroup}
-        bind:selected
-        bind:selectionComplete
-        data-testid="contestant-nomination-constituencies-list" />
-    {/if}
+    <!-- bind: keep — selectorArea is $state(); the disabled Continue moves focus into it -->
+    <div bind:this={selectorArea} class="contents">
+      {#if severalConstituencies}
+        <MultiConstituencySelector
+          elections={toChoose}
+          {useSingleGroup}
+          bind:selected={selectedMany}
+          bind:selectionComplete
+          data-testid="contestant-nomination-constituencies-list" />
+      {:else}
+        <ConstituencySelector
+          elections={toChoose}
+          {useSingleGroup}
+          bind:selected
+          bind:selectionComplete
+          data-testid="contestant-nomination-constituencies-list" />
+      {/if}
+    </div>
     {#each kept as election (election.id)}
       <section class="mt-lg self-stretch" data-testid="contestant-nomination-constituencies-kept">
         <h3>{election.name}</h3>
@@ -269,7 +274,7 @@ Everything that differs between entity types is a text whose key the page builds
         class="small-info mt-sm text-center"
         id={SELECT_FIRST_ID}
         data-testid="contestant-nomination-constituencies-select-first">
-        {t('contestantApp.nominations.constituencies.selectFirst')}
+        {t('contestantApp.nominations.constituencies.selectionRequired')}
       </p>
     {/if}
     {#if noElectionHeld}
@@ -291,7 +296,8 @@ Everything that differs between entity types is a text whose key the page builds
       loading={!ready}
       disabled={!canSubmit}
       disabledReasonId={noElectionHeld ? NO_ELECTION_ID : ready && !selectionComplete ? SELECT_FIRST_ID : undefined}
-      onDisabledPress={() => document.querySelector<HTMLElement>('main :is(select, input):not([disabled])')?.focus()}
+      onDisabledPress={() =>
+        selectorArea?.querySelector<HTMLElement>('select:not([disabled]), input:not([disabled])')?.focus()}
       onclick={handleSubmit}
       data-testid="contestant-nomination-constituencies-continue" />
     <Button

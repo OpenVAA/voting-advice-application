@@ -1,7 +1,7 @@
 /**
  * @file autosave.spec.ts — perm-chain spec of the candidate-editing dataset.
  *
- * Long text saved as the candidate types it, against the `perm-candidate-editing` dataset (seeded by the data-setup-perm-candidate-editing project): the long biography on the profile is stored once typing pauses and when its field is left, with no press of Save; leaving mid-sentence asks nothing and loses nothing; a refused write keeps the text and says so. The open answer of an opinion question on its own page is tested in this file too.
+ * Long text saved as the candidate types it, against the `perm-candidate-editing` dataset (seeded by the data-setup-perm-candidate-editing project): the long biography on the profile is stored once typing pauses and when its field is left, with no press of Save; leaving mid-sentence asks nothing and loses nothing; a refused write keeps the text and says so. The open answer of an opinion question on its own page is tested in this file too, as is a choice changed beside it, which is stored at once and keeps the open answer.
  *
  * Session: the file runs under the stored session of the dataset's candidate's editor, which is this dataset's own, so a test may edit and save under it.
  *
@@ -37,8 +37,9 @@ const BIOGRAPHY = INFO_QUESTION_LABELS.biography;
 /** The stored answer of the opinion question that takes an open answer, chosen as its third step. */
 const STORED_OPINION = { [OPINION_QUESTION_EXTERNAL_IDS.a1]: { value: '3' } };
 
-/** The index of the stored choice among the question's choices. */
-const STORED_CHOICE_INDEX = 2;
+/** A choice of that question other than the stored one, its first step, by its index and its value. */
+const OTHER_CHOICE_INDEX = 0;
+const OTHER_CHOICE_VALUE = '1';
 
 /** The stored answer of that question. */
 async function storedOpinion(): Promise<{ value: unknown; info?: unknown } | undefined> {
@@ -110,7 +111,7 @@ test.describe('perm-candidate-editing: long text saved as it is typed', () => {
     expect(JSON.stringify(stored?.info)).toContain('Because of the lake');
   });
 
-  test('autosave: a choice changed after an autosaved open answer is asked about, and Cancel drops only the choice', async ({
+  test('autosave: a choice changed after an autosaved open answer is stored at once, with the open answer kept', async ({
     contestantQuestionsOverviewPage,
     contestantQuestionPage
   }) => {
@@ -119,16 +120,17 @@ test.describe('perm-candidate-editing: long text saved as it is typed', () => {
     await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS.a1);
     await contestantQuestionPage.typeInfo('An argument');
     await contestantQuestionPage.expectInfoAutosaveStatus('saved');
-    await contestantQuestionPage.selectOtherChoice();
-    await contestantQuestionPage.leaveThroughMenu({ answer: 'stay' });
-    await contestantQuestionPage.clickCancel();
-    await contestantQuestionsOverviewPage.expectPageVisible();
+    await contestantQuestionPage.selectChoice(OTHER_CHOICE_INDEX);
+    await expect.poll(async () => (await storedOpinion())?.value).toBe(OTHER_CHOICE_VALUE);
+    await contestantQuestionPage.expectInfoAutosaveStatus('saved');
+    await contestantQuestionPage.leaveThroughMenu({ answer: 'unasked' });
 
     const stored = await storedOpinion();
-    expect(stored?.value).toBe('3');
+    expect(stored?.value).toBe(OTHER_CHOICE_VALUE);
     expect(JSON.stringify(stored?.info)).toContain('An argument');
+    await contestantQuestionsOverviewPage.goToPage();
     await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS.a1);
-    await contestantQuestionPage.expectSelectedChoice(STORED_CHOICE_INDEX);
+    await contestantQuestionPage.expectSelectedChoice(OTHER_CHOICE_INDEX);
   });
 
   declareScans({

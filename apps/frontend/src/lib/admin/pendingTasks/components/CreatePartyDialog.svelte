@@ -43,12 +43,13 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
+  import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
   import { outcomeKey } from '../labels';
   import type { NominationAction } from '@openvaa/app-shared';
-  import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
+  import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { CreatePartyDialogProps } from './CreatePartyDialog.type';
 
@@ -124,20 +125,13 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
     values.byLocale[property] = isLocalizedString(plain) ? plain : undefined;
   }
 
-  /** The non-blank texts of a localized field, trimmed, or undefined when it has none. */
-  function textsOf(value: LocalizedString | undefined): Record<string, string> | undefined {
-    const texts: Record<string, string> = {};
-    for (const [locale, text] of Object.entries(value ?? {})) if (text.trim()) texts[locale] = text.trim();
-    return Object.keys(texts).length > 0 ? texts : undefined;
-  }
-
   function createAction(): NominationAction {
-    const shortName = textsOf(values.byLocale.shortName);
+    const shortName = normalizeLocalizedName(values.byLocale.shortName) ?? undefined;
     return {
       action: 'create',
       members: members.map(({ id, version }) => ({ id, version })),
       entity: {
-        name: textsOf(values.byLocale.name) ?? {},
+        name: normalizeLocalizedName(values.byLocale.name) ?? {},
         ...(shortName ? { short_name: shortName } : {}),
         ...(color ? { color: { normal: color } } : {})
       }
@@ -156,7 +150,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
         return;
       }
       if (result.outcome !== 'done') {
-        problem = outcomeKey(result.outcome);
+        problem = outcomeKey(result.outcome, entity === 'alliance');
         return;
       }
       created = true;
@@ -215,25 +209,23 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
       : undefined}
     testIdPrefix="{TEST_ID}-" />
   <StatusBanner mode="live" tone="error" message={problem ? t(problem) : undefined} data-testid="{TEST_ID}-problem" />
-  {#if logoFailedFor}
-    {@const href = partyHref(logoFailedFor)}
-    <StatusBanner
-      mode="alert"
-      tone="warning"
-      message={t('adminApp.pendingTasks.createParty.logoFailed')}
-      data-testid="{TEST_ID}-logo-failed">
-      {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
-    </StatusBanner>
-  {/if}
+  <!-- Always rendered, so that the warning put into it is announced; the banner holds a link, so it is static inside this region. -->
+  <div aria-live="assertive" aria-atomic="true">
+    {#if logoFailedFor}
+      {@const href = partyHref(logoFailedFor)}
+      <StatusBanner
+        mode="static"
+        tone="warning"
+        message={t('adminApp.pendingTasks.createParty.logoFailed')}
+        data-testid="{TEST_ID}-logo-failed">
+        {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
+      </StatusBanner>
+    {/if}
+  </div>
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if logoFailedFor}
-        <Button
-          type="button"
-          variant="main"
-          text={t('adminApp.pendingTasks.createParty.close')}
-          onclick={close}
-          data-testid="{TEST_ID}-close" />
+        <Button type="button" variant="main" text={t('common.close')} onclick={close} data-testid="{TEST_ID}-close" />
       {:else}
         {#if submitBlocked}
           <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>
@@ -256,7 +248,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
           data-testid="{TEST_ID}-submit" />
         <Button
           type="button"
-          text={t('adminApp.pendingTasks.bulk.cancel')}
+          text={t('common.cancel')}
           disabled={pending}
           onclick={close}
           data-testid="{TEST_ID}-cancel" />

@@ -94,14 +94,12 @@ export class Election extends DataObject<ElectionData> implements DataAccessor<E
     type: TEntity,
     constituency: Constituency
   ): Collection<NominationVariant[TEntity]> {
-    return (
-      this.root.getNominationsForConstituency({
-        type,
-        constituencyId: constituency.id,
-        electionId: this.id,
-        electionRound: this.round
-      }) ?? []
-    );
+    return this.root.getNominationsForConstituency({
+      type,
+      constituencyId: constituency.id,
+      electionId: this.id,
+      electionRound: this.round
+    });
   }
 
   /**
@@ -137,7 +135,7 @@ export class Election extends DataObject<ElectionData> implements DataAccessor<E
   }
 
   /**
-   * Get the questions applicable to this `Election` and a `Constituency` it applies to.
+   * Get the questions applicable to this `Election`, its current `round` and a `Constituency` it applies to.
    * @param constituency - The `Constituency` the `Question`s apply to.
    * @param type - Optional type of question category to filter for.
    * @param entityType - Optional entity types to filter for.
@@ -151,14 +149,13 @@ export class Election extends DataObject<ElectionData> implements DataAccessor<E
     type?: QuestionCategoryType;
     entityType?: FilterValue<EntityType>;
   }): Collection<AnyQuestionVariant> {
-    return (
-      this.root.findQuestions({
-        elections: this,
-        constituencies: constituency,
-        type,
-        entityType
-      }) ?? []
-    );
+    return this.root.findQuestions({
+      elections: this,
+      electionRounds: this.round,
+      constituencies: constituency,
+      type,
+      entityType
+    });
   }
 
   //////////////////////////////////////////////////////////////////////////////

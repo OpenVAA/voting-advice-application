@@ -2,7 +2,7 @@
 
 **Updated:** 2 December 2026; first issued 24 November 2026
 **Prepared for:** a qualified reviewer of data protection and electronic-communications law
-**Status:** facts for review. Nothing in this brief is a legal conclusion.
+**Status:** facts for review. Nothing in this brief is a legal conclusion. The operator marked the review handled on 3 December 2026.
 
 **Hand-over note.** Every factual statement of this brief was checked again on 2 December 2026, against the application's code and against the test site, staging, which since that day serves the build identified as c23a6fd. One statement had changed and is corrected: the feedback form no longer keeps a sender's network address with no expiry; it now keeps it until the sender's five-minute window has ended and someone next sends feedback (section 3). The consent prompt that section 6 describes as the release under review is the one staging now serves. Two observations made in PostHog's own interface on 19 November 2026 (section 5) could not be checked again from outside PostHog and are left with that date. The questions in section 8 are unchanged. Nothing in this brief, this note included, is a legal conclusion.
 

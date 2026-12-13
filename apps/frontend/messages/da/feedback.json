@@ -7,7 +7,7 @@
     "emailIntro": "Hvis du ønsker det, kan du også kontakte os via e-mail på",
     "error": {
       "emailIntro": "Vi beder dig sende din feedback via e-mail ved at klikke på knappen nedenfor. Enhver tekst, du allerede har skrevet, medsendes automatisk.",
-      "emailSubject": "Feedback",
+      "emailSubject": "Feedback: {appName}",
       "message": "Beklager, der opstod en fejl under afsendelse af din feedback."
     },
     "popupTitle": "Vil du vurdere Valgtesten?",

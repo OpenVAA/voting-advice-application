@@ -7,6 +7,9 @@ keywords: [tsdoc, fixtures, entity-pages, orphaned-doc]
 source: "Phases 197-200 code review, IN-01"
 files:
   - tests/tests/fixtures/contestant/contestantEntityPages.fixture.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Move questionIdOf above expectUrlOfEntity's TSDoc in the entity pages fixture

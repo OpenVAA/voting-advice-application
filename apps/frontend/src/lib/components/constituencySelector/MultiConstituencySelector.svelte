@@ -37,6 +37,7 @@ Display, for each election, the constituencies to select from, each with a check
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { byName } from '#lib/utils/sorting.ts';
   import type { Id } from '@openvaa/core';
   import type { Constituency, ConstituencyGroup, Election } from '@openvaa/data';
   import type { MultiConstituencySelectorProps } from './MultiConstituencySelector.type';
@@ -117,7 +118,13 @@ Display, for each election, the constituencies to select from, each with a check
   function sort(constituencies: Array<Constituency>): Array<Constituency> {
     return disableSorting
       ? constituencies
-      : [...constituencies].sort((a, b) => a.name.localeCompare(b.name, ctx.locale));
+      : constituencies.toSorted(
+          byName(
+            ctx.locale,
+            (constituency) => constituency.name,
+            (constituency) => constituency.id
+          )
+        );
   }
 </script>
 
@@ -128,7 +135,7 @@ Display, for each election, the constituencies to select from, each with a check
       {@const sectionSelected = selectedIn(section, selected)}
       <div class="mt-md gap-md grid" data-testid="multi-constituency-selector-section">
         {#if sections.length > 1}
-          <h3 class="relative pl-[2rem]">
+          <h3 class="relative pl-32">
             <span class="circled" class:circled-on-shaded={onShadedBg}>{sectionIndex + 1}</span>
             {applicableElections
               .toReversed()

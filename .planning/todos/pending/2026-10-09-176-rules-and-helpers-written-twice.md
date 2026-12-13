@@ -19,6 +19,9 @@ files:
   - apps/frontend/src/lib/contestant/utils/entityDescriptor.test.ts
 tags: [contestant, frontend, contexts, improvement]
 keywords: [duplication, task-state, refactor, closed-reason, contestant-context]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

@@ -30,7 +30,7 @@ The components pass any attributes they receive on to their main element. This i
 | <div style="background: #d1ebee; width: 1.5rem; height: 1.5rem;"/>                                                   | `base-300`        | Default prominent background                                           |
 | <div style="background: #ffffff; outline: 1px solid #2546a8; outline-offset: -1px; width: 1.5rem; height: 1.5rem;"/> | `primary-content` | Text on `bg-primary`. Each colour has its associated `content` colour. |
 
-`StaticSettings` also has a `colors` object with the same light and dark values. The frontend reads it for the `theme-color` meta tags and as the background when it checks the contrast of the colours of elections, entities and question categories. The theme colours themselves come from `app.css`, so a change of palette has to be made in both places. See [Static settings](/developers-guide/configuration/static-settings).
+`StaticSettings` also has a `colors` object with the same light and dark values. The frontend reads it for the `theme-color` meta tags and as the background when it checks the contrast of the colours of elections, entities and question categories. The build writes the merged `StaticSettings.colors` into both theme blocks of `app.css` through the `settingsTheme` Vite plugin, so a deployment sets its palette in `instance/staticSettings.json` only. `app.css` carries the shipped defaults, which must equal the shipped `StaticSettings.colors`; a unit test of the plugin checks this. See [Static settings](/developers-guide/configuration/static-settings).
 
 #### Color contrast
 
@@ -38,6 +38,8 @@ To meet the app's accessibility requirements, text must reach the [WCAG AA colou
 
 - On any of the base backgrounds, for example `bg-base-100`, `bg-base-200` or `bg-base-300`, you use any of the basic text colours.
 - On any other background, such as `bg-primary`, you use the matching `content` colour for text, for example `text-primary-content`.
+
+The build warns, without failing, about each `*-content` colour below the contrast ratio of 4.5:1 against its colour; meeting it in both themes remains the deployment's responsibility. See [Static settings](/developers-guide/configuration/static-settings).
 
 #### Testing the colors
 

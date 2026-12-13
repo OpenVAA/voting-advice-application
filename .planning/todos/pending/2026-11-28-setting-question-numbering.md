@@ -11,6 +11,9 @@ files:
   - packages/app-shared/src/settings/dynamicSettings.type.ts
   - packages/app-shared/src/settings/dynamicSettings.ts
   - packages/app-shared/src/data/schemas/storedSettings.schema.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add a setting to hide question numbering

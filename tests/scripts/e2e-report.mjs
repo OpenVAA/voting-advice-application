@@ -22,8 +22,11 @@ export function resolveFromRepo(p) {
 /** The separator a test's describe titles and its own title are joined with. */
 export const TITLE_SEPARATOR = ' › ';
 
-/** Colour sequences, removed from error text so that a caller can search it as plain text. */
-const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
+/** The marker `e2e-run.sh` writes when it ends a run as void; its `key=value` lines record the gap the heartbeat measured. */
+export const VOID_MARKER = 'VOID-host-suspend.txt';
+
+/** Colour sequences, removed from error and log text so that a caller can search it as plain text. */
+export const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
 
 /** The kind of one test entry: `passed`, `failed`, `flaky`, `skipped` (declared) or `didNotRun`. */
 function kindOf(test) {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Applying a returned review sheet: a correction changes the text of one string and nothing else, in a catalogue file or in the mail templates, and any row that is unknown, stale, edited outside its `corrected` column, changes a placeholder or a tag, or equals English unconfirmed cancels the whole write. Every case runs in a sandbox copy; the real catalogues are never touched.
+ * Applying a returned review sheet: a correction changes the text of one catalogue string and nothing else, a mail correction is listed to edit by hand and written nowhere, and any row that is unknown, stale, edited outside its `corrected` column, changes a placeholder or a tag, or equals English unconfirmed cancels the whole write. Every case runs in a sandbox copy; the real catalogues are never touched.
  */
 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applyReviewSheets } from './applyReviewSheets.ts';
-import { CannotDecideError, readCsv, writeCsv } from './csv.ts';
+import { readCsv, ReviewInputError, writeCsv } from './csv.ts';
 import { exportReviewSheets } from './exportReviewSheets.ts';
 
 let root: string;
@@ -161,7 +161,8 @@ async function returnSheet(edits: Record<string, Record<string, string>>, delimi
 
 /** Apply the returned sheet in the sandbox. */
 function apply(sameAsEnConfirmed: Array<string> = []) {
-  return applyReviewSheets({ ...paths(), sameAsEnConfirmed });
+  const { messagesDir, sheetPath, twinPath } = paths();
+  return applyReviewSheets({ messagesDir, sheetPath, twinPath, sameAsEnConfirmed });
 }
 
 const FI_COMMON = path.join('messages', 'fi', 'common.json');
@@ -195,36 +196,34 @@ describe('applyReviewSheets', () => {
     });
   });
 
-  it('replaces a mail sentence where it occurs once, and refuses one that occurs twice', async () => {
-    await sandbox();
+  it('lists a corrected mail sentence to edit by hand and writes no file for it', async () => {
+    const before = await sandbox();
     await returnSheet({
-      'mail:SIGN_IN_MAIL_TEMPLATES.fi.subject': { corrected: "{appName}: Kirjautumislinkki, joka on 'uusi'" }
+      'mail:SIGN_IN_MAIL_TEMPLATES.fi.subject': { corrected: "{appName}: Kirjautumislinkki, joka on 'uusi'" },
+      'catalogue:fi/common.json#common.save': { corrected: 'Tallenna muutokset' }
     });
     const result = await apply();
     expect(result.refusals).toEqual([]);
-    const source = await readFile(paths().mailTemplatesPath, 'utf8');
-    expect(source).toContain('"{appName}: Kirjautumislinkki, joka on \'uusi\'"');
-    expect(source).not.toContain("'{appName}: Kirjautumislinkki'");
-
-    await returnSheet({ 'mail:SIGN_IN_MAIL_TEMPLATES.fi.intro': { corrected: 'Avaa linkki:' } });
-    const before = await snapshot();
-    const refused = await apply();
-    expect(refused.refusals.map((refusal) => refusal.id)).toContain('mail:SIGN_IN_MAIL_TEMPLATES.fi.intro');
-    expect(refused.refusals.find((refusal) => refusal.id === 'mail:SIGN_IN_MAIL_TEMPLATES.fi.intro')?.reason).toMatch(
-      /occurs 2 times/
-    );
-    expect(await snapshot()).toEqual(before);
+    expect(result.applied).toEqual(['catalogue:fi/common.json#common.save']);
+    expect(result.touchedFiles).toEqual([path.join(root, FI_COMMON)]);
+    expect(result.manual).toEqual([
+      {
+        id: 'mail:SIGN_IN_MAIL_TEMPLATES.fi.subject',
+        current: '{appName}: Kirjautumislinkki',
+        corrected: "{appName}: Kirjautumislinkki, joka on 'uusi'"
+      }
+    ]);
+    expect((await snapshot()).get(paths().mailTemplatesPath)).toBe(before.get(paths().mailTemplatesPath));
   });
 
-  it('mirrors a corrected app name into the default app names of the mails', async () => {
-    await sandbox();
+  it('writes a corrected app name into its catalogue alone', async () => {
+    const before = await sandbox();
     await returnSheet({ 'catalogue:fi/dynamic.json#dynamic.appName': { corrected: 'Vaalikone 2027' } });
     const result = await apply();
     expect(result.refusals).toEqual([]);
-    expect(result.touchedFiles).toContain(paths().mailTemplatesPath);
-    const source = await readFile(paths().mailTemplatesPath, 'utf8');
-    expect(source).toContain("  fi: 'Vaalikone 2027',");
-    expect(source).toContain("  sv: 'Valkompassen'");
+    expect(result.touchedFiles).toEqual([path.join(root, 'messages', 'fi', 'dynamic.json')]);
+    expect(result.manual).toEqual([]);
+    expect((await snapshot()).get(paths().mailTemplatesPath)).toBe(before.get(paths().mailTemplatesPath));
   });
 
   it('treats an empty correction and one equal to the current text as no change', async () => {
@@ -234,7 +233,7 @@ describe('applyReviewSheets', () => {
       'catalogue:fi/common.json#common.greeting': { corrected: 'Hei {name}' }
     });
     const result = await apply();
-    expect(result).toMatchObject({ applied: [], touchedFiles: [], refusals: [] });
+    expect(result).toMatchObject({ applied: [], touchedFiles: [], refusals: [], manual: [] });
     expect(await snapshot()).toEqual(before);
   });
 
@@ -274,13 +273,9 @@ describe('applyReviewSheets', () => {
       /English/
     ],
     [
-      'a stale mail sentence',
-      { 'mail:RECOVERY_MAIL_TEMPLATES.fi.subject': { corrected: '{appName}: Uusi salasana' } },
-      /stale/,
-      async () => {
-        const file = paths().mailTemplatesPath;
-        await writeFile(file, (await readFile(file, 'utf8')).replace('Salasanan vaihto', 'Salasanan palautus'));
-      }
+      'a mail sentence with a changed placeholder',
+      { 'mail:RECOVERY_MAIL_TEMPLATES.fi.subject': { corrected: 'Uusi salasana' } },
+      /placeholder/
     ]
   ];
 
@@ -298,6 +293,7 @@ describe('applyReviewSheets', () => {
       expect(result.refusals.map((refusal) => refusal.id)).toEqual([id]);
       expect(result.refusals[0].reason).toMatch(reason);
       expect(result.applied).toEqual([]);
+      expect(result.manual).toEqual([]);
       expect(await snapshot()).toEqual(before);
     });
   }
@@ -310,7 +306,7 @@ describe('applyReviewSheets', () => {
     ]);
   });
 
-  it('cannot decide on a sheet without its id or corrected column, or one that is not UTF-8', async () => {
+  it('refuses a sheet without its id or corrected column, or one that is not UTF-8', async () => {
     await sandbox();
     const { sheetPath } = paths();
     await writeFile(
@@ -320,7 +316,7 @@ describe('applyReviewSheets', () => {
         ['common.save', 'Tallenna nyt']
       ])
     );
-    await expect(apply()).rejects.toThrow(CannotDecideError);
+    await expect(apply()).rejects.toThrow(ReviewInputError);
     await writeFile(
       sheetPath,
       writeCsv([

@@ -1,5 +1,5 @@
 /**
- * The pending-tasks load: admission, the parsed query passed to the writer, a failed read, `mayResolve` from the database's answer and the parent lists read only for a user who may resolve. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices. The `uploadPartyImage` action: the admin gate before the form is read, the checks of the id, the version and the file, and the upload to the organization named.
+ * The pending-tasks load: admission, the parsed query passed to the writer as it is, a failed read, and `mayResolve` from the database's answer, the nomination rows and the name changes each by its own flag. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices. The `uploadPartyImage` action: the admin gate before the form is read, the checks of the id, the version and the file, and the upload to the organization named.
  *
  * @vitest-environment node
  */
@@ -8,21 +8,18 @@ import type { PendingTasksPage } from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
   const listPendingTasks = vi.fn();
-  const listParentEntities = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
   const uploadEntityImage = vi.fn();
-  const requireAdminAction = vi.fn();
+  const requireAdminIdentity = vi.fn();
   return {
     listPendingTasks,
-    listParentEntities,
     nominationActions,
     notifyOutcome,
     uploadEntityImage,
-    requireAdminAction,
+    requireAdminIdentity,
     createAdminWriter: vi.fn(() => ({
       listPendingTasks,
-      listParentEntities,
       nominationActions,
       notifyOutcome,
       uploadEntityImage
@@ -31,13 +28,20 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
-vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
+vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 
 const { actions, load } = await import('./+page.server');
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
 
-const PAGE: PendingTasksPage = { rows: [], total: 0, may_resolve: true, default_locale: 'en', elections: [] };
+const PAGE: PendingTasksPage = {
+  rows: [],
+  total: 0,
+  may_resolve_nominations: true,
+  may_resolve_names: true,
+  default_locale: 'en',
+  elections: []
+};
 
 /** Run the load for a search string with the given admission. */
 function run(search: string, admitted: boolean) {
@@ -50,72 +54,51 @@ function run(search: string, admitted: boolean) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
-const PARTIES = [{ id: 'p1', name: { en: 'Party' } }];
-const ALLIANCES = [{ id: 'a1', name: null }];
-
 beforeEach(() => {
   mocks.listPendingTasks.mockReset();
-  mocks.listParentEntities.mockReset();
   mocks.nominationActions.mockReset();
   mocks.notifyOutcome.mockReset();
   mocks.uploadEntityImage.mockReset();
-  mocks.requireAdminAction.mockReset();
+  mocks.requireAdminIdentity.mockReset();
   mocks.createAdminWriter.mockClear();
-  mocks.listParentEntities.mockImplementation(async (kind: string) => ({
-    type: 'ok',
-    entities: kind === 'organization' ? PARTIES : ALLIANCES
-  }));
 });
 
 describe('the pending-tasks load', () => {
   it('answers a user the layout does not admit with no page and makes no call', async () => {
-    expect(await run('?kind=placeholder', false)).toEqual({
-      query: { kind: 'placeholder', page: 1 },
+    expect(await run('?kind=provisional', false)).toEqual({
+      query: { kind: 'provisional', page: 1 },
       page: null,
-      mayResolve: false,
-      parents: null,
+      mayResolve: { nominations: false, names: false },
       error: false
     });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
   });
 
-  it('passes the parsed query to the writer and answers the page with may_resolve', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: { ...PAGE, may_resolve: false } });
+  it('passes the parsed query to the writer and answers the page with its rights', async () => {
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: { ...PAGE, may_resolve_nominations: false } });
     const data = await run(`?kind=name-change&election=${ELECTION}&q=Uusi&page=2`, true);
     expect(mocks.listPendingTasks).toHaveBeenCalledWith({
       kind: 'name-change',
-      electionId: ELECTION,
-      search: 'Uusi',
+      election: ELECTION,
+      q: 'Uusi',
       page: 2
     });
     expect(data).toEqual({
       query: { kind: 'name-change', election: ELECTION, q: 'Uusi', page: 2 },
-      page: { ...PAGE, may_resolve: false },
-      mayResolve: false,
-      parents: null,
+      page: { ...PAGE, may_resolve_nominations: false },
+      mayResolve: { nominations: false, names: true },
       error: false
     });
-    expect(mocks.listParentEntities).not.toHaveBeenCalled();
   });
 
-  it('answers mayResolve true when the database does, with the parties and alliances to link or merge to', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
+  it('answers both rights when the database does', async () => {
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
     const data = await run('', true);
-    expect(data.mayResolve).toBe(true);
-    expect(data.parents).toEqual({ organization: PARTIES, alliance: ALLIANCES });
-  });
-
-  it('answers no parent lists when either could not be read, and the page still', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
-    mocks.listParentEntities.mockResolvedValueOnce({ type: 'ok', entities: PARTIES });
-    mocks.listParentEntities.mockResolvedValueOnce({ type: 'failure' });
-    const data = await run('', true);
-    expect(data.page).toEqual(PAGE);
-    expect(data.parents).toBeNull();
+    expect(data.mayResolve).toEqual({ nominations: true, names: true });
   });
 
   it('never lets an unknown or hostile parameter reach the writer', async () => {
-    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
+    mocks.listPendingTasks.mockResolvedValue({ type: 'success', page: PAGE });
     await run('?kind=bogus&election=x&page=-1&limit=1000&offset=9&p_project_id=other', true);
     expect(mocks.listPendingTasks).toHaveBeenCalledWith({ page: 1 });
   });
@@ -125,8 +108,7 @@ describe('the pending-tasks load', () => {
     expect(await run('', true)).toEqual({
       query: { page: 1 },
       page: null,
-      mayResolve: false,
-      parents: null,
+      mayResolve: { nominations: false, names: false },
       error: true
     });
   });
@@ -158,17 +140,17 @@ async function apply(field: string | null, order: Array<string> = []) {
 
 describe('the apply action', () => {
   beforeEach(() => {
-    mocks.requireAdminAction.mockResolvedValue(undefined);
+    mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
   });
 
   it('runs the admin gate before the form is read, and answers its refusal without reading it', async () => {
     const order: Array<string> = [];
     const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
-    mocks.requireAdminAction.mockImplementation(async () => {
+    mocks.requireAdminIdentity.mockImplementation(async () => {
       order.push('gate');
-      return denial;
+      return { outcome: 'forbidden' };
     });
-    expect(await apply(JSON.stringify([CONFIRM]), order)).toBe(denial);
+    expect(await apply(JSON.stringify([CONFIRM]), order)).toMatchObject(denial);
     expect(order).toEqual(['gate']);
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
   });
@@ -198,7 +180,7 @@ describe('the apply action', () => {
   });
 
   it('answers 400 for an argument the database refuses and 500 for a failure', async () => {
-    mocks.nominationActions.mockResolvedValueOnce({ type: 'bad-input' });
+    mocks.nominationActions.mockResolvedValueOnce({ type: 'invalid' });
     expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 400 });
     mocks.nominationActions.mockResolvedValueOnce({ type: 'failure' });
     expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 500 });
@@ -206,7 +188,7 @@ describe('the apply action', () => {
 
   it('applies the actions as posted and answers done without mailing when no notice was recorded', async () => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: null, results });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: null, results });
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: false });
     expect(mocks.nominationActions).toHaveBeenCalledWith([CONFIRM]);
     expect(mocks.notifyOutcome).not.toHaveBeenCalled();
@@ -214,8 +196,8 @@ describe('the apply action', () => {
 
   it('mails the batch once after a call that recorded notices', async () => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
-    mocks.notifyOutcome.mockResolvedValue({ type: 'sent', mailed: 1, failed: 0 });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: BATCH, results });
+    mocks.notifyOutcome.mockResolvedValue({ type: 'success', mailed: 1, failed: 0 });
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: false });
     expect(mocks.notifyOutcome).toHaveBeenCalledTimes(1);
     expect(mocks.notifyOutcome).toHaveBeenCalledWith(BATCH);
@@ -223,17 +205,17 @@ describe('the apply action', () => {
 
   it.each([
     ['the mail call failed', { type: 'failure' }],
-    ['a mail was not accepted', { type: 'sent', mailed: 1, failed: 1 }]
+    ['a mail was not accepted', { type: 'success', mailed: 1, failed: 1 }]
   ])('answers done with noticeFailed when %s, and the resolution stands', async (_, notify) => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: BATCH, results });
     mocks.notifyOutcome.mockResolvedValue(notify);
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
   });
 
   it('answers done with noticeFailed when the mail call throws', async () => {
     const results = [{ index: 0, outcome: 'done' }];
-    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.nominationActions.mockResolvedValue({ type: 'success', batchId: BATCH, results });
     mocks.notifyOutcome.mockRejectedValue(new Error('network'));
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
   });
@@ -265,17 +247,17 @@ async function upload(fields: Record<string, string | File>, order: Array<string
 
 describe('the uploadPartyImage action', () => {
   beforeEach(() => {
-    mocks.requireAdminAction.mockResolvedValue(undefined);
+    mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
   });
 
   it('runs the admin gate before the form is read, and answers its refusal without reading it', async () => {
     const order: Array<string> = [];
     const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
-    mocks.requireAdminAction.mockImplementation(async () => {
+    mocks.requireAdminIdentity.mockImplementation(async () => {
       order.push('gate');
-      return denial;
+      return { outcome: 'forbidden' };
     });
-    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() }, order)).toBe(denial);
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() }, order)).toMatchObject(denial);
     expect(order).toEqual(['gate']);
     expect(mocks.uploadEntityImage).not.toHaveBeenCalled();
   });

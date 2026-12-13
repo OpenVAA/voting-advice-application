@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'tsup';
 import { afterEach, describe, expect, it } from 'vitest';
+import { staticSettings } from './src/settings/staticSettings';
 import { instanceStaticSettings } from './tsup.config';
 import type { Options } from 'tsup';
 
@@ -75,7 +76,7 @@ describe('instanceStaticSettings', { timeout: 30_000 }, () => {
   it('inlines the merged settings when the overlay is valid', async () => {
     const output = await buildIndex(pluginFor(makeOverlay('{ "admin": { "email": "overlay@example.org" } }')));
     expect(output).toContain('overlay@example.org');
-    expect(output).not.toContain('first.last@openvaa.org');
+    expect(output).not.toContain(staticSettings.admin.email);
   });
 
   it('fails the build on an unknown key', async () => {

@@ -1,43 +1,53 @@
 ---
-gsd_state_version: 1.0
+gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 207-09 (phase 206 complete, 13/13; 207-01..207-08 done, 207-09 next)
-status: executing
-stopped_at: Completed 206-13-PLAN.md (phase 206 closed; full run 206-full 1018/1018)
-last_updated: "2026-12-08T18:50:00.000Z"
-last_activity: 2026-12-08 -- phase 206 closed by 206-13 (full run 206-full 1018/1018; C.16–C.20 carried to 207-09); 207-09 next
+current_plan: 10
+status: Awaiting next milestone
+stopped_at: Phase 210 complete — all phases complete
+last_updated: "2026-12-12T09:47:43.388Z"
+last_activity: 2026-12-12
+last_activity_desc: Milestone v2.18 completed and archived
+state_head: 6d2785a6284b764d8db138f49da079602cb6db6b
 progress:
   total_phases: 16
-  completed_phases: 14
-  total_plans: 108
-  completed_plans: 107
-  percent: 99
+  completed_phases: 16
+  total_plans: 124
+  completed_plans: 124
+  percent: 100
+current_phase: 210
+current_phase_name: Launch Runbook
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
+See: .planning/PROJECT.md (shared across workstreams; not rewritten by this workstream's milestone close). v2.18 record: `MILESTONES.md` and `milestones/v2.18-*` in this workstream.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 210 — launch runbook
+**Current focus:** Planning next milestone (v2.19, the first production release of Akita); v2.18 shipped 2026-12-12
 
 ## Current Position
 
-Phase: 207
-Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session, which deploys the HEAD of `206-full` and walks 206's C.16–C.20); phase 206: complete 2026-12-08 (13 of 13)
-Status: Ready to execute
-Last activity: 2026-12-08
-
-Progress: [██████████] 99%
+Phase: Milestone v2.18 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-12 — Milestone v2.18 completed and archived
 
 ## Progress
 
-**Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
-**Current Plan:** 207-09 (phase 206 complete; 207-01..207-08 done, 207-09 next)
-**Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (Phase 206 closing run, 206-13): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `207-full` (1017): `perm-candidate-editing` +1 (`656ffd9fa`, `answer-all.spec.ts` replaced by `questions-overview.spec.ts`), all else +0; titles renamed by `e5a3cfca2` (`perm-contestant-nominations`, 1) and 206-12 `3f80765d5` (`perm-organization-editing`, 2). Against `209-full-2` (973): +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, +1 `voter-portrait-cache`, +1 `perm-candidate-editing`. Record in `phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`. It is the baseline for the next phase's deltas.
+**Phases Complete:** 16 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08; 207 on 2026-12-10; 210 on 2026-12-11)
+**Current Plan:** 10
+**Last full run on record:** `tests/e2e-runs/210-full-5`, 1018/1018 at `c9e7db150` (Phase 210 closing run, 210-07; 6 workers, `caffeinate -dimsu`, the `.env.example` environment plus the local stack's URL and keys): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Against `207-final-full-5` (1018): 138 projects, 0 count deltas. Four red attempts kept and diagnosed (`210-full` no key, `210-full-2` environment, `210-full-3` a Wi-Fi link flap, `210-full-4` the confirm page pressed before hydration, fixed in the fixture by `c9e7db150`). Record in `phases/210-launch-runbook/evidence/210-07-full-run.md`. It is the baseline for the next phase's deltas.
+
+**Previous full run:** `tests/e2e-runs/207-final-full-5`, 1018/1018 at `142a5c410` (Phase 207 closing run, 207-15, after the review gap closure and its two load-exposed fixes `6a5fe9092` and `142a5c410`; `FRONTEND_PORT=5273 E2E_SLOW_HOST=1`, 3 workers, started at load 9.5 / 11.9): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, no `page reload` in the dev-server log. Against `207-final-full-4` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0 (207-15 changed no file under `tests/`). Record in `phases/207-portrait-caching-and-election-scale-load/207-15-SUMMARY.md`.
+
+**Previous full run:** `tests/e2e-runs/207-final-full-4`, 1018/1018 at `0886c8984` (Phase 207 closing run, redone in 207-13 after the two fixes of CI run 48402901655: `dompurify` 3.5.1 in `yarn.lock` and the generated Supabase types without the pgTAP helpers): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, dev server on port 5273. Against `207-final-full-3` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0. Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-13-ci-evidence.md`.
+
+**Previous full run:** `tests/e2e-runs/207-final-full-3`, 1018/1018 at `c07971dfe` (Phase 207 closing run, 207-12): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok; every project equal to its `--list` count. Deltas +0 against `206-full` (1018): no file under `tests/` changed since `d8666e2dd`, and 207-09/10/11/14 report +0. Two earlier attempts kept: `207-final-full` (wrapper exit 4, no root `.env`, no spec ran) and `207-final-full-2` (red, `voter-pageview-only` without `ANALYTICS_PROVIDER=log` and its 528-test cascade; the run environment, not the tree). Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-full-run.md`.
+
+**Previous full run:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (Phase 206 closing run, 206-13): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `207-full` (1017): `perm-candidate-editing` +1 (`656ffd9fa`, `answer-all.spec.ts` replaced by `questions-overview.spec.ts`), all else +0; titles renamed by `e5a3cfca2` (`perm-contestant-nominations`, 1) and 206-12 `3f80765d5` (`perm-organization-editing`, 2). Against `209-full-2` (973): +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, +1 `voter-portrait-cache`, +1 `perm-candidate-editing`. Record in `phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/207-full`, 1017/1017 at `be0fb64ab` (Phase 207 plans 01-08 and phase 206's agent plans): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `209-full-2` (973): `contestant-entry-phone` +39, `contestant-identity-provider` +4, `voter-portrait-cache` +1; record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-08-full-run.md`.
 
@@ -252,12 +262,50 @@ Progress: [██████████] 99%
 - [Phase 207]: 207-07: one account per session, the wrapper refuses a short accounts file; the run aborts on page/save errors only (operator decisions 207-07-A..C)
 - [Phase 207]: 207-08: the phase full run is judged against 1017 (209-full-2 973 + phase 206 +43 + 207-02 +1); 207-full green 1017/1017, 0 removed, 44 added
 - [Phase 207]: 207-08: operator session 1 is evidence/207-session-1.sh (steps 0-11, --copy override primary, gates exit 3, writes after y, --from STEP); the operator deploys the HEAD after 207-08, code-identical to be0fb64ab
+- [Phase 210]: 210-01: infra/scripts/contestant-access.sql is the settings command: PUBLIC_PROJECT_ID required, CONTESTANT_ACCESS_SET <key>=<value> (contestantApp, contestantEditing, underMaintenance, candidateRegistrationModes); unset = read only (BEGIN READ ONLY, works under default_transaction_read_only=on)
+- [Phase 210]: 210-01: a set builds missing parents, reads the value back per level, and requires contestant_editing_in, contestant_app_served_entity_types_valid and get_public_app_settings to accept the whole new row; a row already refused blocks every set (210-01-A)
+- [Phase 210]: 210-01: check-contestant-access.sh (instance contestant-access-check, port base 55700) runs in sql-lint after the bootstrap check; neither file has a package.json key; sql-lint timeout 30
+- [Phase 210]: 210-02: posthog-read exception-count filters on the top-level property clientBuild (the record's build), not a search inside $exception_list; its first use is the sitting's read, and a count that stays 0 is checked in PostHog's SQL editor before any conclusion
+- [Phase 210]: 210-03: the runbook documents that contestantApp=false does not refuse a signed-in candidate's write (no policy reads it); closing pairs it with contestantEditing=locked (210-03-A)
+- [Phase 210]: 210-04: the sitting is one script with parts (evidence/210-session.sh); the rehearsal part is steps 0 to 3, its helpers copied from 207-session-1.sh (210-P2)
+- [Phase 210]: 210-04: the rehearsal's exit trap switches maintenance off and restores the running digest through the step's two-change plan gate; after a failed apply or a differing plan it applies nothing and records RESTORE_PENDING=yes (210-P3)
+- [Phase 210]: 210-04: the maintenance title is not in the server-rendered HTML (A4 false); the sitting reads underMaintenance from the served page's embedded settings instead
+- [Phase 210]: 210-04-A: the todo's check 2 rests on serverCredential.test.ts; the local edge runtime holds the secret and answered 401 refused
+- [Phase 210]: 210-Q3: the sign-in budget halves the sitting checks are the --budget flag of the staging-auth part, set by plan 210-06 from 207-09's record
+- [Phase 210]: 210-Q4: the sitting's production part writes nothing; closing the production Contestant App before launch is the runbook's hand step, not a script step
+- [Phase 210]: D-97 is kept by a read-only transaction (PGOPTIONS default_transaction_read_only=on) for every production database call, the probe's own included, read back and gated
+- [Phase 210]: 210-05-A: the budget verdict also takes the operator's optional auth-log answer as proof the limit was reached, since both sign-in paths answer a rate-limit refusal as a wrong password
+- [Phase 210]: 210-05-B: the production part takes only an sb_publishable_ key; the email half needs SMOKE_CONTESTANT_EMAIL from the shell
+- [Phase 207]: 207-09: session 1 on staging (2026-12-09) shows PERF-04 (CDN_STATUS_P2=HIT:50, immutable new uploads, 1.8 MB a voter journey against 30.3 MB) and LOAD-05 (25 candidate sessions a minute with the D-85 configuration); PERF-04 and LOAD-05 Complete
+- [Phase 207]: 207-09: LOAD-06 not met (PEAK_MET=no figure=25 peak=50), bound auth: Supabase Auth's per-address budget of the one frontend task; the binding key is inferred as rate_limit_token_refresh (150 per 5 min), not rate_limit_otp (UNCONFIRMED); routed to /gsd-plan-phase 207 --gaps and session 2
+- [Phase 207]: 207-09: C.16-C.19 not walked on staging (environment, operator 2026-12-09); one pending A11Y-08 todo per row; the 202 column walk (C.20) left two open points in a pending todo
+- [Phase 207]: The hosted key limiting the password sign-in (POST /auth/v1/token?grant_type=password) is rate_limit_token_refresh (150 per 5 min, burst 30), not rate_limit_otp: auth v2.199.0 source, the platform docs and session 1 agree
+- [Phase 207]: Staging sets rate_limit_token_refresh = 600 per 5 min in its tracked tfvars, from 5x(50x2+17)=585 rounded up; the module default stays 150; rate_limit_verify is not raised (207-10-A to C)
+- [Phase 207]: k6's signin_refused per step is the count of record for refused sign-ins; the frontend's log lines are a lower bound
+- [Phase 207]: 207-11: session 2 passes --skip-steps 3,4,10; PERF-04 and the column walk are not repeated (207-11-A)
+- [Phase 207]: 207-11: the sitting script builds the deploy snapshot itself (temporary index, no .planning/, pushed without force) (207-11-B)
+- [Phase 207]: 207-11: with --apply-auth-limits the auth-budget-below-peak gate runs at step 0 on the tracked value, before the deploy
+- [Phase 207]: 207-14: the sizing rule for rate_limit_token_refresh (5 × (peak sign-ins a minute × 2 + first-hour sessions / 60) per 5 min, burst 30 fixed) lives in the example root and the hosted-settings page; the table keeps the module's defaults; rate_limit_verify and the Sb-Forwarded-For header (secret key only, per-project opt-in) are routed to phase 210's pre-launch todo
+- [Phase 207]: 207-12: LOAD-06 met at session 2 — rate_limit_token_refresh 600 applied to staging through the staging Supabase root and read back; the same load test on the same served build (snapshot 953763b55 = c07971dfe outside .planning) signed in 75 sessions a minute against peak 50, 0 refused at every step (evidence/207-12-session-2.md)
+- [Phase 207]: 207-12: BOUND stays unnamed with PEAK_MET=yes; the figure 75 is a lower bound (highest step tested); headroom ends first at task CPU (step 5 avg 61 %, max 71 %, scaled to 2 tasks)
+- [Phase 207]: 207-12: staging Auth's admin API failed intermittently under sustained admin writes at concurrency 4 (network errors, one 503) — an observation for phase 210, not a LOAD-06 bound; the session script pre-cleans and balances across resumes (0be5d3180, 37e6e5e18)
+- [Phase 207]: 207-13: Supabase types are generated on a freshly reset database, without the pgTAP helpers, as CI's supabase-types-drift job does (207-13-A, overrides the phase brief's rule)
+- [Phase 207]: 207-13: dompurify moved within its range to 3.5.1 for GHSA-hrxw-jjj6-2g2j rather than accepted into the audit baseline
+- [Phase 207]: 207-15: the code review and the verification are closed by option A (207-15-A): WR-01, 03, 04, 05, 06 fixed, WR-02 and the verifier's human items routed to phase 210, IN-01..IN-10 not taken; LOAD-06's session-2 figures predate WR-06's stricter accounting and stand
+- [Phase 207]: 207-15: the dev server drops a hot update of a .svelte-kit/generated file whose content is unchanged (142a5c410); a late watcher notice under host load no longer full-reloads open pages
+- [Phase 210]: 210-07-A: three false statements of the approved runbook corrected in prose plus a dated pooler read-only sentence; no command or When line changed (hash equal at APPROVAL_HEAD)
+- [Phase 210]: 210-07-B: OPS-04 stays Pending until the rehearsal's $exception count is read in PostHog; the pre-launch auth todo stays pending (sign-in budget not run)
+- [Phase 210]: 210-07-C: the confirm-page race (Continue pressed before hydration) fixed in the E2E fixture c9e7db150; the product's early press is a todo
+- [Phase 210]: 210-08: checks 4 and 5 of the production checks bind an id exported at the head of the section (\getenv + \bind); the rollback reads running-image-digest.sh's status on its own line; the budget reads as not yet measured. The approved commands changed in three places, CMD_HASH_FIX=3d0936b3..., re-approval in 210-10
+- [Phase 210]: 210-09: step 12 of the sitting script pairs the record's last PROBE with the last step3_date before it and the first CLIENT_ERROR_POST after it, so an aborted later step 3 cannot mis-pair
+- [Phase 210]: 210-09: the database derivation runs for the rehearsal part only; the exception-count part makes no database or Management API call under the staging secrets file
+- [Phase 210]: 210-10: OPS-04 set Complete from REAPPROVAL=approved (CMD_HASH_SHOWN = CMD_HASH_FIX) and PH_EXCEPTION_EVENTS=1; decision 210-07-B reversed for its PostHog half, the pre-launch todo stays pending
 
 ### Carried to later phases
 
 - **Phase 207 (LOAD-05/06):** FIX-05's refresh makes the answering flow send one extra background entity request (`__data.json`) per question-to-question move; full-load hydration of the questions overview measured about 5 to 6 s in dev mode on this box. Both belong in the load model.
 - **Phase 206 (manual sitting):** the visual sign-off of the control edge (`--control-edge-color`) in both themes on shaded and unshaded pages; the stale opt-in `visual-regression` baselines (`voter-results-*`, `contestant-preview-*` and every baseline containing a form control); the native `window.confirm` of PreventNavigation, whose keyboard and screen-reader behaviour is part of the walk.
-- **Phases 207/210 (staging and production sitting):** `projects.default_locale = 'fi'` on the staging and production projects, and `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027` (downstream) for any fresh bootstrap; after boot the server log holds no line with `but this build's base locale is`. Until then a Finnish-overlay deployment requires party names in the column's locale (Phase 202).
+- **Phases 207/210 (staging and production sitting):** `projects.default_locale = 'fi'` on the staging and production projects, and `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027` (downstream) for any fresh bootstrap; after boot the server log holds no line with `but this build's base locale is`. Until then a Finnish-overlay deployment requires party names in the column's locale (Phase 202). **Read on the production project on 2026-12-11 (phase 210 sitting, `phases/210-launch-runbook/evidence/210-session.md`):** `DEFAULT_LOCALE=fi` (done for production); `APP_NAME_OVERRIDE=absent` (open: the `dynamic.appName` override of Phase 203 is not set, todo `2026-12-11-210-production-app-name-override-absent.md`); `BASE_LOCALE_LINES_30D=not-read` with `LOG_READ=failed` (open: todo `2026-12-11-210-production-start-up-log-not-read.md`). `BOOTSTRAP_DEFAULT_LOCALE=fi` downstream is not read by the sitting and stays open with todo `2026-12-02-nuorten-2027-default-locale-fi.md`.
 
 ### Performance Metrics
 
@@ -284,6 +332,21 @@ Progress: [██████████] 99%
 | 208-05 | ~95 min | 3 | 25 |
 | 208.1-06 | ~63 min (55 min run) | 2 | 5 |
 | 208.1-07 | ~3 h 5 min | 2 | 11 |
+| Phase 210 P01 | 25 min | 3 tasks | 6 files |
+| Phase 210 P02 | 3min | 2 tasks | 2 files |
+| Phase 210 P03 | 10min | 3 tasks | 7 files |
+| Phase 210 P04 | 17min | 3 tasks | 4 files |
+| Phase 210 P05 | 15min | 3 tasks | 4 files |
+| Phase 207 P09 | 2 days (sitting 2h16m) | 3 tasks | 21 files |
+| Phase 207 P10 | 30 min | 2 tasks | 8 files |
+| Phase 207 P11 | 20 min | 3 tasks | 4 files |
+| Phase 207 P14 | 10 min | 2 tasks | 4 files |
+| Phase 207 P12 | about 7 h 40 min | 3 tasks | 10 files |
+| Phase 207 P13 | about 10 h 35 min | 3 tasks | 5 files |
+| Phase 210 P07 | 150 min | 3 tasks | 18 files |
+| Phase 210 P08 | 5 min | 2 tasks | 3 files |
+| Phase 210 P09 | 2h 25min | 3 tasks | 7 files |
+| Phase 210 P10 | 25min | 3 tasks | 6 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -347,6 +410,7 @@ Progress: [██████████] 99%
 
 ### Blockers / Concerns
 
+- **Phase 207 LOAD-06 (2026-12-09): resolved.** Session 1 did not serve the peak (25 a minute against 50, bound `auth`); after `rate_limit_token_refresh` was raised to 600 through the staging Supabase root, session 2 served 75 a minute with no refused sign-in (`PEAK_MET=yes figure=75 peak=50`, `evidence/207-12-session-2.md`). LOAD-06 is complete.
 - Phase 196 closed 2026-11-30 (see "Prerequisites recorded" above).
 - Migration renumbered at the merge: this branch's account lookup indexes are `00007_account_lookup_indexes.sql` (deployment's `00006_storage_secret_key.sql` is applied on staging). Wave B reserves 00008 (201), 00009 (202), 00010 (203); renumber at merge if execution order differs.
 - Wave B cross-phase points from planning, to settle before or during execution:
@@ -357,9 +421,310 @@ Progress: [██████████] 99%
   - 205: UX-04 "reorder by pointer" is planned as Move up / Move down buttons, not drag-and-drop; autosave writes one answer at a time (rate recorded for 207); the date-format half of the autosave todo stays open.
   - 202-04 holds the E2E lock about 15 minutes with a temporary fi overlay that changes every dev server's build on the box.
   - Shared files across 201–205 (each plan names its handling): `tests/playwright.config.ts`, `07-rpc-security.test.sql` census, `migrations.manifest.json`, `packages/supabase-types` (regenerate after merge), the data writer, the protected contestant layout load, message catalogues.
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+
+## Deferred Items
+
+Items acknowledged and deferred at milestone close, most recent first:
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| debug_sessions | 172-closing-run-red-on-slow-host | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | 179.1-wr16-drafts-tabs-timer | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | 179.1-wr16-login-inputs | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | 179.1-wr16-logout-modal-a11y | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | 179.1-wr16-signout-session-end | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | idura-bank-auth-empty-client | awaiting_human_verify | 2026-12-12 | v2.18 |
+| debug_sessions | input-ownership-invalid-mutation | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | nomination-line-twice-answers-locked | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | seed-determinism-across-resets | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | slow-first-route-load-179-1-66 | decided_recording_added | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-confirm-page-background | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-header-logout-button | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-lock-icon-colour | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-nomination-radios | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-password-input-subtype | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-registered-notice-spacing | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | uat-179-1-remove-image-trash-icon | diagnosed | 2026-12-12 | v2.18 |
+| debug_sessions | voter-journey-category-intro | awaiting_human_verify | 2026-12-12 | v2.18 |
+| deferred_items | Phase 199/deferred-items.md: dev-seed seed-CLI locality-guard tests time out under load (found by 199-07) - File: packages/dev-seed/tests/cli/localityGuard.test.ts , describe('seed CLI loca | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 200/deferred-items.md: From plan 200-02 - **RESOLVED (199-02's 4a0ce8b9e, merged in f0ff7524e; the guard now reports 0 violations).** yarn assert:comment-hygiene exited 1 on a file th | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 201/deferred-items.md: Phase 201 deferred items (out of scope, found during execution) - yarn format:check flags apps/docs/src/routes/(content)/developers-guide/quick-start/+page.md : | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 202/deferred-items.md: Phase 202 — deferred items (out of scope) - **Load-sensitive frontend unit tests** (found in 202-06's repo yarn test:unit , 2026-12-02): apps/frontend/src/route | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 203/deferred-items.md: Phase 203 deferred items - apps/docs/src/routes/(content)/developers-guide/quick-start/+page.md fails yarn format:check on the branch base ( 5df4e2151 ); not to | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 205/deferred-items.md: Phase 205 — deferred items (out of scope, not fixed) 1. yarn format:check warns on apps/docs/src/routes/(content)/developers-guide/quick-start/+page.md , a file | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 208/deferred-items.md: From 208-05 - apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.integration.test.ts , run locally against the cloud box's stack with CON | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 209/deferred-items.md: 209-01: a lost Sign in click in admin-account-flows (observed once, not caused by 209-01, root cause not found) - **Run:** tests/e2e-runs/209-01-perm-closed-pro | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 209/deferred-items.md: 209-16: the Pending tasks search placeholder promises a constituency search - adminApp.pendingTasks.search.placeholder reads "Name, party or constituency" (en;  | acknowledged | 2026-12-12 | v2.18 |
+| deferred_items | Phase 210/deferred-items.md: From 210-01 - ** yarn test:unit:infra is red on macOS when TMPDIR ends with / ** (measured 2026-12-08, HEAD 19c0b5b2e ). infra/scripts/load-check.test.ts candid | acknowledged | 2026-12-12 | v2.18 |
+| todos | 2026-03-28-investigate-migrating-candidate-answer-store.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-09-rewrite-parent-answer-imputation.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-10-incorporate-luxembourg-and-danish-vaa-changes.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-11-e2e-01-single-locale-runtime-override.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-12-settings-02-voter-authoring-product-gap.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-12-settings-03-voter-required-product-gap.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-13-filtergroup-or-mode-ui-product-gap.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-16-extend-e2e-tests-to-cover-election-and-constituency-scoped-q.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-23-remove-automatic-sentinel-fan-out-from-dev-seed-pipeline.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-23-remove-customdata-question-vertical-redundant-with-questions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-05-30-vite-plugin-paraglide-tree-shake-translations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-09-derive-base-shades-from-opacity-instead-of-hardcoded-hex.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-09-intro-step-list-renders-before-data-ready.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-20-process-all-akita-ship-stack-review-findings.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-22-ban-svelte-motion-store-contracts.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-22-cjs-require-form-not-covered-by-store-guard.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-22-edge-function-fourth-idtoken-verifier-copy.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-22-frontend-lint-script-covers-only-src.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-23-build-gate-cache-replay-is-not-a-measurement.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-23-package-tests-outside-tsconfig-include.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-24-cold-results-navigation-crashes-dev-server.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-24-emitter-multichoice-selection-constraints.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-24-external-id-namespace-collision-con-prefix.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-24-harden-anon-rls-guard-scope-and-error-handling.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-26-146-dead-font-weight-utility-classes.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-26-146-docs-site-google-fonts-link.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-26-146-e2e-base-empty-external-id-prefix.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-26-146-select-election-walk-path-nondeterministic.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-27-147-plan-supplied-verify-scripts-measure-a-proxy.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-27-147-reach-proof-login-url-matched-against-full-url.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-27-147-register-convention-record-injection-text-verbatim.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-27-147-soft-required-badge-assertion-left-in-place.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-153-cfg-02-ci-observation-blocked-on-pr-to-main.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-153-skill-drift-gate-trigger-sensitivity.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-153-tsbuildinfo-prevention-via-tsbuildinfofile.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-admin-login-supabase-independence.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-banner-static-component-arbitrary-header-content.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-dangling-schema-citations-database-skill.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-dev-seed-hardcoded-election-date-is-in-the-past.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-dev-seed-whitespace-only-external-id-accepted.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-edge-runtime-secrets-local-wiring.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-feedback-ip-salted-hash.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-header-style-settings-refactor.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-id-jsonb-foreign-key-linkage.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-promote-e2e-freshness-probe-to-hard-failure.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-questions-layout-start-param-e2e-coverage.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-28-reintroduce-the-local-data-adapter.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-29-153-extension-bearing-specifier-class-wider-than-js.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-29-153-pre-commit-eslint-red-on-mjs-and-apps-docs.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-29-153-turbo-cache-replays-torn-declaration-emit.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-08-29-dev-seed-silent-supabase-url-defaults.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-01-admin-factor-analysis-route-missing.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-01-spike-streamed-root-load-ssr-parallelism.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-02-chain-d-n1-planning-reference-scan.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-159-i18n-translate-helpers-after-app-shared-extraction.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-159-identity-provider-default-remove-request.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-159-rename-getalliancesummary-to-alliances.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-163-sql-in-lintstaged-prettier-glob.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-bg-shell-tracked.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-ci-e2e-ssr-500.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-consolidate-supabase-hosting-ci-jobs.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-datawriter-row-erasure-absorbs-rpc-nullability.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-deno-edge-functions-do-not-consume-supabase-types.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-dependabot-alert-list-is-stale-against-main.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-lint-schema-strict-mode.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-triage-main-history-secret-findings.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-03-uat-2-choice-and-multi-select-question-inputs.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-07-declare-a-client-sub-objects-disposition-map.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-07-exclude-string-literal-spans-from-the-project-scoped-query-guard.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-07-run-escape-hatch-and-schema-hop-checks-outside-the-adapter-directory.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-07-typecheck-lint-and-format-the-project-scoped-query-fixtures.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-07-widen-the-client-binding-rule-to-the-whole-initialiser.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-14-markdown-only-changes-can-break-tests-but-never-trigger-ci.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-14-non-discriminative-skill-descriptions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-14-spike-findings-skill-routing-depth.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-18-verify-e2e-runs-and-teardowns-isolated-to-own-project.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-21-refactor-number-opinion-input-layout.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-24-data-model-vs-db-nomination-constraints.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-09-27-adapter-selection-entrypoints.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-01-claude-md-stale-claims-found-by-docs-rewrite.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-01-docs-link-check-on-pull-requests.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-01-nominations-created-by-readable-by-anon.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-02-oidc-callback-does-not-verify-nonce.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-02-readme-comment-and-skill-drift-found-by-docs-rewrite.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-02-routing-and-locale-findings-from-docs-rewrite.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-02-tracked-260930-kxi-gate-evidence-files.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-02-voter-statement-weights-and-live-top-results-not-implemented.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-auth-cookie-cache-control-vs-route-setheaders.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-ci-yarn-dedupe-check-decision.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-dev-host-docker-credential-helper-and-image-reclaim.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-docs-scripts-tsconfig-does-not-typecheck.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-edge-email-functions-have-no-e2e-coverage.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-llm-move-system-template-to-instructions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-remove-bindable-no-useless-assignment-disables.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-remove-docs-vitest-browser-config.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-root-glob-devdependency-has-no-importer.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-typescript-7-held.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-watch-first-main-run-of-release-and-docs-workflows.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-03-widen-dependabot-after-v2-15-merge.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-05-native-speaker-review-contestant-app-names.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-05-publishers-guide-contestant-app-naming.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-05-voter-loaders-merge-static-settings-only.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-06-172-admin-confirm-requires-editor-acceptance.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-06-173-no-entity-name-on-answering-pages.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174-account-access-log-does-not-name-an-unset-variable.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174-announcing-invitations-by-mail.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174-auth-service-otp-endpoint-tells-registered-addresses.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174-claim-invitations-has-no-in-database-guard-on-public-sign-up.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174-first-time-invitee-with-no-contestant-grant-is-refused-after-setting-a-password.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174-identity-provider-registration-never-claims-an-invitation.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-07-174.1-nominations-page-overflows-by-5px-at-320.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-08-admin-ui-first-update-the-most-crucial-admin-features.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-e2e-steps-that-work-around-a-missing-shared-step.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-election-colour-reaches-style-unparsed-and-the-colour-parser.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-input-row-gives-its-label-less-than-its-width.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-local-storage-volume-holds-gigabytes-no-row-accounts-for.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-no-database-shape-check-for-entity-names.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-seven-reads-the-ui-contract-leaves-to-a-person.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-small-rulings-and-repetitions-the-plans-left-open.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-175-states-held-by-component-cases-and-seen-in-no-browser.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-176-rules-and-helpers-written-twice.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-176-seven-reads-the-ui-contract-leaves-to-a-person.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-176-small-rulings-and-loose-ends-the-plans-left-open.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-176-states-and-assertions-the-phase-left-unexercised.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-09-176-the-previews-gate-rests-on-a-database-that-reads-its-own-write.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-10-tailwind-numeric-classes-to-t-shirt-sizes-and-one-css-entry.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-10-voter-journey-category-intro-red-under-load-on-a-cold-server.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-11-177-cap-of-ten-counts-an-editors-own-nominations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-11-177-election-round-conformity-across-the-app.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-11-177-election-specific-symbol-type-setting.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-11-177-several-constituencies-per-election-for-one-entity.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-11-analytics-event-allowlist-and-denylist-setting.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-11-answer-events-differential-privacy-or-order-masking.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-15-178-check-whether-password-sign-in-timing-can-be-exploited.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-16-177.1-dev-seed-templates-cannot-seed-invitations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-16-178-browser-suggested-passwords-against-the-rule-list.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-16-178-entry-flow-strings-at-320-px-in-six-locales.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-16-178-entry-screens-with-two-browsers-and-one-password-manager.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-16-178-sixty-five-seconds-against-the-servers-sixty.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-18-177.1-a-confirmed-nomination-under-an-unconfirmed-parent-nomination-is-unobserved-in-the-voter-app.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-18-native-per-worktree-stack-and-cli-bump-spike.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-18-pg-delta-migration-authoring-after-freeze.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-21-179-account-linking-for-two-accounts-of-one-person.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-21-migrate-openvaa-org-dns-from-cloudflare-to-route-53.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-22-179-auth-service-email-change-tells-taken-addresses-accepted.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-26-179.1-project-editor-exempts-one-entity-from-the-answers-lock.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-10-26-179.1-rethink-election-types-and-their-hiding-rules.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-10-179-1-fr-lb-strings-native-reader.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-11-179-1-da-sv-strings-native-reader.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-12-179.2-admin-app-admits-global-and-account-editors.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-16-cache-the-frontend-static-folder-at-the-edge.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-17-local-supabase-ports-in-ephemeral-range.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-20-189-restore-drill-into-the-throwaway-project.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-20-189-unobserved-statements-about-the-deployed-stack.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-25-ci-job-timeouts.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-27-delete-aws-plan-role-arn-variable.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-access-code-for-locked-apps.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-admin-edit-reprompt-question-info.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-ai-generated-entity-summaries.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-answer-null-checks-use-value.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-avatar-lightbox.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-boolean-question-filter.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-button-auto-loading-on-async-onclick.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-centralise-voter-question-flow-routing.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-combined-rich-content-model-for-pages.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-constituency-selector-respect-sort-order.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-constituency-selector-search-and-select-all.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-contestant-cross-tab-saved-data-sync.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-contestant-preview-with-nomination.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-dark-aware-custom-colour-utilities.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-dark-theme-custom-variables-never-apply.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-data-driven-political-map.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-data-package-zod-schemas.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-delete-answers-of-deselected-categories.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-drawer-open-on-mount-only-if-isopen.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-drop-questions-of-elections-without-nominations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-dynamic-question-ordering-uncertainty.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-entity-opinions-question-filtering.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-expand-data-test-data-explicit-expectations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-expire-user-preferences-by-age.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-getlinktext-public-suffix-and-idn.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-hide-empty-parent-nominations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-independent-candidates-in-results.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-input-textarea-autosave-and-date-formats.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-language-selection-question-preset.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-lint-check-todo-comments.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-localized-publisher-logo.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-located-layout-nominations-status-derived.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-maintenance-page-poll-and-reload.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-matching-mendez-missing-answers.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-next-milestone-contestant-app-ui-fixes.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-next-milestone-docker-free-local-supabase.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-optional-floating-feedback-button.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-parameterize-entity-types-in-translations.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-per-election-results-card-contents.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-pipeline-lint-commitlint-issue-templates.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-plugin-deep-customisation-design.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-preference-order-question-type.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-prompt-preferred-language-switch.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-prototype-llm-digital-twin-chat.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-question-applicability-exclusion-filters.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-reconcile-category-selection-on-located-change.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-remove-null-from-component-prop-types.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-research-embedding-matching-categorical-questions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-returning-voter-saved-answers-notice.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-runtime-theme-colors-and-font.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-setting-question-numbering.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-shared-email-address-validator.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-signicat-signed-request-or-par.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-test-error-thrown-from-voter-component-code.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-track-category-selection-and-skip.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-validate-app-settings-semantic-conflicts.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-validated-env-and-layered-static-settings.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-video-playlist-and-custom-captions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-app-embeddable.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-app-seo-meta-and-sitemap.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-educational-game-mode.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-favourites-list.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-help-page-and-contextual-help.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-pinned-questions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-28-voter-results-match-distribution.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-account-lookups-narrowed-matching-semantics.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-broken-translation-override-logged-at-debug.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-contestant-a11y-spec-header-hard-coded-counts.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-entity-pages-fixture-orphaned-tsdoc.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-env-posture-expected-workers-ignores-override.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-icu-element-types-magic-numbers.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-identity-match-values-trigger-on-auth-write-path.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-29-tabs-aria-controls-without-panel.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-30-intermittent-gate-tests-tcpforward-and-workflow-errexit.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-30-new-majors-outside-the-169-hold-table.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-11-30-source-only-commit-recipe-rm-cached-needs-force.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-01-201-nomination-editor-items-left-open.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-01-supabase-cli-3-follow-ups.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-02-183-in-06-state-bucket-noncurrent-versions.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-02-183-in-12-scratch-root-origin-and-removal.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-02-183-in-23-validation-glob-depth.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-02-nuorten-2027-default-locale-fi.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-02-tar-resolution-re-check.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-08-206-dialog-delayed-autofocus-takes-focus-from-a-field-in-use.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-09-a11y-08-c16-identity-provider-panel-at-phone-width-not-walked-on-staging.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-09-a11y-08-c17-ci2-three-classes-not-walked-on-staging.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-09-a11y-08-c18-ci1-five-variants-not-walked-on-staging.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-09-a11y-08-c19-ci1-use-a-different-address-mis-press-not-walked-on-staging.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-09-c20-served-column-walk-name-fallback-unshown-and-sv-served-once.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-10-207-d85-dashboard-values.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-10-207-portrait-cache-lifetime-on-delete.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-11-210-confirm-page-press-before-hydration.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-11-210-production-app-name-override-absent.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-11-210-production-probe-rows-read-whole.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-11-210-production-start-up-log-not-read.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-11-261211-txy-runbook-rollback-reapproval.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | 2026-12-12-v2-18-tech-debt-carried-to-v2-19.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | getidtokenclaims-negative-tests.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | rename-admin-writer.md | (presence-only) | 2026-12-12 | v2.18 |
+| todos | results-url-refactor-followups.md | (presence-only) | 2026-12-12 | v2.18 |
 
 ## Session Continuity
 
-**Stopped At:** Completed 206-12-PLAN.md (Button href role fix; covering run 206-12-perm-closed-project 1018/1018)
+**Last session:** 2026-12-12
+**Stopped At:** Milestone v2.18 completed and archived
 **Resume File:** None
-**Next:** 206-13, the phase's full-suite run (`/gsd-execute-phase 206 --ws contestant-production`), judged against `207-full` plus the deltas (1018); then 207-09, the operator session.
+**Next:** v2.18 is closed (override closeout, 2026-12-12; see `MILESTONES.md`). Start v2.19 with `/gsd-new-milestone`. Before launch: W1 runbook rollback re-approval, W2 `rate_limit_verify` sizing and the pre-launch todo `2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md` (queued for v2.19).
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

@@ -61,21 +61,21 @@ The same component can also be used to display the answers of the voter and anot
   mode="display"
   selectedId={question.ensureValue(answers.answers[question.id]?.value)}
   otherSelected={candidateAnswer}
-  otherLabel={t('contestantApp.common.candidateAnswerLabel')} />
+  otherLabel={entity.shortName} />
 ```
 -->
 
 <script lang="ts">
-  import { getCustomData } from '@openvaa/app-shared';
   import {
-    isMultipleChoiceCategoricalQuestion,
-    isObjectType,
-    isSelectionCountWithinBounds,
-    OBJECT_TYPE
-  } from '@openvaa/data';
+    getCustomData,
+    getQuestionSelectionBounds,
+    hasAuthoredSelectionBounds,
+    isMultiChoiceCountValid
+  } from '@openvaa/app-shared';
+  import { isMultipleChoiceCategoricalQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
@@ -220,28 +220,28 @@ The same component can also be used to display the answers of the voter and anot
   }
 
   /**
-   * The bounds on the number of choices for the helper text, or `undefined` when the question sets neither `minSelections` nor `maxSelections`.
-   * They are the question's effective bounds, the ones its `isAnswered` checks, so the helper text cannot advertise a floor the saveability gate refuses to accept.
+   * The min/max selection constraints for the helper text. Returns `undefined` when neither `minSelections` nor `maxSelections` is authored.
+   * The bounds come from `getQuestionSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept.
    */
-  let multiConstraints = $derived.by<{ min: number; max: number } | undefined>(() => {
-    if (!isMultipleChoiceCategoricalQuestion(question)) return undefined;
-    if (question.minSelections == null && question.maxSelections == null) return undefined;
-    return { min: question.effectiveMinSelections, max: question.effectiveMaxSelections };
-  });
+  let multiConstraints = $derived(
+    isMultipleChoiceCategoricalQuestion(question) && hasAuthoredSelectionBounds(question)
+      ? getQuestionSelectionBounds(question)
+      : undefined
+  );
 
   /** Whether the constraint sentence is rendered. */
   const showConstraint = $derived(mode === 'answer' && !!multiConstraints);
 
   /** Whether the number chosen is outside the constraint, drawn in the warning colour where `warnUnmetConstraint` asks for it. */
-  const constraintUnmet = $derived.by(() => {
-    if (!warnUnmetConstraint || !showConstraint || !multiConstraints) return false;
-    return !isSelectionCountWithinBounds(selectedMulti.length, multiConstraints);
-  });
+  const constraintUnmet = $derived(
+    warnUnmetConstraint &&
+      showConstraint &&
+      isMultipleChoiceCategoricalQuestion(question) &&
+      !isMultiChoiceCountValid(question, selectedMulti.length)
+  );
 
   /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
-  const describedBy = $derived(
-    [callerDescribedBy, showConstraint ? constraintId : undefined].filter(Boolean).join(' ') || undefined
-  );
+  const describedBy = $derived(idRefs(callerDescribedBy, showConstraint ? constraintId : undefined));
 
   // To behave correctly for mouse, touch and keyboard users on different browsers, we listen to several events. The radio inputs' events are fired in this order:
   //
@@ -431,9 +431,7 @@ The same component can also be used to display the answers of the voter and anot
       {/if}
 
       <!-- The button -->
-      <!-- The label wraps a radio input (interactive); the listeners exist
-           to widen the click/key target to the entire label region.
-           Both pointer and keyboard interactions are handled. -->
+      <!-- svelte-warning: accepted — the label wraps the interactive radio, and its listeners only widen the click and key target to the whole label. -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <label class={labelClass} onclick={(e) => handleClick(e, id)} onkeyup={(e) => handleKeyUp(e, id)}>
         <!-- bind: keep — $state target for bind:this; inputs is $state({}) per the declaration above; two-way DOM radio group bind:group={selected}, selected is $state. Directive order is immaterial for these shapes under Svelte 5 semantics. -->
@@ -478,11 +476,11 @@ The same component can also be used to display the answers of the voter and anot
     class="small-label mt-md text-center {constraintUnmet ? 'text-warning' : 'text-secondary'}"
     data-unmet={constraintUnmet ? 'true' : undefined}
     data-testid="question-choice-helper">
-    {multiConstraints.min === multiConstraints.max
-      ? t('questions.multiChoice.selectExact', { count: multiConstraints.max })
+    {multiConstraints.effectiveMin === multiConstraints.effectiveMax
+      ? t('questions.multiChoice.selectExact', { count: multiConstraints.effectiveMax })
       : t('questions.multiChoice.selectRange', {
-          min: multiConstraints.min,
-          max: multiConstraints.max
+          min: multiConstraints.effectiveMin,
+          max: multiConstraints.effectiveMax
         })}
   </p>
 {/if}

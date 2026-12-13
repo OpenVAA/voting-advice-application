@@ -79,18 +79,19 @@ See the `<ModalContainer>` component documentation for more information.
     class="bg-base-100 relative col-span-1 col-start-1 row-span-1 row-start-1 grid h-[calc(100dvh-3rem)] w-full max-w-xl
       place-items-stretch rounded-t-lg"
     transition:fly={{ y: '100%', duration: DELAY.xs }}>
-    <!-- Enable scrolling for the actual content but keep the close buttons fixed and add bottom padding if floating button is shown so that content behind it can be seen -->
-    <div class="overflow-y-auto" class:pb-[4rem]={showFloatingCloseButton}>
+    <!-- Enable scrolling for the actual content but keep the close buttons fixed. The content clears the corner close button with top padding, or the floating one with bottom padding so that content behind it can be seen -->
+    <div class="overflow-y-auto" class:pt-48={!showFloatingCloseButton} class:pb-[4rem]={showFloatingCloseButton}>
       {@render children?.()}
     </div>
 
     {#if !showFloatingCloseButton}
-      <form method="dialog">
-        <button class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
-          <span aria-hidden="true">✕</span>
-          <span class="sr-only">{t('common.closeDialog')}</span>
-        </button>
-      </form>
+      <Button
+        type="button"
+        variant="icon"
+        icon="close"
+        text={t('common.closeDialog')}
+        onclick={() => closeModal()}
+        class="!absolute end-2 top-2" />
     {:else}
       <Button
         type="button"

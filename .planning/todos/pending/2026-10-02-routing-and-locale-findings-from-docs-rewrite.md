@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/dynamic-components/navigation/languages/LanguageSelection.svelte
 tags: [voter, frontend, translations, bug]
 keywords: [route-params, locale, paraglide, language-menu, query-string]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 All three items were read from the code and not exercised (UNCONFIRMED). The docs pages state only what the code shows.

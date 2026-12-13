@@ -14,7 +14,6 @@ import { deepFreeze } from '../utils/freeze';
 export const COOKIE = deepFreeze({
   oidcState: 'oidc_state',
   oidcNonce: 'oidc_nonce',
-  oidcCodeVerifier: 'oidc_code_verifier',
   /** The entity type the identity provider's flow was started for. It selects and never authorises: every reader checks the registration matrix again. */
   oidcEntityType: 'oidc_entity_type',
   /** Set to `sign_in` when the identity provider's flow was started to sign in an existing account rather than to register. It selects and never authorises: a sign-in creates nothing, and `identity-callback` signs in only an account the identity already has. */

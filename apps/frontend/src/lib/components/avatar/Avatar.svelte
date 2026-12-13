@@ -16,7 +16,7 @@
 -->
 
 <script lang="ts">
-  import { Image } from '#lib/components/image//index.ts';
+  import { Image } from '#lib/components/image/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
@@ -61,7 +61,7 @@
     ({
       entity: { color, image, name, shortName }
     } = unwrapEntity(entity));
-    classes = size === 'sm' ? 'w-[2.75rem] h-[2.75rem]' : 'w-[3.125rem] h-[3.125rem]';
+    classes = size === 'sm' ? 'size-touch' : 'w-[3.125rem] h-[3.125rem]';
     classes += ' shrink-0 overflow-hidden flex justify-center items-center';
     styles = '';
 
@@ -136,7 +136,7 @@
         <Image
           image={avatarData.image}
           format={imageFormat}
-          class="border-bg-300 border-md h-full w-full object-cover"
+          class="border-base-300 border-md h-full w-full object-cover"
           alt={avatarData.name}
           onload={handleImgLoad}
           onerror={handleImgError} />
@@ -145,7 +145,7 @@
       <Image
         image={avatarData.image}
         format={imageFormat}
-        class="border-bg-300 border-md h-full w-full object-cover"
+        class="border-base-300 border-md h-full w-full object-cover"
         alt={avatarData.name}
         onload={handleImgLoad}
         onerror={handleImgError} />

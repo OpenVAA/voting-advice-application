@@ -36,7 +36,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 ### Usage
 
 ```tsx
-<EntityCard action={getRoute.current({route: 'ResultCandidate', entityId: candidate.id})}
+<EntityCard action={getRoute.current({ route: 'ResultEntity', entityTab: 'candidates', entity: 'candidate', id: candidate.id })}
   content={candidate}>
 <EntityCard content={party} variant="details">
 ```
@@ -54,7 +54,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { SubMatches } from '#lib/components/subMatches/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { getCardQuestions } from '#lib/utils/entityCards.ts';
   import { getAllianceSummary } from '#lib/utils/getAllianceSummary.ts';
@@ -99,7 +99,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     format?: InfoAnswerProps['format'];
   }>;
 
-  const baseId = getUUID();
+  const baseId = $props.id();
 
   const parsed = $derived.by(() => {
     const unwrapped = unwrapEntity(entity);
@@ -125,7 +125,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     let showSubMatches = false;
     // A header-only card makes no question lookup at all: the data root throws for a question it has not loaded.
     if (!headerOnly && (type === ENTITY_TYPE.Candidate || type === ENTITY_TYPE.Organization)) {
-      showSubMatches = appSettings.results?.cardContents?.[type]?.includes('submatches') ?? false;
+      showSubMatches = appSettings.results.cardContents[type].includes('submatches');
       if (variant !== 'details') {
         cardQuestions = getCardQuestions({
           type,
@@ -143,25 +143,29 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
       variant === 'list' &&
       unwrapped.nomination &&
       isObjectType(unwrapped.nomination, OBJECT_TYPE.OrganizationNomination) &&
-      appSettings.results?.cardContents?.organization?.includes('children')
+      appSettings.results.cardContents.organization.includes('children')
     ) {
-      subcards = findCandidateNominations({ matches: voterContext?.matches, nomination: unwrapped.nomination }).map(
-        (e) => ({
-          entity: e
-        })
-      );
+      subcards = findCandidateNominations({
+        matches: voterContext?.matches,
+        nomination: unwrapped.nomination,
+        locale: ctx.locale
+      }).map((e) => ({
+        entity: e
+      }));
     } else if (
       !headerOnly &&
       variant === 'list' &&
       unwrapped.nomination &&
       isObjectType(unwrapped.nomination, OBJECT_TYPE.AllianceNomination) &&
-      appSettings.results?.cardContents?.alliance?.includes('children')
+      appSettings.results.cardContents.alliance?.includes('children')
     ) {
-      subcards = findOrganizationNominations({ matches: voterContext?.matches, nomination: unwrapped.nomination }).map(
-        (e) => ({
-          entity: e
-        })
-      );
+      subcards = findOrganizationNominations({
+        matches: voterContext?.matches,
+        nomination: unwrapped.nomination,
+        locale: ctx.locale
+      }).map((e) => ({
+        entity: e
+      }));
       subcardsMaxOverride = Infinity; // render all member orgs, not just top-3
     }
 

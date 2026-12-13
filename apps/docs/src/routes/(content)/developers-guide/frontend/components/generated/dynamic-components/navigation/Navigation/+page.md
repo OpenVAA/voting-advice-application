@@ -18,8 +18,8 @@ Create navigation menus for the application in a predefined style.
 
 ### Accessibility
 
-- The items are one tab stop: Tab and Shift+Tab reach one item, the first until another has had focus, and pass the others. Other controls in the menu, such as a select, keep their own tab stop.
-- The Up and Down arrow keys move to the previous and next item, wrapping at either end, and Home and End to the first and last.
+- Tab and Shift+Tab pass through every item of the menu, and through any other control in it, such as a select.
+- As a shortcut, the Up and Down arrow keys move to the previous and next item, wrapping at either end, and Home and End to the first and last.
 
 ### Usage
 

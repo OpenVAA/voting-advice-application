@@ -46,7 +46,7 @@ None.
   import { AccountAddress } from '#lib/components/accountAddress/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailEntry } from '#lib/components/emailEntry/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
@@ -55,9 +55,8 @@ None.
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { LocalizedString } from '@openvaa/app-shared';
   import type { RegisterIdentityProviderAccountOptions } from '#lib/api/base/dataWriter.type.ts';
@@ -122,9 +121,10 @@ None.
   // The form
   ////////////////////////////////////////////////////////////////////
 
-  const formId = getUUID();
-  const entryId = getUUID();
-  const nameId = getUUID();
+  const uid = $props.id();
+  const formId = `${uid}-form`;
+  const entryId = `${uid}-entry`;
+  const nameId = `${uid}-name`;
   const nameNoteId = `${nameId}-note`;
   const nameErrorId = `${nameId}-required`;
 
@@ -226,7 +226,7 @@ None.
   /** Rerun the page's loads. Awaited so that the main button keeps its saving state until the page has its new data; only the rerun load removes this view. */
   async function rerun(): Promise<void> {
     try {
-      await invalidateAll();
+      await refreshAll();
     } catch (error) {
       log.error('Failed to rerun the loads after the identity-provider registration was saved', { err: error });
     }
@@ -283,12 +283,11 @@ None.
           aria-describedby={nameError ? `${nameNoteId} ${nameErrorId}` : nameNoteId}
           containerProps={{ 'data-testid': 'identity-provider-gate-name' }}
           onChange={handleNameChange} />
-        <!-- Always rendered, so that an error put into it is announced; while empty it takes back the form's gap. -->
-        <div aria-live="assertive" aria-atomic="true" class={nameError ? undefined : '-mt-md'}>
-          {#if nameError}
-            <ErrorMessage inline id={nameErrorId} message={nameError} data-testid="identity-provider-gate-name-error" />
-          {/if}
-        </div>
+        <LiveErrorMessage
+          id={nameErrorId}
+          message={nameError}
+          collapseGap="md"
+          data-testid="identity-provider-gate-name-error" />
         <Input
           type="text-multilingual"
           label={t('common.shortName')}
@@ -318,16 +317,10 @@ None.
       }} />
   {/if}
 
-  <!-- Always rendered, so that a failure put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if status === 'failed'}
-      <ErrorMessage
-        inline
-        class="my-md"
-        message={t('contestantApp.identityProvider.saveFailed')}
-        data-testid="identity-provider-gate-error" />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'failed' ? t('contestantApp.identityProvider.saveFailed') : undefined}
+    data-testid="identity-provider-gate-error" />
 
   {#snippet primaryActions()}
     {#if hasForm}

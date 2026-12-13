@@ -12,11 +12,9 @@ import type { UserPreferences } from './userPreferences.type';
 /**
  * The AppContext type.
  *
- * ComponentContext properties are overridden: `locale` is a BARE reactive accessor (read `ctx.locale`); `locales`/`darkMode` remain `{ readonly current }` rune handles for the downstream contexts (VoterContext, ContestantContext, AdminContext) which read them via `.current`.
- *
- * Plain function properties (`t`, `translate`) are kept as-is from ComponentContext.
+ * The ComponentContext members (`locale`, `locales`, `darkMode`, `t`, `translate`) keep the shape ComponentContext gives them. `darkMode` follows the colour-scheme preference: read it as `ctx.darkMode`, never destructured.
  */
-export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode'> &
+export type AppContext = ComponentContext &
   DataContext &
   TrackingService & {
     /**
@@ -25,35 +23,16 @@ export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode
      */
     analyticsPolicy: ReactiveHandle<SendPolicyInput>;
     /**
-     * The current locale, exposed as a BARE reactive accessor.
-     * Read directly via `ctx.locale`. MUST be read off `ctx` (never destructured) — it is a reactive accessor per CLAUDE.md's Context Destructuring Rule.
-     */
-    readonly locale: string;
-    /**
-     * Available locales, exposed as a `{ readonly current }` rune handle. Read via `.current`.
-     */
-    locales: { readonly current: ReadonlyArray<string> };
-    /**
-     * Dark mode state, exposed as a `{ readonly current }` rune handle. Read via `.current`.
-     */
-    darkMode: { readonly current: boolean };
-    /**
      * The application type we're using. Set this to the current type in the layout containing the app.
      */
     appType: {
       readonly current: AppType;
       set(v: AppType): void;
-      update(fn: (v: AppType) => AppType): void;
     };
     /**
-     * App customization from `DataProvider`, exposed as a writable rune handle.
-     * NB. It is writable, but it should not be written to under normal circumstances.
+     * App customization from `DataProvider`, exposed as a read-only rune handle. Read via `.current`.
      */
-    appCustomization: {
-      readonly current: AppCustomization;
-      set(v: AppCustomization): void;
-      update(fn: (v: AppCustomization) => AppCustomization): void;
-    };
+    appCustomization: ReactiveHandle<AppCustomization>;
     /**
      * Currently effective app settings, exposed as a BARE reactive accessor.
      * Read directly via `ctx.appSettings`. MUST be read off `ctx` (never destructured) — it is a reactive accessor per CLAUDE.md's Context Destructuring Rule. There is deliberately no writable `set`/`update` surface: internal writes go through the private `#appSettingsValue` $state (re-merge `$effect`s).
@@ -76,12 +55,11 @@ export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode
       update(fn: (v: UserPreferences) => UserPreferences): void;
     };
     /**
-     * A store that manages a queue of popup components and resolves to the first component in the queue.
+     * A queue of popup components, read through `current`.
      */
     popupQueue: PopupState;
     /**
      * Holds the function for opening the feedback modal, exposed as a writable rune handle.
-     * TODO: Refactor when Cand App is refactored.
      */
     openFeedbackModal: {
       readonly current: (() => void) | undefined;
@@ -93,14 +71,14 @@ export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode
     sendFeedback: FeedbackWriter['postFeedback'];
     /**
      * Start the countdown for the feedback popup, after which it will be shown on next page load. This will do nothing, if the user has already given their feedback.
-     * @param delay - The delay in seconds. @default 180 (3 minutes)
+     * @param delay - The delay in seconds.
      */
-    startFeedbackPopupCountdown: (delay?: number) => void;
+    startFeedbackPopupCountdown: (delay: number) => void;
     /**
      * Start the countdown for the survey popup, after which it will be shown on next page load. This will do nothing, if the user has already opened the survey.
-     * @param delay - The delay in seconds. @default 300 (5 minutes)
+     * @param delay - The delay in seconds.
      */
-    startSurveyPopupCountdown: (delay?: number) => void;
+    startSurveyPopupCountdown: (delay: number) => void;
     /**
      * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`).
      * @param consent - The value for the consent

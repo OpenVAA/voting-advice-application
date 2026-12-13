@@ -2,7 +2,7 @@
 
 # Contestant table
 
-One page of the Admin App's contestant list as a table: a caption, a column header per column, and a row per contestant whose name links to that contestant's page.
+One page of the Admin App's contestant list as a table: a caption, a column header per column, and a row per contestant whose name links to that contestant's page. A contestant without a name, such as a party an identity provider registered before it was named, is linked with its short name or with a text that says it has no name, so no link is left without text.
 
 - The table sits in one region with an accessible name that can take focus, so a keyboard user can scroll it sideways when the nomination columns, one per election, make it wider than the page. The name column stays in view while it scrolls.
 - The email column shows the first address the contestant's accounts have and how many accounts more; an address an identity provider made is never delivered, so such an account shows none.
@@ -27,12 +27,13 @@ One page of the Admin App's contestant list as a table: a caption, a column head
 
 <script lang="ts">
   import { AdminTable } from '#lib/admin/components/table/index.ts';
+  import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
+  import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import NominationCell from './NominationCell.svelte';
-  import type { ContestantAccountState, ContestantListRow } from '@openvaa/app-shared';
+  import type { ContestantListRow } from '@openvaa/app-shared';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { ContestantColumn } from '../columns';
   import type { ContestantTableProps } from './ContestantTable.type';
 
@@ -42,16 +43,13 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   const ctx = getAppContext();
   const { t, getRoute } = ctx;
 
-  const STATE_LABELS: Record<ContestantAccountState, TranslationKey> = {
-    none: 'adminApp.contestants.states.none',
-    invited: 'adminApp.contestants.states.invited',
-    'signed-in': 'adminApp.contestants.states.signedIn',
-    'identity-provider': 'adminApp.contestants.states.identityProvider'
-  };
-
   function nameOf(row: ContestantListRow): string {
-    if (type === 'candidate') return [row.first_name, row.last_name].filter(Boolean).join(' ');
-    return translate(row.name, ctx.locale);
+    return contestantDisplayName(
+      type,
+      { firstName: row.first_name, lastName: row.last_name, name: row.name, shortName: row.short_name },
+      ctx.locale,
+      t('adminApp.contestants.noName')
+    );
   }
 
   function headerOf(column: ContestantColumn): string {
@@ -126,7 +124,7 @@ One page of the Admin App's contestant list as a table: a caption, a column head
     >{nameOf(row)}</a>
 {/snippet}
 
-{#snippet stateCell(row: ContestantListRow)}{t(STATE_LABELS[row.account_state])}{/snippet}
+{#snippet stateCell(row: ContestantListRow)}{t(ACCOUNT_STATE_KEYS[row.account_state])}{/snippet}
 
 {#snippet confirmedCell(row: ContestantListRow)}{t(
     row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no'

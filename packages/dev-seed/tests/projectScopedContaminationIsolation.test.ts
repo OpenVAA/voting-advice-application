@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { E2E_PROJECT_ID, resolveE2eProjectId, SupabaseAdminClient, TEST_PROJECT_ID } from '../src';
+import { E2E_PROJECT_ID, resolveE2eProjectId, SupabaseAdminClient, supabaseSecretKey, TEST_PROJECT_ID } from '../src';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -46,10 +46,7 @@ const CONTAMINATION_ROWS = 5;
  */
 function makeReadClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? `http://127.0.0.1:${LOCAL_SUPABASE_API_PORT}`;
-  const key =
-    process.env.SUPABASE_SECRET_KEY ??
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  return createClient(url, supabaseSecretKey(), { auth: { autoRefreshToken: false, persistSession: false } });
 }
 
 async function localSupabaseIsReachable(): Promise<boolean> {
@@ -123,9 +120,11 @@ describe('the harness reads its own project', () => {
 });
 
 describe.skipIf(!supabaseReachable)('default-project rows against an E2E-project-scoped read', () => {
-  const read = makeReadClient();
+  let read: SupabaseClient;
 
   beforeAll(async () => {
+    read = makeReadClient();
+
     // A previous interrupted run must not be able to supply the rows this one is about to assert on.
     await deleteContamination(read);
 

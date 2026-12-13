@@ -29,6 +29,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { privilegedKeyProblem } from '../../../scripts/lib/privileged-key.mjs';
 
 /**
  * Preflights every named source, then reads each one.
@@ -383,7 +384,7 @@ const KEY_VARIABLE = 'SUPABASE_PUBLISHABLE_KEY';
 const RETIRED_KEY_VARIABLE = 'SUPABASE_ANON_KEY';
 
 /**
- * The publishable key from `SUPABASE_PUBLISHABLE_KEY`, refused before any request when it is a key that bypasses row-level security: a secret key (`sb_secret_`), or a JWT whose role is `service_role`. A JWT whose payload cannot be read is refused too, since its role cannot be checked. A key given only under the retired variable is not read, and the refusal names the variable to set in its place.
+ * The publishable key from `SUPABASE_PUBLISHABLE_KEY`, refused before any request when it is a key that bypasses row-level security, by `privilegedKeyProblem` of `scripts/lib/privileged-key.mjs`: a secret key (`sb_secret_`), a JWT whose role is `service_role`, or a JWT whose payload cannot be read, since its role cannot be checked. A key given only under the retired variable is not read, and the refusal names the variable to set in its place.
  */
 function publishableKey(env) {
   const key = env.SUPABASE_PUBLISHABLE_KEY;
@@ -396,27 +397,8 @@ function publishableKey(env) {
         : `${KEY_VARIABLE} is not set`
     );
   }
-  if (key.startsWith('sb_secret_'))
-    throw new SourceError('public', `${KEY_VARIABLE} holds a secret key, and ${NEVER_SERVICE_ROLE}`);
-  const segments = key.split('.');
-  if (segments.length === 3) {
-    let payload;
-    try {
-      payload = JSON.parse(Buffer.from(segments[1], 'base64url').toString('utf8'));
-    } catch {
-      payload = null;
-    }
-    if (payload === null || typeof payload !== 'object' || Array.isArray(payload))
-      throw new SourceError(
-        'public',
-        `${KEY_VARIABLE} is a JWT whose payload cannot be read, so its role cannot be checked, and ${NEVER_SERVICE_ROLE}`
-      );
-    if (payload.role === 'service_role')
-      throw new SourceError(
-        'public',
-        `${KEY_VARIABLE} holds a JWT whose role is service_role, and ${NEVER_SERVICE_ROLE}`
-      );
-  }
+  const problem = privilegedKeyProblem(key, KEY_VARIABLE, NEVER_SERVICE_ROLE);
+  if (problem !== null) throw new SourceError('public', problem);
   return key;
 }
 

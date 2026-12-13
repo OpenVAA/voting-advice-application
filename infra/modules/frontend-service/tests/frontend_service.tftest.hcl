@@ -193,42 +193,6 @@ run "environment_split" {
   }
 }
 
-run "identity_provider_signicat" {
-  command = apply
-
-  variables {
-    identity_provider_type = "signicat-ftn"
-    environment_overrides = {
-      PUBLIC_IDENTITY_PROVIDER_CLIENT_ID              = "client"
-      IDENTITY_PROVIDER_JWKS_URI                      = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-      IDENTITY_PROVIDER_ISSUER                        = "https://example.signicat.com/auth/open"
-      PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = "https://example.signicat.com/auth/open/connect/authorize"
-      IDENTITY_PROVIDER_TOKEN_ENDPOINT                = "https://example.signicat.com/auth/open/connect/token"
-    }
-  }
-
-  assert {
-    condition = (
-      sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
-      == tolist(["ANALYTICS_POSTHOG_KEY", "IDENTITY_CALLBACK_SERVER_SECRET", "IDENTITY_PROVIDER_CLIENT_SECRET", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
-    )
-    error_message = "With Signicat, the secrets must add the callback secret, the decryption keys and Signicat's client secret."
-  }
-
-  assert {
-    condition = one([
-      for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value
-      if e.name == "PUBLIC_IDENTITY_PROVIDER_TYPE"
-    ]) == "signicat-ftn"
-    error_message = "PUBLIC_IDENTITY_PROVIDER_TYPE must be identity_provider_type."
-  }
-
-  assert {
-    condition     = length([for n in output.task_environment_names : n if startswith(n, "IDURA_")]) == 0 && length(output.task_environment_names) == 17 + 9
-    error_message = "With Signicat, the task must receive the nine entries that name it and no Idura entry."
-  }
-}
-
 run "identity_provider_idura" {
   command = apply
 
@@ -252,9 +216,27 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT") && !contains(output.task_environment_names, "IDENTITY_PROVIDER_CLIENT_SECRET")
-    error_message = "With Idura, the task must receive no Signicat entry."
+    condition = one([
+      for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value
+      if e.name == "PUBLIC_IDENTITY_PROVIDER_TYPE"
+    ]) == "idura-ftn"
+    error_message = "PUBLIC_IDENTITY_PROVIDER_TYPE must be identity_provider_type."
   }
+
+  assert {
+    condition     = length(output.task_environment_names) == 17 + 9
+    error_message = "With Idura, the task must receive the nine entries that name it."
+  }
+}
+
+run "identity_provider_without_a_module_fails" {
+  command = plan
+
+  variables {
+    identity_provider_type = "signicat-ftn"
+  }
+
+  expect_failures = [var.identity_provider_type]
 }
 
 run "identity_provider_value_without_provider_fails" {
@@ -273,7 +255,7 @@ run "identity_provider_without_its_values_fails" {
   command = plan
 
   variables {
-    identity_provider_type = "signicat-ftn"
+    identity_provider_type = "idura-ftn"
   }
 
   expect_failures = [aws_ecs_task_definition.app]

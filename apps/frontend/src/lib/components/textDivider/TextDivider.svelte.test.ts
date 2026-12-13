@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe('TextDivider', () => {
-  it('shows its text between the lines in the small-label style, with the caller’s class and attributes', () => {
+  it('shows its text between the lines in the divider style, with the caller’s class and attributes', () => {
     target = document.createElement('div');
     document.body.appendChild(target);
     component = mount(TextDivider, { target, props: { text: 'or', class: 'mt-lg', 'data-testid': 'custom' } });
@@ -21,7 +21,6 @@ describe('TextDivider', () => {
     const divider = target.firstElementChild as HTMLElement;
     expect(divider.textContent).toBe('or');
     expect(divider.classList).toContain('divider');
-    expect(divider.classList).toContain('small-label');
     expect(divider.classList).toContain('mt-lg');
     expect(divider.getAttribute('data-testid')).toBe('custom');
   });

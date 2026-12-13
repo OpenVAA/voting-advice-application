@@ -146,8 +146,12 @@ export async function setupFromTemplate(
   const rows = runPipeline({ ...template!, projectId }, overrides);
   fanOutLocales(rows, template!, seed);
   const writer = new Writer({ projectId });
-  // The third argument carries the template's openForVoters; the closed-project E2E node (perm-closed-project) depends on it to close the project.
-  await writer.write(rows, prefix, { openForVoters: template!.openForVoters, templateName });
+  // The third argument carries the template's openForVoters and portraits; the closed-project E2E node (perm-closed-project) depends on openForVoters to close the project.
+  await writer.write(rows, prefix, {
+    openForVoters: template!.openForVoters,
+    portraits: template!.portraits,
+    templateName
+  });
 
   // 3. Authoritative app_settings REPLACE + EXACT post-seed assertion.
   //

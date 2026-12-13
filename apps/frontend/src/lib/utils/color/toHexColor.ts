@@ -1,5 +1,5 @@
-import { parseColorString } from './parseColorString';
-import { rgbToHex } from './rgbToHex';
+import { parseColorString } from './parseColorString.ts';
+import { rgbToHex } from './rgbToHex.ts';
 
 /**
  * The one form in which a colour is compared, stored and painted: `#` and six lowercase hexadecimal digits.

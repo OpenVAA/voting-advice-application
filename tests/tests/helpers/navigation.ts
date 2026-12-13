@@ -134,6 +134,22 @@ export async function waitForNavigationFocusReset(
 }
 
 /**
+ * Follow a link to `address` from the page's own script, so that the application's router takes it as a client-side navigation. The anchor is added for this, so the step does not depend on which links the page shows. The caller asserts where the browser ends.
+ *
+ * @param page - Playwright Page.
+ * @param address - The address the link leads to.
+ */
+export async function followLinkInsideTheApp(page: Page, address: string): Promise<void> {
+  await page.evaluate((href) => {
+    const link = document.createElement('a');
+    link.href = href;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, address);
+}
+
+/**
  * The callback an {@link expectClientNavigation} action MUST invoke immediately before the click that navigates, to record the settle's baseline.
  */
 export type CaptureNavigationBaseline = () => Promise<void>;

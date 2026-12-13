@@ -8,7 +8,8 @@
  * 3. **A refused user at home in the Contestant App alone** is answered `{ admitted: false, home: 'contestant' }`, with no user-level data read: a candidate editor here, and an admin of another project whose only grant here is a candidate editor grant. A contestant token whose grants here open neither app, and one whose read of those grants fails, which is logged, are answered `{ admitted: false }`.
  * 4. **The gate.** An admitted user whose account has no password, on a proved address, gets the set-password gate; one with a password gets none. Either way the answer holds the user-level data and no part of the session.
  * 5. **A failed read signs nobody out.** A read that answers nothing, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
- * 6. **The load reads no `url`, `route` or `params`.** The event's getters for them throw in every case.
+ * 6. **The preferred locale.** An admitted user whose stored preferred locale differs from the request's is stored the request's, before the gate; one whose stored locale is the request's is written nothing.
+ * 7. **The load reads no `url`, `route` or `params`.** The event's getters for them throw in every case.
  *
  * `#lib/api/dataWriter` is replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
  */
@@ -21,11 +22,12 @@ import { load } from './+layout.server';
 import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
 
-const { createDataWriter, getBasicUserData, getProjectGrants, isSessionGone } = vi.hoisted(() => ({
+const { createDataWriter, getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
   getBasicUserData: vi.fn(),
   getProjectGrants: vi.fn(),
-  isSessionGone: vi.fn()
+  isSessionGone: vi.fn(),
+  updateUserSettings: vi.fn()
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
@@ -70,7 +72,7 @@ type FakeEvent = {
 const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
 
 /**
- * A request context exposing only what the load may touch, whose `url`, `route` and `params` throw when read. The writer's read of the grants that reach this project answers `projectGrants`.
+ * A request context exposing only what the load may touch, whose `url`, `route` and `params` throw when read. The writer's read of the grants that reach this project answers `projectGrants`, and its store of the preferred locale answers the settings it was given.
  * @param grants - The grant shapes of the session's token, or `null` for a request with no session.
  * @param projectGrants - The grant shapes that reach this project. The token's by default.
  * @returns The fake event.
@@ -80,6 +82,7 @@ function makeEvent(
   projectGrants: ReadonlyArray<GrantShape> = grants ?? []
 ): FakeEvent {
   getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
+  updateUserSettings.mockImplementation(async ({ settings }) => settings);
   const event: FakeEvent = {
     fetch: vi.fn() as unknown as typeof fetch,
     locals: {
@@ -148,7 +151,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it("sends a candidate editor of this project to the Contestant App's home, and reads no user-level data", async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT]))).resolves.toEqual({
       admitted: false,
@@ -159,7 +162,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('answers a candidate editor of another project only with admitted false', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT], []))).resolves.toEqual({ admitted: false });
     expect(getBasicUserData).not.toHaveBeenCalled();
@@ -167,7 +170,7 @@ describe("the Admin App's protected server load", () => {
 
   it('answers a candidate editor whose read of the grants that reach this project fails with admitted false, and logs it', async () => {
     const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     const event = makeEvent([CANDIDATE_EDITOR_GRANT]);
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
 
@@ -178,7 +181,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('answers an admin of another project only with admitted false, and reads no user-level data', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT], []))).resolves.toEqual({ admitted: false });
     expect(getProjectGrants).toHaveBeenCalledTimes(1);
@@ -186,7 +189,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it("sends an admin whose only grant here is a candidate editor grant to the Contestant App's home", async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
 
     await expect(runLoad(makeEvent([ADMIN_GRANT, CANDIDATE_EDITOR_GRANT], [CANDIDATE_EDITOR_GRANT]))).resolves.toEqual({
       admitted: false,
@@ -198,7 +201,7 @@ describe("the Admin App's protected server load", () => {
 
   it('answers a failed read of the grants that reach this project, with a session left, with a 503, and signs nobody out', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     const event = makeEvent([ADMIN_GRANT]);
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
     isSessionGone.mockResolvedValue(false);
@@ -214,7 +217,7 @@ describe("the Admin App's protected server load", () => {
 
   it('redirects a failed read of the grants that reach this project, with no session left, to the login page with loginFailed', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     const event = makeEvent([ADMIN_GRANT]);
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
     isSessionGone.mockResolvedValue(true);
@@ -228,7 +231,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('answers a session with no grants with admitted false, and reads nothing', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
 
     await expect(runLoad(makeEvent([]))).resolves.toEqual({ admitted: false });
     expect(getProjectGrants).not.toHaveBeenCalled();
@@ -236,7 +239,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('admits a session with an admin grant beside a candidate editor grant', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([CANDIDATE_EDITOR_GRANT, ADMIN_GRANT]))).resolves.toEqual({
@@ -247,7 +250,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('admits a project editor of this project', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     await expect(runLoad(makeEvent([PROJECT_EDITOR_GRANT]))).resolves.toEqual({
@@ -258,7 +261,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('gives an admitted user whose account has no password the set-password gate', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toEqual({
@@ -269,7 +272,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('gives an admitted user with a password no gate, and returns no part of the session', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(true));
 
     const data = await runLoad(makeEvent([ADMIN_GRANT]));
@@ -279,9 +282,22 @@ describe("the Admin App's protected server load", () => {
     expect(JSON.stringify(data)).not.toContain('header.');
   });
 
+  it('stores the request locale as the preferred locale of an admitted user whose stored one differs, and writes nothing when it is the same', async () => {
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
+    getBasicUserData.mockResolvedValue({ ...adminWith(true), settings: { preferredLocale: 'fi' } });
+
+    await runLoad(makeEvent([ADMIN_GRANT]));
+    expect(updateUserSettings).toHaveBeenCalledExactlyOnceWith({ settings: { preferredLocale: 'en' } });
+
+    updateUserSettings.mockClear();
+    getBasicUserData.mockResolvedValue({ ...adminWith(true), settings: { preferredLocale: 'en' } });
+    await runLoad(makeEvent([ADMIN_GRANT]));
+    expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
   it('answers a failed read with a session left with a 503 in the reader’s language, and signs nobody out', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockRejectedValue(new Error('The read failed.'));
     isSessionGone.mockResolvedValue(false);
 
@@ -296,7 +312,7 @@ describe("the Admin App's protected server load", () => {
 
   it('redirects a failed read with no session left to the login page with loginFailed', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(undefined);
     isSessionGone.mockResolvedValue(true);
 
@@ -310,7 +326,7 @@ describe("the Admin App's protected server load", () => {
 
   it('reads user-level data whose password fact is not a boolean as a failed read', async () => {
     vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue({ ...adminWith(true), passwordSet: undefined });
     isSessionGone.mockResolvedValue(false);
 
@@ -320,7 +336,7 @@ describe("the Admin App's protected server load", () => {
   });
 
   it('reaches its end with no read of url, route or params', async () => {
-    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone });
+    createDataWriter.mockReturnValue({ getBasicUserData, getProjectGrants, isSessionGone, updateUserSettings });
     getBasicUserData.mockResolvedValue(adminWith(false));
 
     await expect(runLoad(makeEvent([ADMIN_GRANT]))).resolves.toHaveProperty('gate', 'setPassword');

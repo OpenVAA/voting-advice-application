@@ -29,8 +29,3 @@ export const selectClass =
 /** The `textarea` element itself, which draws the control's visible edge. */
 export const textareaClass =
   'textarea bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
-
-/**
- * How long, in milliseconds, typing in a textarea that commits while typing must pause before `Input` reports the text.
- */
-export const TEXTAREA_COMMIT_DELAY_MS = 1000;

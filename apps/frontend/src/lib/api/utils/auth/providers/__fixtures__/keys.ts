@@ -26,7 +26,7 @@ export interface TestKeySet {
 /**
  * Generate a complete set of test RSA keys for JWE/JWT operations.
  *
- * @param opts.encAlg - Encryption algorithm: 'RSA-OAEP' (Signicat) or 'RSA-OAEP-256' (Idura)
+ * @param opts.encAlg - Encryption algorithm: 'RSA-OAEP' or 'RSA-OAEP-256' (Idura)
  * @param opts.kid - Key ID for the encryption key (used for kid-based lookup in decryption)
  */
 export async function createTestKeySet(opts?: {

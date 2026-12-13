@@ -1,0 +1,30 @@
+---
+created: 2026-12-02T00:00:00.000Z
+title: The e2e-visual timeout line of 6728e22bc is not yet in a CI run, nor on deploy/staging
+area: ci
+severity: minor
+milestone: current
+source: phase 190.1.1 plan 28 (STAGING_TREE_MATCHES=no, accepted by the orchestrator)
+files:
+  - .github/workflows/main.yaml
+tags: [ci, infra]
+keywords: [e2e-visual, timeout-minutes, deploy-staging, ci-evidence]
+---
+
+## Problem
+
+After the phase's CI evidence run (46956838305, 13 of 13 jobs, on `87005c9b1`) and its deploy (`2f43993ef`, run 46953335171),
+`6728e22bc` raised `e2e-visual`'s `timeout-minutes` in `main.yaml` from 10 to 15, with its comment. The job had taken 9 min 6 s,
+and the rule beside the line gives 15.
+
+- The repository gates, `lint:workflows` and the infra workflow tests passed locally. No CI run has used the line.
+- `git diff --name-only 2f43993ef 6728e22bc -- . ':!.planning'` names `.github/workflows/main.yaml` alone. A deploy runs neither
+  that file nor the job, so what staging serves equals the closing tree. The orchestrator accepted the difference on 2026-12-02
+  and did not redeploy.
+
+## Done when
+
+- The next `main.yaml` run, on any channel, shows `e2e-visual` green with the 15-minute limit.
+- The next push to `deploy/staging` carries the line.
+
+Neither needs a run or a deploy of its own.

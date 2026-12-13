@@ -46,7 +46,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
 });
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({

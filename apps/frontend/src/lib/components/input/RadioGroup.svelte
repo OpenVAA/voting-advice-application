@@ -45,8 +45,8 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 -->
 
 <script lang="ts" generics="TValue extends string">
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { concatClass, idRefs } from '#lib/utils/components.ts';
   import Radio from './Radio.svelte';
   import { handleRadioGroupKeydown } from './radioGroupKeys';
   import type { RadioGroupProps } from './RadioGroup.type';
@@ -73,14 +73,14 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
   }
 
   // Generated once, so that the id is the same on every read.
-  const fallbackId = getUUID();
+  const fallbackId = $props.id();
   const id = $derived(idProp ?? fallbackId);
   const errorId = $derived(`${id}-error`);
 
   let fieldset: HTMLFieldSetElement | undefined = $state();
 
   /** What describes the group: whatever the caller named, then the error while it is rendered. */
-  const describedBy = $derived([describedByProp, error ? errorId : undefined].filter(Boolean).join(' ') || undefined);
+  const describedBy = $derived(idRefs(describedByProp, error ? errorId : undefined));
 
   function handleChoose(value: TValue): void {
     error = undefined;
@@ -99,7 +99,7 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
   }
 </script>
 
-<!-- The keys are those of the radios inside, which bubble to the fieldset. -->
+<!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
   bind:this={fieldset}
@@ -122,10 +122,5 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
       {/if}
     </div>
   {/each}
-  <!-- Always rendered, so that an error put into it is announced; while empty it takes back the group's gap. -->
-  <div aria-live="assertive" aria-atomic="true" class={error ? undefined : '-mt-md'}>
-    {#if error}
-      <ErrorMessage inline message={error} id={errorId} data-testid={errorTestId} />
-    {/if}
-  </div>
+  <LiveErrorMessage message={error} collapseGap="md" id={errorId} data-testid={errorTestId} />
 </fieldset>

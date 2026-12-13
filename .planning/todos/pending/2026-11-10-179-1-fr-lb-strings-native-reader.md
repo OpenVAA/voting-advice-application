@@ -31,6 +31,9 @@ files:
   - apps/frontend/messages/lb/questions.json
 tags: [admin, frontend, translations, improvement]
 keywords: [native-speaker-review, french, luxembourgish, admin-app, i18n]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

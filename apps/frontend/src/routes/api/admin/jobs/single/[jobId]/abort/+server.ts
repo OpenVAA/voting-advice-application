@@ -2,12 +2,15 @@
  * POST /api/admin/jobs/[id]/abort Request a cooperative abort for a specific job
  */
 import { json } from '@sveltejs/kit';
-import { requestAbort } from '#lib/server/admin/jobs/jobStore.ts';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
 
 type AbortSingleResponse = { message: string; jobId: string } | { error: string };
 
-export async function POST({ params, request, fetch, locals }) {
+/**
+ * Set the job's row to `aborting`. The task running the job reads that on its next write and stops at its next abort check. Answers 404 when the project has no running job with the id.
+ */
+export async function POST({ params, fetch, locals }) {
   const denied = await requireVerifiedAdmin({ fetch, locals });
   if (denied) return denied;
 
@@ -17,20 +20,8 @@ export async function POST({ params, request, fetch, locals }) {
       return json({ error: 'Job ID is required' } as AbortSingleResponse, { status: 400 });
     }
 
-    // Body is optional; DataWriter sends no body. Try to parse, ignore if empty/invalid.
-    let reason: string | undefined = undefined;
-    const text = await request.text();
-    if (text) {
-      try {
-        const parsed = JSON.parse(text);
-        if (parsed && typeof parsed.reason === 'string') reason = parsed.reason;
-      } catch {
-        // ignore invalid JSON
-      }
-    }
-
-    // Request cooperative abort and return immediately
-    requestAbort(jobId, reason);
+    const requested = await createAdminWriter({ fetch, locals }).requestJobAbort(jobId);
+    if (!requested) return json({ error: 'No running job with this id' } as AbortSingleResponse, { status: 404 });
 
     // Fire-and-forget: UI will observe 'aborting' → 'aborted' via polling
     return json({ message: 'Abort requested', jobId } as AbortSingleResponse, { status: 202 });

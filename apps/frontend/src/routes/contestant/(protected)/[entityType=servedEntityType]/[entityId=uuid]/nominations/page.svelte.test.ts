@@ -96,7 +96,7 @@ let pageData = $state.raw<PageData>({ nominationScope: undefined });
 
 const push = vi.fn();
 const revert = vi.fn();
-const invalidateAll = vi.fn<() => Promise<void>>();
+const refreshAll = vi.fn<() => Promise<void>>();
 const setEntityNominations =
   vi.fn<
     (
@@ -130,7 +130,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
   const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$app/navigation', () => ({ invalidateAll: () => invalidateAll() }));
+vi.mock('$app/navigation', () => ({ refreshAll: () => refreshAll() }));
 
 const { getNotices, dismissNotice } = vi.hoisted(() => ({ getNotices: vi.fn(), dismissNotice: vi.fn() }));
 
@@ -139,7 +139,7 @@ vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({
   prepareDataWriter: () => ({ getNotices, dismissNotice })
 }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
@@ -279,7 +279,7 @@ const SECOND = nomination({
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   setEntityNominations.mockResolvedValue({ type: 'saved' });
   vi.spyOn(log, 'error').mockImplementation(() => undefined);
   vi.spyOn(log, 'warn').mockImplementation(() => undefined);
@@ -344,6 +344,18 @@ function count(root: ParentNode, selector: string): number {
 /** The text of an element with its white space collapsed. */
 function textOf(element: Element): string {
   return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** The text of `element` a screen reader reads: its text without the parts hidden from it, such as an error's emoji. */
+function spokenTextOf(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return textOf(copy);
+}
+
+/** The assertive live regions inside `target` that hold no text. */
+function emptyAssertiveRegions(target: Element): Array<Element> {
+  return [...target.querySelectorAll('[aria-live="assertive"]')].filter((region) => textOf(region) === '');
 }
 
 /** The label and value of each row of a card, in order. */
@@ -1209,7 +1221,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
     expect(count(first, DELETE_PROMPT)).toBe(0);
     expect(document.activeElement).toBe(one(first, CARD_DELETE));
     expect(setEntityNominations).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('Confirm writes the stored set without the nomination, against the set shown, reads the data again and says it was deleted', async () => {
@@ -1217,7 +1229,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominations: [SECOND] });
     });
 
@@ -1235,7 +1247,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       }
     ]);
     expect(setEntityNominations.mock.calls[0][1]).toEqual([FIRST, SECOND]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(cardsOf(target)).toHaveLength(1);
     expect(textOf(one(target, DELETED))).toBe('contestantApp.nominations.deleted');
     expect(one(target, DELETED).getAttribute('role')).toBe('status');
@@ -1275,7 +1287,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       expect(message.getAttribute('role')).toBe('alert');
       expect(message.getAttribute('data-outcome')).toBe(outcome);
       expect(textOf(message)).toContain(key);
-      expect(invalidateAll).toHaveBeenCalledTimes(1);
+      expect(refreshAll).toHaveBeenCalledTimes(1);
       expect(cardsOf(target)).toHaveLength(2);
       expect(textOf(one(target, DELETED))).toBe('');
       expect(count(cardsOf(target)[0], CARD_DELETE)).toBe(1);
@@ -1321,7 +1333,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominationsLocked: true, answersLocked: true });
     });
 
@@ -1343,7 +1355,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominationsLocked: true });
     });
 
@@ -1416,15 +1428,15 @@ describe('the nominations page — what came of a requested parent', () => {
   const NOTICE_DISMISS_FAILED = '[data-testid="nomination-parent-notice-dismiss-failed"]';
   const NOTICES_LOAD_FAILED = '[data-testid="contestant-nominations-notices-load-failed"]';
   const PARTY_ID = '22222222-2222-4222-8222-222222222222';
-  const ACT_AS: ActAsState = { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null };
+  const ACT_AS: ActAsState = { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' };
 
   type ParentNotice = Extract<EntityNotices['notices'][number], { kind: 'parent' }>;
 
+  /** What came of a requested parent, as the notice's status and `details.created` together say it. */
+  type ParentOutcome = 'linked' | 'created' | 'rejected' | 'removed';
+
   /** A decided parent notice of a nomination. */
-  function parentNotice(
-    outcome: ParentNotice['details']['outcome'],
-    overrides: Partial<ParentNotice> = {}
-  ): ParentNotice {
+  function parentNotice(outcome: ParentOutcome, overrides: Partial<ParentNotice> = {}): ParentNotice {
     return {
       kind: 'parent',
       id: `notice-${outcome}`,
@@ -1434,7 +1446,7 @@ describe('the nominations page — what came of a requested parent', () => {
       nomination_id: FIRST.id,
       details: {
         requested: outcome === 'removed' ? null : 'A Party I Typed',
-        outcome,
+        ...(outcome === 'created' && { created: true as const }),
         ...(outcome !== 'rejected' && { parent_entity_type: 'organization' as const, parent_entity_id: PARTY_ID })
       },
       ...overrides
@@ -1453,7 +1465,7 @@ describe('the nominations page — what came of a requested parent', () => {
 
   beforeEach(() => {
     getNotices.mockResolvedValue({ pending: null, notices: [] });
-    dismissNotice.mockResolvedValue({ type: 'ok' });
+    dismissNotice.mockResolvedValue({ type: 'success' });
   });
 
   it('reads the notices of the selected entity as its editor', async () => {
@@ -1528,16 +1540,20 @@ describe('the nominations page — what came of a requested parent', () => {
     expect(dismissNotice).toHaveBeenCalledWith('notice-rejected');
     expect(count(target, NOTICE)).toBe(0);
     expect(count(target, NOTICE_DISMISS_FAILED)).toBe(0);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(setEntityNominations).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(cardsOf(target)[0]);
   });
 
-  it('keeps a notice whose dismissal failed and says so as an alert', async () => {
+  it('keeps a notice whose dismissal failed and says so in the live region the notice already held', async () => {
     getNotices.mockResolvedValue({ pending: null, notices: [parentNotice('rejected')] });
     dismissNotice.mockResolvedValue({ type: 'failure' });
     const target = render({ selectedEntity: CANDIDATE, nominations: [FIRST], taskState: STATE.allComplete });
     await settle();
+
+    const regionsBefore = emptyAssertiveRegions(one(target, NOTICE));
+    expect(regionsBefore).toHaveLength(1);
+    expect(regionsBefore[0].getAttribute('aria-atomic')).toBe('true');
 
     one(target, NOTICE_DISMISS).click();
     await settle();
@@ -1545,12 +1561,12 @@ describe('the nominations page — what came of a requested parent', () => {
     const [card] = cardsOf(target);
     expect(count(card, NOTICE)).toBe(1);
     const failed = one(card, NOTICE_DISMISS_FAILED);
-    expect(failed.getAttribute('role')).toBe('alert');
-    expect(textOf(failed)).toBe('contestantApp.nominations.parentNotice.dismissFailed');
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(failed.parentElement).toBe(regionsBefore[0]);
+    expect(spokenTextOf(failed)).toBe('contestantApp.nominations.parentNotice.dismissFailed');
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
-  it('shows the notice read-only to an administrator acting as the entity, read as one', async () => {
+  it('shows the notice read-only to an administrator acting as the entity', async () => {
     getNotices.mockResolvedValue({ pending: null, notices: [parentNotice('rejected', { reason: 'Not registered' })] });
     const target = render({
       actAs: ACT_AS,
@@ -1560,7 +1576,7 @@ describe('the nominations page — what came of a requested parent', () => {
     });
     await settle();
 
-    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID, asAdmin: true });
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID });
     const notice = one(target, NOTICE);
     expect(textOf(one(notice, NOTICE_REASON))).toBe('Not registered');
     expect(count(target, NOTICE_DISMISS)).toBe(0);

@@ -28,3 +28,49 @@ export function isUuid(value: unknown): value is string {
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+/** The marker {@link optional} answers for a field that is present and not acceptable. */
+export const MALFORMED: unique symbol = Symbol('malformed');
+
+/**
+ * Whether a value is absent from a request: undefined or null.
+ *
+ * @param value - The value, of any type
+ * @returns True for undefined and null only
+ */
+export function isAbsent(value: unknown): value is undefined | null {
+  return value === undefined || value === null;
+}
+
+/**
+ * Read an optional field.
+ *
+ * @param value - The field's value, of any type
+ * @param accepts - The guard a present value must pass
+ * @returns Null when the field is absent, the value when `accepts` admits it, and {@link MALFORMED} when it is present and is not admitted
+ */
+export function optional<TValue extends string>(
+  value: unknown,
+  accepts: (candidate: unknown) => candidate is TValue
+): TValue | null | typeof MALFORMED {
+  if (isAbsent(value)) return null;
+  return accepts(value) ? value : MALFORMED;
+}
+
+/** The longest address, in characters, after trimming. */
+export const EMAIL_MAX_LENGTH = 254;
+
+/**
+ * An email address as a request names one, trimmed and lower-cased.
+ *
+ * @param value - The value, of any type
+ * @returns The address trimmed and lower-cased, or null unless it is a string with exactly one `@`, text on both sides, no white space and at most {@link EMAIL_MAX_LENGTH} characters
+ */
+export function normalizedEmail(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const email = value.trim().toLowerCase();
+  if (email.length === 0 || email.length > EMAIL_MAX_LENGTH || /\s/.test(email)) return null;
+  const parts = email.split('@');
+  if (parts.length !== 2 || parts[0] === '' || parts[1] === '') return null;
+  return email;
+}

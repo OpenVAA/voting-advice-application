@@ -12,7 +12,7 @@
  *
  * It creates no auth user, no account and no storage-configuration row, so a project seeded with it still passes a check that no seed user exists. It sets no `projectId`: the project comes from the seed CLI's `--project-id`, which a run with `--allow-remote` must pass, set to the deployment's `public_project_id`; without the flag a local run seeds the default project `00000000-0000-0000-0000-000000000001`. It does not change whether that project is open for voters: openness is set when the project is bootstrapped, and an anonymous read of these rows needs it open.
  *
- * Every row carries the external id prefix `smoke_`; `yarn db:seed:teardown --prefix smoke_` removes exactly its content rows. Like every teardown, it keeps the settings row it merged into and leaves the project open for voters.
+ * Every row carries the external id prefix `smoke_`; `yarn db:seed:teardown --prefix smoke_ --allow-remote --project-id <the deployment's public_project_id>` removes exactly its content rows. It keeps the settings row it merged into, and with `--project-id` it leaves the project's openness as it is.
  */
 
 import { LIKERT_5_EN, MINIMAL_BASE_APP_SETTINGS } from './e2e/perm/shared';

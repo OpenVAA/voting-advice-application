@@ -1,7 +1,7 @@
 /**
  * axe accessibility smoke — the VOTER half of the two-file WCAG 2.1 AA gate.
  *
- * Asserts the 0-violation state across 10 voter-app routes (20 surfaces, both themes) AND a per-rule regression gate (aria-required-parent, list, button-name) so future reintroductions are caught.
+ * Asserts the 0-violation state across 11 voter-app scan entries (22 surfaces, both themes) AND a per-rule regression gate (aria-required-parent, list, button-name) so future reintroductions are caught.
  *
  * ## This file is one half of a family
  *
@@ -20,17 +20,18 @@
  *   - `answered` — `answeredVoterPage` fixture (full walk to /results landing).
  * The fixtures walk the real voter flow and let the voter context populate electionId/constituencyId via the live UI path, avoiding bypass-of-UI-flow data setup and tightening the trust boundary.
  *
- * Routes (10 distinct entries, all voter-app — note Paraglide's `url` locale strategy means there is NO locale route segment; the paths really are `/`, `/elections`, …):
+ * Routes (11 distinct entries, all voter-app — note Paraglide's `url` locale strategy means there is NO locale route segment; the paths really are `/`, `/elections`, …):
  *   1. home                             (/)              [raw]
  *   2. elections-selector               (/elections)     [raw]
- *   3. constituencies-selector-located  (/constituencies)[raw + settle: walks the elections Continue gate, because /constituencies 307-redirects a goto that carries no electionId]
- *   4. privacy                          (/privacy)       [raw: `e2e/base` configures no analytics, so the analytics section and the `DataConsent` control are not rendered in the scanned state and are not covered here. The consent prompt, the modal dialog that carries the same control, is scanned in both themes by `voter/voter-prefs-tracking.spec.ts` (`the accessibility of the consent prompt`), on the `perm-analytics-tracking` dataset that opens it]
- *   5. questions                        (/questions)     [located]
- *   6. voter-question-ranking  (the ranking question)    [located + settle: skips to the base dataset's ranking question and ranks one choice]
- *   7. results                          (/results)       [answered]
- *   8. voter-detail-drawer  (opened from Results)        [answered + settle]
- *   9. voter-detail-drawer-opinions (the drawer's opinions tab) [answered + settle: the first candidate's drawer, where the ranking question is the comparison table]
- *  10. results-filter-drawer (filter dialog on Results)  [answered + settle: opens the dialog through the entityFilters fixture and expands EVERY filter row, because the filter bodies are lazily imported]
+ *   3. elections-selector-unselected    (/elections)     [raw + settle: unticks every election, so Continue is disabled and described by the sentence that says why]
+ *   4. constituencies-selector-located  (/constituencies)[raw + settle: walks the elections Continue gate, because /constituencies 307-redirects a goto that carries no electionId]
+ *   5. privacy                          (/privacy)       [raw: `e2e/base` configures no analytics, so the analytics section and the `DataConsent` control are not rendered in the scanned state and are not covered here. The consent prompt, the modal dialog that carries the same control, is scanned in both themes by `voter/voter-prefs-tracking.spec.ts` (`the accessibility of the consent prompt`), on the `perm-analytics-tracking` dataset that opens it]
+ *   6. questions                        (/questions)     [located]
+ *   7. voter-question-ranking  (the ranking question)    [located + settle: skips to the base dataset's ranking question and ranks one choice]
+ *   8. results                          (/results)       [answered]
+ *   9. voter-detail-drawer  (opened from Results)        [answered + settle]
+ *  10. voter-detail-drawer-opinions (the drawer's opinions tab) [answered + settle: the first candidate's drawer, where the ranking question is the comparison table]
+ *  11. results-filter-drawer (filter dialog on Results)  [answered + settle: opens the dialog through the entityFilters fixture and expands EVERY filter row, because the filter bodies are lazily imported]
  *
  * Each scan: (navigate) → optional reach-the-target `settle` → REQUIRED `contentTestId` wait (the LAST gate; NEVER a network-idle settle) → `awaitAnimationsSettled` → COLLECT the raw-i18n-key verdict (`collectRawI18nKeyFindings`, F2) → run AxeBuilder.withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze() → report BOTH verdicts: the raw-key one softly, then the per-rule 0-violation gate + global 0-violation gate.
  *
@@ -109,6 +110,22 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
     fixture: 'raw',
     routeId: 'Elections',
     contentTestId: testIds.voter.elections.label
+  },
+  {
+    // The election selector with every election unticked: Continue is disabled but stays focusable, described by the sentence above it. `e2e/base` pre-checks both elections once the page hydrates, so the settle waits for each box to be ticked before unticking it; the content anchor is that sentence, which carries text only in this state.
+    name: 'elections-selector-unselected',
+    fixture: 'raw',
+    routeId: 'Elections',
+    contentTestId: testIds.voter.elections.continueReason,
+    settle: async (page) => {
+      const options = page.getByTestId(testIds.voter.elections.option);
+      await options.first().waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      const count = await options.count();
+      for (let index = 0; index < count; index++) {
+        await expect(options.nth(index)).toBeChecked({ timeout: TIMEOUTS.slowPage });
+        await options.nth(index).uncheck();
+      }
+    }
   },
   {
     // The entry declares `routeId: 'Elections'`, NOT 'Constituencies', because `(voters)/constituencies/+page.ts` `redirect(307, 'Elections')`s any goto that carries no `electionId` — a bare `/constituencies` goto has never reached a constituency selector. So the walk goes through the elections gate: both elections are pre-checked in the `e2e/base` dataset, so Continue is enabled immediately and needs no option click.

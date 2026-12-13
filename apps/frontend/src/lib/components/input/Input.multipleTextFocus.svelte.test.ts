@@ -111,9 +111,15 @@ describe('Input multiple-text — telling the rows apart', () => {
   it('names each row’s buttons by their action and the row’s position', () => {
     render({ value: ['x', 'y'] });
 
-    expect(button(UP, 1).getAttribute('aria-label')).toBe(`components.multipleTextInput.moveUp, ${position(2, 2)}`);
-    expect(button(DOWN, 0).getAttribute('aria-label')).toBe(`components.multipleTextInput.moveDown, ${position(1, 2)}`);
-    expect(button(REMOVE, 1).getAttribute('aria-label')).toBe(`components.multipleTextInput.remove, ${position(2, 2)}`);
+    expect(button(UP, 1).getAttribute('aria-label')).toBe(
+      `components.multipleTextInput.moveUp:${JSON.stringify({ position: position(2, 2) })}`
+    );
+    expect(button(DOWN, 0).getAttribute('aria-label')).toBe(
+      `components.multipleTextInput.moveDown:${JSON.stringify({ position: position(1, 2) })}`
+    );
+    expect(button(REMOVE, 1).getAttribute('aria-label')).toBe(
+      `components.multipleTextInput.remove:${JSON.stringify({ position: position(2, 2) })}`
+    );
   });
 });
 

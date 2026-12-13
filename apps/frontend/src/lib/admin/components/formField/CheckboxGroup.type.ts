@@ -17,6 +17,10 @@ export type CheckboxGroupOption = {
    */
   disabled?: boolean;
   /**
+   * The `id` of the option's checkbox, for a caller that moves focus to it.
+   */
+  id?: string;
+  /**
    * The `data-testid` of the option's checkbox.
    */
   testId?: string;

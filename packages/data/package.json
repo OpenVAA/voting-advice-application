@@ -24,7 +24,7 @@
     "lint": "eslint src/",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit --composite false",
-    "generate:test-data-json": "tsx tools/generateTestDataJson.ts"
+    "export:test-data": "tsx tools/exportTestData.ts"
   },
   "type": "module",
   "module": "./dist/index.js",

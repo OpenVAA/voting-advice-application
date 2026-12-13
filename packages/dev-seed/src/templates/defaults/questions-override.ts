@@ -39,8 +39,8 @@ interface RankingPlan {
 
 /** A plan entry: a ranking carries its ranking plan, every other type none. */
 type PlanEntry =
-  | { type: Exclude<QuestionType, 'preferenceOrder'>; categoryType: Exclude<Enums<'category_type'>, 'default'> }
-  | { type: 'preferenceOrder'; categoryType: Exclude<Enums<'category_type'>, 'default'>; ranking: RankingPlan };
+  | { type: Exclude<QuestionType, 'preferenceOrder'>; categoryType: Enums<'category_type'> }
+  | { type: 'preferenceOrder'; categoryType: Enums<'category_type'>; ranking: RankingPlan };
 
 /** An opinion question of a type other than a ranking. */
 function opinion(type: Exclude<QuestionType, 'preferenceOrder'>): PlanEntry {
@@ -185,13 +185,15 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
       if (trigger) {
         row.custom_data = {
           ...(row.custom_data as Record<string, unknown> | undefined),
-          terms: [
-            {
-              triggers: [trigger],
-              title: capitalize(trigger),
-              content: capitalize(faker.lorem.sentence({ min: 8, max: 14 }))
-            }
-          ]
+          terms: {
+            en: [
+              {
+                triggers: [trigger],
+                title: capitalize(trigger),
+                content: capitalize(faker.lorem.sentence({ min: 8, max: 14 }))
+              }
+            ]
+          }
         };
       }
     }

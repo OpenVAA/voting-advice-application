@@ -44,7 +44,7 @@ const AUTHORITY_SCHEMAS = ['public', 'storage'];
 // LIST 1 — tables whose READ permission set may legitimately intersect their WRITE permission set.
 // Each entry is [schema, table, permission]; only that one member is tolerated on that one table.
 const SAME_PERMISSION_ALLOW = [
-  // § 3.2 enumerates no separate admin-jobs READ member. The operator ticked S-4 selecting `project.edit_questions`, and 162-11 put all three `admin_jobs` policies on it: the job queue's read and its write are ONE capability, held by whoever administers the project's questions. The intersection is the matrix's construction, not a collapse.
+  // § 3.2 enumerates no separate admin-jobs READ member. The operator ticked S-4 selecting `project.edit_questions`, and every `admin_jobs` policy takes it: the job queue's read and its write are ONE capability, held by whoever administers the project's questions. The intersection is the matrix's construction, not a collapse.
   ['public', 'admin_jobs', 'project.edit_questions'],
   // A draft category is read only by whoever may edit the project's questions, and the matrix names no separate draft-read member, so `project.edit_questions` is both the read arm for drafts and the write permission; published rows keep `project.read_structure` as their read member.
   ['public', 'question_categories', 'project.edit_questions'],

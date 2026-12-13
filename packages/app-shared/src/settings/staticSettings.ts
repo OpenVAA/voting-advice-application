@@ -10,9 +10,6 @@ export const staticSettings: StaticSettings = {
     source: 'https://github.com/OpenVAA/voting-advice-application'
   },
   dataAdapter: {
-    type: 'supabase',
-    supportsContestantApp: true,
-    supportsAdminApp: true,
     // Must equal PostgREST `max_rows` in apps/supabase/supabase/config.toml (50000) or a hosted project's API setting.
     pageSize: 50000
   },

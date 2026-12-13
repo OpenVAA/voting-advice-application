@@ -4,8 +4,8 @@
 
 A contestant's nominations on the Admin App's contestant page: each one's election, constituency, parent and its status, symbol and confirmation. Editing anything else about a nomination is done acting as the contestant, through the page's Edit nominations link.
 
-- With `mayConfirm`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links there. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
-- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`changed` set) the panel says so, and the page gives it the nominations as they now are.
+- With `mayConfirm`, each row has its symbol in a form posted to `saveNominationSymbol`, and Confirm or Remove confirmation, asked inline beside the row with what voters will see, posted to `setNominationConfirmed`. A row whose parent is still requested offers no confirm: a note says the request is resolved in Pending tasks first, and links to the queue narrowed to that request. Confirm all, asked in a dialog, posts every unconfirmed row without a pending request to `confirmAllNominations`.
+- Every form carries the version each row was read at, so a write over a newer nomination is refused. After such a refusal (`changed` set) the panel says so in visible text, the page's status line being what announces it, and the page gives it the nominations as they now are.
 - Without `mayConfirm` the panel is read-only and says so.
 
 ### Properties
@@ -15,7 +15,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 - `mayConfirm`: whether the caller holds `nomination.confirm`.
 - `entityType`: the contestant's type; a candidate's parent is a party, an organization's an alliance.
 - `contestantName`: the contestant's name, which the confirmations name.
-- `pendingTasksHref`: the address of the Pending tasks page.
+- `pendingTasksHref`: the address of the Pending tasks queue narrowed to a nomination's requested parent, by nomination.
 - `changed`: whether the last write was refused because a nomination had changed.
 - `submit`: the enhance callback of every form.
 - Any valid attributes of a `<section>` element.
@@ -32,6 +32,8 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { NOMINATION_PARENT_LABEL } from '#lib/admin/contestants/columns.ts';
+  import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -62,14 +64,10 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
   const STATUS_KEYS = {
     requested: 'adminApp.contestants.nominations.status.requested',
-    placeholder: 'adminApp.contestants.nominations.status.placeholder',
+    provisional: 'adminApp.contestants.nominations.status.provisional',
     linked: 'adminApp.contestants.nominations.status.linked',
     none: 'adminApp.contestants.nominations.status.none'
   } as const satisfies Record<NominationPanelElement['parent_status'], TranslationKey>;
-
-  const parentLabel = $derived<TranslationKey>(
-    entityType === 'candidate' ? 'adminApp.contestants.columns.party' : 'adminApp.contestants.columns.alliance'
-  );
 
   /** The unconfirmed rows a confirm can be sent for: those without a pending parent request. */
   const confirmable = $derived(
@@ -80,16 +78,6 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   const confirmForms = $state<Record<string, HTMLFormElement>>({});
   let confirmAllForm = $state<HTMLFormElement | undefined>();
   let confirmAllDialog: ConfirmDialog | undefined = $state();
-
-  /** The parent's name, the name the contestant asked for while it is requested, or an empty text when there is none. */
-  function parentName(nomination: NominationPanelElement): string {
-    if (nomination.parent) return translate(nomination.parent.name, ctx.locale);
-    if (nomination.parent_status !== 'requested') return '';
-    const data = nomination.custom_data;
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) return '';
-    const requested = data.requestedParentOrganization;
-    return typeof requested === 'string' ? requested : '';
-  }
 
   /** The election and the constituency, as the confirmations name them. */
   function placeParams(nomination: NominationPanelElement): Record<string, string> {
@@ -109,7 +97,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
   {#if changed}
     <StatusBanner
-      mode="alert"
+      mode="static"
       tone="warning"
       message={t('adminApp.contestants.nominations.changed')}
       data-testid="admin-contestant-nominations-changed" />
@@ -132,7 +120,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
     <ul class="gap-md flex flex-col">
       {#each nominations as nomination (nomination.id)}
-        {@const parent = parentName(nomination)}
+        {@const parent = parentName(nomination, ctx.locale)}
         <li
           class="gap-sm border-base-300 p-md flex flex-col rounded-lg border"
           data-testid="admin-contestant-nomination">
@@ -141,7 +129,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
             <dd>{translate(nomination.election_name, ctx.locale)}</dd>
             <dt class="font-bold">{t('adminApp.contestants.nominations.fields.constituency')}</dt>
             <dd>{translate(nomination.constituency_name, ctx.locale)}</dd>
-            <dt class="font-bold">{t(parentLabel)}</dt>
+            <dt class="font-bold">{t(NOMINATION_PARENT_LABEL[entityType])}</dt>
             <dd>{parent || t('adminApp.contestants.nominations.noParent')}</dd>
             <dt class="font-bold">{t('adminApp.contestants.nominations.fields.status')}</dt>
             <dd data-testid="admin-contestant-nomination-status">{t(STATUS_KEYS[nomination.parent_status])}</dd>
@@ -181,8 +169,9 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 
             {#if nomination.parent_status === 'requested' && !nomination.confirmed}
               <p data-testid="admin-contestant-nomination-requested">
-                {t('adminApp.contestants.nominations.requestPending')}
-                <a class="link" href={pendingTasksHref}>{t('adminApp.contestants.nominations.openPendingTasks')}</a>
+                {t(`adminApp.contestants.nominations.requestPending.${entityType}`)}
+                <a class="link" href={pendingTasksHref(nomination)}
+                  >{t('adminApp.contestants.nominations.openPendingTasks')}</a>
               </p>
             {:else}
               <!-- The form holds no button: the confirmation outside it submits it. -->
@@ -221,7 +210,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
                       nomination.confirmed
                         ? 'adminApp.contestants.nominations.dialogs.unconfirm.body'
                         : entityConfirmed
-                          ? 'adminApp.contestants.nominations.dialogs.confirm.bodyVisible'
+                          ? `adminApp.contestants.nominations.dialogs.confirm.bodyVisible.${entityType}`
                           : 'adminApp.contestants.nominations.dialogs.confirm.bodyHidden',
                       placeParams(nomination)
                     )}
@@ -264,8 +253,8 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
         <p data-testid="admin-contestant-nominations-confirm-all-body">
           {t(
             entityConfirmed
-              ? 'adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible'
-              : 'adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden',
+              ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${entityType}`
+              : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${entityType}`,
             { contestant: contestantName, count: confirmable.length }
           )}
         </p>

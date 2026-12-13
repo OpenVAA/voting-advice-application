@@ -26,3 +26,5 @@
   write and the edge container is not the last, the check can read a running container as absent. Not measured.
   `infra/scripts/posthog-read.sh` `st_posts_well_formed` reads `! grep '^POST ' "$log" | grep -qvE …`: there the race
   can only turn a failing self-test check into a pass, never a pass into a failure. Not measured.
+  - **Resolved by `1f45afcc8`** (`fix(190.1.1-29)`): both places read the output without an early-exit grep on a pipe. Neither was
+    observed red; they were fixed on the mechanism plan 29 measured.

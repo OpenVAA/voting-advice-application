@@ -1,10 +1,10 @@
--- 74-own-nomination-not-placeholder.test.sql: an organization's own unconfirmed nomination is not a placeholder
+-- 74-own-nomination-not-placeholder.test.sql: an organization's own unconfirmed nomination is not a provisional parent
 --
--- A placeholder is a parent nomination a contestant created for its own nomination. An organization's editor who nominates the organization itself creates an unconfirmed organization nomination too, with its own account in `created_by`, and that row is the organization's real nomination, not a placeholder. `private.nomination_is_placeholder` answers false for it; `admin_pending_tasks` lists it as `unconfirmed` when it asks for nothing and only in its `requested-alliance` group when it asks for an alliance; and `admin_nomination_actions` refuses `delete` and `merge` on it as `not-found` and leaves it in place. A parent a candidate's editor created stays a placeholder, which the same `delete` removes. Every assertion's description begins with `OWN: `.
+-- A provisional parent is a parent nomination a contestant created for its own nomination. An organization's editor who nominates the organization itself creates an unconfirmed organization nomination too, with its own account in `created_by`, and that row is the organization's real nomination, not a provisional parent. `private.nomination_is_provisional` answers false for it; `admin_pending_tasks` lists it as `unconfirmed` when it asks for nothing and only in its `requested-alliance` group when it asks for an alliance; and `admin_nomination_actions` refuses `delete` and `merge` on it as `not-found` and leaves it in place. A parent a candidate's editor created stays a provisional parent, which the same `delete` removes. Every assertion's description begins with `OWN: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
--- - 509-admin-nomination-review-rpcs.sql (private.nomination_is_placeholder, admin_pending_tasks, admin_nomination_actions)
+-- - 509-admin-nomination-review-rpcs.sql (private.nomination_is_provisional, admin_pending_tasks, admin_nomination_actions)
 BEGIN;
 
 SET
@@ -121,7 +121,7 @@ VALUES
     true
   );
 
--- 201 and 202: org_a's own nominations, made by its editor organization_a, the second asking for an alliance. 205: the placeholder candidate_a2's editor made. 207: the merge target's nomination.
+-- 201 and 202: org_a's own nominations, made by its editor organization_a, the second asking for an alliance. 205: the provisional parent candidate_a2's editor made. 207: the merge target's nomination.
 INSERT INTO
   public.nominations (
     id,
@@ -183,7 +183,7 @@ VALUES
 -- The predicate.
 SELECT
   ok (
-    NOT private.nomination_is_placeholder (
+    NOT private.nomination_is_provisional (
       (
         SELECT
           n
@@ -193,12 +193,12 @@ SELECT
           n.id = pg_temp.o ('201')
       )
     ),
-    'OWN: an organization''s own unconfirmed nomination its editor made is not a placeholder'
+    'OWN: an organization''s own unconfirmed nomination its editor made is not a provisional parent'
   );
 
 SELECT
   ok (
-    NOT private.nomination_is_placeholder (
+    NOT private.nomination_is_provisional (
       (
         SELECT
           n
@@ -208,12 +208,12 @@ SELECT
           n.id = pg_temp.o ('202')
       )
     ),
-    'OWN: an organization''s own nomination asking for an alliance is not a placeholder'
+    'OWN: an organization''s own nomination asking for an alliance is not a provisional parent'
   );
 
 SELECT
   ok (
-    private.nomination_is_placeholder (
+    private.nomination_is_provisional (
       (
         SELECT
           n
@@ -223,38 +223,38 @@ SELECT
           n.id = pg_temp.o ('205')
       )
     ),
-    'OWN: a party nomination a candidate''s editor made is still a placeholder'
+    'OWN: a party nomination a candidate''s editor made is still a provisional parent'
   );
 
 -- The queue.
 SELECT
   is (
     pg_temp.listed (
-      pg_temp.q ('placeholder', NULL),
+      pg_temp.q ('provisional', NULL),
       pg_temp.o ('201')
     ),
     0,
-    'OWN: the queue does not list the organization''s own nomination as a placeholder'
+    'OWN: the queue does not list the organization''s own nomination as a provisional parent'
   );
 
 SELECT
   is (
     pg_temp.listed (
-      pg_temp.q ('placeholder', NULL),
+      pg_temp.q ('provisional', NULL),
       pg_temp.o ('202')
     ),
     0,
-    'OWN: the queue does not list the organization''s own nomination asking for an alliance as a placeholder'
+    'OWN: the queue does not list the organization''s own nomination asking for an alliance as a provisional parent'
   );
 
 SELECT
   is (
     pg_temp.listed (
-      pg_temp.q ('placeholder', NULL),
+      pg_temp.q ('provisional', NULL),
       pg_temp.o ('205')
     ),
     1,
-    'OWN: the queue lists the candidate-made party nomination as a placeholder'
+    'OWN: the queue lists the candidate-made party nomination as a provisional parent'
   );
 
 SELECT
@@ -331,7 +331,7 @@ SELECT
   is (
     pg_temp.act (pg_temp.one ('delete', pg_temp.o ('205'))),
     'done',
-    'OWN: delete removes the candidate-made placeholder'
+    'OWN: delete removes the candidate-made provisional parent'
   );
 
 SELECT

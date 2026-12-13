@@ -10,6 +10,9 @@ files:
   - apps/supabase/supabase/migrations/00006_account_lookup_indexes.sql
   - apps/supabase/README.md
   - .claude/skills/database/schema-reference.md
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Document, and consider guarding, the project trigger on auth.users

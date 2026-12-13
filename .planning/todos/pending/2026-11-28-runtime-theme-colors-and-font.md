@@ -13,6 +13,9 @@ files:
   - apps/frontend/src/lib/utils/color/ensureColors.ts
   - apps/frontend/src/routes/+layout.svelte
   - apps/frontend/src/app.css
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Make theme colors and font runtime-configurable

@@ -33,10 +33,10 @@ export type InputProps =
     } & InputPropsBase<LocalizedString>)
   | ({
       type: 'textarea';
-    } & InputPropsBase<string, 'textarea'>)
+    } & InputPropsBase<string>)
   | ({
       type: 'textarea-multilingual';
-    } & InputPropsBase<LocalizedString, 'textarea'>)
+    } & InputPropsBase<LocalizedString>)
   | ({
       type: 'multiple-text';
     } & InputPropsBase<Array<string>>)
@@ -79,8 +79,7 @@ export type InputType = InputProps['type'];
 
 /**
  * @typeParam TValue - The type of value associated with the input.
- * @typeParam TElement - Retained for API compatibility but no longer used to derive the base type.
- *   Uses `HTMLAttributes<HTMLElement>` instead of `SvelteHTMLElements[TElement]` to avoid "union too complex" TypeScript errors in the `InputProps` union.
+ * @typeParam TElement - The element the kind renders. Only `'select'` changes the type: it admits `options`. The attributes are `HTMLAttributes<HTMLElement>` for every kind, because `SvelteHTMLElements[TElement]` makes the `InputProps` union too complex for TypeScript.
  */
 export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
   HTMLAttributes<HTMLElement>,

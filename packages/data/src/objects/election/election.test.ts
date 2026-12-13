@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DataRoot, QUESTION_CATEGORY_TYPE } from '../../internal';
+import { DataRoot, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '../../internal';
 import { getTestData, getTestDataRoot, NOMINATION_COUNTS, NOMINATION_COUNTS_ROUND_2 } from '../../testUtils';
 import type { Constituency } from '../../internal';
 
@@ -7,11 +7,11 @@ const root = getTestDataRoot();
 const data = getTestData();
 
 test('Should have all elections', () => {
-  expect(root.elections?.length).toBe(3);
+  expect(root.elections.length).toBe(3);
 });
 
 test('Should return null for invalid date', () => {
-  const election = root.elections![0];
+  const election = root.elections[0];
   election.data.date = 'invalid-date';
   expect(election.date).toBeNull();
 });
@@ -22,7 +22,7 @@ test('Should have constituencyGroups', () => {
     'election-2': ['constituencyGroup-3'],
     'election-3': ['constituencyGroup-4']
   };
-  root.elections!.forEach((obj) => {
+  root.elections.forEach((obj) => {
     const objData = data.elections.find((d) => d.id === obj.id);
     expect(objData).toBeDefined();
     expect(obj.constituencyGroups.map((g) => g.id)).toEqual(groupIds[obj.id]);
@@ -30,7 +30,7 @@ test('Should have constituencyGroups', () => {
 });
 
 test('Should have correct number of nominations', () => {
-  root.elections!.forEach((election) => {
+  root.elections.forEach((election) => {
     election.constituencyGroups
       .map((g) => g.constituencies)
       .flat()
@@ -113,7 +113,7 @@ test('Should return the nominationShape the data states', () => {
 });
 
 describe('getApplicableConstituency', () => {
-  const election = root.elections![0];
+  const election = root.elections[0];
   const constituencies = election.constituencyGroups[0].constituencies;
   test('Should return applicable constituency', () => {
     expect(election.getApplicableConstituency([constituencies[0], { id: 'NOT_THERE' } as Constituency])).toBe(
@@ -129,7 +129,7 @@ describe('getApplicableConstituency', () => {
 });
 
 describe('getApplicableConstituencies', () => {
-  const election = root.elections![0];
+  const election = root.elections[0];
   const constituencies = election.constituencyGroups[0].constituencies;
   test('Should return every applicable constituency in the order given', () => {
     const notThere = { id: 'NOT_THERE' } as Constituency;
@@ -310,5 +310,31 @@ describe('GetQuestions', () => {
     // Question-10 has a constituency filter 'constituency-1-1' but it should not be included because of the election filter
     const ids = [9, 11, 12, 13].map((i) => `question-${i}`);
     expect(questions?.map((q) => q.id)).toEqual(ids);
+  });
+  test('Should get only the questions of the current round', () => {
+    const root = new DataRoot();
+    root.provideConstituencyData({
+      groups: [{ id: 'group', constituencyIds: ['constituency'] }],
+      constituencies: [{ id: 'constituency', name: 'Constituency' }]
+    });
+    root.provideElectionData([{ id: 'election', name: 'Election', constituencyGroupIds: ['group'], round: 2 }]);
+    root.provideQuestionData({
+      categories: [
+        { id: 'first-round', name: 'First round', electionRounds: [1] },
+        { id: 'every-round', name: 'Every round' }
+      ],
+      questions: [
+        { id: 'first-round-question', type: QUESTION_TYPE.Text, categoryId: 'first-round', name: 'First' },
+        { id: 'every-round-question', type: QUESTION_TYPE.Text, categoryId: 'every-round', name: 'Every' }
+      ]
+    });
+    const election = root.getElection('election');
+    const constituency = root.getConstituency('constituency');
+    expect(election.getQuestions({ constituency }).map((q) => q.id)).toEqual(['every-round-question']);
+    election.data.round = 1;
+    expect(election.getQuestions({ constituency }).map((q) => q.id)).toEqual([
+      'every-round-question',
+      'first-round-question'
+    ]);
   });
 });

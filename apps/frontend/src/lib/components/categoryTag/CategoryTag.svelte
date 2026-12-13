@@ -17,30 +17,16 @@
 -->
 
 <script lang="ts">
-  import { concatClass } from '#lib/utils/components.ts';
+  import { ColorTag } from '#lib/components/colorTag/index.ts';
   import type { CategoryTagProps } from './CategoryTag.type';
 
   let { category, variant = 'full', suffix, onShadedBg, ...restProps }: CategoryTagProps = $props();
-
-  // Create styles
-  let tagStyles = $derived.by(() => {
-    let classes = `tag ${onShadedBg ? 'bg-base-100' : 'bg-base-200'}`;
-    let styles = '';
-    if (category.color?.normal) {
-      styles += ` --tag-color: ${category.color.normal};`;
-      classes += ' text-[var(--tag-color)]';
-    }
-    if (category.color?.dark) {
-      styles += ` --tag-color-dark: ${category.color.dark};`;
-      classes += ' dark:text-[var(--tag-color-dark)]';
-    }
-    return { classes, styles };
-  });
 </script>
 
-<span {...concatClass(restProps, tagStyles.classes)} style={tagStyles.styles} data-testid="category-tag">
-  {variant === 'full' ? category.name : category.shortName}
-  {#if suffix}
-    <span>{suffix}</span>
-  {/if}
-</span>
+<ColorTag
+  {...restProps}
+  text={variant === 'full' ? category.name : category.shortName}
+  color={category.color}
+  {suffix}
+  {onShadedBg}
+  data-testid="category-tag" />

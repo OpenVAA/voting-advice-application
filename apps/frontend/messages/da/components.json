@@ -26,12 +26,13 @@
         "invalidUrl": "URL'en er ugyldig.",
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Skjul",
       "hideTranslationsLabel": "Skjul oversættelser",
       "imageInfo": "Den maksimale billedstørrelse er {maxFilesize} MB. Hav tålmodighed, da billedet kan tage lidt tid at indlæse.",
       "itemPosition": "element {position} af {count}",
-      "moveOptionDown": "Flyt {option} ned",
-      "moveOptionUp": "Flyt {option} op",
+      "moveOptionDown": "Flyt {option} ned, {position}, {field}",
+      "moveOptionUp": "Flyt {option} op, {position}, {field}",
       "multilingualInfo": "Du kan indtaste dit svar på alle valgtestens sprog, hvis du ønsker det.",
       "noColor": "Ingen farve",
       "noImage": "Intet billede",
@@ -39,6 +40,7 @@
       "optionAdded": "{option} tilføjet. {selection}",
       "optionMoved": "{option} flyttet til plads {position} af {count}",
       "optionRemoved": "{option} fjernet. {selection}",
+      "removeOptionInField": "Fravælg {option}, {position}, {field}",
       "requiredLocaleInfo": "Påkrævet sprog: {language}. De øvrige sprog er valgfrie.",
       "selectAnother": "Vælg en anden",
       "selectFirst": "Vælg først",
@@ -54,16 +56,19 @@
       "add": "Tilføj element",
       "itemMoved": "Element flyttet til plads {position} af {count}",
       "itemRemoved": "Element {position} fjernet",
-      "moveDown": "Flyt ned",
-      "moveUp": "Flyt op",
+      "moveDown": "Flyt ned, {position}",
+      "moveUp": "Flyt op, {position}",
       "namedItemMoved": "»{text}« flyttet til plads {position} af {count}",
       "namedItemRemoved": "»{text}« fjernet",
-      "remove": "Fjern element"
+      "remove": "Fjern element, {position}"
     },
     "passwordInput": {
-      "password": "Adgangskode",
-      "placeholder": "Adgangskode",
       "showPassword": "Vis adgangskode"
+    },
+    "passwordValidator": {
+      "met": "Opfyldt:",
+      "notMet": "Ikke opfyldt:",
+      "strength": "Adgangskodens styrke"
     },
     "preHeading": {
       "roleDescription": "For-titel"
@@ -76,6 +81,8 @@
       "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
       "rankOption": "Placér {option} som nummer {rank}",
       "rowControl": "{action}, plads {position} af {count}, {question}",
+      "moveOptionUp": "Flyt {option} op",
+      "moveOptionDown": "Flyt {option} ned",
       "sharedCell": "{both}:",
       "removeOption": "Fjern {option} fra rangordenen",
       "startOver": "Start forfra",
@@ -143,6 +150,18 @@
       "noMatchingOptions": "Ingen matchende muligheder fundet",
       "placeholder": "Vælg en mulighed nedenfor"
     },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund tilbage",
+            "seconds=*": "{seconds} sekunder tilbage"
+          }
+        }
+      ]
+    },
     "video": {
       "captions": "Undertekster",
       "error": "Beklager, der opstod et problem med videoen. Prøv at genindlæse siden eller brug knappen nedenfor for at skifte til tekstvisning.",
@@ -152,7 +171,8 @@
       "mute": "Slå lyd fra",
       "pause": "Pause",
       "play": "Afspil",
-      "progessbarLabel": "Tid tilbage",
+      "progressLabel": "Videoens forløb",
+      "progressValue": "{elapsed} af {total}",
       "replay": "Afspil igen",
       "showCaptions": "Vis undertekster",
       "showTranscript": "Vis video som tekst",

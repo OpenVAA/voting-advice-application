@@ -253,7 +253,7 @@ describe('the admin context’s logout', () => {
     await provider.logout();
 
     expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN, { refreshAll: true });
     expect(leaveByFullLoad).not.toHaveBeenCalled();
   });
 
@@ -263,7 +263,7 @@ describe('the admin context’s logout', () => {
     await provider.logout({ reason: 'loggedOutAutomatically' });
 
     expect(navigationBox.goto).toHaveBeenCalledWith(`${LOGIN}?errorMessage=loggedOutAutomatically`, {
-      invalidateAll: true
+      refreshAll: true
     });
   });
 
@@ -376,7 +376,7 @@ describe('a sign-out made in another tab', () => {
     announce('elsewhere');
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_SAYING_WHY, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_SAYING_WHY, { refreshAll: true });
     expect(leaveByFullLoad).not.toHaveBeenCalled();
   });
 
@@ -407,7 +407,7 @@ describe('a sign-out made in another tab', () => {
     announce('elsewhere');
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
-    expect(navigationBox.goto).toHaveBeenCalledWith('/route/AdminAppLogin', { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith('/route/AdminAppLogin', { refreshAll: true });
     expect(leaveByFullLoad).not.toHaveBeenCalled();
   });
 

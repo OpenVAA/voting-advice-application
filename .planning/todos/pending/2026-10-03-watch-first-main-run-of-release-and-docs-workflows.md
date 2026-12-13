@@ -8,6 +8,9 @@ suggested_phase: post-v2.15-ship (first push to main)
 re_check_trigger: "the first push to main after the merge; then one manual workflow_dispatch of docs.yml"
 tags: [ci, improvement]
 keywords: [github-actions, release, changesets-action-v2, docs, pages, ci, unobservable, D-10, release-workflow, docs-workflow, changesets, post-merge]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Two workflows unobservable until merge (169-11)

@@ -97,7 +97,7 @@ describe('RankingInput — ranking from the pool and reordering by button', () =
     const { root } = renderRanking({ value: ['a', 'b'] });
     expect(rowButton(root, 'up', 1)?.getAttribute('aria-label')).toBe(
       msg('components.ranking.rowControl', {
-        action: msg('components.input.moveOptionUp', { option: 'B' }),
+        action: msg('components.ranking.moveOptionUp', { option: 'B' }),
         position: 2,
         count: 3,
         question: LABEL
@@ -105,7 +105,7 @@ describe('RankingInput — ranking from the pool and reordering by button', () =
     );
     expect(rowButton(root, 'down', 0)?.getAttribute('aria-label')).toBe(
       msg('components.ranking.rowControl', {
-        action: msg('components.input.moveOptionDown', { option: 'A' }),
+        action: msg('components.ranking.moveOptionDown', { option: 'A' }),
         position: 1,
         count: 3,
         question: LABEL

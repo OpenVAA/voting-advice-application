@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (72);
+  plan (73);
 
 SELECT
   create_test_data ();
@@ -265,6 +265,18 @@ SELECT
     NULL,
     'Ranking question choice ids must be non-blank strings',
     'RANK: a ranking question with a whitespace-only choice id is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007646', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"\u00a0\u3000\ufeff"},{"id":"b"}]'::jsonb, NULL)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Ranking question choice ids must be non-blank strings',
+    'RANK: a ranking question whose choice id holds only blanks private.blank_trimmed trims (no-break space, ideographic space, byte order mark) is refused'
   );
 
 SELECT

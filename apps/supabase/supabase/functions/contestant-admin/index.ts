@@ -12,14 +12,13 @@
  * - SITE_URL: the browser-facing site origin links point at (required)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required to mail); SMTP_USER, SMTP_PASS optional
  * - IDENTITY_MATCH_MASK: how identifiers are masked (optional; an unset or malformed value is the default mask)
- * - SUPABASE_URL and the platform's key dictionaries, set by the platform and read through `_shared/apiKeys.ts`
+ * - SUPABASE_URL and the platform's key dictionaries, set by the platform and read through `_shared/clients.ts`
  */
 
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { CONTESTANT_ADMIN_ERROR_STATUS, parseContestantAdminRequest } from './contract.ts';
-import { contestantAdminDeps, createServiceClient, log } from './deps.ts';
+import { contestantAdminDeps, log } from './deps.ts';
 import { runContestantAdminOperation } from './operations.ts';
-import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
@@ -46,11 +45,7 @@ async function handleRequest(req: Request): Promise<Response> {
     const authorization = req.headers.get('Authorization');
     if (!authorization) return refuse('unauthenticated');
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const callerClient = createClient(supabaseUrl, publishableKey(), {
-      global: { headers: { Authorization: authorization } },
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
+    const callerClient = publishableClient({ global: { headers: { Authorization: authorization } } });
     const {
       data: { user: callerUser },
       error: userError
@@ -65,7 +60,7 @@ async function handleRequest(req: Request): Promise<Response> {
     const configuredProjectId = requireEnv('PUBLIC_PROJECT_ID', Deno.env.get('PUBLIC_PROJECT_ID')?.trim());
     if (!isDeploymentProject(request.projectId, configuredProjectId)) return refuse('bad-request');
 
-    const admin = createServiceClient(supabaseUrl, secretKey());
+    const admin = secretClient();
     const outcome = await runContestantAdminOperation(request, callerUser.id, contestantAdminDeps(admin));
     if ('error' in outcome) return refuse(outcome.error);
     return jsonAnswer(outcome, 200);

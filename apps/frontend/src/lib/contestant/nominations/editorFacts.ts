@@ -8,7 +8,9 @@
  * Tested in `editorFacts.test.ts`.
  */
 
+import { CONTESTANT_EDITING, getContestantEditing } from '@openvaa/app-shared';
 import { ENTITY_TYPE, isNominableInShape } from '@openvaa/data';
+import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { EntityType, NominationShape } from '@openvaa/data';
 
@@ -55,6 +57,20 @@ export type ConstituencyChoice = {
   /** The ids of the chosen elections whose nominations are kept as they are stored: no constituency is chosen for them. */
   kept: Array<Id>;
 };
+
+/**
+ * The two locks as they hold for whoever edits the entity: the project's contestant editing for the entity's own users, and neither lock for an administrator acting as the entity, whom the database lets through.
+ * @param appSettings - The settings to read `access.contestantEditing` from.
+ * @param actAs - Whether an administrator acts as the entity.
+ * @returns The answers lock, on while editing is locked, and the nominations lock, on while editing is anything but open.
+ */
+export function effectiveLocksOf(appSettings: ContestantAppSettingsInput, actAs: boolean): NominationLocks {
+  const editing = getContestantEditing(appSettings);
+  return {
+    answersLocked: !actAs && editing === CONTESTANT_EDITING.Locked,
+    nominationsLocked: !actAs && editing !== CONTESTANT_EDITING.Open
+  };
+}
 
 /**
  * Whether an entity's nominations may be edited: neither lock is on.

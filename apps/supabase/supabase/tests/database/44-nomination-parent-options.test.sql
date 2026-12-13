@@ -2,7 +2,7 @@
 --
 -- `get_nomination_parent_options` answers the editor of one candidate or organization with the entities that entity may stand under in one project, as a jsonb array: for a candidate every confirmed organization of the project, for an organization every alliance of the project, confirmed or not. Each element holds exactly `id`, `entity_type`, `name`, `short_name`, `color`, `image` and `nominated`, and `nominated` lists those of the contests the caller asked about at which the option holds a nomination at the election's current round. This file pins who is listed and who is not, each absence by its own assertion; the keys and the values of an element, and that nothing else of an option or of its nominations leaves; what `nominated` holds for a contest at the current round, at another round, asked twice, not asked and of no election of the project; the empty array for a project that lists nothing; and every refusal, each of which is a NULL and never a raise.
 --
--- The refused callers are another entity's editor, a caller naming an id that exists nowhere, a caller naming its own id under another type or another project, the editor of the parent organization, the editor of a faction and of an alliance, and a project admin. A refused argument of contests is a NULL, a JSON null, anything that is not an array, and an array holding a member that is not an object naming an election and a constituency by uuid. anon is refused by privilege.
+-- The refused callers are another entity's editor, a caller naming an id that exists nowhere, a caller naming its own id under another type or another project, the editor of the parent organization, the editor of a faction and of an alliance, a project admin asking for an entity of another project, an admin naming an entity under a project it administers that the entity does not lie in, and an admin of another project holding an admin-role grant on the entity itself, which confers nothing. An administrator acting as the contestant -- a holder of `project.edit_nominations` on the project the entity lies in: a project admin, an admin of the project's account and a global admin -- is answered with exactly the options the entity's editor is answered with. A refused argument of contests is a NULL, a JSON null, anything that is not an array, and an array holding a member that is not an object naming an election and a constituency by uuid. anon is refused by privilege.
 --
 -- The function is asked through `pg_temp.options`, which uses dynamic SQL and answers the JSON string "no such function" where the function does not exist and "raised <SQLSTATE>" where it raises, so each assertion below is an expectation whatever the database holds, and an assertion that an answer is NULL is also the assertion that nothing was raised.
 --
@@ -19,7 +19,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (66);
+  plan (71);
 
 SELECT
   create_test_data ();
@@ -253,7 +253,7 @@ VALUES
     NULL
   );
 
--- The editor rows of four fixture identities and the admin rows of one. organization_a also edits faction_a and alliance_a.
+-- The editor rows of four fixture identities and the admin rows of four. organization_a also edits faction_a and alliance_a.
 SELECT
   test_seed_identity_grants ('candidate_a');
 
@@ -268,6 +268,15 @@ SELECT
 
 SELECT
   test_seed_identity_grants ('admin_a');
+
+SELECT
+  test_seed_identity_grants ('admin_b');
+
+SELECT
+  test_seed_identity_grants ('account_admin_a');
+
+SELECT
+  test_seed_identity_grants ('super_admin');
 
 INSERT INTO
   grants (user_id, scope, target_type, target_id, role)
@@ -1481,8 +1490,31 @@ SELECT
   reset_role ();
 
 -- =====================================================================
--- A project admin
+-- Admins
 -- =====================================================================
+-- The answer the candidate's own editor gets, kept for the transaction so each administrator's answer is compared with it whole.
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    '[]'::jsonb
+  );
+
+SELECT
+  set_config(
+    'openvaa_test.editor_options',
+    pg_temp.options (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    )::text,
+    true
+  );
+
+SELECT
+  reset_role ();
+
 SELECT
   set_test_user (
     'authenticated',
@@ -1497,8 +1529,132 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       pg_temp.asked ()
+    ) = current_setting('openvaa_test.editor_options')::jsonb
+    AND pg_temp.listed (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) = '44444444-4444-4444-4444-0000000000b5,44444444-4444-4444-4444-0000000000b4,' || test_id ('org_a')::text,
+    'a project admin of the candidate''s project is answered with exactly the options its editor is answered with: the administrator acting as the contestant'
+  );
+
+SELECT
+  ok (
+    pg_temp.options (
+      test_id ('project_b'),
+      'candidate',
+      test_id ('candidate_b'),
+      pg_temp.asked ()
     ) IS NULL,
-    'a project admin is answered with NULL: the function is the editor''s read'
+    'a project admin asking for a candidate of another project is answered with NULL'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_b'),
+    '[]'::jsonb
+  );
+
+SELECT
+  ok (
+    pg_temp.options (
+      test_id ('project_b'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) IS NULL,
+    'an admin naming another project''s candidate under the project it administers is answered with NULL, not with that project''s organizations: the entity must lie in the project'
+  );
+
+SELECT
+  reset_role ();
+
+INSERT INTO
+  grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('admin_b'),
+    'entity',
+    'candidate',
+    test_id ('candidate_a'),
+    'admin'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_b'),
+    '[]'::jsonb
+  );
+
+SELECT
+  ok (
+    pg_temp.options (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) IS NULL,
+    'an admin-role grant on the candidate itself confers nothing: another project''s admin holding one is answered with NULL'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    '[]'::jsonb
+  );
+
+SELECT
+  ok (
+    pg_temp.options (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) = current_setting('openvaa_test.editor_options')::jsonb
+    AND pg_temp.listed (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) = '44444444-4444-4444-4444-0000000000b5,44444444-4444-4444-4444-0000000000b4,' || test_id ('org_a')::text,
+    'an admin of the account that owns the candidate''s project is answered with exactly the editor''s options'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('super_admin'),
+    '[]'::jsonb
+  );
+
+SELECT
+  ok (
+    pg_temp.options (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) = current_setting('openvaa_test.editor_options')::jsonb
+    AND pg_temp.listed (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      pg_temp.asked ()
+    ) = '44444444-4444-4444-4444-0000000000b5,44444444-4444-4444-4444-0000000000b4,' || test_id ('org_a')::text,
+    'a global admin is answered with exactly the editor''s options'
   );
 
 SELECT

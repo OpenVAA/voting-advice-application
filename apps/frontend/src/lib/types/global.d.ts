@@ -57,7 +57,17 @@ declare global {
   /**
    * The application settings, combined from both local settings and those retrieved from the database.
    */
-  type AppSettings = StaticSettings & DynamicSettings;
+  type AppSettings = StaticSettings & DynamicSettings & DerivedAppSettings;
+
+  /**
+   * Settings members the data provider derives from the database rather than reads from the stored settings. No stored row can set them: the stored-settings schema rejects them.
+   */
+  type DerivedAppSettings = {
+    /**
+     * `true` when the project is closed for voters and the caller can read none of its settings, that is, `projects.open_for_voters` is `false` and the caller holds no grant in the project. The Voter App then shows its maintenance page, and the sign-in pages offer no link to it.
+     */
+    projectClosed?: boolean;
+  };
 
   /**
    * The possible values for a user's data collection consent

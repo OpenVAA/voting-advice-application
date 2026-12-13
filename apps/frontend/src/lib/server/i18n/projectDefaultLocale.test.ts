@@ -1,16 +1,19 @@
 /**
- * The server's memo of the project's default locale: one read per window, a bounded first read, the last good value kept and re-applied on every call, and the build/column check.
+ * The server's memo of each project's default locale: one read per window and project, a bounded first read, the last good value kept, and the build/column check that refuses a value other than the base locale.
  *
  * @vitest-environment node
  */
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
+import { getFallbackDefaultLocale, locales } from '#lib/i18n/index.ts';
 import { createProjectDefaultLocaleSource } from './projectDefaultLocale';
 import type { MockInstance } from 'vitest';
+import type { ProjectDefaultLocaleSourceOptions } from './projectDefaultLocale';
 
-const fallback = getDefaultLocale();
+const fallback = getFallbackDefaultLocale();
+const PROJECT = '00000000-0000-0000-0000-000000000001';
+const OTHER_PROJECT = '00000000-0000-0000-0000-000000000002';
 const [a, b] = locales.filter((locale) => locale !== fallback);
 const NOT_OFFERED = 'xx';
 const DISAGREEMENT = "but this build's base locale is";
@@ -37,6 +40,15 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
+/** A memo of {@link PROJECT} whose column is read with `read`. */
+function memoOf(read: () => Promise<string | null>, options: ProjectDefaultLocaleSourceOptions) {
+  const source = createProjectDefaultLocaleSource({ now, ...options });
+  return {
+    resolve: () => source.resolve({ projectId: PROJECT, getProjectDefaultLocale: read }),
+    disagreement: () => source.disagreement(PROJECT)
+  };
+}
+
 function errorsWithDisagreement(): number {
   return error.mock.calls.filter(([message]) => String(message).includes(DISAGREEMENT)).length;
 }
@@ -48,24 +60,22 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setDefaultLocale(null);
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 describe('createProjectDefaultLocaleSource', () => {
-  it('awaits the first read and applies its answer', async () => {
+  it('awaits the first read and answers it', async () => {
     const read = queuedRead(a);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
+    const source = memoOf(read, { baseLocale: a });
 
     expect(await source.resolve()).toBe(a);
-    expect(getDefaultLocale()).toBe(a);
     expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('does not read again inside the window', async () => {
     const read = queuedRead(a);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
+    const source = memoOf(read, { baseLocale: a });
     await source.resolve();
     clock = 59_999;
 
@@ -73,34 +83,24 @@ describe('createProjectDefaultLocaleSource', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it('re-applies its own value on a cache hit after another writer changed the default', async () => {
-    const source = createProjectDefaultLocaleSource({ read: queuedRead(a), now, baseLocale: a });
-    await source.resolve();
-    setDefaultLocale(b);
-
-    expect(await source.resolve()).toBe(a);
-    expect(getDefaultLocale()).toBe(a);
-  });
-
   it('answers the old value at once after the window, refreshes once in the background, then answers the new one', async () => {
-    const read = queuedRead(a, b);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
+    const read = queuedRead(NOT_OFFERED, a);
+    const source = memoOf(read, { baseLocale: a });
     await source.resolve();
     clock = 60_000;
 
     const [first, second] = await Promise.all([source.resolve(), source.resolve()]);
-    expect(first).toBe(a);
-    expect(second).toBe(a);
+    expect(first).toBe(fallback);
+    expect(second).toBe(fallback);
     expect(read).toHaveBeenCalledTimes(2);
 
     await flush();
-    expect(await source.resolve()).toBe(b);
-    expect(getDefaultLocale()).toBe(b);
+    expect(await source.resolve()).toBe(a);
   });
 
   it('keeps the last good value when a read fails, and warns once per failure streak', async () => {
-    const read = queuedRead(a, new Error('down'), new Error('still down'), b);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
+    const read = queuedRead(a, new Error('down'), new Error('still down'), NOT_OFFERED);
+    const source = memoOf(read, { baseLocale: a });
     await source.resolve();
 
     clock = 60_000;
@@ -112,24 +112,23 @@ describe('createProjectDefaultLocaleSource', () => {
     await flush();
     expect(warn).toHaveBeenCalledTimes(1);
 
-    expect(await source.resolve()).toBe(b);
+    expect(await source.resolve()).toBe(fallback);
   });
 
   it('answers the fallback when the first read does not settle within firstReadTimeoutMs', async () => {
     vi.useFakeTimers();
     const read = vi.fn(() => new Promise<string | null>(() => undefined));
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: fallback, firstReadTimeoutMs: 2_000 });
+    const source = memoOf(read, { baseLocale: fallback, firstReadTimeoutMs: 2_000 });
 
     const answer = source.resolve();
     await vi.advanceTimersByTimeAsync(2_000);
 
     expect(await answer).toBe(fallback);
-    expect(getDefaultLocale()).toBe(fallback);
   });
 
   it('treats a NULL answer as no project: warns without naming the column, keeps the fallback and reads again', async () => {
     const read = queuedRead(null, null, a);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: a });
+    const source = memoOf(read, { baseLocale: a });
 
     expect(await source.resolve()).toBe(fallback);
     expect(await source.resolve()).toBe(fallback);
@@ -143,7 +142,7 @@ describe('createProjectDefaultLocaleSource', () => {
 
   it('keeps the fallback for a locale that is not offered and logs it once', async () => {
     const read = queuedRead(NOT_OFFERED);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: fallback });
+    const source = memoOf(read, { baseLocale: fallback });
 
     expect(await source.resolve()).toBe(fallback);
     clock = 60_000;
@@ -156,9 +155,37 @@ describe('createProjectDefaultLocaleSource', () => {
     expect(String(notOffered[0][0])).toContain(fallback);
   });
 
+  it("refuses a first answer other than the build's base locale: keeps the fallback and reports the disagreement", async () => {
+    const source = memoOf(queuedRead(a), { baseLocale: fallback });
+
+    expect(await source.resolve()).toBe(fallback);
+    const disagreement = source.disagreement();
+    expect(disagreement).toBeDefined();
+    for (const part of [a, fallback, 'projects.default_locale', 'supportedLocales', 'instance/staticSettings.json'])
+      expect(disagreement).toContain(part);
+  });
+
+  it('keeps the last agreeing value when a later answer names another locale, and applies the column again once it agrees', async () => {
+    const read = queuedRead(a, b, a);
+    const source = memoOf(read, { baseLocale: a });
+    expect(await source.resolve()).toBe(a);
+
+    clock = 60_000;
+    await source.resolve();
+    await flush();
+    expect(await source.resolve()).toBe(a);
+    expect(source.disagreement()).toContain(`"${b}"`);
+
+    clock = 120_000;
+    await source.resolve();
+    await flush();
+    expect(await source.resolve()).toBe(a);
+    expect(source.disagreement()).toBeUndefined();
+  });
+
   it("logs a disagreement with the build's base locale once per pair, naming both values and the remedy", async () => {
     const read = queuedRead(a, a, b);
-    const source = createProjectDefaultLocaleSource({ read, now, baseLocale: fallback });
+    const source = memoOf(read, { baseLocale: fallback });
     await source.resolve();
     clock = 60_000;
     await source.resolve();
@@ -173,13 +200,35 @@ describe('createProjectDefaultLocaleSource', () => {
     await source.resolve();
     await flush();
     expect(errorsWithDisagreement()).toBe(2);
+    expect(await source.resolve()).toBe(fallback);
   });
 
-  it('logs nothing when the column and the base locale agree', async () => {
-    const source = createProjectDefaultLocaleSource({ read: queuedRead(a), now, baseLocale: a });
+  it('logs nothing and reports no disagreement when the column and the base locale agree', async () => {
+    const source = memoOf(queuedRead(a), { baseLocale: a });
     await source.resolve();
 
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
+    expect(source.disagreement()).toBeUndefined();
+  });
+  it("keeps one memo per project, keyed by the reader's project id", async () => {
+    const source = createProjectDefaultLocaleSource({ now, baseLocale: a });
+    const readA = queuedRead(a);
+    const readOther = queuedRead(NOT_OFFERED);
+
+    expect(await source.resolve({ projectId: PROJECT, getProjectDefaultLocale: readA })).toBe(a);
+    expect(await source.resolve({ projectId: OTHER_PROJECT, getProjectDefaultLocale: readOther })).toBe(fallback);
+    expect(await source.resolve({ projectId: PROJECT, getProjectDefaultLocale: readOther })).toBe(a);
+    expect(readA).toHaveBeenCalledTimes(1);
+    expect(readOther).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a disagreement only for the project whose column disagrees', async () => {
+    const source = createProjectDefaultLocaleSource({ now, baseLocale: a });
+    await source.resolve({ projectId: PROJECT, getProjectDefaultLocale: queuedRead(a) });
+    await source.resolve({ projectId: OTHER_PROJECT, getProjectDefaultLocale: queuedRead(b) });
+
+    expect(source.disagreement(PROJECT)).toBeUndefined();
+    expect(source.disagreement(OTHER_PROJECT)).toContain(`"${b}"`);
   });
 });

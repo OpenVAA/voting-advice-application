@@ -197,9 +197,9 @@ describe('formatOidcFailure', () => {
     expect(line).not.toContain('\n');
   });
 
-  // Naming the active provider is what makes "the wrong provider was selected" -- for example an unset type silently defaulting to signicat-ftn -- visible in the log instead of invisible.
+  // Naming the active provider is what makes "the wrong provider was selected" -- for example an unset type silently taking the default -- visible in the log instead of invisible.
   it('names the active provider so a wrong-provider selection is visible', () => {
-    expect(formatOidcFailure('ERR_JOSE_GENERIC', 'signicat-ftn')).toContain('provider=signicat-ftn');
+    expect(formatOidcFailure('ERR_JOSE_GENERIC', 'other-ftn')).toContain('provider=other-ftn');
     expect(formatOidcFailure('ERR_JOSE_GENERIC', 'idura-ftn')).toContain('provider=idura-ftn');
   });
 

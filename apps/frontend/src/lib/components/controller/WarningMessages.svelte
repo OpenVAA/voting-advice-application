@@ -21,26 +21,36 @@
 
   let { warnings = [], errors = [], ..._restProps }: WarningMessagesProps = $props();
 
-  const { t } = getAdminContext();
+  const ctx = getAdminContext();
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const { t } = ctx;
+
+  const timeFormat = $derived(new Intl.DateTimeFormat(ctx.locale, { timeStyle: 'medium' }));
 
   // Combine warnings and errors for display, limiting to maxMessages, and reverse order (latest first)
   let allMessages = $derived([...(warnings ?? []), ...(errors ?? [])].slice(-DEFAULT_MAX_MESSAGES).reverse());
 </script>
 
-<div class="bg-base-200 rounded-lg p-3 {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto">
-  <h3 class="text-warning mb-2 text-sm font-semibold">{t('adminApp.jobs.warningsAndErrors')}</h3>
+<!-- svelte-warning: accepted — the scroll region must take focus so that a keyboard user can scroll it (WCAG 2.1.1). -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+  class="bg-base-200 p-md rounded-lg {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto"
+  tabindex="0"
+  role="region"
+  aria-label={t('adminApp.jobs.warningsAndErrors')}>
+  <h3 class="text-warning mb-sm text-sm font-semibold">{t('adminApp.jobs.warningsAndErrors')}</h3>
 
   {#if allMessages.length === 0}
-    <div class="text-neutral py-4 text-center text-xs">{t('adminApp.jobs.noWarningsOrErrors')}</div>
+    <div class="text-neutral py-md text-center text-xs">{t('adminApp.jobs.noWarningsOrErrors')}</div>
   {:else}
-    <div class="space-y-1 text-xs">
+    <div class="gap-y-xs flex flex-col text-xs">
       {#each allMessages as message}
-        <div class="bg-base-100 flex items-start gap-2 rounded p-2">
-          <span class="text-neutral text-xs whitespace-nowrap">
-            {new Date(message.timestamp).toLocaleTimeString()}
-          </span>
+        <div class="bg-base-100 gap-sm p-sm flex items-start rounded">
+          <time class="text-neutral text-xs whitespace-nowrap" datetime={message.timestamp}>
+            {timeFormat.format(new Date(message.timestamp))}
+          </time>
           <span class="flex-1 {message.type === 'error' ? 'text-error' : 'text-warning'}">
-            {message.message}
+            {t(message.key, message.params)}
           </span>
         </div>
       {/each}

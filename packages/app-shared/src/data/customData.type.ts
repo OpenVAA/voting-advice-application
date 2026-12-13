@@ -1,6 +1,11 @@
 import type { Id } from '@openvaa/core';
 import type { AnyNominationVariant, AnyQuestionVariant, Image, QuestionCategory } from '@openvaa/data';
 import type { ArgumentType } from './argumentType';
+import type {
+  LocalizedQuestionArguments,
+  LocalizedQuestionInfoSections,
+  LocalizedTermDefinitions
+} from './localized.type';
 
 /**
  * Custom data properties for different `DataObject`s.
@@ -89,15 +94,15 @@ export type CustomData = {
      */
     vertical?: boolean;
     /**
-     * Properties for arguments for the question, such as pros and cons distilled from the open answers supplied by the candidates.
+     * Properties for arguments for the question, such as pros and cons distilled from the open answers supplied by the candidates. Stored for each locale as {@link LocalizedQuestionArguments}; this is the list of the locale the data was read in.
      */
     arguments?: Array<QuestionArguments>;
     /**
-     * Properties for further information for the question, organized into sections.
+     * Properties for further information for the question, organized into sections. Stored for each locale as {@link LocalizedQuestionInfoSections}; this is the list of the locale the data was read in.
      */
     infoSections?: Array<QuestionInfoSection>;
     /**
-     * Properties for definitions of terms used in the question text.
+     * Properties for definitions of terms used in the question text. Stored for each locale as {@link LocalizedTermDefinitions}; this is the list of the locale the data was read in.
      */
     terms?: Array<TermDefinition>;
     /**

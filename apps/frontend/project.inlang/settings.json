@@ -56,9 +56,7 @@
       "./messages/{locale}/maintenance.json",
       "./messages/{locale}/privacy.json",
       "./messages/{locale}/questions.json",
-      "./messages/{locale}/results.json",
-      "./messages/{locale}/statistics.json",
-      "./messages/{locale}/yourList.json"
+      "./messages/{locale}/results.json"
     ]
   }
 }

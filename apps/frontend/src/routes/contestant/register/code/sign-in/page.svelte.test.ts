@@ -90,7 +90,7 @@ const { context, box } = fakeContestantContext(
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: context.t, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -271,7 +271,7 @@ describe('without a used code held', () => {
       const target = renderUnmounted(held);
       flushSync();
       expect(goto).toHaveBeenCalledTimes(1);
-      expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replaceState: true });
+      expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
       expect(target.querySelector(FRAME)).toBeNull();
       expect(target.textContent?.trim()).toBe('');
       expect(sendEntryLink).not.toHaveBeenCalled();
@@ -283,7 +283,7 @@ describe('without a used code held', () => {
     const target = renderUnmounted(undefined, { form: { status: 400 } });
     flushSync();
     expect(target.textContent?.trim()).toBe('');
-    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replaceState: true });
+    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
   });
 
   it('stays where it is over a used code', () => {
@@ -298,7 +298,7 @@ describe('without a used code held', () => {
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replaceState: true });
+    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
   });
 });
 

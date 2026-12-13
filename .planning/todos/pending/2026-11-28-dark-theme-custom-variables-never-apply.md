@@ -6,6 +6,9 @@ files:
   - apps/frontend/src/app.css
 tags: [frontend, theme, dark-mode, css, a11y]
 keywords: [data-theme, prefers-color-scheme, line-color, progress-color, daisyui-prefersdark]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

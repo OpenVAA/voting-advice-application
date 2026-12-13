@@ -24,7 +24,7 @@ const LOCALS_DEFAULT_LOCALE = 'the-applied-default';
 async function runLoad(privateEnv: Record<string, string>) {
   vi.resetModules();
   vi.doMock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
-  vi.doMock('#lib/api/dataProvider', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
+  vi.doMock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
   const { load } = await import('./+layout.server');
   return load({
     locals: { defaultLocale: LOCALS_DEFAULT_LOCALE },

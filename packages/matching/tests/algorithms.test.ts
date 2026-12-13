@@ -263,7 +263,7 @@ describe('matchingAlgorithm', () => {
     expect(match.distance).toBeCloseTo(expected);
   });
 
-  describe('reference answers that normalise to all-missing', () => {
+  describe('reference answers that normalise to missing coordinates', () => {
     const likert = OrdinalQuestion.fromLikert({ id: 'l', scale: 5 });
     const ranking = new PreferenceOrderQuestion({ id: 'r', values: ['A', 'B', 'C', 'D'].map((id) => ({ id })) });
     const targets = [
@@ -305,20 +305,29 @@ describe('matchingAlgorithm', () => {
       ).toThrow('Reference has no answers matching the questions');
     });
 
-    test('a partly missing reference vector is kept and throws in the distance step', () => {
+    test('a partly missing reference vector drops its question and the rest is matched as without it', () => {
       const partial: MatchableQuestion = {
         id: 'p',
         normalizedDimensions: 2,
         normalizeValue: (value: unknown): Array<CoordinateOrMissing> =>
           value === 'voter' ? [COORDINATE.Max, MISSING_VALUE] : [COORDINATE.Min, COORDINATE.Max]
       };
-      expect(() =>
-        algorithm.match({
-          questions: [partial],
-          reference: new Candidate({ p: { value: 'voter' } }),
-          targets: [new Candidate({ p: { value: 'target' } })]
-        })
-      ).toThrow('Missing coordinates in Positions are not allowed.');
+      const likertOnly = algorithm.match({
+        questions: [likert],
+        reference: new Candidate({ l: { value: 'choice_5' } }),
+        targets
+      });
+      const matches = algorithm.match({
+        questions: [likert, partial],
+        reference: new Candidate({ l: { value: 'choice_5' }, p: { value: 'voter' } }),
+        targets
+      });
+      for (const target of targets) {
+        expect(matches.find((m) => m.target === target)?.distance).toBeCloseTo(
+          likertOnly.find((m) => m.target === target)!.distance,
+          10
+        );
+      }
     });
 
     test('an error from normalizeValue propagates', () => {
@@ -337,7 +346,7 @@ describe('hasMatchableAnswer', () => {
   const likert = OrdinalQuestion.fromLikert({ id: 'l', scale: 5 });
   const ranking = new PreferenceOrderQuestion({ id: 'r', values: ['A', 'B', 'C', 'D'].map((id) => ({ id })) });
 
-  test('is true for an answer with a non-missing coordinate', () => {
+  test('is true for an answer with no missing coordinate', () => {
     expect(hasMatchableAnswer(likert, 'choice_3')).toBe(true);
     expect(hasMatchableAnswer(ranking, ['B'])).toBe(true);
   });
@@ -351,12 +360,12 @@ describe('hasMatchableAnswer', () => {
     expect(hasMatchableAnswer(ranking, [])).toBe(false);
   });
 
-  test('is true for a partly missing coordinate array', () => {
+  test('is false for a partly missing coordinate array', () => {
     const partial: MatchableQuestion = {
       id: 'p',
       normalizedDimensions: 2,
       normalizeValue: (): Array<CoordinateOrMissing> => [COORDINATE.Max, MISSING_VALUE]
     };
-    expect(hasMatchableAnswer(partial, 'any')).toBe(true);
+    expect(hasMatchableAnswer(partial, 'any')).toBe(false);
   });
 });

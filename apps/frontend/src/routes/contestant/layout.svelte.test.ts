@@ -4,7 +4,7 @@
  * What this file holds:
  *
  * 1. When the layout withdraws the message that a sign-out could not be confirmed. While the session reads as alive and the route is no entry route of the app's gate the message stays. On an entry route, or once the session reads as gone, the layout asks the context to clear it.
- * 2. The closed app: while `access.contestantApp` is off the layout renders the maintenance page, except for a request in which an administrator acts as an entity, which renders the app. An unsupported data adapter wins over both.
+ * 2. The closed app: while `access.contestantApp` is off the layout renders the maintenance page, except for a request in which an administrator acts as an entity, which renders the app.
  * 3. The top bar's Log out: hidden while an administrator acts as an entity, shown otherwise, following the page data as it changes, and gone when the layout is.
  *
  * The context is the shared `fakeContestantContext`, whose flags are raw state behind getters, as the real accessors are, and the page's route and data are rune state behind getters. The layout context's top-bar settings are a real overlay registry over a base whose Log out is hidden, as the application's is.
@@ -39,13 +39,12 @@ const state = $state({ routeId: PROTECTED_ROUTE as string | null, data: {} as { 
 const ACT_AS: ActAsState = {
   entityType: 'candidate',
   entityId: '11111111-1111-4111-8111-111111111111',
-  contestantLock: null
+  contestantLock: 'open'
 };
 
 /** The app settings the layout reads, set by a case before it mounts the layout. */
 const settings = {
   access: { contestantApp: true },
-  dataAdapter: { supportsContestantApp: true },
   notifications: {}
 };
 
@@ -104,7 +103,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ initContestantContext: () => context }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -162,7 +161,6 @@ afterEach(() => {
   state.routeId = PROTECTED_ROUTE;
   state.data = {};
   settings.access.contestantApp = true;
-  settings.dataAdapter.supportsContestantApp = true;
   rendered.layout.mockClear();
   rendered.maintenance.mockClear();
 });
@@ -270,16 +268,6 @@ describe('the contestant layout while the Contestant App is closed', () => {
 
     expect(rendered.layout).toHaveBeenCalled();
     expect(rendered.maintenance).not.toHaveBeenCalled();
-  });
-
-  it('renders the maintenance page in act-as too when the data adapter does not support the app', () => {
-    settings.dataAdapter.supportsContestantApp = false;
-    state.data = { actAs: ACT_AS };
-
-    mountLayout();
-
-    expect(rendered.maintenance).toHaveBeenCalled();
-    expect(rendered.layout).not.toHaveBeenCalled();
   });
 
   it('renders the app while it is open, outside act-as', () => {

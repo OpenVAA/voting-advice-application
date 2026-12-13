@@ -2,7 +2,7 @@
  * JWE and JWT token builders using jose v6.
  *
  * Builds properly formatted test tokens using the same jose library as production.
- * JWE tokens wrap a signed JWT (inner layer) inside an encrypted JWE (outer layer), matching the real id_token format from Signicat and Idura.
+ * JWE tokens wrap a signed JWT (inner layer) inside an encrypted JWE (outer layer), matching the real id_token format from Idura.
  *
  * NO Deno imports. NO SvelteKit imports. Pure jose v6 only.
  */

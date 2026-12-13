@@ -1,25 +1,23 @@
 /**
  * Clustering integration test for the latent-factor emitter.
  *
- * Headline test: synthetic candidates generated via the latent emitter cluster by party more tightly than they cluster across parties. With 4 parties × 10 candidates × 12 ordinal questions at seed 42, `mean_intra / mean_inter < 0.5` under Manhattan distance in a MatchingSpace built from OrdinalQuestions.
- *
- * ⚠ `OrdinalQuestion.fromLikert({ scale: 5 })` generates choice ids `choice_1..choice_5`, but our emitter returns `'1'..'5'` (QuestionsGenerator
- * + defaultProject convention). This test constructs MatchableQuestions via the raw `new OrdinalQuestion({ id, values })` constructor with values `[{id:'1',value:1}..{id:'5',value:5}]` — matching the emitter's id convention.
+ * Headline test: synthetic candidates generated via the latent emitter cluster by party more tightly than they cluster across parties. With 4 parties × 10 candidates × 12 ordinal questions at seed 42, `mean_intra / mean_inter < 0.5` under Manhattan distance in a MatchingSpace built from the same `@openvaa/data` `SingleChoiceOrdinalQuestion`s the seeded app matches with.
  *
  * B2 fix: `buildClusteringCtx` accepts `questions` + `organizations` + `seed` as parameters and populates `refs.questions` / `refs.organizations` at construction time. An earlier draft tried to assign into a post-construction ctx by casting the left-hand side of an assignment — which is not valid TypeScript. This parameterized form sidesteps the issue entirely.
  */
 
-import { Faker, en } from '@faker-js/faker';
-import { DISTANCE_METRIC, MatchingSpace, OrdinalQuestion, Position } from '@openvaa/matching';
+import { en, Faker } from '@faker-js/faker';
+import { DataRoot, QUESTION_TYPE, SingleChoiceOrdinalQuestion } from '@openvaa/data';
+import { DISTANCE_METRIC, MatchingSpace, Position } from '@openvaa/matching';
 import { describe, expect, it } from 'vitest';
+import { SEED_REF_DATE } from '../../src/ctx';
+import { latentAnswerEmitter } from '../../src/emitters/latent/latentEmitter';
+import type { TablesInsert } from '@openvaa/supabase-types';
+import type { Ctx } from '../../src/ctx';
+import type { Template } from '../../src/template/types';
 
 // Rule 3 — @openvaa/matching's barrel re-exports `DISTANCE_METRIC` (a map of { Manhattan: manhattanDistance, ... }) but not the bare `manhattanDistance` function. Access through the map; semantics identical.
 const manhattanDistance = DISTANCE_METRIC.Manhattan;
-import { latentAnswerEmitter } from '../../src/emitters/latent/latentEmitter';
-import { SEED_REF_DATE } from '../../src/ctx';
-import type { Ctx } from '../../src/ctx';
-import type { Template } from '../../src/template/types';
-import type { TablesInsert } from '@openvaa/supabase-types';
 
 const PROJECT_UUID = '00000000-0000-0000-0000-000000000001';
 const CATEGORY_UUID = '00000000-0000-0000-0000-000000000099';
@@ -27,6 +25,11 @@ const NUM_PARTIES = 4;
 const CANDIDATES_PER_PARTY = 10;
 const NUM_QUESTIONS = 12;
 const LIKERT_SCALE = 5;
+const LIKERT_CHOICES = Array.from({ length: LIKERT_SCALE }, (_, j) => ({
+  id: String(j + 1),
+  label: `Label ${j + 1}`,
+  normalizableValue: j + 1
+}));
 
 /**
  * B2 fix — accept questions + orgs + seed as parameters and populate refs.questions / refs.organizations at construction time. Avoids the invalid "cast-the-LHS-of-an-assignment" pattern that does not compile.
@@ -64,11 +67,7 @@ function buildClusteringCtx(
 }
 
 function buildQuestionRows(): Array<TablesInsert<'questions'>> {
-  const choices = Array.from({ length: LIKERT_SCALE }, (_, j) => ({
-    id: String(j + 1),
-    label: { en: `Label ${j + 1}` },
-    normalizableValue: j + 1
-  }));
+  const choices = LIKERT_CHOICES.map((c) => ({ ...c, label: { en: c.label } }));
   return Array.from({ length: NUM_QUESTIONS }, (_, i) => ({
     external_id: `seed_q_${String(i).padStart(3, '0')}`,
     project_id: PROJECT_UUID,
@@ -112,22 +111,25 @@ describe('Clustering integration — intra-party vs inter-party separation', () 
       }
     }
 
-    // Build MatchableQuestions whose choice ids match our emitter's output (`'1'..'5'` with values `1..5`). Do NOT use `OrdinalQuestion.fromLikert({ scale: 5 })` — it produces `choice_1..choice_5`, which `normalizeValue` would fail to find.
+    const root = new DataRoot();
     const matchable = questions.map(
       (q) =>
-        new OrdinalQuestion({
-          id: q.external_id!,
-          values: Array.from({ length: LIKERT_SCALE }, (_, j) => ({
-            id: String(j + 1),
-            value: j + 1
-          }))
+        new SingleChoiceOrdinalQuestion({
+          data: {
+            id: q.external_id!,
+            type: QUESTION_TYPE.SingleChoiceOrdinal,
+            name: q.external_id!,
+            categoryId: CATEGORY_UUID,
+            choices: LIKERT_CHOICES
+          },
+          root
         })
     );
     const space = MatchingSpace.fromQuestions({ questions: matchable });
 
     // Convert candidate answers → Position.
     const positions = rows.map((r) => {
-      const coords = matchable.map((mq) => mq.normalizeValue(r.answers[mq.id]?.value ?? undefined));
+      const coords = matchable.map((mq) => mq.normalizeValue(mq.ensureValue(r.answers[mq.id]?.value)));
       return new Position({ coordinates: coords, space });
     });
 
@@ -155,7 +157,7 @@ describe('Clustering integration — intra-party vs inter-party separation', () 
     expect(Number.isFinite(meanInter)).toBe(true);
     expect(meanInter).toBeGreaterThan(0);
     // ======================================================================
-    // headline assertion — W2 lock: the `< 0.5` threshold is a HARD acceptance criterion. It MUST NOT be lowered by the test author to ship green. If this assertion fails at `seed: 42`, the bug is in the implementation (loadings too random, noise too high, spread too wide, centroid sampler not separating parties enough, OrdinalQuestion id-convention mismatch, etc.) OR in the TEST FIXTURE (e.g. template `spread`/`noise` overrides needed). Legitimate responses, in order:
+    // headline assertion — W2 lock: the `< 0.5` threshold is a HARD acceptance criterion. It MUST NOT be lowered by the test author to ship green. If this assertion fails at `seed: 42`, the bug is in the implementation (loadings too random, noise too high, spread too wide, centroid sampler not separating parties enough, etc.) OR in the TEST FIXTURE (e.g. template `spread`/`noise` overrides needed). Legitimate responses, in order:
     //   1. Inspect and fix the implementation bug.
     //   2. Apply TEST-SIDE `spread: 0.08` or `noise: 0.02` to the Template
     //      literal above (NOT the production defaults in latent/*.ts).

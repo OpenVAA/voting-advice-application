@@ -8,6 +8,9 @@ suggested_phase: post-v2.15-ship
 re_check_trigger: "v2.15 merged to main"
 tags: [ci, tooling, improvement]
 keywords: [dependabot, renovate, monorepo, grouped-updates, security-updates, D-31]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Dependabot watches one directory of the old layout

@@ -750,6 +750,10 @@ Give the pushed tips, or why nothing was pushed. Report gate results honestly, i
 - `.claude/skills/openvaa-review/references/calibration.md`: accumulated "not a finding" notes per lens, written by `learn`.
 - `.claude/skills/openvaa-review/references/learning-loop.md`: the `learn` procedure.
 
+## Freshness record
+
+**Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` under the `.claude/skills/ship-review-stack` target. The commit adds a dated review note to that skill and changes none of its procedure: the stack recognition, `build-slice.sh` and the re-cut this skill's fix mode relies on are as they were.
+
 <!-- skill-link-allow: .planning/reviews/ -->
 <!-- skill-link-allow: NN/NN -->
 <!-- skill-link-allow: OPENVAA-PLAN-REVIEW.md -->

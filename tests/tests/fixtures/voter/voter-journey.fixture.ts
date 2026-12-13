@@ -253,15 +253,15 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
   }
 
   // 7. Multi-election results landing: with 2+ elections and no `electionTab`
-  //    in the URL the results page renders the election picker ("Select an election first") instead of the list — case 3 of results/[[electionTab]]/+layout.ts. Select the first election so the candidate/party list renders. The picker is an AccordionSelect exposing ARIA `option` roles (mirrors voter-journey.spec.ts:expectElectionOptionAndSelect).
+  //    in the URL the results page renders the election picker ("Select an election first") instead of the list — case 3 of results/[[electionTab]]/+layout.ts. Select the first election so the candidate/party list renders. The picker is an AccordionSelect `group` of election buttons (mirrors voter-journey.spec.ts:expectElectionOptionAndSelect).
   // Resolve which of the two renders first: the picker, or the list itself. The picker can stay visible above the list as the election selector, so the list is the deciding signal.
   const electionAccordion = page.getByTestId(testIds.voter.results.electionAccordion);
   const resultsList = page.getByTestId(testIds.voter.results.list);
   await expect(electionAccordion.or(resultsList).first()).toBeVisible({ timeout: STAGE_BUDGET });
   if (!(await resultsList.isVisible())) {
-    const options = electionAccordion.getByRole('option');
+    const options = electionAccordion.getByRole('button');
     await options.first().waitFor({ state: 'visible', timeout: STAGE_BUDGET });
-    // Collapsed accordion shows only the active option; expand it first, then pick the first election to load its results.
+    // Collapsed accordion shows only the active button; expand it first, then pick the first election to load its results.
     if ((await options.count()) === 1) await options.first().click({ timeout: TIMEOUTS.click });
     await options.first().click({ timeout: TIMEOUTS.click });
   }

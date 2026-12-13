@@ -26,12 +26,13 @@
         "invalidUrl": "The URL is not valid.",
         "oversizeFile": "The file is too large. The maximum size is {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Hide",
       "hideTranslationsLabel": "Hide translations",
       "imageInfo": "The maximum size is for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
       "itemPosition": "item {position} of {count}",
-      "moveOptionDown": "Move {option} down",
-      "moveOptionUp": "Move {option} up",
+      "moveOptionDown": "Move {option} down, {position}, {field}",
+      "moveOptionUp": "Move {option} up, {position}, {field}",
       "multilingualInfo": "You can enter your answer in all the languages of the application if you wish.",
       "noColor": "No colour",
       "noImage": "No image",
@@ -39,6 +40,7 @@
       "optionAdded": "{option} added. {selection}",
       "optionMoved": "{option} moved to position {position} of {count}",
       "optionRemoved": "{option} removed. {selection}",
+      "removeOptionInField": "Deselect {option}, {position}, {field}",
       "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
       "selectAnother": "Select another",
       "selectFirst": "Select first",
@@ -54,16 +56,19 @@
       "add": "Add item",
       "itemMoved": "Item moved to position {position} of {count}",
       "itemRemoved": "Item {position} removed",
-      "moveDown": "Move down",
-      "moveUp": "Move up",
+      "moveDown": "Move down, {position}",
+      "moveUp": "Move up, {position}",
       "namedItemMoved": "“{text}” moved to position {position} of {count}",
       "namedItemRemoved": "“{text}” removed",
-      "remove": "Remove item"
+      "remove": "Remove item, {position}"
     },
     "passwordInput": {
-      "password": "Password",
-      "placeholder": "Password",
       "showPassword": "Reveal password"
+    },
+    "passwordValidator": {
+      "met": "Met:",
+      "notMet": "Not met:",
+      "strength": "Password strength"
     },
     "preHeading": {
       "roleDescription": "Pre-title"
@@ -76,6 +81,8 @@
       "emptyHint": "Choose the options below in your order of preference.",
       "rankOption": "Rank {option} as number {rank}",
       "rowControl": "{action}, rank {position} of {count}, {question}",
+      "moveOptionUp": "Move {option} up",
+      "moveOptionDown": "Move {option} down",
       "sharedCell": "{both}:",
       "removeOption": "Remove {option} from the ranking",
       "startOver": "Start over",
@@ -143,6 +150,18 @@
       "noMatchingOptions": "No matching options found",
       "placeholder": "Select an option below"
     },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 second left",
+            "seconds=*": "{seconds} seconds left"
+          }
+        }
+      ]
+    },
     "video": {
       "captions": "Captions",
       "error": "Sorry, there seems to be some trouble with the video. You can try to reload the page or use the button below to switch to a text view.",
@@ -152,7 +171,8 @@
       "mute": "Mute",
       "pause": "Pause",
       "play": "Play",
-      "progessbarLabel": "Time remaining",
+      "progressLabel": "Video progress",
+      "progressValue": "{elapsed} of {total}",
       "replay": "Replay",
       "showCaptions": "Show subtitles",
       "showTranscript": "Show video as text",

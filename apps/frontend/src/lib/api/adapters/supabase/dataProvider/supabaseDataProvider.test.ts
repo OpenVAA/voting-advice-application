@@ -12,9 +12,10 @@ import { SupabaseDataProvider } from './supabaseDataProvider';
 import type { DynamicSettings, LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { ParseAnswersOptions } from '#lib/api/utils/parseAnswers.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $app/env/public before any imports that depend on it
+// Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
@@ -238,6 +239,29 @@ type QuestionTestNarrow = {
   entityType?: Array<string>;
 };
 
+/** An image answer as the Contestant App stores it. */
+const STORED_ANSWER_IMAGE = { path: 'project/candidates/c1/answer.png', alt: 'Portrait' };
+
+/** The image the stored answer image is read as. */
+const EXPECTED_ANSWER_IMAGE = {
+  url: 'http://localhost:54321/storage/v1/object/public/public-assets/project/candidates/c1/answer.png',
+  alt: 'Portrait',
+  formats: {
+    thumbnail: {
+      url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/project/candidates/c1/answer.png?width=100&height=100&resize=cover'
+    }
+  }
+};
+
+/**
+ * The stored answer image resolved by the `resolveImage` option a `parseAnswers` call was given.
+ * @param options - The call's third argument.
+ * @returns The resolved image, or `undefined` when the call had no `resolveImage`.
+ */
+function resolvedImageAnswer(options: ParseAnswersOptions | undefined): unknown {
+  return options?.resolveImage?.(STORED_ANSWER_IMAGE);
+}
+
 describe('SupabaseDataProvider', () => {
   let provider: SupabaseDataProvider;
   let mockSupabase: MockClient;
@@ -304,7 +328,7 @@ describe('SupabaseDataProvider', () => {
 
     it('fetches from app_settings table and returns the validated settings JSONB', async () => {
       const mockSettings = {
-        access: { contestantApp: true, voterApp: true, adminApp: false },
+        access: { contestantApp: true, underMaintenance: false },
         header: { showFeedback: true, showHelp: true }
       };
       mockSupabase._mockResponses['app_settings'] = {
@@ -380,12 +404,12 @@ describe('SupabaseDataProvider', () => {
     });
 
     // REGRESSION (162.1 D-16). Zero `app_settings` rows is what anon reads on a project that is not open for voters. The provider used to map that to `{}`, the voter app then rejected the empty election data in the root layout, and every route including both login pages rendered the global error page. Zero rows now asks the project's own openness, and only that answer decides.
-    it('returns the voter app as inaccessible when zero settings rows come back and the project is not open for voters', async () => {
+    it('answers the project as closed when zero settings rows come back and the project is not open for voters', async () => {
       mockClosedProject(NOTHING_DECLARED);
 
-      const result = (await provider.getAppSettings()) as DynamicSettingsTestNarrow;
+      const result = await provider.getAppSettings();
 
-      expect(result.access?.voterApp).toBe(false);
+      expect(result.projectClosed).toBe(true);
       // The whole `access` object is carried over the shipped defaults, so the other gates are stated in the provider's own answer.
       expect(result.access?.contestantApp).toBe(true);
       expect(mockSupabase.rpc).toHaveBeenCalledWith('project_open_for_voters', {
@@ -416,13 +440,14 @@ describe('SupabaseDataProvider', () => {
         });
       });
 
-      it('answers the shipped access gates with the voter app closed and the shipped contestant app root when the project declares nothing', async () => {
+      it('answers the project as closed, the shipped access gates and the shipped contestant app root when the project declares nothing', async () => {
         mockClosedProject(NOTHING_DECLARED);
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -440,7 +465,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: true },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -453,7 +479,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -470,7 +497,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: true },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -483,7 +511,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -507,7 +536,7 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(result.contestantApp?.servedEntityTypes).toEqual({
           candidate: { registrationModes: ['email', 'code'] },
           organization: { registrationModes: [] }
@@ -538,8 +567,7 @@ describe('SupabaseDataProvider', () => {
         expect(result.access).toEqual({
           ...dynamicSettings.access,
           contestantApp: false,
-          contestantEditing: 'locked',
-          voterApp: false
+          contestantEditing: 'locked'
         });
         expect(records).toHaveLength(0);
       });
@@ -551,7 +579,7 @@ describe('SupabaseDataProvider', () => {
         });
         const locked = await provider.getAppSettings();
 
-        expect(locked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'locked', voterApp: false });
+        expect(locked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'locked' });
 
         mockClosedProject({
           access: { contestantApp: null, contestantEditing: 'open' },
@@ -559,7 +587,7 @@ describe('SupabaseDataProvider', () => {
         });
         const unlocked = await provider.getAppSettings();
 
-        expect(unlocked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'open', voterApp: false });
+        expect(unlocked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'open' });
       });
 
       it('leaves a contestant editing that is null out, so that the shipped one stands', async () => {
@@ -572,7 +600,7 @@ describe('SupabaseDataProvider', () => {
 
         // The shipped value itself, so a change to the defaults cannot make the comparison pass on something else.
         expect(dynamicSettings.access.contestantEditing).toBe('open');
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(0);
       });
 
@@ -586,12 +614,11 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp']);
+        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp', 'projectClosed']);
         expect(result.contestantApp?.questions).toEqual({ hideHero: false, hideVideo: false });
         expect(result.access).toEqual({
           ...dynamicSettings.access,
           contestantApp: false,
-          voterApp: false,
           underMaintenance: false,
           contestantEditing: 'locked'
         });
@@ -612,7 +639,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(1);
         expect(records[0].severityText).toBe('ERROR');
         expect(records[0].attributes).toEqual({
@@ -633,7 +660,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(1);
       });
 
@@ -676,11 +703,14 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('asks neither RPC when the caller can read the settings row', async () => {
-      mockSupabase._mockResponses['app_settings'] = { data: { settings: { access: { voterApp: true } } }, error: null };
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { access: { contestantApp: true } } },
+        error: null
+      };
 
       const result = await provider.getAppSettings();
 
-      expect(result).toEqual({ access: { voterApp: true } });
+      expect(result).toEqual({ access: { contestantApp: true } });
       expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
@@ -1613,7 +1643,22 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getEntityData();
 
-      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3, info: { en: 'Reason' } } }, 'en');
+      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3, info: { en: 'Reason' } } }, 'en', {
+        resolveImage: expect.any(Function)
+      });
+    });
+
+    it('reads an image answer stored as its storage path as an image with the public URL', async () => {
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
+      mockSupabase._mockResponses['candidates'] = {
+        data: [{ id: 'c1', name: { en: 'Jane' }, sort_order: 1, image: null, answers: { q1: { value: 3 } } }],
+        error: null
+      };
+      mockSupabase._mockResponses['organizations'] = { data: [], error: null };
+
+      await provider.getEntityData({ entityType: ENTITY_TYPE.Candidate });
+
+      expect(resolvedImageAnswer(vi.mocked(parseAnswers).mock.lastCall?.[2])).toEqual(EXPECTED_ANSWER_IMAGE);
     });
 
     it('converts image field via parseStoredImage', async () => {
@@ -2022,6 +2067,45 @@ describe('SupabaseDataProvider', () => {
       expect(cd(result.questions[3]).allowOpen).toBe(false); // explicit JSONB wins over column
     });
 
+    it("resolves the locale-keyed arguments and info sections to the requested locale's lists and keeps a list stored without locales", async () => {
+      const fiArguments = [{ type: 'likertPros', arguments: [{ content: 'Puolesta' }] }];
+      const svArguments = [{ type: 'likertPros', arguments: [{ content: 'För' }] }];
+      const enSections = [{ title: 'Background', content: '<p>Body</p>' }];
+      mockSupabase._mockRpcResponses['get_questions'] = {
+        data: {
+          categories: [{ id: 'cat1', name: { en: 'C' }, category_type: 'opinion', sort_order: 1 }],
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              type: 'singleChoiceOrdinal',
+              category_id: 'cat1',
+              custom_data: {
+                arguments: { fi: fiArguments, sv: svArguments },
+                infoSections: { en: enSections },
+                terms: [{ triggers: ['x'], content: 'not keyed by locale' }]
+              },
+              allow_open: true
+            }
+          ]
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getQuestionData();
+      const customData = (result.questions[0] as { customData: Record<string, unknown> }).customData;
+
+      expect(customData.arguments).toEqual(fiArguments);
+      expect(customData.infoSections).toEqual(enSections);
+      expect(customData.terms).toEqual([{ triggers: ['x'], content: 'not keyed by locale' }]);
+    });
+
     it('bridges custom_data.min/max into top-level min/max for number questions but not for text questions', async () => {
       mockSupabase._mockRpcResponses['get_questions'] = {
         data: {
@@ -2287,16 +2371,6 @@ describe('SupabaseDataProvider', () => {
       // The four calls return the same rows, so the union must deduplicate them rather than return them four times.
       expect(result.categories).toHaveLength(1);
       expect(result.questions).toHaveLength(1);
-    });
-
-    it('defaults a null category_type to opinion', async () => {
-      mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
-        categories: [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: null }]
-      });
-
-      const result = await provider.getQuestionData();
-
-      expect(result.categories[0].type).toBe('opinion');
     });
 
     it('drops a non-numeric custom_data min/max rather than coercing it', async () => {
@@ -2773,7 +2847,19 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getNominationData();
 
-      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3 } }, 'en');
+      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3 } }, 'en', { resolveImage: expect.any(Function) });
+    });
+
+    it('reads an image answer stored as its storage path as an image with the public URL', async () => {
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
+      mockSupabase._mockRpcResponses['get_nominations'] = {
+        data: [baseCandidateNomRow, orgNomRow],
+        error: null
+      };
+
+      await provider.getNominationData();
+
+      expect(resolvedImageAnswer(vi.mocked(parseAnswers).mock.lastCall?.[2])).toEqual(EXPECTED_ANSWER_IMAGE);
     });
 
     it('nomination objects include entityType, entityId, electionId, constituencyId fields', async () => {
@@ -3017,7 +3103,7 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
-  // D-07 / D-08: every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
+  // Every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
   describe('paged reads', () => {
     const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 

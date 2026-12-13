@@ -99,7 +99,7 @@ Sibling tracking concerns:
   });
 
   $effect(() => {
-    if (appSettings.survey?.showIn && appSettings.survey.showIn.includes('resultsPopup'))
+    if (appSettings.survey?.showIn?.includes('resultsPopup') && appSettings.results.showSurveyPopup != null)
       startSurveyPopupCountdown(appSettings.results.showSurveyPopup);
   });
 

@@ -6,7 +6,7 @@ import type { Alliance, AllianceNomination, PublicAllianceNominationData } from 
 const root = getTestDataRoot();
 const data = getTestData();
 const nominationData = parseNominationTree(data.nominations).filter((d) => d.entityType === ENTITY_TYPE.Alliance);
-const implicitObjs = root.alliances!.filter((a) => a.isGenerated);
+const implicitObjs = root.alliances.filter((a) => a.isGenerated);
 
 test('Should have nomination objects and alliance entities for all alliance nominations', () => {
   nominationData.forEach((objData) => {
@@ -15,7 +15,7 @@ test('Should have nomination objects and alliance entities for all alliance nomi
       expect(!!root.getEntity(ENTITY_TYPE.Alliance, objData.entityId), 'To find explicit alliance').toBe(true);
     } else {
       expect(
-        findNominations(root.allianceNominations ?? [], objData).length,
+        findNominations(root.allianceNominations, objData).length,
         'To find one and only one alliance nomination'
       ).toBe(1);
       expect(findEntities(implicitObjs, objData).length, 'To find one and only one implicit alliance').toBe(1);
@@ -25,10 +25,10 @@ test('Should have nomination objects and alliance entities for all alliance nomi
 
 test('Should have nested nominations', () => {
   nominationData.forEach((objData) => {
-    const obj = findNominations(root.allianceNominations ?? [], objData)[0];
+    const obj = findNominations(root.allianceNominations, objData)[0];
     expect(
       contentsMatch(
-        obj!.lists.map((o) => o.entity.id),
+        obj!.organizationNominations.map((o) => o.entity.id),
         objData.organizations.map((o) => o.entityId)
       )
     ).toBe(true);

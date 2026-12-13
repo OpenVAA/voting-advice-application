@@ -5,10 +5,12 @@
  *
  * CALLER CONTRACT: the caller passes ALREADY-READ values. The contestant context's reactive accessors are read INSIDE the calling tracking scope and their values handed over here.
  *
- * The parameter types are STRUCTURAL on purpose. This module imports nothing at all, so a spec that exercises it loads exactly the test runner plus this file.
+ * The parameter types are STRUCTURAL on purpose: the helper needs no data-model object, only a type, an id and a name.
  *
  * Tested in `entitySelection.helpers.test.ts`.
  */
+
+import { byName } from '#lib/utils/sorting.ts';
 
 /** The entity types the view lists, in the order of their groups. */
 export const SELECTION_GROUP_ORDER = ['candidate', 'organization'] as const;
@@ -54,9 +56,11 @@ export function groupEntitiesForSelection<TEntity extends SelectableEntity>({
       .map((entity) => ({ entity, name: displayName(entity) }));
     // Names that differ only by case or accent compare as equal, so the id decides and the order never depends on the input order.
     named.sort(
-      (a, b) =>
-        a.name.localeCompare(b.name, locale, { sensitivity: 'base' }) ||
-        (a.entity.id < b.entity.id ? -1 : a.entity.id > b.entity.id ? 1 : 0)
+      byName(
+        locale,
+        ({ name }) => name,
+        ({ entity }) => entity.id
+      )
     );
     return { type, entities: named.map(({ entity }) => entity) };
   }).filter((group) => group.entities.length > 0);

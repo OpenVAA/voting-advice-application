@@ -7,6 +7,9 @@ keywords: [icu, intl-messageformat, overrides, magic-numbers, type-enum]
 source: "Phases 197-200 code review, IN-02"
 files:
   - apps/frontend/src/lib/i18n/overrides.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Use the ICU parser's TYPE enum instead of magic numbers in the override formatter

@@ -1,6 +1,7 @@
 import { isPlainObject, log } from '@openvaa/app-shared';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { hasDefaultLocaleName } from '#lib/contestant/utils/identityProviderAccount.ts';
-import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
+import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type {
   AddressConfirmationResult,
@@ -39,7 +40,7 @@ export type OrganizationNamesRead = {
  *
  * Each request is answered with one of {@link IDENTITY_PROVIDER_REGISTRATION_RESULT}. No answer carries an address, a name or an id, and no answer tells why a request failed.
  *
- * Only a signed-in caller is served (401 otherwise), and only a JSON request from the endpoint's own origin (403 otherwise), so another site cannot make a signed-in browser save anything. Every effect is a dependency, so the decision is tested without a server.
+ * Only a signed-in caller is served (401 otherwise), and only a JSON request from the endpoint's own origin (403 otherwise), so another site cannot make a signed-in browser save anything. A body over {@link MAX_REGISTRATION_BODY_BYTES} is refused with 413 and read no further. Every effect is a dependency, so the decision is tested without a server.
  *
  * Tested in `identityProviderRegistration.test.ts`.
  */
@@ -60,7 +61,7 @@ export type IdentityProviderRegistrationResult =
 
 /** What the handler answers: the HTTP status and the body, which holds the result alone. */
 export type IdentityProviderRegistrationReply = {
-  status: 200 | 400 | 401 | 403;
+  status: 200 | 400 | 401 | 403 | 413;
   body: { result: IdentityProviderRegistrationResult };
 };
 
@@ -104,6 +105,9 @@ type RegistrationIntent =
   | { intent: 'resend' }
   | { intent: 'acknowledge' };
 
+/** The most bytes of a request body the endpoint reads: room for a name and a short name of {@link MAX_NAME_LENGTH} in each of a dozen locales, every character escaped, and an address. */
+export const MAX_REGISTRATION_BODY_BYTES = 32 * 1024;
+
 /** The longest address the endpoint passes on, as the address-confirmation operation bounds it. */
 const MAX_EMAIL_LENGTH = 254;
 
@@ -126,10 +130,10 @@ export async function handleIdentityProviderRegistration(
   try {
     const verified = await deps.getVerifiedUser();
     if (!verified) return reply(401, failed);
-    if (!isSameOriginRequest(request.headers, deps.origin) || !isJsonRequest(request.headers))
-      return reply(403, failed);
+    const body = await readSameOriginJson(request, deps.origin, MAX_REGISTRATION_BODY_BYTES);
+    if ('status' in body) return reply(body.status === 415 ? 403 : body.status, failed);
 
-    const intent = parseIntent(await request.json().catch(() => undefined), deps.supportedLocales);
+    const intent = parseIntent(body.json, deps.supportedLocales);
     if (!intent) return reply(400, failed);
 
     if (intent.intent === 'acknowledge') {
@@ -232,10 +236,16 @@ async function saveNames(
 
   const properties: OrganizationEditableProps = { name };
   if (shortName !== undefined) properties.shortName = shortName;
-  const saved = await deps.updateEntityProperties({
-    target: { type: 'organization', id: ownId },
-    properties,
-    expectedVersion: stored.version
-  });
-  return saved.type === 'saved';
+  try {
+    const saved = await deps.updateEntityProperties({
+      target: { type: 'organization', id: ownId },
+      properties,
+      expectedVersion: stored.version
+    });
+    return saved.type === 'saved';
+  } catch (error) {
+    // Answers locked after the check above leave the names unsaved, as the check itself does.
+    if (error instanceof AnswersLockedError) return false;
+    throw error;
+  }
 }

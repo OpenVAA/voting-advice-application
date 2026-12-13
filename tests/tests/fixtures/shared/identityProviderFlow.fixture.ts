@@ -77,6 +77,20 @@ export const MINTED_SUB_PREFIX = 'e2e-idp-';
 /** The prefix of every address the identity-provider specs type. */
 export const IDENTITY_PROVIDER_ADDRESS_PREFIX = 'identity-provider-';
 
+/**
+ * Remove, in the client's project, the users the identity-provider specs made and the candidates and organizations the application made for them, with their grants and invitations: users whose placeholder address begins with {@link MINTED_SUB_PREFIX} and users whose typed address begins with {@link IDENTITY_PROVIDER_ADDRESS_PREFIX}.
+ *
+ * The entities carry no external id, so no dataset's prefix teardown reaches them, and an organization made at identification holds no name until the user gives one. Idempotent: a no-op when nothing matches.
+ * @param client - The admin client of the project the suite seeds.
+ */
+export async function removeIdentityProviderUsersAndEntities(client: SupabaseAdminClient): Promise<void> {
+  // The entities go first: each is found through its user's editor grant or registration, which go with the user.
+  await client.removeOwnEntitiesOfUsersByEmailPrefix(MINTED_SUB_PREFIX);
+  await client.removeOwnEntitiesOfUsersByEmailPrefix(IDENTITY_PROVIDER_ADDRESS_PREFIX);
+  await client.removeUsersByEmailPrefix(MINTED_SUB_PREFIX);
+  await client.removeUsersByEmailPrefix(IDENTITY_PROVIDER_ADDRESS_PREFIX);
+}
+
 /** The host the mock issuer is reached on during a run. */
 const MOCK_ISSUER_HOST = '127.0.0.1';
 

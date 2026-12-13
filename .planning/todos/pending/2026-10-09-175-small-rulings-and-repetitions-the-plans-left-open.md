@@ -15,6 +15,9 @@ files:
   - tests/tests/fixtures/shared/pageGeometry.fixture.ts
 tags: [contestant, frontend, tests, improvement]
 keywords: [rulings, cleanup, duplication, matchmedia, test-setup]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Rulings a plan asked for and built one way

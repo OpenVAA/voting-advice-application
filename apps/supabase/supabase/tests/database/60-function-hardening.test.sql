@@ -7,6 +7,7 @@
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, set_test_user, reset_role)
 -- - 107-feedback.sql (check_feedback_rate_limit and its trigger)
+-- - 506-invitation-rpcs.sql (private.access_throttle, where check_feedback_rate_limit counts)
 BEGIN;
 
 SET
@@ -137,10 +138,10 @@ SELECT
     'FH: PUBLIC holds EXECUTE on no SECURITY DEFINER trigger function of public'
   );
 
--- check_feedback_rate_limit is a definer trigger whose EXECUTE authenticated does not hold. The counter row it writes for the request's last x-forwarded-for hop, a table no API role can write, is the proof that it ran.
-DELETE FROM private.feedback_rate_limits
+-- check_feedback_rate_limit is a definer trigger whose EXECUTE authenticated does not hold. The `feedback:` counter row it writes in private.access_throttle for the request's last x-forwarded-for hop, a table no API role can write, is the proof that it ran.
+DELETE FROM private.access_throttle
 WHERE
-  ip_address = '198.51.100.60';
+  key = 'feedback:198.51.100.60';
 
 UPDATE private.deployment_settings
 SET
@@ -174,9 +175,9 @@ SELECT
       SELECT
         count
       FROM
-        private.feedback_rate_limits
+        private.access_throttle
       WHERE
-        ip_address = '198.51.100.60'
+        key = 'feedback:198.51.100.60'
     ),
     1,
     'FH: an authenticated feedback insert fires the definer trigger check_feedback_rate_limit, whose EXECUTE it does not hold'

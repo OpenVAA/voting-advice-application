@@ -1,7 +1,9 @@
-import { log } from '@openvaa/app-shared';
+import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
+import { isEmptyValue, isMultipleChoiceCategoricalQuestion, isPreferenceOrderQuestion } from '@openvaa/data';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
+import type { AnyQuestionVariant } from '@openvaa/data';
 import type { EntityUserDataState, SaveAnswersResult } from '#lib/contexts/contestant/entityUserDataState.type.ts';
 
 /**
@@ -30,37 +32,48 @@ export type AnswerAutosave = {
    */
   status(questionId: Id): AutosaveState;
   /**
-   * The answer last staged for a question, `null` for a staged deletion, until a stored write leaves no draft of it.
-   * @param questionId - The question's id.
-   */
-  lastStaged(questionId: Id): LocalizedAnswer | null | undefined;
-  /**
    * Whether the autosave covers a question's draft: the question is drafted and its draft is exactly the answer last staged, which the autosave is storing or failed to store. A page leaves such a draft out of its question about unsaved changes. Any other change to the answer makes the draft differ, and it is then an ordinary unsaved change.
    * @param questionId - The question's id.
    */
-  handles(questionId: Id): boolean;
+  covers(questionId: Id): boolean;
   /**
-   * The ids of the questions whose drafts the autosave covers, as `handles` decides. A page keeps exactly these through its Cancel and a confirmed leave.
+   * The ids of the questions whose drafts the autosave covers, as `covers` decides. A page keeps exactly these through its Cancel and a confirmed leave.
    */
-  readonly keptIds: Array<Id>;
+  readonly coveredIds: Array<Id>;
+  /**
+   * Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what it is storing.
+   */
+  readonly hasOtherUnsaved: boolean;
 };
+
+/** The members of the answer store the autosave reads and writes through. */
+type AutosaveAnswerStore = Pick<
+  EntityUserDataState,
+  'setAnswer' | 'answerSaver' | 'current' | 'unsavedProperties' | 'unsavedQuestionIds'
+>;
+
+/** The members of the answer store the stager reads and writes through. */
+type StagerAnswerStore = Pick<EntityUserDataState, 'current' | 'savedEntityData' | 'resetAnswer'>;
 
 /**
  * Create the autosave of a page over the answer store of the loaded entity. It holds no timer: the input that reports the text decides when to stage it.
  *
  * Each write of a question is made to the entity loaded when the question was last staged, or when `saveAgain` was asked: one more write made after a running one ends goes to that entity even if the user left it, or loaded another, meanwhile.
  *
- * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text; the next stage of the question, or the page's Save, stores it. A draft the user changed after its last stage, by a deletion or another answer, while its entity is still loaded is not written by the one more write: it is an ordinary unsaved change, stored by the page's Save. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran: it is stored by `saveAgain`, the next stage or the page's Save.
+ * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text. A draft the user changed after its last stage, by a deletion or another answer, while its entity is still loaded is not written by the one more write: it is an ordinary unsaved change. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran. A failed or refused draft is stored by `saveAgain` (the status line's button), by the next stage of the question, or by the profile's Save.
  * @param userData - The answer store.
  * @param onFailed - Called after a write of a question that was not stored, with whether the database refused it because answers are locked. Not called for a write refused because the entity changed elsewhere.
+ * @param onSaved - Called once after each write of a question that was stored, including each further write made because the question was staged while one ran.
  * @returns The autosave.
  */
 export function createAnswerAutosave({
   userData,
-  onFailed
+  onFailed,
+  onSaved
 }: {
-  userData: Pick<EntityUserDataState, 'setAnswer' | 'answerSaver' | 'current' | 'unsavedQuestionIds'>;
+  userData: AutosaveAnswerStore;
   onFailed?: (questionId: Id, details: { refusedByLock: boolean }) => void;
+  onSaved?: (questionId: Id) => void;
 }): AnswerAutosave {
   const states = $state<Record<Id, AutosaveState>>({});
   const staged = $state<Record<Id, LocalizedAnswer | null>>({});
@@ -71,7 +84,7 @@ export function createAnswerAutosave({
   /** The entity each question's writes are made to, as `entityKey` names it. */
   const targetEntities = new Map<Id, string | undefined>();
 
-  function handles(questionId: Id): boolean {
+  function covers(questionId: Id): boolean {
     const last = staged[questionId];
     if (last === undefined) return false;
     if (!userData.unsavedQuestionIds.includes(questionId)) return false;
@@ -83,7 +96,7 @@ export function createAnswerAutosave({
    */
   function replacedSinceStaged(questionId: Id): boolean {
     const loaded = entityKey();
-    return loaded !== undefined && loaded === targetEntities.get(questionId) && !handles(questionId);
+    return loaded !== undefined && loaded === targetEntities.get(questionId) && !covers(questionId);
   }
 
   /** Name the loaded entity by its type and id, `undefined` while none is loaded. */
@@ -99,7 +112,9 @@ export function createAnswerAutosave({
   async function attempt(questionId: Id): Promise<'saved' | 'failed' | 'changed'> {
     refusedByLock.set(questionId, false);
     try {
-      const save = targets.get(questionId) ?? userData.answerSaver();
+      const save = targets.get(questionId);
+      // A write goes only to the entity its text was staged on, never to whichever entity is loaded now.
+      if (!save) throw new Error(`Autosave of question ${questionId} has no entity bound to it`);
       const result = await save([questionId]);
       if (result.type === 'success') return 'saved';
       if (result.type === 'changed') return 'changed';
@@ -124,6 +139,7 @@ export function createAnswerAutosave({
       again.delete(questionId);
       states[questionId] = 'saving';
       outcome = await attempt(questionId);
+      if (outcome === 'saved') onSaved?.(questionId);
     } while (outcome !== 'changed' && again.has(questionId) && !replacedSinceStaged(questionId));
     again.delete(questionId);
     running.delete(questionId);
@@ -141,7 +157,7 @@ export function createAnswerAutosave({
       else write(questionId);
     },
     saveAgain(questionId) {
-      if (!handles(questionId)) return;
+      if (!covers(questionId)) return;
       bindTarget(questionId);
       if (running.has(questionId)) again.add(questionId);
       else write(questionId);
@@ -149,12 +165,122 @@ export function createAnswerAutosave({
     status(questionId) {
       return states[questionId] ?? 'idle';
     },
-    lastStaged(questionId) {
-      return staged[questionId];
+    covers,
+    get coveredIds() {
+      return Object.keys(staged).filter(covers);
     },
-    handles,
-    get keptIds() {
-      return Object.keys(staged).filter(handles);
+    get hasOtherUnsaved() {
+      return userData.unsavedProperties.length > 0 || userData.unsavedQuestionIds.some((id) => !covers(id));
+    }
+  };
+}
+
+/**
+ * What a page holds back from the autosave of its opinion answers: open answers written before an answer was chosen or kept from a deleted ranking, multiple-choice selections outside their limits, and rankings their bounds do not accept.
+ */
+export type OpinionAnswerStager = {
+  /**
+   * Store an answer chosen in a question's input, with the open answer held for the question. A multiple-choice selection outside its limits, or a non-empty ranking its bounds do not accept, is not stored but remembered, until one inside them is chosen or `drop` is called. An emptied ranking deletes the stored answer, or one whose write the autosave covers, and its open answer is held where the question takes one; with neither, its draft is dropped.
+   * @param question - The question answered.
+   * @param value - The chosen value.
+   * @returns Whether the answer was staged to the autosave.
+   */
+  stageValue(question: AnyQuestionVariant, value: unknown): boolean;
+  /**
+   * Store an open answer as it is typed while its question has a stored answer, or hold it while the question has none. An empty open answer drops the one held for the question.
+   * @param questionId - The question the open answer is written for.
+   * @param info - The open answer.
+   */
+  stageInfo(questionId: Id, info: LocalizedString | string): void;
+  /**
+   * The open answer held for a question, if any.
+   * @param questionId - The question's id.
+   */
+  heldInfo(questionId: Id): LocalizedString | string | undefined;
+  /**
+   * Whether something is held unstored: an open answer, or a selection or ranking outside its limits.
+   * @param questionId - The question to ask about; any question when omitted.
+   */
+  holds(questionId?: Id): boolean;
+  /**
+   * Drop everything held, as when the user confirms leaving or cancels.
+   */
+  drop(): void;
+};
+
+/**
+ * Create the stager of a page's opinion answers over its autosave. An open answer written before an answer is chosen is held and stored with the answer once one is: nothing ever stores an open answer with no answer. A multiple-choice selection outside its limits, or a ranking its bounds do not accept, is not stored. A complete ranking is stored at once, as any other answer; an emptied one deletes the stored answer at once and the question counts as unanswered again. A page asks before leaving while `holds` says so.
+ * @param autosave - The autosave the answers are stored through.
+ * @param userData - The answer store the autosave writes to, read for each question's current and stored answer.
+ * @returns The stager.
+ */
+export function createOpinionAnswerStager(
+  autosave: Pick<AnswerAutosave, 'stage' | 'covers'>,
+  userData: StagerAnswerStore
+): OpinionAnswerStager {
+  /** The open answers written before an answer was chosen, by question id. Replaced whole on every change, so a held text is handed on as it was given, never as a state proxy. */
+  let held = $state.raw<Record<Id, LocalizedString | string>>({});
+  /** The questions whose multiple-choice selection is outside its limits, or whose ranking its bounds do not accept, by question id. */
+  let outOfRange = $state.raw<Record<Id, true>>({});
+
+  /** A copy of `record` without `key`. */
+  function without<TValue>(record: Record<Id, TValue>, key: Id): Record<Id, TValue> {
+    const { [key]: _dropped, ...rest } = record;
+    return rest;
+  }
+
+  return {
+    stageValue(question, value) {
+      if (isPreferenceOrderQuestion(question) && Array.isArray(value) && value.length === 0) {
+        if (outOfRange[question.id]) outOfRange = without(outOfRange, question.id);
+        const stored =
+          !isEmptyValue(userData.savedEntityData?.answers?.[question.id]?.value) || autosave.covers(question.id);
+        if (!stored) {
+          userData.resetAnswer(question.id);
+          return false;
+        }
+        const info = userData.current?.entity.answers?.[question.id]?.info ?? held[question.id];
+        if (getCustomData(question).allowOpen && !isEmptyValue(info))
+          held = { ...held, [question.id]: info as LocalizedString | string };
+        autosave.stage(question.id, null);
+        return true;
+      }
+      if (
+        (isMultipleChoiceCategoricalQuestion(question) || isPreferenceOrderQuestion(question)) &&
+        Array.isArray(value) &&
+        !isMultiChoiceCountValid(question, value.length)
+      ) {
+        outOfRange = { ...outOfRange, [question.id]: true };
+        return false;
+      }
+      if (outOfRange[question.id]) outOfRange = without(outOfRange, question.id);
+      const answer = { ...userData.current?.entity.answers?.[question.id], value } as LocalizedAnswer;
+      const info = held[question.id];
+      if (info != null) {
+        answer.info = info as LocalizedString;
+        held = without(held, question.id);
+      }
+      autosave.stage(question.id, answer);
+      return true;
+    },
+    stageInfo(questionId, info) {
+      const current = userData.current?.entity.answers?.[questionId];
+      if (isEmptyValue(current?.value)) {
+        held = isEmptyValue(info) ? without(held, questionId) : { ...held, [questionId]: info };
+        return;
+      }
+      autosave.stage(questionId, { ...current, info: info as LocalizedString } as LocalizedAnswer);
+    },
+    heldInfo(questionId) {
+      return held[questionId];
+    },
+    holds(questionId) {
+      if (questionId === undefined) return Object.keys(held).length > 0 || Object.keys(outOfRange).length > 0;
+      return held[questionId] != null || !!outOfRange[questionId];
+    },
+    drop() {
+      held = {};
+      outOfRange = {};
     }
   };
 }

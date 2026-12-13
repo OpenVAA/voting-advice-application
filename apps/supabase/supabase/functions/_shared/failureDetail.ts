@@ -28,3 +28,36 @@ export function describeFailure(error: unknown): LogDetail {
   if (typeof code === 'string' && SAFE_LOG_TOKEN.test(code)) detail.code = code;
   return detail;
 }
+
+/**
+ * Write one log line through a logger that may throw. A logger that throws cannot change an outcome or an answer.
+ *
+ * @param deps - Whatever holds the logger
+ * @param message - The fixed message
+ * @param detail - What the line may say about a failure
+ */
+export function say(
+  deps: { log(message: string, detail?: LogDetail): void },
+  message: string,
+  detail?: LogDetail
+): void {
+  try {
+    if (detail === undefined) deps.log(message);
+    else deps.log(message, detail);
+  } catch {
+    // Nothing can be done about a logger that fails, and the outcome does not depend on it.
+  }
+}
+
+/**
+ * The one writer of a function's log lines. A caller passes a fixed message and, at most, the name and code of a failure from {@link describeFailure}.
+ *
+ * @param prefix - The function's prefix, written before every message
+ * @returns A logger that writes `<prefix> <message>` to the console's error stream, followed by the detail as JSON when it holds a name or a code
+ */
+export function makeLog(prefix: string): (message: string, detail?: LogDetail) => void {
+  return (message, detail) => {
+    const suffix = detail && Object.keys(detail).length > 0 ? ` ${JSON.stringify(detail)}` : '';
+    console.error(`${prefix} ${message}${suffix}`);
+  };
+}

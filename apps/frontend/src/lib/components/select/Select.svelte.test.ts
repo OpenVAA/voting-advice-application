@@ -174,6 +174,39 @@ describe('Select combobox keyboard', () => {
 });
 
 describe('Select combobox options', () => {
+  it('shows the chosen option by its bare label and marks it in the list with a hidden icon', async () => {
+    const { input } = render();
+    await open(input);
+    await press(input, 'ArrowDown');
+    await press(input, 'Enter');
+
+    expect(input.value).toBe('Region North');
+
+    await press(input, 'ArrowDown');
+    const chosen = document.querySelector('[role="option"][aria-selected="true"]')!;
+    expect(chosen.textContent?.trim()).toBe('Region North');
+    expect(chosen.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows a single option as text named by its label', () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    const component = mount(Select as Component<never>, {
+      target,
+      props: { options: [OPTIONS[0]], label: 'Region' } as never
+    });
+    flushSync();
+    teardown.push(() => {
+      unmount(component);
+      target.remove();
+    });
+
+    const text = target.querySelector('p')!;
+    expect(text.hasAttribute('aria-label')).toBe(false);
+    expect(text.querySelector('.sr-only')?.textContent).toBe('Region');
+    expect(text.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(text.textContent?.replace(/\s+/g, ' ').trim()).toBe('Region Region North');
+  });
+
   it('offers a single option without choosing it when autoSelectSingle is false', () => {
     const { input, selected, changes } = render({ options: [OPTIONS[0]], autoSelectSingle: false });
 
@@ -182,12 +215,25 @@ describe('Select combobox options', () => {
     expect(changes).toEqual([]);
   });
 
-  it('is named by aria-labelledby instead of its label, which stays the placeholder', () => {
+  it('is named by aria-labelledby instead of its label', () => {
     const { input } = render({ 'aria-labelledby': 'outside' });
 
     expect(input.hasAttribute('aria-label')).toBe(false);
     expect(input.getAttribute('aria-labelledby')).toBe('outside');
+  });
+
+  it('is named by its label and prompts with it when no placeholder is given', () => {
+    const { input } = render();
+
+    expect(input.getAttribute('aria-label')).toBe('Region');
     expect(input.placeholder).toBe('Region');
+  });
+
+  it('prompts with its placeholder, apart from its label', () => {
+    const { input } = render({ placeholder: 'Pick a region' });
+
+    expect(input.getAttribute('aria-label')).toBe('Region');
+    expect(input.placeholder).toBe('Pick a region');
   });
 
   it('passes a description and an error state to the input', () => {

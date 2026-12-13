@@ -11,7 +11,6 @@ import {
   DataProvisionError,
   DataTypeError,
   Election,
-  ENTITY_TYPE,
   Faction,
   FactionNomination,
   formatAllianceName,
@@ -36,6 +35,7 @@ import {
   OrganizationNomination,
   parseEntityTree,
   parseNominationTree,
+  QUESTION_CATEGORY_TYPE,
   QUESTION_TYPE,
   QuestionCategory,
   Updatable
@@ -57,6 +57,7 @@ import type {
   ElectionData,
   EntityType,
   EntityVariant,
+  EntityVariantData,
   EntityVariantTree,
   FilterTargets,
   FullVaaData,
@@ -65,6 +66,7 @@ import type {
   Image,
   MappedCollection,
   NominationVariant,
+  NominationVariantData,
   NominationVariantTree,
   QuestionCategoryData,
   QuestionCategoryType,
@@ -73,6 +75,26 @@ import type {
   RootCollections,
   RootFormatters
 } from '../internal';
+
+/**
+ * The `RootCollections` name of each entity type's collection, in the order the entities are provided.
+ */
+const ENTITY_COLLECTION = {
+  candidate: 'candidates',
+  faction: 'factions',
+  organization: 'organizations',
+  alliance: 'alliances'
+} as const satisfies Record<EntityType, keyof RootCollections>;
+
+/**
+ * The `RootCollections` name of each entity type's nomination collection, in the order the nominations are provided.
+ */
+const NOMINATION_COLLECTION = {
+  candidate: 'candidateNominations',
+  faction: 'factionNominations',
+  organization: 'organizationNominations',
+  alliance: 'allianceNominations'
+} as const satisfies Record<EntityType, keyof RootCollections>;
 
 /*
  * The root for all of the `DataObject`s. Each such must belong to a `DataRoot`.
@@ -196,7 +218,7 @@ export class DataRoot extends Updatable {
   /**
    * A utility method for getting a collection by type and converting it to a `Collection`.
    * @param name - The name of the collection
-   * @returns The collection as an ordered `Collection`, or `undefined` if the collection has not yet been provided.
+   * @returns The collection as an ordered `Collection`, which is empty if the collection has not yet been provided.
    */
   protected getCollectionAsArray<
     TCollection extends keyof RootCollections,
@@ -217,25 +239,7 @@ export class DataRoot extends Updatable {
    * @throws If the object is not found.
    */
   getEntity<TType extends EntityType>(type: TType, id: Id): EntityVariant[TType] {
-    return this.getChild(this.getEntityCollectionName(type), id);
-  }
-
-  /**
-   * Returns the name of the entity collection for the given entity type.
-   */
-  protected getEntityCollectionName(type: EntityType): keyof RootCollections {
-    switch (type) {
-      case ENTITY_TYPE.Alliance:
-        return 'alliances';
-      case ENTITY_TYPE.Candidate:
-        return 'candidates';
-      case ENTITY_TYPE.Faction:
-        return 'factions';
-      case ENTITY_TYPE.Organization:
-        return 'organizations';
-      default:
-        throw new DataTypeError(`Unknown entity type: ${type}`);
-    }
+    return this.getChild(ENTITY_COLLECTION[type], id);
   }
 
   /**
@@ -246,25 +250,7 @@ export class DataRoot extends Updatable {
    * @throws If the object is not found.
    */
   getNomination<TType extends EntityType>(type: TType, id: Id): NominationVariant[TType] {
-    return this.getChild(this.getNominationCollectionName(type), id);
-  }
-
-  /**
-   * Returns the name of the nomination collection for the given entity type.
-   */
-  protected getNominationCollectionName(type: EntityType): keyof RootCollections {
-    switch (type) {
-      case ENTITY_TYPE.Alliance:
-        return 'allianceNominations';
-      case ENTITY_TYPE.Candidate:
-        return 'candidateNominations';
-      case ENTITY_TYPE.Faction:
-        return 'factionNominations';
-      case ENTITY_TYPE.Organization:
-        return 'organizationNominations';
-      default:
-        throw new DataTypeError(`Unknown entity type: ${type}`);
-    }
+    return this.getChild(NOMINATION_COLLECTION[type], id);
   }
 
   //////////////////////////////////////////////////////////////////////////////
@@ -439,7 +425,7 @@ export class DataRoot extends Updatable {
     electionRound?: number;
     constituencyId?: Id;
   }): Array<NominationVariant[TEntity]> {
-    const collection = this.children[this.getNominationCollectionName(entityType)] as
+    const collection = this.children[NOMINATION_COLLECTION[entityType]] as
       MappedCollection<NominationVariant[TEntity]> | undefined;
     return collection
       ? [...collection.values()].filter(
@@ -457,7 +443,7 @@ export class DataRoot extends Updatable {
    * @param type - The type of the nominated entity.
    * @param id - The id of the nominated entity.
    * @param options - Additional options passed to `findNominations`.
-   * @returns An array of `Nomination`s for the given `Entity` or `undefined` if `Nomination`s have not yet been provided.
+   * @returns An array of `Nomination`s for the given `Entity`, empty if `Nomination`s have not yet been provided.
    */
   getNominationsForEntity<TEntity extends EntityType>(
     {
@@ -482,7 +468,7 @@ export class DataRoot extends Updatable {
    * @param electionId - The id of the election.
    * @param electionRound - The possible round of the election.
    * @param constituencyId - The id of the constituency.
-   * @returns An array of `Nomination`s for the given `Entity` or `undefined` if `Nomination`s have not yet been provided.
+   * @returns An array of `Nomination`s for the `Election`-`Constituency` pair, empty if `Nomination`s have not yet been provided.
    */
   getNominationsForConstituency<TEntity extends EntityType>({
     type,
@@ -508,15 +494,15 @@ export class DataRoot extends Updatable {
     if (!type && !hasFilters) return this.questions;
     if (type && !hasFilters) return this.getQuestionsByType(type);
     // Apply filters first to categories and then questions
-    return this.questionCategories
-      .filter((qc) => !type || qc.type === type)
-      .flatMap((qc) => qc.getApplicableQuestions(filters));
+    return (type ? this.getQuestionCategoriesByType(type) : this.questionCategories).flatMap((qc) =>
+      qc.getApplicableQuestions(filters)
+    );
   }
 
   /**
    * Get `AnyQuestionVariant`s of a specific `QuestionCategoryType`.
    * @param type - The type to look for.
-   * @returns An array of `AnyQuestionVariant`s or `undefined` if questions haven't been provided yet.
+   * @returns An array of `AnyQuestionVariant`s, empty if questions haven't been provided yet.
    */
   getQuestionsByType(type: QuestionCategoryType): Array<AnyQuestionVariant> {
     return this.getQuestionCategoriesByType(type).flatMap((qc) => qc.questions);
@@ -525,10 +511,10 @@ export class DataRoot extends Updatable {
   /**
    * Get `QuestionCategory`s of a specific `QuestionCategoryType`.
    * @param type - The type to look for.
-   * @returns An array of `QuestionCategory`s or `undefined` if questions haven't been provided yet.
+   * @returns An array of `QuestionCategory`s, empty if questions haven't been provided yet.
    */
   getQuestionCategoriesByType(type: QuestionCategoryType): Array<QuestionCategory> {
-    return this.questionCategories?.filter((qc) => qc.type === type);
+    return this.questionCategories.filter((qc) => (type === QUESTION_CATEGORY_TYPE.Info ? qc.isInfo : qc.isOpinion));
   }
 
   //////////////////////////////////////////////////////////////////////////////
@@ -536,10 +522,16 @@ export class DataRoot extends Updatable {
   //////////////////////////////////////////////////////////////////////////////
 
   /**
-   * Get all the `Election`s that are applicable to the given `Constituency` or those implied by it.
+   * Get the `Election`s held in one or more of the given `Constituency`s (see `Election.isHeldIn`).
+   * @param constituencies - The `Constituency`s to check against.
+   * @param elections - The `Election`s to choose from. @defaultValue all `Election`s
+   * @returns The `Election`s held in any of the `Constituency`s, in the order given.
    */
-  getApplicableElections(constituency: Constituency): Array<Election> {
-    return this.elections.filter((e) => e.constituencyGroups.some((cg) => cg.getImpliedConstituency(constituency)));
+  getElectionsHeldIn(
+    constituencies: Array<Constituency>,
+    elections: Array<Election> = this.elections
+  ): Array<Election> {
+    return elections.filter((e) => e.isHeldIn(constituencies));
   }
 
   /**
@@ -638,27 +630,21 @@ export class DataRoot extends Updatable {
     const dataArray: Readonly<Array<AnyEntityVariantData>> = !Array.isArray(data)
       ? parseEntityTree(data as EntityVariantTree)
       : data;
+    const create: {
+      [KType in EntityType]: (args: { data: EntityVariantData[KType]; root: DataRoot }) => EntityVariant[KType];
+    } = {
+      candidate: (args) => new Candidate(args),
+      faction: (args) => new Faction(args),
+      organization: (args) => new Organization(args),
+      alliance: (args) => new Alliance(args)
+    };
     this.update(() => {
-      this.provideData(
-        'candidates',
-        dataArray.filter((d) => d.type === ENTITY_TYPE.Candidate),
-        (args) => new Candidate(args)
-      );
-      this.provideData(
-        'factions',
-        dataArray.filter((d) => d.type === ENTITY_TYPE.Faction),
-        (args) => new Faction(args)
-      );
-      this.provideData(
-        'organizations',
-        dataArray.filter((d) => d.type === ENTITY_TYPE.Organization),
-        (args) => new Organization(args)
-      );
-      this.provideData(
-        'alliances',
-        dataArray.filter((d) => d.type === ENTITY_TYPE.Alliance),
-        (args) => new Alliance(args)
-      );
+      for (const type of Object.keys(ENTITY_COLLECTION) as Array<EntityType>)
+        this.provideData(
+          ENTITY_COLLECTION[type],
+          dataArray.filter((d) => d.type === type),
+          create[type] as (args: { data: AnyEntityVariantData; root: DataRoot }) => EntityVariant[EntityType]
+        );
     });
   }
 
@@ -674,32 +660,29 @@ export class DataRoot extends Updatable {
     factionNominations: Array<FactionNomination>;
     candidateNominations: Array<CandidateNomination>;
   } {
-    const out: Partial<ReturnType<this['provideNominationData']>> = {};
+    const out: Partial<Record<(typeof NOMINATION_COLLECTION)[EntityType], Array<NominationVariant[EntityType]>>> = {};
     const dataArray: Readonly<Array<AnyNominationVariantData>> = !Array.isArray(data)
       ? parseNominationTree(data as NominationVariantTree)
       : data;
+    const create: {
+      [KType in EntityType]: (args: { data: NominationVariantData[KType]; root: DataRoot }) => NominationVariant[KType];
+    } = {
+      candidate: (args) => new CandidateNomination(args),
+      faction: (args) => new FactionNomination(args),
+      organization: (args) => new OrganizationNomination(args),
+      alliance: (args) => new AllianceNomination(args)
+    };
     this.update(() => {
-      out.candidateNominations = this.provideData(
-        'candidateNominations',
-        dataArray.filter((d) => d.entityType === ENTITY_TYPE.Candidate),
-        (args) => new CandidateNomination(args)
-      );
-      out.factionNominations = this.provideData(
-        'factionNominations',
-        dataArray.filter((d) => d.entityType === ENTITY_TYPE.Faction),
-        (args) => new FactionNomination(args)
-      );
-      out.organizationNominations = this.provideData(
-        'organizationNominations',
-        dataArray.filter((d) => d.entityType === ENTITY_TYPE.Organization),
-        (args) => new OrganizationNomination(args)
-      );
-      out.allianceNominations = this.provideData(
-        'allianceNominations',
-        dataArray.filter((d) => d.entityType === ENTITY_TYPE.Alliance),
-        (args) => new AllianceNomination(args)
-      );
+      for (const type of Object.keys(NOMINATION_COLLECTION) as Array<EntityType>) {
+        const collection = NOMINATION_COLLECTION[type];
+        out[collection] = this.provideData(
+          collection,
+          dataArray.filter((d) => d.entityType === type),
+          create[type] as (args: { data: AnyNominationVariantData; root: DataRoot }) => NominationVariant[EntityType]
+        );
+      }
     });
+    // reason: the loop above fills every key of NOMINATION_COLLECTION, which TypeScript cannot follow through a loop
     return out as ReturnType<this['provideNominationData']>;
   }
 

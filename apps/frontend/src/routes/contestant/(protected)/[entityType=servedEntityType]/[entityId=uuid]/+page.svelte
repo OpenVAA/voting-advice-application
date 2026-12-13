@@ -285,9 +285,7 @@ An entity with no nomination is known on the server, so its page waits for nothi
           data-testid={TASK_TEST_ID[task.id]}>
           {#snippet badge()}
             {#if task.status === 'incomplete'}
-              <span aria-hidden="true" data-testid="contestant-home-task-badge">
-                <InfoBadge text={task.count ?? '!'} />
-              </span>
+              <InfoBadge text={task.count ?? '!'} aria-hidden="true" data-testid="contestant-home-task-badge" />
             {/if}
             {#if sentence}
               <span class="sr-only">{sentence}</span>

@@ -195,8 +195,6 @@ export const defaultTemplate: Template = {
     count: 327
   },
 
-  // Mirror the default dynamic-settings `entities` block so the voter app's `/nominations` route (and every other consumer) sees a populated `appSettings.entities` tree. Without this, route loaders that merge `staticSettings` + `appSettingsData` end up with `entities === undefined` and throw `Cannot read properties of undefined (reading 'showAllNominations')`.
-  //
   // Writer routes this through `updateAppSettings` (merge_jsonb_column RPC), which deep-merges into seed.sql's bootstrap row.
   app_settings: {
     count: 0,
@@ -204,22 +202,9 @@ export const defaultTemplate: Template = {
       {
         external_id: 'appsettings_default',
         settings: {
-          // `hideIfMissingAnswers.candidate: false` matches the known-good `e2e/base` posture (packages/dev-seed/src/templates/e2e/base.ts).
-          // Defensive: removes the symptom class where an under-answered candidate empties the candidates tab. All 327 default candidates are fully answered today, so this is a no-op for the current dataset but guards against future under-answered seeds.
-          entities: {
-            showAllNominations: true,
-            hideIfMissingAnswers: { candidate: false }
-          },
           // Surface the Alliance entity tab in voter results.
-          // `sections` is a list, and the frontend's `mergeAppSettings` (apps/frontend/src/lib/utils/settings.ts) replaces a list whole, so it names every section and not only 'alliance'. The other members restate the `results` block of `packages/app-shared/src/settings/dynamicSettings.ts` so that the stored row is complete on its own: the voter route loaders merge it over the static settings only, with no shipped dynamic defaults beneath it.
+          // `sections` is a list, and the frontend's `mergeAppSettings` (apps/frontend/src/lib/utils/settings.ts) replaces a list whole, so it names every section and not only 'alliance'.
           results: {
-            cardContents: {
-              candidate: ['submatches'],
-              organization: ['children'],
-              alliance: ['children']
-            },
-            showFeedbackPopup: 180,
-            showSurveyPopup: 500,
             sections: ['candidate', 'organization', 'alliance']
           },
           // Serves both entity types by email and by code. The identity provider's mode is left out because it needs the provider's environment variables; the identity-provider E2E setup adds it for its own run.

@@ -1,6 +1,6 @@
 # Translations and overrides
 
-Every message the app shows comes through `t()` in [`#lib/i18n`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/i18n). It looks a key up in two places, in this order:
+Every message the app shows comes through `t()` in [`#lib/i18n/index.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/i18n/index.ts). It looks a key up in two places, in this order:
 
 1. **Runtime overrides** for the current locale, loaded from the deployment's app customization.
 2. **The compiled message** from the Paraglide catalogue.
@@ -35,7 +35,7 @@ const { t } = getAppContext();
 t('results.candidate.numShown', { numShown: 5 });
 ```
 
-`t` accepts only members of the generated `TranslationKey` union, so a misspelt key is a type error. For a key built at run time, such as `` `lang.${loc}` ``, wrap it in `assertTranslationKey` from `#lib/i18n/utils/assertTranslationKey`. It only widens the type; a wrong key still renders as the raw key.
+`t` accepts only members of the generated `TranslationKey` union, so a misspelt key is a type error. For a key built at run time, such as `` `lang.${loc}` ``, wrap it in `assertTranslationKey` from `#lib/i18n/utils/assertTranslationKey.ts`. It only widens the type; a wrong key still renders as the raw key.
 
 The locale does not change while a page is shown, because switching it reloads the page (see [Locale resolution](/developers-guide/localization/locale-resolution)). A value computed with `t()` when a component is initialised therefore stays correct. Data read through the Data API is already in the current locale.
 
@@ -54,7 +54,7 @@ A deployment can change any message without a rebuild:
 
 1. The overrides are stored in `translationOverrides` in the project's app customization, the `customization` column of `app_settings`. Each value is a localized string keyed by locale, stored like other [multi-locale data](/developers-guide/localization/storing-multi-locale-data), for example `{ "common.next": { "en": "Onwards", "fi": "Eteenpäin" } }`.
 2. The data provider's `getAppCustomization` reads them and picks each value in the request's locale.
-3. The root `routes/+layout.ts` loads the app customization first and passes the overrides to `setOverrides` for the current locale.
-4. `t()` asks `getOverride` before it looks at the compiled messages. An override is an ICU message: when `t()` is given values, the override is formatted with `intl-messageformat`.
+3. The root `routes/+layout.ts` loads the app customization first, clears the overrides and passes the new ones to `setOverrides` for the current locale. On the server they are held in the request's own i18n scope, so one request never sees another's, and an override deleted in the database is gone from the next page load.
+4. `t()` asks `getOverride` before it looks at the compiled messages. An override is an ICU message, always formatted with `intl-messageformat`: ICU quoting is resolved (`It''s` renders as `It's`), HTML tags are kept as text, and a plain or select argument `t()` is not given renders as an empty string. An override that cannot be parsed, or whose number, date, time or plural argument is missing, is skipped and the compiled message is used. A compiled message, too, renders a parameter `t()` is not given as an empty string.
 
 The defaults of the texts that deployments usually override are in `dynamic.json`, but an override can replace any key. See [App customization](/developers-guide/configuration/app-customization) for how the customization is stored and edited.

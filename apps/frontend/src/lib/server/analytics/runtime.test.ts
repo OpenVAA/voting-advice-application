@@ -6,11 +6,12 @@
  * @vitest-environment node
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VALID_EXCEPTION_EVENT } from '#lib/analytics/events.fixtures.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsConfig } from './config';
 
 /** A client error event. */
-const EVENT: AnalyticsEvent = { name: '$exception', time: 1, app: 'voter', attributes: { kind: 'error' } };
+const EVENT = VALID_EXCEPTION_EVENT;
 
 const enqueue = vi.fn((events: ReadonlyArray<AnalyticsEvent>) => events.length);
 const createQueue = vi.fn(() => ({ enqueue, flush: vi.fn(), size: vi.fn(), stop: vi.fn() }));

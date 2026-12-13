@@ -26,12 +26,13 @@
         "invalidUrl": "Verkko-osoite ei ole kelvollinen.",
         "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Piilota",
       "hideTranslationsLabel": "Piilota käännökset",
       "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",
       "itemPosition": "kohde {position}/{count}",
-      "moveOptionDown": "Siirrä {option} alas",
-      "moveOptionUp": "Siirrä {option} ylös",
+      "moveOptionDown": "Siirrä {option} alas, {position}, {field}",
+      "moveOptionUp": "Siirrä {option} ylös, {position}, {field}",
       "multilingualInfo": "Voit syöttää vastauksesi halutessasi kaikilla vaalikoneen kielillä.",
       "noColor": "Ei väriä",
       "noImage": "Ei kuvaa",
@@ -39,6 +40,7 @@
       "optionAdded": "{option} lisätty. {selection}",
       "optionMoved": "{option} siirretty sijalle {position}/{count}",
       "optionRemoved": "{option} poistettu. {selection}",
+      "removeOptionInField": "Poista valinta: {option}, {position}, {field}",
       "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
       "selectAnother": "Valitse lisää",
       "selectFirst": "Valitse ensimmäinen",
@@ -54,16 +56,19 @@
       "add": "Lisää kohde",
       "itemMoved": "Kohde siirretty sijalle {position}/{count}",
       "itemRemoved": "Kohde {position} poistettu",
-      "moveDown": "Siirrä alas",
-      "moveUp": "Siirrä ylös",
+      "moveDown": "Siirrä alas, {position}",
+      "moveUp": "Siirrä ylös, {position}",
       "namedItemMoved": "”{text}” siirretty sijalle {position}/{count}",
       "namedItemRemoved": "”{text}” poistettu",
-      "remove": "Poista kohde"
+      "remove": "Poista kohde, {position}"
     },
     "passwordInput": {
-      "password": "Salasana",
-      "placeholder": "Salasana",
       "showPassword": "Näytä salasana"
+    },
+    "passwordValidator": {
+      "met": "Täyttyy:",
+      "notMet": "Ei täyty:",
+      "strength": "Salasanan vahvuus"
     },
     "preHeading": {
       "roleDescription": "Otsikon esirivi"
@@ -76,6 +81,8 @@
       "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
       "rankOption": "Aseta {option} sijalle {rank}",
       "rowControl": "{action}, sija {position}/{count}, {question}",
+      "moveOptionUp": "Siirrä {option} ylös",
+      "moveOptionDown": "Siirrä {option} alas",
       "sharedCell": "{both}:",
       "removeOption": "Poista {option} järjestyksestä",
       "startOver": "Aloita alusta",
@@ -143,6 +150,18 @@
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
     },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekunti jäljellä",
+            "seconds=*": "{seconds} sekuntia jäljellä"
+          }
+        }
+      ]
+    },
     "video": {
       "captions": "Kuvailevat tekstitykset",
       "error": "Anteeksi, videon lataamisessa näyttää olevan hankaluuksia. Voit kokeilla ladata sivun uudelleen tai vaihtaa alta tekstinäkymään videon sijaan.",
@@ -152,7 +171,8 @@
       "mute": "Äänet pois",
       "pause": "Tauota",
       "play": "Toista",
-      "progessbarLabel": "Aikaa jäljellä",
+      "progressLabel": "Videon edistyminen",
+      "progressValue": "{elapsed}, kesto {total}",
       "replay": "Toista uudelleen",
       "showCaptions": "Näytä tekstitykset",
       "showTranscript": "Näytä video tekstinä",

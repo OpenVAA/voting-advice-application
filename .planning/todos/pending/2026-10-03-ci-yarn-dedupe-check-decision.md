@@ -8,6 +8,9 @@ suggested_phase: next CI-hardening phase
 re_check_trigger: "operator decision; any time"
 tags: [ci, tooling, improvement]
 keywords: [yarn, dedupe, lockfile, ci, gate, operator, ci-gate]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # `yarn dedupe --check` is a phase-local gate, not a CI gate (169-01)

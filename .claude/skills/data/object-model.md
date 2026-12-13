@@ -126,9 +126,10 @@ Source: `packages/data/src/objects/questions/category/questionCategoryTypes.ts`
 | ---------------------- | ----------- | ----------------------------------------------- |
 | `Opinion`              | `'opinion'` | Opinion questions normally used for matching    |
 | `Info`                 | `'info'`    | Background/info questions not used for matching |
-| `Default`              | `'default'` | Default type when category type is unspecified  |
 
-Category filtering uses `appliesTo(filters)` on `QuestionAndCategoryBase`, which checks election, constituency, entityType, and electionRound scoping. Questions inherit their category's filters unless `dontInherit: true`.
+A category that states no type is `opinion`, as the database column defaults. Test a category with `QuestionCategory.isInfo` / `isOpinion` rather than comparing `type`.
+
+Category filtering uses `appliesTo(filters)` on `QuestionAndCategoryBase`, which checks election, constituency, entityType, and electionRound scoping. `QuestionCategory.getApplicableQuestions` (and so `DataRoot.findQuestions` and `Election.getQuestions`, which also applies the election's current `round`) matches each question against the intersection of its category's filters and its own (`effectiveFiltersApplyTo`), the rule the `get_questions` RPC applies: a question whose filter shares no value with its category's in some dimension applies to nothing. `dontInherit: true` checks the question's own filters only.
 
 The model types `entityType` as a `FilterValue`, one entity type or a list of them. The database is narrower: the `entity_type` column of `questions` and of `question_categories` holds null or a JSON array of entity types, and a trigger refuses a bare string for every writer. Data that is stored or imported, a seed template's row included, therefore states the filter as an array, also for one type: `['organization']`. See the database skill for the trigger.
 
@@ -155,7 +156,7 @@ Both selection rules above are voter-facing semantics recorded from the product 
 - `isHeldIn()` answers whether any constituency of the selection applies, i.e. whether `getApplicableConstituencies()` returns one; it never throws.
 - `getImpliedConstituency()` takes one constituency and returns the election's constituency it is or lies in: itself when one of the election's groups holds it, otherwise the first one a group implies through `ConstituencyGroup.getImpliedConstituency()`, so a municipality implies its region for an election held by region. A group that holds several of the constituency's lineage implies none, and the method never throws (the group method's throw is caught).
 
-The app resolves a voter's selection with `getMostSpecificConstituency()`, so a voter who selected a municipality is shown the municipality's nominations rather than the region's, and with `isHeldIn()` where it only asks whether an election applies at all (`electionsHeldIn` in `apps/frontend/src/lib/routes/selectionOrder.ts`, and `apps/frontend/src/lib/routes/impliedParams.ts`). `ConstituencySelector` fills the selection of each election that shares a constituency section with `getImpliedConstituency()`. No app code calls the throwing `getApplicableConstituency()`.
+The app resolves a voter's selection with `getMostSpecificConstituency()`, so a voter who selected a municipality is shown the municipality's nominations rather than the region's, and with `isHeldIn()` where it only asks whether an election applies at all (`DataRoot.getElectionsHeldIn`, called from `apps/frontend/src/lib/routes/selectionOrder.ts` and `apps/frontend/src/lib/routes/impliedParams.ts`). `ConstituencySelector` fills the selection of each election that shares a constituency section with `getImpliedConstituency()`. No app code calls the throwing `getApplicableConstituency()`.
 
 ## The nomination shape of an election
 

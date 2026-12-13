@@ -3,7 +3,7 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { getJob } from '#lib/server/admin/jobs/jobStore.ts';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
 import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 
@@ -20,7 +20,7 @@ export async function GET({ fetch, locals, params }) {
       return json({ error: 'Job ID is required' } as JobProgressResponse, { status: 400 });
     }
 
-    const job = getJob(jobId);
+    const job = await createAdminWriter({ fetch, locals }).getJobRecord(jobId);
 
     if (!job) {
       return json({ error: 'Job not found' } as JobProgressResponse, { status: 404 });

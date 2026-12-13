@@ -15,7 +15,6 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { t } from '#lib/i18n/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -30,7 +29,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
     email_change: 'authConfirm.intro.email_change'
   };
 
-  const formId = getUUID();
+  const formId = $props.id();
 
   let submitting = $state(false);
 

@@ -28,12 +28,12 @@ None.
   import { TermsOfUseForm, TrackingOptOut } from '#contestant/components/termsOfUse/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -48,8 +48,12 @@ None.
 
   let status = $state<ActionStatus>('idle');
   let termsAccepted = $state(false);
+  /** The terms form, whose checkbox the disabled Continue moves focus to. */
+  let termsForm: TermsOfUseForm | undefined = $state();
   /** The id of the sentence that says why Continue is disabled. */
   const CONTINUE_REASON_ID = 'terms-of-use-continue-reason';
+  /** The sentence that says why Continue is disabled, or nothing while it is not. */
+  const continueReason = $derived(termsAccepted ? undefined : t('contestantApp.privacy.acceptTermsFirst'));
   // analyticsPolicy is a reactive handle: read via ctx.analyticsPolicy.current, never destructure.
   const showOptOut = $derived(shouldShowContestantOptOut(ctx.analyticsPolicy.current));
   // A refusal the Contestant App already stored in this browser starts the box ticked, so accepting the terms never turns it into a grant. On a Contestant route the send policy reads the Contestant App's own choice.
@@ -73,7 +77,7 @@ None.
     }
     // Awaited so that Continue keeps its loading state until the page has its new data. Only the rerun load, reading the stored acceptance, removes this view. The acceptance is stored by now, so a failed rerun is not a failed save: it is logged, and Continue reruns the load again, since accepting again is harmless.
     try {
-      await invalidateAll();
+      await refreshAll();
     } catch (error) {
       log.error('Failed to rerun the loads after the terms-of-use acceptance was recorded', { err: error });
     }
@@ -87,28 +91,26 @@ None.
       <HeroEmoji emoji={t('dynamic.contestantAppPrivacy.consent.heroEmoji')} />
     </figure>
   {/snippet}
-  <TermsOfUseForm bind:termsAccepted />
+  <TermsOfUseForm bind:this={termsForm} bind:termsAccepted />
   {#if showOptOut}
     <TrackingOptOut bind:optOut />
   {/if}
-  <!-- Always rendered, so that a failure put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if status === 'error'}
-      <ErrorMessage inline class="my-md" message={t('contestantApp.error.saveFailed')} data-testid="tou-save-error" />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'error' ? t('contestantApp.error.saveFailed') : undefined}
+    data-testid="tou-save-error" />
   {#snippet primaryActions()}
-    {#if !termsAccepted}
-      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid="terms-of-use-continue-reason">
-        {t('contestantApp.privacy.acceptTermsFirst')}
+    {#if continueReason}
+      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid={CONTINUE_REASON_ID}>
+        {continueReason}
       </p>
     {/if}
     <Button
       text={t('common.continue')}
       variant="main"
       disabled={!termsAccepted}
-      disabledReasonId={CONTINUE_REASON_ID}
-      onDisabledPress={() => document.querySelector<HTMLInputElement>('input[name="termsAccepted"]')?.focus()}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
+      onDisabledPress={() => termsForm?.focus()}
       loading={status === 'loading'}
       onclick={handleSubmit}
       data-testid="terms-of-use-submit" />

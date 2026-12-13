@@ -2,7 +2,7 @@
 
 A horizontal rule with a short text in its middle, such as "or" between two ways of doing the same thing.
 
-The text is shown in the `small-label` style. The lines are decorative; the text is read as ordinary text.
+The text takes the `.divider` style. The lines are decorative; the text is read as ordinary text.
 
 ### Properties
 

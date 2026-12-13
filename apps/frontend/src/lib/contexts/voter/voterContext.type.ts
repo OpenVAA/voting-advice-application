@@ -1,18 +1,13 @@
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
-import type { MatchingAlgorithm } from '@openvaa/matching';
 import type { AppContext } from '../app';
 import type { FilterContext } from '../filter/filterContext.type';
-import type { QuestionBlocks } from '../utils/questionBlockState.type';
+import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerState } from './answerState.type';
 import type { FilterTree } from './filters/filterState.svelte';
 import type { MatchTree } from './matchState.svelte';
 
 export type VoterContext = AppContext & {
-  /**
-   * The matching algorithm object used for matching.
-   */
-  algorithm: MatchingAlgorithm;
   /**
    * The voters `Answer`s to the `Question`s.
    */
@@ -72,15 +67,6 @@ export type VoterContext = AppContext & {
    * Bundled through voterContext for ergonomic consumption from the voter flow UI; also directly accessible via `getFilterContext()` for the future LLM chat integration. Same Symbol-keyed instance both ways.
    */
   filterContext: FilterContext;
-  /**
-   * The non-opinion `QuestionCategory`s applicable to the current `Election`s and `Constituency`s.
-   * NB. When accessing the `Question`s in the categories, use the `getApplicableQuestions({election, constituency})` method.
-   */
-  infoQuestionCategories: Array<QuestionCategory>;
-  /**
-   * The non-opinion `Question`s applicable to the current `Election`s and `Constituency`s.
-   */
-  infoQuestions: Array<AnyQuestionVariant>;
   /**
    * The matching `QuestionCategory`s applicable to the current `Election`s and `Constituency`s.
    * NB. When accessing the `Question`s in the categories, use the `getApplicableQuestions({election, constituency})` method.

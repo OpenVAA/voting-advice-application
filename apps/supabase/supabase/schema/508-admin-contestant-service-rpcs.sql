@@ -11,7 +11,7 @@
 -- - admin_link_request() - which mail an administrator's sign-in or recovery link for an account or an invitation earns, under the shared link throttle
 -- - admin_address_change_check() - whether an editor account's address may be changed to a new one
 -- - admin_audit_record() - write one audit row for a named administrator
--- - admin_request_notice_claim() - claim the decided, unmailed request notices of one batch for mailing, with their recipients
+-- - admin_request_notice_claim() - claim the decided, unmailed request notices of a page of contestants of one batch for mailing, with their recipients
 --
 -- WHO CALLS THEM. The `contestant-admin` Edge Function, as the service role, after it has verified the caller's token, checked that the caller holds `project.edit_entities` on the project and that the project is the deployment's. Every argument is therefore trusted: the functions check nothing about their caller, and p_actor is the user id the Edge Function verified. They read auth.users and private.identity_match_values, which no API role may read, so the service role alone may execute them.
 --
@@ -22,15 +22,16 @@
 -- Depends on:
 -- - 102-entities.sql, 104-nominations.sql, 101-elections.sql (the listed rows)
 -- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (private.user_password_set)
+-- - 010-utility-functions.sql (get_localized)
+-- - 301-auth-functions.sql (private.user_password_set, private.entity_project_id, private.account_ids_with_email, project_default_locale)
 -- - 305-invitations.sql (public.invitations)
--- - 506-invitation-rpcs.sql (private.identity_match_values, private.email_link_slots_take)
--- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.is_placeholder_email, private.mask_identity_value)
+-- - 506-invitation-rpcs.sql (private.identity_match_values, private.email_link_slots_take, private.invitation_is_open, private.invitation_mode_allowed)
+-- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.is_placeholder_email, private.shown_email, private.mask_identity_value)
 -- - 111-contestant-requests.sql (public.contestant_requests)
 --------------------------------------------------------------------------------
 -- admin_address_privileged: is an address promised more than contestant editing in a project?
 --
--- True when an open invitation (private.invitation_is_open) of any project is addressed to p_email, as its `email` or as a code row's pending address, and promises anything other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project-scope invitation, an invitation of another project, or an editor invitation on a faction or an alliance. The address is compared trimmed and lower-cased. False for a null or blank address.
+-- True when an open invitation (private.invitation_is_open) of any project is addressed to p_email, as its `email` or as a code row's pending address, and promises anything other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project-scope invitation, an invitation of another project, or an editor invitation on a faction or an alliance. The address is compared trimmed and lower-cased, as the table stores both columns, so the indexes on each serve the lookup. False for a null or blank address.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.admin_address_privileged (p_project_id uuid, p_email text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -38,7 +39,10 @@ SET
   SELECT EXISTS (
     SELECT 1
     FROM public.invitations i
-    WHERE NULLIF(lower(btrim(p_email)), '') IN (i.email, i.pending_email)
+    WHERE (
+        i.email = NULLIF(lower(btrim(p_email)), '')
+        OR i.pending_email = NULLIF(lower(btrim(p_email)), '')
+      )
       AND private.invitation_is_open(i)
       AND NOT (
         i.project_id = p_project_id
@@ -83,7 +87,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_entity_in_project: is this a candidate or an organization of the project?
 --
--- False for every other entity type, for an id of another project and for a null argument.
+-- False for every other entity type, for an id of another project and for a null argument. The entity's project is private.entity_project_id's answer.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.admin_entity_in_project (
   p_project_id uuid,
@@ -92,15 +96,11 @@ CREATE OR REPLACE FUNCTION private.admin_entity_in_project (
 ) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN EXISTS (
-      SELECT 1 FROM public.candidates c WHERE c.id = p_entity_id AND c.project_id = p_project_id
-    )
-    WHEN 'organization' THEN EXISTS (
-      SELECT 1 FROM public.organizations o WHERE o.id = p_entity_id AND o.project_id = p_project_id
-    )
-    ELSE false
-  END;
+  SELECT COALESCE(
+    p_entity_type IN ('candidate', 'organization')
+      AND private.entity_project_id(p_entity_type, p_entity_id) = p_project_id,
+    false
+  );
 $$;
 
 --------------------------------------------------------------------------------
@@ -143,15 +143,15 @@ FROM
 --------------------------------------------------------------------------------
 -- admin_contestant_page: one page of a project's candidates or organizations
 --
--- Arguments: the project; the entity type, `candidate` or `organization` (any other raises 22023); a free-text query; the filters, an object of optional `account_state` (`identity-provider`, `signed-in`, `invited` or `none`), `confirmed` (boolean), `election_id` and `constituency_id` (uuid strings), a malformed one raising 22023; the page size, clamped to 1..50; the offset, at least 0; the identifier mask spec (private.mask_identity_value); and the locale that orders organizations by name.
+-- Arguments: the project; the entity type, `candidate` or `organization` (any other raises 22023); a free-text query; the filters, an object of optional `account_state` (`identity-provider`, `email`, `invited` or `none`), `confirmed` (boolean), `election_id` and `constituency_id` (uuid strings), a malformed one raising 22023; the page size, clamped to 1..50; the offset, at least 0; the identifier mask spec (private.mask_identity_value); and the locale that orders organizations by name.
 --
 -- Returns `{ "total", "rows", "elections", "constituencies" }`:
 -- - `total`: the number of rows that pass the query and the filters.
--- - `rows`: the page, candidates ordered by last name, first name and id, organizations by their name in p_locale (or the first name the row holds) and id. Each row has `id`, `first_name`, `last_name`, `name`, `short_name` (names as stored, localized ones as jsonb by locale), `confirmed`, `external_id`, `updated_at`, `account_state`, `account_count`, `accounts` (every editor account in grant order, each `{ "user_id", "email", "masked_identifier" }`, a placeholder address as null) and `nominations` (each `{ "election_id", "election_symbol", "parent_name", "constituency_name", "confirmed" }`, only the filtered election's when `election_id` is set).
+-- - `rows`: the page, candidates ordered by last name, first name and id, organizations by their name in p_locale, else the project default locale, else any name the row holds (get_localized), and id. Each row has `id`, `first_name`, `last_name`, `name`, `short_name` (names as stored, localized ones as jsonb by locale), `confirmed`, `external_id`, `updated_at`, `account_state`, `account_count`, `accounts` (every editor account in grant order, each `{ "user_id", "email", "masked_identifier" }`, a placeholder address as null) and `nominations` (each `{ "election_id", "election_symbol", "parent_name", "constituency_name", "confirmed" }`, only the filtered election's when `election_id` is set).
 -- - `elections`: every election of the project, `{ "id", "name", "sort_order" }`.
 -- - `constituencies`: every constituency of the project, `{ "id", "name", "election_ids" }`, the elections whose constituency groups hold it.
 --
--- The account state is `identity-provider` when the first editor account (by grant creation, then user id) was made by an identity provider, `signed-in` when there is an editor account otherwise, `invited` when there is none and an unclaimed invitation exists, expired or not, and `none` otherwise.
+-- The account state is `identity-provider` when the first editor account (by grant creation, then user id) was made by an identity provider, `email` when there is an editor account otherwise, which signs in by email, `invited` when there is none and an unclaimed invitation exists, expired or not, and `none` otherwise.
 --
 -- The query matches, case-insensitively and as a literal substring, the first and last name, every value of the names, every real address and masked identifier of the editor accounts, the external id and the election symbols of the listed nominations. It is compared with strpos, never a LIKE pattern, so `%` and `_` match themselves. Party, alliance and constituency names are not searched, and neither a placeholder address nor an unmasked identifier ever enters the searched text.
 --
@@ -179,6 +179,7 @@ DECLARE
   v_election uuid;
   v_constituency uuid;
   v_uuid_pattern constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+  v_default_locale text := public.project_default_locale(p_project_id);
   v_result jsonb;
 BEGIN
   IF p_entity_type IS NULL OR p_entity_type NOT IN ('candidate', 'organization') THEN
@@ -189,7 +190,7 @@ BEGIN
   IF COALESCE(jsonb_typeof(v_filters -> 'account_state'), 'null') <> 'null' THEN
     v_state := v_filters ->> 'account_state';
     IF jsonb_typeof(v_filters -> 'account_state') <> 'string'
-      OR v_state NOT IN ('identity-provider', 'signed-in', 'invited', 'none') THEN
+      OR v_state NOT IN ('identity-provider', 'email', 'invited', 'none') THEN
       RAISE EXCEPTION 'admin_contestant_page: unknown account_state filter'
         USING ERRCODE = '22023';
     END IF;
@@ -244,10 +245,7 @@ BEGIN
       o.confirmed,
       o.external_id,
       o.updated_at,
-      COALESCE(
-        o.name ->> p_locale,
-        (SELECT t.value FROM jsonb_each_text(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END) t LIMIT 1)
-      ),
+      public.get_localized(CASE WHEN jsonb_typeof(o.name) = 'object' THEN o.name END, p_locale, v_default_locale),
       NULL::text
     FROM public.organizations o
     WHERE p_entity_type = 'organization'
@@ -256,7 +254,7 @@ BEGIN
     SELECT
       g.target_id AS entity_id,
       u.id AS user_id,
-      CASE WHEN private.is_placeholder_email(u.email) THEN NULL ELSE NULLIF(btrim(u.email), '') END AS email,
+      private.shown_email(u.email) AS email,
       (COALESCE(u.raw_app_meta_data ? 'identity_provider', false) OR m.user_id IS NOT NULL) AS via_idp,
       NULLIF(private.mask_identity_value(m.match_value, p_mask), '') AS masked_identifier,
       row_number() OVER (PARTITION BY g.target_id ORDER BY g.created_at, u.id) AS ord
@@ -330,7 +328,7 @@ BEGIN
       ent.*,
       CASE
         WHEN aa.first_via_idp THEN 'identity-provider'
-        WHEN aa.entity_id IS NOT NULL THEN 'signed-in'
+        WHEN aa.entity_id IS NOT NULL THEN 'email'
         WHEN iv.entity_id IS NOT NULL THEN 'invited'
         ELSE 'none'
       END AS account_state,
@@ -428,7 +426,7 @@ $$;
 --
 -- Returns null when the entity is not a candidate or an organization of p_project_id, and otherwise `{ "accounts", "invitations", "history" }`:
 -- - `accounts`: every editor account of the entity in grant order, each with `user_id`, `email` (null for a placeholder address), `email_confirmed` (false for a placeholder address), `password_set` (private.user_password_set), `sign_in_method` (`identity-provider` for an account an identity provider made, else `email`), `last_sign_in_at`, `preferred_locale`, `masked_identifier` (null when there is none) and `privileged` (private.admin_account_privileged).
--- - `invitations`: the entity's editor invitations, newest first, each with `id`, `kind` (`email` or `code`), `email` (null for a code), `state` (`claimed`, `expired` or `open`), `created_at` and `expires_at`.
+-- - `invitations`: the entity's editor invitations, newest first, each with `id`, `kind` (`email` or `code`), `email` (null for a code), `state` (`claimed`, `expired`, `suspended` or `open`), `created_at` and `expires_at`. An open invitation (private.invitation_is_open) is `suspended` while it is not honoured (private.invitation_mode_allowed): the project does not allow its way of registering for its entity type, or the Contestant App is closed. It is honoured again, and `open`, once both allow it.
 -- - `history`: the entity's newest audit rows, each with `action`, `fields`, `created_at` and `actor_email`, the acting administrator's address, null when the account is gone or its address is a placeholder.
 --
 -- It writes nothing.
@@ -455,7 +453,7 @@ BEGIN
       SELECT jsonb_agg(
         jsonb_build_object(
           'user_id', u.id,
-          'email', CASE WHEN private.is_placeholder_email(u.email) THEN NULL ELSE NULLIF(btrim(u.email), '') END,
+          'email', private.shown_email(u.email),
           'email_confirmed', (u.email_confirmed_at IS NOT NULL AND NOT private.is_placeholder_email(u.email)),
           'password_set', private.user_password_set(u.id),
           'sign_in_method', CASE
@@ -485,7 +483,8 @@ BEGIN
           'email', i.email,
           'state', CASE
             WHEN i.claimed_at IS NOT NULL THEN 'claimed'
-            WHEN i.expires_at IS NOT NULL AND i.expires_at <= now() THEN 'expired'
+            WHEN NOT private.invitation_is_open(i) THEN 'expired'
+            WHEN NOT private.invitation_mode_allowed(i) THEN 'suspended'
             ELSE 'open'
           END,
           'created_at', i.created_at,
@@ -516,7 +515,7 @@ BEGIN
           l.action,
           l.fields,
           l.created_at,
-          CASE WHEN private.is_placeholder_email(au.email) THEN NULL ELSE NULLIF(btrim(au.email), '') END AS actor_email
+          private.shown_email(au.email) AS actor_email
         FROM public.admin_audit_log l
         LEFT JOIN auth.users au ON au.id = l.actor_id
         WHERE l.project_id = p_project_id
@@ -578,7 +577,7 @@ $$;
 --
 -- For an account: `not-found` unless the user holds the editor grant on the entity (private.admin_entity_editor_held); `privileged` for a privileged account; `no-address` when its address is blank, a placeholder or unconfirmed; otherwise a `recovery` mail to its address.
 --
--- For an invitation: `not-found` unless it is an unclaimed, unexpired editor invitation of a candidate or an organization of the project; `no-address` for a code invitation; `privileged` when the invitation's address is privileged (private.admin_address_privileged), or when an account already holds the address and that account is privileged, because a sign-in link for the address signs into that account and claims what is open for it; otherwise a `sign-in` mail to the invitation's address. An existing account that is not privileged is admitted: its link gives no more than the recovery link of the account path.
+-- For an invitation: `not-found` unless it is an unclaimed, unexpired editor invitation of a candidate or an organization of the project; `no-address` for a code invitation; `privileged` when the invitation's address is privileged (private.admin_address_privileged), or when an account already holds the address and that account is privileged, because a sign-in link for the address signs into that account and claims what is open for it; `suspended` while the invitation is not honoured (private.invitation_mode_allowed), because the project does not allow its way of registering or the Contestant App is closed, so a sign-in link for it would claim nothing; otherwise a `sign-in` mail to the invitation's address. An existing account that is not privileged is admitted: its link gives no more than the recovery link of the account path.
 --
 -- A request that passes takes the address's two link slots through private.email_link_slots_take, the slots the contestant's own sign-in and recovery requests take, and is refused `throttled` when either is taken. No slot is taken for a refused request.
 --
@@ -597,7 +596,7 @@ SET
 DECLARE
   v_email text;
   v_confirmed_at timestamptz;
-  v_invitation_email text;
+  v_invitation public.invitations;
   v_mail text;
 BEGIN
   IF p_kind IS NULL OR p_kind NOT IN ('send', 'copy') THEN
@@ -633,7 +632,7 @@ BEGIN
       RETURN jsonb_build_object('refused', 'not-found');
     END IF;
 
-    SELECT i.email INTO v_invitation_email
+    SELECT i.* INTO v_invitation
     FROM public.invitations i
     WHERE i.id = p_invitation_id
       AND i.project_id = p_project_id
@@ -647,7 +646,7 @@ BEGIN
       RETURN jsonb_build_object('refused', 'not-found');
     END IF;
 
-    v_email := NULLIF(lower(btrim(v_invitation_email)), '');
+    v_email := NULLIF(lower(btrim(v_invitation.email)), '');
 
     IF v_email IS NULL THEN
       RETURN jsonb_build_object('refused', 'no-address');
@@ -657,10 +656,14 @@ BEGIN
        OR EXISTS (
          SELECT 1
          FROM auth.users u
-         WHERE lower(u.email) = v_email
+         WHERE u.id IN (SELECT private.account_ids_with_email(v_email))
            AND private.admin_account_privileged(p_project_id, u.id)
        ) THEN
       RETURN jsonb_build_object('refused', 'privileged');
+    END IF;
+
+    IF NOT private.invitation_mode_allowed(v_invitation) THEN
+      RETURN jsonb_build_object('refused', 'suspended');
     END IF;
 
     v_mail := 'sign-in';
@@ -679,7 +682,7 @@ $$;
 --
 -- Arguments: the project, the entity type and id, the account and the new address. A blank new address raises 22023.
 --
--- Returns `{ "refused": "not-found" }` unless the user holds the editor grant on the entity (private.admin_entity_editor_held), `{ "refused": "privileged" }` for a privileged account, `{ "refused": "placeholder" }` for an address on the placeholder domain, `{ "refused": "taken" }` when another account holds the address, `{ "refused": "privileged" }` when the new address is privileged (private.admin_address_privileged), because the address is set confirmed and the account would claim what is open for it, and otherwise `{ "old_email": <the current address, null for a placeholder>, "preferred_locale": <the account's stored locale> }`, for the notices the Edge Function sends after it changes the address through the auth API.
+-- Returns `{ "refused": "not-found" }` unless the user holds the editor grant on the entity (private.admin_entity_editor_held), `{ "refused": "privileged" }` for a privileged account, `{ "refused": "placeholder" }` for an address on the placeholder domain, `{ "refused": "in-use" }` when another account holds the address, `{ "refused": "privileged" }` when the new address is privileged (private.admin_address_privileged), because the address is set confirmed and the account would claim what is open for it, and otherwise `{ "old_email": <the current address, null for a placeholder>, "preferred_locale": <the account's stored locale> }`, for the notices the Edge Function sends after it changes the address through the auth API.
 --
 -- It writes nothing; the Edge Function records the change through admin_audit_record.
 --------------------------------------------------------------------------------
@@ -717,10 +720,10 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM auth.users u
-    WHERE lower(u.email) = v_new
+    WHERE u.id IN (SELECT private.account_ids_with_email(v_new))
       AND u.id <> p_user_id
   ) THEN
-    RETURN jsonb_build_object('refused', 'taken');
+    RETURN jsonb_build_object('refused', 'in-use');
   END IF;
 
   IF private.admin_address_privileged(p_project_id, v_new) THEN
@@ -728,7 +731,7 @@ BEGIN
   END IF;
 
   SELECT
-    CASE WHEN private.is_placeholder_email(u.email) THEN NULL ELSE NULLIF(btrim(u.email), '') END,
+    private.shown_email(u.email),
     u.raw_user_meta_data ->> 'preferred_locale'
   INTO v_old, v_locale
   FROM auth.users u
@@ -759,34 +762,55 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
--- admin_request_notice_claim: claim the decided, unmailed request notices of one batch for mailing
+-- admin_request_notice_claim: claim the decided, unmailed request notices of a page of contestants of one batch for mailing
 --
--- Arguments: the administrator the Edge Function verified, the project and the batch an admin_nomination_actions call answered. Sets `mailed_at` on every row of public.contestant_requests of the project and the batch that p_actor decided and that has not been mailed, and returns those rows, so a notice is claimed for mailing once, and only by the administrator who decided it. The claim is made before the mail is sent and is not undone when a send fails: the resolution stands, the in-app notice remains, and the Edge Function reports the failure.
+-- Arguments: the administrator the Edge Function verified, the project, the batch an admin_nomination_actions call answered, and p_limit, the most contestants one call claims, clamped to 1..100 and 1 when NULL. The notices of one batch are the rows of public.contestant_requests of the project and the batch that p_actor decided and that have not been mailed. The call takes the contestants those notices are about, oldest notice first, at most p_limit of them, sets `mailed_at` on every such notice of those contestants and returns them, so a notice is claimed for mailing once, and only by the administrator who decided it. The caller mails one page and asks for the next while `remaining` is above zero, so no single call claims more than it can mail. The claim is made before the mail is sent and is not undone when a send fails: the resolution stands, the in-app notice remains, and the Edge Function reports the failure.
 --
--- Returns an array with one entry per contestant, `{ "entity_type", "entity_id", "recipients", "notices" }`:
--- - `recipients`: the editor accounts of the entity (entity-scope `editor` grants), each `{ "email", "preferred_locale" }`, one per address compared trimmed and lower-cased, ordered by address. An address on the placeholder domain (private.is_placeholder_email) or a blank one is left out, so an entity may have none and its notices are in-app only. `preferred_locale` is the account's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`), as resolve_email_variables reads it, else null.
--- - `notices`: the claimed rows of the entity, the same notice once, each `{ "kind", "outcome", "requested", "parent_name", "reason" }`. A `parent` notice's outcome is its `details.outcome` (`linked`, `created`, `rejected` or `removed`), `requested` the name asked for and `parent_name` the localized name of the party or alliance it names, or null; a `name` notice's outcome is its status (`approved` or `rejected`), with `requested` and `parent_name` null. `reason` is the administrator's reason or null.
+-- Returns `{ "contestants", "remaining" }`. `remaining` is the number of contestants of the batch whose notices are still unclaimed after the call. `contestants` is an array with one entry per claimed contestant, `{ "entity_type", "entity_id", "recipients", "notices" }`:
+-- - `recipients`: the editor accounts of the entity (entity-scope `editor` grants), each `{ "email", "preferred_locale" }`, one per address compared trimmed and lower-cased, ordered by address. An address on the placeholder domain (private.is_placeholder_email) or a blank one is left out, so an entity may have none and its notices are in-app only. `preferred_locale` is the account's stored `preferred_locale` metadata as it is stored, or null; any user may write their own metadata, so the caller resolves it against the locales it mails in.
+-- - `notices`: the claimed rows of the entity, the same notice once, each `{ "kind", "outcome", "requested", "parent_name", "reason" }`. The outcome is the row's status (`approved`, `rejected` or `removed`), except that an approved `parent` notice answers `created` when its details mark the party as created by the approval and `linked` otherwise. A `parent` notice's `requested` is the name asked for and `parent_name` the localized name of the party or alliance it names, or null; a `name` notice's `requested` and `parent_name` are null. `reason` is the administrator's reason or null.
 --
--- An empty array when nothing is claimed: a batch already claimed, of another project, decided by another administrator, or a null argument.
+-- An empty `contestants` and a `remaining` of 0 when nothing is claimed: a batch already claimed, of another project, decided by another administrator, or a null argument.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.admin_request_notice_claim (p_actor uuid, p_project_id uuid, p_batch_id uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+CREATE OR REPLACE FUNCTION public.admin_request_notice_claim (
+  p_actor uuid,
+  p_project_id uuid,
+  p_batch_id uuid,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
-  v_result jsonb;
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 1), 1), 100);
+  v_contestants jsonb;
+  v_remaining integer;
 BEGIN
-  WITH claimed AS (
-    UPDATE public.contestant_requests r
-    SET mailed_at = now()
+  WITH page AS (
+    SELECT r.entity_type, r.entity_id
+    FROM public.contestant_requests r
     WHERE r.project_id = p_project_id
       AND r.batch_id = p_batch_id
       AND r.decided_by = p_actor
       AND r.decided_at IS NOT NULL
       AND r.mailed_at IS NULL
+    GROUP BY r.entity_type, r.entity_id
+    ORDER BY min(r.created_at), r.entity_type, r.entity_id
+    LIMIT v_limit
+  ), claimed AS (
+    UPDATE public.contestant_requests r
+    SET mailed_at = now()
+    FROM page
+    WHERE r.project_id = p_project_id
+      AND r.batch_id = p_batch_id
+      AND r.decided_by = p_actor
+      AND r.decided_at IS NOT NULL
+      AND r.mailed_at IS NULL
+      AND r.entity_type = page.entity_type
+      AND r.entity_id = page.entity_id
     RETURNING
       r.id,
       r.entity_type,
-      COALESCE(r.candidate_id, r.organization_id, r.faction_id, r.alliance_id) AS entity_id,
+      r.entity_id,
       r.kind,
       r.status,
       r.details,
@@ -803,7 +827,11 @@ BEGIN
     CROSS JOIN LATERAL (
       SELECT jsonb_build_object(
         'kind', c.kind,
-        'outcome', CASE WHEN c.kind = 'parent' THEN c.details ->> 'outcome' ELSE c.status END,
+        'outcome', CASE
+          WHEN c.kind = 'parent' AND c.status = 'approved' THEN
+            CASE WHEN c.details ->> 'created' = 'true' THEN 'created' ELSE 'linked' END
+          ELSE c.status
+        END,
         'requested', CASE WHEN c.kind = 'parent' THEN c.details ->> 'requested' END,
         'parent_name', CASE
           WHEN c.kind = 'parent' AND c.details ->> 'parent_entity_type' = 'organization' THEN (
@@ -845,10 +873,7 @@ BEGIN
             SELECT DISTINCT ON (lower(btrim(u.email)))
               lower(btrim(u.email)) AS address,
               btrim(u.email) AS email,
-              CASE
-                WHEN u.raw_user_meta_data ->> 'preferred_locale' ~ '^[a-z]{2,3}(-[A-Z]{2})?$'
-                  THEN u.raw_user_meta_data ->> 'preferred_locale'
-              END AS preferred_locale
+              u.raw_user_meta_data ->> 'preferred_locale' AS preferred_locale
             FROM public.grants g
             JOIN auth.users u ON u.id = g.user_id
             WHERE g.scope = 'entity'
@@ -866,10 +891,22 @@ BEGIN
     ),
     '[]'::jsonb
   )
-  INTO v_result
+  INTO v_contestants
   FROM entity;
 
-  RETURN v_result;
+  SELECT count(*)::integer
+  INTO v_remaining
+  FROM (
+    SELECT DISTINCT r.entity_type, r.entity_id
+    FROM public.contestant_requests r
+    WHERE r.project_id = p_project_id
+      AND r.batch_id = p_batch_id
+      AND r.decided_by = p_actor
+      AND r.decided_at IS NOT NULL
+      AND r.mailed_at IS NULL
+  ) pending;
+
+  RETURN jsonb_build_object('contestants', v_contestants, 'remaining', v_remaining);
 END;
 $$;
 
@@ -897,7 +934,7 @@ public.admin_audit_record (
   text,
   text[]
 ),
-public.admin_request_notice_claim (uuid, uuid, uuid)
+public.admin_request_notice_claim (uuid, uuid, uuid, integer)
 FROM
   PUBLIC,
   anon,
@@ -926,4 +963,4 @@ public.admin_audit_record (
   text,
   text[]
 ),
-public.admin_request_notice_claim (uuid, uuid, uuid) TO service_role;
+public.admin_request_notice_claim (uuid, uuid, uuid, integer) TO service_role;

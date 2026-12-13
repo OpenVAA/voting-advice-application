@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from './supabaseAdapter.type';
 
 /**
- * The constants module is mocked rather than `$app/env/public`, because `constants` reads the env object ONCE at module load and freezes the result into an object literal. Mutating the env stub after that load would change nothing the adapter can see, so the seam has to sit one level closer to the reader.
+ * The constants module is mocked rather than `#lib/utils/publicEnv.ts`, because `constants` reads the env object ONCE at module load and freezes the result into an object literal. Mutating the env stub after that load would change nothing the adapter can see, so the seam has to sit one level closer to the reader.
  */
 const { mockConstants } = vi.hoisted(() => ({
   mockConstants: { PUBLIC_PROJECT_ID: '' } as Record<string, unknown>

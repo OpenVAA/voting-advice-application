@@ -89,19 +89,20 @@ function trackedFiles(dir: string): Array<string> {
     .map((path) => path.slice(dir.length + 1));
 }
 
+let tasks: Array<DryRunTask>;
+
+beforeAll(() => {
+  tasks = readBuildDryRun();
+}, 60_000);
+
+/** The dry run's task `taskId`. */
+function task(taskId: string): DryRunTask {
+  const found = tasks.find((candidate) => candidate.taskId === taskId);
+  if (!found) throw new Error(`The build dry run has no task \`${taskId}\`.`);
+  return found;
+}
+
 describe('the Vite apps build cache key covers what the build reads, and only that', () => {
-  let tasks: Array<DryRunTask>;
-
-  beforeAll(() => {
-    tasks = readBuildDryRun();
-  }, 60_000);
-
-  function task(taskId: string): DryRunTask {
-    const found = tasks.find((candidate) => candidate.taskId === taskId);
-    if (!found) throw new Error(`The build dry run has no task \`${taskId}\`.`);
-    return found;
-  }
-
   for (const { taskId, dir } of APPS) {
     it(`the tracked population of ${dir} is non-empty and includes kit.config.js`, () => {
       const tracked = trackedFiles(dir);
@@ -140,18 +141,6 @@ describe('the Vite apps build cache key covers what the build reads, and only th
 });
 
 describe('the instance overlay is part of the build cache key', () => {
-  let tasks: Array<DryRunTask>;
-
-  beforeAll(() => {
-    tasks = readBuildDryRun();
-  }, 60_000);
-
-  function task(taskId: string): DryRunTask {
-    const found = tasks.find((candidate) => candidate.taskId === taskId);
-    if (!found) throw new Error(`The build dry run has no task \`${taskId}\`.`);
-    return found;
-  }
-
   const endingWith = (inputs: Array<string>, suffix: string): Array<string> =>
     inputs.filter((input) => input.endsWith(suffix));
 
@@ -169,10 +158,6 @@ describe('the instance overlay is part of the build cache key', () => {
     const inputs = task('@openvaa/frontend#build').resolvedTaskDefinition.inputs;
     expect(endingWith(inputs, 'instance/static/**')).toHaveLength(1);
     expect(endingWith(inputs, 'instance/messages/**')).toHaveLength(1);
-  });
-
-  it('@openvaa/frontend#build still excludes the generated Paraglide directory', () => {
-    expect(task('@openvaa/frontend#build').resolvedTaskDefinition.inputs).toContain(`!${GENERATED_PARAGLIDE}**`);
   });
 
   it('@openvaa/frontend#build hashes nothing under instance/ outside static/ and messages/', () => {

@@ -39,9 +39,6 @@ Accesses `AppContext`, and `VoterContext`, `ContestantContext` or `AdminContext`
   const { topBarSettings, video } = getLayoutContext();
 </script>
 
-<!-- style:--headerIcon-color={hasVideo && screenWidth < Breakpoints.sm
-  ? 'white'
-  : 'var(--color-primary)' -->
 <div class="vaa-basicPage-actions flex gap-0" style:--headerIcon-color="var(--color-primary)">
   {#if video.hasContent}
     <Button

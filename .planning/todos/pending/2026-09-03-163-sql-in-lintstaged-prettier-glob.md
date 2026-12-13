@@ -6,6 +6,9 @@ severity: low
 area: tooling / pre-commit
 tags: [tooling, improvement]
 keywords: [lint-staged, prettier, sql, pre-commit]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # `.sql` now belongs in `.lintstagedrc.json`'s prettier-only glob — but only the SECOND one

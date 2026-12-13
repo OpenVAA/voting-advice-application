@@ -1,4 +1,3 @@
-import type { AdapterType } from './adapterType.type';
 import type { DPDataType } from './dataTypes';
 import type {
   GetAppCustomizationOptions,
@@ -13,13 +12,13 @@ import type {
 /**
  * The `DataProvider` interface defines the core app API calls for getting settings and data.
  */
-export interface DataProvider<TType extends AdapterType = 'universal'> {
+export interface DataProvider {
   /**
    * Get the application settings, which are combined with local settings to get the effective settings.
    * @returns A `Promise` resolving to `DynamicSettings`.
    * @throws Error on failure.
    */
-  getAppSettings: (options?: GetDataOptionsBase) => DPReturnType<'appSettings', TType>;
+  getAppSettings: (options?: GetDataOptionsBase) => DPReturnType<'appSettings'>;
 
   /**
    * Get application customization options, including overriden translations.
@@ -27,7 +26,7 @@ export interface DataProvider<TType extends AdapterType = 'universal'> {
    * @returns A `Promise` resolving to `AppCustomization`.
    * @throws Error on failure.
    */
-  getAppCustomization: (options?: GetAppCustomizationOptions) => DPReturnType<'appCustomization', TType>;
+  getAppCustomization: (options?: GetAppCustomizationOptions) => DPReturnType<'appCustomization'>;
 
   /**
    * Get `ElectionData` for providing to the `DataRoot`.
@@ -35,7 +34,7 @@ export interface DataProvider<TType extends AdapterType = 'universal'> {
    * @returns A `Promise` resolving to the data.
    * @throws Error on failure.
    */
-  getElectionData: (options?: GetElectionsOptions) => DPReturnType<'elections', TType>;
+  getElectionData: (options?: GetElectionsOptions) => DPReturnType<'elections'>;
 
   /**
    * Get `ConstituencyGroupData` and `ConstituencyData` for providing to the `DataRoot`.
@@ -43,7 +42,7 @@ export interface DataProvider<TType extends AdapterType = 'universal'> {
    * @returns A `Promise` resolving to the data.
    * @throws Error on failure.
    */
-  getConstituencyData: (options?: GetConstituenciesOptions) => DPReturnType<'constituencies', TType>;
+  getConstituencyData: (options?: GetConstituenciesOptions) => DPReturnType<'constituencies'>;
 
   /**
    * Get `AnyNominationVariantPublicData` and linked `AnyEntityVariantData` for providing to the `DataRoot`.
@@ -51,7 +50,7 @@ export interface DataProvider<TType extends AdapterType = 'universal'> {
    * @returns A `Promise` resolving to the data.
    * @throws Error on failure.
    */
-  getNominationData: (options?: GetNominationsOptions) => DPReturnType<'nominations', TType>;
+  getNominationData: (options?: GetNominationsOptions) => DPReturnType<'nominations'>;
 
   /**
    * Get `AnyEntityVariantData` for providing to the `DataRoot`.
@@ -59,7 +58,7 @@ export interface DataProvider<TType extends AdapterType = 'universal'> {
    * @returns A `Promise` resolving to the data.
    * @throws Error on failure.
    */
-  getEntityData: (options?: GetEntitiesOptions) => DPReturnType<'entities', TType>;
+  getEntityData: (options?: GetEntitiesOptions) => DPReturnType<'entities'>;
 
   /**
    * Get `QuestionCategoryData` and `AnyQuestionVariantData` for providing to the `DataRoot`.
@@ -67,12 +66,10 @@ export interface DataProvider<TType extends AdapterType = 'universal'> {
    * @returns A `Promise` resolving to the data.
    * @throws Error on failure.
    */
-  getQuestionData: (options?: GetQuestionsOptions) => DPReturnType<'questions', TType>;
+  getQuestionData: (options?: GetQuestionsOptions) => DPReturnType<'questions'>;
 }
 
 /**
- * Constructs the type of the return value of the data getter methods, which are `Response`s of JSON strings on the server and serializable objects on the client.
+ * The type of the return value of the data getter methods.
  */
-export type DPReturnType<TCollection extends keyof DPDataType, TType extends AdapterType = 'universal'> = Promise<
-  TType extends 'server' ? Response : DPDataType[TCollection]
->;
+export type DPReturnType<TCollection extends keyof DPDataType> = Promise<DPDataType[TCollection]>;

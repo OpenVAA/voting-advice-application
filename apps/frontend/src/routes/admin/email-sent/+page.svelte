@@ -22,7 +22,7 @@ Shown after the forgot-password page asked for a link. It renders the shared `Em
   const { pageStyles } = getLayoutContext();
 
   $effect(() => {
-    if (!ctx.entryFlow?.request) void goto(getRoute.current('AdminAppLogin'), { replaceState: true });
+    if (!ctx.entryFlow?.request) void goto(getRoute.current('AdminAppLogin'), { replace: true });
   });
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });

@@ -35,7 +35,6 @@
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { ForgotPasswordScreenProps } from './ForgotPasswordScreen.type';
@@ -44,7 +43,7 @@
 
   const { t } = getComponentContext();
 
-  const formId = getUUID();
+  const formId = $props.id();
 
   let emailField: EmailField | undefined = $state();
   let email = $state(page.url.searchParams.get('email') ?? '');

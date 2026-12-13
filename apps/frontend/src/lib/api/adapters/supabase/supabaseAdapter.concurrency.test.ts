@@ -7,7 +7,7 @@ import type { SupabaseDataProvider } from './dataProvider/supabaseDataProvider';
 import type { SupabaseDataWriter } from './dataWriter/supabaseDataWriter';
 import type { SupabaseAdapterConfig } from './supabaseAdapter.type';
 
-// Mock $app/env/public before any imports that depend on it. Mandatory: the factories below import the browser client source, which reads `constants.PUBLIC_SUPABASE_*` at module load, and every sibling adapter spec carries the same block.
+// Mock the public environment record before any imports that depend on it. Mandatory: the factories below import the browser client source, which reads `constants.PUBLIC_SUPABASE_*` at module load, and every sibling adapter spec carries the same block.
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',

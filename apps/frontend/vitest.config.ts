@@ -36,7 +36,7 @@ export default defineConfig({
       },
       {
         find: '$app/env',
-        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-environment.ts')
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-env.ts')
       },
       {
         find: '$app/paths',

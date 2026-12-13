@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 #
-# common.sh -- The pieces the load-check wrappers share: the pinned k6 image, the staging target and its Supabase ref, the base URL and --confirm-target rule, and the key check. Sourced by `infra/scripts/load-check.sh` and by every other load-check wrapper, after `scripts/lib/cli.sh` (it calls usage_error); it runs nothing on its own.
+# common.sh -- The pieces the load-check wrappers share: the pinned k6 image, the staging target and its Supabase ref, the local base and Supabase origin, the Supabase origin admitted for a base, the key check and the self-test helpers. Sourced by `infra/scripts/load-check.sh` and by every other load-check wrapper, after `scripts/lib/cli.sh` (it calls usage_error) and `scripts/lib/self-test.sh` (it calls st_result); it runs nothing on its own.
 #
-# The sourcing script sets BASE_URL and CONFIRM_TARGET before it calls check_base_and_target.
+# The sourcing script sets BASE_URL before it calls admitted_supabase_origin, and SCRIPT_PATH, the wrapper itself, before its self-test calls st_run.
 
 # k6 2.4.0, pinned by digest.
 K6_IMAGE="grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
@@ -15,36 +15,61 @@ LOCAL_BASE_RE='^http://host\.docker\.internal:[1-9][0-9]{0,4}$'
 # The local Supabase API as seen from the k6 container, the only Supabase origin of a local base.
 LOCAL_SUPABASE_ORIGIN="http://host.docker.internal:54321"
 
-# Refuses, with exit 2, a base URL off the allow-list and a --confirm-target that is missing for staging or that differs from the base URL.
-check_base_and_target() {
-  [ -n "$BASE_URL" ] || usage_error "--base-url is required"
-  if [ "$BASE_URL" = "$STAGING_URL" ]; then
-    [ -n "$CONFIRM_TARGET" ] || usage_error "a staging run needs --confirm-target $STAGING_URL"
-    [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
-  elif [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then
-    if [ -n "$CONFIRM_TARGET" ] && [ "$CONFIRM_TARGET" != "$BASE_URL" ]; then
-      usage_error "--confirm-target is not the base URL"
-    fi
-  else
-    usage_error "--base-url must be $STAGING_URL or http://host.docker.internal:<port>"
+# The one Supabase origin a journey may ask for the base URL: the local Supabase API for a local base, the pinned staging project for the staging base, and nothing, which admits any one <ref>.supabase.co host, for any other https origin.
+admitted_supabase_origin() {
+  if [[ "$BASE_URL" =~ $LOCAL_BASE_RE ]]; then
+    printf '%s\n' "$LOCAL_SUPABASE_ORIGIN"
+  elif [ "$BASE_URL" = "$STAGING_URL" ]; then
+    printf 'https://%s.supabase.co\n' "$STAGING_SUPABASE_REF"
   fi
 }
 
-# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security.
+# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security, by privilegedKeyProblem of scripts/lib/privileged-key.mjs, the module the hosted probe refuses keys with.
 KEY_CHECK_JS='
-const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
-const never = "the load check never takes a key that bypasses row-level security";
-function stop(reason) {
-  console.error(reason);
+import { pathToFileURL } from "node:url";
+const [rules] = process.argv.slice(1);
+const { privilegedKeyProblem } = await import(pathToFileURL(rules).href);
+const problem = privilegedKeyProblem(
+  process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "the load check never takes a key that bypasses row-level security"
+);
+if (problem !== null) {
+  process.stderr.write(problem + "\n");
   process.exit(1);
 }
-if (key.startsWith("sb_secret_")) stop(`SUPABASE_PUBLISHABLE_KEY holds a secret key, and ${never}`);
-const segments = key.split(".");
-if (segments.length === 3) {
-  let payload = null;
-  try { payload = JSON.parse(Buffer.from(segments[1], "base64url").toString("utf8")); } catch { payload = null; }
-  if (payload === null || typeof payload !== "object" || Array.isArray(payload))
-    stop(`SUPABASE_PUBLISHABLE_KEY is a JWT whose payload cannot be read, so its role cannot be checked, and ${never}`);
-  if (payload.role === "service_role") stop(`SUPABASE_PUBLISHABLE_KEY holds a JWT whose role is service_role, and ${never}`);
-}
 '
+
+# Refuses, with exit 2, a SUPABASE_PUBLISHABLE_KEY that bypasses row-level security. Needs node on the PATH.
+check_publishable_key() {
+  local reason
+  reason="$(node --input-type=module -e "$KEY_CHECK_JS" "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/lib" && pwd -P)/privileged-key.mjs" 2>&1)" ||
+    usage_error "key refused: $reason"
+}
+
+# Self-test helpers. Each wrapper's self-test opens with st_begin and puts its stand-in docker in $ST/bin; the stand-in creates $ST/docker-called when it runs and writes its arguments to $ST/docker-args.
+
+# Runs the wrapper with the stand-in docker first on the PATH; sets ST_STATUS and ST_CALLED (yes when docker was run).
+st_run() {
+  ST_STATUS=0
+  rm -f "$ST/docker-called" "$ST/docker-args"
+  PATH="$ST/bin:$PATH" bash "$SCRIPT_PATH" "$@" > "$ST/run.out" 2>&1 || ST_STATUS=$?
+  if [ -e "$ST/docker-called" ]; then ST_CALLED=yes; else ST_CALLED=no; fi
+}
+
+# A refusal: exit 2, the expected reason in the output, and docker never called.
+st_refused() {
+  local name="$1" reason="$2"
+  shift 2
+  st_run "$@"
+  if [ "$ST_STATUS" -eq 2 ] && [ "$ST_CALLED" = "no" ] && grep -qF -- "$reason" "$ST/run.out"; then
+    st_result "$name" pass
+  else
+    st_result "$name" fail
+  fi
+}
+
+# A JWT-shaped value of the given payload text; the signature is not checked.
+st_jwt() {
+  printf '%s.%s.c2ln' "$(printf '{"alg":"HS256"}' | base64 | tr '+/' '-_' | tr -d '=\n')" "$(printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '=\n')"
+}

@@ -14,6 +14,7 @@
 
 import { expect } from '@playwright/test';
 import { buildRoute } from '../../utils/buildRoute';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
@@ -65,8 +66,7 @@ export function createResultsPage(page: Page) {
      * Requires an already-located voter session (an unlocated /results bounces through the selector chain).
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // buildRoute already returns a leading-slash path (e.g. '/results') with NO locale segment (voter ROUTE values carry no [[lang=locale]] token). Base locale 'en' is served from '/' (Paraglide); non-base locales are prefixed '/<locale>' (e.g. '/fi/results').
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'Results', locale }) || '/');
+      await page.goto(localePath(locale) + buildRoute({ route: 'Results', locale }) || '/');
       await expectPageVisible(true);
     },
 
@@ -75,14 +75,14 @@ export function createResultsPage(page: Page) {
     /**
      * Click the matching election option inside the `voter-results-election-select` accordion.
      *
-     * The inner clickable is a `<button role="option">` whose accessible name comes from the election's name field (e.g. `[el-reg] Regional Election`).
+     * The inner clickable is a `<button>` whose accessible name comes from the election's name field (e.g. `[el-reg] Regional Election`).
      *
-     * @param target accepted as RegExp / string (text match on the option's
+     * @param target accepted as RegExp / string (text match on the button's
      *   accessible name) OR a `(count) => index` indexer.
      */
     async selectElection(target: Target): Promise<void> {
       const accordion = page.getByTestId(testIds.voter.results.electionAccordion);
-      const options = accordion.getByRole('option');
+      const options = accordion.getByRole('button');
       const chosen =
         typeof target === 'function'
           ? options.nth(target(await options.count()))

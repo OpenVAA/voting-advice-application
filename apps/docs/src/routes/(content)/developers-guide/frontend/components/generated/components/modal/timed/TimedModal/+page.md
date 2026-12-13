@@ -29,7 +29,8 @@ The count follows the wall clock (`WallClock`): its end is the time the modal op
 
 ### Accessibility
 
-See the `<Modal>` component documentation for more information.
+- The countdown bar is named by its `aria-label`, which states the seconds left.
+- See the `<Modal>` component documentation for more information.
 
 ### Usage
 

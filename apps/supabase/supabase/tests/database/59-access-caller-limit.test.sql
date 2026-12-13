@@ -2,7 +2,7 @@
 --
 -- `access_caller_take (p_project_id, p_address)` takes one slot of a caller in a project through `private.access_throttle_take` and answers 0 when the take is admitted, or the whole seconds until the caller's window ends when it is refused: `private.deployment_settings.access_caller_max` takes per caller per project per ten minutes, thirty by default. The caller is the address the Edge Function read from `cf-connecting-ip`, bucketed by `private.client_address_bucket`: an IPv4 address keyed by its host, an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) by its IPv4 host and any other IPv6 address by its /64, under the key `caller:<project id>:<caller>`. The feedback limit keys a trusted `cf-connecting-ip` by the same bucket.
 --
--- The address is trusted only when `private.deployment_settings.behind_cloudflare` is true and the address is present and parses. Otherwise, and for an id that names no project, the function answers 0 and writes no row, so an absent or unparseable address never shares one bucket. Each take takes its own slot first and then deletes the other `caller:` rows whose window has ended, and no other row; the cleanup skips a row another transaction has locked, so it waits for nothing while the take holds its key's advisory lock.
+-- The address is trusted only when `private.deployment_settings.behind_cloudflare` is true and the address is present and parses. Otherwise, and for an id that names no project, the function answers 0 and writes no row, so an absent or unparseable address never shares one bucket. Each take takes its own slot first and then, through `private.access_throttle_sweep`, deletes the other `caller:` rows whose window has ended, and no other row; the sweep skips a row another transaction has locked, so it waits for nothing while the take holds its key's advisory lock.
 --
 -- Every assertion's description begins with `ACL: `. Each block sets the flag and the limit explicitly at its start, as postgres, so the values `seed.sql` and the column default supply never decide an assertion, and deletes every `caller:` row, so leftover local state cannot decide one either. Addresses use 198.51.100.0/24 (TEST-NET-2) and 2001:db8::/32. `now()` is frozen inside the transaction, so a window is ended by moving `window_start` back with UPDATE. The final ROLLBACK undoes every write and settings change.
 --
@@ -422,7 +422,7 @@ SELECT
   );
 
 -- =====================================================================
--- 7. The take comes before the cleanup, and the cleanup waits for nothing
+-- 7. The take comes before the sweep, and the sweep waits for nothing
 -- =====================================================================
 SELECT
   reset_role ();
@@ -466,23 +466,34 @@ SELECT
     'ACL: the caller''s own ended row is taken anew, at 1 in a window starting now, and not deleted'
   );
 
--- Two concurrent takes cannot be run inside one pgTAP transaction, so the order that keeps them from waiting on each other is read from the definition: the take, which holds its key's advisory lock, before the cleanup, and a cleanup that leaves out the caller's own key and skips locked rows.
+-- Two concurrent takes cannot be run inside one pgTAP transaction, so the order that keeps them from waiting on each other is read from the definitions: the take, which holds its key's advisory lock, before the sweep of the `caller:` keys that leaves out the caller's own key, and a sweep that skips locked rows.
 SELECT
   ok (
     (
       SELECT
         position('private.access_throttle_take' IN p.prosrc) > 0
-        AND position('private.access_throttle_take' IN p.prosrc) < position('DELETE FROM private.access_throttle' IN p.prosrc)
-        AND p.prosrc LIKE '%x.key <> v_key%'
-        AND p.prosrc LIKE '%FOR UPDATE SKIP LOCKED%'
+        AND position('private.access_throttle_take' IN p.prosrc) < position(
+          'private.access_throttle_sweep(''caller:'', v_key' IN p.prosrc
+        )
       FROM
         pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE
         n.nspname = 'public'
         AND p.proname = 'access_caller_take'
+    )
+    AND (
+      SELECT
+        p.prosrc LIKE '%x.key <> p_keep%'
+        AND p.prosrc LIKE '%FOR UPDATE SKIP LOCKED%'
+      FROM
+        pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE
+        n.nspname = 'private'
+        AND p.proname = 'access_throttle_sweep'
     ),
-    'ACL: the take comes before the cleanup, and the cleanup leaves out its own key and skips locked rows'
+    'ACL: the take comes before the sweep, and the sweep leaves out the caller''s own key and skips locked rows'
   );
 
 -- =====================================================================

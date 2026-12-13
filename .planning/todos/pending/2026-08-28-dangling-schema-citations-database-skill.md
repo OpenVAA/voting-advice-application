@@ -10,6 +10,9 @@ resolves_phase: null
 related_phase: 160
 tags: [supabase, docs, improvement]
 keywords: [database-skill, schema-reference, feedback, admin-jobs, skill-drift]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

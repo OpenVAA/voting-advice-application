@@ -18,7 +18,7 @@ Multilingual features are only available if the `locales` store contains more th
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
   - `ranking`: `RankingInput`, which ranks the options in order of preference. `minItems` and `maxItems` are the fewest and the most choices to rank. The label is above the input and names its group.
   - `select`: A combobox (`Select` with autocomplete) offering the options. While nothing is chosen, it shows a prompt (the `placeholder`). A choice cannot be cleared.
-  - `select-multiple`: A combobox offering the options not yet chosen, from which multiple options can be selected, and the list of the chosen ones. See also the `ordered` prop.
+  - `select-multiple`: A combobox offering the options not yet selected, from which multiple options can be selected, and the list of the selected ones. See also the `ordered` prop.
   - `text`: A single-line text input.
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
@@ -43,7 +43,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
 - `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
-- `ordered`: If `true`, the chosen values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
+- `ordered`: If `true`, the selected values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
@@ -96,16 +96,16 @@ Multilingual features are only available if the `locales` store contains more th
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
   import { getEffectiveSelectionBounds, isSelectionCountWithinBounds } from '@openvaa/data';
-  import { flushSync, onDestroy, onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { RankingInput } from '#lib/components/ranking/index.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { toHexColor } from '#lib/utils/color/toHexColor.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
@@ -123,9 +123,9 @@ Multilingual features are only available if the `locales` store contains more th
     inputLabelClass,
     outsideLabelClass,
     selectClass,
-    TEXTAREA_COMMIT_DELAY_MS,
     textareaClass
   } from './shared';
+  import { createTextareaCommit, TEXTAREA_COMMIT_DELAY_MS } from './textareaCommit.svelte';
   import type { Id } from '@openvaa/core';
   import type { AnyChoice } from '@openvaa/data';
   import type { HTMLAttributes } from 'svelte/elements';
@@ -138,7 +138,7 @@ Multilingual features are only available if the `locales` store contains more th
     type,
     label,
     containerProps,
-    id = getUUID(),
+    id,
     info,
     locked,
     required,
@@ -164,6 +164,9 @@ Multilingual features are only available if the `locales` store contains more th
     'aria-describedby': callerDescribedBy,
     ...restProps
   }: InputProps & { validate?: boolean; warnUnmetConstraint?: boolean } = $props();
+
+  const uid = $props.id();
+  const effectiveId = $derived(id ?? uid);
 
   // reason: pragmatic regex catches obvious typos; server-side does final validation. The 3 disjoint [^\s@]+ groups have no nested quantifiers, so this regex is ReDoS-safe by construction.
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -239,13 +242,15 @@ Multilingual features are only available if the `locales` store contains more th
 
   /** The ids of what is rendered under the field, after any description the caller passed. */
   const describedBy = $derived(
-    [callerDescribedBy, effectiveInfo ? `${id}-info` : undefined, error ? `${id}-error` : undefined]
-      .filter(Boolean)
-      .join(' ') || undefined
+    idRefs(
+      callerDescribedBy,
+      effectiveInfo ? `${effectiveId}-info` : undefined,
+      error ? `${effectiveId}-error` : undefined
+    )
   );
   /** The id of the translation info, given to the displayed locale's field alone and only while the translations are hidden, so that it is not read again with every field. */
   const translationInfoId = $derived(
-    effectiveMultilingualInfo && !isTranslationsVisible ? `${id}-translation-info` : undefined
+    effectiveMultilingualInfo && !isTranslationsVisible ? `${effectiveId}-translation-info` : undefined
   );
   /** What the control of a kind that renders exactly one carries: its description, its error state and whether it is required. */
   const controlAria = $derived({
@@ -386,8 +391,8 @@ Multilingual features are only available if the `locales` store contains more th
     },
     locale?: string
   ): Promise<void> {
-    if (pendingReport) {
-      flushCommit();
+    if (textareaCommit.isPending) {
+      textareaCommit.flush();
       return;
     }
     ensureValue();
@@ -471,8 +476,7 @@ Multilingual features are only available if the `locales` store contains more th
       value = event.currentTarget.value;
       onChange?.(value);
     } else if (commitsWhileTyping && type === 'textarea') {
-      pendingText = event.currentTarget.value;
-      scheduleCommit();
+      textareaCommit.type(event.currentTarget.value, onChange);
     }
     restProps.oninput?.(event);
   }
@@ -487,11 +491,11 @@ Multilingual features are only available if the `locales` store contains more th
     error = undefined;
     restProps.oninput?.(event as Parameters<NonNullable<typeof restProps.oninput>>[0]);
     if (!commitsWhileTyping) return;
-    pendingText = {
-      ...((pendingText as Partial<LocalizedString> | undefined) ?? {}),
-      [locale]: event.currentTarget.value
-    };
-    scheduleCommit();
+    const pending = textareaCommit.pendingText;
+    textareaCommit.type(
+      { ...(typeof pending === 'object' ? pending : {}), [locale]: event.currentTarget.value },
+      onChange
+    );
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -500,42 +504,18 @@ Multilingual features are only available if the `locales` store contains more th
 
   /** Whether a textarea kind reports its text while the user types. */
   const commitsWhileTyping = $derived(commitOn === 'input' && type.startsWith('textarea'));
-  /** The timer of the pending report. */
-  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The pending report, holding the `onChange` read when its text was typed, which it is made to. */
-  let pendingReport: { onChange: typeof onChange } | undefined;
-  /** The text typed since the last report: a string for `textarea`, the typed locales for `textarea-multilingual`. The field shows it while a report is pending. */
-  let pendingText = $state<string | Partial<LocalizedString> | undefined>();
-
-  /**
-   * Schedule the report of the typed text, to the `onChange` as read now, once typing has paused.
-   */
-  function scheduleCommit(): void {
-    pendingReport = { onChange };
-    clearTimeout(pendingTimer);
-    pendingTimer = setTimeout(flushCommit, TEXTAREA_COMMIT_DELAY_MS);
-  }
-
-  /**
-   * Make the pending report, if any: set `value` to a new value holding the typed text and hand it to the `onChange` the report holds.
-   */
-  function flushCommit(): void {
-    if (!pendingReport) return;
-    clearTimeout(pendingTimer);
-    pendingTimer = undefined;
-    const report = pendingReport.onChange;
-    pendingReport = undefined;
-    const typed = pendingText;
-    pendingText = undefined;
-    value =
-      typeof typed === 'string'
-        ? typed
-        : ({ ...(isLocalizedString(value) ? (value as LocalizedString) : {}), ...(typed ?? {}) } as LocalizedString);
-    error = undefined;
-    report?.(value);
-  }
-
-  onDestroy(flushCommit);
+  /** The text typed since the last report, which the field shows while a report is pending, and its report to the `onChange` read when it was typed. */
+  const textareaCommit = createTextareaCommit({
+    delayMs: TEXTAREA_COMMIT_DELAY_MS,
+    commit: (typed, report) => {
+      value =
+        typeof typed === 'string'
+          ? typed
+          : ({ ...(isLocalizedString(value) ? (value as LocalizedString) : {}), ...typed } as LocalizedString);
+      error = undefined;
+      report?.(value);
+    }
+  });
 
   /**
    * Called by the multi-text row list, which owns its own rows and emits the whole collection.
@@ -634,18 +614,19 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
-  /** Called when an option is chosen in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. */
+  /** Called when an option is selected in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. */
   function handleAddOption(id: Id): void {
     error = undefined;
     selection.add(id);
   }
 
-  /** Called when an option is deleted in `select-multiple`: removes it, leaving the error as it is. The part moves focus and announces the removal. */
-  function handleDeleteOption(id: Id): void {
+  /** Called when a selected option is removed in `select-multiple`. The part moves focus and announces the removal. */
+  function handleRemoveOption(id: Id): void {
+    error = undefined;
     selection.remove(id);
   }
 
-  /** Called when a chosen option of `select-multiple` is moved: moves it one place up or down, doing nothing at an end or when the input is not `ordered`. */
+  /** Called when a selected option of `select-multiple` is moved: moves it one place up or down, doing nothing at an end or when the input is not `ordered`. */
   function handleMoveOption(id: Id, direction: 'up' | 'down'): void {
     error = undefined;
     selection.moveBy(id, direction === 'up' ? -1 : 1);
@@ -670,24 +651,23 @@ Multilingual features are only available if the `locales` store contains more th
     const focused = document.activeElement;
     const timer = setTimeout(() => {
       if (error === shown && document.activeElement !== focused)
-        errorFollowUp = typeof label === 'string' && label ? `${label}: ${shown}` : shown;
+        errorFollowUp =
+          typeof label === 'string' && label ? t('components.input.errorWithLabel', { label, error: shown }) : shown;
     }, ANNOUNCEMENT_DELAY_MS);
     return () => clearTimeout(timer);
   });
 </script>
 
 <!-- Add containerProps to the outer container and set styles for it -->
-<!-- a11y note: every <label> in this file uses an `id` referenced by an
-     `aria-labelledby` on the actual <input>/<textarea>. The a11y_label_has_associated_control rule fires because the label doesn't use `for=""`, but the WCAG association is still satisfied via aria-labelledby. The svelte-ignore comments below are
-     intentional. -->
 <div
   {...concatClass(containerProps ?? {}, 'w-full flex flex-col items-stretch')}
   style:--inputBgColor={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-300)'}>
   <!-- The label in small caps above the input -->
   {#if isLabelOutside}
     <div class="{outsideLabelClass} me-8 flex flex-row items-center justify-between">
+      <!-- svelte-warning: accepted — the label names its control through the control's aria-labelledby rather than through `for`. -->
       <!-- svelte-ignore a11y_label_has_associated_control -->
-      <label id="{id}-label">{label}</label>
+      <label id="{effectiveId}-label">{label}</label>
       {#if showRequired}
         <div class="text-warning"><Icon name="required" /><span class="sr-only">{t('common.required')}</span></div>
       {/if}
@@ -701,7 +681,7 @@ Multilingual features are only available if the `locales` store contains more th
   {#if isMultipleText}
     <MultipleTextPart
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       value={value as Array<string> | Array<LocalizedString> | null | undefined}
       {multilingual}
       {isTranslationsVisible}
@@ -717,7 +697,7 @@ Multilingual features are only available if the `locales` store contains more th
   {:else if multilingual}
     <MultilingualTextPart
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       type={type as 'text-multilingual' | 'textarea-multilingual'}
       {value}
       {placeholder}
@@ -728,7 +708,7 @@ Multilingual features are only available if the `locales` store contains more th
       {translationInfoId}
       invalid={!!error}
       {restProps}
-      pendingText={typeof pendingText === 'object' ? pendingText : undefined}
+      pendingText={typeof textareaCommit.pendingText === 'object' ? textareaCommit.pendingText : undefined}
       onChange={handleChange}
       onInput={handleMultilingualInput} />
 
@@ -738,8 +718,8 @@ Multilingual features are only available if the `locales` store contains more th
       <!-- The actual textarea -->
       <textarea
         bind:this={control}
-        {id}
-        aria-labelledby="{id}-label"
+        id={effectiveId}
+        aria-labelledby="{effectiveId}-label"
         {...controlAria}
         {placeholder}
         disabled={isDisabled}
@@ -747,14 +727,14 @@ Multilingual features are only available if the `locales` store contains more th
         {...concatClass(restProps, `${textareaClass} vaa-group-join-item`)}
         onchange={handleChange}
         oninput={handleInput}
-        value={typeof pendingText === 'string' ? pendingText : `${value}`}></textarea>
+        value={typeof textareaCommit.pendingText === 'string' ? textareaCommit.pendingText : `${value}`}></textarea>
     </div>
 
     <!-- 4. Select multiple -->
   {:else if type === 'select-multiple'}
     <SelectMultiplePart
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       {label}
       {placeholder}
       disabled={isDisabled}
@@ -770,14 +750,14 @@ Multilingual features are only available if the `locales` store contains more th
       {restProps}
       {onShadedBg}
       onAddOption={handleAddOption}
-      onDeleteOption={handleDeleteOption}
+      onRemoveOption={handleRemoveOption}
       onMoveOption={handleMoveOption} />
 
     <!-- 5. Ranking. The group takes neither `aria-required` nor `aria-invalid`: the badge and the error description carry them. -->
   {:else if type === 'ranking'}
     <RankingInput
       bind:this={focusablePart}
-      {id}
+      id={effectiveId}
       {label}
       options={options ?? []}
       minSelections={minItems}
@@ -787,13 +767,13 @@ Multilingual features are only available if the `locales` store contains more th
       {locked}
       {describedBy}
       {warnUnmetConstraint}
-      aria-labelledby="{id}-label"
+      aria-labelledby="{effectiveId}-label"
       onChange={handleRankingChange} />
 
     <!-- 6. Image input -->
   {:else if type === 'image'}
     <ImagePart
-      {id}
+      id={effectiveId}
       {label}
       {value}
       {isLoading}
@@ -809,15 +789,17 @@ Multilingual features are only available if the `locales` store contains more th
   {:else}
     <!-- The row of the `select` kind lets the combobox's list of options extend beyond it -->
     <div class={cn(inputContainerClass, 'vaa-group-join-item', type === 'select' && 'overflow-visible')}>
-      <label id={type === 'color' || type === 'select' ? `${id}-label` : undefined} class={inputLabelClass} for={id}
-        >{label}</label>
+      <label
+        id={type === 'color' || type === 'select' ? `${effectiveId}-label` : undefined}
+        class={inputLabelClass}
+        for={effectiveId}>{label}</label>
       <div class={inputAndIconContainerClass}>
         <!-- 7.1 Boolean -->
         {#if type === 'boolean'}
           <input
             bind:this={control}
             type="checkbox"
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -830,11 +812,11 @@ Multilingual features are only available if the `locales` store contains more th
           {#if options?.length}
             <Select
               bind:this={selectControl}
-              {id}
-              aria-labelledby="{id}-label"
+              id={effectiveId}
+              aria-labelledby="{effectiveId}-label"
               {...controlAria}
               {...concatClass(restProps as HTMLAttributes<HTMLElement>, selectClass)}
-              label={placeholder || t('components.input.selectOne')}
+              placeholder={placeholder || t('components.input.selectOne')}
               {options}
               selected={typeof value === 'string' ? value : ''}
               autocomplete="on"
@@ -854,7 +836,7 @@ Multilingual features are only available if the `locales` store contains more th
             <input
               bind:this={control}
               type="text"
-              {id}
+              id={effectiveId}
               {...controlAria}
               disabled={isDisabled}
               maxlength="7"
@@ -874,15 +856,15 @@ Multilingual features are only available if the `locales` store contains more th
                 style:background-color={committedColor}></span>
               <input
                 type="color"
-                id="{id}-picker"
-                aria-labelledby="{id}-label {id}-picker-label"
+                id="{effectiveId}-picker"
+                aria-labelledby="{effectiveId}-label {effectiveId}-picker-label"
                 aria-describedby={controlAria['aria-describedby']}
                 aria-invalid={controlAria['aria-invalid']}
                 disabled={isDisabled}
                 class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 value={committedColor ?? COLOR_PICKER_START}
                 onchange={handleColorPick} />
-              <span id="{id}-picker-label" class="sr-only">{t('components.input.colorPicker')}</span>
+              <span id="{effectiveId}-picker-label" class="sr-only">{t('components.input.colorPicker')}</span>
             </span>
           {/if}
 
@@ -892,7 +874,7 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldText, (next: string) => (fieldText = next)}
             {type}
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -906,7 +888,7 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldTextOf(value), handlePasswordEdit}
             type={passwordRevealed ? 'text' : 'password'}
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -932,7 +914,7 @@ Multilingual features are only available if the `locales` store contains more th
             bind:this={control}
             bind:value={() => fieldNumber, (next: number | null) => (fieldNumber = next)}
             type="number"
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -945,7 +927,7 @@ Multilingual features are only available if the `locales` store contains more th
           <input
             bind:this={control}
             {type}
-            {id}
+            id={effectiveId}
             {...controlAria}
             disabled={isDisabled}
             {placeholder}
@@ -969,19 +951,14 @@ Multilingual features are only available if the `locales` store contains more th
     </div>
   {/if}
 
-  <!-- Error messages. The live region is always rendered, so that a message put into it is announced: an alert inserted together with its message, while focus moves to the control, is often not read by VoiceOver. -->
+  <!-- Error messages -->
 
-  <div aria-live="assertive" aria-atomic="true" data-testid="input-error-region">
-    {#if error}
-      <ErrorMessage
-        inline
-        message={error}
-        id="{id}-error"
-        data-testid={errorTestId}
-        data-reason={errorReason}
-        class="my-sm text-center" />
-    {/if}
-  </div>
+  <LiveErrorMessage
+    message={error}
+    id="{effectiveId}-error"
+    data-testid={errorTestId}
+    data-reason={errorReason}
+    class="my-sm text-center" />
   <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="input-error-follow-up">{errorFollowUp}</div>
 
   <!-- Optional elements below the form widgets -->
@@ -995,12 +972,14 @@ Multilingual features are only available if the `locales` store contains more th
       {#if effectiveInfo || effectiveMultilingualInfo}
         <!-- pt-4 aligns the info more nicely with the multilingual button. The translation info is a description of its own, which only the displayed locale's field names, and only while the translations are hidden. -->
         <div class="{infoClass} {multilingual ? 'pt-4' : ''} grow">
-          {#if effectiveInfo}<span id="{id}-info">{effectiveInfo}</span>{/if}
-          {#if effectiveMultilingualInfo}<span id="{id}-translation-info">{effectiveMultilingualInfo}</span>{/if}
+          {#if effectiveInfo}<span id="{effectiveId}-info">{effectiveInfo}</span>{/if}
+          {#if effectiveMultilingualInfo}<span id="{effectiveId}-translation-info">{effectiveMultilingualInfo}</span
+            >{/if}
         </div>
       {/if}
       {#if multilingual && locales.length > 1}
         <Button
+          type="button"
           data-testid="multilingual-toggle"
           text={isTranslationsVisible ? t('components.input.hideTranslations') : t('components.input.showTranslations')}
           aria-label={isTranslationsVisible ? t('components.input.hideTranslationsLabel') : undefined}

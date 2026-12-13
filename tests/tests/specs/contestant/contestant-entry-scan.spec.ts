@@ -42,7 +42,7 @@ import {
 } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import {
-  measureBorderContrastInSchemes,
+  measureContrastInSchemes,
   measureControlBoundaryContrast,
   NON_TEXT_CONTRAST_MINIMUM
 } from '../../utils/nonTextContrast';
@@ -52,13 +52,13 @@ import type { Page } from '@playwright/test';
 import type { ContestantRegisterPageFixture } from '../../fixtures/contestant/contestantRegisterPage.fixture';
 
 /** The flow that holds the open code: it names the candidate that code promises. */
-const openCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
+const openCodeFlow = createInvitationFlow(undefined, {
   addressPrefix: ENTRY_SCAN_ADDRESS_PREFIX,
   dedicatedRows: { candidate: ENTRY_SCAN_OPEN_CODE_CANDIDATE_EXTERNAL_ID }
 });
 
 /** The flow that holds the used code: it names the other candidate. A flow names one row of each kind, so the two candidates take two flows under the one prefix. */
-const usedCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
+const usedCodeFlow = createInvitationFlow(undefined, {
   addressPrefix: ENTRY_SCAN_ADDRESS_PREFIX,
   dedicatedRows: { candidate: ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID }
 });
@@ -421,12 +421,12 @@ test("sign-in screen: the typed text and the button are at the body's size", asy
 test('sign-in screen: the email and password fields have an edge of at least 3:1 in the light and the dark theme', async ({
   page
 }, testInfo) => {
-  const email = await measureBorderContrastInSchemes(
+  const email = await measureContrastInSchemes(
     page,
     async () => (await openSignIn(page)).getEmailField(),
     measureControlBoundaryContrast
   );
-  const password = await measureBorderContrastInSchemes(
+  const password = await measureContrastInSchemes(
     page,
     async () => (await openSignIn(page)).getPasswordField(),
     measureControlBoundaryContrast
@@ -447,7 +447,7 @@ test('sign-in screen: the email and password fields have an edge of at least 3:1
 test('registration screen: the code field has an edge of at least 3:1 in the light and the dark theme', async ({
   page
 }, testInfo) => {
-  const ratios = await measureBorderContrastInSchemes(
+  const ratios = await measureContrastInSchemes(
     page,
     async () => {
       const registerPage = createContestantRegisterPage(page);
@@ -467,7 +467,7 @@ test('registration screen: the code field has an edge of at least 3:1 in the lig
 test('registration screen: the option radios have an edge of at least 3:1 in the light and the dark theme', async ({
   page
 }, testInfo) => {
-  const ratios = await measureBorderContrastInSchemes(
+  const ratios = await measureContrastInSchemes(
     page,
     async () => {
       const registerPage = createContestantRegisterPage(page);

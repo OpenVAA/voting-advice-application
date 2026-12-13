@@ -141,7 +141,7 @@ describe('buildKeyUsage', () => {
     expect(usage.usageOf('contestantApp.login.body').widthKind).toBeUndefined();
   });
 
-  it("marks a key the Contestant App reaches through its import graph, and not one only the voters' app uses", async () => {
+  it('marks a key the Contestant App reaches through its import graph, and not one only the Voter App uses', async () => {
     await tree({
       ...catalogue(),
       'src/routes/contestant/x/+page.svelte':

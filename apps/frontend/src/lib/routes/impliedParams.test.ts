@@ -15,11 +15,11 @@ const ELECTIONS = {
 } satisfies Record<string, ElectionData>;
 
 /**
- * A data root that holds the named elections and every constituency group.
+ * A data root that holds the named elections, ordered as named, and every constituency group.
  */
 function rootWith(...elections: Array<keyof typeof ELECTIONS>): DataRoot {
   const dataRoot = new DataRoot();
-  dataRoot.provideElectionData(elections.map((id) => ELECTIONS[id]));
+  dataRoot.provideElectionData(elections.map((id, order) => ({ ...ELECTIONS[id], order })));
   dataRoot.provideConstituencyData({
     groups: [
       { id: 'nation', constituencyIds: ['whole-country'] },

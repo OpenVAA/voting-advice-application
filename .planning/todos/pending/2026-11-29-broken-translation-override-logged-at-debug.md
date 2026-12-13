@@ -7,6 +7,9 @@ keywords: [overrides, logging, icu, customization, log-level]
 source: "Phases 197-200 code review, IN-03"
 files:
   - apps/frontend/src/lib/i18n/overrides.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Log a translation override that cannot be formatted at warn level

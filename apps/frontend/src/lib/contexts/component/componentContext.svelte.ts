@@ -1,11 +1,10 @@
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext } from 'svelte';
 import { DarkMode } from './darkMode.svelte';
 import { getI18nContext } from '../i18n';
+import { defineContext } from '../utils/defineContext';
 import type { I18nContext } from '../i18n';
 import type { ComponentContext } from './componentContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<ComponentContext>('Component');
 
 /**
  * Svelte 5 class implementation of the component context. It is a leaf COMPOSING context: it forwards the i18n surface and owns the `DarkMode` helper.
@@ -14,7 +13,7 @@ const CONTEXT_KEY = Symbol();
  * They are STABLE references (CLAUDE.md): `locale` is constant within a page lifecycle and `t`/`translate`/`locales` are plain values, so a one-time own-property copy is sufficient.
  *
  * `darkMode` is a delegation GETTER over a private `new DarkMode()` field.
- * A prototype getter is SAFE here because `appContext` reads it via DIRECT property access (`componentCtx.darkMode`) and OVERRIDES it with its own `{ current }` handle — no spread ever needs to carry `darkMode`. There is deliberately no `{ current }` handle re-export: the `DarkMode` class is composed directly and forwarded via the getter.
+ * A prototype getter is SAFE here because `appContext` reads it via DIRECT property access (`componentCtx.darkMode`) and installs its own own-enumerable accessor over it — no spread ever needs to carry `darkMode`. There is deliberately no `{ current }` handle re-export: the `DarkMode` class is composed directly and forwarded via the getter.
  */
 export class ComponentContextProvider implements ComponentContext {
   // i18n surface — declared with definite-assignment; populated as OWN properties in the constructor (spread-safe) via `Object.assign(this, getI18nContext())`.
@@ -36,8 +35,7 @@ export class ComponentContextProvider implements ComponentContext {
 }
 
 export function getComponentContext() {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getComponentContext() called before initComponentContext()');
-  return getContext<ComponentContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -45,7 +43,5 @@ export function getComponentContext() {
  * @returns The context object
  */
 export function initComponentContext(): ComponentContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initComponentContext() called for a second time');
-
-  return setContext<ComponentContext>(CONTEXT_KEY, new ComponentContextProvider());
+  return context.init(() => new ComponentContextProvider());
 }

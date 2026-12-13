@@ -37,22 +37,11 @@ import type {
   SetEntityNominationsResult,
   SetPropertiesOptions,
   SignOutOrigin,
-  StartJobOptions,
-  UnverifiedAnswers,
   UpdateEntityPropertiesResult,
   UserEntity,
   UserSettings,
   WithUserSettings
 } from './dataWriter.type';
-
-/**
- * The value an answer setter resolves to when the write succeeded but its read-back could not be validated (decision **B3**).
- *
- * Declared HERE rather than beside its type in `dataWriter.type.ts` because that module is types-only, as every `.type.ts` under `lib/api/` is; a runtime export there would be the first and would break the convention for every consumer that imports it with `import type`. This module is the runtime base every writer already extends, so the constant is in scope wherever the setters are.
- *
- * Greppable by name on purpose: `grep -rn 'UNVERIFIED_ANSWERS'` enumerates every site that produces or consumes an unverified write, which a bare string literal would not.
- */
-export const UNVERIFIED_ANSWERS: UnverifiedAnswers = 'unverified-answers';
 
 /**
  * The abstract base class that all universal `DataWriter`s should extend.
@@ -210,7 +199,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._requestNameChange(opts);
   }
 
-  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices> {
     if (!opts.id) throw new Error('getNotices: the entity has no id');
     return this._getNotices(opts);
   }
@@ -236,19 +225,12 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsPast, params })) as Array<JobInfo>;
   }
 
-  async startJob(body: StartJobOptions): Promise<JobInfo> {
-    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobStart, body })) as JobInfo;
-  }
-
   async getJobProgress({ jobId }: GetJobProgressOptions): Promise<JobInfo> {
     return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId }) })) as JobInfo;
   }
 
-  async abortJob({ jobId, reason }: AbortJobOptions): Promise<DataApiActionResult> {
-    return (await this.post({
-      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }),
-      body: { reason: reason || 'Admin requested abort' }
-    })) as DataApiActionResult;
+  async abortJob({ jobId }: AbortJobOptions): Promise<DataApiActionResult> {
+    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }) })) as DataApiActionResult;
   }
 
   async abortAllJobs(): Promise<DataApiActionResult> {
@@ -293,7 +275,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     opts: GetNominationParentOptionsOptions
   ): DWReturnType<Array<NominationParentOption> | undefined>;
   protected abstract _requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult>;
-  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined>;
+  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices>;
   protected abstract _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult>;
 }
 

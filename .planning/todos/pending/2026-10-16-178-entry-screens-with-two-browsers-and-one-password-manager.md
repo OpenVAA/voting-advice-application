@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/contestant/components/passwordSetter/PasswordSetter.svelte
 tags: [contestant, frontend, ui, improvement]
 keywords: [manual-check, password-manager, autofill, sign-in, set-password]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## What to do

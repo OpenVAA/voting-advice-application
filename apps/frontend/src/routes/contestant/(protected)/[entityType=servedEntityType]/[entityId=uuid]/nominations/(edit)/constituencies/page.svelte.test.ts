@@ -43,7 +43,7 @@ const CANDIDATE: UserEntity = {
 
 const PARTY: UserEntity = { type: 'organization', id: ENTITY_ID, name: 'Alpha Party', confirmed: true };
 
-/** The election held by region, and the election held by municipality in the shape given. With `withCounty`, a county election held by region too, over the same group as the regional one, between the two. */
+/** The election held by region, and the election held by municipality in the shape given. With `withCounty`, a county election held by region too, over the same group as the regional one, between the two. The elections are ordered as listed. */
 function electionsOf({
   municipalShape,
   withCounty
@@ -52,7 +52,7 @@ function electionsOf({
     { id: 'regional', name: 'Regional', constituencyGroupIds: ['regions'] },
     ...(withCounty ? [{ id: 'county', name: 'County', constituencyGroupIds: ['regions'] }] : []),
     { id: 'municipal', name: 'Municipal', constituencyGroupIds: ['municipalities'], nominationShape: municipalShape }
-  ];
+  ].map((election, order) => ({ ...election, order }));
 }
 
 /** Two regions, and three municipalities: one in each region and one that lies in no region. */
@@ -71,7 +71,7 @@ const CONSTITUENCY_DATA = {
     { id: 'municipality-1a', name: 'Municipality 1a', parentId: 'region-1' },
     { id: 'municipality-2a', name: 'Municipality 2a', parentId: 'region-2' },
     { id: 'municipality-x', name: 'Municipality X' }
-  ]
+  ].map((constituency, order) => ({ ...constituency, order }))
 };
 
 /** A data root that holds the elections and their constituencies. A candidate can stand in the municipal election only in a shape that admits one. */
@@ -102,7 +102,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, () => ({
 vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }));
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({

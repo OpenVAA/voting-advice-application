@@ -3,19 +3,19 @@
  *
  * Run it from `apps/frontend`:
  *
- *   yarn workspace @openvaa/frontend translation-review:export --locale fi --out <dir> [--shortened <file.md>] [--widths <file.json>]
+ *   yarn workspace @openvaa/frontend translation-review:export --locale fi --out <dir> [--since <rev>] [--shortened <file.md>] [--widths <file.json>]
  *
- * A relative path is resolved against `apps/frontend`, the directory `yarn workspace` runs the script in; pass absolute paths from elsewhere. `--shortened` is a markdown file holding either the single line `none` or a table with the header `| key | locale | old | new | why |`, its separator row and one row per string shortened to fit a phone width (`|` in a text written `\|`). `--widths` is a JSON file `{ viewportWidth, measuredAt, kinds: { button|tab|radio|h1: { boxPx, avgGlyphPx } } }` of measured label boxes. Any other shape of either exits with 2.
+ * A relative path is resolved against `apps/frontend`, the directory `yarn workspace` runs the script in; pass absolute paths from elsewhere. `--shortened` is a markdown file holding either the single line `none` or a table with the header `| key | locale | old | new | why |`, its separator row and one row per string shortened to fit a phone width (`|` in a text written `\|`). `--widths` is a JSON file `{ viewportWidth, measuredAt, kinds: { button|tab|radio|h1: { boxPx, avgGlyphPx } } }` of measured label boxes. Any other shape of either exits with 2. `--since` names the git revision the Admin App drafts are read against: the Admin App strings added or changed since it form the sheet's section 3, and a revision git does not know exits with 2. Without it the sheet has no section 3.
  */
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { CannotDecideError, writeCsv } from './csv.ts';
+import { parseArgs } from 'node:util';
+import { FRONTEND_DIR, runMain } from './cli.ts';
+import { ReviewInputError, writeCsv } from './csv.ts';
 import { buildKeyUsage, WIDTH_KINDS } from './keyUsage.ts';
 import {
-  ADMIN_DRAFT_BASE,
   ADMIN_FILE_PREFIX,
   CONTESTANT_FILE_PREFIX,
   FLOW_ORDER,
@@ -31,16 +31,77 @@ import {
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  ADMIN_RECOVERY_MAIL_TEMPLATES,
+  ADMIN_SIGN_IN_MAIL_TEMPLATES,
   RECOVERY_MAIL_TEMPLATES,
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,
   SIGN_IN_MAIL_TEMPLATES
 } from '../../../supabase/supabase/functions/_shared/mailTemplates.ts';
-import { collectStrings } from '../../src/lib/i18n/utils/messageCatalog.ts';
+import { collectStrings } from '../i18n/messageCatalog.ts';
 import type { KeyUsage, WidthKind } from './keyUsage.ts';
 import type { ReviewLocale, Section } from './reviewScope.ts';
 
-/** `apps/frontend`. */
-const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+/** Options for {@link exportReviewSheets}. */
+export interface ExportReviewSheetsOptions {
+  locale: ReviewLocale;
+  /** The directory `<locale>.csv` and `<locale>.json` are written to. */
+  outDir: string;
+  messagesDir?: string;
+  srcDir?: string;
+  mailTemplates?: MailTemplates;
+  /** The git revision the Admin App drafts are read against with {@link readDraftKeys}; without it and without `draftKeys` there are none. */
+  since?: string;
+  /** The Admin App drafts, given instead of `since`. */
+  draftKeys?: ReadonlySet<string>;
+  shortened?: ReadonlyArray<ShortenedEntry>;
+  widths?: Widths;
+}
+
+/**
+ * Write a locale's sheet and its JSON twin.
+ * @param options - See {@link ExportReviewSheetsOptions}.
+ * @returns The number of rows in each section.
+ */
+export async function exportReviewSheets({
+  locale,
+  outDir,
+  messagesDir = path.join(FRONTEND_DIR, 'messages'),
+  srcDir = path.join(FRONTEND_DIR, 'src'),
+  mailTemplates = MAIL_TEMPLATES,
+  since,
+  draftKeys,
+  shortened,
+  widths
+}: ExportReviewSheetsOptions): Promise<Record<Section, number>> {
+  assertReviewLocale(locale);
+  const rows = buildReviewRows({
+    locale,
+    messagesDir,
+    mailTemplates,
+    keyUsage: buildKeyUsage({ srcDir, messagesDir }),
+    draftKeys: draftKeys ?? (since ? readDraftKeys(locale, messagesDir, since) : new Set()),
+    shortened,
+    widths
+  });
+  await fs.promises.mkdir(outDir, { recursive: true });
+  const cells = rows.map((row) => [
+    `${row.section} ${SECTIONS[row.section]}`,
+    row.id,
+    row.key,
+    row.en,
+    row.current,
+    row.whereShown,
+    row.widthLimit,
+    row.note,
+    row.corrected,
+    row.reviewerComment
+  ]);
+  await fs.promises.writeFile(path.join(outDir, `${locale}.csv`), writeCsv([[...COLUMNS], ...cells]));
+  await fs.promises.writeFile(path.join(outDir, `${locale}.json`), JSON.stringify({ locale, rows }, null, 2) + '\n');
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as Record<Section, number>;
+  for (const row of rows) counts[row.section]++;
+  return counts;
+}
 
 /** The mails' sentences by the name of their constant, then by locale and part. */
 export type MailTemplates = Readonly<
@@ -52,6 +113,8 @@ export const MAIL_TEMPLATES: MailTemplates = {
   SIGN_IN_MAIL_TEMPLATES,
   RECOVERY_MAIL_TEMPLATES,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  ADMIN_SIGN_IN_MAIL_TEMPLATES,
+  ADMIN_RECOVERY_MAIL_TEMPLATES,
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES
 };
@@ -83,22 +146,6 @@ export interface ReviewRow {
   corrected: string;
   reviewerComment: string;
   section: Section;
-}
-
-/** One string shortened to fit a phone width. */
-export interface ShortenedEntry {
-  key: string;
-  locale: 'en' | 'fi' | 'sv';
-  old: string;
-  new: string;
-  why: string;
-}
-
-/** Measured label boxes at a phone width. */
-export interface Widths {
-  viewportWidth: number;
-  measuredAt: string;
-  kinds: Partial<Record<WidthKind, { boxPx: number; avgGlyphPx: number }>>;
 }
 
 /** Options for {@link buildReviewRows}. */
@@ -249,20 +296,29 @@ function readStrings(file: string): Array<[string, string]> {
 
 function assertReviewLocale(locale: string): asserts locale is ReviewLocale {
   if (!(REVIEW_LOCALES as ReadonlyArray<string>).includes(locale))
-    throw new CannotDecideError(
+    throw new ReviewInputError(
       `The locale "${locale}" is not reviewed here: a sheet is made for ${REVIEW_LOCALES.join(' or ')} only.`
     );
 }
 
 /**
- * The Admin App strings of a locale added or changed since the draft base commit, read with `git show`.
+ * The Admin App strings of a locale added or changed since a git revision, read with `git show`.
  * @param locale - The locale.
  * @param messagesDir - `apps/frontend/messages` of a git working tree.
- * @param base - The commit to compare with.
+ * @param since - The revision to compare with.
  * @returns The keys, plural variant suffix included.
+ * @throws A {@link ReviewInputError} when git does not know the revision.
  */
-export function readDraftKeys(locale: ReviewLocale, messagesDir: string, base = ADMIN_DRAFT_BASE): Set<string> {
+export function readDraftKeys(locale: ReviewLocale, messagesDir: string, since: string): Set<string> {
   const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: messagesDir, encoding: 'utf8' }).trim();
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${since}^{commit}`], {
+      cwd: repoRoot,
+      stdio: 'ignore'
+    });
+  } catch {
+    throw new ReviewInputError(`The revision "${since}" given with --since is not a commit of this repository.`);
+  }
   const localeDir = path.join(messagesDir, locale);
   const keys = new Set<string>();
   for (const file of fs.readdirSync(localeDir).filter((name) => name.startsWith(ADMIN_FILE_PREFIX))) {
@@ -271,19 +327,36 @@ export function readDraftKeys(locale: ReviewLocale, messagesDir: string, base = 
     let before = new Map<string, string>();
     try {
       const old: Array<[string, string]> = [];
-      const content = execFileSync('git', ['show', `${base}:${relative}`], {
+      const content = execFileSync('git', ['show', `${since}:${relative}`], {
         cwd: repoRoot,
         encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore']
+        stdio: ['ignore', 'pipe', 'pipe']
       });
       collectStrings(JSON.parse(content), '', old);
       before = new Map(old);
-    } catch {
-      // The file did not exist at the base commit, so every string of it is a draft.
+    } catch (error) {
+      if (!isMissingAtRevision(error)) throw error;
     }
     for (const [key, text] of readStrings(full)) if (before.get(key) !== text) keys.add(key);
   }
   return keys;
+}
+
+/**
+ * Whether a failed `git show <rev>:<path>` failed because the file did not exist at the revision, so every string of it is a draft.
+ */
+function isMissingAtRevision(error: unknown): boolean {
+  const stderr = String((error as { stderr?: unknown }).stderr ?? '');
+  return stderr.includes('does not exist in') || stderr.includes('exists on disk, but not in');
+}
+
+/** One string shortened to fit a phone width. */
+export interface ShortenedEntry {
+  key: string;
+  locale: 'en' | 'fi' | 'sv';
+  old: string;
+  new: string;
+  why: string;
 }
 
 /** The header row of a `--shortened` table. */
@@ -293,7 +366,7 @@ const SHORTENED_HEADER = '| key | locale | old | new | why |';
  * Read a `--shortened` file.
  * @param text - The file's text.
  * @returns The shortened strings; none for the single line `none`.
- * @throws A {@link CannotDecideError} for any other shape.
+ * @throws A {@link ReviewInputError} for any other shape.
  */
 export function parseShortened(text: string): Array<ShortenedEntry> {
   const lines = text
@@ -302,32 +375,39 @@ export function parseShortened(text: string): Array<ShortenedEntry> {
     .filter(Boolean);
   if (lines.length === 1 && lines[0] === 'none') return [];
   if (lines[0] !== SHORTENED_HEADER || !/^\|(\s*:?-+:?\s*\|){5}$/.test(lines[1] ?? ''))
-    throw new CannotDecideError(
+    throw new ReviewInputError(
       `The shortened-strings file must be the single line "none" or a table headed "${SHORTENED_HEADER}" and its separator row.`
     );
   return lines.slice(2).map((line, index) => {
     const cells = line.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
     if (cells.length !== 7 || cells[0] !== '' || cells[6] !== '')
-      throw new CannotDecideError(`Row ${index + 1} of the shortened-strings table does not have five cells.`);
+      throw new ReviewInputError(`Row ${index + 1} of the shortened-strings table does not have five cells.`);
     const [key, locale, old, now, why] = cells.slice(1, 6);
     if (locale !== 'en' && locale !== 'fi' && locale !== 'sv')
-      throw new CannotDecideError(`Row ${index + 1} of the shortened-strings table names the locale "${locale}".`);
+      throw new ReviewInputError(`Row ${index + 1} of the shortened-strings table names the locale "${locale}".`);
     return { key, locale, old, new: now, why };
   });
+}
+
+/** Measured label boxes at a phone width. */
+export interface Widths {
+  viewportWidth: number;
+  measuredAt: string;
+  kinds: Partial<Record<WidthKind, { boxPx: number; avgGlyphPx: number }>>;
 }
 
 /**
  * Read a `--widths` file.
  * @param text - The file's text.
  * @returns The measured widths.
- * @throws A {@link CannotDecideError} for any other shape.
+ * @throws A {@link ReviewInputError} for any other shape.
  */
 export function parseWidths(text: string): Widths {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    throw new CannotDecideError('The widths file is not JSON.');
+    throw new ReviewInputError('The widths file is not JSON.');
   }
   const record = value as Partial<Widths> | null;
   if (
@@ -338,113 +418,48 @@ export function parseWidths(text: string): Widths {
     typeof record.kinds !== 'object' ||
     record.kinds === null
   )
-    throw new CannotDecideError(
+    throw new ReviewInputError(
       'The widths file must hold a number viewportWidth, a string measuredAt and an object kinds.'
     );
   for (const [kind, box] of Object.entries(record.kinds as Record<string, unknown>)) {
     if (!(WIDTH_KINDS as ReadonlyArray<string>).includes(kind))
-      throw new CannotDecideError(`The widths file names the kind "${kind}"; the kinds are ${WIDTH_KINDS.join(', ')}.`);
+      throw new ReviewInputError(`The widths file names the kind "${kind}"; the kinds are ${WIDTH_KINDS.join(', ')}.`);
     const { boxPx, avgGlyphPx } = (box ?? {}) as { boxPx?: unknown; avgGlyphPx?: unknown };
     if (typeof boxPx !== 'number' || typeof avgGlyphPx !== 'number' || boxPx <= 0 || avgGlyphPx <= 0)
-      throw new CannotDecideError(`The widths of "${kind}" must be positive numbers boxPx and avgGlyphPx.`);
+      throw new ReviewInputError(`The widths of "${kind}" must be positive numbers boxPx and avgGlyphPx.`);
   }
   return record as Widths;
 }
 
-/** Options for {@link exportReviewSheets}. */
-export interface ExportReviewSheetsOptions {
-  locale: ReviewLocale;
-  /** The directory `<locale>.csv` and `<locale>.json` are written to. */
-  outDir: string;
-  messagesDir?: string;
-  srcDir?: string;
-  mailTemplates?: MailTemplates;
-  /** The Admin App drafts; read with {@link readDraftKeys} when not given. */
-  draftKeys?: ReadonlySet<string>;
-  shortened?: ReadonlyArray<ShortenedEntry>;
-  widths?: Widths;
-}
-
-/**
- * Write a locale's sheet and its JSON twin.
- * @param options - See {@link ExportReviewSheetsOptions}.
- * @returns The number of rows in each section.
- */
-export async function exportReviewSheets({
-  locale,
-  outDir,
-  messagesDir = path.join(FRONTEND_DIR, 'messages'),
-  srcDir = path.join(FRONTEND_DIR, 'src'),
-  mailTemplates = MAIL_TEMPLATES,
-  draftKeys,
-  shortened,
-  widths
-}: ExportReviewSheetsOptions): Promise<Record<Section, number>> {
-  assertReviewLocale(locale);
-  const rows = buildReviewRows({
-    locale,
-    messagesDir,
-    mailTemplates,
-    keyUsage: buildKeyUsage({ srcDir, messagesDir }),
-    draftKeys: draftKeys ?? readDraftKeys(locale, messagesDir),
-    shortened,
-    widths
-  });
-  await fs.promises.mkdir(outDir, { recursive: true });
-  const cells = rows.map((row) => [
-    `${row.section} ${SECTIONS[row.section]}`,
-    row.id,
-    row.key,
-    row.en,
-    row.current,
-    row.whereShown,
-    row.widthLimit,
-    row.note,
-    row.corrected,
-    row.reviewerComment
-  ]);
-  await fs.promises.writeFile(path.join(outDir, `${locale}.csv`), writeCsv([[...COLUMNS], ...cells]));
-  await fs.promises.writeFile(path.join(outDir, `${locale}.json`), JSON.stringify({ locale, rows }, null, 2) + '\n');
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as Record<Section, number>;
-  for (const row of rows) counts[row.section]++;
-  return counts;
-}
-
-/**
- * Whether this module is the program `node` or `tsx` was started with.
- */
-function isMainModule(): boolean {
-  const entry = process.argv[1];
-  return !!entry && fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url));
-}
-
-/**
- * The value of each `--name value` pair of the command line.
- */
-function readFlags(argv: ReadonlyArray<string>): Map<string, string> {
-  const flags = new Map<string, string>();
-  for (let i = 0; i < argv.length; i += 2) {
-    if (!argv[i].startsWith('--') || argv[i + 1] === undefined)
-      throw new CannotDecideError(`Unexpected argument "${argv[i]}": every flag takes a value.`);
-    flags.set(argv[i].slice(2), argv[i + 1]);
-  }
-  return flags;
-}
-
 async function main(): Promise<void> {
-  const flags = readFlags(process.argv.slice(2));
-  const locale = flags.get('locale') ?? '';
-  const out = flags.get('out');
-  if (!out)
-    throw new CannotDecideError('Usage: --locale fi|sv --out <dir> [--shortened <file.md>] [--widths <file.json>]');
+  let values: { locale?: string; out?: string; since?: string; shortened?: string; widths?: string };
+  try {
+    ({ values } = parseArgs({
+      args: process.argv.slice(2),
+      options: {
+        locale: { type: 'string' },
+        out: { type: 'string' },
+        since: { type: 'string' },
+        shortened: { type: 'string' },
+        widths: { type: 'string' }
+      },
+      strict: true
+    }));
+  } catch (error) {
+    throw new ReviewInputError(error instanceof Error ? error.message : String(error));
+  }
+  const locale = values.locale ?? '';
+  if (!values.out)
+    throw new ReviewInputError(
+      'Usage: --locale fi|sv --out <dir> [--since <rev>] [--shortened <file.md>] [--widths <file.json>]'
+    );
   assertReviewLocale(locale);
-  const shortenedFile = flags.get('shortened');
-  const widthsFile = flags.get('widths');
   const counts = await exportReviewSheets({
     locale,
-    outDir: path.resolve(out),
-    shortened: shortenedFile ? parseShortened(fs.readFileSync(path.resolve(shortenedFile), 'utf8')) : [],
-    widths: widthsFile ? parseWidths(fs.readFileSync(path.resolve(widthsFile), 'utf8')) : undefined
+    outDir: path.resolve(values.out),
+    since: values.since,
+    shortened: values.shortened ? parseShortened(fs.readFileSync(path.resolve(values.shortened), 'utf8')) : [],
+    widths: values.widths ? parseWidths(fs.readFileSync(path.resolve(values.widths), 'utf8')) : undefined
   });
   for (const [section, count] of Object.entries(counts))
     console.info(`${String(count).padStart(5)}  ${section} ${SECTIONS[Number(section) as Section]}`);
@@ -453,9 +468,4 @@ async function main(): Promise<void> {
   );
 }
 
-if (isMainModule()) {
-  main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(error instanceof CannotDecideError ? 2 : 1);
-  });
-}
+runMain(import.meta.url, main);

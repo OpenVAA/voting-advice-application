@@ -43,9 +43,6 @@ A non-exhaustive list of the application features.
 - Using Supabase Studio
 - Using a json import tool
 - Using a custom Admin UI (to be added in [`0.2 Akita`](/about/roadmap))
-- Support for a local version with static data (partial: the server-side adapter exists, but the app does not currently read from it; see [Data API and adapters](/developers-guide/frontend/data-api-and-adapters#the-server-side-local-adapter))
-  - Data provided as flat json files
-  - Does not support the Contestant App
 
 ### Elections and Constituencies
 

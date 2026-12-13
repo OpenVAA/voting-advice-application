@@ -10,7 +10,8 @@
  * ## The validity signal
  *
  * Callers pass `validWhenEnabled` — a Locator for a control that is enabled iff the current selection is a VALID answer:
- *   - contestant app → `contestant-questions-save` (Save gates on the question's `isAnswered`, which checks the count against its `effectiveMinSelections` and `effectiveMaxSelections`).
+ *   - contestant app → `contestant-questions-save` (Save gates on
+ *     `isMultiChoiceCountValid`, multiChoiceValidity.ts).
  *   - voter app → `question-delete` (enabled iff an answer is persisted, and an
  *     out-of-range multi-choice selection is NEVER persisted —
  *     (voters)/(located)/questions/+layout.svelte handleAnswer).

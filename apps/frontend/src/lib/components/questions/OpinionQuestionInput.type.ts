@@ -24,7 +24,7 @@ export type OpinionQuestionInputProps = QuestionInputProps & {
   otherLabel?: string;
   /**
    * Bindable. `true` when the current selection constitutes a saveable answer.
-   * The multi-choice and ranking branches compute it from the question's `isAnswered`, which checks the number chosen against the question's `effectiveMinSelections` and `effectiveMaxSelections`, so zero selections is always invalid-as-unanswered; all other branches leave it `true`. Callers use it to gate Save (candidate) or keep the action button as Skip (voter) — the component itself never disables anything. Both branches assign it SYNCHRONOUSLY before the bubbled `onChange`, so a caller reading it inside the same onChange stack sees fresh validity.
+   * The multi-choice and ranking branches compute it by delegating to `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's `effectiveMinSelections` and `effectiveMaxSelections`, so zero selections is always invalid-as-unanswered; all other branches leave it `true`. Callers use it to gate Save (candidate) or keep the action button as Skip (voter) — the component itself never disables anything. Both branches assign it SYNCHRONOUSLY before the bubbled `onChange`, so a caller reading it inside the same onChange stack sees fresh validity.
    * @default true
    */
   valid?: boolean;

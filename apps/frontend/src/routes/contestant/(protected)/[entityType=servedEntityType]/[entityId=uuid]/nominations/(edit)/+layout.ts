@@ -9,7 +9,7 @@
  *
  * Every redirect is the same one, with status 307 and the nominations view of the entity as its target. It carries no notice and no query parameter: the view is the explanation. The target is built with `buildRoute` from a route key and the two params the route's matchers admitted, so nothing of the requested path reaches it.
  *
- * The load takes `params` and `parent` from the event and nothing else. It reads the `entityType` and `entityId` params alone, and no `url` property and no `route`, so it runs on entry to the editor and again whenever its parent, the entity load, reruns, which the entity layout makes it do after every navigation inside the entity, a navigation between two steps included. A redirect can therefore send the user out of the editor mid-way when the facts change between two steps. The elections and constituencies a step's address names are read by that step's own page load and not here.
+ * The load takes `params` and `parent` from the event and nothing else. It reads the `entityType` and `entityId` params alone, and no `url` property and no `route`, so it runs on entry to the editor and again whenever its parent, the entity load, reruns, which the entity layout makes it do when a navigation moves to another section of the entity, and not on a navigation between two steps. The elections and constituencies a step's address names are read by that step's own page load and not here.
  */
 
 import { redirect } from '@sveltejs/kit';

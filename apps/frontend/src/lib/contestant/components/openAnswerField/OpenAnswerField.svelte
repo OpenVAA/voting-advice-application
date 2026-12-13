@@ -30,6 +30,7 @@
 -->
 
 <script lang="ts">
+  import { isEmptyValue } from '@openvaa/data';
   import { tick } from 'svelte';
   import { Input } from '#lib/components/input/index.ts';
   import { textareaClass } from '#lib/components/input/shared.ts';
@@ -56,11 +57,7 @@
   const EXPAND_MS = 200;
 
   /** Whether the open answer holds any text. */
-  const hasText = $derived(
-    typeof value === 'string'
-      ? value.trim() !== ''
-      : !!value && Object.values(value).some((text) => typeof text === 'string' && text.trim() !== '')
-  );
+  const hasText = $derived(!isEmptyValue(value));
 
   /** The text typed into the compact field, which the full field shows until the caller hands it back as `value`. */
   let typed = $state.raw<LocalizedString | string | undefined>();
@@ -151,7 +148,7 @@
       aria-label={label}
       placeholder={label}
       {disabled}
-      class="{textareaClass} min-h-touch w-full"
+      class="{textareaClass} min-h-touch placeholder:text-secondary w-full"
       oninput={handleCompactInput}
       data-testid="{testId}-compact"></textarea>
   {/if}

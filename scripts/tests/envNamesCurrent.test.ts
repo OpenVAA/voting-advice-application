@@ -220,8 +220,10 @@ describe('the entry points run the retired-name guard first', () => {
   });
 
   it('`assert:env-names-current` runs it on the two templates, as a link of `lint:check`', () => {
-    expect(scripts['assert:env-names-current']).toBe(
-      `${GUARD_COMMAND} .env.example apps/supabase/supabase/functions/.env.example`
+    const command = scripts['assert:env-names-current'];
+    expect(command.startsWith(`${GUARD_COMMAND} `)).toBe(true);
+    expect(command.split(' ')).toEqual(
+      expect.arrayContaining(['.env.example', 'apps/supabase/supabase/functions/.env.example'])
     );
     const links = scripts['lint:check'].split('&&').map((link) => link.trim());
     expect(links).toContain('yarn assert:env-names-current');

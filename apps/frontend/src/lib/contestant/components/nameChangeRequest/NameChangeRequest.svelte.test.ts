@@ -1,5 +1,5 @@
 /**
- * `NameChangeRequest.svelte`, mounted for real with the real `EntityProfileFields` and `Modal` below it, against a fake app context whose `t` returns its key with its parameters, and a fake notices state: which name state offers a request, what the dialog sends and shows for each answer, the pending request, the decided notices and their dismissal, and act-as.
+ * `NameChangeRequest.svelte`, mounted for real with the real `EntityProfileFields` and `Modal` below it, against a fake app context whose `t` returns its key with its parameters and whose data root formats a candidate's name as `Last, First`, and a fake notices state: which name state offers a request, what the dialog sends and shows for each answer, the pending request, the decided notices and their dismissal, act-as, and the `nameChange_requested` event.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -7,19 +7,28 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { EntityNotice, EntityNotices } from '@openvaa/app-shared';
 import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
-import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
 import type { EntityNoticesState } from '#lib/contestant/utils/entityNotices.svelte.ts';
+import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
 import type { NameChangeRequestProps } from './NameChangeRequest.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
+    track,
     get locale() {
       return 'en';
+    },
+    get dataRoot() {
+      return {
+        formatCandidateName: ({ object }: { object: { firstName: string; lastName: string } }) =>
+          `${object.lastName}, ${object.firstName}`
+      };
     }
   })
 }));
@@ -53,6 +62,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  track.mockClear();
 });
 
 const CANDIDATE_NAMES: EntityProfileFieldValues = { text: { firstName: 'Ada', lastName: 'Alpha' }, byLocale: {} };
@@ -76,7 +86,7 @@ const PARENT: EntityNotice = {
   id: 'notice-3',
   status: 'rejected',
   nomination_id: 'nom-1',
-  details: { requested: 'Party', outcome: 'rejected' },
+  details: { requested: 'Party' },
   reason: null,
   decided_at: '2026-12-01T10:00:00Z'
 };
@@ -109,7 +119,7 @@ function fakeNotices(initial: EntityNotices | undefined) {
 
 function render(props: Partial<NameChangeRequestProps> & { notices: EntityNoticesState }) {
   const requestNameChange = vi.fn(async (): Promise<RequestNameChangeResult> => ({
-    type: 'ok',
+    type: 'success',
     id: 'r1',
     version: 'v1'
   }));
@@ -123,7 +133,6 @@ function render(props: Partial<NameChangeRequestProps> & { notices: EntityNotice
       currentNames: CANDIDATE_NAMES,
       nameState: 'locked-confirmed',
       editingLocked: false,
-      actAs: false,
       requestNameChange,
       onStale,
       ...props
@@ -226,6 +235,7 @@ describe('NameChangeRequest — the dialog', () => {
     expect(requestNameChange).toHaveBeenCalledWith({ first_name: 'Ada', last_name: 'King' });
     expect(notices.state.load).toHaveBeenCalled();
     expect(dialog.hasAttribute('open')).toBe(false);
+    expect(track.mock.calls).toEqual([['nameChange_requested']]);
   });
 
   it('sends on Enter in a field typed in and not yet committed', async () => {
@@ -273,7 +283,7 @@ describe('NameChangeRequest — the dialog', () => {
 
   it.each([
     ['locked', 'contestantApp.basicInfo.nameRequest.refused.locked', true],
-    ['not-confirmed', 'contestantApp.basicInfo.nameRequest.refused.notConfirmed', true],
+    ['notConfirmed', 'contestantApp.basicInfo.nameRequest.refused.notConfirmed', true],
     ['forbidden', 'contestantApp.basicInfo.nameRequest.refused.failure', false],
     ['failure', 'contestantApp.basicInfo.nameRequest.refused.failure', false]
   ] as const)('stays open with its values and says why on %s', async (type, key, stale) => {
@@ -282,14 +292,20 @@ describe('NameChangeRequest — the dialog', () => {
     const dialog = await openDialog(target);
     const lastName = one(dialog, 'name-request-profile-last-name') as HTMLInputElement;
     commit(lastName, 'King');
+    const region = dialog.querySelector('form > [aria-live="assertive"]');
+    expect(region).not.toBeNull();
+    expect(region!.childElementCount).toBe(0);
 
     submitOf(target).click();
     await settle();
 
     expect(dialog.hasAttribute('open')).toBe(true);
-    expect(one(dialog, 'profile-name-request-problem').textContent).toBe(key);
+    const problem = one(dialog, 'profile-name-request-problem');
+    expect(problem.parentElement).toBe(region);
+    expect(problem.textContent?.trim().endsWith(key)).toBe(true);
     expect((one(dialog, 'name-request-profile-last-name') as HTMLInputElement).value).toBe('King');
     expect(onStale).toHaveBeenCalledTimes(stale ? 1 : 0);
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('sends an organization’s names by locale, trimmed, with its short name', async () => {
@@ -352,11 +368,11 @@ describe('NameChangeRequest — a pending request', () => {
     notices: []
   };
 
-  it('shows the requested names as waiting, and opens the dialog with them to replace the request', async () => {
+  it('shows the requested names, formatted by the data root, as waiting, and opens the dialog with them to replace the request', async () => {
     const { target } = render({ notices: fakeNotices(PENDING).state });
 
     expect(one(target, 'profile-name-request-pending').textContent).toBe(
-      'contestantApp.basicInfo.nameRequest.pending{"names":"Ada King"}'
+      'contestantApp.basicInfo.nameRequest.pending{"names":"King, Ada"}'
     );
     expect(one(target, 'profile-name-request-open').textContent).toContain(
       'contestantApp.basicInfo.nameRequest.openReplace'
@@ -381,8 +397,23 @@ describe('NameChangeRequest — a pending request', () => {
     });
 
     expect(one(target, 'profile-name-request-pending').textContent).toBe(
-      'contestantApp.basicInfo.nameRequest.pending{"names":"New Party (NP)"}'
+      t('contestantApp.basicInfo.nameRequest.pending', {
+        names: t('contestantApp.basicInfo.nameRequest.nameWithShortName', { name: 'New Party', shortName: 'NP' })
+      })
     );
+  });
+
+  it('puts a request that lands into the status region rendered before it', () => {
+    const notices = fakeNotices(NO_NOTICES);
+    const { target } = render({ notices: notices.state });
+    const region = target.querySelector('[role="status"]');
+    expect(region).not.toBeNull();
+    expect(region!.childElementCount).toBe(0);
+
+    notices.set(PENDING);
+    flushSync();
+
+    expect(one(target, 'profile-name-request-pending').parentElement).toBe(region);
   });
 });
 
@@ -392,11 +423,11 @@ describe('NameChangeRequest — decided notices', () => {
 
     const shown = target.querySelectorAll('[data-testid="profile-name-request-notice"]');
     expect(shown).toHaveLength(2);
-    expect(shown[0].textContent).toContain('contestantApp.basicInfo.nameRequest.rejected{"names":"Ada King"}');
+    expect(shown[0].textContent).toContain('contestantApp.basicInfo.nameRequest.rejected{"names":"King, Ada"}');
     const reason = one(shown[0], 'profile-name-request-reason');
     expect(reason.textContent).toContain('<b>Not</b> a legal name');
     expect(reason.querySelector('b')).toBeNull();
-    expect(shown[1].textContent).toContain('contestantApp.basicInfo.nameRequest.approved{"names":"Ada King"}');
+    expect(shown[1].textContent).toContain('contestantApp.basicInfo.nameRequest.approved{"names":"King, Ada"}');
     expect(query(shown[1], 'profile-name-request-reason')).toBeNull();
   });
 
@@ -410,14 +441,19 @@ describe('NameChangeRequest — decided notices', () => {
     expect(notices.state.dismiss).toHaveBeenCalledWith('notice-1');
   });
 
-  it('says a dismissal failed', () => {
+  it('says a dismissal failed in the live region rendered before the failure', () => {
     const notices = fakeNotices({ pending: null, notices: [REJECTED] });
     const { target } = render({ notices: notices.state });
+    const region = target.firstElementChild!.querySelector(':scope > [aria-live="assertive"]');
+    expect(region).not.toBeNull();
+    expect(region!.childElementCount).toBe(0);
 
     notices.fail('dismiss');
     flushSync();
 
-    expect(target.textContent).toContain('contestantApp.basicInfo.nameRequest.dismissFailed');
+    const failure = one(target, 'profile-name-request-dismiss-failed');
+    expect(failure.parentElement).toBe(region);
+    expect(failure.textContent).toContain('contestantApp.basicInfo.nameRequest.dismissFailed');
   });
 
   it('shows the notices in every name state', () => {
@@ -434,7 +470,6 @@ describe('NameChangeRequest — an administrator acting as the entity', () => {
   it('shows the pending request and the notices with no request and no dismissal', () => {
     const { target } = render({
       nameState: 'locked-act-as',
-      actAs: true,
       notices: fakeNotices({
         pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'King' } },
         notices: [REJECTED]

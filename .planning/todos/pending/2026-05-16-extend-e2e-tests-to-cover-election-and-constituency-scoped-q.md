@@ -18,6 +18,9 @@ related:
 resolves_phase: 120
 tags: [voter, contestant, dev-seed, tests, improvement]
 keywords: [question-scoping, constituency, election, e2e, categories]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Cross-reference (added 2026-05-23)

@@ -3,11 +3,11 @@
  *
  * Function-fixture for the pages of one entity of the Contestant App: its home, its profile, its questions list, the page of one of its questions and its preview, reached by their URL under the entity or in the form that names no entity, and the entity's draft in browser storage.
  *
- * `open`, `openWithoutEntity` and `requestHome` load a new document and assert nothing, so the server decides what the browser is shown from the rows it reads in that request and the caller asserts where it ended. `openHome` and `openQuestion` load a new document and wait for that page. A step that asserts where the browser ended names the entity: two entities of one type differ in the URL by their id alone, so the address is matched as the exact path of that page of that entity.
+ * Every request* step (`request`, `requestWithoutEntity`, `requestHome`) loads a new document and asserts nothing, so the server decides what the browser is shown from the rows it reads in that request and the caller asserts where it ended. Every open* step (`openHome`, `openQuestion`) loads a new document and waits for that page. A step that asserts where the browser ended names the entity: two entities of one type differ in the URL by their id alone, so the address is matched as the exact path of that page of that entity.
  *
  * Surface:
- *  - open(entity, entityPage)       — load the URL of that page under the entity.
- *  - openWithoutEntity(entityPage)  — load the URL of that page in the form that names no entity.
+ *  - request(entity, entityPage)    — load the URL of that page under the entity and assert nothing.
+ *  - requestWithoutEntity(entityPage) — load the URL of that page in the form that names no entity and assert nothing.
  *  - homePath(entity)               — the path of the entity's home.
  *  - requestHome(entity)            — load the entity's home and assert nothing.
  *  - openHome(entity)               — load the entity's home and wait for it.
@@ -19,26 +19,33 @@
  *  - expectHomeHeadingNames(entity) — the home's first-level heading names the entity.
  *  - expectHomeHeadingFocused()     — the first-level heading has focus.
  *  - expectOnProfile(entity)        — the URL is that entity's profile and its identity section is shown.
- *  - expectOnQuestions(entity)      — the URL is that entity's questions list and the list's intro is shown.
+ *  - expectOnQuestionsIntro(entity) — the URL is that entity's questions list and the list's intro is shown.
  *  - expectQuestionsStart()         — the questions list offers its start button, which it shows only to an entity that has answered no opinion question.
- *  - expectOnQuestionsOverview(entity) — the URL is that entity's questions list and its list of questions is shown.
+ *  - expectOnQuestionsList(entity)  — the URL is that entity's questions list and its list of questions is shown.
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
  *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
  *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
  *
- * An entity is given in one of two shapes: one that carries its row id (`ContestantEntityWithId`), or the `EntityGrantTarget` an editor grant names, whose id is read with the service role by its external id. A question is given by its row id or as `{ externalId }`, read the same way. A step that has to read an id throws when the fixture was created without a service-role client.
+ * An entity is given in one of two shapes: one that carries its row id (`ContestantEntityWithId`), or the `EntityGrantTarget` an editor grant names, whose id is read with the service role by its external id. A question is given by its row id or as `{ externalId }`, read the same way.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
 
 import { expect } from '@playwright/test';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { PROFILE_SAVE_TIMEOUT, SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import {
+  followLinkInsideTheApp,
+  PROFILE_SAVE_TIMEOUT,
+  SIGN_IN_REDIRECT_TIMEOUT,
+  TIMEOUTS,
+  waitForNavigationFocusReset
+} from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { DRAFT_KEY_STEM } from '../../utils/contestantDrafts';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { questionId } from '../../utils/permStateSteps';
 import { testIds } from '../../utils/testIds';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Page } from '@playwright/test';
@@ -73,27 +80,14 @@ const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
  * Create the fixture for the pages of one entity of the Contestant App.
  *
  * @param page - The page the fixture drives.
- * @param admin - A service-role client of the suite's project, used to read the id of an entity or a question given by its external id. Without it, only entities and questions given with their row id are accepted.
+ * @param admin - A service-role client of the suite's project, used to read the id of an entity or a question given by its external id.
  * @returns The fixture's steps, listed in the file's header.
  */
-export function createContestantEntityPages(page: Page, admin?: SupabaseAdminClient) {
-  /**
-   * The service-role client, for a step that reads an id by an external id.
-   * @throws If the fixture was created without one.
-   */
-  function requireAdmin(externalId: string): SupabaseAdminClient {
-    if (!admin) {
-      throw new Error(
-        `createContestantEntityPages: ${externalId} is given by its external id, and the fixture was created without a SupabaseAdminClient to read its id. Pass one as the second argument.`
-      );
-    }
-    return admin;
-  }
-
+export function createContestantEntityPages(page: Page, admin: SupabaseAdminClient) {
   /** The row id of `entity`. */
   async function entityIdOf(entity: ContestantEntity): Promise<string> {
     if ('id' in entity) return entity.id;
-    return requireAdmin(entity.externalId).entityId(entity);
+    return admin.entityId(entity);
   }
 
   /**
@@ -101,15 +95,9 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
    * @throws If no question of the suite's project has the external id given.
    */
   async function questionIdOf(question: ContestantQuestion): Promise<string> {
-    if (typeof question === 'string') return question;
-    const found = await requireAdmin(question.externalId).findData('questions', {
-      external_id: { $eq: question.externalId }
-    });
-    const questionId = found.data?.[0]?.id;
-    if (found.type !== 'success' || typeof questionId !== 'string') {
-      throw new Error(`createContestantEntityPages: the question ${question.externalId} was not found`);
-    }
-    return questionId;
+    return typeof question === 'string'
+      ? question
+      : questionId(admin, 'createContestantEntityPages', question.externalId);
   }
 
   /** How an assertion message names `entity`. */
@@ -149,16 +137,16 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
     homePath,
 
     /**
-     * Load the URL of `entityPage` under `entity`, as a new document.
+     * Load the URL of `entityPage` under `entity`, as a new document, and assert nothing.
      */
-    async open(entity: ContestantEntity, entityPage: ContestantEntityPage): Promise<void> {
+    async request(entity: ContestantEntity, entityPage: ContestantEntityPage): Promise<void> {
       await page.goto(await pathOf(entity, ROUTE_OF[entityPage]));
     },
 
     /**
-     * Load the URL of `entityPage` in the form that names no entity, as a new document. The application resolves it to the one entity the session's user edits.
+     * Load the URL of `entityPage` in the form that names no entity, as a new document. The application resolves it to the one entity the session's user edits. Asserts nothing.
      */
-    async openWithoutEntity(entityPage: ContestantEntityPage): Promise<void> {
+    async requestWithoutEntity(entityPage: ContestantEntityPage): Promise<void> {
       await page.goto(buildEntityLessRoute({ route: ROUTE_OF[entityPage], locale: 'en' }));
     },
 
@@ -198,13 +186,7 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
      * @param address - The address the link leads to.
      */
     async followLinkInsideTheApp(address: string): Promise<void> {
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        document.body.append(link);
-        link.click();
-        link.remove();
-      }, address);
+      await followLinkInsideTheApp(page, address);
     },
 
     /**
@@ -257,7 +239,7 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
     /**
      * Assert that the browser ended on the questions list of `entity`: the path is exactly that entity's questions list, and the list's intro is shown. The list may be reached by a profile save, so the address has the save's budget.
      */
-    async expectOnQuestions(entity: ContestantEntity): Promise<void> {
+    async expectOnQuestionsIntro(entity: ContestantEntity): Promise<void> {
       await expectPath(
         await pathOf(entity, ROUTE_OF.questions),
         `questions list of the ${nameOf(entity)}`,
@@ -278,7 +260,7 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
     /**
      * Assert that the browser ended on the questions list of `entity` with its list of questions shown, which it is once the entity has answered a question: the path is exactly that entity's questions list.
      */
-    async expectOnQuestionsOverview(entity: ContestantEntity): Promise<void> {
+    async expectOnQuestionsList(entity: ContestantEntity): Promise<void> {
       await expectPath(await pathOf(entity, ROUTE_OF.questions), `questions list of the ${nameOf(entity)}`);
       await expect(page.getByTestId(testIds.contestant.questions.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
@@ -294,9 +276,12 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
         await pathOf(entity, 'ContestantAppQuestion', { questionId }),
         `page of the question ${typeof question === 'string' ? question : question.externalId} of the ${nameOf(entity)}`
       );
-      await expect(page.getByTestId(testIds.contestant.questions.answerInput)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
-      });
+      // A number question's input replaces the page's answer test id with its own, so its slider stands for it.
+      const answerInput = page
+        .getByTestId(testIds.contestant.questions.answerInput)
+        .or(page.getByTestId(testIds.voter.questions.numberSlider))
+        .first();
+      await expect(answerInput).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /**

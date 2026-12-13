@@ -13,8 +13,8 @@ export type NominationsPanelProps = SvelteHTMLElements['section'] & {
   entityType: ServedEntityType;
   /** The contestant's name, which the confirmations name. */
   contestantName: string;
-  /** The address of the Pending tasks page, where a requested party is resolved. */
-  pendingTasksHref: string;
+  /** The address of the Pending tasks queue narrowed to a nomination's requested parent, where the request is resolved. */
+  pendingTasksHref: (nomination: NominationPanelElement) => string;
   /** Whether the last nomination write was refused because a nomination had changed. The page then passes the nominations as they now are. */
   changed?: boolean;
   /** The enhance callback of every form of the panel. */

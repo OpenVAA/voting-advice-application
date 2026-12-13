@@ -1,7 +1,7 @@
 # @openvaa/supabase
 
 The OpenVAA backend: a PostgreSQL schema managed by Supabase, its row-level security
-policies, its database functions and RPCs, three Edge Functions, and a pgTAP test suite.
+policies, its database functions and RPCs, four Edge Functions, and a pgTAP test suite.
 
 Run every command below from the repository root unless stated otherwise.
 
@@ -320,7 +320,7 @@ automated gate** and is checked by review.
 
 ## Edge Functions
 
-Three functions under `supabase/functions/`:
+Four functions under `supabase/functions/`:
 
 - **`account-access`** — **anonymous** for four operations. The endpoint of the invitation model:
   it answers whether an invitation code can be used (`check-code`), mails a sign-in link to an
@@ -335,6 +335,14 @@ Three functions under `supabase/functions/`:
   project `PUBLIC_PROJECT_ID` names and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
   `PUBLIC_PROJECT_ID`, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+- **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
+  accounts, their auth users and the private identity values. It asks `public.user_can` for the
+  caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
+  makes the `service_role` client, and serves only the project `PUBLIC_PROJECT_ID` names. Seven
+  operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
+  `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
+  that fails either takes no slot and is answered 500 `internal`. Reads `PUBLIC_PROJECT_ID`,
+  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `IDENTITY_MATCH_MASK`.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those
@@ -345,9 +353,9 @@ Three functions under `supabase/functions/`:
   `resolve_email_variables` RPC and sends through SMTP. Reads `PUBLIC_PROJECT_ID`, `SMTP_HOST`,
   `SMTP_PORT` and `SMTP_FROM`.
 
-`send-email` verifies the caller before creating a `service_role` client: first
-`auth.getUser()` against the caller's token, then `public.user_can` asked through the caller's
-own token (`callerAuthority.ts`). `identity-callback` checks the server's credential;
+`send-email` and `contestant-admin` both verify the caller before creating a `service_role`
+client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through
+the caller's own token (`callerAuthority.ts`). `identity-callback` checks the server's credential;
 `account-access` has no caller check by design except for `confirm-address`.
 `identity-callback` is reached only through the frontend server, and its trust anchor is the
 server's credential together with the JWKS signature check with the audience and the issuer

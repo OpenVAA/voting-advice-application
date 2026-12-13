@@ -5,7 +5,7 @@
  *   Surface 3 (AUTHENTICATED): /en/contestant/questions/[questionId] renders the same note + the question-choices radios are
  *     disabled (OpinionQuestionInput display-mode → mode !== 'answer').
  *   The note (AUTHENTICATED): the home, the profile, the questions list and a question page each render the note with the answers-locked reason and exactly one Contact support button.
- *   A refused save (AUTHENTICATED): a question page opened while answers can be edited, whose answer is saved after answers were locked, says that answers are locked and not that the save failed. The test turns the lock off to open the page and leaves it on, as the dataset sets it.
+ *   A refused save (AUTHENTICATED): a question page opened while answers can be edited, whose answer is chosen, and so saved, after answers were locked, says that answers are locked and not that the save failed. The test turns the lock off to open the page and leaves it on, as the dataset sets it.
  *
  * Rigidity contract: every assertion is HARD — no soft assertions, no try/catch around assertion calls, no `.catch` fallbacks on assertion-bearing locators.
  *
@@ -136,18 +136,16 @@ test.describe('perm-answers-locked (surfaces 2 + 3 — authenticated)', () => {
     const questionPage = createContestantQuestionPage(page);
     const note = createNotEditableNote(page);
 
-    // The page is opened while answers can be edited, and the answer is changed from the seeded middle choice.
+    // The page is opened while answers can be edited.
     await admin.updateAppSettings({ access: { contestantEditing: 'open' } });
     try {
       await questionsOverview.goToPage();
       await questionsOverview.goToQuestion(/\[QU-OPIN-L5-1\]/);
       await note.expectNoNote();
-      await questionPage.selectChoice(0);
-      await questionPage.expectContinueEnabled();
 
-      // Answers are locked while the page is open. The save is refused.
+      // Answers are locked while the page is open, and the answer is then changed from the seeded middle choice. The page stores a chosen answer at once, and that save is refused.
       await admin.updateAppSettings({ access: { contestantEditing: 'locked' } });
-      await questionPage.clickContinue();
+      await questionPage.selectChoice(0);
       await note.expectNote('answersLocked');
       await questionPage.expectNoSaveFailure();
     } finally {

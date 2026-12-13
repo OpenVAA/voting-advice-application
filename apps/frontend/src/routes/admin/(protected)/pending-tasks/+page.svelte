@@ -7,15 +7,16 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 - The URL holds the kind, the election, the search and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
 - The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
-- A user who may resolve the tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
-- The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; a placeholder by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
+- A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
+- The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; an unconfirmed party by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
 - The resolve dialog is the page's, not the row's, so that a dialog still open after the queue reloads, such as one reporting a logo that was not saved, outlives its row. A created party's logo is posted to `?/uploadPartyImage` after the create.
-- A user who may read the queue but not resolve it is told so, and sees no checkbox and no action.
+- The nomination rows ask the right to resolve nominations and the name changes the right to decide names: a user with only one sees the actions and the checkboxes of only those rows, and the bulk actions leave the other rows out. A user who may read the queue but resolve none of it, or none of the kind the view is narrowed to, is told so, and sees no checkbox and no action.
+- An unconfirmed party that is itself not confirmed says so, with a link to the party's page: confirming its nomination does not confirm the party.
 - An empty queue says that there are no pending tasks; a search or filter that finds nothing, or a page past the last, says that nothing matches; a queue that could not be read says so.
 -->
 
 <script lang="ts">
-  import { QUEUE_KINDS, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+  import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { MainContent } from '#layouts/main/index.ts';
@@ -30,30 +31,32 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     ResolveRequestDialog,
     RowActions
   } from '#lib/admin/pendingTasks/components/index.ts';
-  import { ACCEPT_EFFECT_KEYS, QUEUE_KIND_KEYS } from '#lib/admin/pendingTasks/labels.ts';
+  import { acceptEffectKey, isAllianceRow, QUEUE_KIND_KEYS, rowKindKey } from '#lib/admin/pendingTasks/labels.ts';
   import {
     parsePendingTasksQuery,
     pendingTasksPageCount,
     serializePendingTasksQuery
-  } from '#lib/admin/pendingTasks/queueQuery.ts';
+  } from '#lib/admin/pendingTasks/listQuery.ts';
+  import { mayResolveAny, mayResolveRow } from '#lib/admin/pendingTasks/resolveRights.ts';
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
+  import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
   import { applyAction, deserialize, enhance } from '$app/forms';
-  import { goto, invalidateAll } from '$app/navigation';
+  import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type {
     EntityNames,
-    LocalizedText,
+    LocalizedString,
     NominationAction,
     NominationActionResult,
-    QueueRow,
-    ServedEntityType
+    PendingTask
   } from '@openvaa/app-shared';
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
   import type { BulkPlan } from '#lib/admin/pendingTasks/bulkPlan.ts';
   import type { RequestGroupRow } from '#lib/admin/pendingTasks/components/index.ts';
-  import type { PendingTasksListQuery } from '#lib/admin/pendingTasks/queueQuery.ts';
+  import type { PendingTasksQuery } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -64,18 +67,20 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
 
-  type GroupRow = Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>;
-  type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
-  type UnconfirmedRow = Extract<QueueRow, { kind: 'unconfirmed' }>;
-  type NameChangeRow = Extract<QueueRow, { kind: 'name-change' }>;
+  type GroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
+  type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
+  type UnconfirmedRow = Extract<PendingTask, { kind: 'unconfirmed' }>;
+  type NameChangeRow = Extract<PendingTask, { kind: 'name-change' }>;
 
   const queuePage = $derived(data.page);
+  /** Whether the user may resolve a row of the kind the view shows, which brings the selection, the bulk actions and the Actions column. */
+  const mayResolveSome = $derived(mayResolveAny(data.mayResolve, data.query.kind));
   const pageCount = $derived(queuePage ? pendingTasksPageCount(queuePage.total) : 1);
   const narrowed = $derived(!!data.query.q || !!data.query.kind || !!data.query.election);
   const narrowedByFilter = $derived(!!data.query.kind || !!data.query.election);
 
-  const tableColumns: Array<AdminColumn<QueueRow>> = $derived([
-    ...queueColumns(data.query.kind).map(({ id, label }): AdminColumn<QueueRow> => {
+  const tableColumns: Array<AdminColumn<PendingTask>> = $derived([
+    ...queueColumns(data.query.kind).map(({ id, label }): AdminColumn<PendingTask> => {
       const header = t(label);
       switch (id) {
         case 'kind':
@@ -96,7 +101,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           };
       }
     }),
-    ...(data.mayResolve
+    ...(mayResolveSome
       ? [
           {
             id: 'actions',
@@ -109,7 +114,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   ]);
 
   /** A localized or plain name in the current locale, or the no-name text. */
-  function textOf(value: string | LocalizedText | null | undefined): string {
+  function textOf(value: string | LocalizedString | null | undefined): string {
     return nameText(value, ctx.locale, t('adminApp.pendingTasks.noName'));
   }
 
@@ -130,8 +135,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     untrack(() => selected.clear());
   });
 
-  const selection: AdminTableSelection<QueueRow> | undefined = $derived(
-    data.mayResolve
+  const selection: AdminTableSelection<PendingTask> | undefined = $derived(
+    mayResolveSome
       ? {
           selected,
           label: (row) =>
@@ -142,7 +147,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           onChange: (next) => {
             selected.clear();
             for (const id of next) selected.add(id);
-          }
+          },
+          isSelectable: (row) => mayResolveRow(row, data.mayResolve)
         }
       : undefined
   );
@@ -156,7 +162,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   /** A plan being applied, the rows it was made from, which name the rows of its report, and who waits for its results. */
   type Sending = {
     plan: BulkPlan;
-    rows: ReadonlyArray<QueueRow>;
+    rows: ReadonlyArray<PendingTask>;
     settle: (results: Array<NominationActionResult> | undefined) => void;
   };
   /** The plan being applied. */
@@ -166,7 +172,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   let report = $state<{
     key: number;
     plan: BulkPlan;
-    rows: ReadonlyArray<QueueRow>;
+    rows: ReadonlyArray<PendingTask>;
     results: Array<NominationActionResult>;
     noticeFailed: boolean;
   } | null>(null);
@@ -200,12 +206,12 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   }
 
   /** Send one action for one row, through the same form and report as a bulk plan. */
-  async function applyOne(row: QueueRow, action: NominationAction): Promise<NominationActionResult | undefined> {
+  async function applyOne(row: PendingTask, action: NominationAction): Promise<NominationActionResult | undefined> {
     const results = await apply({
       actions: [action],
       rowIdOfAction: [row.id],
       skipped: [],
-      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
+      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, deleteParty: 0, deleteAlliance: 0 }
     });
     return results?.[0];
   }
@@ -266,7 +272,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
             noticeFailed: result.data.noticeFailed
           };
           selected.clear();
-          await invalidateAll();
+          await refreshAll();
         } else if (result.type === 'failure' && (result.status === 401 || result.status === 403)) {
           status = 'adminApp.pendingTasks.result.forbidden';
         } else if (result.type === 'failure' && result.status === 400) {
@@ -283,7 +289,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
   /** The Admin App page of an entity, for the entity types it serves. */
   function contestantHref(entityType: string, entityId: string): string | undefined {
-    return SERVED_ENTITY_TYPES.includes(entityType as ServedEntityType)
+    return isServedEntityType(entityType)
       ? getRoute.current({ route: 'AdminAppContestant', entityType, entityId })
       : undefined;
   }
@@ -300,35 +306,31 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   function acceptEffect(row: GroupRow): string {
     const effect = row.accept_effect;
     const party = effect.type === 'link' ? textOf(effect.name) : row.requested_name;
-    return t(ACCEPT_EFFECT_KEYS[effect.type], { party });
+    return t(acceptEffectKey(effect.type, isAllianceRow(row)), { party });
   }
 
   /** The address of the queue for `query`. */
-  function queueHref(query: PendingTasksListQuery): string {
-    const search = serializePendingTasksQuery(query);
-    return search === '?' ? page.url.pathname : `${page.url.pathname}${search}`;
+  function queueHref(query: PendingTasksQuery): string {
+    return listHref(page.url.pathname, serializePendingTasksQuery(query));
   }
 
   function handleSubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
     event.preventDefault();
-    const params = new URLSearchParams();
-    for (const [key, value] of new FormData(event.currentTarget))
-      if (typeof value === 'string') params.append(key, value);
-    goto(queueHref({ ...parsePendingTasksQuery(params), page: 1 }), { reset: false });
+    goto(queueHref({ ...parsePendingTasksQuery(searchParamsOf(event.currentTarget)), page: 1 }), { reset: false });
   }
 </script>
 
-{#snippet kindCell(row: QueueRow)}{t(QUEUE_KIND_KEYS[row.kind])}{/snippet}
+{#snippet kindCell(row: PendingTask)}{t(rowKindKey(row))}{/snippet}
 
 {#snippet contestantLink(entityType: string, entityId: string, name: string)}
   {@const href = contestantHref(entityType, entityId)}
   {#if href}<a class="link" {href}>{name}</a>{:else}{name}{/if}
 {/snippet}
 
-{#snippet subjectCell(row: QueueRow)}
+{#snippet subjectCell(row: PendingTask)}
   {#if row.kind === 'requested-party' || row.kind === 'requested-alliance'}
     {groupSummary(row)}
-  {:else if row.kind === 'placeholder'}
+  {:else if row.kind === 'provisional'}
     {@render contestantLink(row.entity_type, row.entity_id, textOf(row.name))}
   {:else if row.kind === 'unconfirmed'}
     {@render contestantLink(row.entity_type, row.entity_id, textOf(row.contestant_name))}
@@ -337,7 +339,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet electionCell(row: QueueRow)}{row.kind === 'name-change' ? '' : textOf(row.election.name)}{/snippet}
+{#snippet electionCell(row: PendingTask)}{row.kind === 'name-change' ? '' : textOf(row.election.name)}{/snippet}
 
 {#snippet groupDetails(row: GroupRow)}
   <ul class="ps-md list-disc">
@@ -350,15 +352,43 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   </ul>
   <p data-testid="admin-pending-tasks-accept-effect">{acceptEffect(row)}</p>
   {#if row.parent_required}
-    <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.group')}</p>
+    <p class="text-warning">
+      {t(
+        isAllianceRow(row)
+          ? 'adminApp.pendingTasks.parentRequired.group.alliance'
+          : 'adminApp.pendingTasks.parentRequired.group.party'
+      )}
+    </p>
   {/if}
 {/snippet}
 
-{#snippet placeholderDetails(row: PlaceholderRow)}
+{#snippet provisionalDetails(row: ProvisionalRow)}
+  {@const partyHref = contestantHref(row.entity_type, row.entity_id)}
   <p>{textOf(row.constituency.name)}</p>
-  <p>{t('adminApp.pendingTasks.placeholder.children', { count: row.children_count })}</p>
+  <p>
+    {t(
+      isAllianceRow(row)
+        ? 'adminApp.pendingTasks.provisional.children.alliance'
+        : 'adminApp.pendingTasks.provisional.children.party',
+      { count: row.children_count }
+    )}
+  </p>
   {#if row.parent_required}
-    <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.placeholder')}</p>
+    <p class="text-warning">
+      {t(
+        isAllianceRow(row)
+          ? 'adminApp.pendingTasks.parentRequired.provisional.alliance'
+          : 'adminApp.pendingTasks.parentRequired.provisional.party'
+      )}
+    </p>
+  {/if}
+  {#if !row.entity_confirmed}
+    <p data-testid="admin-pending-tasks-party-unconfirmed">
+      {t('adminApp.pendingTasks.unconfirmed.entityUnconfirmed')}
+      {#if partyHref}
+        <a class="link" href={partyHref}>{t('adminApp.pendingTasks.provisional.openParty')}</a>
+      {/if}
+    </p>
   {/if}
 {/snippet}
 
@@ -372,11 +402,11 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet detailsCell(row: QueueRow)}
+{#snippet detailsCell(row: PendingTask)}
   {#if row.kind === 'requested-party' || row.kind === 'requested-alliance'}
     {@render groupDetails(row)}
-  {:else if row.kind === 'placeholder'}
-    {@render placeholderDetails(row)}
+  {:else if row.kind === 'provisional'}
+    {@render provisionalDetails(row)}
   {:else if row.kind === 'unconfirmed'}
     {@render unconfirmedDetails(row)}
   {:else}
@@ -384,17 +414,17 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
-{#snippet actionsCell(row: QueueRow)}
+{#snippet actionsCell(row: PendingTask)}
   <RowActions
     {row}
     parents={data.parents}
-    mayResolve={data.mayResolve}
+    mayResolve={mayResolveRow(row, data.mayResolve)}
     pending={applying}
     onSubmit={(action) => applyOne(row, action)}
     onResolve={openResolve} />
 {/snippet}
 
-{#snippet requestedCell(row: QueueRow)}
+{#snippet requestedCell(row: PendingTask)}
   <time datetime={row.sort_at}>{new Date(row.sort_at).toLocaleString(ctx.locale)}</time>
 {/snippet}
 
@@ -402,7 +432,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   <p class="mb-md text-center">{t('adminApp.pendingTasks.description')}</p>
 
   <div class="gap-md flex w-full flex-col">
-    {#if queuePage && !data.mayResolve}
+    {#if queuePage && !mayResolveSome}
       <p class="text-center" data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
     {/if}
 
@@ -425,7 +455,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       {/key}
     {/if}
 
-    {#if data.mayResolve}
+    {#if mayResolveSome}
       <!-- bind: keep — applyForm is a $state single ref; submitted from the bar's callback -->
       <form method="POST" action="?/apply" hidden bind:this={applyForm} use:enhance={submit}>
         <input type="hidden" name="actions" value={applyField} />
@@ -449,13 +479,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         value={data.query.kind ?? ''}
         data-testid="admin-pending-tasks-filter-kind">
         <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
-        {#each QUEUE_KINDS as kind (kind)}
+        {#each PENDING_TASK_KINDS as kind (kind)}
           <option value={kind}>{t(QUEUE_KIND_KEYS[kind])}</option>
         {/each}
       </FormField>
       <FormField
         kind="select"
-        label={t('adminApp.pendingTasks.filters.election')}
+        label={t('adminApp.common.filters.election')}
         name="election"
         value={data.query.election ?? ''}
         data-testid="admin-pending-tasks-filter-election">
@@ -466,7 +496,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       </FormField>
       <FormField
         kind="search"
-        label={t('adminApp.pendingTasks.search.label')}
+        label={t('adminApp.common.search.label')}
         name="q"
         value={data.query.q ?? ''}
         placeholder={t('adminApp.pendingTasks.search.placeholder')}
@@ -474,15 +504,15 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         data-testid="admin-pending-tasks-search-input" />
       <Button
         type="submit"
-        variant="main"
+        variant="prominent"
         class="w-auto"
         text={t('adminApp.pendingTasks.filters.apply')}
         data-testid="admin-pending-tasks-apply" />
       {#if narrowedByFilter || data.query.q}
         <Button
           href={queueHref({ page: 1 })}
+          text={t('adminApp.common.filters.clear')}
           class="w-auto"
-          text={t('adminApp.pendingTasks.filters.clear')}
           data-testid="admin-pending-tasks-clear" />
       {/if}
     </form>
@@ -497,8 +527,13 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       <p aria-live="polite" data-testid="admin-pending-tasks-total">
         {t('adminApp.pendingTasks.pager.total', { total: queuePage.total })}
       </p>
-      {#if data.mayResolve && queuePage.rows.length > 0}
-        <BulkActionBar rows={queuePage.rows} {selected} onApply={(plan) => void apply(plan)} pending={applying} />
+      {#if mayResolveSome && queuePage.rows.length > 0}
+        <BulkActionBar
+          rows={queuePage.rows}
+          {selected}
+          mayResolve={data.mayResolve}
+          onApply={(plan) => void apply(plan)}
+          pending={applying} />
       {/if}
       <AdminTable
         rows={queuePage.rows}

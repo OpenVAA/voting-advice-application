@@ -9,6 +9,9 @@ files:
   - infra/envs/staging/aws/README.md (Step 7 item 6, the edge-cache observation)
 tags: [infra, improvement]
 keywords: [cloudfront, cache, static-assets, cdn, terraform]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

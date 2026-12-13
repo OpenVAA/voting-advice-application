@@ -14,12 +14,12 @@
  */
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
 import { setDefaultLocale } from '#lib/i18n/index.ts';
-import { setOverrides } from '#lib/i18n/overrides.ts';
+import { clearOverrides, setOverrides } from '#lib/i18n/overrides.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { browser } from '$app/env';
 
 export async function load({ data, fetch }) {
-  // The browser's `#lib/i18n`, and every adapter built after this line, follow the project's default locale; on the server the hooks' memo has already applied it. It is not forwarded: the value lives in `#lib/i18n`.
+  // The browser's `#lib/i18n`, and every adapter built after this line, follow the project's default locale; on the server the hooks have already put it in the request's i18n scope. It is not forwarded: the value lives in `#lib/i18n`.
   if (browser) setDefaultLocale(data.defaultLocale);
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
@@ -29,7 +29,8 @@ export async function load({ data, fetch }) {
   // Load app customization first, because it may contain translation overrides
   const appCustomizationData = await dataProvider.getAppCustomization({ locale: lang }).catch((e) => e);
 
-  // Apply backend translation overrides
+  // Replace the translation overrides with this load's: in the request's i18n scope on the server, in the tab's in the browser. They are cleared first, so an override the project no longer has, or a customization that failed to load, leaves the compiled message.
+  clearOverrides();
   if (appCustomizationData && !(appCustomizationData instanceof Error)) {
     const overrides = appCustomizationData.translationOverrides;
     if (overrides) setOverrides(lang, overrides);

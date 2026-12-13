@@ -12,6 +12,9 @@ files:
   - packages/dev-seed/src/writer.ts
 tags: [supabase, tests, tooling, bug]
 keywords: [storage-volume, orphan-files, db-reset, disk-space, local-stack]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

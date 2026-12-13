@@ -76,6 +76,7 @@
     "confirmed": "Bekræftet",
     "constituency": "Valgkreds",
     "continue": "Fortsæt",
+    "dismiss": "Skjul",
     "election": "Valg",
     "electionList": "Liste",
     "electionSymbol": {
@@ -86,12 +87,10 @@
     },
     "email": "E-mail",
     "emailConfirmation": "Bekræft e-mail",
-    "emailPlaceholder": "E-mail",
     "entityImage": {
       "candidate": "Portræt",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Udvid eller skjul denne sektion",
     "faction": {
       "plural": "fraktioner",
       "singular": "fraktion"
@@ -119,6 +118,7 @@
     "nomination": "Opstilling",
     "openCloseMenu": "Skift menu",
     "openMenu": "Åbn menu",
+    "menu": "Menu",
     "openVAA": "Åbn Valgtest",
     "or": "Eller",
     "organization": {
@@ -147,10 +147,10 @@
     "saving": "Gemmer…",
     "shortName": "Forkortelse",
     "showFullImage": "Vis fuldt billede",
+    "showLess": "Vis mindre",
+    "showMore": "Vis mere",
     "skipToMain": "Spring til hovedindhold",
     "success": "Handling gennemført!",
-    "thanksNo": "Nej tak",
-    "unaffiliated": "Uden tilhørsforhold",
-    "website": "Websted"
+    "thanksNo": "Nej tak"
   }
 }

@@ -4,28 +4,23 @@
  *
  * Sequence:
  *   1. Load the repo-root `.env`; variables exported in the shell win over it.
- *   2. {@link resolveLoadAccountsInvocation} parses the arguments and refuses, before any client is built: an unknown subcommand, a `--project-id` that is not a UUID, a non-local URL that is not the staging project confirmed by `--allow-remote` and `--confirm-ref` (the staging ref is read from the staging Supabase root's tfvars), a hosted run without `--project-id`, the default or the E2E project where it is not allowed, a short address prefix, and for `create` a missing count, an `--out` that exists or lies inside the repository, and an empty `LOAD_CANDIDATE_PASSWORD`.
- *   3. Only then is the service-role client built with `createServiceRoleClient`, and the subcommand runs over it (see `../loadAccounts.ts`).
+ *   2. {@link resolveLoadAccountsInvocation} parses the arguments and refuses, before any client is built: an unknown subcommand, a non-local URL that is not the staging project confirmed by `--allow-remote` and `--confirm-ref` (the staging ref is read from the staging Supabase root's tfvars), a `--project-id` that is not a UUID, a missing `--project-id`, the default or the E2E project for `create` or `teardown` without `--served-project`, for `teardown` and `verify-clean` a missing `--email-domain`, and for `create` a missing count and an `--out` that exists or lies inside the repository.
+ *   3. Only then is the `SupabaseAdminClient` built, scoped to `--project-id`, and the subcommand runs over it (see `../loadAccounts.ts`), whose functions refuse the values they are given: a short address prefix or a bad domain, an empty password, and the default or the E2E project for `ensure-project` and `drop-project`.
  *   4. Results are printed as `key=value` lines, counts and ids only. Errors go to stderr with exit 1.
  */
 
-import { chmodSync, existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { describeCliError, loadRepoEnv, parseProjectIdFlag } from './cliEnv';
 import { LOAD_ACCOUNTS_USAGE } from './load-accounts-help';
 import {
-  assertConcurrency,
-  assertEmailDomain,
-  assertEmailPrefix,
-  assertStagingTarget,
   createLoadAccountsClient,
-  DEFAULT_CONCURRENCY,
   DEFAULT_LOAD_EMAIL_DOMAIN,
   DEFAULT_LOAD_EMAIL_PREFIX,
   isClean,
   isProtectedProject,
-  parseStagingProjectRef,
   runCreate,
   runDropProject,
   runEnsureProject,
@@ -33,14 +28,11 @@ import {
   runVerifyClean
 } from '../loadAccounts';
 import { isLocalSupabaseUrl } from '../localSupabaseUrl';
-import { createServiceRoleClient, SupabaseAdminClient } from '../supabaseAdminClient';
-import { UUID_SHAPE } from '../template/schema';
+import { assertStagingTarget, parseStagingProjectRef, readStagingTfvars } from '../stagingTarget';
+import { SupabaseAdminClient } from '../supabaseAdminClient';
 
 /** The repository root, four levels above this file. */
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
-
-/** The staging Supabase root's tfvars, relative to the repository root. */
-const STAGING_TFVARS_PATH = 'infra/envs/staging/supabase/terraform.tfvars';
 
 const SUBCOMMANDS = ['ensure-project', 'create', 'teardown', 'drop-project', 'verify-clean'] as const;
 
@@ -65,7 +57,7 @@ export interface LoadAccountsInvocation {
   secretKey: string;
   /** Whether the client may reach a non-local host; true only for the confirmed staging project. */
   allowRemote: boolean;
-  projectId: string | undefined;
+  projectId: string;
   servedProject: boolean;
   prefix: string;
   domain: string;
@@ -73,26 +65,7 @@ export interface LoadAccountsInvocation {
   offset: number;
   out: string | undefined;
   linkTokens: boolean;
-  concurrency: number;
   password: string | undefined;
-}
-
-function isInside(child: string, parent: string): boolean {
-  const rel = relative(parent, child);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-}
-
-/** The path with its nearest existing ancestor resolved through symlinks. */
-function realpathOfNearest(path: string): string {
-  let existing = path;
-  while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
-  return resolve(realpathSync(existing), relative(existing, path));
-}
-
-function wholeNumber(flag: string, value: string | undefined, fallback?: number): number | undefined {
-  if (value === undefined) return fallback;
-  if (!/^\d+$/.test(value)) throw new Error(`${flag} must be a whole number (got '${value}').`);
-  return Number.parseInt(value, 10);
 }
 
 /**
@@ -120,7 +93,6 @@ export function resolveLoadAccountsInvocation(
       out: { type: 'string' },
       'link-tokens': { type: 'boolean' },
       'served-project': { type: 'boolean' },
-      concurrency: { type: 'string' },
       'allow-remote': { type: 'boolean' },
       'confirm-ref': { type: 'string' },
       help: { type: 'boolean', short: 'h' }
@@ -136,11 +108,6 @@ export function resolveLoadAccountsInvocation(
   }
   const command = subcommand as LoadAccountsSubcommand;
 
-  const projectId = values['project-id']?.toLowerCase();
-  if (projectId !== undefined && !UUID_SHAPE.test(projectId)) {
-    throw new Error(`--project-id must be a UUID (got '${values['project-id']}').`);
-  }
-
   const url = env.SUPABASE_URL || env.PUBLIC_SUPABASE_URL;
   if (!url) throw new Error('SUPABASE_URL env var is required (or PUBLIC_SUPABASE_URL).');
   const secretKey = env.SUPABASE_SECRET_KEY;
@@ -155,30 +122,27 @@ export function resolveLoadAccountsInvocation(
       );
     }
     assertStagingTarget(url, values['confirm-ref'], parseStagingProjectRef(deps.readStagingTfvars()));
-    if (projectId === undefined) throw new Error('a non-local Supabase host requires --project-id <uuid>.');
   }
+  const projectId = parseProjectIdFlag(values['project-id'], url);
 
-  if (projectId === undefined && command !== 'teardown') {
+  if (projectId === undefined) {
     throw new Error(`${command} requires --project-id <uuid>.`);
   }
   const servedProject = values['served-project'] === true;
-  if (projectId !== undefined && isProtectedProject(projectId)) {
-    if (command === 'ensure-project' || command === 'drop-project') {
-      throw new Error(`load-accounts refuses to ${command} ${projectId}: it is the default or the E2E project.`);
-    }
-    if ((command === 'create' || command === 'teardown') && !servedProject) {
-      throw new Error(
-        `${projectId} is the default or the E2E project; name --served-project to ${command} accounts in it.`
-      );
-    }
+  if (isProtectedProject(projectId) && (command === 'create' || command === 'teardown') && !servedProject) {
+    throw new Error(
+      `${projectId} is the default or the E2E project; name --served-project to ${command} accounts in it.`
+    );
   }
 
   const prefix = values.prefix ?? DEFAULT_LOAD_EMAIL_PREFIX;
-  if (command === 'create' || command === 'teardown' || command === 'verify-clean') assertEmailPrefix(prefix);
+  if ((command === 'teardown' || command === 'verify-clean') && values['email-domain'] === undefined) {
+    throw new Error(
+      `${command} requires --email-domain <domain>, the domain the accounts were created under ` +
+        `(create's default is ${DEFAULT_LOAD_EMAIL_DOMAIN}); it matches only <prefix><NNNN>@<domain>.`
+    );
+  }
   const domain = values['email-domain'] ?? DEFAULT_LOAD_EMAIL_DOMAIN;
-  assertEmailDomain(domain);
-  const concurrency = wholeNumber('--concurrency', values.concurrency, DEFAULT_CONCURRENCY)!;
-  assertConcurrency(concurrency);
   const offset = wholeNumber('--offset', values.offset, 0)!;
 
   let count: number | undefined;
@@ -195,7 +159,6 @@ export function resolveLoadAccountsInvocation(
     }
     if (deps.pathExists(out)) throw new Error(`--out '${out}' already exists; name a new file.`);
     password = env.LOAD_CANDIDATE_PASSWORD ?? '';
-    if (password === '') throw new Error('LOAD_CANDIDATE_PASSWORD is empty: set the password the accounts get.');
   }
 
   return {
@@ -212,9 +175,28 @@ export function resolveLoadAccountsInvocation(
     offset,
     out,
     linkTokens: values['link-tokens'] === true,
-    concurrency,
     password
   };
+}
+
+/** Whether `child` is `parent` or lies under it. */
+function isInside(child: string, parent: string): boolean {
+  const rel = relative(parent, child);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/** The path with its nearest existing ancestor resolved through symlinks. */
+function realpathOfNearest(path: string): string {
+  let existing = path;
+  while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
+  return resolve(realpathSync(existing), relative(existing, path));
+}
+
+/** The flag's value as a whole number, `fallback` when it is absent; throws for anything but digits. */
+function wholeNumber(flag: string, value: string | undefined, fallback?: number): number | undefined {
+  if (value === undefined) return fallback;
+  if (!/^\d+$/.test(value)) throw new Error(`${flag} must be a whole number (got '${value}').`);
+  return Number.parseInt(value, 10);
 }
 
 /**
@@ -224,30 +206,26 @@ export function resolveLoadAccountsInvocation(
  */
 async function execute(invocation: LoadAccountsInvocation): Promise<number> {
   const { url, secretKey, allowRemote, projectId } = invocation;
-  const supabase = createServiceRoleClient(url, secretKey, { allowRemote });
-  const client = createLoadAccountsClient(supabase, (id) =>
-    new SupabaseAdminClient(url, secretKey, id, { allowRemote }).ensureProject(id)
-  );
+  const client = createLoadAccountsClient(new SupabaseAdminClient(url, secretKey, projectId, { allowRemote }));
   function print(lines: Array<string>): void {
     process.stdout.write(lines.map((line) => `${line}\n`).join(''));
   }
 
   switch (invocation.subcommand) {
     case 'ensure-project':
-      await runEnsureProject({ projectId: projectId! }, client);
+      await runEnsureProject({ projectId }, client);
       print([`project_ensured=${projectId}`]);
       return 0;
     case 'create': {
       const file = await runCreate(
         {
-          projectId: projectId!,
+          projectId,
           count: invocation.count!,
           offset: invocation.offset,
           prefix: invocation.prefix,
           domain: invocation.domain,
           password: invocation.password!,
-          linkTokens: invocation.linkTokens,
-          concurrency: invocation.concurrency
+          linkTokens: invocation.linkTokens
         },
         client
       );
@@ -261,18 +239,26 @@ async function execute(invocation: LoadAccountsInvocation): Promise<number> {
       return 0;
     }
     case 'teardown': {
-      const { removed } = await runTeardown({ prefix: invocation.prefix, concurrency: invocation.concurrency }, client);
+      const { removed } = await runTeardown(
+        { projectId, prefix: invocation.prefix, domain: invocation.domain },
+        client
+      );
       print([`accounts_removed=${removed}`]);
       return 0;
     }
     case 'drop-project': {
-      const { settings, projects } = await runDropProject({ projectId: projectId! }, client);
-      print([`settings_dropped=${settings}`, `project_dropped=${projects}`]);
+      const { projects } = await runDropProject({ projectId }, client);
+      print([`project_dropped=${projects}`]);
       return 0;
     }
     case 'verify-clean': {
       const counts = await runVerifyClean(
-        { projectId: projectId!, prefix: invocation.prefix, servedProject: invocation.servedProject },
+        {
+          projectId,
+          prefix: invocation.prefix,
+          domain: invocation.domain,
+          servedProject: invocation.servedProject
+        },
         client
       );
       print([
@@ -291,17 +277,13 @@ const isDirectInvocation =
   (process.argv[1].endsWith('load-accounts.ts') || process.argv[1].endsWith('load-accounts.js'));
 
 if (isDirectInvocation) {
-  try {
-    process.loadEnvFile(resolve(REPO_ROOT, '.env'));
-  } catch {
-    // no .env at the repo root: the environment must be exported
-  }
+  loadRepoEnv();
 
   let invocation: ReturnType<typeof resolveLoadAccountsInvocation>;
   try {
     invocation = resolveLoadAccountsInvocation(process.argv.slice(2), process.env, {
       repoRoot: REPO_ROOT,
-      readStagingTfvars: () => readFileSync(resolve(REPO_ROOT, STAGING_TFVARS_PATH), 'utf8'),
+      readStagingTfvars,
       pathExists: existsSync
     });
   } catch (err) {
@@ -317,11 +299,7 @@ if (isDirectInvocation) {
   try {
     process.exit(await execute(invocation));
   } catch (err) {
-    const message = (err as Error)?.message ?? String(err);
-    const rephrased = /fetch failed|ECONNREFUSED|ENOTFOUND/.test(message)
-      ? `Cannot reach Supabase at ${invocation.url}. Is 'supabase start' running?`
-      : message;
-    process.stderr.write(`Error: ${rephrased}\n`);
+    process.stderr.write(`Error: ${describeCliError(err, invocation.url)}\n`);
     process.exit(1);
   }
 }

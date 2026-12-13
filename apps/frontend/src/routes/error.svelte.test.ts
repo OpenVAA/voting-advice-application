@@ -14,7 +14,7 @@ const { t } = vi.hoisted(() => ({ t: vi.fn() }));
 vi.mock('#lib/i18n/index.ts', () => ({ t }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t, darkMode: { current: false } })
+  getComponentContext: () => ({ t, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({

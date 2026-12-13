@@ -3,7 +3,7 @@
  *
  * ## Why
  *
- * The locality guard (`src/localSupabaseUrl.ts`) keeps the service-role key away from a non-local Supabase, but only for clients built through `createServiceRoleClient` in `src/supabaseAdminClient.ts`. A spec or helper that calls supabase-js `createClient` itself gets a client the guard never sees, and nothing else goes red when it does. This census fails on that second construction and names the file.
+ * The locality guard (`src/localSupabaseUrl.ts`) keeps the secret key away from a non-local Supabase, but only for clients built through `createServiceRoleClient` in `src/supabaseAdminClient.ts`. A spec or helper that calls supabase-js `createClient` itself gets a client the guard never sees, and nothing else goes red when it does. This census fails on that second construction and names the file.
  *
  * ## How the population is derived
  *

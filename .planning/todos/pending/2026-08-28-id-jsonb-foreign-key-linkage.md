@@ -10,6 +10,9 @@ files:
 related_phase: 157
 tags: [supabase, data, improvement]
 keywords: [jsonb, foreign-key, referential-integrity, questions, election-ids, constituency-ids]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

@@ -27,7 +27,6 @@ import type {
  * The `type` of any concrete data object.
  */
 export const OBJECT_TYPE = {
-  // NB! When editing these, be sure to update `/utils/typeGuard.ts` as well.
   Alliance: 'alliance',
   AllianceNomination: 'allianceNomination',
   BooleanQuestion: 'booleanQuestion',
@@ -61,7 +60,6 @@ export type ObjectType = (typeof OBJECT_TYPE)[keyof typeof OBJECT_TYPE];
  * A map of the concrete object classes by their object type.
  */
 export type ObjectTypeMap = {
-  // NB! When editing these, be sure to update `/utils/typeGuard.ts` as well.
   [OBJECT_TYPE.Alliance]: Alliance;
   [OBJECT_TYPE.AllianceNomination]: AllianceNomination;
   [OBJECT_TYPE.BooleanQuestion]: BooleanQuestion;

@@ -71,7 +71,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
 });
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: context.t, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -225,7 +225,7 @@ describe('with nothing held', () => {
   it('leads to the login screen in place of this history entry, and still renders nothing', () => {
     const target = render();
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replaceState: true });
+    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replace: true });
     expect(target.querySelector(FRAME)).toBeNull();
     expect(target.querySelector('h1')).toBeNull();
     expect(target.querySelector(RESEND)).toBeNull();
@@ -237,7 +237,7 @@ describe('with nothing held', () => {
     const target = renderOver({ code: { code: 'a-code', status: 'valid' } });
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
-    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replaceState: true });
+    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replace: true });
   });
 
   it('leaves the screen when the held request goes while it is shown', () => {
@@ -248,7 +248,7 @@ describe('with nothing held', () => {
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replaceState: true });
+    expect(goto).toHaveBeenCalledWith(routeOf('ContestantAppLogin'), { replace: true });
   });
 });
 

@@ -11,7 +11,7 @@
 ### Usage
 
 ```tsx
-<InfoItem label={t('contestantApp.common.firstNameLabel')}>
+<InfoItem label={t('common.firstName')}>
   {candidate.firstName}
 </InfoItem>
 ```

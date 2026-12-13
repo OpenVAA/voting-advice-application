@@ -12,6 +12,9 @@ related_phase: 158
 tags: [voter, contestant, admin, frontend, ui, improvement]
 keywords: [banner, header, snippets, static-component, layout, header-actions, top-bar]
 github_issues: [765]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Banner: static component + arbitrary layout-supplied header content

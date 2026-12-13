@@ -10,6 +10,9 @@ files:
   - apps/frontend/src/lib/components/input/Input.svelte
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
   - packages/data/src/objects/questions/variants/dateQuestion.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Autosave textarea Input and support DateQuestion formats

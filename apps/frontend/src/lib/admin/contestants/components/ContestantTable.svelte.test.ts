@@ -131,6 +131,15 @@ describe('ContestantTable', () => {
     expect(link.getAttribute('href')).toContain('/organization/');
   });
 
+  it('gives the link of a party without a name its short name, or the text for no name', () => {
+    const target = render('organization', [
+      row({ first_name: null, last_name: null, name: null, short_name: { en: 'TP' } }),
+      row({ id: '00000000-0000-4000-8000-000000000002', first_name: null, last_name: null, name: null })
+    ]);
+    expect(cells(target, 0)[0].querySelector('a')!.textContent?.trim()).toBe('TP');
+    expect(cells(target, 1)[0].querySelector('a')!.textContent?.trim()).toBe('adminApp.contestants.noName');
+  });
+
   it('puts the columns in one labelled, focusable region', () => {
     const target = render('candidate', [row({})]);
     const regions = target.querySelectorAll('[role="region"]');
@@ -155,7 +164,7 @@ describe('ContestantTable', () => {
         first_name: null,
         last_name: null,
         name: { en: 'Test Party' },
-        account_state: 'signed-in',
+        account_state: 'email',
         account_count: 3,
         accounts: [
           { user_id: 'u1', email: 'first@example.org', masked_identifier: null },

@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('#lib/i18n/index.ts', () => ({ t: (key: string) => key }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({

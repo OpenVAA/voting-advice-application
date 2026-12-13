@@ -2,7 +2,7 @@
  * Edge Function claim configuration and extraction tests.
  *
  * Tests the pure functions of the identity-callback Edge Function.
- * Covers resolveProviderConfig, PROVIDER_CONFIGS for both Signicat and Idura, and extractIdentityClaims across complete and missing-claim payloads: it answers the match value and the two names, and no other claim of the token.
+ * Covers resolveProviderConfig, PROVIDER_CONFIGS for Idura, and extractIdentityClaims across complete and missing-claim payloads: it answers the match value and the two names, and no other claim of the token.
  *
  * No mocks needed -- claimConfig.ts has no external dependencies.
  */
@@ -15,8 +15,8 @@ import type { ProviderKeyword } from './claimConfig';
 describe('resolveProviderConfig', () => {
   const KEYWORDS = Object.keys(PROVIDER_CONFIGS) as Array<ProviderKeyword>;
 
-  it('knows exactly the two Finnish Trust Network keywords', () => {
-    expect([...KEYWORDS].sort()).toEqual(['idura-ftn', 'signicat-ftn']);
+  it('knows exactly the Idura Finnish Trust Network keyword', () => {
+    expect([...KEYWORDS].sort()).toEqual(['idura-ftn']);
   });
 
   it.each(KEYWORDS)('resolves %s to its config', (keyword) => {
@@ -31,9 +31,12 @@ describe('resolveProviderConfig', () => {
     }
   );
 
-  it.each(['', 'unknown', 'IDURA-FTN', 'constructor', 'toString', '__proto__'])('rejects %j', (keyword) => {
-    expect(resolveProviderConfig(keyword)).toBeUndefined();
-  });
+  it.each(['', 'unknown', 'IDURA-FTN', 'signicat-ftn', 'constructor', 'toString', '__proto__'])(
+    'rejects %j',
+    (keyword) => {
+      expect(resolveProviderConfig(keyword)).toBeUndefined();
+    }
+  );
 
   // `index.ts` cannot be imported by vitest (see `envReadSites.test.ts`), so the call site is asserted on its source: the handler must resolve through the own-key lookup above, not index the map directly.
   it('is the lookup the identity-callback handler uses', () => {
@@ -45,31 +48,9 @@ describe('resolveProviderConfig', () => {
 });
 
 describe('PROVIDER_CONFIGS', () => {
-  describe('signicat-ftn', () => {
-    it('uses sub for identity matching (stable OIDC subject)', () => {
-      // NOT `birthdate`. See the collision test at the bottom of this file for why: `identityMatchProp`'s value is the account key, so a non-identifier claim merges distinct people into one auth user.
-      expect(PROVIDER_CONFIGS['signicat-ftn'].identityMatchProp).toBe('sub');
-    });
-
-    it('uses given_name for first name', () => {
-      expect(PROVIDER_CONFIGS['signicat-ftn'].firstNameProp).toBe('given_name');
-    });
-
-    it('uses family_name for last name', () => {
-      expect(PROVIDER_CONFIGS['signicat-ftn'].lastNameProp).toBe('family_name');
-    });
-
-    it('holds the match property and the two name properties, and no list of claims to keep', () => {
-      expect(Object.keys(PROVIDER_CONFIGS['signicat-ftn']).sort()).toEqual([
-        'firstNameProp',
-        'identityMatchProp',
-        'lastNameProp'
-      ]);
-    });
-  });
-
   describe('idura-ftn', () => {
     it('uses sub for identity matching (persistent pseudonym)', () => {
+      // NOT `birthdate`. See the collision test at the bottom of this file for why: `identityMatchProp`'s value is the account key, so a non-identifier claim merges distinct people into one auth user.
       expect(PROVIDER_CONFIGS['idura-ftn'].identityMatchProp).toBe('sub');
     });
 
@@ -100,8 +81,8 @@ describe('extractIdentityClaims', () => {
     hetu: '150685-1234'
   };
 
-  it('extracts matchValue from signicat identityMatchProp (sub)', () => {
-    const result = extractIdentityClaims(testPayload, PROVIDER_CONFIGS['signicat-ftn']);
+  it('extracts matchValue from idura identityMatchProp (sub)', () => {
+    const result = extractIdentityClaims(testPayload, PROVIDER_CONFIGS['idura-ftn']);
 
     // The subject, NOT the birthdate that also sits in this payload -- which is what makes the assertion able to see a switch to birthdate keying.
     expect(result.matchValue).toBe('some-uuid-1234');
@@ -109,15 +90,7 @@ describe('extractIdentityClaims', () => {
     expect(result.lastName).toBe('Virtanen');
   });
 
-  it('extracts matchValue from idura identityMatchProp (sub)', () => {
-    const result = extractIdentityClaims(testPayload, PROVIDER_CONFIGS['idura-ftn']);
-
-    expect(result.matchValue).toBe('some-uuid-1234');
-    expect(result.firstName).toBe('Matti');
-    expect(result.lastName).toBe('Virtanen');
-  });
-
-  it.each(['signicat-ftn', 'idura-ftn'] as const)(
+  it.each(['idura-ftn'] as const)(
     '%s: answers the match value and the two names only, with neither hetu nor birthdate',
     (provider) => {
       const result = extractIdentityClaims(testPayload, PROVIDER_CONFIGS[provider]);
@@ -131,7 +104,7 @@ describe('extractIdentityClaims', () => {
     }
   );
 
-  it.each(['signicat-ftn', 'idura-ftn'] as const)(
+  it.each(['idura-ftn'] as const)(
     '%s: answers the two names smart-cased when the provider sends them in capitals, and the match value as sent',
     (provider) => {
       const result = extractIdentityClaims(
@@ -216,7 +189,7 @@ describe('identity key uniqueness', () => {
   // Differs from twinA in `sub` ALONE -- same names, same birthdate, same everything but the identifier. Two unrelated candidates who happen to share a birthday.
   const twinB = { ...twinA, sub: 'subject-bbbb' };
 
-  for (const provider of ['signicat-ftn', 'idura-ftn'] as const) {
+  for (const provider of ['idura-ftn'] as const) {
     it(`${provider}: payloads differing only in sub produce different match values`, () => {
       const a = extractIdentityClaims(twinA, PROVIDER_CONFIGS[provider]);
       const b = extractIdentityClaims(twinB, PROVIDER_CONFIGS[provider]);

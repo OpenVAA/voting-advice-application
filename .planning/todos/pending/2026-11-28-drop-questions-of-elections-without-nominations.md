@@ -11,6 +11,9 @@ files:
   - apps/frontend/src/lib/contexts/voter/nominationAndQuestionState.svelte.ts
   - apps/frontend/src/lib/contexts/utils/questionRollup.ts
   - apps/frontend/src/routes/(voters)/(located)/+layout.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Drop questions of elections that have no nominations

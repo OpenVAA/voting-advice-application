@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { entityPageOf } from '#lib/routes/contestantEntityPage.ts';
 import { FIRST_QUESTION_ID } from '#lib/routes/route.ts';
 import { match } from './contestantEntityPage';
 
@@ -52,11 +51,5 @@ describe('contestantEntityPage matcher', () => {
     UUID
   ])('match(%p) === false', (input) => {
     expect(match(input)).toBe(false);
-  });
-});
-
-describe('entityPageOf', () => {
-  it('names the page of one question by its id', () => {
-    expect(entityPageOf(`questions/${UUID}`)).toEqual({ route: 'ContestantAppQuestion', questionId: UUID });
   });
 });

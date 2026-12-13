@@ -4,14 +4,14 @@
 
 The names of a contestant as an admin edits them, posted to the page's `saveFields` action.
 
-- A candidate has a first and a last name and a short name; an organization has a name and a short name. A short name, and an organization's name, has one input per locale, labelled with its language and prefilled from the stored text of that locale. Saving one locale keeps every other stored one: the action merges what was submitted over what is stored.
+- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. The edited values are posted in hidden inputs, the person names as `first_name` and `last_name` and a localized name as one `name.<locale>` or `short_name.<locale>` for each supported locale. Saving keeps every stored locale the form does not edit: the action merges what was submitted over what is stored.
+- While a required name is empty (a candidate's first or last name, an organization's name in the required locale) the Save button is blocked: a sentence beside it says why, and pressing it moves focus to the first empty field. The action refuses such a save as well.
 - The form carries the version the entity was loaded with, so a save over a newer row is refused.
-- After such a refusal (`changed` set) the form says so. The page then gives it the entity as it now is, so every input and the version are the current row's, and a second save cannot write the stale values of an untouched field back.
+- After such a refusal (`changed` set) the form says so in visible text beside its fields; the page's status line is what announces the refusal. The page then gives it the entity as it now is, so every field and the version are the current row's, and a second save cannot write the stale values of an untouched field back.
 
 ### Properties
 
 - `entity`: the entity as the page loaded it.
-- `locales`: the locales a localized name is edited in.
 - `changed`: whether the last save was refused because the entity had changed.
 - `submit`: the enhance callback of the form.
 - Any valid attributes of a `<form>` element.
@@ -19,32 +19,84 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 ### Usage
 
 ```tsx
-<EntityFieldsForm {entity} {locales} {changed} {submit} />
+<EntityFieldsForm {entity} {changed} {submit} />
 ```
 -->
 
 <script lang="ts">
-  import { FormField } from '#lib/admin/components/formField/index.ts';
-  import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
+  import { isLocalizedString, staticSettings } from '@openvaa/app-shared';
+  import { untrack } from 'svelte';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import type { LocalizedText } from '@openvaa/app-shared';
-  import type { EntityFieldsFormProps } from './ContestantPage.type';
+  import type { LocalizedString } from '@openvaa/app-shared';
+  import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
+  import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
+  import type { EntityFieldsFormProps } from './EntityFieldsForm.type';
 
-  let { entity, locales, changed = false, submit, ...restProps }: EntityFieldsFormProps = $props();
+  let { entity, changed = false, submit, ...restProps }: EntityFieldsFormProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
 
   const uid = $props.id();
 
-  function valuesOf(value: LocalizedText | null): Record<string, string> {
-    return value ?? {};
+  const TEST_ID_PREFIX = 'admin-contestant-';
+
+  /** The edited values, replaced whole on every edit: the fields clone what they are given, which a deep state proxy would not allow. Seeded once from the loaded entity; the page remounts the form on every new version. */
+  let values = $state.raw<EntityProfileFieldValues>(untrack(() => valuesOf(entity)));
+
+  function valuesOf(entity: EntityFieldsFormProps['entity']): EntityProfileFieldValues {
+    const shortName = entity.shortName ?? undefined;
+    return entity.entityType === 'candidate'
+      ? { text: { firstName: entity.firstName, lastName: entity.lastName }, byLocale: { shortName } }
+      : { text: {}, byLocale: { name: entity.name ?? undefined, shortName } };
+  }
+
+  function handleNameChange(property: IdentityFieldDescriptor['property'], value: unknown): void {
+    const plain = $state.snapshot(value);
+    values =
+      property === 'firstName' || property === 'lastName'
+        ? { ...values, text: { ...values.text, [property]: typeof plain === 'string' ? plain : '' } }
+        : { ...values, byLocale: { ...values.byLocale, [property]: isLocalizedString(plain) ? plain : undefined } };
+  }
+
+  /** The required name fields that are empty, in the order they are shown. */
+  const missingFields = $derived(
+    entityDescriptorOf(entity.entityType).identityFields.filter((field) => isRequiredNameMissing(field, values))
+  );
+
+  const SAVE_REASON_ID = `${uid}-save-reason`;
+
+  /** Move focus to the first empty required name: a single-line field carries its test id itself, a multilingual one on its container, where the required locale's field is the one marked as required. */
+  function focusMissingField(): void {
+    const [field] = missingFields;
+    if (!field) return;
+    const element = document.querySelector<HTMLElement>(`[data-testid="${TEST_ID_PREFIX}${field.testId}"]`);
+    const control =
+      element instanceof HTMLInputElement
+        ? element
+        : (element?.querySelector<HTMLInputElement>('input[aria-required="true"]') ??
+          element?.querySelector<HTMLInputElement>('input'));
+    control?.focus();
+  }
+
+  function textIn(value: LocalizedString | undefined, code: string): string {
+    return value && Object.hasOwn(value, code) ? value[code] : '';
   }
 </script>
+
+{#snippet localizedHiddenInputs(column: string, value: LocalizedString | undefined)}
+  {#each staticSettings.supportedLocales as { code } (code)}
+    <input type="hidden" name="{column}.{code}" value={textIn(value, code)} />
+  {/each}
+{/snippet}
 
 <form
   method="POST"
@@ -56,58 +108,48 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 
   {#if changed}
     <StatusBanner
-      mode="alert"
+      mode="static"
       tone="warning"
       message={t('adminApp.contestants.changed')}
       data-testid="admin-contestant-fields-changed" />
   {/if}
 
-  {#if entity.entityType === 'candidate'}
-    <div class="gap-sm flex flex-wrap">
-      <FormField
-        kind="text"
-        id="{uid}-first"
-        label={t('adminApp.contestants.fields.firstName')}
-        name="first_name"
-        required
-        maxlength={200}
-        value={entity.firstName}
-        containerProps={{ class: 'grow' }}
-        data-testid="admin-contestant-field-first_name" />
-      <FormField
-        kind="text"
-        id="{uid}-last"
-        label={t('adminApp.contestants.fields.lastName')}
-        name="last_name"
-        required
-        maxlength={200}
-        value={entity.lastName}
-        containerProps={{ class: 'grow' }}
-        data-testid="admin-contestant-field-last_name" />
-    </div>
-  {:else}
-    <LocalizedField
-      id="{uid}-name"
-      label={t('adminApp.contestants.fields.name')}
-      name="name"
-      {locales}
-      values={valuesOf(entity.name)}
-      maxlength={200}
-      testIdPrefix="admin-contestant-field-name" />
-  {/if}
-  <LocalizedField
-    id="{uid}-short_name"
-    label={t('adminApp.contestants.fields.shortName')}
-    name="short_name"
-    {locales}
-    values={valuesOf(entity.shortName)}
-    maxlength={200}
-    testIdPrefix="admin-contestant-field-short_name" />
+  <EntityProfileFields
+    type={entity.entityType}
+    {values}
+    nameEditable
+    onNameChange={handleNameChange}
+    testIdPrefix={TEST_ID_PREFIX} />
 
+  {#if entity.entityType === 'candidate'}
+    <Input
+      type="text-multilingual"
+      id="{uid}-short-name"
+      label={t('common.shortName')}
+      value={values.byLocale.shortName}
+      multilingualInfo=""
+      onShadedBg
+      containerProps={{ 'data-testid': `${TEST_ID_PREFIX}profile-short-name` }}
+      onChange={(value) => handleNameChange('shortName', value)} />
+    <input type="hidden" name="first_name" value={values.text.firstName ?? ''} />
+    <input type="hidden" name="last_name" value={values.text.lastName ?? ''} />
+  {:else}
+    {@render localizedHiddenInputs('name', values.byLocale.name)}
+  {/if}
+  {@render localizedHiddenInputs('short_name', values.byLocale.shortName)}
+
+  {#if missingFields.length}
+    <p id={SAVE_REASON_ID} data-testid="admin-contestant-fields-save-reason">
+      {t('adminApp.contestants.fields.nameMissing')}
+    </p>
+  {/if}
   <Button
     type="submit"
-    variant="main"
+    variant="prominent"
     text={t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}
-    class="w-auto self-start"
+    disabled={missingFields.length > 0}
+    disabledReasonId={missingFields.length ? SAVE_REASON_ID : undefined}
+    onDisabledPress={focusMissingField}
+    class="self-start"
     data-testid="admin-contestant-fields-save" />
 </form>

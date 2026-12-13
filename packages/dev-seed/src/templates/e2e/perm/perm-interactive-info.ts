@@ -8,8 +8,8 @@
  *   - `qu-default` — carries `info` text too (under the static-expander mode re-seed, the SAME question reveals its body inline).
  *
  * Advanced info content (NOTE, all shapes per `packages/app-shared/src/data/customData.type.ts`):
- *   - `customData.infoSections` (`Array<{title, content(html)}>`) on `qu-popup` (≥1 question).
- *   - `customData.arguments` (`Array<QuestionArguments>`) on THREE separate questions, one per opinion type — Likert (`qu-likert`, LikertPros/Cons), Boolean (`qu-boolean`, BooleanPros/Cons), Categorical (`qu-categorical`, CategoricalPros with a per-`choiceId` group) — because argument rendering is type-dependent and the categorical layout groups by `choiceId`.
+ *   - `customData.infoSections` (`{ en: Array<{title, content(html)}> }`, a list for each locale) on `qu-popup` (≥1 question).
+ *   - `customData.arguments` (`{ en: Array<QuestionArguments> }`) on THREE separate questions, one per opinion type — Likert (`qu-likert`, LikertPros/Cons), Boolean (`qu-boolean`, BooleanPros/Cons), Categorical (`qu-categorical`, CategoricalPros with a per-`choiceId` group) — because argument rendering is type-dependent and the categorical layout groups by `choiceId`.
  *
  * Prefix discipline: `externalIdPrefix: 'e2e-perm-iinfo-'`. Row external_ids bare; nested refs prefixed. Its own namespaced dataset; does NOT touch `e2e/base`.
  */
@@ -157,16 +157,18 @@ export const permInteractiveInfoTemplate: Template = {
         choices: LIKERT_5_EN,
         category: { external_id: `${P}qc-opin` },
         custom_data: {
-          infoSections: [
-            {
-              title: '[INFOSEC-1-TITLE] Background',
-              content: '<p>[INFOSEC-1-CONTENT] First info section html body.</p>'
-            },
-            {
-              title: '[INFOSEC-2-TITLE] Details',
-              content: '<p>[INFOSEC-2-CONTENT] Second info section html body.</p>'
-            }
-          ]
+          infoSections: {
+            en: [
+              {
+                title: '[INFOSEC-1-TITLE] Background',
+                content: '<p>[INFOSEC-1-CONTENT] First info section html body.</p>'
+              },
+              {
+                title: '[INFOSEC-2-TITLE] Details',
+                content: '<p>[INFOSEC-2-CONTENT] Second info section html body.</p>'
+              }
+            ]
+          }
         },
         allow_open: false,
         required: true,
@@ -192,10 +194,15 @@ export const permInteractiveInfoTemplate: Template = {
         choices: LIKERT_5_EN,
         category: { external_id: `${P}qc-opin` },
         custom_data: {
-          infoSections: [
-            { title: '[QU-LIKERT-INFOSEC] Likert background', content: '<p>[QU-LIKERT-INFOSEC-BODY] Likert info.</p>' }
-          ],
-          arguments: LIKERT_ARGUMENTS
+          infoSections: {
+            en: [
+              {
+                title: '[QU-LIKERT-INFOSEC] Likert background',
+                content: '<p>[QU-LIKERT-INFOSEC-BODY] Likert info.</p>'
+              }
+            ]
+          },
+          arguments: { en: LIKERT_ARGUMENTS }
         },
         allow_open: false,
         required: false,
@@ -208,13 +215,15 @@ export const permInteractiveInfoTemplate: Template = {
         name: { en: '[QU-BOOLEAN] Opinion Boolean — carries arguments.' },
         category: { external_id: `${P}qc-opin` },
         custom_data: {
-          infoSections: [
-            {
-              title: '[QU-BOOLEAN-INFOSEC] Boolean background',
-              content: '<p>[QU-BOOLEAN-INFOSEC-BODY] Boolean info.</p>'
-            }
-          ],
-          arguments: BOOLEAN_ARGUMENTS
+          infoSections: {
+            en: [
+              {
+                title: '[QU-BOOLEAN-INFOSEC] Boolean background',
+                content: '<p>[QU-BOOLEAN-INFOSEC-BODY] Boolean info.</p>'
+              }
+            ]
+          },
+          arguments: { en: BOOLEAN_ARGUMENTS }
         },
         allow_open: false,
         required: false,
@@ -228,13 +237,15 @@ export const permInteractiveInfoTemplate: Template = {
         choices: CATEGORICAL_EN,
         category: { external_id: `${P}qc-opin` },
         custom_data: {
-          infoSections: [
-            {
-              title: '[QU-CATEGORICAL-INFOSEC] Categorical background',
-              content: '<p>[QU-CATEGORICAL-INFOSEC-BODY] Categorical info.</p>'
-            }
-          ],
-          arguments: CATEGORICAL_ARGUMENTS
+          infoSections: {
+            en: [
+              {
+                title: '[QU-CATEGORICAL-INFOSEC] Categorical background',
+                content: '<p>[QU-CATEGORICAL-INFOSEC-BODY] Categorical info.</p>'
+              }
+            ]
+          },
+          arguments: { en: CATEGORICAL_ARGUMENTS }
         },
         allow_open: false,
         required: false,

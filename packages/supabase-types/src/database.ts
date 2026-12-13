@@ -91,6 +91,7 @@ export type Database = {
           election_id: string | null;
           end_status: string;
           end_time: string | null;
+          heartbeat_at: string;
           id: string;
           input: Json | null;
           job_id: string;
@@ -98,6 +99,7 @@ export type Database = {
           messages: Json | null;
           metadata: Json | null;
           output: Json | null;
+          progress: number;
           project_id: string;
           start_time: string | null;
           updated_at: string;
@@ -109,6 +111,7 @@ export type Database = {
           election_id?: string | null;
           end_status: string;
           end_time?: string | null;
+          heartbeat_at?: string;
           id?: string;
           input?: Json | null;
           job_id: string;
@@ -116,6 +119,7 @@ export type Database = {
           messages?: Json | null;
           metadata?: Json | null;
           output?: Json | null;
+          progress?: number;
           project_id: string;
           start_time?: string | null;
           updated_at?: string;
@@ -126,6 +130,7 @@ export type Database = {
           election_id?: string | null;
           end_status?: string;
           end_time?: string | null;
+          heartbeat_at?: string;
           id?: string;
           input?: Json | null;
           job_id?: string;
@@ -133,6 +138,7 @@ export type Database = {
           messages?: Json | null;
           metadata?: Json | null;
           output?: Json | null;
+          progress?: number;
           project_id?: string;
           start_time?: string | null;
           updated_at?: string;
@@ -488,6 +494,7 @@ export type Database = {
           decided_by: string | null;
           details: NonNullable<Json>;
           dismissed_at: string | null;
+          entity_id: string;
           entity_type: Database['public']['Enums']['entity_type'];
           faction_id: string | null;
           id: string;
@@ -511,6 +518,7 @@ export type Database = {
           decided_by?: string | null;
           details: NonNullable<Json>;
           dismissed_at?: string | null;
+          entity_id?: never;
           entity_type?: never;
           faction_id?: string | null;
           id?: string;
@@ -533,6 +541,7 @@ export type Database = {
           decided_by?: string | null;
           details?: NonNullable<Json>;
           dismissed_at?: string | null;
+          entity_id?: never;
           entity_type?: never;
           faction_id?: string | null;
           id?: string;
@@ -1145,12 +1154,11 @@ export type Database = {
       };
       question_categories: {
         Row: {
-          category_type: Database['public']['Enums']['category_type'] | null;
+          category_type: Database['public']['Enums']['category_type'];
           color: Json | null;
           constituency_ids: Json | null;
           created_at: string;
           custom_data: Json | null;
-          draft: boolean;
           election_ids: Json | null;
           election_rounds: Json | null;
           entity_type: Json | null;
@@ -1167,12 +1175,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          category_type?: Database['public']['Enums']['category_type'] | null;
+          category_type?: Database['public']['Enums']['category_type'];
           color?: Json | null;
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
-          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1188,12 +1195,11 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          category_type?: Database['public']['Enums']['category_type'] | null;
+          category_type?: Database['public']['Enums']['category_type'];
           color?: Json | null;
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
-          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1227,7 +1233,6 @@ export type Database = {
           constituency_ids: Json | null;
           created_at: string;
           custom_data: Json | null;
-          draft: boolean;
           election_ids: Json | null;
           election_rounds: Json | null;
           entity_type: Json | null;
@@ -1254,7 +1259,6 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
-          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1280,7 +1284,6 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
-          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1423,45 +1426,8 @@ export type Database = {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
         Returns: undefined;
       };
-      admin_get_entity_nominations: {
-        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
-        Returns: Json;
-      };
-      admin_get_entity_notices: {
-        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
-        Returns: Json;
-      };
-      admin_get_entity_user_data: {
-        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
-        Returns: {
-          answers: Json;
-          color: Json;
-          confirmed: boolean;
-          custom_data: Json;
-          first_name: string;
-          id: string;
-          image: Json;
-          info: Json;
-          last_name: string;
-          name: Json;
-          project_id: string;
-          short_name: Json;
-          sort_order: number;
-          subtype: string;
-          updated_at: string;
-        }[];
-      };
       admin_get_nomination_panel: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
-        Returns: Json;
-      };
-      admin_get_nomination_parent_options: {
-        Args: {
-          p_contests: Json;
-          p_entity_id: string;
-          p_entity_type: Database['public']['Enums']['entity_type'];
-          p_project_id: string;
-        };
         Returns: Json;
       };
       admin_identifier_reveal: {
@@ -1497,14 +1463,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      admin_question_answer_counts: {
-        Args: { p_project_id: string };
-        Returns: {
-          candidate_count: number;
-          organization_count: number;
-          question_id: string;
-        }[];
-      };
       admin_replace_invitation: {
         Args: {
           p_email?: string;
@@ -1517,16 +1475,7 @@ export type Database = {
         Returns: Json;
       };
       admin_request_notice_claim: {
-        Args: { p_actor: string; p_batch_id: string; p_project_id: string };
-        Returns: Json;
-      };
-      admin_update_entity: {
-        Args: {
-          p_changes: Json;
-          p_entity_id: string;
-          p_entity_type: Database['public']['Enums']['entity_type'];
-          p_expected_version: string;
-        };
+        Args: { p_actor: string; p_batch_id: string; p_limit: number; p_project_id: string };
         Returns: Json;
       };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };
@@ -1536,7 +1485,6 @@ export type Database = {
         Args: { p_confirm_entity: boolean; p_invitations: Json; p_project_id: string };
         Returns: Json;
       };
-      create_test_data: { Args: Record<PropertyKey, never>; Returns: undefined };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
@@ -1546,6 +1494,7 @@ export type Database = {
         Returns: boolean;
       };
       email_invitation_hold: { Args: { p_email: string; p_project_id: string }; Returns: string };
+      fail_stale_admin_jobs: { Args: { p_project_id: string }; Returns: number };
       get_caller_account_state: { Args: Record<PropertyKey, never>; Returns: Json };
       get_entity_basic_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
@@ -1564,6 +1513,7 @@ export type Database = {
         Returns: {
           answers: Json;
           color: Json;
+          confirmed: boolean;
           custom_data: Json;
           first_name: string;
           id: string;
@@ -1662,8 +1612,6 @@ export type Database = {
       invitation_code_status: { Args: { p_code: string; p_project_id: string }; Returns: string };
       invitation_link_release: { Args: { p_code?: string; p_email: string; p_project_id: string }; Returns: undefined };
       invitation_link_request: { Args: { p_code?: string; p_email?: string; p_project_id: string }; Returns: string };
-      invitation_link_witness: { Args: { p_id: string; p_outcome?: string }; Returns: string };
-      invitation_link_witness_open: { Args: Record<PropertyKey, never>; Returns: string };
       is_image: { Args: { p_val: Json }; Returns: boolean };
       is_localized_string: { Args: { p_val: Json }; Returns: boolean };
       is_valid_choice_id: { Args: { p_valid_choices: Json; p_value: Json }; Returns: boolean };
@@ -1673,9 +1621,9 @@ export type Database = {
         Returns: undefined;
       };
       merge_question_custom_data: { Args: { p_patch: Json; p_question_id: string }; Returns: Json };
-      multiple_choice_selection_fits: {
-        Args: { p_choices: Json; p_custom_data: Json; p_value: Json };
-        Returns: boolean;
+      merge_question_custom_data_locale: {
+        Args: { p_locale: string; p_patch: Json; p_question_id: string };
+        Returns: Json;
       };
       nomination_requests_parent: { Args: { p_custom_data: Json }; Returns: boolean };
       nomination_shape_rule: {
@@ -1698,7 +1646,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      reset_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       resolve_email_variables: {
         Args: { p_project_id: string; p_template_body?: string; p_template_subject?: string; p_user_ids: string[] };
         Returns: {
@@ -1720,9 +1667,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      set_test_grants: { Args: { p_user_id: string }; Returns: undefined };
-      set_test_retired_claim: { Args: { p_user_id: string; p_user_roles: Json }; Returns: undefined };
-      set_test_user: { Args: { p_role: string; p_user_grants?: Json; p_user_id?: string }; Returns: undefined };
       storage_path_can: {
         Args: {
           p_id: string;
@@ -1734,26 +1678,6 @@ export type Database = {
         Returns: boolean;
       };
       storage_path_is_public: { Args: { p_id: string; p_project: string; p_type: string }; Returns: boolean };
-      test_grants_claim: { Args: { p_user_id: string }; Returns: Json };
-      test_id: { Args: { entity_name: string }; Returns: string };
-      test_identity_registrations: {
-        Args: { p_user_ids: string[] };
-        Returns: {
-          entity_id: string;
-          entity_type: Database['public']['Enums']['entity_type'];
-        }[];
-      };
-      test_rls_digest: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          digest: string;
-          tbl: string;
-        }[];
-      };
-      test_seed_fixture_grants: { Args: Record<PropertyKey, never>; Returns: number };
-      test_seed_identity_grants: { Args: { p_user_name: string }; Returns: number };
-      test_user_grants: { Args: { user_name: string }; Returns: Json };
-      test_user_id: { Args: { user_name: string }; Returns: string };
       update_entity_properties: {
         Args: {
           p_entity_id: string;
@@ -1795,7 +1719,7 @@ export type Database = {
       validate_image: { Args: { p_val: Json }; Returns: undefined };
     };
     Enums: {
-      category_type: 'info' | 'opinion' | 'default';
+      category_type: 'info' | 'opinion';
       entity_type: 'candidate' | 'organization' | 'faction' | 'alliance';
       grant_permission:
         | 'feedback.read'
@@ -1948,7 +1872,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      category_type: ['info', 'opinion', 'default'],
+      category_type: ['info', 'opinion'],
       entity_type: ['candidate', 'organization', 'faction', 'alliance'],
       grant_permission: [
         'feedback.read',

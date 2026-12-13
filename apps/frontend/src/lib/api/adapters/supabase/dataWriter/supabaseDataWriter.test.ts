@@ -2,7 +2,6 @@ import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
-import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { SupabaseDataWriter } from './supabaseDataWriter';
 import type { LogRecord } from '@openvaa/app-shared';
@@ -10,7 +9,7 @@ import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $app/env/public before any imports that depend on it
+// Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
@@ -19,7 +18,7 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `$app/env/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
+/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
 /** The version of the entity row a write is built on, as the backend gives it: a string that is passed on exactly and never parsed. */
@@ -27,11 +26,12 @@ const VERSION = '2026-11-30 10:00:00.123456+00';
 /** The version a stored write answers. */
 const NEW_VERSION = '2026-11-30T10:05:00.654321+00:00';
 
-// Mock #lib/i18n so tests can assert locale flow into _logout's server POST.
+// Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the offered-locale test is supplied too.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
 vi.mock('#lib/i18n/index.ts', () => ({
   getLocale: i18nMocks.getLocale,
-  getDefaultLocale: i18nMocks.getDefaultLocale
+  getDefaultLocale: i18nMocks.getDefaultLocale,
+  isOfferedLocale: (value: unknown) => typeof value === 'string' && ['en', 'fi', 'sv'].includes(value)
 }));
 
 /**
@@ -527,29 +527,29 @@ describe('SupabaseDataWriter', () => {
   });
 
   describe('updateUserSettings', () => {
-    it("stores a supported language as the preferred_locale of the user's own metadata", async () => {
+    it("stores a supported locale as the preferred_locale of the user's own metadata", async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
 
-      const result = await writer.updateUserSettings({ settings: { language: 'sv' } });
+      const result = await writer.updateUserSettings({ settings: { preferredLocale: 'sv' } });
 
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledTimes(1);
       expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ data: { preferred_locale: 'sv' } });
-      expect(result).toEqual({ language: 'sv' });
+      expect(result).toEqual({ preferredLocale: 'sv' });
     });
 
     it.each([
       ['a code that is not a supported locale', 'xx'],
       ['an empty string', ''],
-      ['no language', undefined]
-    ])('refuses %s and writes nothing', async (_, language) => {
-      await expect(writer.updateUserSettings({ settings: { language } })).rejects.toThrow('updateUserSettings');
+      ['no locale', undefined]
+    ])('refuses %s and writes nothing', async (_, preferredLocale) => {
+      await expect(writer.updateUserSettings({ settings: { preferredLocale } })).rejects.toThrow('updateUserSettings');
       expect(mockSupabase.auth.updateUser).not.toHaveBeenCalled();
     });
 
     it('rejects naming the method when the auth service refuses the write', async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: { message: 'Session expired' } });
 
-      const call = writer.updateUserSettings({ settings: { language: 'fi' } });
+      const call = writer.updateUserSettings({ settings: { preferredLocale: 'fi' } });
       await expect(call).rejects.toThrow('updateUserSettings: Session expired');
     });
   });
@@ -849,7 +849,7 @@ describe('SupabaseDataWriter', () => {
       expect(records).toHaveLength(0);
     });
 
-    it('returns the unverified signal when the read-back is malformed, and reports it exactly once', async () => {
+    it('returns the unverified result when the read-back is malformed, and reports it exactly once', async () => {
       // Every entry is malformed, so partial preserve keeps nothing — the case a collapse would report as a truthy `{}`.
       mockSupabase.rpc.mockResolvedValue({
         data: { answers: { q1: 'not-an-answer-object' }, updated_at: NEW_VERSION },
@@ -861,7 +861,7 @@ describe('SupabaseDataWriter', () => {
       );
 
       // NOT `{}`: an unverified write and an entity with no answers are different facts and must not be the same value.
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: NEW_VERSION });
+      expect(result).toEqual({ type: 'unverified', version: NEW_VERSION });
       expect(records).toHaveLength(1);
       expect(records[0].severityText).toBe('ERROR');
       expect(records[0].attributes?.column).toBe('upsert_answers.result');
@@ -869,15 +869,15 @@ describe('SupabaseDataWriter', () => {
       expect(records[0].attributes?.issues).toEqual(['q1']);
     });
 
-    it('returns the unverified signal when the read-back is genuinely absent', async () => {
-      // An absent read-back leaves the write exactly as unverified as a malformed one, so it resolves to the same signal. Absence is not a parse failure, so no record is emitted for it.
+    it('returns the unverified result when the read-back is genuinely absent', async () => {
+      // An absent read-back leaves the write exactly as unverified as a malformed one, so it resolves to the same result. Absence is not a parse failure, so no record is emitted for it.
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
 
       const { result, records } = await withCapturedLogs(() =>
         writer.updateAnswers({ expectedVersion: VERSION, target, answers })
       );
 
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: undefined });
+      expect(result).toEqual({ type: 'unverified', version: undefined });
       expect(records).toHaveLength(0);
     });
 
@@ -893,7 +893,7 @@ describe('SupabaseDataWriter', () => {
         writer.updateAnswers({ expectedVersion: VERSION, target, answers })
       );
 
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: NEW_VERSION });
+      expect(result).toEqual({ type: 'unverified', version: NEW_VERSION });
       expect(records).toHaveLength(1);
       // The exhaustive assertion is what proves nothing else rode along.
       expect(records[0].attributes).toEqual({
@@ -911,7 +911,7 @@ describe('SupabaseDataWriter', () => {
 
       const result = await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
 
-      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: undefined });
+      expect(result).toEqual({ type: 'unverified', version: undefined });
     });
 
     it('passes the version on exactly as it was given, never reformatted', async () => {
@@ -977,7 +977,7 @@ describe('SupabaseDataWriter', () => {
       expect(result.email).toBe('cand@test.com');
       expect(result.username).toBe('cand@test.com');
       expect(result.role).toBe('contestant');
-      expect(result.settings.language).toBe('fi');
+      expect(result.settings.preferredLocale).toBe('fi');
       expect(result.passwordSet).toBe(true);
     });
 
@@ -1061,35 +1061,35 @@ describe('SupabaseDataWriter', () => {
       expect((await writer.getBasicUserData()).role).toBeNull();
     });
 
-    it('answers no language when no preferred_locale is stored', async () => {
+    it('answers no preferred locale when no preferred_locale is stored', async () => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4', email: 'test@test.com', user_metadata: {} },
         grants: []
       });
 
       const result = await writer.getBasicUserData();
-      expect(result.settings.language).toBeUndefined();
+      expect(result.settings.preferredLocale).toBeUndefined();
     });
 
     it.each([
       ['a code that is not a supported locale', 'xx'],
       ['a value that is not a string', 7]
-    ])('answers no language when the stored preferred_locale is %s', async (_, stored) => {
+    ])('answers no preferred locale when the stored preferred_locale is %s', async (_, stored) => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4b', email: 'test@test.com', user_metadata: { preferred_locale: stored } },
         grants: []
       });
 
-      expect((await writer.getBasicUserData()).settings.language).toBeUndefined();
+      expect((await writer.getBasicUserData()).settings.preferredLocale).toBeUndefined();
     });
 
-    it('does not read a language stored under any other key', async () => {
+    it('does not read a locale stored under any other key', async () => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4c', email: 'test@test.com', user_metadata: { language: 'fi' } },
         grants: []
       });
 
-      expect((await writer.getBasicUserData()).settings.language).toBeUndefined();
+      expect((await writer.getBasicUserData()).settings.preferredLocale).toBeUndefined();
     });
 
     it('throws when no active session', async () => {
@@ -1843,9 +1843,9 @@ describe('SupabaseDataWriter', () => {
     });
   });
 
-  describe('getEntityUserData asAdmin', () => {
+  describe('getEntityUserData as an administrator', () => {
     /**
-     * The row the admin read answers with for the candidate `cand-1`: the editor read's columns and `confirmed`.
+     * The row the one-entity read answers an administrator with for the candidate `cand-1`, its confirmation included.
      * @param overrides - Members to state otherwise.
      * @returns The row.
      */
@@ -1871,33 +1871,33 @@ describe('SupabaseDataWriter', () => {
     }
 
     /**
-     * Stub the admin reads: the one-entity read, awaited through `maybeSingle()`, and the nominations, awaited directly. Any other RPC fails the test.
-     * @param row - What `admin_get_entity_user_data` resolves with.
-     * @param nominations - What `admin_get_entity_nominations` resolves with.
+     * Stub the two reads an administrator makes, the editor's own: the one-entity read, awaited through `maybeSingle()`, and the nominations, awaited directly. Any other RPC fails the test.
+     * @param row - What `get_entity_user_data` resolves with.
+     * @param nominations - What `get_entity_nominations` resolves with.
      */
     function mockAdminRpcs(row: { data: unknown; error: unknown }, nominations?: { data: unknown; error: unknown }) {
       const maybeSingle = vi.fn().mockResolvedValue(row);
       mockSupabase.rpc.mockImplementation((name: string) => {
-        if (name === 'admin_get_entity_user_data') return { maybeSingle };
-        if (name === 'admin_get_entity_nominations' && nominations) return Promise.resolve(nominations);
+        if (name === 'get_entity_user_data') return { maybeSingle };
+        if (name === 'get_entity_nominations' && nominations) return Promise.resolve(nominations);
         throw new Error(`Unexpected RPC in this test: ${name}`);
       });
     }
 
-    it('reads the entity through admin_get_entity_user_data and carries its confirmation', async () => {
+    it('reads the entity through get_entity_user_data, the editor read, and carries its confirmation', async () => {
       mockAdminRpcs({ data: adminCandidateRow(), error: null });
 
-      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', locale: 'en', asAdmin: true });
+      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', locale: 'en' });
 
       expect(mockSupabase.rpc.mock.calls).toEqual([
-        ['admin_get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
+        ['get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
       ]);
       expect(result?.entity).toMatchObject({ type: 'candidate', id: 'cand-1', firstName: 'Test', confirmed: false });
       expect(result?.entity.answers).toEqual({ q1: { value: 2 } });
       expect(result?.version).toBe(VERSION);
     });
 
-    it('reads the nominations through admin_get_entity_nominations', async () => {
+    it('reads the nominations through get_entity_nominations, the editor read', async () => {
       mockAdminRpcs(
         { data: adminCandidateRow({ confirmed: true }), error: null },
         { data: [nominationRow()], error: null }
@@ -1906,42 +1906,38 @@ describe('SupabaseDataWriter', () => {
       const result = await writer.getEntityUserData({
         type: 'candidate',
         id: 'cand-1',
-        loadNominations: true,
-        asAdmin: true
+        loadNominations: true
       });
 
       expect(mockSupabase.rpc.mock.calls).toEqual([
-        ['admin_get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }],
-        [
-          'admin_get_entity_nominations',
-          { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }
-        ]
+        ['get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }],
+        ['get_entity_nominations', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
       ]);
       expect(result?.entity.confirmed).toBe(true);
       expect(result?.nominations).toHaveLength(1);
     });
 
-    it('resolves undefined when the admin read answers with no row', async () => {
+    it('resolves undefined when the read answers an administrator with no row', async () => {
       mockAdminRpcs({ data: null, error: null }, { data: [], error: null });
 
       await expect(
-        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: true, asAdmin: true })
+        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: true })
       ).resolves.toBeUndefined();
-      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['admin_get_entity_user_data']);
+      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['get_entity_user_data']);
     });
 
-    it('resolves undefined when the admin nominations read answers NULL', async () => {
+    it('resolves undefined when the nominations read answers an administrator NULL', async () => {
       mockAdminRpcs({ data: adminCandidateRow(), error: null }, { data: null, error: null });
 
       await expect(
-        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: true, asAdmin: true })
+        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: true })
       ).resolves.toBeUndefined();
     });
 
     it('rejects a row of another project', async () => {
       mockAdminRpcs({ data: adminCandidateRow({ project_id: '00000000-0000-0000-0000-000000000099' }), error: null });
 
-      await expect(writer.getEntityUserData({ type: 'candidate', id: 'cand-1', asAdmin: true })).rejects.toThrow(
+      await expect(writer.getEntityUserData({ type: 'candidate', id: 'cand-1' })).rejects.toThrow(
         /^getEntityUserData: the authenticated entity belongs to a different project/
       );
     });
@@ -1949,18 +1945,7 @@ describe('SupabaseDataWriter', () => {
     it('rejects a row that holds no version', async () => {
       mockAdminRpcs({ data: adminCandidateRow({ updated_at: null }), error: null });
 
-      await expect(writer.getEntityUserData({ type: 'candidate', id: 'cand-1', asAdmin: true })).rejects.toThrow(
-        /version/
-      );
-    });
-
-    it('reads through the editor RPC, with no confirmation, when asAdmin is false', async () => {
-      mockEntityRpcs(mockSupabase, { row: { data: adminCandidateRow({ confirmed: undefined }), error: null } });
-
-      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', asAdmin: false });
-
-      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['get_entity_user_data']);
-      expect(result?.entity.confirmed).toBeUndefined();
+      await expect(writer.getEntityUserData({ type: 'candidate', id: 'cand-1' })).rejects.toThrow(/version/);
     });
   });
 
@@ -3447,19 +3432,19 @@ describe('SupabaseDataWriter', () => {
       expect(result).toEqual({ type: 'changed' });
     });
 
-    it('resolves to the locked result when editing is locked, and never to the changed one', async () => {
+    it('throws AnswersLockedError when editing is locked, and never resolves to the changed result', async () => {
       mockPropertiesRpc(mockSupabase, null, {
         code: 'OV002',
         message: 'update_entity_properties: editing is locked in this project'
       });
 
-      const result = await writer.updateEntityProperties({
-        expectedVersion: VERSION,
-        target: ORGANIZATION,
-        properties: { color: { normal: '#2546a8' } }
-      });
-
-      expect(result).toEqual({ type: 'locked' });
+      await expect(
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: ORGANIZATION,
+          properties: { color: { normal: '#2546a8' } }
+        })
+      ).rejects.toBeInstanceOf(AnswersLockedError);
     });
 
     it('throws for a stored write whose reply holds no version, naming the method', async () => {
@@ -3904,24 +3889,11 @@ describe('SupabaseDataWriter', () => {
       expect(tablesReached(mockSupabase)).toEqual([]);
     });
 
-    it('calls admin_get_nomination_parent_options when asAdmin is true', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
-
-      await writer.getNominationParentOptions({ target: CANDIDATE, contests: CONTESTS, locale: 'en', asAdmin: true });
-
-      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['admin_get_nomination_parent_options']);
-      expect(onlyRpcArguments(mockSupabase)).toMatchObject({
-        p_project_id: PROJECT_ID,
-        p_entity_type: 'candidate',
-        p_entity_id: 'cand-1'
-      });
-    });
-
-    it('resolves to undefined for a refused admin read', async () => {
+    it('resolves to undefined for a refused read', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
 
       await expect(
-        writer.getNominationParentOptions({ target: CANDIDATE, contests: CONTESTS, locale: 'en', asAdmin: true })
+        writer.getNominationParentOptions({ target: CANDIDATE, contests: CONTESTS, locale: 'en' })
       ).resolves.toBeUndefined();
     });
 
@@ -4227,7 +4199,7 @@ describe('SupabaseDataWriter', () => {
           kind: 'parent',
           status: 'rejected',
           nomination_id: 'n1',
-          details: { requested: 'Green', outcome: 'rejected' },
+          details: { requested: 'Green' },
           reason: null,
           decided_at: NEW_VERSION
         }
@@ -4243,7 +4215,7 @@ describe('SupabaseDataWriter', () => {
             id: ENTITY,
             names: { name: { en: 'Green Party' }, short_name: { en: 'GP' } }
           })
-        ).resolves.toEqual({ type: 'ok', id: REQUEST, version: NEW_VERSION });
+        ).resolves.toEqual({ type: 'success', id: REQUEST, version: NEW_VERSION });
         expect(mockSupabase.rpc).toHaveBeenCalledWith('request_entity_name_change', {
           p_project_id: PROJECT_ID,
           p_entity_type: 'organization',
@@ -4254,7 +4226,7 @@ describe('SupabaseDataWriter', () => {
 
       it.each([
         ['OV002', { type: 'locked' }],
-        ['OV009', { type: 'not-confirmed' }],
+        ['OV009', { type: 'notConfirmed' }],
         ['42501', { type: 'forbidden' }],
         ['22023', { type: 'failure' }]
       ])('maps SQLSTATE %s', async (code, expected) => {
@@ -4290,20 +4262,12 @@ describe('SupabaseDataWriter', () => {
         });
       });
 
-      it('reads as an administrator with asAdmin', async () => {
-        mockSupabase.rpc.mockResolvedValue({ data: NOTICES, error: null });
-        await expect(writer.getNotices({ type: 'candidate', id: ENTITY, asAdmin: true })).resolves.toEqual(NOTICES);
-        expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_get_entity_notices', {
-          p_project_id: PROJECT_ID,
-          p_entity_type: 'candidate',
-          p_entity_id: ENTITY
-        });
-        expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
-      });
-
-      it('answers undefined for a refused read, and throws for an error and a malformed answer without a value', async () => {
+      it('answers the empty notices for a caller who may read none, and throws for an error, a null and a malformed answer without a value', async () => {
+        const EMPTY = { pending: null, notices: [] };
+        mockSupabase.rpc.mockResolvedValueOnce({ data: EMPTY, error: null });
+        await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).resolves.toEqual(EMPTY);
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-        await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).resolves.toBeUndefined();
+        await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).rejects.toThrow('get_entity_notices');
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'boom' } });
         await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).rejects.toThrow('getNotices');
         mockSupabase.rpc.mockResolvedValueOnce({
@@ -4319,7 +4283,7 @@ describe('SupabaseDataWriter', () => {
     describe('dismissNotice', () => {
       it('dismisses the notice in the project and answers ok, or failure for an error', async () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-        await expect(writer.dismissNotice(REQUEST)).resolves.toEqual({ type: 'ok' });
+        await expect(writer.dismissNotice(REQUEST)).resolves.toEqual({ type: 'success' });
         expect(mockSupabase.rpc).toHaveBeenCalledWith('dismiss_contestant_notice', {
           p_project_id: PROJECT_ID,
           p_request_id: REQUEST
