@@ -22,7 +22,7 @@
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit --composite false",
+    "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.test.json",
     "test:unit": "vitest run"
   },
   "type": "module",

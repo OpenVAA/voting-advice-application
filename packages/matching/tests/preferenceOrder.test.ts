@@ -190,6 +190,7 @@ describe('Weighting and SubMatch', () => {
       options: { questionGroups: [{ questions: [ranking] }] }
     });
     expect(match.subMatches).toHaveLength(1);
+    if (!match.subMatches) throw new Error('Expected the match to carry subMatches');
     expect(match.subMatches[0].distance).toBeCloseTo(0.1667, 3);
   });
 });
