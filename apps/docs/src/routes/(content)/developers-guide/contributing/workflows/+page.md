@@ -4,7 +4,7 @@ The project uses GitHub Actions to check every change. If a check fails, read it
 
 ## Main tests and validation
 
-The [`main.yaml`](https://github.com/OpenVAA/voting-advice-application/blob/main/.github/workflows/main.yaml) workflow runs on pull requests to `main` and on pushes to `main` (and to `ci-evidence/**` branches), unless the change only touches Markdown under `.planning/` or `.env.example` files. Its jobs run in parallel:
+The [`main.yaml`](https://github.com/OpenVAA/voting-advice-application/blob/main/.github/workflows/main.yaml) workflow runs on pull requests to `main` and on pushes to `main` (and to `ci-evidence/**` branches), unless the change only touches Markdown under `.planning/`. Its jobs run in parallel:
 
 | Job                                     | What it checks                                                                                                                                                                                                                              |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -19,12 +19,11 @@ on:
       # Namespaced rather than `**`, because any branch matching the glob executes that commit's workflow
       # file.
       - "ci-evidence/**"
-    # Markdown is read by unit tests and by the docs link check, so only the planning tree's Markdown, which
-    # no CI step reads, is ignored. Its other files still start a run, so the secret scan sees them.
+    # Markdown is read by unit tests and by the docs link check, and the `.env.example` files by the env gates
+    # and the E2E jobs, so only the planning tree's Markdown, which no CI step reads, is ignored. Its other
+    # files still start a run, so the secret scan sees them.
     paths-ignore:
       - ".planning/**/*.md"
-      - "**/*/.env.example"
-      - ".env.example"
   pull_request:
     types:
       - opened
@@ -35,8 +34,6 @@ on:
       - main
     paths-ignore:
       - ".planning/**/*.md"
-      - "**/*/.env.example"
-      - ".env.example"
 
 permissions:
   contents: read
