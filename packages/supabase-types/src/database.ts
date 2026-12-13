@@ -1159,6 +1159,7 @@ export type Database = {
           constituency_ids: Json | null;
           created_at: string;
           custom_data: Json | null;
+          draft: boolean;
           election_ids: Json | null;
           election_rounds: Json | null;
           entity_type: Json | null;
@@ -1180,6 +1181,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1200,6 +1202,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1233,6 +1236,7 @@ export type Database = {
           constituency_ids: Json | null;
           created_at: string;
           custom_data: Json | null;
+          draft: boolean;
           election_ids: Json | null;
           election_rounds: Json | null;
           entity_type: Json | null;
@@ -1259,6 +1263,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1284,6 +1289,7 @@ export type Database = {
           constituency_ids?: Json | null;
           created_at?: string;
           custom_data?: Json | null;
+          draft?: boolean;
           election_ids?: Json | null;
           election_rounds?: Json | null;
           entity_type?: Json | null;
@@ -1463,6 +1469,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_question_answer_counts: {
+        Args: { p_project_id: string };
+        Returns: {
+          candidate_count: number;
+          organization_count: number;
+          question_id: string;
+        }[];
+      };
       admin_replace_invitation: {
         Args: {
           p_email?: string;
@@ -1624,6 +1638,10 @@ export type Database = {
       merge_question_custom_data_locale: {
         Args: { p_locale: string; p_patch: Json; p_question_id: string };
         Returns: Json;
+      };
+      multiple_choice_selection_fits: {
+        Args: { p_choices: Json; p_custom_data: Json; p_value: Json };
+        Returns: boolean;
       };
       nomination_requests_parent: { Args: { p_custom_data: Json }; Returns: boolean };
       nomination_shape_rule: {
