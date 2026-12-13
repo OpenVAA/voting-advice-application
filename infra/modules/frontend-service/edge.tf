@@ -1,11 +1,19 @@
-# The CDN in front of the whole site: <domain> resolves to the distribution, and the distribution's only origin is the load balancer at origin.<domain>, reached over HTTPS with the origin secret.
+# The CDN in front of the whole site: <domain>, and every subdomain of the tenant zone when one is set, resolves to the distribution, and the distribution's only origin is the load balancer at origin.<domain>, reached over HTTPS with the origin secret.
+
+locals {
+  tenant_wildcards = [for zone in [var.tenant_zone] : "*.${zone}" if zone != null]
+
+  # Every name the distribution answers to, the domain first.
+  viewer_names = concat([var.domain], local.tenant_wildcards)
+}
 
 # CloudFront reads its viewer certificate from us-east-1 only, so this certificate and its validation are made through the us-east-1 provider. Everything else in the module is in the root's region.
 resource "aws_acm_certificate" "viewer" {
   provider = aws.us_east_1
 
-  domain_name       = var.domain
-  validation_method = "DNS"
+  domain_name               = var.domain
+  subject_alternative_names = var.tenant_zone == null ? null : local.tenant_wildcards
+  validation_method         = "DNS"
 
   lifecycle {
     create_before_destroy = true
@@ -19,7 +27,7 @@ locals {
 }
 
 resource "aws_route53_record" "viewer_validation" {
-  for_each = toset([var.domain])
+  for_each = toset(local.viewer_names)
 
   zone_id         = data.aws_route53_zone.this.zone_id
   name            = local.viewer_validation_options[each.key].resource_record_name
@@ -56,11 +64,21 @@ locals {
   uncached_error_codes = [400, 403, 404, 405, 414, 416, 500, 501, 502, 503, 504]
 }
 
+# Runs on every request of the default behaviour of a deployment with a tenant zone. Its code is the file the module's Node test runs.
+resource "aws_cloudfront_function" "viewer_host" {
+  count = var.tenant_zone == null ? 0 : 1
+
+  name    = "${local.name}-viewer-host"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = file("${path.module}/viewer-host.js")
+}
+
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   is_ipv6_enabled     = true
   http_version        = "http2and3"
-  aliases             = [var.domain]
+  aliases             = local.viewer_names
   price_class         = var.price_class
   wait_for_deployment = true
   web_acl_id          = one(aws_wafv2_web_acl.relay[*].arn)
@@ -94,7 +112,7 @@ resource "aws_cloudfront_distribution" "this" {
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
   }
 
-  # Pages, form posts, /api/* and /_app/version.json: nothing is cached, and the viewer's headers, cookies and query strings reach the origin. The viewer's Host is not forwarded, because the origin certificate names the origin host; the application's public origin is fixed by ORIGIN instead.
+  # Pages, form posts, /api/* and /_app/version.json: nothing is cached, and the viewer's headers, cookies and query strings reach the origin. The viewer's Host is not forwarded, because the origin certificate names the origin host. A single-domain deployment's public origin is fixed by ORIGIN; with a tenant zone the viewer's host travels in x-forwarded-host, which the function writes at the edge.
   default_cache_behavior {
     target_origin_id         = local.cdn_origin_id
     viewer_protocol_policy   = "redirect-to-https"
@@ -103,6 +121,15 @@ resource "aws_cloudfront_distribution" "this" {
     compress                 = true
     cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+
+    dynamic "function_association" {
+      for_each = aws_cloudfront_function.viewer_host
+
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value.arn
+      }
+    }
   }
 
   dynamic "custom_error_response" {
@@ -133,6 +160,21 @@ resource "aws_route53_record" "apex" {
 
   zone_id = data.aws_route53_zone.this.zone_id
   name    = var.domain
+  type    = each.key
+
+  alias {
+    name                   = aws_cloudfront_distribution.this.domain_name
+    zone_id                = aws_cloudfront_distribution.this.hosted_zone_id
+    evaluate_target_health = false
+  }
+}
+
+# Every subdomain of the tenant zone, for IPv4 and IPv6 viewers alike. The distribution is the only target of the wildcard.
+resource "aws_route53_record" "tenant_wildcard" {
+  for_each = var.tenant_zone == null ? toset([]) : toset(["A", "AAAA"])
+
+  zone_id = data.aws_route53_zone.this.zone_id
+  name    = "*.${var.tenant_zone}"
   type    = each.key
 
   alias {
