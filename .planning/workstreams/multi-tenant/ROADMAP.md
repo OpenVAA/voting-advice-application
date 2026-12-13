@@ -1,0 +1,302 @@
+# Roadmap: OpenVAA
+
+This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-tenant-foundations`). It holds one milestone, v2.22. The roadmap at the top of `.planning/` and the other workstreams' roadmaps are not repeated here. Phase numbers are shared across the workstreams: 201 to 216 belong to earlier workstreams, 217 to 229 to v2.20 (workstream `voter-production`) and 240 to 248 to v2.21 (workstream `admin-content`, this branch's base). **Phases 260 and up are reserved for `multi-tenant`**, so this milestone starts at 260 and does not continue from the highest phase number of the shared roadmap.
+
+## v2.22 Multi-Tenant Foundations
+
+**Phases 260 to 274, planned, in four parallel waves (A to D).**
+
+**Milestone goal:** this repository (the public upstream) can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains: the project is resolved per request, settings and locales are per project, the authority and lifecycle RPCs a multi-project operator needs exist, the infrastructure covers wildcard subdomains and auth callbacks, and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream. The milestone has 41 requirements (RES 5, EDGE 3, TEN 5, ACC 6, CFG 3, STATIC 6, ANL 1, INFRA 5, SEAM 3, IDP 1, CLOSE 3) in 15 phases.
+
+**Sources.** `REQUIREMENTS.md` in this directory is the source of truth; `.planning/research/multi-tenant/AUDIT.md` (§§ 0–12) is the research, and no separate domain research was run (operator, 2026-12-13). AUDIT § 8's ten-step sketch, as amended by § 12.5, was the starting point; it is re-cut here by the rulings below. Its step 1 (request-scoped i18n state) is XC-56 and is not a phase here; its step 3 (per-action scoping) is dropped; its step 6 (Admin App multi-project) is downstream except for the seams and RPCs.
+
+**Operator rulings that shape this roadmap (2026-12-13, AUDIT § 12).**
+
+- **R2b skipped:** the current ACL model stays (fixed role × permission matrix; a project list is N grant rows). No phase touches `grant_role_permissions`, `user_can`'s matrix or lint check 9001's literals.
+- **R6 skipped:** a project admin does not appoint project admins; a global admin does. The invitation policy at `305-invitations.sql:253` is unchanged; ACC-03's revoke map mirrors it (Phase 266).
+- **R9 subdomains first:** one wildcard certificate and one wildcard alias on a dedicated tenant zone (`*.vaa.openvaa.org`, AUDIT § 12.2 caveat). `project_domains.kind` exists from day one, but custom domains are a future milestone.
+- **R10 stamp only:** one analytics destination; events carry the project and host (Phase 263).
+- **One identity provider** serves every project, enabled per project (CFG-02, Phase 267); the provider sees one central callback (Phase 272).
+- **StaticSettings pruned** to `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales` (Phase 269).
+- **CONFIG-01:** every applicable setting is per project, consent modes included; the audit (Phase 260) decides the list before the move (Phase 267).
+- **IDP-01** is an audit with no implementation (Phase 261).
+- **Boundary:** the upstream ships database, RPCs, adapter methods, request handling, Edge Functions, Terraform, seams, tests and docs; **no multi-project UI ships upstream** (no project switcher, no Projects, People or Domains page, no combined queue view). A phase that finds itself building one stops and moves it to the downstream list.
+
+**Standing rules, inherited by every phase below.**
+
+- The cardinal E2E rule holds: no failing E2E test, a test that did not run counts as failed, a void run is not evidence, and there is no known-flaky exemption. Within a phase, plans make targeted per-project runs (each new or rewritten test red first, then green, plus one targeted green run per affected project after the plan's last code commit) and record their per-project test-count deltas and title pins. **Every phase that changes product code ends with one complete full-suite run** in its final plan or its verification, judged against the last full run with the summed deltas (CLAUDE.md, operator ruling of 2026-11-09). Phases 260 and 261 change no product code (a findings document each) and make no E2E run. The baseline at the branch's cut is the base branch's last full run, `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`; Phase 262 re-confirms it on this branch's tip before its first code commit if the base has moved.
+- **Single-project deployments keep working unchanged.** `single` is the default resolution mode; a deployment that sets nothing new behaves exactly as v2.21 did, and the full suite runs in `single` mode at every phase close. `OpenVAA/deploy-nuortenvaalikone` may pin its upstream at v2.21 or pull this milestone, so no phase may require it to change a setting (CLOSE-03 proves this at the end).
+- **Prerequisites are not redone.** XC-4 (`projectClosed` from `projects.open_for_voters`), SRV-1 (static-file data mode deleted) and XC-56 (request-scoped translation overrides and `setDefaultLocale`, project-keyed `projectDefaultLocale` memo) land on `akita-ship-wip`. A phase that builds on one (262 on XC-4; 265, 268 and 273 on XC-56; 265 on SRV-1's single adapter family) first confirms it is on this branch's base, and otherwise waits rather than reimplementing it.
+- Every user-facing string this milestone adds ships in all seven locales (`da, en, et, fi, fr, lb, sv`). Few are expected, since the upstream ships no multi-project UI: refusal messages for the new `OV` codes, the suspended/archived states and any language-switcher change.
+- Every new or changed surface passes the WCAG 2.1 AA axe gate.
+- A guard, test or check this milestone adds counts once it has been seen failing (a negative control). This includes the `PUBLIC_PROJECT_ID` read guard (RES-02), the project-keyed module-state checks (RES-04), the open-redirect check on the central callback (INFRA-04), the seam-shape guard (SEAM-01), the page-size parity test (STATIC-03) and the two-project leak spec (RES-05).
+- A schema change is an appended, numbered migration with its `migrations.manifest.json` entry, `yarn db:types`, `yarn db:lint:sql` and a pgTAP test for each new refusal. **At most one migration per phase**, written late; phases of one wave that both append a migration take their numbers at merge, in wave order (lowest phase number first). Migration numbers are re-checked against v2.20 (`feat/voter-production-readiness`) and v2.21 (`feat/admin-content-editing`) before each such phase closes.
+- New RPCs are `SECURITY DEFINER` only where the authority map needs it, take `p_project_id` (or a project list) explicitly, and raise coded `OV` refusals that the admin writer maps to typed results (ACC-06). Writes go through the caller's own session, never the service role, except where a requirement names the frontend server's host lookup.
+- Comment hygiene and the Svelte 5 context destructuring rule apply to every touched file.
+
+**Contact with other milestones.**
+
+- **v2.20 (`voter-production`)** owns per-project branding (BRAND, FRONT, PAGES, OG). STATIC-04/05 (Phase 269) require only that its theme and font are derived per request from stored inputs, with the static values as defaults; they are an **external dependency** on v2.20 BRAND-01 and BRAND-02 having landed on this branch's base. Phase 269 plans STATIC-02, STATIC-03 and STATIC-06 first and holds STATIC-04/05 until then.
+- **v2.21 (`admin-content`)** is this branch's base; rebases use `git rebase --onto <new-base> <old-base>`, the old base tip recorded in STATE.md.
+- No new key is added to `app_settings` or `StoredSettingsSchema` without checking v2.20's and v2.21's planned keys first (Phases 262, 267).
+
+**Operator touchpoints.**
+
+- **Phase 260:** the operator confirms CFG-01's priority list (which (a) items move this milestone beyond the five CFG-02 names) before Phase 267 is planned.
+- **Phase 261:** the operator reviews the IDP-01 findings document and its recommended option; the phase is done only after that review.
+- **Phase 264:** Terraform plan and apply against AWS (tenant zone, wildcard certificate, alias, CloudFront Function) and the hosted Supabase redirect entry; the operator runs or approves the applies.
+- **Phase 272:** registering the one central callback URL with the identity provider (Signicat/Idura client settings), and the Terraform for the central callback host.
+- **Phase 274:** CLOSE-03's upgrade proof on a scratch deployment or the hosted staging project.
+
+**UI hint.** Phases 268, 269 and 271 carry it (the language switcher and locale lists; the per-request theme and font; the Admin navigation seam). None of them adds a multi-project UI.
+
+## Phases
+
+- [ ] **Phase 260: Configuration Audit** - Every environment variable, static key, deployment-settings column and `instance/` input is classified per project, deployment-wide or per-project secret, with a size and priority for each per-project item (CFG-01)
+- [ ] **Phase 261: Global Contestant Users Audit** - A findings document answers AUDIT § 12.4's six questions and recommends an option for answering several projects at once, reviewed by the operator (IDP-01)
+- [ ] **Phase 262: Tenancy Data Model and Lifecycle** - `project_domains`, one create-project RPC, a project lifecycle status and a bootstrap that writes only per-deployment rows (TEN-01, TEN-02, TEN-03, TEN-04)
+- [ ] **Phase 263: Analytics Project Stamping** - The analytics relay stamps every event with the project and host on the server, overwriting any client value (ANL-01)
+- [ ] **Phase 264: Wildcard Tenant Zone Infrastructure** - Terraform serves a wildcard tenant zone, forwards the viewer host, and admits every tenant subdomain's confirm page with one wildcard redirect entry (INFRA-01, INFRA-02, INFRA-03)
+- [ ] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
+- [ ] **Phase 266: Authority, Queue and Audit RPCs** - Projects I reach, a project's people, revoke, a cross-project pending-task page, a wider audit log, and typed admin-writer methods for every TEN and ACC RPC (ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06)
+- [ ] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, STATIC-01)
+- [ ] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
+- [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
+- [ ] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
+- [ ] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
+- [ ] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
+- [ ] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
+- [ ] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
+
+## Parallel waves
+
+A wave's phases have no dependency on each other and can run at the same time. A phase can start as soon as the phases on its **Depends on** line are complete; the waves are the earliest schedule when every phase takes the same time.
+
+| Wave | Phases | Why they can run together | Overlap watched |
+|------|--------|---------------------------|-----------------|
+| A | 260, 261, 262, 263, 264 | 260 and 261 are findings documents; 262 is schema, RPCs and `bootstrap.sql`; 263 the analytics relay (`api/usage`, `relay.ts`, `providers/posthog.ts`), reading the project through the existing single accessor that 265 later reroutes; 264 is `infra/` and `config.toml` only. | Only 262 appends a migration. 264's `config.toml` redirect entry and 262's bootstrap split touch different files. |
+| B | 265, 266, 267, 268 | 265 is `hooks.server.ts`, the root layout data, `dataProvider.ts`, the adapters and the server call sites; 266 is SQL plus `SupabaseAdminWriter`; 267 is `StoredSettingsSchema`, the settings type and the admin-contact readers; 268 the locale surfaces (Paraglide strategy, switcher, locale lists, zod checks, mail locale). | 266, 267 and 268 may each append a migration; numbers are taken at merge in that order. 265 and 268 both touch `hooks.server.ts` and the root layout's locale handling, and 265 and 267 both touch server settings readers; plans name the files each owns. |
+| C | 269, 270, 271, 272, 273 | 269 is `StaticSettings` and its readers; 270 the Edge Functions' `_shared/`; 271 the Admin route and navigation registries and a test fixture; 272 the OIDC authorize/callback routes and `infra/scripts`; 273 an E2E spec and the preflight. | 269's STATIC-04/05 wait on v2.20 BRAND-01/02; its other three requirements do not. 270 and 268's mail locale choice meet in `_shared/`; 270 owns the origin and sender only. 272 and 273 both touch E2E harness configuration for `host` mode; 273 owns the preflight. |
+| D | 274 | Needs every phase. | — |
+
+## Phase Details
+
+### Phase 260: Configuration Audit
+**Goal**: Before any setting moves, every configuration input in the tree is known and classified, so that request resolution and the settings move carry exactly what a tenant may change.
+**Depends on**: Nothing (findings document; parallel with every wave A phase)
+**Requirements**: CFG-01
+**Success Criteria** (what must be TRUE):
+  1. A classified table in `.planning/research/multi-tenant/` lists every variable in `apps/frontend/src/env.ts`, every Edge Function environment variable, every `infra/envs/*/aws/task-environment.json` entry, every `StaticSettings` key, every `private.deployment_settings` column and every build-time `instance/` input, each marked (a) per project, (b) deployment-wide or (c) per project and secret, with a one-line reason.
+  2. A check (a script or a recorded grep) over the tree finds no variable or key missing from the table; it is seen failing on a planted unlisted variable.
+  3. Every (a) and (c) item carries a size and a priority, the list confirms or rejects each of AUDIT § 12.3's "known members of (a)", and it states whether bank-ID enablement is already expressible through `contestantApp.servedEntityTypes` (AUDIT § 12.4).
+  4. The operator has confirmed which (a) items Phase 267 moves, beyond the five CFG-02 names.
+**Plans**: TBD
+
+### Phase 261: Global Contestant Users Audit
+**Goal**: The operator can decide whether and how one person holds candidacies in several projects, on evidence from the current model and with no implementation.
+**Depends on**: Nothing (findings document)
+**Requirements**: IDP-01
+**Success Criteria** (what must be TRUE):
+  1. A findings document in `.planning/research/multi-tenant/` answers AUDIT § 12.4's six questions (one account across projects, sign-up once, a cross-project contestant home, answering several projects at once, shared or per-project profile, privacy and consent), each with the code or SQL it was read from.
+  2. It confirms or refutes, by citation, that `identity_account_find` reaches one auth user across tenant hosts and that `identity_entity_find_or_create` gives that user one candidate per project with its own editor grant.
+  3. It weighs options (a), (b) and (c) for item 4 against project independence (locks, confirmation, `contestantEditing`, deadlines, scales) and the per-project audit log, and recommends one with a size and priority.
+  4. The operator has reviewed it; no product code, schema or test changed in the phase.
+**Plans**: TBD
+
+### Phase 262: Tenancy Data Model and Lifecycle
+**Goal**: A project, with its host and lifecycle, is created and managed entirely through the database's own authority, and a deployment's bootstrap holds only what is per deployment.
+**Depends on**: Nothing (database work; builds on XC-4's `projectClosed`, which must be on the base)
+**Requirements**: TEN-01, TEN-02, TEN-03, TEN-04
+**Success Criteria** (what must be TRUE):
+  1. `project_domains` maps a unique host to one project with `kind`, exactly one primary per project and `verified_at`; one lookup function answers host → project for the frontend server and the Edge Functions; anon cannot read the table and only account and global admins write it, pinned by pgTAP for each refusal.
+  2. An account or global admin calls one create-project RPC with a name, default locale, locale subset (stored in `projects.locales`, default inside it, entries within `supportedLocales`) and a subdomain, and a voter and a contestant can then use the new project with no further SQL, because its `app_settings` row is seeded with the deployment's default registration modes and `servedEntityTypes`; a project editor or another account's admin is refused.
+  3. A project set to `suspended` serves its closed state to voters (through `projectClosed`) and refuses contestant writes; an `archived` project resolves at no host; a status change without `account.manage_projects` is refused; each is pinned by pgTAP.
+  4. `bootstrap.sql` writes only `deployment_settings`, `storage_config` and the operator's account; the local seed, dev-seed and the E2E datasets create their projects through the create-project RPC, and the full E2E run in `single` mode is green against the baseline.
+**Plans**: TBD
+
+### Phase 263: Analytics Project Stamping
+**Goal**: One shared analytics destination can tell every event's project and host apart, and no client can lie about either.
+**Depends on**: Nothing (the relay reads the project from the existing single accessor; Phase 265 reroutes that accessor per request)
+**Requirements**: ANL-01
+**Success Criteria** (what must be TRUE):
+  1. Every event the relay forwards carries `openvaa.project` and `openvaa.host`, set on the server.
+  2. An event sent by a client with its own `openvaa.project` or `openvaa.host` reaches the provider with the server's values instead.
+  3. A test sends an event from each of two projects and finds each stamped with its own project; it is seen failing with the stamp removed. The phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 264: Wildcard Tenant Zone Infrastructure
+**Goal**: The infrastructure can put any subdomain of a dedicated tenant zone in front of the one frontend service, with its host intact and its sign-in links admitted, while today's single-domain deployment plans unchanged.
+**Depends on**: Nothing (Terraform and `config.toml`)
+**Requirements**: INFRA-01, INFRA-02, INFRA-03
+**Success Criteria** (what must be TRUE):
+  1. With a tenant zone set, the frontend service module plans one wildcard viewer certificate, one wildcard alias and wildcard DNS that points only at the distribution; with it unset, the existing single-domain deployment plans with no change (`terraform plan` shows no diff).
+  2. CloudFront passes the viewer host to the origin (a CloudFront Function into `x-forwarded-host`), and the task environment trusts that header only from the distribution (the origin is not reachable around it).
+  3. The Supabase module emits one wildcard redirect entry for the tenant zone, `settings.tftest.hcl` asserts it (seen failing on the old single-origin entry), and the local `config.toml` carries an equivalent for `*.localhost` testing.
+  4. A sign-in link to a subdomain that did not exist when the settings were applied is admitted with no settings change (operator touchpoint: the hosted apply). The phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 265: Request-Scoped Project Resolution
+**Goal**: Each request is served for exactly one project, chosen by the deployment's mode, and nothing on the server can carry one project's data into another's request.
+**Depends on**: Phase 262 (the host lookup function); builds on XC-56 and SRV-1 on the base
+**Requirements**: RES-01, RES-02, RES-03, RES-04
+**Success Criteria** (what must be TRUE):
+  1. A deployment that sets nothing new runs in `single` mode on `PUBLIC_PROJECT_ID` exactly as before; with the one mode setting at `host`, a request to a verified host is served for that host's project and a request to an unknown, unverified or archived host answers 404.
+  2. `hooks.server.ts`, the root layout data, every adapter (data provider, data writer, admin writer, feedback writer, image upload), `requireAdminIdentity`, the OIDC callback and `data-project-id` use the request's project; a guard fails on any read of `PUBLIC_PROJECT_ID` outside the resolution module, seen failing on a planted read.
+  3. In `host` mode the OIDC `redirect_uri`, the analytics same-origin check and the identity-provider route use the request's own origin from `HOST_HEADER`/`PROTOCOL_HEADER`, which are trusted only behind the deployment's proxy; `single` mode keeps `ORIGIN`.
+  4. The admin job store, the `projectDefaultLocale` memo and every server cache this milestone adds are keyed by project, each with a unit test that interleaves two projects and is seen failing on an unkeyed variant.
+  5. The E2E preflight passes in `single` mode, and the full E2E run in `single` mode is green against the last full run.
+**Plans**: TBD
+
+### Phase 266: Authority, Queue and Audit RPCs
+**Goal**: A downstream multi-project admin UI has every database call it needs (who reaches what, who is in a project, revoking, one combined task page) and every such action is audited, under today's authority maps.
+**Depends on**: Phase 262 (project creation, status and domain writes to audit; TEN RPCs to type)
+**Requirements**: ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06
+**Success Criteria** (what must be TRUE):
+  1. A signed-in user lists the projects their grants reach with their effective role and permission set in each; a caller who may manage a project's people lists its grants and open invitations, under the invitation read map, and anyone else is refused.
+  2. A project admin revokes a project editor's or entity editor's grant but not a project admin's; an account or global admin also revokes project admins; no caller can revoke the grant that authorises the call; each refusal is pinned by pgTAP.
+  3. A caller reads one page of pending tasks across all the projects they reach or a given list, each row naming its project, ordered and paged by one query, and a project the caller lacks `project.edit_entities` in contributes no rows.
+  4. The audit log records grant claims and revocations, invitation creation and deletion, project creation and status changes, domain changes, and app-settings and customization writes, including account- and global-scope actions with no project; pgTAP checks a row per action.
+  5. `SupabaseAdminWriter` has a typed method for every TEN and ACC RPC, each with unit tests, and returns a typed refusal for each `OV` code they raise. The phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 267: Per-Project Settings and Admin Contact
+**Goal**: The settings a tenant would want different are per project, with the deployment's values as defaults, and each project has its own admin contact without leaking an admin's address.
+**Depends on**: Phase 260 (the classified, prioritised list)
+**Requirements**: CFG-02, CFG-03, STATIC-01
+**Success Criteria** (what must be TRUE):
+  1. Analytics consent mode, analytics visit-id mode, bank-ID identification enablement, the mail sender display name, every remaining tenant-facing `instance/` text, and every further (a) item Phase 260 prioritised, are read from the project's stored settings, falling back to the environment or build value.
+  2. `StoredSettingsSchema` and the settings type agree for every added key (a type-level test fails on drift), and a project that stores none of the new keys behaves exactly like the deployment default: the full E2E run in `single` mode is green with no fixture change.
+  3. Feedback, contact support and mail reply-to read one resolved admin contact: the project's explicit setting, else a project admin's address after that admin opted in, else the static `admin.email`.
+  4. A project admin's address reaches no anonymous client unless it is the published contact; a test reading the anon-visible settings and responses is seen failing on a planted leak. The phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 268: Per-Project Locale Subsets
+**Goal**: A visitor, a candidate and an admin of a project meet only that project's languages, with the project's default served at the unprefixed URL.
+**Depends on**: Phase 262 (`projects.locales` and the default within it)
+**Requirements**: TEN-05
+**Success Criteria** (what must be TRUE):
+  1. The language switcher offers exactly the project's locales, and the unprefixed URL serves the project's own default locale, not a compile-time base locale.
+  2. The contestant and admin locale lists, `requiredLocale` inputs and the validation of localized values use the project's subset: a value required in a locale outside the subset is not demanded, and a value in an unknown locale is refused.
+  3. Mail to a user is sent in a locale inside the project's subset; a stored preferred locale outside it falls back to the project's default.
+  4. Removing a locale from a project hides its stored translations without deleting them: adding the locale back shows them again. The phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 269: StaticSettings Pruned
+**Goal**: The static settings hold only what is deployment-wide by nature; everything a tenant might change is either per project or a default a project overrides.
+**Depends on**: Phase 267 (admin contact resolution), Phase 268 (locale subset); external: v2.20 BRAND-01 and BRAND-02 for STATIC-04/05
+**Requirements**: STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06
+**Success Criteria** (what must be TRUE):
+  1. `StaticSettings` holds exactly `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales`; `appVersion` stays static and deployment-wide; `dataAdapter` is gone.
+  2. The page size is one frontend constant, and a unit test holds it equal to `max_rows` in `config.toml` and in the hosted settings, seen failing on a planted mismatch.
+  3. A project with stored theme inputs and a stored font renders with them, and a project without renders with the static colours and font; no per-instance theme is compiled that a project cannot override.
+  4. `supportedLocales` is the pool every project's subset is drawn from (a subset entry outside it is refused), and the `instance/staticSettings.json` overlay documentation says which keys are defaults and which are deployment-wide. The phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 270: Edge Functions per Project
+**Goal**: Account and bulk mail work for every project a deployment serves, with links to that project's own site and the project's name and contact on the message.
+**Depends on**: Phase 262 (host and primary-domain lookup), Phase 265 (the resolution mode), Phase 267 (sender display name, admin contact)
+**Requirements**: EDGE-01, EDGE-02, EDGE-03
+**Success Criteria** (what must be TRUE):
+  1. In `host` mode `account-access`, `send-email` and `contestant-admin` serve a project with a verified primary domain and refuse any other; in `single` mode they keep today's pin to `PUBLIC_PROJECT_ID`; Deno tests cover both modes and the refusal.
+  2. Every mailed link starts with the project's primary origin, not `SITE_URL`, and is still admitted by the auth service's redirect check.
+  3. Account and bulk mail are sent from the one verified deployment sender with the project's display name and the project's resolved admin contact as reply-to, checked in Mailpit for two projects. The phase closes on a green full E2E run.
+**Plans**: TBD
+
+### Phase 271: Downstream Contract and Seams
+**Goal**: A downstream repository can add its multi-project Admin UI on top of this repository without patching any upstream file, and the upstream notices when it breaks that promise.
+**Depends on**: Phase 265 (project resolution the selection seam plugs into), Phase 266 (the admin-writer methods the fixture calls)
+**Requirements**: SEAM-01, SEAM-02, SEAM-03
+**Success Criteria** (what must be TRUE):
+  1. A documented contract states what a downstream adds (routes under a reserved prefix, Admin navigation entries, message namespaces, settings keys, static assets) and that it never patches upstream files; a guard fails when a contract surface changes shape without its documentation, seen failing on a planted change.
+  2. A downstream registers Admin App routes, navigation entries and the Admin App's project selection without editing an upstream file.
+  3. A minimal downstream fixture in this repository's tests adds an Admin page, a navigation entry and a message namespace, and calls ACC-01 and ACC-04 through the admin writer; it builds and passes its own E2E project. The phase closes on a green full E2E run.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 272: Central Bank-ID Callback and Multi-Host Probes
+**Goal**: Bank-ID sign-in works on any tenant subdomain through one callback registered once with the provider, and the operational checks can look at many hosts.
+**Depends on**: Phase 262 (`project_domains` for the return-host check), Phase 264 (tenant zone, central host DNS and certificate), Phase 265 (the request's origin)
+**Requirements**: INFRA-04, INFRA-05
+**Success Criteria** (what must be TRUE):
+  1. On a tenant host, bank-ID sign-in authorizes with the one central `redirect_uri`, carrying the tenant in a signed, browser-bound `state`; the central callback verifies the token, registers the identity in the named project and returns the browser to the tenant host, which establishes the session on its own origin.
+  2. A `state` naming a host that is not a verified `project_domains` host, a tampered `state` and a `state` from another browser are each refused, so the callback is no open redirect; each check is seen failing when disabled.
+  3. A third subdomain project signs in by bank ID with no change to provider or Supabase settings (operator touchpoint: the one-time provider registration of the central callback).
+  4. The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario. The phase closes on a green full E2E run, `bank-auth` and `contestant-identity-provider` projects included.
+**Plans**: TBD
+
+### Phase 273: Two-Project Isolation Proof
+**Goal**: It is proven, not assumed, that one process serving two projects at once never shows one project's anything to the other.
+**Depends on**: Phase 265 (`host` mode), Phase 267 (per-project settings), Phase 268 (locale subsets)
+**Requirements**: RES-05
+**Success Criteria** (what must be TRUE):
+  1. The E2E preflight holds in both modes: in `host` mode it proves the host resolves to the seeded project, and it aborts naming both ids when it does not.
+  2. A two-project spec in `host` mode, under concurrent requests, shows that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects.
+  3. The spec is seen failing against a planted leak (for example an unkeyed module cache), and is green without it. The phase closes on a green full E2E run in `single` mode with the two-project spec green.
+**Plans**: TBD
+
+### Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs
+**Goal**: The milestone is documented, proven green, and proven harmless to an existing single-project deployment.
+**Depends on**: Phase 260, Phase 261, Phase 262, Phase 263, Phase 264, Phase 265, Phase 266, Phase 267, Phase 268, Phase 269, Phase 270, Phase 271, Phase 272, Phase 273
+**Requirements**: CLOSE-01, CLOSE-02, CLOSE-03
+**Success Criteria** (what must be TRUE):
+  1. The deployment guide documents both resolution modes, adding a subdomain project, the per-deployment bootstrap, the central callback and the downstream contract; the `database`, `components` and Edge Function skill text changed by this milestone is updated (each earlier phase updates its own in the same commits; this phase checks none is missing).
+  2. One complete full E2E run (`tests/scripts/e2e-run.sh`, not void) in `single` mode is green with 0 failed and 0 did-not-run, judged against the last full run with the milestone's summed test-count deltas, and the two-project `host`-mode spec is green.
+  3. A single-project deployment at v2.21 upgrades to this milestone with no setting change and no behaviour change, its `project_domains` row created by a migration from its `ORIGIN`, proven on a scratch deployment or the hosted staging project (operator touchpoint).
+  4. After the last rebase, migration numbers are re-checked against v2.20 and v2.21, and the prerequisites XC-4, SRV-1 and XC-56 are confirmed present on the base.
+**Plans**: TBD
+
+## Coverage
+
+| Category | Requirements | Phase |
+|----------|--------------|-------|
+| CFG | CFG-01 | 260 |
+| IDP | IDP-01 | 261 |
+| TEN | TEN-01, TEN-02, TEN-03, TEN-04 | 262 |
+| ANL | ANL-01 | 263 |
+| INFRA | INFRA-01, INFRA-02, INFRA-03 | 264 |
+| RES | RES-01, RES-02, RES-03, RES-04 | 265 |
+| ACC | ACC-01 to ACC-06 | 266 |
+| CFG, STATIC | CFG-02, CFG-03, STATIC-01 | 267 |
+| TEN | TEN-05 | 268 |
+| STATIC | STATIC-02 to STATIC-06 | 269 |
+| EDGE | EDGE-01, EDGE-02, EDGE-03 | 270 |
+| SEAM | SEAM-01, SEAM-02, SEAM-03 | 271 |
+| INFRA | INFRA-04, INFRA-05 | 272 |
+| RES | RES-05 | 273 |
+| CLOSE | CLOSE-01, CLOSE-02, CLOSE-03 | 274 |
+
+41 of 41 v1 requirements mapped, each to exactly one phase.
+
+## Research flags for planning
+
+- **262:** whether `projects.locales` belongs in this phase's migration (needed by the create-project RPC) with Phase 268 only wiring the surfaces; how the lookup function is exposed to the frontend server (definer function vs secret key, AUDIT § 5); how dev-seed and the E2E datasets switch to the create-project RPC without changing their fixtures' ids; the operator account id `…0001` (AUDIT § 5 Bootstrap).
+- **265:** the memo TTL for host → project (AUDIT § 2.1 item 1); whether `requiredEnv.ts` keeps `PUBLIC_PROJECT_ID` optional in `host` mode; adapter-node's `HOST_HEADER` trust when the origin is reachable without CloudFront in dev and E2E.
+- **266:** the audit log's nullable `project_id` for account- and global-scope rows and its RLS (AUDIT § 7 item 5); the cross-project task query's cost against `admin_pending_tasks` (`509:1347`); whether "the grant that lets them make the call" includes a wider grant that also covers it.
+- **267:** where a project admin's opt-in to publish their address is stored and written with no upstream UI (adapter method only; the UI is downstream).
+- **268:** the hardest item of the milestone (AUDIT § 4): a custom Paraglide strategy vs always-prefixed URLs with a redirect from `/`; spike before planning. Builds on XC-56's request-scoped default locale.
+- **269:** the state of v2.20 BRAND-01/02 at planning time; the per-request theme check AUDIT § 4 asks of phase 219.
+- **270:** the `host`/`single` mode signal in the Edge Functions' environment; the Edge Functions' local env resolution (CLAUDE.md: process environment, not `.env`).
+- **272:** whether Signicat/Idura accept anything but an exact `redirect_uri` (AUDIT § 12.2: unverified); the short-lived token hand-off from the central host to the tenant host.
+- **274:** how a migration learns a deployment's `ORIGIN` (it cannot read the task environment): a `deployment_settings` value, a bootstrap parameter or a post-migration step.
+
+## Progress
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 260. Configuration Audit | v2.22 | 0/TBD | Not started | - |
+| 261. Global Contestant Users Audit | v2.22 | 0/TBD | Not started | - |
+| 262. Tenancy Data Model and Lifecycle | v2.22 | 0/TBD | Not started | - |
+| 263. Analytics Project Stamping | v2.22 | 0/TBD | Not started | - |
+| 264. Wildcard Tenant Zone Infrastructure | v2.22 | 0/TBD | Not started | - |
+| 265. Request-Scoped Project Resolution | v2.22 | 0/TBD | Not started | - |
+| 266. Authority, Queue and Audit RPCs | v2.22 | 0/TBD | Not started | - |
+| 267. Per-Project Settings and Admin Contact | v2.22 | 0/TBD | Not started | - |
+| 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
+| 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |
+| 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
+| 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
+| 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
+| 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
+| 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.22 | 0/TBD | Not started | - |
