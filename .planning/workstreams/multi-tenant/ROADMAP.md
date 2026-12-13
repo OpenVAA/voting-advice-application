@@ -139,9 +139,9 @@ A wave's phases have no dependency on each other and can run at the same time. A
 ### Phase 265: Request-Scoped Project Resolution
 **Goal**: Each request is served for exactly one project, chosen by the deployment's mode, and nothing on the server can carry one project's data into another's request.
 **Depends on**: Phase 262 (the host lookup function); builds on XC-56 and SRV-1 on the base
-**Requirements**: RES-01, RES-02, RES-03, RES-04
+**Requirements**: RES-01, RES-02, RES-03, RES-04, RES-06
 **Success Criteria** (what must be TRUE):
-  1. A deployment that sets nothing new runs in `single` mode on `PUBLIC_PROJECT_ID` exactly as before; with the one mode setting at `host`, a request to a verified host is served for that host's project and a request to an unknown, unverified or archived host answers 404. A named deployment host (the central callback host) serves only its own routes.
+  1. A deployment that sets nothing new runs in `single` mode on `PUBLIC_PROJECT_ID` exactly as before; with the one mode setting at `host`, a request to a verified host is served for that host's project and a request to an unknown, unverified or archived host answers 404. The central host serves the Admin App and no voter or contestant route, and a tenant host does not serve the Admin App. On the central host the Admin App's project is named by the request and used only after the caller's grants are checked against it; a project the caller cannot reach is refused, seen failing with the check disabled.
   2. `hooks.server.ts`, the root layout data, every adapter (data provider, data writer, admin writer, feedback writer, image upload), `requireAdminIdentity`, the OIDC callback and `data-project-id` use the request's project; a guard fails on any read of `PUBLIC_PROJECT_ID` outside the resolution module, seen failing on a planted read.
   3. In `host` mode the OIDC `redirect_uri`, the analytics same-origin check and the identity-provider route use the request's own origin from `HOST_HEADER`/`PROTOCOL_HEADER`, which are trusted only behind the deployment's proxy; `single` mode keeps `ORIGIN`.
   4. The admin job store, the `projectDefaultLocale` memo and every server cache this milestone adds are keyed by project, each with a unit test that interleaves two projects and is seen failing on an unkeyed variant.
@@ -198,11 +198,12 @@ A wave's phases have no dependency on each other and can run at the same time. A
 ### Phase 270: Edge Functions per Project
 **Goal**: Account and bulk mail work for every project a deployment serves, with links to that project's own site and the project's name and contact on the message.
 **Depends on**: Phase 262 (host and primary-domain lookup), Phase 265 (the resolution mode), Phase 267 (sender display name, admin contact)
-**Requirements**: EDGE-01, EDGE-02, EDGE-03
+**Requirements**: EDGE-01, EDGE-02, EDGE-03, OBS-01
 **Success Criteria** (what must be TRUE):
   1. In `host` mode `account-access`, `send-email` and `contestant-admin` serve a project with a verified primary domain and refuse any other; in `single` mode they keep today's pin to `PUBLIC_PROJECT_ID`; Deno tests cover both modes and the refusal.
   2. Every mailed link starts with the project's primary origin, not `SITE_URL`, and is still admitted by the auth service's redirect check.
-  3. Account and bulk mail are sent from the one verified deployment sender with the project's display name and the project's resolved admin contact as reply-to, checked in Mailpit for two projects. The phase closes on a green full E2E run.
+  3. Account and bulk mail are sent from the one verified deployment sender with the project's display name and the project's resolved admin contact as reply-to, checked in Mailpit for two projects.
+  4. Every mail send, Edge Function call and frontend server log line that serves a project carries the project id in a structured field; a test shows a send for each of two projects logged with its own project, and the guide names one way to read per-project figures (a Supabase log drain or the relay's stamped events). The phase closes on a green full E2E run.
 **Plans**: TBD
 
 ### Phase 271: Downstream Contract and Seams
@@ -221,7 +222,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 **Depends on**: Phase 262 (`project_domains` for the return-host check), Phase 264 (tenant zone, central host DNS and certificate), Phase 265 (the request's origin)
 **Requirements**: INFRA-04, INFRA-05
 **Success Criteria** (what must be TRUE):
-  1. On a tenant host, bank-ID sign-in authorizes with the one central `redirect_uri`, carrying the tenant in a signed, browser-bound `state`; the central callback verifies the token, registers the identity in the named project and returns the browser to the tenant host, which establishes the session on its own origin. The central host is a reserved name inside the tenant zone.
+  1. On a tenant host, bank-ID sign-in authorizes with the one central `redirect_uri`, carrying the tenant in a signed, browser-bound `state`; the central callback verifies the token, registers the identity in the named project and returns the browser to the tenant host, which establishes the session on its own origin. The callback lives on the central host, the same one that serves the Admin App, a reserved name inside the tenant zone.
   2. A `state` naming a host that is not a verified `project_domains` host, a tampered `state` and a `state` from another browser are each refused, so the callback is no open redirect; each check is seen failing when disabled.
   3. A third subdomain project signs in by bank ID with no change to provider or Supabase settings (operator touchpoint: the one-time provider registration of the central callback).
   4. The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario. The phase closes on a green full E2E run, `bank-auth` and `contestant-identity-provider` projects included.
@@ -257,18 +258,18 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | TEN | TEN-01, TEN-02, TEN-03, TEN-04, TEN-06 | 262 |
 | ANL | ANL-01 | 263 |
 | INFRA | INFRA-01, INFRA-02, INFRA-03 | 264 |
-| RES | RES-01, RES-02, RES-03, RES-04 | 265 |
+| RES | RES-01, RES-02, RES-03, RES-04, RES-06 | 265 |
 | ACC | ACC-01 to ACC-07 | 266 |
 | CFG, STATIC | CFG-02, CFG-03, STATIC-01 | 267 |
 | TEN | TEN-05 | 268 |
 | STATIC | STATIC-02 to STATIC-06 | 269 |
-| EDGE | EDGE-01, EDGE-02, EDGE-03 | 270 |
+| EDGE, OBS | EDGE-01, EDGE-02, EDGE-03, OBS-01 | 270 |
 | SEAM | SEAM-01, SEAM-02, SEAM-03 | 271 |
 | INFRA | INFRA-04, INFRA-05 | 272 |
 | RES | RES-05 | 273 |
 | CLOSE | CLOSE-01, CLOSE-02, CLOSE-03 | 274 |
 
-43 of 43 v1 requirements mapped, each to exactly one phase.
+45 of 45 v1 requirements mapped, each to exactly one phase.
 
 ## Research flags for planning
 

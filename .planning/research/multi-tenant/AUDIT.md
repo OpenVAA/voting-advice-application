@@ -198,12 +198,12 @@ Ordered so that the upstream gains value even in single-tenant mode.
 
 ## 9. Open decisions for the operator
 
-1. Central admin host vs Admin App on each tenant domain (or both). **Open.** Assumed per tenant host (§ 13).
+1. Central admin host vs Admin App on each tenant domain (or both). **Closed:** one central host (§ 13).
 2. Per-action scoping: option A (narrowing `permissions[]`) vs named roles. **Closed:** neither, the current model stays (§ 12.1).
 3. May a project admin appoint and remove other project admins (R6)? Who may remove whom? **Closed:** no; a global admin does (§ 12.1).
-4. Is "full admin" `(global, admin)`, or `(account, admin)` with one account per operator or customer? (Accounts could model customers that own several projects.) **Assumed** `(global, admin)`, to confirm (§ 13).
+4. Is "full admin" `(global, admin)`, or `(account, admin)` with one account per operator or customer? (Accounts could model customers that own several projects.) **Closed:** `(global, admin)` (§ 13).
 5. Analytics: one shared PostHog with a project property, or a destination per tenant? Do tenants get dashboard access? **Closed:** shared, stamp only (§ 12.1).
-6. Mail sender: shared `openvaa.org` sender vs per-custom-domain SES identities. **Assumed** shared, to confirm (§ 13).
+6. Mail sender: shared `openvaa.org` sender vs per-custom-domain SES identities. **Closed:** shared (§ 13).
 7. Custom-domain issuance: Terraform var list (operator-attended) vs API-driven automation. **Deferred** with custom domains.
 8. Locales: compile the union with per-project limits, or keep the locale set per deployment? **Closed:** the union, with a subset per project (§ 11).
 9. Keep single-tenant mode (env pin) as a supported upstream configuration? Recommended: yes. **Kept:** `single` mode is the default.
@@ -371,7 +371,7 @@ XC-4, SRV-1 and XC-56 as recorded on the review branch; the E2E baseline `242-fu
 
 `deploy-nuortenvaalikone`'s `instance/` and `infra/envs/` (the operator: not a model for this work); the identity provider's redirect rules; wildcard redirects on the hosted Supabase project.
 
-**Awaiting a ruling:** the six assumptions listed in the requirements file.
+**Ruled the same day:** one central host serves the Admin App (and may later serve multi-project contestant apps); the admin contact is an explicit setting first, a project admin's address only after opt-in, with opted-in admins copied; a project admin sees fellow admins; one shared mail sender; full admin is `(global, admin)`; per-project mail limits stay deferred, but per-project figures must be recoverable from logs (a Supabase log drain or PostHog); a multi-tenant deployment runs on Supabase, so no other data adapter is supported in `host` mode.
 
 ## Sources
 

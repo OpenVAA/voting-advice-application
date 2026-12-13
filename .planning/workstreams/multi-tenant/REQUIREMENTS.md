@@ -50,7 +50,7 @@ Every user interface for these affordances is built downstream, in the private `
 - [ ] **RES-01**: A deployment runs in one of two project-resolution modes:
   - `single` (the default): the project is `PUBLIC_PROJECT_ID`, and behaviour is unchanged.
   - `host`: the project is resolved per request from the request's host through `project_domains`. An unknown or unverified host answers 404.
-    - A deployment may also name a short list of **deployment hosts** that belong to no project (the central bank-ID callback host of INFRA-04, and a central admin host if the operator rules for one). They serve only their own routes and answer 404 for every project route.
+    - A deployment may also name a short list of **deployment hosts** that belong to no project (the central host, which serves the Admin App and the bank-ID callback of INFRA-04). They serve only their own routes and answer 404 for every voter and contestant route. In `host` mode a tenant host does not serve the Admin App.
 
   The mode is one setting, and a deployment that does not set it behaves exactly as before.
 - [ ] **RES-02**: Every server and browser read and write uses the request's project:
@@ -62,6 +62,10 @@ Every user interface for these affordances is built downstream, in the private `
   - the admin job store is keyed by project;
   - the `projectDefaultLocale` memo is keyed by project;
   - any server cache added in this milestone is keyed by project.
+- [ ] **RES-06**: On the central host, the Admin App's project is named by the request (a route or query value, not the host), and is used only after the signed-in user's grants are checked against it.
+  - Upstream ships the resolution and one default way to name the project; a project switcher is downstream (SEAM-02).
+  - The resolution is written so that a contestant route could later use it too (IDP-01's follow-up).
+  - In `single` mode the Admin App stays on the deployment's one host, as today.
 - [ ] **RES-05**: The E2E preflight holds in both modes.
   - A two-project spec in `host` mode, under concurrent requests, proves that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects.
   - The spec is seen failing against a planted leak.
@@ -71,6 +75,10 @@ Every user interface for these affordances is built downstream, in the private `
 - [ ] **EDGE-01**: `account-access`, `send-email` and `contestant-admin` serve every project the deployment serves (in `host` mode, a project with a verified primary domain), and refuse any other project.
   - `single` mode keeps today's pin to `PUBLIC_PROJECT_ID`.
 - [ ] **EDGE-02**: Every mailed link is built from the project's primary origin, not from a deployment-wide `SITE_URL`, and still passes the auth service's redirect check.
+- [ ] **OBS-01**: Per-project figures can be drawn from the logs alone.
+  - Every mail send, every Edge Function call and every frontend server log line that serves a project carries the project id in a structured field.
+  - The guide documents one way to read them per project: a Supabase log drain, or the events the analytics relay already stamps (ANL-01).
+  - A test shows a mail send for each of two projects is logged with its own project.
 - [ ] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to.
 
 ### Tenancy data model and lifecycle (TEN)
@@ -115,7 +123,7 @@ Every user interface for these affordances is built downstream, in the private `
 These are database and adapter work only; the UI is downstream.
 
 - [ ] **ACC-01**: A signed-in user lists the projects their grants reach, with their effective role and permission set in each, through one RPC.
-- [ ] **ACC-02**: A caller who may manage a project's people lists that project's grants and its open invitations through one RPC. The authority is the same as the invitation read map.
+- [ ] **ACC-02**: A caller who may manage a project's people lists that project's grants and its open invitations through one RPC. A project admin sees every grant and open invitation of the project, other project admins included; a project editor sees none.
 - [ ] **ACC-03**: A caller revokes a grant through one RPC, under the invitation insert map:
   - a project admin revokes project editors and entity editors;
   - an account or global admin also revokes project admins.
@@ -156,6 +164,8 @@ AUDIT § 11.
   1. an explicit project setting;
   2. a project admin user's address, after that admin opts in;
   3. the static `admin.email`.
+
+  Mail sent to the contact (feedback, contact support) is copied to every project admin who has opted in.
 
   Every consumer reads the resolved value: feedback, contact support, mail reply-to. A project admin's address reaches no anonymous client unless it is the published contact.
 - [ ] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
@@ -237,18 +247,17 @@ AUDIT § 11.
 
   This is proven on a scratch deployment or on the hosted staging project.
 
-## Assumptions awaiting an operator ruling
+## Operator rulings on the review's assumptions (2026-12-13)
 
-Each is written into a requirement above as the working assumption. A different ruling changes only the requirement named.
-
-| # | Question | Assumed | Changes |
-|---|---|---|---|
-| 1 | Is the Admin App served on each tenant host, on one central admin host, or both? | Each tenant host; a central host is downstream's to add as a deployment host | RES-01, SEAM-02 |
-| 2 | Admin contact order: is an explicit project setting first, and must a project admin opt in before their address is published? | Yes to both, because the contact is shown to anonymous visitors | STATIC-01 |
-| 3 | May a project admin see the project's other admins in the people list? | Not settled: under "same as the invitation read map" they may not | ACC-02 |
-| 4 | One shared mail sender for every project? | Yes, with the project's name and contact as reply-to | EDGE-03 |
-| 5 | Is "full admin" the `(global, admin)` grant? | Yes | TEN-06, ACC-03 |
-| 6 | Per-project limits on mail sends are deferred. One project's bulk mail can then hurt the shared sender's reputation for all. Accept for now? | Deferred | Future |
+| # | Ruling | Requirement |
+|---|---|---|
+| 1 | The Admin App is served on one central host. That host may later serve multi-project contestant apps too | RES-01, RES-06, SEAM-02 |
+| 2 | The admin contact is an explicit project setting first; a project admin's address is used only after opt-in; opted-in admins are copied on mail sent to the contact | STATIC-01 |
+| 3 | A project admin sees the project's other admins | ACC-02 |
+| 4 | One shared mail sender for every project | EDGE-03 |
+| 5 | "Full admin" is the `(global, admin)` grant | TEN-06, ACC-03 |
+| 6 | Per-project mail limits stay deferred, but per-project figures must be recoverable from the logs | OBS-01 |
+| 7 | A multi-tenant deployment runs on Supabase; `host` mode supports no other data adapter | Out of Scope |
 
 ## Future Requirements
 
@@ -268,13 +277,14 @@ Each is written into a requirement above as the working assumption. A different 
 | Per-action or per-project-list ACL scoping (R2b) | Ruling 2026-12-13: the current ACL model stays |
 | A project admin appointing project admins (R6) | Ruling 2026-12-13: a global admin does |
 | Per-project identity-provider clients | Ruling 2026-12-13: one shared provider |
+| Any data adapter other than Supabase in `host` mode | Ruling 2026-12-13: a multi-tenant deployment runs on Supabase |
 | Translation-override and default-locale request scoping | XC-56 on `akita-ship-wip` |
 | Retiring `access.voterApp`/`adminApp`; deleting the static-file data mode | XC-4 and SRV-1 on `akita-ship-wip` |
 | Per-project branding, front page, pages and OG | v2.20 BRAND, FRONT, PAGES, OG; STATIC-04/05 only require them per request |
 
 ## Traceability
 
-Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07): 43 of 43 v1 requirements mapped, each to exactly one phase.
+Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07) and by the rulings on it (RES-06, OBS-01): 45 of 45 v1 requirements mapped, each to exactly one phase.
 
 | Requirement | Phase | Status |
 |---|---|---|
@@ -282,10 +292,12 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | RES-02 | Phase 265 | Pending |
 | RES-03 | Phase 265 | Pending |
 | RES-04 | Phase 265 | Pending |
+| RES-06 | Phase 265 | Pending |
 | RES-05 | Phase 273 | Pending |
 | EDGE-01 | Phase 270 | Pending |
 | EDGE-02 | Phase 270 | Pending |
 | EDGE-03 | Phase 270 | Pending |
+| OBS-01 | Phase 270 | Pending |
 | TEN-01 | Phase 262 | Pending |
 | TEN-02 | Phase 262 | Pending |
 | TEN-03 | Phase 262 | Pending |
