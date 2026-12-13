@@ -44,7 +44,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 - [x] **Phase 240: Admin Component Audit and Library Decision** - Every Admin component and hand-written control is inventoried with its kit replacement, the `bits-ui` question is decided on evidence with a budget, and the two AdminNav defects are fixed (KIT-01, KIT-05)
 - [ ] **Phase 241: Admin Kit and Existing Pages Migrated** - The Admin kit exists with unit axe tests, the existing Admin pages use it, it takes runtime branding, and an admin axe E2E project scans every Admin page in both schemes (KIT-02, KIT-03, KIT-04, KIT-06)
 - [x] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
-- [ ] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06)
+- [x] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06) (completed 2026-12-13)
 - [ ] **Phase 244: Question Interchange Format** - One versioned zod format in `@openvaa/app-shared` describes categories and questions by external id, `bulk_import` accepts its election and constituency references, and dev-seed loads a file in it (IO-01)
 - [ ] **Phase 245: Category and Question Management** - An admin lists questions by category with filters and answer counts, manages categories, reorders, publishes and unpublishes, and deletes with stated consequences, reached from the Admin navigation and front page (MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06)
 - [ ] **Phase 246: Question Editor** - An admin creates and edits a question of every type in every locale, with stable choice ids, answer-aware confirmations, localised refusals, conflict handling and an unsaved-changes guard (EDIT-01, EDIT-02, EDIT-03, EDIT-04, EDIT-05, EDIT-06)
@@ -117,8 +117,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. For any question, an admin's session reads how many candidates and how many parties have answered it.
   4. A save carrying a stale version of a question or category is refused as a conflict instead of overwriting another admin's newer edit, and the phase closes on a green full E2E run.
 **Plans**: 2 plans
-- [ ] 243-01-PLAN.md — pgTAP 79 red first; category tenancy trigger (23514), multiple-choice "newly broken" bounds refusal (OV012), `admin_question_answer_counts`, `enforce_row_version` (OV007); migration 00028, types, targeted E2E (wave 1)
-- [ ] 243-02-PLAN.md — database skill listings, todo for multiple-choice answer bounds at write, 00028/79/OV012 re-check against v2.20, v2.18 and 244, full E2E run `243-full` (wave 2)
+- [x] 243-01-PLAN.md — pgTAP 79 red first; category tenancy trigger (23514), multiple-choice "newly broken" bounds refusal (OV012), `admin_question_answer_counts`, `enforce_row_version` (OV007); migration 00028, types, targeted E2E (wave 1)
+- [x] 243-02-PLAN.md — database skill listings, todo for multiple-choice answer bounds at write, 00028/79/OV012 re-check against v2.20, v2.18 and 244, full E2E run `243-full` (wave 2)
 
 ### Phase 244: Question Interchange Format
 **Goal**: Questions and categories have one versioned, tested interchange format keyed by external ids that the import, the export and dev-seed all share.
@@ -216,7 +216,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 241. Admin Kit and Existing Pages Migrated | v2.21 | 0/TBD | Not started | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 243. Question Integrity Guards | v2.21 | 0/TBD | Not started | - |
+| 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 0/5 | Planned | - |
 | 245. Category and Question Management | v2.21 | 0/TBD | Not started | - |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
