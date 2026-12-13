@@ -30,6 +30,12 @@ variable "public_origin" {
   type        = string
 }
 
+variable "tenant_zone" {
+  description = "The zone whose every subdomain's confirm page is an allowed redirect; the module holds its rule. Null for a single-domain deployment. Equal to tenant_zone of the deployment's AWS root."
+  type        = string
+  default     = null
+}
+
 variable "enable_access_token_hook" {
   description = "Whether the module manages the custom access token hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool

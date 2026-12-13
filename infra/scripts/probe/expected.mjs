@@ -3,6 +3,7 @@
  *
  *   ref:                `project_ref` of the target root's `terraform.tfvars`, twenty lower-case letters
  *   publicOrigin:       `public_origin` of the root's `terraform.tfvars`
+ *   tenantZone:         `tenant_zone` of the root's `terraform.tfvars`, a bare lower-case DNS name of at least two labels, or null when the root sets none
  *   hooks:              `{ accessToken, sendEmail }`: the root's `enable_access_token_hook` and `enable_send_email_hook`
  *   smtp:               the root's `smtp` object (`host`, `port`, `admin_email`, `sender_name`), or null when the root sets none
  *   maxRows:            `{ json, pageSize }`: `api.max_rows` of `infra/modules/supabase/hosted-settings.json` and `dataAdapter.pageSize` of `packages/app-shared/src/settings/staticSettings.ts`
@@ -49,7 +50,7 @@ export const EXPECTED_PATHS = {
  *
  * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
  * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
- * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
+ * @returns `{ ref, publicOrigin, tenantZone, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
  *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, storagePolicies, postgresMajor, hookFunctions }`.
  * @throws ProbeInputError naming the file and the value when an input cannot be read.
  */
@@ -60,6 +61,9 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
   if (!PROJECT_REF.test(ref)) throw new ProbeInputError(tfvars.file, 'project_ref is not twenty lower-case letters');
   const publicOrigin = tfvarsString(tfvars.file, tfvars.text, 'public_origin');
   if (publicOrigin === null) throw new ProbeInputError(tfvars.file, 'assigns no public_origin');
+  const tenantZone = tfvarsString(tfvars.file, tfvars.text, 'tenant_zone');
+  if (tenantZone !== null && !DNS_NAME.test(tenantZone))
+    throw new ProbeInputError(tfvars.file, 'tenant_zone is not a bare lower-case DNS name of at least two labels');
   const hooks = {};
   for (const [name, variable] of [
     ['accessToken', 'enable_access_token_hook'],
@@ -83,6 +87,7 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
   return {
     ref,
     publicOrigin,
+    tenantZone,
     hooks,
     smtp,
     maxRows: {
@@ -106,6 +111,8 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
 }
 
 const PROJECT_REF = /^[a-z]{20}$/;
+
+const DNS_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

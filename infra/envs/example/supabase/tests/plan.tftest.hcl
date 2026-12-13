@@ -44,3 +44,21 @@ run "example_supabase_plans" {
     error_message = "With no key name set, the Edge Function secrets must include FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME, each naming the API key `default` that every function reads until a rotation sets another name."
   }
 }
+
+run "example_supabase_plans_a_tenant_zone" {
+  command = plan
+
+  variables {
+    tenant_zone = "tenants.vaa.example.org"
+  }
+
+  assert {
+    condition = tolist(module.supabase.redirect_allow_list) == tolist([
+      "https://vaa.example.org/auth/confirm",
+      "https://vaa.example.org/*/auth/confirm",
+      "https://*.tenants.vaa.example.org/auth/confirm",
+      "https://*.tenants.vaa.example.org/*/auth/confirm",
+    ])
+    error_message = "With tenant_zone set the redirect allow list must be the public origin's two confirm-page entries, then the same two paths on https://*.<tenant_zone>."
+  }
+}
