@@ -751,28 +751,28 @@ If not provided, the `video` element will be hidden until these properties are p
           onclickcapture={() => screenJump(-1)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm active:from-[var(--video-scrim)] w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:to-50%"
+          class="duration-sm w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:from-[var(--video-scrim)] active:to-50%"
           ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
         <button
           onclick={tryUnmute}
           onclickcapture={() => screenJump(0)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm active:via-[var(--video-scrim)] w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-50%"
+          class="duration-sm w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-[var(--video-scrim)] active:via-50%"
           ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
         <button
           onclick={tryUnmute}
           onclickcapture={() => screenJump(+1)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm active:from-[var(--video-scrim)] w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:to-50%"
+          class="duration-sm w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:from-[var(--video-scrim)] active:to-50%"
           class:hidden={atEnd}><span class="sr-only">{t('components.video.jumpForward')}</span></button>
       </div>
 
       <!-- Icon buttons -->
       <div
         class="px-sm flex items-center justify-between py-4 {!hideControls || hideControls.length === 0
-          ? "before:from-[var(--video-scrim)] before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-70% before:content-['']"
+          ? "before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-[var(--video-scrim)] before:from-70% before:content-['']"
           : ''}">
         {#if !hideControls?.includes('transcript')}
           <Button
@@ -781,7 +781,7 @@ If not provided, the `video` element will be hidden until these properties are p
             icon="videoOn"
             onclick={() => toggleTranscript(true)}
             text={t('components.video.showTranscript')}
-            class="rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 active:bg-[var(--video-control)]" />
+            class="rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('captions')}
           <Button
@@ -793,7 +793,7 @@ If not provided, the `video` element will be hidden until these properties are p
               toggleCaptions();
             }}
             text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
-            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('skip')}
           <Button
@@ -805,7 +805,9 @@ If not provided, the `video` element will be hidden until these properties are p
               jump(-1);
             }}
             text={t('components.video.jumpBack')}
-            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 {jumpBackPressed ? 'bg-[var(--video-control)]' : ''} active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] {jumpBackPressed
+              ? 'bg-[var(--video-control)]'
+              : ''} active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('pause')}
           <Button
@@ -817,7 +819,9 @@ If not provided, the `video` element will be hidden until these properties are p
               togglePlay();
             }}
             text={t(`components.video.${playButtonAction}`)}
-            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 {togglePlayPressed ? 'bg-[var(--video-control)]' : ''} active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] {togglePlayPressed
+              ? 'bg-[var(--video-control)]'
+              : ''} active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('skip')}
           <Button
@@ -829,7 +833,9 @@ If not provided, the `video` element will be hidden until these properties are p
               jump(+1);
             }}
             text={t('components.video.jumpForward')}
-            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 {jumpForwardPressed ? 'bg-[var(--video-control)]' : ''}  active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] {jumpForwardPressed
+              ? 'bg-[var(--video-control)]'
+              : ''}  active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('mute')}
           <Button
@@ -838,7 +844,7 @@ If not provided, the `video` element will be hidden until these properties are p
             icon={muted ? 'soundOff' : 'soundOn'}
             onclick={() => toggleSound()}
             text={t(`components.video.${muted ? 'unmute' : 'mute'}`)}
-            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)]" />
         {/if}
       </div>
 

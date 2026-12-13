@@ -49,6 +49,7 @@ import type {
 } from '@openvaa/app-shared';
 import type { Enums, Json } from '@openvaa/supabase-types';
 import type { z } from 'zod';
+import type { AdminFeature } from '#lib/admin/features.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   ListJobRecordsOptions,
@@ -56,7 +57,6 @@ import type {
   StartJobRecordOptions,
   UpdateJobRecordOptions
 } from '#lib/api/base/dataWriter.type.ts';
-import type { AdminFeature } from '#lib/admin/features.ts';
 import type { JobInfo, JobMessage, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';

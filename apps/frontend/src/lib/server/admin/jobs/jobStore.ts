@@ -6,8 +6,8 @@
 
 import { log } from '@openvaa/app-shared';
 import { DEFAULT_MAX_MESSAGES } from '#lib/admin/components/jobs/shared.ts';
-import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { Serializable } from '@openvaa/core';
+import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { JobMessage, PastJobStatus } from './jobStore.type';
 
 /**
