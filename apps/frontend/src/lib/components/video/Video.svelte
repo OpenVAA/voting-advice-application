@@ -3,7 +3,7 @@
 
 The player can be initialized without providing any content in which case it will be hidden until the content is provided using the `load` function.
 
-It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons. `aspectRatio` is required for sizing the player correctly. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
+It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
 
 You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
 
@@ -19,10 +19,10 @@ If not provided, the `video` element will be hidden until these properties are p
 - `sources`: The source URLs of the video.
 - `captions`: The source URL for the video's captions.
 - `poster`: The poster image URL for the video.
-- `aspectRatio`: The aspect ratio of the video. This is needed so that the component can be sized correctly even before the data is loaded. Default: `1/1`
+- `aspectRatio`: Optional aspect ratio of the player's box. The box keeps it, also once the video has loaded, and the video is letterboxed inside it if its own ratio differs. Without it the box fills its container at a height of `min(36rem, 100cqw)` and the video covers it.
 - `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
 - `waitingSources`: Optional source URLs of a short, silent loop that plays muted while the voter has not yet pressed play.
-- `alignment`: Optional alignment of the video inside its box.
+- `alignment`: Optional part of the video that stays visible when it covers a box without an `aspectRatio`. Default: `center`
 
 ### Starting playback
 
@@ -112,6 +112,7 @@ Pressing the play button starts the main video from the beginning with sound and
     transition
   } from './videoPlayback';
   import VideoPlayButton from './VideoPlayButton.svelte';
+  import { FITTED_HEIGHT, objectPosition, RATIO_MAX_HEIGHT, RATIO_MIN_WIDTH, sizingMode } from './videoSizing';
   import type { VideoContent } from '@openvaa/app-shared';
   import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
@@ -135,10 +136,9 @@ Pressing the play button starts the main video from the beginning with sound and
     sources = $bindable(undefined),
     captions = $bindable(undefined),
     poster = $bindable(undefined),
-    aspectRatio = $bindable(1),
+    aspectRatio = $bindable(undefined),
     transcript = $bindable<string | undefined>(''),
     waitingSources = $bindable(undefined),
-    // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
     alignment = $bindable(undefined),
     hideControls = $bindable(undefined),
     startMode = 'autoplay',
@@ -170,6 +170,11 @@ Pressing the play button starts the main video from the beginning with sound and
   ////////////////////////////////////////////////////////////////////////////////
 
   let hasContent = $derived(!!title && !!sources?.length && !!captions);
+
+  /**
+   * How the box is sized: at the configured `aspectRatio`, or fitted to the container. The video's own dimensions never size it, so nothing shifts when they load.
+   */
+  let sizing = $derived(sizingMode(aspectRatio));
 
   ////////////////////////////////////////////////////////////////////////////////
   // TEXT TRACKS
@@ -583,7 +588,6 @@ Pressing the play button starts the main video from the beginning with sound and
           hideControls
         } = {
           // Use the current values as defaults for optional props
-          aspectRatio,
           transcript,
           skipAmount,
           skipByCue,
@@ -632,12 +636,16 @@ Pressing the play button starts the main video from the beginning with sound and
   data-testid="video"
   {...concatClass(
     restProps,
-    'relative select-none touch-manipulation aspect-[var(--video-aspectRatio)] overflow-hidden rounded-b-md sm:rounded-t-md bg-accent'
+    `relative select-none touch-manipulation overflow-hidden rounded-b-md sm:rounded-t-md bg-accent ${
+      sizing === 'ratio' ? 'aspect-[var(--video-aspectRatio)]' : 'h-[var(--video-fittedHeight)] w-full'
+    }`
   )}
   class:hidden={!hasContent}
   style:--video-aspectRatio={aspectRatio}
-  style:max-height="min(36rem, calc(100vw / var(--video-aspectRatio))"
-  style:min-width="min(100%, calc(36rem * var(--video-aspectRatio)))">
+  style:max-height={sizing === 'ratio' ? RATIO_MAX_HEIGHT : undefined}
+  style:width={sizing === 'ratio' ? RATIO_MIN_WIDTH : undefined}
+  style:min-width={sizing === 'ratio' ? RATIO_MIN_WIDTH : undefined}
+  style:--video-fittedHeight={sizing === 'fitted' ? FITTED_HEIGHT : undefined}>
   <!-- Show video button if transcript visible -->
   {#if !hideControls?.includes('transcript') && transcriptVisible}
     <Button
@@ -696,7 +704,8 @@ Pressing the play button starts the main video from the beginning with sound and
       playsinline={true}
       preload={saveData ? 'none' : 'metadata'}
       aria-label={title}
-      class="relative w-full object-contain">
+      style:object-position={sizing === 'fitted' ? objectPosition(alignment) : undefined}
+      class="relative h-full w-full {sizing === 'ratio' ? 'object-contain' : 'object-cover'}">
       {#if sources}
         {#each sources as src, i}
           <!-- An error on the last source means that every source failed -->
@@ -733,6 +742,7 @@ Pressing the play button starts the main video from the beginning with sound and
         preload="auto"
         crossorigin="anonymous"
         {poster}
+        style:object-position={objectPosition(alignment)}
         class="absolute inset-0 h-full w-full object-cover">
         {#each waitingSources as src}
           <source {src} type={getVideoType(src)} />
@@ -820,7 +830,7 @@ Pressing the play button starts the main video from the beginning with sound and
 
   /* The transcript is injected HTML, which takes no class, so its images, figures and headings are styled here. */
   :global(.video-transcript img) {
-    @apply my-lg mx-auto max-h-[100vw] rounded-sm;
+    @apply my-lg mx-auto max-h-[100cqw] rounded-sm;
   }
   :global(.video-transcript figure img) {
     @apply mb-sm;

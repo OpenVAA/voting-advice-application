@@ -235,7 +235,7 @@ export type VideoContent = {
    */
   waitingSources?: Array<string>;
   /**
-   * The aspect ratio of the video's box. When given, the box takes this ratio until the video's own ratio is known and the measured one after that. When absent, the box fills its container and the video covers it, cropped as `alignment` sets.
+   * The aspect ratio of the video's box. When given, the box keeps this ratio and the video is drawn inside it, letterboxed if its own ratio differs. When absent, the box fills its container and the video covers it, cropped as `alignment` sets.
    */
   aspectRatio?: number;
   /**

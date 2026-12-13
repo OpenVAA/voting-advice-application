@@ -118,9 +118,9 @@ Defines the outer layout for the application, including the header and menu.
   <div class="drawer-content flex flex-col" inert={isDrawerOpen}>
     <Header {menuId} {openDrawer} {isDrawerOpen} {actions} bind:drawerOpenElement />
     <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
-      <!-- Video -->
+      <!-- Video, in an inline-size query container whose width the player's `cqw` sizes resolve against -->
       <div
-        class="flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
+        class="@container flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
         class:!max-h-[0]={!video.show}
         inert={!video.show}>
         <Video
