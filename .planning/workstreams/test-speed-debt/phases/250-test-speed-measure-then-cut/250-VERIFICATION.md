@@ -1,7 +1,7 @@
 ---
 phase: 250-test-speed-measure-then-cut
 verified: 2026-12-13T17:40:00Z
-status: gaps_found
+status: passed
 score: 5/6 must-haves verified
 overrides_applied: 0
 gaps:
@@ -83,3 +83,9 @@ Notes (not gaps): the phase-2/3 and IdP savings are from one run per arm (acknow
 
 _Verified: 2026-12-13T17:40Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Gap closure (2026-12-13)
+
+- The `e2eRunPosture.test.ts` guard now reads only the config's top-level `workers` line (`71568d138`); `yarn test:unit:tests` 577/577 and `yarn test:unit` 27/27 tasks green.
+- The nine code-review findings are fixed (250-REVIEW.md § Fixes).
+- After merging `akita-ship-wip` at `42560169a` (`db7eefe31`), the full run `tests/e2e-runs/250-rebased-ref` (same posture, `--vite-debug`) is green: 1029/1029, 0 unexpected, flaky, skipped or did-not-run, Playwright 49.9 min. Against `250-final` the only title difference is `perm-access-disable › voterApp disabled: / + /elections show maintenance; /contestant available`, deleted on akita by `fc0e10348` (the `voterApp` setting retired; `perm-closed-project` covers the page). This run is the reference for phases 251-253.

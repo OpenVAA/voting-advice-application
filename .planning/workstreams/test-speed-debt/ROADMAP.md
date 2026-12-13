@@ -18,7 +18,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 ## Phases
 
-- [ ] **Phase 250: Test Speed — Measure, Then Cut** - Where the full E2E run (~42 min at 3 workers under `E2E_SLOW_HOST`) and the unit suites spend their time is measured per project and per test, and the speed-ups that keep every test meaning what it meant are made
+- [x] **Phase 250: Test Speed — Measure, Then Cut** - Where the full E2E run (~42 min at 3 workers under `E2E_SLOW_HOST`) and the unit suites spend their time is measured per project and per test, and the speed-ups that keep every test meaning what it meant are made
 - [ ] **Phase 251: CI Speed and Tooling** - CI's Yarn cache works, the Supabase-hosting jobs stop each paying for their own start where that is safe, and the small lint, format, typecheck and repository-hygiene gaps are closed
 - [ ] **Phase 252: Low-Attention Bug Fixes** - The dev-seed, Edge Function, frontend and E2E-helper bugs that existing or slightly extended tests can prove are fixed
 - [ ] **Phase 253: Tech Debt, Test Hardening and Milestone Close** - Small tech-debt and test-hardening todos are closed, the todo files are moved, and the milestone closes on one green full run
@@ -88,7 +88,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 250. Test Speed — Measure, Then Cut | 0/6 | Not started | - |
+| 250. Test Speed — Measure, Then Cut | 6/6 | Complete | 2026-12-13 |
 | 251. CI Speed and Tooling | 0/TBD | Not started | - |
 | 252. Low-Attention Bug Fixes | 0/TBD | Not started | - |
 | 253. Tech Debt, Test Hardening and Milestone Close | 0/TBD | Not started | - |
