@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Êtes-vous sûr·e de vouloir interrompre TOUTES les tâches en cours ?",
-    "authRequired": "Authentification requise",
     "abortAllFailed": "Échec du nettoyage d’urgence. Consultez la console pour plus de détails.",
     "systemHealth": "État du système",
     "activeJobs": "Tâches actives",
@@ -23,7 +22,6 @@
     "pastJobs": "Tâches passées",
     "hidePastJobs": "Masquer les tâches passées",
     "showPastJobs": "Afficher les tâches passées",
-    "pastJobsDescription": "Tâches passées",
     "noActiveJobs": "Aucune tâche active",
     "noPastJobs": "Aucune tâche passée",
     "started": "Début",

@@ -66,7 +66,6 @@
     },
     "inConstituency": "i valkretsen",
     "ingress": {
-      "answerMinQuestions": "Om du vill för att hitta de kandidaterna och partierna som håller med dig mest, {questionsLink} först.",
       "questionsLinkText": [
         {
           "declarations": ["input numQuestions"],

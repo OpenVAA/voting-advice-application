@@ -87,7 +87,6 @@
     },
     "email": "E-mail",
     "emailConfirmation": "Bekræft e-mail",
-    "emailPlaceholder": "E-mail",
     "entityImage": {
       "candidate": "Portræt",
       "organization": "Logo"
@@ -152,8 +151,6 @@
     "showMore": "Vis mere",
     "skipToMain": "Spring til hovedindhold",
     "success": "Handling gennemført!",
-    "thanksNo": "Nej tak",
-    "unaffiliated": "Uden tilhørsforhold",
-    "website": "Websted"
+    "thanksNo": "Nej tak"
   }
 }

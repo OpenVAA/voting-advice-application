@@ -66,7 +66,6 @@
     },
     "inConstituency": "in constituency",
     "ingress": {
-      "answerMinQuestions": "If you want to find the candidates and parties that agree with you the most, {questionsLink} first.",
       "questionsLinkText": [
         {
           "declarations": ["input numQuestions"],

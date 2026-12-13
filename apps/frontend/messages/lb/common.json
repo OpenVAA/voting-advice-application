@@ -87,7 +87,6 @@
     },
     "email": "E-Mail",
     "emailConfirmation": "E-Mail bestätegen",
-    "emailPlaceholder": "E-Mail",
     "entityImage": {
       "candidate": "Portrait",
       "organization": "Logo"
@@ -152,8 +151,6 @@
     "showMore": "Méi weisen",
     "skipToMain": "Zum Haaptinhalt sprangen",
     "success": "Aktioun erfollegräich!",
-    "thanksNo": "Nee merci",
-    "unaffiliated": "Onofhängeg",
-    "website": "Websäit"
+    "thanksNo": "Nee merci"
   }
 }

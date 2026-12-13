@@ -66,7 +66,6 @@
     },
     "inConstituency": "vaalipiirissä",
     "ingress": {
-      "answerMinQuestions": "Jos haluat löytää eniten kanssasi samaa mieltä olevat ehdokkaat ja puolueet, {questionsLink} ensin.",
       "questionsLinkText": [
         {
           "declarations": ["input numQuestions"],

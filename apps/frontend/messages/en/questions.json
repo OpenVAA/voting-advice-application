@@ -28,7 +28,6 @@
       ],
       "skip": "Skip This Category"
     },
-    "infoDescription": "Background information on the question",
     "intro": {
       "ingress": {
         "withCategorySelection": [

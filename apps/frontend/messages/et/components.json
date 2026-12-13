@@ -63,8 +63,6 @@
       "remove": "Eemalda kirje, {position}"
     },
     "passwordInput": {
-      "password": "Parool",
-      "placeholder": "Parool",
       "showPassword": "Näita parool"
     },
     "passwordValidator": {

@@ -63,8 +63,6 @@
       "remove": "Ta bort objekt, {position}"
     },
     "passwordInput": {
-      "password": "Lösenord",
-      "placeholder": "Lösenord",
       "showPassword": "Visa lösenord"
     },
     "passwordValidator": {

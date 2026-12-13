@@ -66,7 +66,6 @@
     },
     "inConstituency": "valimisringkonnas",
     "ingress": {
-      "answerMinQuestions": "Kui soovid leida sinuga kõige enam nõustuvaid kandidaadid ja erakonnad, {questionsLink} kõigepealt.",
       "questionsLinkText": [
         {
           "declarations": ["input numQuestions"],

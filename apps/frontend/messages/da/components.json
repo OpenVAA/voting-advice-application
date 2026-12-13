@@ -63,8 +63,6 @@
       "remove": "Fjern element, {position}"
     },
     "passwordInput": {
-      "password": "Adgangskode",
-      "placeholder": "Adgangskode",
       "showPassword": "Vis adgangskode"
     },
     "passwordValidator": {

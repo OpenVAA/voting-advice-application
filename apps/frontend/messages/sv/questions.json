@@ -28,7 +28,6 @@
       ],
       "skip": "Hoppa över den här kategorin"
     },
-    "infoDescription": "Bakgrundsinformation om frågan",
     "intro": {
       "ingress": {
         "withCategorySelection": [

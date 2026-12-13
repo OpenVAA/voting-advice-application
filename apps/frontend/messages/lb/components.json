@@ -63,8 +63,6 @@
       "remove": "Element ewechhuelen, {position}"
     },
     "passwordInput": {
-      "password": "Passwuert",
-      "placeholder": "Passwuert",
       "showPassword": "Passwuert weisen"
     },
     "passwordValidator": {

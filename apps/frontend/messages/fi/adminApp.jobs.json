@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Oletko varma, että haluat keskeyttää KAIKKI käynnissä olevat prosessit?",
-    "authRequired": "Todennus vaaditaan",
     "abortAllFailed": "Prosessien keskeyttäminen epäonnistui. Tarkista logit lisätietoja varten.",
     "systemHealth": "Järjestelmän tila",
     "activeJobs": "Aktiiviset prosessit",
@@ -23,7 +22,6 @@
     "pastJobs": "Aiemmat prosessit",
     "hidePastJobs": "Piilota aiemmat prosessit",
     "showPastJobs": "Näytä aiemmat prosessit",
-    "pastJobsDescription": "Aiemmat prosessit",
     "noActiveJobs": "Ei aktiivisia prosesseja",
     "noPastJobs": "Ei tallennettuja prosesseja",
     "started": "Aloitettu",

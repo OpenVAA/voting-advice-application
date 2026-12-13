@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Sidd Dir sécher, datt Dir ALL lafend Aufgabe wëllt ofbriechen?",
-    "authRequired": "Authentifizéierung erfuerderlech",
     "abortAllFailed": "D’Noutfall-Opraumen ass feelgeschloen. Kuckt an der Konsol no fir Detailer.",
     "systemHealth": "Systemzoustand",
     "activeJobs": "Aktiv Aufgaben",
@@ -23,7 +22,6 @@
     "pastJobs": "Vergaangen Aufgaben",
     "hidePastJobs": "Vergaangen Aufgabe verstoppen",
     "showPastJobs": "Vergaangen Aufgabe weisen",
-    "pastJobsDescription": "Vergaangen Aufgaben",
     "noActiveJobs": "Keng aktiv Aufgaben",
     "noPastJobs": "Keng vergaangen Aufgaben",
     "started": "Ufank",

@@ -87,7 +87,6 @@
     },
     "email": "E-post",
     "emailConfirmation": "Kinnita e-post",
-    "emailPlaceholder": "E-post",
     "entityImage": {
       "candidate": "Portree",
       "organization": "Logo"
@@ -152,8 +151,6 @@
     "showMore": "Näita rohkem",
     "skipToMain": "Liigu põhisisu juurde",
     "success": "Toiming õnnestus!",
-    "thanksNo": "Ei, tänan",
-    "unaffiliated": "Sõltumatu",
-    "website": "Veebileht"
+    "thanksNo": "Ei, tänan"
   }
 }

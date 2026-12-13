@@ -87,7 +87,6 @@
     },
     "email": "E-mail",
     "emailConfirmation": "Confirmer l’e-mail",
-    "emailPlaceholder": "E-mail",
     "entityImage": {
       "candidate": "Portrait",
       "organization": "Logo"
@@ -152,8 +151,6 @@
     "showMore": "Afficher plus",
     "skipToMain": "Aller au contenu principal",
     "success": "Action réussie !",
-    "thanksNo": "Non merci",
-    "unaffiliated": "Sans étiquette",
-    "website": "Site web"
+    "thanksNo": "Non merci"
   }
 }

@@ -87,7 +87,6 @@
     },
     "email": "Sähköposti",
     "emailConfirmation": "Vahvista sähköposti",
-    "emailPlaceholder": "Sähköposti",
     "entityImage": {
       "candidate": "Omakuva",
       "organization": "Logo"
@@ -152,8 +151,6 @@
     "showMore": "Näytä lisää",
     "skipToMain": "Hyppää sisältöön",
     "success": "Toiminto onnistui!",
-    "thanksNo": "Ei kiitos",
-    "unaffiliated": "Sitoutumaton",
-    "website": "Verkkosivusto"
+    "thanksNo": "Ei kiitos"
   }
 }

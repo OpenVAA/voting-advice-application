@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Er du sikker på, at du vil afbryde ALLE igangværende job?",
-    "authRequired": "Autentificering påkrævet",
     "abortAllFailed": "Nødoprydning mislykkedes. Tjek konsollen for detaljer.",
     "systemHealth": "Systemstatus",
     "activeJobs": "Aktive job",
@@ -23,7 +22,6 @@
     "pastJobs": "Tidligere job",
     "hidePastJobs": "Skjul tidligere job",
     "showPastJobs": "Vis tidligere job",
-    "pastJobsDescription": "Tidligere job",
     "noActiveJobs": "Ingen aktive job",
     "noPastJobs": "Ingen tidligere job",
     "started": "Startet",

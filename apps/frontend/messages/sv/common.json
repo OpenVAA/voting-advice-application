@@ -87,7 +87,6 @@
     },
     "email": "E-post",
     "emailConfirmation": "Bekräfta e-post",
-    "emailPlaceholder": "E-post",
     "entityImage": {
       "candidate": "Porträtt",
       "organization": "Logotyp"
@@ -152,8 +151,6 @@
     "showMore": "Visa mer",
     "skipToMain": "Hoppa till huvudinnehåll",
     "success": "Åtgärden lyckades!",
-    "thanksNo": "Nej tack",
-    "unaffiliated": "Oberoende",
-    "website": "Webbsida"
+    "thanksNo": "Nej tack"
   }
 }
