@@ -83,7 +83,7 @@ Pressing the play button starts the main video from the beginning with sound and
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { reportClientError, toReportableMediaError } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -542,71 +542,74 @@ Pressing the play button starts the main video from the beginning with sound and
    * @returns A `Promise` that resolves to `true` if the `video` element was present.
    */
   export function load(props: VideoContent & OptionalVideoProps): Promise<boolean> {
-    return new Promise((resolve) => {
-      if (!video) return resolve(false);
-      loadSettled = false;
-      // End the current video tracking event if it exists
-      tracking.end();
-      // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
-      const tracksShown = !textTracksHidden;
-      const track = video.textTracks?.[0];
-      if (track) track.mode = 'hidden';
-      ({
-        // Content props
-        title,
-        sources,
-        captions,
-        poster,
-        aspectRatio,
-        transcript,
-        waitingSources,
-        alignment,
-        // Optional props
-        skipAmount,
-        skipByCue,
-        showTranscript,
-        showCaptions,
-        autoUnmute,
-        hideControls
-      } = {
-        // Use the current values as defaults for optional props
-        aspectRatio,
-        transcript,
-        skipAmount,
-        skipByCue,
-        showTranscript,
-        showCaptions,
-        autoUnmute,
-        hideControls,
-        ...props
-      });
-      atEnd = false;
-      seekTarget = undefined;
-      watchdog.stop();
-      const environment = readLoopEnvironment();
-      saveData = environment.saveData;
-      dispatch({
-        type: 'load',
-        hasLoop: !!waitingSources?.length,
-        loopSetting: waitingLoop,
-        loopEnvironmentAllowed: loopEnvironmentAllowed(environment),
-        startMode,
-        loopPausedBySession: loopPausedPreference.current
-      });
-      const token = playback.loadToken;
-      setTimeout(() => {
-        // A newer load has started: it finishes the work and settles the play button.
-        if (playback.loadToken !== token) return resolve(true);
-        video?.load();
-        if (transcriptVisible && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
-        if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
-        if (track && tracksShown) track.mode = 'showing';
-        // Start a new video tracking event
-        tracking.start();
-        loadSettled = true;
-        resolve(true);
-      }, 225);
-    });
+    // Callers load from their own effects. The player's state read and written here must not become their dependencies, or each load would run their effect again.
+    return new Promise((resolve) =>
+      untrack(() => {
+        if (!video) return resolve(false);
+        loadSettled = false;
+        // End the current video tracking event if it exists
+        tracking.end();
+        // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
+        const tracksShown = !textTracksHidden;
+        const track = video.textTracks?.[0];
+        if (track) track.mode = 'hidden';
+        ({
+          // Content props
+          title,
+          sources,
+          captions,
+          poster,
+          aspectRatio,
+          transcript,
+          waitingSources,
+          alignment,
+          // Optional props
+          skipAmount,
+          skipByCue,
+          showTranscript,
+          showCaptions,
+          autoUnmute,
+          hideControls
+        } = {
+          // Use the current values as defaults for optional props
+          aspectRatio,
+          transcript,
+          skipAmount,
+          skipByCue,
+          showTranscript,
+          showCaptions,
+          autoUnmute,
+          hideControls,
+          ...props
+        });
+        atEnd = false;
+        seekTarget = undefined;
+        watchdog.stop();
+        const environment = readLoopEnvironment();
+        saveData = environment.saveData;
+        dispatch({
+          type: 'load',
+          hasLoop: !!waitingSources?.length,
+          loopSetting: waitingLoop,
+          loopEnvironmentAllowed: loopEnvironmentAllowed(environment),
+          startMode,
+          loopPausedBySession: loopPausedPreference.current
+        });
+        const token = playback.loadToken;
+        setTimeout(() => {
+          // A newer load has started: it finishes the work and settles the play button.
+          if (playback.loadToken !== token) return resolve(true);
+          video?.load();
+          if (transcriptVisible && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
+          if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
+          if (track && tracksShown) track.mode = 'showing';
+          // Start a new video tracking event
+          tracking.start();
+          loadSettled = true;
+          resolve(true);
+        }, 225);
+      })
+    );
   }
 </script>
 
