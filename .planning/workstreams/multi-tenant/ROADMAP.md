@@ -203,7 +203,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 **Requirements**: EDGE-01, EDGE-02, EDGE-03, OBS-01
 **Success Criteria** (what must be TRUE):
   1. In `host` mode `account-access`, `send-email` and `contestant-admin` serve a project with a verified primary domain and refuse any other; in `single` mode they keep today's pin to `PUBLIC_PROJECT_ID`; Deno tests cover both modes and the refusal.
-  2. Every mailed link starts with the project's primary origin, not `SITE_URL`, and is still admitted by the auth service's redirect check.
+  2. Every mailed link starts with the project's primary origin, not `SITE_URL`, and is still admitted by the auth service's redirect check. The origin is read from the project's verified primary `project_domains` row and never from the request: the auth service's wildcard entries also admit `<host>?<text>.<zone>/auth/confirm` (Phase 264 verification), so the allow list is not the boundary of a tenant host.
   3. Account and bulk mail are sent from the one verified deployment sender with the project's display name and the project's resolved admin contact as reply-to, checked in Mailpit for two projects.
   4. Every mail send, Edge Function call and frontend server log line that serves a project carries the project id in a structured field; a test shows a send for each of two projects logged with its own project, and the guide names one way to read per-project figures (a Supabase log drain or the relay's stamped events). The phase closes on a green full E2E run.
 **Plans**: TBD

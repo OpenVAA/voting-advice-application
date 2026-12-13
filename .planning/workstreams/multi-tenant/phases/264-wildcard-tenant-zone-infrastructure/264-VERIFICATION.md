@@ -3,7 +3,7 @@ phase: 264-wildcard-tenant-zone-infrastructure
 verified: 2026-12-13T16:25:42Z
 status: gaps_found
 score: 8/10 must-haves verified
-overrides_applied: 0
+overrides_applied: 1
 gaps:
   - truth: "The wildcard redirect entries admit only the confirm page of a one-label subdomain of the zone, and no host outside it"
     status: failed
@@ -202,3 +202,13 @@ Roadmap criterion 4 and every AWS behaviour remain the operator's, pending.
 
 _Verified: 2026-12-13T16:25:42Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Operator ruling on the gap (2026-12-13)
+
+Keep the wildcard and do not trust it alone. The gap is accepted as documented residue, with these changes made after this report:
+
+- The false "exactly one label" claims are corrected in `config.toml`, `infra/README.md`, `infra/modules/supabase/variables.tf` and `settings.tf`, and the two docs pages.
+- `isRedirectAdmitted` refuses a requested URL that is more than its own origin and path, with unit tests for the query-mark and hexadecimal forms, seen failing without the check.
+- `264-HUMAN-UAT.md` § Criterion 4 gains the two forms as record-only rows, and its note for Phase 265 gains the rule; ROADMAP Phase 270 criterion 2 carries it for mailed links, and Phase 272 criterion 2 already checks `project_domains`.
+
+No refusal test was added to the `auth-service-contract` project: the auth service cannot be made to refuse these forms.
