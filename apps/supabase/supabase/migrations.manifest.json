@@ -160,6 +160,10 @@
     {
       "file": "00039_admin_import_questions.sql",
       "sha256": "32c3a0ab8420b1bd12c9ba978642e64beb43214b1e44ac8bfc854a9c21b2f175"
+    },
+    {
+      "file": "00029_tenancy_data_model.sql",
+      "sha256": "2a89a815b0eef03b2f546d7e2326e3d4185950143d86a1890b199ae9c274b079"
     }
   ]
 }

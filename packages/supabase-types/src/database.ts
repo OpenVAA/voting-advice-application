@@ -1121,6 +1121,7 @@ export type Database = {
           id: string;
           name: string;
           open_for_voters: boolean;
+          status: Database['public']['Enums']['project_status'];
           updated_at: string;
         };
         ComputedFields: never;
@@ -1131,6 +1132,7 @@ export type Database = {
           id?: string;
           name: string;
           open_for_voters?: boolean;
+          status?: Database['public']['Enums']['project_status'];
           updated_at?: string;
         };
         Update: {
@@ -1140,6 +1142,7 @@ export type Database = {
           id?: string;
           name?: string;
           open_for_voters?: boolean;
+          status?: Database['public']['Enums']['project_status'];
           updated_at?: string;
         };
         Relationships: [
@@ -1777,6 +1780,8 @@ export type Database = {
       nomination_admission: 'admitted' | 'parent_required' | 'refused';
       nomination_shape:
         'organization_only' | 'candidate_only' | 'organization_list' | 'organization_list_and_independents';
+      project_domain_kind: 'subdomain' | 'custom';
+      project_status: 'active' | 'suspended' | 'archived';
       question_type:
         | 'text'
         | 'number'
@@ -1935,6 +1940,8 @@ export const Constants = {
         'organization_list',
         'organization_list_and_independents'
       ],
+      project_domain_kind: ['subdomain', 'custom'],
+      project_status: ['active', 'suspended', 'archived'],
       question_type: [
         'text',
         'number',

@@ -23,7 +23,9 @@ CREATE TABLE public.projects (
   -- Whether voters can read the project: an anonymous reader sees a row only when this is true, its nomination is confirmed and every entity that nomination links is confirmed. Defaults to false so a new project is not public. seed.sql sets it to true on the local stack's project, and SupabaseAdminClient.ensureProject on the project it ensures. A deployment's project row, this column included, is written by the bootstrap script `infra/scripts/bootstrap.sql`.
   open_for_voters boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  -- The lifecycle state the deployment's operator sets, separate from `open_for_voters`, which stays the project admin's switch. No API role writes it through the table: it is outside the UPDATE column grant.
+  status public.project_status NOT NULL DEFAULT 'active'
 );
 
 CREATE TRIGGER set_updated_at

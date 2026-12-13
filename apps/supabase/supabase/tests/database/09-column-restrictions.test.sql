@@ -3,7 +3,7 @@
 -- Verifies that the column-level REVOKE UPDATE / GRANT UPDATE mechanism prevents authenticated users from modifying protected columns:
 -- - candidates: external_id, project_id, id, sort_order, created_at, updated_at
 -- - organizations: external_id, project_id, id, sort_order, created_at, updated_at
--- - projects: account_id
+-- - projects: account_id, status
 --
 -- postgres and service_role bypass the column grants and can update every column.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (32);
+  plan (38);
 
 -- Create test fixture data
 SELECT
@@ -537,6 +537,102 @@ SELECT
     ),
     test_id ('account_a'),
     'project A still belongs to account A after both attempts'
+  );
+
+-- =====================================================================
+-- Section 9: projects.status is not writable through the table
+--
+-- The lifecycle status is outside the UPDATE column grant, so no table write by an authenticated caller changes it, whatever grant the caller holds.
+-- =====================================================================
+SELECT
+  ok (
+    NOT has_column_privilege(
+      'authenticated',
+      'public.projects',
+      'status',
+      'UPDATE'
+    ),
+    'authenticated holds no UPDATE privilege on projects.status'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE projects SET status = 'suspended' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'a project admin cannot change the status of its project'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE projects SET status = 'suspended' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'an account admin cannot change the status of a project through the table'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('super_admin'),
+    test_user_grants ('super_admin')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE projects SET status = 'archived' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'a global admin cannot change the status of a project through the table'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        status::text
+      FROM
+        projects
+      WHERE
+        id = test_id ('project_a')
+    ),
+    'active',
+    'project A is still active after the three attempts'
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$UPDATE projects SET status = 'suspended' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    'control: the owner changes the status, so the refusals come from the column grant'
   );
 
 -- =====================================================================

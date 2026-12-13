@@ -914,10 +914,11 @@ EXECUTE ON ALL FUNCTIONS IN SCHEMA private TO anon,
 authenticated,
 service_role;
 
--- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql) and `private.client_address_bucket` (109-deployment-settings.sql). No policy calls either; only the SECURITY DEFINER trigger `check_feedback_rate_limit` and, for the second, the SECURITY DEFINER function `access_caller_take` do, so the API roles get no EXECUTE on them.
+-- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql), and `private.client_address_bucket` and `private.dns_labels_valid` (109-deployment-settings.sql). No policy calls any of them; only the SECURITY DEFINER trigger `check_feedback_rate_limit` and, for the second, the SECURITY DEFINER function `access_caller_take` call the first two, and the third is the CHECK of a table only the owner writes, so the API roles get no EXECUTE on them.
 REVOKE
 EXECUTE ON FUNCTION private.feedback_client_ip (json, boolean),
-private.client_address_bucket (text)
+private.client_address_bucket (text),
+private.dns_labels_valid (text[])
 FROM
   anon,
   authenticated,
