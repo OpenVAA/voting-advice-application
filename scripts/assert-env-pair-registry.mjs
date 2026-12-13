@@ -89,6 +89,11 @@
  * NO OPT-OUT, BY CONSTRUCTION. No flag, no ignore file, no per-path exception roster, no warn-only
  * tier. Excusing a case requires editing this file, which is then reviewed as the decision it is.
  *
+ * GENERATED OUTPUT IS NOT SCANNED. `apps/frontend/src/lib/paraglide` is the Paraglide compiler's
+ * output, gitignored and rewritten by every frontend build. It is compiled from the message
+ * catalogs and holds no environment read, so skipping it costs no detection; scanning it made the
+ * guard read files a concurrently running build was deleting, and fail closed on a clean tree.
+ *
  * THIS FILE IS NOT ITSELF SCANNED, AND THAT IS DELIBERATE. The scan roots are two named constants
  * pointing at `apps/`; `scripts/`, `packages/`, `tests/` and `.planning/` are outside them. The
  * guard, its test, and the phase record all NAME these variables in prose, and a guard whose own
@@ -122,6 +127,9 @@ const REPO_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 export const DENO_ROOT = path.join('apps', 'supabase', 'supabase', 'functions');
 const FRONTEND_ROOT = path.join('apps', 'frontend', 'src');
 const ENV_EXAMPLE = '.env.example';
+
+/** Generated directories under the scan roots, never scanned — see GENERATED OUTPUT in the docblock. */
+const GENERATED_DIRS = [path.join(FRONTEND_ROOT, 'lib', 'paraglide')];
 
 export const DENO_EXTENSIONS = ['.ts'];
 const FRONTEND_EXTENSIONS = ['.ts', '.js', '.svelte'];
@@ -195,7 +203,9 @@ export function enumerateFiles(rootRel, extensions) {
   const abs = path.resolve(REPO_ROOT, rootRel);
   let entries;
   try {
-    entries = readdirSync(abs, { recursive: true, withFileTypes: true });
+    entries = readdirSync(abs, { recursive: true, withFileTypes: true }).filter(
+      (entry) => !isGenerated(path.relative(REPO_ROOT, entry.parentPath ?? entry.path))
+    );
   } catch (error) {
     fail(
       `could not read the scan root '${rootRel}' (${error.message}). A tree this guard cannot ` +
@@ -207,6 +217,11 @@ export function enumerateFiles(rootRel, extensions) {
     .filter((entry) => entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext)))
     .map((entry) => path.relative(REPO_ROOT, path.join(entry.parentPath ?? entry.path, entry.name)))
     .sort();
+}
+
+/** Whether the repo-relative directory `dirRel` is, or lies inside, a generated directory. */
+function isGenerated(dirRel) {
+  return GENERATED_DIRS.some((dir) => dirRel === dir || dirRel.startsWith(dir + path.sep));
 }
 
 /** Read a file, or fail closed. A file this guard cannot read is a property it cannot verify. */
