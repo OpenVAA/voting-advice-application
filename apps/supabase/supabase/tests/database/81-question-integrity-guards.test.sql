@@ -1,4 +1,4 @@
--- 79-question-integrity-guards.test.sql: the category tenancy of a question, stored-answer protection for multiple-choice bounds, answer counts and the question version guard
+-- 81-question-integrity-guards.test.sql: the category tenancy of a question, stored-answer protection for multiple-choice bounds, answer counts and the question version guard
 --
 -- A question names a category of its own project, whoever writes it: an insert or an update naming another project's category, by UUID or through bulk_import's bare-UUID reference, is refused with SQLSTATE 23514, a bulk_import reference by external id resolves only within the item's project, and a category holding questions cannot move to another project. Tightening a multiple-choice question's selection bounds is refused with OV012 when a stored candidate or organization answer that fitted the old effective bounds no longer fits the new ones; loosening is accepted, an answer already outside the old bounds and an empty-array answer never refuse, and every other "stored answers would break" refusal of a question edit carries OV012 too. `public.multiple_choice_selection_fits` states the effective-bounds rule of the data model. `admin_question_answer_counts` answers, to a holder of `project.edit_questions` only, the number of candidates and of organizations holding an answer entry for each question of the project, drafts included. An update of a question or a category that names `updated_at` must name the stored one, or it is refused with OV007; an update that does not name it is not checked. Every write a guard decides runs as dynamic SQL inside an assertion, or through pg_temp.sqlstate_of, which answers the SQLSTATE and never raises; every "accepted" fact is asserted together with a refusal fact, and the two new functions are reached only through `to_regprocedure` guards or dynamic SQL, so before the guards exist each assertion fails on its own rather than aborting the file. Every assertion's description begins with `GUARD: `.
 --
@@ -10,7 +10,7 @@
 -- - 103-questions.sql (question_categories, questions, validate_question_category_project, enforce_row_version)
 -- - 105-answers.sql (validate_question_type_change)
 -- - 501-bulk-operations.sql (bulk_import, resolve_external_ref)
--- - 504-admin-rpcs.sql (merge_question_custom_data)
+-- - 504-admin-rpcs.sql (merge_question_custom_data, merge_question_custom_data_locale)
 -- - 505-question-rpcs.sql (admin_question_answer_counts)
 BEGIN;
 
@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (36);
+  plan (37);
 
 SELECT
   create_test_data ();
@@ -1135,6 +1135,30 @@ SELECT
     ],
     ARRAY['00000', 'OV007'],
     'GUARD: merge_question_custom_data is not checked by the version guard'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.sqlstate_of (
+        $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb)$$
+      ),
+      pg_temp.sqlstate_of (
+        format(
+          $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+          (
+            SELECT
+              version
+            FROM
+              versions
+            WHERE
+              name = 'qs_read'
+          )
+        )
+      )
+    ],
+    ARRAY['00000', 'OV007'],
+    'GUARD: merge_question_custom_data_locale is not checked by the version guard'
   );
 
 SELECT
