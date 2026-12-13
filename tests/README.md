@@ -150,12 +150,12 @@ This still works with no dev server running: `--list` stops before global setup,
 
 Specialised projects:
 
-`performance`, `a11y-smoke` and `contestant-a11y-scan` run **by default** in `yarn test:e2e`. Opt OUT
+`performance`, `a11y-smoke`, `contestant-a11y-scan` and `admin-a11y-scan` run **by default** in `yarn test:e2e`. Opt OUT
 with the matching `PLAYWRIGHT_NO_*` env:
 
 ```bash
 PLAYWRIGHT_NO_PERF=1   yarn test:e2e   # skip performance
-PLAYWRIGHT_NO_A11Y=1   yarn test:e2e   # skip a11y-smoke and contestant-a11y-scan
+PLAYWRIGHT_NO_A11Y=1   yarn test:e2e   # skip a11y-smoke, contestant-a11y-scan and admin-a11y-scan
 ```
 
 `visual-regression` stays **opt-in**, on snapshot portability — see the project
@@ -491,6 +491,7 @@ Legend: **Parallel** = `fullyParallel: true` (specs within run concurrently); **
 | `contestant-entry-phone`             | `specs/contestant/contestant-entry-phone.spec.ts`        | depends on `contestant-entry-scan`, `data-setup-passwordless-session`, `auth-setup` | **Serial**     | empty; `PASSWORDLESS_STORAGE_STATE` for the set-password view, `STORAGE_STATE` for the reset page | Ten entry screens at 320 and 390 px: none is wider than its viewport, and the two that show an address keep it inside the screen. Runs after the scan spec on its two candidates and its address prefix.                                                                                                                                                                                                                                                                                                                                     |
 | `admin-contestants`                  | `specs/admin/admin-contestants.spec.ts`                  | inherits `data-setup-base`; writes only its reserved rows                           | **Serial**     | empty (every test signs in its own personas)                                                      | The Admin App's contestant screens: the list, its search, filters and pages; the contestant page, its account fixes, entity fields, version guard and history; acting as a contestant in the Contestant App; and the refusals of a candidate and of another project's admin, in the browser, at `contestant-admin` and at the admin RPCs. In the perm-chain anchor. See below.                                                                                                                                                               |
 | `admin-nomination-review`            | `specs/admin/admin-nomination-review.spec.ts`            | inherits `data-setup-base`; writes only its reserved rows                           | **Serial**     | empty (every test signs in its own personas)                                                      | The Admin App's Pending tasks queue, the contestant page's Nominations panel and name-change requests: resolving requested and contestant-made parties singly and in bulk, confirming nominations, the outcome notices and mails, the conflicts with an open contestant editor, and the refusals of a project editor, a candidate and another project's admin. In the perm-chain anchor. See below.                                                                                                                                          |
+| `admin-a11y-scan`                    | `specs/admin/admin-a11y-scan.spec.ts`                    | inherits `data-setup-base`; writes no dataset row                                   | **Serial**     | empty (every test signs in its own admin)                                                         | The accessibility scans of the Admin App's seven protected pages as they load, light and dark, 14 tests. Opt out with `PLAYWRIGHT_NO_A11Y=1`. In the perm-chain anchor. See below.                                                                                                                                                                                                                                                                                                                                                           |
 
 #### The invitation contract
 
@@ -563,6 +564,15 @@ The specs of the sign-in, registration and recovery screens (`contestant-email-r
 - **Conflicts and redraws.** The `conflict:` tests open the contestant's nomination editor in a second browser context before the admin's write and assert that its save is then refused and shows the admin's version. The Nominations panel redraws after each of its writes, so a test that presses a panel control right after a panel write waits for the redraw first (`writeInPanel`).
 - **Mail.** Outcome mails are read from Mailpit by the editor's address and the subject, and asserted in the editor's stored language, with a rejection's reason in the text.
 
+#### The Admin App's accessibility scans
+
+`admin-a11y-scan` runs [`admin-a11y-scan.spec.ts`](./tests/specs/admin/admin-a11y-scan.spec.ts), a leaf on `data-setup-base` with an empty stored session and `fullyParallel: false`, declared in the `PLAYWRIGHT_NO_A11Y`-gated array beside `a11y-smoke` and `contestant-a11y-scan`. Like the other admin projects, its `testMatch` names its own file. It does not use the stored admin session of `data-setup-admin-auth`, whose setup waits for the whole perm chain.
+
+- **Persona.** `beforeAll` makes one admin of the suite's project at an address that starts with `e2e-admin-a11y-scan-` (`ADMIN_A11Y_SCAN_ADDRESS_PREFIX`, one of `INVITATION_ADDRESS_PREFIXES`); `afterAll` removes it and asserts that no user is left under the prefix. Every test signs in through the login form.
+- **Subject.** The contestant page scanned is that of `test-e2e-base-ca-ba-1`, a base-dataset candidate no other spec names; its id is read by external id at run time.
+- **Read-only.** The scans write nothing on the dataset. On the question-info page the scan chooses an election and "Selected questions", in the browser only, so that the scrolling question list is laid out, and asserts its half-viewport height cap.
+- **Anchor.** It is in `PERM_CHAIN_ANCHOR`: its pages read the settings row `data-setup-base` stores, and the head's `test-` pre-clear deletes the candidate it scans. `scripts/assert-a11y-scan-wiring.mjs` (in `yarn lint:check`) fails when the project, its gating, its `testMatch`, its empty session, its dependency, its anchor entry or the spec's `declareLightAndDarkScans` import is dropped.
+
 ### Voter permutation family (parallel with base/journey)
 
 A sequentially-chained family of `perm-*` projects. The `perm-` prefix names a project in the serial `app_settings` chain: a settings permutation, or a feature dataset that must not overlap one, as `perm-organization-editing`, `perm-unnominated-entities`, `perm-contestant-nominations` and `perm-candidate-editing` are. Each has its own `data-setup-perm-<short>` + `data-teardown-perm-<short>` pair and a distinct `test-perm-<short>-` external-id prefix. The chain (per [`playwright.config.ts`](./playwright.config.ts)):
@@ -622,11 +632,12 @@ The same settings on an **open** project are asserted on the base dataset, in `c
 
 **Default-on** (part of `yarn test:e2e`; opt OUT via the `PLAYWRIGHT_NO_*` env):
 
-| Project                | Disable with           | Spec dir                                   | Depends on                                                     | Notes                                                               |
-| ---------------------- | ---------------------- | ------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `performance`          | `PLAYWRIGHT_NO_PERF=1` | `tests/specs/perf/`                        | `data-setup-base`                                              | Page-load timing assertions.                                        |
-| `a11y-smoke`           | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/`                        | `data-setup-base`                                              | `@axe-core/playwright` WCAG 2.1 AA scan; consumes the base fixture. |
-| `contestant-a11y-scan` | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/contestant-a11y.spec.ts` | `data-setup-base`, `auth-setup`, `data-setup-entity-selection` | The same scan over the signed-in Contestant App; see below.         |
+| Project                | Disable with           | Spec dir                                    | Depends on                                                     | Notes                                                               |
+| ---------------------- | ---------------------- | ------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `performance`          | `PLAYWRIGHT_NO_PERF=1` | `tests/specs/perf/`                         | `data-setup-base`                                              | Page-load timing assertions.                                        |
+| `a11y-smoke`           | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/`                         | `data-setup-base`                                              | `@axe-core/playwright` WCAG 2.1 AA scan; consumes the base fixture. |
+| `contestant-a11y-scan` | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/a11y/contestant-a11y.spec.ts`  | `data-setup-base`, `auth-setup`, `data-setup-entity-selection` | The same scan over the signed-in Contestant App; see below.         |
+| `admin-a11y-scan`      | `PLAYWRIGHT_NO_A11Y=1` | `tests/specs/admin/admin-a11y-scan.spec.ts` | `data-setup-base`                                              | The same scan over the Admin App's protected pages; see below.      |
 
 **Standalone** (part of `yarn test:e2e`; no dependency, no stored session, no opt-out):
 
@@ -686,6 +697,8 @@ The describe that declares them unlocks the nominations after every scan. The or
 `admin-contestants` scans the Admin App's contestant screens with `declareLightAndDarkScans`, each entry in the light and the dark theme: `admin-contestants-list-candidates`, `admin-contestants-list-parties`, `admin-contestants-list-no-result`, `admin-contestant-page`, `admin-contestant-confirm-dialog`, `admin-contestant-copy-link-dialog`, `admin-contestant-detach-dialog`, `admin-act-as-contestant-home` and `admin-act-as-contestant-profile` (the Contestant App's home and profile under the act-as banner), 18 scans.
 
 `admin-nomination-review` scans its screens with `declareLightAndDarkScans`, each entry in the light and the dark theme: `admin-pending-tasks-selection`, `admin-pending-tasks-no-result`, `admin-pending-tasks-resolve-dialog`, `admin-pending-tasks-create-party-dialog`, `admin-pending-tasks-merge-dialog`, `admin-pending-tasks-bulk-reject`, `admin-pending-tasks-result`, `admin-pending-tasks-name-approve`, `admin-pending-tasks-name-reject`, `admin-contestant-nominations-panel`, `admin-contestant-nomination-confirm-prompt`, `contestant-nominations-parent-notice`, `contestant-profile-name-request-dialog` and `contestant-profile-name-request-notices`, 28 scans.
+
+`admin-a11y-scan` scans the Admin App's seven protected pages as they load with `declareLightAndDarkScans`, each entry in the light and the dark theme: `admin-home`, `admin-contestants-list`, `admin-contestant-page`, `admin-pending-tasks`, `admin-jobs`, `admin-question-info` and `admin-argument-condensation`, 14 scans. The entry screens a visitor with no session meets are scanned by `admin-account-flows`.
 
 `perm-candidate-editing` scans the surfaces only its dataset holds, in its own project and under its editor's session: six entries, each in the light and the dark theme, 12 scans — `cand-editing-profile-grouped` (the profile under two category headings), `cand-editing-profile-reorder` (three chosen languages with their move buttons), `cand-editing-questions-overview` and `cand-editing-questions-overview-answered` (the questions list answered in place, empty with its single-row open-answer field and answered with the full one), `cand-editing-profile-autosaved` (the biography saved as typed, with its status line) and `cand-editing-question-autosaved` (an answered question's open answer saved as typed). Each entry's `reach` writes the candidate's answers first and opens the page afresh.
 

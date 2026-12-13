@@ -11,7 +11,10 @@
  * guard rather than a runtime one, because the tests simply would not exist
  * to fail). The shared scan core is `tests/tests/utils/axeScan.ts`.
  *
- * FOUR checks, each a distinct way that green-but-blind could reoccur:
+ * The same holds for the `admin-a11y-scan` project, whose 14 scans of the
+ * Admin App's protected pages Check 5 guards (see phase 241).
+ *
+ * FIVE checks, each a distinct way that green-but-blind could reoccur:
  *
  *   Check 1 — `contestant-a11y-scan` remains a project in
  *     `tests/playwright.config.ts`, gated by the same `PLAYWRIGHT_NO_A11Y`
@@ -37,6 +40,12 @@
  *     `expect.soft` BEFORE `new AxeBuilder(...)` runs, and `assertAxeGates`
  *     always runs after — so a raw-key finding can never suppress the axe
  *     result on the same surface (147-ORDERING.md § Decision (B)).
+ *   Check 5 — `admin-a11y-scan` remains a project inside the same
+ *     `PLAYWRIGHT_NO_A11Y`-gated array, with an explicit `testMatch` for
+ *     `admin-a11y-scan.spec.ts`, an empty `storageState` and a dependency on
+ *     `data-setup-base`; `PERM_CHAIN_ANCHOR` names it; and its spec declares
+ *     its scans through `declareLightAndDarkScans` (a `GATED_FILES` entry, read
+ *     by Check 4a).
  *
  * This is a plain text/regex read of these source files, matching the
  * house style of `scripts/assert-unit-test-coverage.mjs` (Node built-ins
@@ -49,7 +58,7 @@
  *   node scripts/assert-a11y-scan-wiring.mjs
  *
  * Exit codes:
- *   0 - all four checks clean
+ *   0 - all five checks clean
  *   1 - at least one violation, or a named precondition failure (a file
  *       missing or unreadable)
  */
@@ -100,6 +109,10 @@ const GATED_FILES = [
   { file: 'tests/tests/specs/admin/admin-account-flows.spec.ts', ...fromSpec('entryAxeScan', 'declareEntryScans') },
   {
     file: 'tests/tests/specs/admin/admin-contestants.spec.ts',
+    ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
+  },
+  {
+    file: 'tests/tests/specs/admin/admin-a11y-scan.spec.ts',
     ...fromSpec('themedAxeScans', 'declareLightAndDarkScans')
   },
   {
@@ -200,7 +213,7 @@ function main() {
   // Gated by the same opt-out as a11y-smoke — the project must sit inside the
   // `process.env.PLAYWRIGHT_NO_A11Y ? [] : [ ... ]` conditional array, alongside
   // 'a11y-smoke'.
-  const a11yGateBlock = configSrc.match(/process\.env\.PLAYWRIGHT_NO_A11Y[\s\S]{0,900}?\]\),/);
+  const a11yGateBlock = configSrc.match(/process\.env\.PLAYWRIGHT_NO_A11Y[\s\S]{0,2400}?\]\),/);
   if (!a11yGateBlock || !a11yGateBlock[0].includes("name: 'contestant-a11y-scan'")) {
     violate(
       "'contestant-a11y-scan' is no longer inside the PLAYWRIGHT_NO_A11Y-gated project array alongside " +
@@ -233,6 +246,48 @@ function main() {
         'Without the explicit edge, the contestant scan is only INCIDENTALLY ordered before the perm ' +
         "family's app_settings REPLACE (via 'contestant-journey' sharing its phase) — a later edit that " +
         'reorders phases could silently run the scan against a mutated singleton (CSCAN-02).'
+    );
+  }
+
+  // --- Check 5: admin-a11y-scan project, gated + testMatch + empty storageState + data-setup-base + anchor ---
+  const adminProjectMatch = configSrc.match(/name:\s*'admin-a11y-scan'[\s\S]{0,400}?dependencies:\s*\[[^\]]*\]/);
+  if (!adminProjectMatch) {
+    violate(
+      "tests/playwright.config.ts no longer declares an 'admin-a11y-scan' project (or its shape changed enough " +
+        "that this guard cannot find it). Losing this project drops the 14 scans of the Admin App's protected " +
+        'pages from the suite silently.'
+    );
+  } else {
+    const block = adminProjectMatch[0];
+    if (!/testMatch:\s*\/admin-a11y-scan\\\.spec\\\.ts\//.test(block)) {
+      violate(
+        "'admin-a11y-scan' project no longer has an explicit testMatch for admin-a11y-scan.spec.ts. It shares " +
+          "its testDir with the other admin projects, so without it the project's selection is ambiguous."
+      );
+    }
+    if (!/storageState:\s*\{\s*cookies:\s*\[\],\s*origins:\s*\[\]\s*\}/.test(block)) {
+      violate(
+        "'admin-a11y-scan' project no longer supplies an empty storageState. Its tests sign in as their own " +
+          'admin and must start signed out.'
+      );
+    }
+    if (!/dependencies:\s*\[[^\]]*'data-setup-base'/.test(block)) {
+      violate(
+        "'admin-a11y-scan' project no longer depends on 'data-setup-base', which seeds the candidate it scans " +
+          "and the project's settings."
+      );
+    }
+  }
+  if (!a11yGateBlock || !a11yGateBlock[0].includes("name: 'admin-a11y-scan'")) {
+    violate(
+      "'admin-a11y-scan' is no longer inside the PLAYWRIGHT_NO_A11Y-gated project array alongside " +
+        "'a11y-smoke'. It must default-on and share the same opt-out."
+    );
+  }
+  if (anchorMatch && !anchorMatch[0].includes("'admin-a11y-scan'")) {
+    violate(
+      "PERM_CHAIN_ANCHOR no longer names 'admin-a11y-scan', so the first perm setup does not wait for it, and " +
+        'the scans could read the settings row a perm setup REPLACEs or miss the candidate the pre-clear deletes.'
     );
   }
 
@@ -304,7 +359,7 @@ function main() {
     }
   }
 
-  console.log(`A11y-scan wiring guard (phase 147: CSCAN-02, CSCAN-03) — ${violations} violation(s).`);
+  console.log(`A11y-scan wiring guard (phase 147: CSCAN-02, CSCAN-03; phase 241) — ${violations} violation(s).`);
   process.exitCode = violations > 0 ? 1 : 0;
 }
 

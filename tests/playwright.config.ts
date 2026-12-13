@@ -278,6 +278,8 @@ function fileMatch(fileName: string) {
  *
  * `voter-portrait-cache` is in the anchor too. It loads the results page of the base dataset twice and asserts that the second load takes every portrait the first one fetched from the browser cache: the head's `test-` pre-clear deletes the base candidates and their portraits, which would change the set of portraits between the two loads. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
+ * `admin-a11y-scan` is in the anchor too. Its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs, and the contestant page it scans is that of a base candidate, which the head's `test-` pre-clear deletes. The spec must therefore finish before the first perm setup starts. Its entry is conditional on `PLAYWRIGHT_NO_A11Y` for the same reason as that of `contestant-a11y-scan`.
+ *
  * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  */
 const PERM_CHAIN_ANCHOR = [
@@ -299,7 +301,7 @@ const PERM_CHAIN_ANCHOR = [
   'client-error-reporting',
   'voter-locale-prefix',
   'voter-portrait-cache',
-  ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan'])
+  ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan', 'admin-a11y-scan'])
 ];
 
 /**
@@ -475,6 +477,15 @@ const BASE_PROJECTS: Array<Project> = [
             'data-setup-entity-selection',
             'data-setup-passwordless-session'
           ]
+        },
+        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's seven protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, the jobs page, question info and argument condensation, each in the light theme and in a browser context created dark through the shared scan core. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
+        {
+          name: 'admin-a11y-scan',
+          testDir: './tests/specs/admin',
+          testMatch: /admin-a11y-scan\.spec\.ts/,
+          fullyParallel: false,
+          use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+          dependencies: ['data-setup-base']
         }
       ]),
 
