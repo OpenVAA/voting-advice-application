@@ -28,6 +28,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Disk sink blocks E2E driver space guard; check orphan uploads in storage cleanup"
+resolves_phase: 250
 ---
 
 ## Finding
@@ -61,3 +62,14 @@ Nothing here is to be cleaned by an agent in passing: `tests/e2e-runs/` is never
 4. **Lower the cost per run** if the 60 to 70 MB is this volume growing: find which step writes it.
 
 Related memory of the project: `docker builder prune -af` is the first remedy for ENOSPC on this host, and it reclaims nothing once the build cache is empty, which is the state these readings were taken in.
+
+## Measured in phase 250 (2026-12-13)
+
+Read-only (`docker exec supabase_storage_openvaa-local du -sm /mnt`, `docker system df -v`, and `select count(*), sum((metadata->>'size')::bigint) from storage.objects`), on this cloud host, before plan 250-06's runs and after the phase's full run `tests/e2e-runs/250-final` and its restore:
+
+| When | Volume files | Volume | storage.objects |
+|---|---|---|---|
+| Before | 179 MB | 182.1 MB | 327 objects, 182 130 747 bytes |
+| After two targeted runs and the full run | 179 MB | 182.1 MB | 327 objects, 182 130 747 bytes |
+
+The volume holds what `storage.objects` names and did not grow over a full run (1030 tests, including `storage-cleanup` and every portrait upload), so a run leaves no orphan file. The 9.3 GB recorded here are not on this volume; the host this todo was filed on is not the one measured, and no cleanup was made by any agent. Closed as measured; if the gap reappears on the operator's host, option 1 above is the first step.

@@ -30,6 +30,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Removes ad-hoc workarounds; reduces flake risk"
+resolves_phase: 250
 ---
 
 ## 1. `resultsPage.openEntityDetailsForCard` cannot open a card without subcards
@@ -54,3 +55,10 @@ The suite has no hydration signal. An edit made before a contestant page hydrate
 ## What is measured and what is inferred
 
 Measured: both workarounds are in the tree and green in every full run of Phase 175 (the last one before this todo: 268 passed in 110 projects). Inferred: that one shared step is cheaper than the three and two copies; nobody has written it.
+
+## Resolved in phase 250 (2026-12-13)
+
+1. `resultsPage.openEntityDetailsForCard` opens a card with or without subcards through the card's title; `organizationDetail.fixture.ts`, `voter-results-redraw.spec.ts` and `perm-show-feedback-survey.spec.ts` call it instead of their own title clicks (plan 250-04, fcbf7018b).
+2. `contestantProfilePage.uploadPortrait` waits for the profile's `data-entity-loaded` signal instead of a fixed 500 ms (plan 250-04, 46d1e206e). The profile already sets that signal, so the fixtures have a shared hydration signal to wait for.
+
+Proven by plan 04's targeted runs (`tests/e2e-runs/250-04-redraw`, `-alliance`, `-chain`) and the phase's full run `tests/e2e-runs/250-final` (1030/1030).

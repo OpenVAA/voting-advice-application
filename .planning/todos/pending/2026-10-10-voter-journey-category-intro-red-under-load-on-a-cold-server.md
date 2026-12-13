@@ -97,3 +97,7 @@ debug file records that as the one guardrail signal not run.
 - `tests/e2e-runs/261011-vj-diag/`: `probe-socket-close.patch`, `probe-socket-close-1/` (red, with its
   trace), `probe-control-1/` (green).
 - `.planning/debug/voter-journey-category-intro.md`.
+
+## Checked in phase 250 (2026-12-13)
+
+Checked in phase 250: not a cold-server effect (its own diagnosis names a host idle sleep and a client reload); a warm-up before the first spec does not address it; the remaining items need operator decisions.

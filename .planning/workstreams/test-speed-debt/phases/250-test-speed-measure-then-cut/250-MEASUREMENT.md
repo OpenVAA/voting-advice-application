@@ -129,23 +129,23 @@ Saving bounds are measured on this baseline: phase lower bounds and straggler da
 
 | Id | Candidate | Baseline-measured saving bound | Disposition | Result |
 |----|-----------|--------------------------------|-------------|--------|
-| C1 | LPT order in phases 2 and 3 | at most 175 s (2.9 min): phase 2 slack 87.9 s (997.3 to the busy / 3 bound 909.4) and phase 3 slack 87.2 s (405.9 to 318.7). The stragglers started 490-519 s and 98 s into their phases | Plan 03 | |
-| C2 | Timing tooling (`e2e-timing.mjs --graph --schedule`, `e2e-project-graph.mjs`) | 0 (prerequisite) | This plan (made) | |
-| C3 | Admin session reuse in admin-contestants and admin-nomination-review | phase 2 is bound by busy / 3 after C1, so the critical-path saving is about the saved busy time / 3: 63 UI sign-ins at an assumed 2-3 s give 126-189 worker-s, about 42-63 s. The per-sign-in cost is not measured here | Plan 05, taken only if its measured critical-path saving is at least 30 s | |
-| C4 | Split the identity-provider tail | at most 164.2 s (phase 63 slack: 285.3 s on one slot against a 121.1 s per-test bound); the per-describe audit sets how much of it is reachable | Plan 06, taken only if the per-describe audit finds it safe | |
-| C5 | Frontend Vitest environment split | 0 on E2E; unit-suite numbers in `250-MEASUREMENT-UNIT.md` | Plan 02 | |
-| C6 | `expected_workers` fix | 0 (correctness: posture records 6, run used 3) | Plan 03 | |
-| C7 | Warm-up before the first spec | under 1 min: crawl ended at 68 ms, no mid-run reload, the slowest first request 5.3 s (`/`, preflight) and the next 1.7 s, heartbeat p95 38 ms in 0-150 s. The voter-journey cold-server todo is not a cold-server effect (research Q8) | Not taken | |
-| C8 | `--no-restore` where the stack is stopped next | 16 s per run here (db:stop 5 s, db:start 11 s) | Not taken here: the restore is the default's contract (exit 9); its CI use belongs to phase 251 | |
-| C9 | `uploadPortrait` hydration wait to `expectEntityLoaded()`, with the two test todos | about 5.5 worker-s (11 x 0.5 s), under 3 s of critical path | Plan 04 (with the select-election and entity-card todos) | |
-| D1 | Perm datasets in parallel, a project per dataset | perm window 1410 to 2727 s (1317 s); two lanes would save at most about half, less on 4 CPUs with a second Vite | Deferred: needs a second Vite process per project, preflight per server, the project id threaded through about 72 setups and teardowns, one edge runtime (research Q1) | |
-| D2 | Parallelise the four large perm projects inside their stages | big four 1023.3 s on one slot each; at 3 slots at most about 682 s off | Deferred: shared project-wide locks and the settings flag (config and spec headers); a spike is recommended to partition by entity | |
-| D3 | Merge each perm setup into its spec project | 28 setup phases (44.1 s) and their barriers (about 0.7 s each) | Not allowed: changes setup-test titles and counts | |
-| D4 | More workers on this host | small: the run spends 28.2 of its 52.7 test-wall minutes at concurrency 1 | Not taken | |
+| C1 | LPT order in phases 2 and 3 | at most 175 s (2.9 min): phase 2 slack 87.9 s (997.3 to the busy / 3 bound 909.4) and phase 3 slack 87.2 s (405.9 to 318.7). The stragglers started 490-519 s and 98 s into their phases | Plan 03 || Made (plan 03, 032c0bc64). Phase 2 997.3 -> 943.2 s (slack 87.9 -> 21.2 s), phase 3 405.9 -> 380.5 s (slack 87.2 -> 0.7 s): 79.5 s off the two phases. Both now start their long serial projects at offset 0 and sit near their lower bounds, which rose with three-way contention (admin-contestants busy 504 -> 534 s, contestant-entity-selection 307 -> 380 s) |
+| C2 | Timing tooling (`e2e-timing.mjs --graph --schedule`, `e2e-project-graph.mjs`) | 0 (prerequisite) | This plan (made) || Made (plan 01); used for every judgement here |
+| C3 | Admin session reuse in admin-contestants and admin-nomination-review | phase 2 is bound by busy / 3 after C1, so the critical-path saving is about the saved busy time / 3: 63 UI sign-ins at an assumed 2-3 s give 126-189 worker-s, about 42-63 s. The per-sign-in cost is not measured here | Plan 05, taken only if its measured critical-path saving is at least 30 s || Not taken (plan 05): measured projection 15.6 s < 30 s; made and reverted (b1ada5aef, b3449eee4) |
+| C4 | Split the identity-provider tail | at most 164.2 s (phase 63 slack: 285.3 s on one slot against a 121.1 s per-test bound); the per-describe audit sets how much of it is reachable | Plan 06, taken only if the per-describe audit finds it safe || Made (plan 06, 3b1305405) on a SAFE per-describe audit (250-06-SUMMARY.md): IdP phases 287.6 -> 238.5 s (phase 63 179.5 s with slack 32.1 s, new matrix phase 56.9 s): 49.1 s |
+| C5 | Frontend Vitest environment split | 0 on E2E; unit-suite numbers in `250-MEASUREMENT-UNIT.md` | Plan 02 || Made (plan 02, 42aa4473c): frontend unit suite 133.26 -> 116.44 s (-12.6 %), Turbo test:unit 158.9 -> 144.3 s; 0 on E2E |
+| C6 | `expected_workers` fix | 0 (correctness: posture records 6, run used 3) | Plan 03 || Made (plan 03, ec74a4fc5): 250-final's env-posture records expected_workers=3, observed_workers=3 |
+| C7 | Warm-up before the first spec | under 1 min: crawl ended at 68 ms, no mid-run reload, the slowest first request 5.3 s (`/`, preflight) and the next 1.7 s, heartbeat p95 38 ms in 0-150 s. The voter-journey cold-server todo is not a cold-server effect (research Q8) | Not taken || Not taken (under 1 min); the cold-server todo stays pending with the note |
+| C8 | `--no-restore` where the stack is stopped next | 16 s per run here (db:stop 5 s, db:start 11 s) | Not taken here: the restore is the default's contract (exit 9); its CI use belongs to phase 251 || Not taken; restore 16 s in both runs |
+| C9 | `uploadPortrait` hydration wait to `expectEntityLoaded()`, with the two test todos | about 5.5 worker-s (11 x 0.5 s), under 3 s of critical path | Plan 04 (with the select-election and entity-card todos) || Made (plan 04, 46d1e206e with c400d4cbd, fcbf7018b): under 3 s of critical path, not separable from noise; the two test todos closed |
+| D1 | Perm datasets in parallel, a project per dataset | perm window 1410 to 2727 s (1317 s); two lanes would save at most about half, less on 4 CPUs with a second Vite | Deferred: needs a second Vite process per project, preflight per server, the project id threaded through about 72 setups and teardowns, one edge runtime (research Q1) || Deferred |
+| D2 | Parallelise the four large perm projects inside their stages | big four 1023.3 s on one slot each; at 3 slots at most about 682 s off | Deferred: shared project-wide locks and the settings flag (config and spec headers); a spike is recommended to partition by entity || Deferred (the perm window was 1317.4 s in the baseline, 1298.4 s here, unchanged within noise) |
+| D3 | Merge each perm setup into its spec project | 28 setup phases (44.1 s) and their barriers (about 0.7 s each) | Not allowed: changes setup-test titles and counts || Not allowed |
+| D4 | More workers on this host | small: the run spends 28.2 of its 52.7 test-wall minutes at concurrency 1 | Not taken || Not taken |
 
 ## Unit suites
 
-See `250-MEASUREMENT-UNIT.md` (plan 02).
+See `250-MEASUREMENT-UNIT.md` (plan 02). Result: the frontend Vitest suite runs as a jsdom and a node project with identical files and totals, 133.26 s -> 116.44 s (-12.6 %); Turbo `test:unit` 158.9 s -> 144.3 s.
 
 ## Final run
 
@@ -174,3 +174,50 @@ Information only: the baseline and the final run both use `--vite-debug`, so the
 | tests/e2e-runs/250-06-vd-off | off | 0 | 56 passed | 241.5 s | 220.6 s |
 
 The difference is 1.9 s of the project's 222.5 busy seconds (0.9 %), and 3.0 s of Playwright duration. Applied to the baseline's 5503.8 busy worker-seconds over 3 slots, that is about 16 s of a full run. This is an estimate from one pair of runs and lies within the run-to-run noise plan 05 measured for single-project busy times (4-12 s), so `--vite-debug` has no cost on this host that one pair of runs can separate from noise.
+
+### The run
+
+```bash
+tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/250-final --no-db-reset --no-watch --vite-debug
+node tests/scripts/e2e-project-graph.mjs --out tests/e2e-runs/250-final/project-graph.json
+node tests/scripts/e2e-timing.mjs tests/e2e-runs/250-final --graph tests/e2e-runs/250-final/project-graph.json \
+  --reference tests/e2e-runs/250-baseline --schedule
+node tests/scripts/e2e-evidence.mjs tests/e2e-runs/250-final
+```
+
+The baseline's posture: same host (4 CPUs), `E2E_SLOW_HOST=1`, 3 slots, `--vite-debug`, `--no-watch`, `--no-db-reset`, no `--project`.
+
+1. **Green and non-void.** Wrapper exit 0, no `VOID-host-suspend.txt`, restore ok. `env-posture.txt`: `vite_debug=true`, `expected_workers=3`, `observed_workers=3`, `observed_retries=0`, `observed_expected=1030`, `observed_unexpected=0`, `observed_flaky=0`, `observed_skipped=0`; `e2e-evidence.mjs`: total 1030, passed 1030, failed 0, flaky 0, skipped 0, didNotRun 0. `head` is 7fea5426e, which was HEAD when the run started and ended; the last code commit is 3b1305405.
+2. **Count.** 1030 against 1030 plus the summed deltas of plans 03-06 (0). Per project, every count equals the baseline's except C4's move: `contestant-identity-provider` 48 -> 34 and `contestant-identity-provider-matrix` 0 -> 14 (34 + 14 = 48).
+3. **Titles.** The multiset of `specFile › file › title` (`readReport`, `TITLE_SEPARATOR`) of 250-final against 250-baseline: symmetric difference empty.
+4. **Schedule** (`schedule` of each run's timing.json; phase ranges 1, 2, 3, 4-59, 60-61, IdP 62-63 in the baseline and 62-64 here, closed project 64-65 / 65-66, teardowns 66-98 / 67-99):
+
+| Span | Baseline makespan (lower bound, slack) | Final makespan (lower bound, slack) | Change |
+|---|---|---|---|
+| Wrapper start to first test | 32.2 | 20.2 | -12.0 |
+| Phase 1 | 2.7 (2.4, 0.3) | 2.6 (2.4, 0.2) | -0.1 |
+| Phase 2 | 997.3 (909.4, 87.9); stragglers admin-nomination-review and admin-contestants started at 490-519 s | 943.2 (922.0, 21.2); both start at 3.6 s and end at 540.9 s; the last project to start is invitation-landing at 904 s | -54.1 |
+| Phase 3 | 405.9 (318.7, 87.2); contestant-entity-selection started at 98.3 s | 380.5 (379.9, 0.7); it starts at 0 s, busy 306.9 -> 379.9 s under contention | -25.4 |
+| Perm chain (4-59) | 1280.7 (1275.8, 4.9) | 1262.2 (1257.4, 4.8) | -18.5 (no change was made here: run-to-run variation) |
+| Analytics (60-61) | 75.8 (53.6, 22.1) | 77.6 (56.6, 21.0) | +1.8 |
+| IdP and admin access | 287.6 (123.4, 164.2): contestant-identity-provider 285.1 s on one slot | 238.5 (206.1, 32.4): phase 63 179.5 s, contestant-identity-provider span 150.4 s over 3 slots (busy 373.8 s, up from 284.5 s under contention), admin-access queued behind it and started at 110.8 s, ending the phase; matrix phase 56.9 s | -49.1 |
+| Closed project | 39.8 (39.5, 0.3) | 41.2 (41.0, 0.3) | +1.4 |
+| Teardowns | 6.8 | 7.0 | +0.2 |
+| Gaps between phases | 65.5 (97 gaps) | 65.1 (98 gaps) | -0.4 |
+| After the last test | 17.9 (restore 16) | 17.8 | -0.1 |
+| **Wrapper wall** | **3212** | **3056** | **-156** |
+
+Utilisation 58 % -> 63 % (busy 5503.8 -> 5736.0 worker-s over test walls of 3162.0 -> 3018.0 s). Time at concurrency 1: 1689.7 -> 1487.5 s; at 3: 1013.3 -> 1329.1 s. Slack summed over all phases: 367.1 -> 80.8 s. Worker processes 152 -> 151.
+
+5. **Saving.** Playwright duration 52.9 min (3173.3 s) -> 50.4 min (3025.0 s): **2.5 min** (148.3 s, 4.7 %). Wrapper wall 53.5 min (3212 s) -> 50.9 min (3056 s): **2.6 min** (156 s). Both runs use `--vite-debug`, so these are the saving directly; the vd-on/vd-off pair above puts the cost of `--vite-debug` itself at about 16 s of a full run, within noise. Of the 156 s, about 128.6 s come from the three phases the changes target (C1 in phases 2 and 3, 79.5 s; C4, 49.1 s); the perm chain's 18.5 s and the wrapper start's 12.0 s come from spans no change touched and are run-to-run variation. One run per arm (research Pitfall 4): the saving that a repeat could move is of the size of those two untouched spans, about 30 s.
+
+What is left in the schedule: phase 63 now ends with admin-access, which queues behind the identity-provider describes and starts 110.8 s into the phase (32.1 s of slack); queuing it first would bring the phase to its lower bound. Phase 2 and 3 are within 21 s and 1 s of their bounds.
+
+### Storage volume after the run
+
+| When | `du -sm /mnt` | Volume | `storage.objects` rows | bytes |
+|---|---|---|---|---|
+| Before (16:32Z) | 179 MB | 182.1 MB | 327 | 182 130 747 |
+| After the run and the wrapper's restore (17:33Z) | 179 MB | 182.1 MB | 327 | 182 130 747 |
+
+The volume did not grow over plan 06's two targeted runs and the full run, and it holds what `storage.objects` names (182 MB against 182 MB): the 9.3 GB of unaccounted files the storage todo recorded are not on this host's volume, and a full run leaves no orphan file.

@@ -23,6 +23,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "none"
   note: "Flake source under the no-flaky hard rule; fix proactively"
+resolves_phase: 250
 ---
 
 ## Problem
@@ -56,3 +57,7 @@ say why.
 The band scored **0 px at the shipped `threshold: 0.2`**, so it never threatened the visual gate.
 It is filed because a latent two-path walk under a stable capture is exactly the shape that gets
 rediscovered as a "flake" later.
+
+## Resolved in phase 250 (2026-12-13)
+
+The answer walk's results step now expands the election accordion if it is collapsed, waits until every option is listed, clicks the first listed election and asserts that the collapsed accordion shows it, so every run lands on the dataset's first listed election by one path; `selectElection.ts`'s docblock says so and no longer calls the landing non-deterministic (plan 250-04, c400d4cbd). Proven by plan 04's eight targeted runs (`tests/e2e-runs/250-04-*`, including the 854-test `250-04-chain`) and the phase's full run `tests/e2e-runs/250-final` (1030/1030, titles identical to `250-baseline`).
