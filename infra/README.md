@@ -682,6 +682,10 @@ The value is a bare lower-case DNS name strictly under the deployment's `domain`
 new zone and no new delegation. The rule keeps the wildcard away from `origin.<domain>` and from
 the domain's own certificate validation record, and a value that breaks it fails the plan.
 
+The value is written in three places: the deployment's entry of the bootstrap root's map, its AWS
+root and its Supabase root. `infra/scripts/tenantZone.test.ts` holds the three equal, and
+[§ Applying a tenant zone](#applying-a-tenant-zone) gives the order they are applied in.
+
 With `tenant_zone` set, the AWS root's `frontend-service` module adds:
 
 - **`*.<tenant_zone>` on the one viewer certificate**, as an alternative name beside the domain. A
@@ -780,6 +784,65 @@ A grant that is too narrow shows as `AccessDenied` naming the action, on the dep
 or on the pull-request plan. The remedy is to widen the one statement or name in
 `modules/pipeline-roles/deploy-policies.tf`, apply the bootstrap root again and run the pipeline
 again.
+
+### Applying a tenant zone
+
+The value is written in three places, and the order matters because the deploy role must hold
+its grants before the pipeline needs them. `<key>` is the deployment's key and `<zone>` the zone.
+
+1. **Choose the zone.** A name strictly under the deployment's domain; for staging, for example,
+   `vaa.staging.openvaa.org`. No new hosted zone and no new delegation.
+2. **Bootstrap root, by hand.** Add `"tenant_zone": "<zone>"` to the deployment's entry in
+   `infra/bootstrap/deployments.auto.tfvars.json` and plan. `infra/scripts/check-bootstrap-plan.sh`
+   must pass: the plan updates the deploy role's edge and DNS policies in place and deletes or
+   replaces nothing. Apply.
+3. **AWS root.** Set `tenant_zone` in `infra/envs/<key>/aws/terraform.tfvars`. The plan shows the
+   viewer certificate replaced, one more validation record, two wildcard records, one function,
+   and the distribution updated in place. The new certificate is created and validated before the
+   old one is deleted, so "1 to add, 1 to destroy" on it is expected and is not an outage by
+   design. Its issue waits on DNS validation and the distribution's update on CloudFront's own
+   rollout, each a matter of minutes as far as is known. Apply through the pipeline, by a push to
+   the deploy branch, or by hand from the root's runbook. If the pipeline's apply is denied, the
+   message names the action: widen the deploy role's statement, apply the bootstrap root again
+   and run the pipeline again.
+4. **Observe the header.** With `DEPLOYMENT_DIAGNOSTICS` set to `true` for the observation,
+   request `https://anything.<zone>/api/diagnostics` sending `x-forwarded-host: evil.example`.
+   The route reports the forwarding headers the server received, and its `x-forwarded-host` must
+   be `anything.<zone>`. Also check that the single domain still serves, and that a request
+   straight to `origin.<domain>` without the origin secret still answers 403. A 502 on every page
+   of the default behaviour means the edge rejected the function; unsetting `tenant_zone` and
+   applying again removes it. Switch the diagnostics off afterwards.
+5. **Supabase root, by hand.** Set the same `tenant_zone` in
+   `infra/envs/<key>/supabase/terraform.tfvars`. The plan shows one change, `uri_allow_list`
+   inside the auth settings. Apply, then run `infra/scripts/probe-hosted.mjs`.
+6. **Observe the redirect.** Ask the hosted auth service
+   `GET <project url>/auth/v1/verify?token=x&type=magiclink&redirect_to=<url>` with the
+   publishable key in the `apikey` header, not following redirects, and read `Location`.
+   Admitted, so `Location` is on the requested host and path:
+   `https://never-seen-before.<zone>/auth/confirm` and
+   `https://never-seen-before.<zone>/fi/auth/confirm`. Refused, so `Location` is on the site
+   address: `https://a.b.<zone>/auth/confirm` and `https://x.<zone>/other`. A label nobody
+   configured being admitted with no settings change is the point of the wildcard.
+7. **Commit the three variable-file changes together.** `yarn test:unit:infra tenantZone` holds
+   them equal.
+
+Observed for the first time by this apply:
+
+- **The origin request policy forwards a header the function sets** (step 4). If the origin does
+  not receive `x-forwarded-host`, the remedy is a custom origin request policy with "all viewer
+  headers except Host" in place of the managed one.
+- **The function may write `x-forwarded-host`, and the event has the shape its code reads**
+  (step 4; the 502 is the symptom of either).
+- **The function actions and the wildcard record's name form in the deploy role's policies**
+  (step 3; `AccessDenied` naming the action).
+- **The plan role can describe the function** (the pull-request plan workflow, once step 3 has
+  put the function in state).
+- **The hosted API accepts a wildcard host, and the hosted auth version matches it one label and
+  one path segment at a time** (steps 5 and 6).
+- **How long the certificate's replacement and the distribution's update take** (step 3).
+
+To roll back, unset the input in the Supabase root, then in the AWS root, then in the bootstrap
+entry, applying each.
 
 ## Example environment
 
