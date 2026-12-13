@@ -24,7 +24,7 @@
  *       - `lastSignInAt(userId)` — when the auth service last issued the user a session, or `null`.
  *       - `termsAcceptanceCount(userId)` — the user's terms-of-use acceptances in the suite's project.
  *   - `adminContestantsList` — the test-scoped page object of the contestant list, {@link createAdminContestantsList}.
- *   - `signInToAdminApp(page, persona)` — sign a persona in through the Admin App's login the first time in a worker, reuse that session afterwards, and wait for the Admin home.
+ *   - `signInToAdminApp(page, persona)` — sign a persona in through the Admin App's login and wait for the Admin home.
  *   - `accessTokenOf(persona)` — a persona's access token from a password sign-in, for a call made outside the browser.
  *   - `listThroughFunction(accessToken?)` — the status the `contestant-admin` Edge Function answers a valid `list` request with, as the token's holder or with no token.
  *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}; its `nominationsPanel()` answers the steps of the page's Nominations panel, {@link createNominationsPanel}.
@@ -76,10 +76,9 @@ import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
-import { testIds } from '../../utils/testIds';
 import { createEmailBucket } from '../shared/emailBucket.fixture';
 import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
-import type { Browser, BrowserContext, Cookie, Locator, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import type { AccountField, ContestantFieldColumn, ContestantPageFieldColumn } from '../../utils/adminContestantsData';
 import type { Row } from '../../utils/permStateSteps';
 import type { AuditRow, EntityGrantTarget } from '../../utils/supabaseAdminClient';
@@ -825,43 +824,17 @@ export function contestantAppEntityAddress(type: 'candidate' | 'organization', i
   return buildRoute({ route: 'ContestantAppEntityHome', locale: 'en', params: { entityType: type, entityId: id } });
 }
 
-/** The session cookies of the personas this worker has signed in to the Admin App, by address. Held in the worker's memory only. */
-const adminSessions = new Map<string, Array<Cookie>>();
-
-/** The name of a session cookie, or of one chunk of it; the group is the name without the chunk's number. */
-const SESSION_COOKIE_NAME = /^(sb-[A-Za-z0-9-]+-auth-token)(?:\.\d+)?$/;
-
 /**
- * Sign a persona in to the Admin App and wait for the Admin home.
- *
- * The first call for a persona in a worker signs in through the Admin App's login and keeps the session cookies; a later call puts them into the page's context and opens the Admin home. When the server no longer accepts that session and answers with the login form, the cookies are dropped and the persona signs in through the login again. Every path ends on the Admin home's assertion. The login form itself is exercised by `admin-access` and `admin-account-flows`.
- *
- * The cache is per worker, which is safe because each spec that calls this is one file run in one worker (`fullyParallel: false`), so no other test uses the session while a test holds it.
+ * Sign a persona in through the Admin App's login and wait for the Admin home.
  *
  * @param page - A page with no session.
- * @param persona - A user of the suite's project whom the Admin App lets in.
+ * @param persona - An admin of the suite's project.
  */
 export async function signInToAdminApp(page: Page, persona: Persona): Promise<void> {
   const login = createAdminLoginPage(page);
-  const cached = adminSessions.get(persona.email);
-  if (cached) {
-    await page.context().addCookies(cached);
-    await login.goToHome();
-    const home = page.getByRole('link', { name: 'Jobs Monitoring' });
-    const loginForm = page.getByTestId(testIds.shared.account.password.field);
-    await expect(home.or(loginForm).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    if (await home.isVisible()) {
-      await login.expectAdminHome();
-      return;
-    }
-    adminSessions.delete(persona.email);
-    await page.context().clearCookies();
-  }
   await login.goToPage();
   await login.login(persona.email, persona.password);
   await login.expectAdminHome();
-  const session = (await page.context().cookies()).filter((cookie) => SESSION_COOKIE_NAME.test(cookie.name));
-  if (session.length > 0) adminSessions.set(persona.email, session);
 }
 
 /**
@@ -987,7 +960,9 @@ const SESSION_COOKIE_CHUNK = 3180;
  * @throws Error when the page holds no session cookie.
  */
 export async function sessionCookieNameOf(page: Page): Promise<string> {
-  const names = (await page.context().cookies()).map((cookie) => SESSION_COOKIE_NAME.exec(cookie.name));
+  const names = (await page.context().cookies()).map((cookie) =>
+    /^(sb-[A-Za-z0-9-]+-auth-token)(?:\.\d+)?$/.exec(cookie.name)
+  );
   const name = names.find((match) => match !== null)?.[1];
   if (!name) throw new Error('sessionCookieNameOf: the page holds no session cookie');
   return name;
