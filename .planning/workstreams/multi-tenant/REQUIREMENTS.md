@@ -83,7 +83,7 @@ Every user interface for these affordances is built downstream, in the private `
 
 ### Tenancy data model and lifecycle (TEN)
 
-- [ ] **TEN-01**: `project_domains` maps a host to one project, with:
+- [x] **TEN-01**: `project_domains` maps a host to one project, with:
   - `host` unique;
   - `kind` (`subdomain` | `custom`);
   - a primary flag, exactly one primary per project;
@@ -92,22 +92,22 @@ Every user interface for these affordances is built downstream, in the private `
   The frontend server and the Edge Functions look up a host through one function. Writes are limited to account and global admins, and the table is not readable by anon.
 
   A subdomain label is validated in the database: one lowercase DNS label, and not one of a reserved list (`www`, `admin`, `auth`, `api`, `origin`, `mail` and the deployment hosts of RES-01).
-- [ ] **TEN-02**: An account or global admin creates a project with one RPC. The project gets:
+- [x] **TEN-02**: An account or global admin creates a project with one RPC. The project gets:
   - its name, default locale and locale subset;
   - a seeded `app_settings` row that serves the deployment's default registration modes;
   - its primary subdomain.
 
   The new project is usable by a voter and a contestant with no further SQL.
-- [ ] **TEN-03**: A project has a lifecycle status: `active`, `suspended` or `archived`.
+- [x] **TEN-03**: A project has a lifecycle status: `active`, `suspended` or `archived`.
   - A suspended project serves its closed state to voters (built on XC-4's `projectClosed`) and refuses contestant writes.
   - An archived project is not served at any host.
   - Status changes need `account.manage_projects`.
   - The status is separate from `projects.open_for_voters`, which stays the project admin's own switch: `suspended` is the operator's, and it overrides an open project.
-- [ ] **TEN-04**: The deployment bootstrap is split:
+- [x] **TEN-04**: The deployment bootstrap is split:
   - the per-deployment rows (`deployment_settings`, `storage_config`, the operator's account) are one step, and the first project is another;
   - the first project's step and the TEN-02 RPC run the same private SQL, so a bootstrapped project and an RPC-created project are seeded alike. The step stays idempotent, takes an operator-chosen project id and runs with no signed-in user, as today;
   - the local seed, dev-seed and the E2E datasets keep creating their fixed-id projects as they do now.
-- [ ] **TEN-06**: A documented, idempotent operator script grants `(global, admin)` to a named existing user. It is the only way the first global admin is made, because an invitation cannot promise a global or account grant.
+- [x] **TEN-06**: A documented, idempotent operator script grants `(global, admin)` to a named existing user. It is the only way the first global admin is made, because an invitation cannot promise a global or account grant.
 - [ ] **TEN-05**: Each project stores its own locale subset, with a default inside it, drawn from `StaticSettings.supportedLocales`. Every locale surface honours the subset:
   - the language switcher;
   - the unprefixed URL locale, which is the project's default;
@@ -189,7 +189,7 @@ AUDIT § 11.
 
 ### Analytics (ANL)
 
-- [ ] **ANL-01**: The analytics relay stamps every event with `openvaa.project` and `openvaa.host` on the server.
+- [x] **ANL-01**: The analytics relay stamps every event with `openvaa.project` and `openvaa.host` on the server.
   - A client-sent value is overwritten.
   - A test proves an event from each of two projects is stamped with its own project.
 
@@ -313,11 +313,11 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | EDGE-02 | Phase 270 | Pending |
 | EDGE-03 | Phase 270 | Pending |
 | OBS-01 | Phase 270 | Pending |
-| TEN-01 | Phase 262 | Pending |
-| TEN-02 | Phase 262 | Pending |
-| TEN-03 | Phase 262 | Pending |
-| TEN-04 | Phase 262 | Pending |
-| TEN-06 | Phase 262 | Pending |
+| TEN-01 | Phase 262 | Complete |
+| TEN-02 | Phase 262 | Complete |
+| TEN-03 | Phase 262 | Complete |
+| TEN-04 | Phase 262 | Complete |
+| TEN-06 | Phase 262 | Complete |
 | TEN-05 | Phase 268 | Pending |
 | ACC-01 | Phase 266 | Pending |
 | ACC-02 | Phase 266 | Pending |
@@ -337,10 +337,10 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | STATIC-04 | Phase 269 | Pending |
 | STATIC-05 | Phase 269 | Pending |
 | STATIC-06 | Phase 269 | Pending |
-| ANL-01 | Phase 263 | Pending |
-| INFRA-01 | Phase 264 | Pending |
-| INFRA-02 | Phase 264 | Pending |
-| INFRA-03 | Phase 264 | Pending |
+| ANL-01 | Phase 263 | Complete |
+| INFRA-01 | Phase 264 | Built and tested; hosted apply pending |
+| INFRA-02 | Phase 264 | Built and tested; hosted apply pending |
+| INFRA-03 | Phase 264 | Built and tested; hosted apply pending |
 | INFRA-04 | Phase 272 | Pending |
 | INFRA-05 | Phase 272 | Pending |
 | SEAM-01 | Phase 271 | Pending |
