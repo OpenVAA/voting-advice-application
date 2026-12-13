@@ -161,7 +161,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 **Plans**: 7 plans (written at the ★ of `266-OPERATOR-ROUND.md`)
 - [x] 266-01-PLAN.md — the wider audit log: nullable project and entity, account and subject columns, a second action constraint, a four-arm read policy, `private.audit_append`, audit triggers on projects, hosts, invitations and settings, the claim's row; migration 00031 created (wave 1)
 - [x] 266-02-PLAN.md — `get_user_projects`, `admin_project_people` and `admin_revoke_grant` (OV106), with pgTAP 84 to 86 (wave 2)
-- [ ] 266-03-PLAN.md — `admin_pending_tasks_across`, pinned equal to `admin_pending_tasks` per project, and its measured cost (wave 3)
+- [x] 266-03-PLAN.md — `admin_pending_tasks_across`, pinned equal to `admin_pending_tasks` per project, and its measured cost (wave 3)
 - [x] 266-04-PLAN.md — the operator grant scripts record `grant.assign`; `check-bootstrap.sh` asserts it (wave 2; separable, operator round Q1)
 - [ ] 266-05-PLAN.md — typed admin-writer methods for every TEN and ACC RPC, project invitations and invitation deletion, app-shared reply schemas (wave 4)
 - [ ] 266-06-PLAN.md — the admin writer's live-stack integration test in CI, and the docs (wave 5)
@@ -303,7 +303,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
 | 265. Request-Scoped Project Resolution | v2.22 | 0/TBD | Not started | - |
-| 266. Authority, Queue and Audit RPCs | v2.22 | 3/7 | In Progress|  |
+| 266. Authority, Queue and Audit RPCs | v2.22 | 4/7 | In Progress|  |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 0/TBD | Not started | - |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |

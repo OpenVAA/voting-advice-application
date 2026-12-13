@@ -129,7 +129,7 @@ These are database and adapter work only; the UI is downstream.
   - an account or global admin also revokes project admins.
 
   A caller cannot revoke the grant that lets them make the call.
-- [ ] **ACC-04**: A caller reads one combined page of pending tasks across a set of projects (all the projects they reach, or a given list).
+- [x] **ACC-04**: A caller reads one combined page of pending tasks across a set of projects (all the projects they reach, or a given list).
   - Every row names its project.
   - Ordering and paging are one query.
   - The per-project authority is unchanged.
@@ -322,7 +322,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | ACC-01 | Phase 266 | Complete |
 | ACC-02 | Phase 266 | Complete |
 | ACC-03 | Phase 266 | Complete |
-| ACC-04 | Phase 266 | Pending |
+| ACC-04 | Phase 266 | Complete |
 | ACC-05 | Phase 266 | Complete |
 | ACC-06 | Phase 266 | Pending |
 | ACC-07 | Phase 266 | Pending |
