@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 266-02-PLAN.md; next 266-03-PLAN.md
-last_updated: "2026-12-13T22:11:42.036Z"
+stopped_at: Completed 266-04-PLAN.md; next 266-03-PLAN.md
+last_updated: "2026-12-13T22:18:13.366Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 15
   completed_phases: 5
   total_plans: 23
-  completed_plans: 18
+  completed_plans: 19
   percent: 33
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
-Plan: 3 of 7
+Plan: 3 of 7 done (266-01, 266-02, 266-04); next 266-03
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [████████░░] 78%
+Progress: [████████░░] 83%
 
 ## Accumulated Context
 
@@ -48,12 +48,14 @@ Progress: [████████░░] 78%
 - Decision (266-01): a pgTAP count of a project's audit rows must filter by `entity_id` or `action`: `create_test_data()` now leaves `project.create` and `settings.write` rows. Files 64, 66 and 72 each gained one such predicate; the base's rewrites of those files need the same at the rebase.
 - 2026-12-13: Phase 266 plan 02 executed (`266-02-SUMMARY.md`): `get_user_projects`, `admin_project_people` and `admin_revoke_grant` (refusal `OV106`, `grant.revoke` audit row) in `511`, migration `00031` extended. pgTAP 94 files, 4393 tests green. ACC-01, ACC-02 (at the Q2 narrowing), ACC-03 and ACC-05 complete.
 - Decision (266-02): A6 held. A `STABLE` `user_can` called after the `DELETE` in `admin_revoke_grant` sees it, so the self rule is a post-delete re-check and the `private.user_can_without_grant` fallback was not built.
+- 2026-12-13: Phase 266 plan 04 executed (`266-04-SUMMARY.md`): `grant-global-admin.sql` and `grant-project-admin.sql` write one `grant.assign` audit row per new grant through `private.audit_append`, behind a `to_regprocedure` probe; `infra/scripts/check-bootstrap.sh` assertions 11 to 13 green, both negative controls seen red.
+- Decision (266-04): the scripts' audited branch discards its output with `\o /dev/null`, not `\gset`, because `\gset` on a second run's empty result is a psql error under ON_ERROR_STOP.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
 
-Last session: 2026-12-13T22:11:39.081Z
-Stopped at: Completed 266-02-PLAN.md; next 266-03-PLAN.md
+Last session: 2026-12-13T22:21:00Z
+Stopped at: Completed 266-04-PLAN.md; next 266-03-PLAN.md
 Resume file: None
