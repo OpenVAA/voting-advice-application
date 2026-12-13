@@ -1009,6 +1009,46 @@ const BASE_PROJECTS: Array<Project> = [
 ];
 
 /**
+ * The projects queued ahead of every other project, longest first.
+ *
+ * Playwright runs each scheduling phase's test groups in the order of the config's projects, and a worker takes the first queued group it can run. A project whose tests run in one worker therefore finishes its phase last when it is queued last. The names here are those single-worker projects, ordered by measured run time. Projects of different phases can share one list, because the reorder changes only the relative order of projects within a phase; dependencies and phase membership are untouched.
+ */
+const LONG_SERIAL_FIRST: ReadonlyArray<string> = [
+  'admin-contestants',
+  'admin-nomination-review',
+  'admin-account-flows',
+  'contestant-entry-scan',
+  'voter-journey',
+  'contestant-email-registration',
+  'contestant-password-recovery',
+  'contestant-entity-selection',
+  'contestant-entry-phone',
+  'contestant-journey'
+];
+
+const unknownLongSerialFirst = LONG_SERIAL_FIRST.filter(
+  (name, index) => !BASE_PROJECTS.some((p) => p.name === name) || LONG_SERIAL_FIRST.indexOf(name) !== index
+);
+if (unknownLongSerialFirst.length > 0) {
+  throw new Error(
+    `LONG_SERIAL_FIRST names ${unknownLongSerialFirst.join(', ')}, which is not a declared project or is listed twice. ` +
+      'Correct the name or drop the duplicate.'
+  );
+}
+
+/** `BASE_PROJECTS` with the `LONG_SERIAL_FIRST` projects moved to the front; every other project keeps its relative order. */
+const QUEUED_PROJECTS: Array<Project> = [
+  ...LONG_SERIAL_FIRST.flatMap((name) => BASE_PROJECTS.filter((p) => p.name === name)),
+  ...BASE_PROJECTS.filter((p) => !LONG_SERIAL_FIRST.includes(p.name ?? ''))
+];
+if (QUEUED_PROJECTS.length !== BASE_PROJECTS.length) {
+  throw new Error(
+    `QUEUED_PROJECTS holds ${QUEUED_PROJECTS.length} projects and BASE_PROJECTS ${BASE_PROJECTS.length}; ` +
+      'the queue order must reorder the projects, never add or drop one.'
+  );
+}
+
+/**
  * Leaves of `BASE_PROJECTS` that the terminal closed-project node deliberately does NOT wait for, each with its written reason.
  *
  * `_probes` is excluded from every gate run (`test:e2e` and the no-`--project` wrapper run pass `--grep-invert @probe`) and needs out-of-band per-probe seeding. A `--project perm-closed-project` run applies no grep, so depending on it would pull every probe into that run's dependency closure unseeded, where each would fail. It also never runs concurrently with a gate run, so there is nothing to order.
@@ -1230,5 +1270,5 @@ export default defineConfig({
     baseURL: runOriginFromEnv()
   },
 
-  projects: [...BASE_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
+  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
 });
