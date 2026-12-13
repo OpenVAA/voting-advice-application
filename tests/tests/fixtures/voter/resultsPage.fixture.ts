@@ -165,7 +165,13 @@ export function createResultsPage(page: Page) {
      * After click, hard-asserts entity-details container visible, within `options.timeout` when the caller passes one and within the default expect timeout otherwise.
      */
     async openEntityDetailsForCard(target: Target, options: { timeout?: number } = {}): Promise<void> {
-      const card = await this.getEntityCard(target);
+      await this.openEntityDetailsOfCard(await this.getEntityCard(target), options);
+    },
+
+    /**
+     * {@link openEntityDetailsForCard} for a card the caller has already resolved with {@link getEntityCard}, so a spec that reads or scrolls the card before opening it acts on the same card.
+     */
+    async openEntityDetailsOfCard(card: Locator, options: { timeout?: number } = {}): Promise<void> {
       await card.getByTestId(testIds.voter.results.cardTitle).first().click();
       await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: options.timeout });
     },

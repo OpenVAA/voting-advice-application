@@ -110,8 +110,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
       await scrollDown(page);
 
       // A MID-LIST card, chosen by a caller-supplied indexer so the seed's card names stay out of this lookup. It is far enough down that the explicit scroll-into-view below is doing real work rather than resolving to a no-op — and deliberately NOT the last card, which sits at the document's MAXIMUM scroll offset. At maximum scroll any shrink of the document clamps `scrollY` under the test's feet, and the list container carries `content-visibility: auto`, whose contents the browser is entitled to skip once a modal dialog makes the rest of the document inert, so from a last-card start the offset clamps (e.g. 1464 → 1187). That clamp is a property of the browser's layout under a modal, not of the application's `reset: false` navigation, so it is not asserted here; the mid-list start is what keeps this case measuring the thing it names.
-      const midList = (count: number): number => Math.floor(count / 2);
-      const card = await resultsPage.getEntityCard(midList);
+      const card = await resultsPage.getEntityCard((count) => Math.floor(count / 2));
       // The open step clicks the card's title: a small, wholly-visible target whose scroll-into-view cannot be nudged again by the click.
       const target = card.getByTestId(testIds.voter.results.cardTitle).first();
       // Do Playwright's own pre-click auto-scroll EXPLICITLY, so the baseline below is read from the same scroll position the click will act on. Without this the harness scrolls between the read and the click, and the post-click comparison measures the harness rather than the application (see spike 032).
@@ -126,7 +125,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
         'the scrolled start collapsed to 0 — the equality assertion below would pass vacuously from the top of the page'
       ).toBeGreaterThan(0);
 
-      await resultsPage.openEntityDetailsForCard(midList, { timeout: TIMEOUTS.slowPage });
+      await resultsPage.openEntityDetailsOfCard(card, { timeout: TIMEOUTS.slowPage });
 
       const afterOpen = await readScroll(page);
       expect(
