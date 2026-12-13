@@ -146,3 +146,31 @@ Saving bounds are measured on this baseline: phase lower bounds and straggler da
 ## Unit suites
 
 See `250-MEASUREMENT-UNIT.md` (plan 02).
+
+## Final run
+
+### Storage volume
+
+Read-only, with no E2E run in flight and the stack up. The storage container is `supabase_storage_openvaa-local`; `FILE_STORAGE_BACKEND_PATH` is `/mnt`.
+
+```bash
+docker exec supabase_storage_openvaa-local du -sm /mnt
+docker system df -v | grep -i storage          # the volume line
+docker exec supabase_db_openvaa-local psql -U postgres -tAc \
+  "select count(*), coalesce(sum((metadata->>'size')::bigint),0) from storage.objects"
+```
+
+| When | `du -sm /mnt` | Volume `supabase_storage_openvaa-local` | `storage.objects` rows | `storage.objects` bytes |
+|---|---|---|---|---|
+| Before the final run (2026-12-13 16:32Z, before plan 06's targeted runs) | 179 MB | 182.1 MB | 327 | 182 130 747 |
+
+### --vite-debug
+
+Information only: the baseline and the final run both use `--vite-debug`, so the comparison below needs no correction for it. One pair of runs of `contestant-entity-selection` (56 tests with its closure) on the tree of 3b1305405, one after the other, both green and non-void:
+
+| Run | `--vite-debug` | Wrapper exit | Tests | Playwright (`observed_duration_ms`) | contestant-entity-selection busy |
+|---|---|---|---|---|---|
+| tests/e2e-runs/250-06-vd-on | on | 0 | 56 passed | 244.5 s | 222.5 s |
+| tests/e2e-runs/250-06-vd-off | off | 0 | 56 passed | 241.5 s | 220.6 s |
+
+The difference is 1.9 s of the project's 222.5 busy seconds (0.9 %), and 3.0 s of Playwright duration. Applied to the baseline's 5503.8 busy worker-seconds over 3 slots, that is about 16 s of a full run. This is an estimate from one pair of runs and lies within the run-to-run noise plan 05 measured for single-project busy times (4-12 s), so `--vite-debug` has no cost on this host that one pair of runs can separate from noise.
