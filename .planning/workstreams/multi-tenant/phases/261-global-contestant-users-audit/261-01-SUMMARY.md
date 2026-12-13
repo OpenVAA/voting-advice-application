@@ -15,10 +15,10 @@ key-files:
     - .planning/research/multi-tenant/GLOBAL-CONTESTANT-USERS.md
   modified: []
 decisions:
-  - "Recommended option (a): a cross-project contestant home that walks each project's questions in turn; size M; priority next milestone. PENDING the operator's ruling."
+  - "Recommended option (a): a cross-project contestant home that walks each project's questions in turn; size M; priority next milestone. Accepted by the operator on 2026-12-13."
 metrics:
   completed: 2026-12-13
-  tasks: "2 of 3 (Task 3 is the operator checkpoint, pending)"
+  tasks: "3 of 3"
   files: 1
 ---
 
@@ -28,7 +28,7 @@ A findings document that answers AUDIT § 12.4's six questions by citation and r
 
 ## Status
 
-Tasks 1 and 2 are complete. Task 3, the operator's review, has not happened: **the operator's ruling is pending**. Requirement IDP-01 is not to be marked complete until it is given.
+Tasks 1 and 2 are complete. Task 3, the operator's review, was given on 2026-12-13 (below), so IDP-01 is complete.
 
 ## Recommendation (as written in the document)
 
@@ -40,7 +40,11 @@ Tasks 1 and 2 are complete. Task 3, the operator's review, has not happened: **t
 
 ## The operator's ruling at the checkpoint
 
-**Pending.** No ruling has been given. When it is, it is recorded here word for word.
+Given 2026-12-13, in the operator's words:
+
+> 1. Accept the recommended option and its timing, or pick another? => Yes
+> 2. Session cookies [...] => Per host
+> 3. Should joining an invitation account with a bank-ID account be added to the follow-up scope? => Yes, and perhaps separately also signing up to multiple projects with one id but we need to be careful with this (so that we can group projects for proposed shared registration, only allow same or stronger methods sign-ups to transfer between projects). In the follow-up, also include: shared election and constituency(groups) so that multiple projects may link to the same election definition (global); possibly shared nominations and candidate objects (meaning that entities could be global as well with answers filtered per project).
 
 ## The two criterion-2 verdicts
 

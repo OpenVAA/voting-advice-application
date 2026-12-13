@@ -46,6 +46,14 @@ Suggested order of building, each piece useful without the next:
 
 A possible later stage, not recommended now: option (b) restricted to projects of one account, where an administrator links two questions of the same type and choices, the person opts in per project, and each project's write is judged alone.
 
+## Operator ruling (2026-12-13)
+
+- **Accepted:** option (a), the cross-project contestant home, for the milestone after v2.22.
+- **Session cookies:** per host.
+- **Added to the follow-up:** joining an invitation-made account with a bank-ID account.
+- **Perhaps, separately and with care:** signing up to several projects with one identification. Projects are grouped for a proposed shared registration, and a sign-up transfers between projects only when it was made by the same or a stronger method.
+- **Also in the follow-up:** shared election and constituency (group) definitions that several projects link to, held globally; and possibly shared nominations and candidates, meaning global entities with answers filtered per project. The second reopens option (c)'s ownership question in this document's section 4 and needs its own audit first.
+
 ## 1. One account across projects
 
 **Conclusion.** One bank-ID identity resolves to one account whichever project asks, and that account gets its own candidate and its own editor grant in each project. Both halves of the expectation in AUDIT § 12.4 item 1 agree with the tree. One thing the audit does not say: a candidacy reached by an emailed invitation lands in a different account.
