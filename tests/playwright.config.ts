@@ -1031,7 +1031,7 @@ const BASE_PROJECTS: Array<Project> = [
 /**
  * The projects queued ahead of every other project, longest first.
  *
- * Playwright runs each scheduling phase's test groups in the order of the config's projects, and a worker takes the first queued group it can run. A project whose tests run in one worker therefore finishes its phase last when it is queued last. The names here are those single-worker projects, ordered by measured run time. Projects of different phases can share one list, because the reorder changes only the relative order of projects within a phase; dependencies and phase membership are untouched.
+ * Playwright runs each scheduling phase's test groups in the order of the config's projects, and a worker takes the first queued group it can run. A project that runs each spec file in one worker therefore finishes its phase last when it is queued last. The names here are such projects, ordered by measured run time. Projects of different phases can share one list, because the reorder changes only the relative order of projects within a phase; dependencies and phase membership are untouched.
  */
 const LONG_SERIAL_FIRST: ReadonlyArray<string> = [
   'admin-contestants',
