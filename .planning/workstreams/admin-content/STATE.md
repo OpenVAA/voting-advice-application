@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: Wave B — 241 and 244 executing (243 complete)
-Plan: 241-05 of 10; 244-02 of 5
+Plan: 241-05 of 10; 244-03 of 5 (244-01, 244-02, 241-01..04 complete)
 Status: Executing
 Last activity: 2026-12-13
 

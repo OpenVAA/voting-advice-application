@@ -130,8 +130,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. The format's table form flattens to one row per question or category with one column per localized field and locale and choices in one JSON cell, and unflattens back; round-trip tests per question type, with info sections and `custom_data` present, show no loss.
   4. The CSV reader (BOM, CRLF, `,` and `;` delimiters) lives in `@openvaa/app-shared` and returns error codes, not English strings; dev-seed loads a file in the format into a project, and the phase closes on a green full E2E run.
 **Plans**: 5 plans
-- [ ] 244-01-PLAN.md — v1 zod schema, error codes, version-first coded parse, per-type preflight, mappers to bulk_import items and from stored rows (wave 1)
-- [ ] 244-02-PLAN.md — bulk_import scope link keys `elections`/`constituencies` on question items, migration 00029 + pgTAP 80, dev-seed `BULK_IMPORT_LINK_KEYS` parity, targeted E2E (wave 2; starts only once 243-01's 00028 is on origin)
+- [x] 244-01-PLAN.md — v1 zod schema, error codes, version-first coded parse, per-type preflight, mappers to bulk_import items and from stored rows (wave 1)
+- [x] 244-02-PLAN.md — bulk_import scope link keys `elections`/`constituencies` on question items, migration 00029 + pgTAP 80, dev-seed `BULK_IMPORT_LINK_KEYS` parity, targeted E2E (wave 2; starts only once 243-01's 00028 is on origin)
 - [ ] 244-03-PLAN.md — CSV reader moved to app-shared with codes, table flatten/unflatten with per-type round trip, package-root export, bundle measurement, voter-journey (wave 3)
 - [ ] 244-04-PLAN.md — dev-seed fan-out suppression and Pass 0 conflict guard, interchange `.json`/`.csv` loader with prefix, enum parity, live integration test, targeted E2E (wave 4)
 - [ ] 244-05-PLAN.md — database/data skills, number re-check against v2.20, v2.18 and 243, phase full E2E run 244-full (wave 5)
