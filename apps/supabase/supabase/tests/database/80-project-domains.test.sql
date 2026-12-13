@@ -1,5 +1,7 @@
 -- 80-project-domains.test.sql: the project lifecycle status, the tenant-zone deployment settings, public.project_domains and public.project_for_host
 --
+-- Section 3 asserts public.project_for_host: its properties and rights, that it normalises its argument (case, port, trailing dot, surrounding spaces), and that an unknown host, an unverified host and an archived project all answer NULL while a suspended project still resolves.
+--
 -- Section 2 asserts public.project_domains: its privileges and four policies, who reads and who writes, the label, zone and reserved-label refusals (OV101, OV102, OV103) and the one-primary rules (OV104).
 --
 -- Section 1 asserts the two enum types, `projects.status`, and the three `private.deployment_settings` columns the host rules read: their defaults, their checks and that no API role holds a privilege on them.
@@ -11,7 +13,7 @@
 -- - 000-enums.sql (public.project_status, public.project_domain_kind)
 -- - 100-tenancy.sql (public.projects.status)
 -- - 109-deployment-settings.sql (tenant_zone, reserved_subdomains, default_served_entity_types)
--- - 306-project-domains.sql (public.project_domains, its triggers, policies and grants)
+-- - 306-project-domains.sql (public.project_domains, its triggers, policies and grants, and public.project_for_host)
 BEGIN;
 
 SET
@@ -22,7 +24,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (72);
+  plan (92);
 
 SELECT
   create_test_data ();
@@ -1065,6 +1067,254 @@ SELECT
     0::bigint,
     'PROJECT-DOMAINS: the deleted project''s hosts went with it'
   );
+
+-- =====================================================================
+-- Section 3: public.project_for_host
+--
+-- Project A holds one verified subdomain host and one custom host, which is unverified until the owner verifies it.
+-- =====================================================================
+SELECT
+  is_definer (
+    'public',
+    'project_for_host',
+    ARRAY['text'],
+    'PROJECT-DOMAINS: project_for_host is SECURITY DEFINER'
+  );
+
+SELECT
+  volatility_is (
+    'public',
+    'project_for_host',
+    ARRAY['text'],
+    'stable',
+    'PROJECT-DOMAINS: project_for_host is STABLE'
+  );
+
+SELECT
+  function_returns (
+    'public',
+    'project_for_host',
+    ARRAY['text'],
+    'uuid',
+    'PROJECT-DOMAINS: project_for_host returns uuid'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      (
+        SELECT
+          p.proconfig = ARRAY['search_path=""']
+        FROM
+          pg_proc p
+        WHERE
+          p.oid = to_regprocedure('public.project_for_host(text)')
+      ),
+      false
+    ),
+    'PROJECT-DOMAINS: project_for_host pins an empty search_path'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      has_function_privilege(
+        'anon',
+        to_regprocedure('public.project_for_host(text)'),
+        'EXECUTE'
+      ),
+      false
+    )
+    AND COALESCE(
+      has_function_privilege(
+        'authenticated',
+        to_regprocedure('public.project_for_host(text)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'PROJECT-DOMAINS: anon and authenticated can EXECUTE project_for_host'
+  );
+
+INSERT INTO
+  public.project_domains (host, project_id, kind)
+VALUES
+  (
+    'lookup.vaa.example.org',
+    test_id ('project_a'),
+    'subdomain'
+  ),
+  (
+    'vaa.example.net',
+    test_id ('project_a'),
+    'custom'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    (
+      SELECT
+        public.project_for_host (asked.host)
+    ),
+    test_id ('project_a'),
+    format(
+      'PROJECT-DOMAINS: anon reads project A for the host written as "%s"',
+      asked.host
+    )
+  )
+FROM
+  unnest(
+    ARRAY[
+      'lookup.vaa.example.org',
+      'LOOKUP.Vaa.Example.ORG',
+      'lookup.vaa.example.org:443',
+      'lookup.vaa.example.org.',
+      '  lookup.vaa.example.org  ',
+      'Lookup.vaa.example.org.:8443'
+    ]
+  ) WITH ORDINALITY AS asked (host, n)
+ORDER BY
+  asked.n;
+
+SELECT
+  is (
+    (
+      SELECT
+        public.project_for_host (asked.host)
+    ),
+    NULL::uuid,
+    format(
+      'PROJECT-DOMAINS: anon reads NULL for %s',
+      asked.what
+    )
+  )
+FROM
+  (
+    VALUES
+      (1, 'unknown.vaa.example.org', 'an unknown host'),
+      (2, 'vaa.example.net', 'an unverified custom host'),
+      (3, '', 'the empty string'),
+      (4, NULL, 'NULL')
+  ) AS asked (n, host, what)
+ORDER BY
+  asked.n;
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_b'),
+    '[]'::jsonb
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        public.project_for_host ('lookup.vaa.example.org')
+    ),
+    test_id ('project_a'),
+    'PROJECT-DOMAINS: a signed-in user with no grant reads project A for its host'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.project_domains
+SET
+  verified_at = now()
+WHERE
+  host = 'vaa.example.net';
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    (
+      SELECT
+        public.project_for_host ('vaa.example.net')
+    ),
+    test_id ('project_a'),
+    'PROJECT-DOMAINS: the custom host resolves once the owner has verified it'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.projects
+SET
+  status = 'suspended'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    (
+      SELECT
+        public.project_for_host ('lookup.vaa.example.org')
+    ),
+    test_id ('project_a'),
+    'PROJECT-DOMAINS: a suspended project still resolves at its host'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.projects
+SET
+  status = 'archived'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        unnest(
+          ARRAY['lookup.vaa.example.org', 'vaa.example.net']
+        ) AS asked (host)
+      WHERE
+        public.project_for_host (asked.host) IS NOT NULL
+    ),
+    0::bigint,
+    'PROJECT-DOMAINS: an archived project resolves at none of its hosts'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE public.projects
+SET
+  status = 'active'
+WHERE
+  id = test_id ('project_a');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    (
+      SELECT
+        public.project_for_host ('lookup.vaa.example.org')
+    ),
+    test_id ('project_a'),
+    'PROJECT-DOMAINS: the project resolves again once it is active'
+  );
+
+SELECT
+  reset_role ();
 
 SELECT
   *
