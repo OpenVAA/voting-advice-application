@@ -14,6 +14,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "a11y"
+  type2: "test"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Manual staging walk; batch with C.16-C.18"
 ---
 
 # A11Y-08 row C.19 (CI1's "Use a different address" pressed by mistake) was not walked on staging

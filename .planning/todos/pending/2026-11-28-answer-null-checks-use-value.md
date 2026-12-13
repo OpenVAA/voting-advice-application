@@ -14,6 +14,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:WEIGHT-02"
+  note: "do inside v2.20 weights phase 225; answers with only a weight would read as answered"
 ---
 
 # Check answer values not Answer objects for missing

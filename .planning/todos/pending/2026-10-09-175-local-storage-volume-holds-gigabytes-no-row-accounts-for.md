@@ -15,6 +15,19 @@ keywords: [storage-volume, orphan-files, db-reset, disk-space, local-stack]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "none"
+  type: "bug"
+  type2: "ci-tooling"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Disk sink blocks E2E driver space guard; check orphan uploads in storage cleanup"
 ---
 
 ## Finding

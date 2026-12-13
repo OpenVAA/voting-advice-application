@@ -12,6 +12,19 @@ files:
   - .github/workflows/deploy.yml
 tags: [ci, improvement]
 keywords: [setup-yarn-action, actions-cache, yarn-install, retry]
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "-"
+  type: "ci-tooling"
+  type2: "perf"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Port deploy.yml Yarn steps (composite action) to main.yaml, docs.yml, release.yml; saves ~30 s a job and a reset-connection failure mode"
 ---
 
 ## Problem

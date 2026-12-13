@@ -5,6 +5,18 @@ github_issues: [716]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "tech-debt"
+  size: L
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:WEIGHT-04; partly akita-ship-wip (DOC-5)"
+  note: "Touches matching inputs; coordinate with weighted submatches if done near v2.20"
 ---
 
 # Rewrite parent answer imputation logic — broader refactor

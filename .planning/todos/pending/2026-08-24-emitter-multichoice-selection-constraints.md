@@ -11,6 +11,19 @@ keywords: [seed-emitter, multi-choice, min-selections, max-selections, data-fide
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "dev-seed"
+  app: "none"
+  type: "bug"
+  type2: "test"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Invalid seeded data skews demos/E2E; contained fix in answers.ts"
 ---
 
 ## Problem

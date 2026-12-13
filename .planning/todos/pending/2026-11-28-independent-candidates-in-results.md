@@ -15,6 +15,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  type2: "ux"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "independents invisible in organizations tab"
 ---
 
 # Show independent candidates gracefully in voter results

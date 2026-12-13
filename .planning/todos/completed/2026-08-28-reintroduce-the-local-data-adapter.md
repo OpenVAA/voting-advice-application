@@ -17,6 +17,18 @@ status: completed
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  size: L
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "akita-ship-wip (SRV-1, a decision)"
+  note: "Server-side local adapter exists; needs decision on static-deployment support"
 ---
 
 ## Problem

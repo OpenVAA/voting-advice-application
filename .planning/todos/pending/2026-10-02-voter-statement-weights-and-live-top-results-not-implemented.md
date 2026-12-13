@@ -16,6 +16,18 @@ github_issues: [827]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  size: L
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.20:225"
+  note: "Claimed by v2.20 phase 225 (WEIGHT-*, LIVE-*)"
 ---
 
 ## Finding

@@ -4,6 +4,18 @@ priority: low
 source: v2.17 review-stack sweep, decision F5 (SWEEP-DECISIONS.md, 2026-12-04)
 tags: [hygiene, comments, frontend, tests]
 keywords: [comment-hygiene, planning-references, historical-narrative]
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "-"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "About 30 comment blocks in 8 frontend files"
 ---
 
 About 30 comment blocks in 8 frontend files carry planning references beyond the bare `see phase N` form and

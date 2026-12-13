@@ -11,6 +11,18 @@ keywords: [supabase-ssr, cookies, cache-control, setHeaders, sveltekit, auth, se
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "bug"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Latent; add guard/test before any route sets Cache-Control (e.g. v2.20 content pages)"
 ---
 
 # Duplicate `cache-control` header risk (169-07)

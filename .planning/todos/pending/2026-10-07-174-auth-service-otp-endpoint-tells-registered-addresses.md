@@ -14,6 +14,19 @@ keywords: [auth, otp, account-enumeration, gotrue, gateway]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "security"
+  type2: "privacy"
+  size: M
+  prod_risk: H
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Account enumeration + unthrottled mail; needs hosted auth config / proxy decision"
 ---
 
 ## Problem

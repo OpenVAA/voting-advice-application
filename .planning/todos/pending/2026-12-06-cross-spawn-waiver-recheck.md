@@ -10,6 +10,19 @@ files:
   - yarn.lock
 tags: [security, dependencies, dependency-audit, waiver]
 keywords: [cross-spawn, release-age, npmMinimalAgeGate, waiver]
+triage:
+  date: 2026-12-13
+  package: "dependencies"
+  app: "-"
+  type: "security"
+  type2: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Due date passed (2026-12-06); run the four checks and close"
 ---
 
 ## Problem

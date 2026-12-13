@@ -11,6 +11,18 @@ keywords: [dev-server-crash, cookies, supabase-ssr, cold-navigation, auth-refres
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  size: S
+  prod_risk: H
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Per-request client work (157.2) may have fixed; reproduce first - a crash in prod node would be severe"
 ---
 
 ## Problem

@@ -9,6 +9,18 @@ keywords: [data-writer, type-erasure, rpc-nullability, supabase-types]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Type-safety hygiene"
 ---
 
 ## Problem

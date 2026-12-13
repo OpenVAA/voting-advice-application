@@ -14,6 +14,18 @@ keywords: [eslint, no-useless-assignment, bindable, eslint-plugin-svelte, lint-d
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "none"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:VIDEO-02"
+  note: "Blocked on upstream fix; Video.svelte disable may vanish with v2.20 player split"
 ---
 
 ## Problem

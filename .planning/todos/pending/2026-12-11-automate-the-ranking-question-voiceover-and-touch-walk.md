@@ -13,6 +13,19 @@ files:
   - .planning/milestones/v2.19-MILESTONE-AUDIT.md
   - apps/frontend/src/lib/components/ranking
   - tests/tests/specs
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "a11y"
+  type2: "test"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "INPUT-05 half deferred from Phase 216; automation of a screen-reader walk is partial at best"
 ---
 
 # Automate the ranking question's VoiceOver and touch walk

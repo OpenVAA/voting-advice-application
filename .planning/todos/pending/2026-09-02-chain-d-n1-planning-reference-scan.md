@@ -4,6 +4,18 @@ keywords: [comment-hygiene, planning-references, lint-check, guard]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "assert:comment-hygiene is in lint:check now; check whether it covers the reference rule"
 ---
 
 # Chain D-N1's planning-reference scan into `lint:check`

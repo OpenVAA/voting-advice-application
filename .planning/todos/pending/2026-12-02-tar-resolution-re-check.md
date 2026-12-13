@@ -13,6 +13,19 @@ tags: [security, dependencies, dependency-audit, waiver]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "security"
+  type2: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Age-eligible since 2026-12-09; resolution still in package.json"
 ---
 
 ## Problem

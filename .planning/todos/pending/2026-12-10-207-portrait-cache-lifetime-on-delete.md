@@ -14,6 +14,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "multiple"
+  type: "privacy"
+  size: S
+  prod_risk: H
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Personal-data removal; needs policy decision; routed to phase 210, check if settled"
 ---
 
 # Portraits are cached for a year with immutable: decide how a deleted or replaced portrait leaves the CDN

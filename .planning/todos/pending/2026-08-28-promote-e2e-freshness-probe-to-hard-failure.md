@@ -12,6 +12,18 @@ keywords: [e2e, fresh-db-probe, setup, residue, polarity]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "none"
+  type: "test"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Precondition (two green no-reset runs) likely met by now"
 ---
 
 ## What exists today

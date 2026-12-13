@@ -13,6 +13,18 @@ keywords: [voter-app, answer-info, product-gap, open-comments, customData.allowO
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  size: L
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Product gap; needs decision whether voters should author comments at all"
 ---
 
 # SETTINGS-02 voter-side `answer.info` authoring PRODUCT-GAP

@@ -18,6 +18,18 @@ keywords: [rulings, cleanup, duplication, matchmedia, test-setup]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "All built and green; low-value cleanup list"
 ---
 
 ## Rulings a plan asked for and built one way

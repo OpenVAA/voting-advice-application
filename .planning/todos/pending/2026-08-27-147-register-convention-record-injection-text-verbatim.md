@@ -11,6 +11,18 @@ keywords: [negative-control, register, convention, planning, reproducibility]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "agent-tooling"
+  app: "none"
+  type: "docs"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Convention note for planning docs"
 ---
 
 ## The defect — a record-quality one, not a measurement one

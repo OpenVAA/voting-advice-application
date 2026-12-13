@@ -14,6 +14,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "voter"
+  type: "feature"
+  size: XS
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:PORT-04"
+  note: "PORT-04 adds an n/N display setting in the same component; fold into that phase"
 ---
 
 # Add a setting to hide question numbering

@@ -10,6 +10,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "all"
+  type: "i18n"
+  size: XS
+  prod_risk: H
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Downstream repo task; production default_locale already read fi on 2026-12-11"
 ---
 
 # Nuorten vaalikone 2027 — BOOTSTRAP_DEFAULT_LOCALE=fi and a Finnish projects.default_locale

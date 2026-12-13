@@ -11,6 +11,19 @@ keywords: [identity-provider, default, fail-loudly, signicat, env]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "tech-debt"
+  type2: "security"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Default still present; decide fail-loudly vs default"
 ---
 
 ## Status: filed, NOT implemented - the change the plan specified would have been a regression

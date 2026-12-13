@@ -11,6 +11,19 @@ keywords: [docs, typescript, tsconfig, scripts, typecheck, deferred-item, docs-s
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "docs"
+  app: "none"
+  type: "tech-debt"
+  type2: "ci-tooling"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Extend shared tsconfig and add to typecheck gate"
 ---
 
 # Ungated docs-scripts tsconfig (169-02 deferred item)

@@ -4,6 +4,18 @@ keywords: [fixtures, typecheck, prettier, scripts, guard]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Mostly config; batch with sibling guard todos"
 ---
 
 # The project-scoped query fixtures are read by no typechecker, linter or formatter

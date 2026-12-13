@@ -11,6 +11,18 @@ keywords: [REVIEW-CFG-02, node-engine-range-negative-control, assert-node-engine
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "CI now runs on ci-evidence branches; likely observable/observed - check a run"
 ---
 
 # The negative-control job's first CI run is unobserved

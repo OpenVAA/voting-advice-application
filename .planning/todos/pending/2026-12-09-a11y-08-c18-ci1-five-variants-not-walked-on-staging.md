@@ -14,6 +14,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "a11y"
+  type2: "test"
+  size: XS
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Manual staging walk; batch with C.16-C.19"
 ---
 
 # A11Y-08 row C.18 (CI1 in its five variants) was not walked on staging

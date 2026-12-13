@@ -15,6 +15,18 @@ keywords: [multi-entity, entity-name, ux, questions-page, residual-risk]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "ux"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Wrong-entity answering session possible for users editing several entities"
 ---
 
 ## The limitation

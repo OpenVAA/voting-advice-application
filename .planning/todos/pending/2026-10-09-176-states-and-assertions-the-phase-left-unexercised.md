@@ -16,6 +16,18 @@ keywords: [e2e-coverage, nomination-gate, component-tests, assertions]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "contestant"
+  type: "test"
+  size: M
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Coverage gap list; none known wrong"
 ---
 
 ## Finding

@@ -9,6 +9,18 @@ keywords: [lint-staged, prettier, sql, pre-commit]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Confirmed missing; quick win"
 ---
 
 # `.sql` now belongs in `.lintstagedrc.json`'s prettier-only glob — but only the SECOND one

@@ -12,6 +12,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "tech-debt"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:LIVE-04"
+  note: "touches (located) layout; respect results-navigation invariants"
 ---
 
 # Replace debounced nominations-available check with derived state

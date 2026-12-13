@@ -12,6 +12,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "docs"
+  type2: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Doc the btrim/instance_id narrowing or restore; info-level review finding"
 ---
 
 # State or undo the narrowed matching of the indexed account lookups

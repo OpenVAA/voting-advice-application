@@ -17,6 +17,18 @@ keywords: [nomination-cap, rls, parent-nominations, placeholder, quota]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "bug"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Party editors can hit the cap on their own nominations; needs ruling on scope"
 ---
 
 ## What is built

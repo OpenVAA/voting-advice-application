@@ -14,6 +14,18 @@ keywords: [adapter, data-provider, lazy-loading, hooks, static-settings, hooks-s
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "tech-debt"
+  size: L
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Maintainer-requested deferred refactor (PR #880 review)"
 ---
 
 ## Source

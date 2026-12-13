@@ -14,6 +14,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "data"
+  app: "none"
+  type: "tech-debt"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:IO-01"
+  note: "v2.21 adds zod interchange schema in app-shared; align"
 ---
 
 # Define @openvaa/data input types with zod schemas

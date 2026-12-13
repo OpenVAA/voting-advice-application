@@ -14,6 +14,19 @@ keywords: [observations, aws-budgets, ses, forecast-alert, runbooks]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "none"
+  type: "docs"
+  type2: "test"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "nothing relies on them; low priority verification"
 ---
 
 ## Problem

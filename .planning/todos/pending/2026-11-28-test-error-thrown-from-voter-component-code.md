@@ -13,6 +13,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  type2: "test"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Unknown question id may blank the page; move to load or handle in component"
 ---
 
 # Test and fix error() thrown from voter component code

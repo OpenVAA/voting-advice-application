@@ -11,6 +11,18 @@ keywords: [edge-functions, send-email, invite-candidate, e2e, coverage, nodemail
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "admin"
+  type: "test"
+  size: M
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "adj v2.20:BRAND-06"
+  note: "invite-candidate fn no longer exists; send-email still uncovered; BRAND-06 changes mails"
 ---
 
 # No E2E coverage of the two email Edge Functions (169-07, confirms 168-03 F2)

@@ -11,6 +11,18 @@ keywords: [import-path-policy, relative-specifier, extension, moduleResolution, 
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Policy question: 7 are mandatory"
 ---
 
 # The extension-bearing specifier class is wider than `.js`

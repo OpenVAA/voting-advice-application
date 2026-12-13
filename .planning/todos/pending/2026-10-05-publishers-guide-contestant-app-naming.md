@@ -11,6 +11,18 @@ keywords: [publishers-guide, naming, contestant-app, docs-sweep, terminology]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "docs"
+  app: "none"
+  type: "docs"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Naming decision then small docs edit"
 ---
 
 ## Problem

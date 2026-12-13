@@ -11,6 +11,19 @@ keywords: [assertion-quality, expect-soft, required-badge, raw-key, fixtures]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "contestant"
+  type: "test"
+  type2: "i18n"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Passes on raw i18n key; one-line hardening"
 ---
 
 ## The site

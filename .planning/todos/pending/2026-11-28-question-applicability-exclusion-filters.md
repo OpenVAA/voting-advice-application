@@ -15,6 +15,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "data"
+  app: "all"
+  type: "feature"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:EDIT-04"
+  note: "Needs schema + data + admin editor support; coordinate with v2.21 scope assignment editing"
 ---
 
 # Support exclusion filters on question applicability

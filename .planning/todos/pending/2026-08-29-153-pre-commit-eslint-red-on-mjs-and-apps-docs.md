@@ -12,6 +12,19 @@ github_issues: [756]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "ci-tooling"
+  type2: "bug"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "apps/docs lint config changed since; re-measure"
 ---
 
 # `eslint --fix` in the pre-commit hook is red on `.mjs`, and aborts on `apps/docs`

@@ -14,6 +14,19 @@ keywords: [supabase-cli-3, enable_signup, local_smtp, infra-worktree, shared-sta
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "tech-debt"
+  type2: "ci-tooling"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "[auth.email] keys seem renamed to enabled already; check remaining worktree item"
 ---
 
 ## Problem

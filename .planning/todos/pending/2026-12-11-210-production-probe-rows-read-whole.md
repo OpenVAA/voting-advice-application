@@ -14,6 +14,18 @@ milestone: v2.19
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "none"
+  type: "test"
+  size: XS
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Ops check at voter launch; row limit unverified until then"
 ---
 
 # The production conformance probe failed `rows.read-whole`

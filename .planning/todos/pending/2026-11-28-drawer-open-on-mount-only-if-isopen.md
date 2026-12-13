@@ -13,6 +13,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  type2: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:LIVE-03"
+  note: "latent; drawerHost relies on mount-means-open; still unconditional"
 ---
 
 # Open Drawer on mount only when isOpen

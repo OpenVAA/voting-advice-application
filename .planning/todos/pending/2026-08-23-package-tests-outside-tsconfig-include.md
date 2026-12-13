@@ -19,6 +19,19 @@ keywords: [typecheck, tsconfig, include, test-files, coverage]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "ci-tooling"
+  type2: "test"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Re-measure; tsconfig work may have moved since Aug"
 ---
 
 ## Measurement (taken at HEAD `47ee50054`, 2026-08-23 — not a description)

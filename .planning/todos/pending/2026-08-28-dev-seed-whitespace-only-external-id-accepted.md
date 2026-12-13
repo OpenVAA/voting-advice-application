@@ -9,6 +9,18 @@ keywords: [external-id, validation, whitespace, template-schema]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "dev-seed"
+  app: "none"
+  type: "bug"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Confirmed; trim() one-liner"
 ---
 
 # A whitespace-only `external_id` passes the dev-seed `fixed[]` row guard

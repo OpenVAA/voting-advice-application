@@ -10,6 +10,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "none"
+  type: "docs"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: yes
+  worked_on_elsewhere: "none"
+  note: "expectUrlOfEntity no longer in the fixture; questionIdOf has its own doc; close"
 ---
 
 # Move questionIdOf above expectUrlOfEntity's TSDoc in the entity pages fixture

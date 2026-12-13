@@ -15,6 +15,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "security"
+  size: M
+  prod_risk: H
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Signicat rejects unsigned requests after 2025-12-31; still plain PKCE URL; bank auth may be broken"
 ---
 
 # Add signed requests or PAR to Signicat provider

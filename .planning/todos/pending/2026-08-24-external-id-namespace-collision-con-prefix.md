@@ -10,6 +10,18 @@ keywords: [external-id, namespace, collision, constituencies, templates]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "dev-seed"
+  app: "none"
+  type: "bug"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Latent (count 0); rename to semantic ids"
 ---
 
 ## Problem

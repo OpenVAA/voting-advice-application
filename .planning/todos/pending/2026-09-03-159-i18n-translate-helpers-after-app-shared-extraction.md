@@ -14,6 +14,19 @@ keywords: [i18n, translate, get-localized, app-shared, consolidation]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "tech-debt"
+  type2: "i18n"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "partly akita-ship-wip (CR-2 + PKG-2)"
+  note: "Blocker discharged; cleanup"
 ---
 
 ## Status: filed, not implemented - and the blocker the research named is DISCHARGED

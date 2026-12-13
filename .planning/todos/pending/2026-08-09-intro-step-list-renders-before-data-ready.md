@@ -4,6 +4,19 @@ keywords: [intro, cls, data-ready, layout-shift, steps-list]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  type2: "ux"
+  size: S
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:FRONT-02"
+  note: "Visible CLS; fix alongside front-page steps list in v2.20"
 ---
 
 # Intro step list renders an incomplete list for ~½ s on client-side entry

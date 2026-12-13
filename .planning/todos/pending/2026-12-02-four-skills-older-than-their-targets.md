@@ -12,6 +12,19 @@ files:
   - .claude/skills/ship-review-stack/SKILL.md
 tags: [docs, ci, skills]
 keywords: [skill-drift, audit-skill-drift, targets]
+triage:
+  date: 2026-12-13
+  package: "skills"
+  app: "-"
+  type: "docs"
+  type2: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "audit-skill-drift.sh exits 1; review the four skills against the listed commits"
 ---
 
 ## Problem

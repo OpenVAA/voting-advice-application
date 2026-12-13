@@ -11,6 +11,18 @@ keywords: [docs, vitest, browser-mode, vitest-browser-playwright, dead-config, c
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "docs"
+  app: "none"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Quick win; config still present"
 ---
 
 # Dead Vitest browser config in `apps/docs`

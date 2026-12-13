@@ -11,6 +11,19 @@ keywords: [main.yaml, paths-ignore, ci, dev-seed, e2eDocPreconditionGate, doc-gu
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  type2: "test"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Choose: drop **.md paths-ignore or move doc guards to a docs job; quick win once decided"
 ---
 
 # `paths-ignore: "**.md"` and doc-reading guards are mutually exclusive, and the repo has both

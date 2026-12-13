@@ -9,6 +9,18 @@ files:
   - .github/workflows/main.yaml
 tags: [ci, infra]
 keywords: [e2e-visual, timeout-minutes, deploy-staging, ci-evidence]
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "-"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Closes on its own with the next main.yaml run and the next deploy/staging push; nothing to build"
 ---
 
 ## Problem

@@ -4,6 +4,19 @@ keywords: [reach-proof, login-url, pathname, axe, false-fail]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "contestant"
+  type: "test"
+  type2: "bug"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "False-fail risk only; one-line fix"
 ---
 
 # Reach proof matches the login URL against the full URL, not the pathname

@@ -14,6 +14,18 @@ keywords: [e2e, host-sleep, vite-reload, category-selection, void-run]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "voter"
+  type: "test"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Host-suspend heartbeat (exit 8, void run) now in wrapper; may be fully covered"
 ---
 
 ## Diagnosis (2026-10-11) — this replaces the reading the item was filed with

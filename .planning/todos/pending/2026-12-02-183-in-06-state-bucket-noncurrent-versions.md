@@ -13,6 +13,18 @@ keywords: [state-bucket, lifecycle, noncurrent-versions, multipart, tls]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "none"
+  type: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Old state versions keep cleartext secrets forever; no lifecycle config yet"
 ---
 
 ## Problem

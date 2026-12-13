@@ -12,6 +12,18 @@ keywords: [external-id-prefix, portraits, determinism, e2e-base, seed]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "dev-seed"
+  app: "none"
+  type: "test"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Latent determinism hazard for screenshot tests"
 ---
 
 ## Problem

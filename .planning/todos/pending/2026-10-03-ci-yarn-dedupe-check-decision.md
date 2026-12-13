@@ -11,6 +11,18 @@ keywords: [yarn, dedupe, lockfile, ci, gate, operator, ci-gate]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Maintainer ruled 2026-11-28 to add it; not yet in .github; quick win"
 ---
 
 # `yarn dedupe --check` is a phase-local gate, not a CI gate (169-01)
