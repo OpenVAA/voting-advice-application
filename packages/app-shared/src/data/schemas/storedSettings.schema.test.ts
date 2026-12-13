@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, and the discarded `headerStyle` member older rows hold.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, and `video` and its two members.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -182,6 +182,14 @@ describe('StoredSettingsSchema', () => {
       'servedEntityTypes',
       'candidate'
     ]);
+  });
+
+  it('LEVEL 2: rejects an unknown key inside `video`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { autoplay: true } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['video']);
+    expect(result.success === false && result.error.issues[0]).toMatchObject({ keys: ['autoplay'] });
   });
 
   it('rejects a wrong-typed leaf — `matching.minimumAnswers` as a string', () => {
@@ -413,5 +421,37 @@ describe('StoredSettingsSchema — header.background and the discarded headerSty
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
     expect(result.data?.headerStyle).toBeUndefined();
     expect(result.data?.matching).toEqual({ minimumAnswers: 3 });
+  });
+});
+
+describe('StoredSettingsSchema — video', () => {
+  it('accepts `video` with both members and parses them to the same values', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: false, startMode: 'click' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.video).toEqual({ waitingLoop: false, startMode: 'click' });
+  });
+
+  it('accepts each start mode', () => {
+    for (const startMode of ['autoplay', 'click'] as const) {
+      const result = StoredSettingsSchema.safeParse({ video: { startMode } });
+      expect(result.success && result.data.video?.startMode).toBe(startMode);
+    }
+  });
+
+  it('parses a start mode it does not know as absent, keeping `waitingLoop`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: true, startMode: 'loop' } });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.data?.video).toEqual({ waitingLoop: true, startMode: undefined });
+  });
+
+  it('rejects a wrong-typed `waitingLoop`', () => {
+    const result = StoredSettingsSchema.safeParse({ video: { waitingLoop: 'yes' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['video', 'waitingLoop']);
+  });
+
+  it('accepts an empty `video` and a payload without it', () => {
+    expect(StoredSettingsSchema.safeParse({ video: {} }).success).toBe(true);
+    expect(StoredSettingsSchema.safeParse({}).success).toBe(true);
   });
 });
