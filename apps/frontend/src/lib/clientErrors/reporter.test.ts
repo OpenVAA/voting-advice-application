@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
-import { CLIENT_ERROR_PATH, ERROR_TYPE_PATTERN, MAX_CLIENT_ERROR_REPORT_BYTES, MAX_REPORTS_PER_PAGE } from './clientErrorReport';
+import {
+  CLIENT_ERROR_PATH,
+  ERROR_TYPE_PATTERN,
+  MAX_CLIENT_ERROR_REPORT_BYTES,
+  MAX_REPORTS_PER_PAGE
+} from './clientErrorReport';
 import { createClientErrorReporter, toReportableMediaError } from './reporter';
+import type * as ReporterModuleNamespace from './reporter';
 import type { ClientErrorReporter } from './reporter';
+
+/** The reporter module's exports. */
+type ReporterModule = typeof ReporterModuleNamespace;
 
 /**
  * The browser reporter: what it catches, what it sends, what it drops, and that reporting never raises an error of its own.
@@ -254,7 +263,7 @@ describe('reportClientError', () => {
   /**
    * A fresh copy of the module, so each case starts with an empty page reporter, and the `$app/state` stub that copy reads.
    */
-  async function freshModule(): Promise<typeof import('./reporter')> {
+  async function freshModule(): Promise<ReporterModule> {
     reporter.uninstall();
     vi.resetModules();
     const state = await import('$app/state');
@@ -266,7 +275,11 @@ describe('reportClientError', () => {
     const { reportClientError } = await freshModule();
     reportClientError(new DOMException('x', 'NotSupportedError'), 'rejection');
     expect(fetchStub).toHaveBeenCalledTimes(1);
-    expect(sentBodies()[0]).toMatchObject({ kind: 'rejection', routeId: VOTER_ROUTE, error: { type: 'NotSupportedError' } });
+    expect(sentBodies()[0]).toMatchObject({
+      kind: 'rejection',
+      routeId: VOTER_ROUTE,
+      error: { type: 'NotSupportedError' }
+    });
   });
 
   it('defaults to kind rejection', async () => {
@@ -330,7 +343,9 @@ describe('toReportableMediaError', () => {
   });
 
   it('never copies the media error message', () => {
-    const error = toReportableMediaError({ code: 2, message: 'https://cdn.example/v.mp4?token=abc' } as { code: number });
+    const error = toReportableMediaError({ code: 2, message: 'https://cdn.example/v.mp4?token=abc' } as {
+      code: number;
+    });
     expect(error.message).toBe('');
   });
 });
