@@ -74,3 +74,26 @@ two app-shared files are unchanged and no fix commit was needed.
 
 `git log --format=%h --name-only --grep='(244-0' 146c14b1d..HEAD -- tests/tests tests/playwright.config.ts packages/dev-seed/src/templates`
 printed nothing (0 lines): no commit of this phase touched an E2E spec, the Playwright config or a built-in dev-seed template.
+
+## Re-fetch after the full run (correction, 2026-12-13 ~15:30 UTC)
+
+The first `git fetch origin … akita-ship-wip` wrote `FETCH_HEAD` but left the remote-tracking ref
+`origin/akita-ship-wip` at a stale `bd439c851`, so the `akita-ship-wip` row above describes that older tip. A second fetch
+(`git fetch origin akita-ship-wip feat/voter-production-readiness feat/v2.18-contestant-production`) updated the refs:
+
+| Ref | Tip | Manifest entries | Migrations `00026`+ | pgTAP files `78`+ | `OV0nn` codes |
+|---|---|---|---|---|---|
+| `origin/akita-ship-wip` | `42560169a` (2026-12-13 13:50) | 32 | `00026_feedback_limit_on_access_throttle`, `00027_contestant_production_review`, `00028_preference_order_questions`, `00029_ranking_choice_id_blank_trimmed`, `00030_category_type_info_or_opinion`, `00031_admin_jobs_job_store`, `00032_merge_question_custom_data_locale` | `78-category-type.test.sql`, `79-admin-job-store.test.sql` | OV001–OV010 |
+| `origin/feat/voter-production-readiness` | `1c33f31aa` (2026-12-13 15:23) | 26 | `00026_preference_order_questions` | none | OV001–OV010 |
+| `origin/feat/v2.18-contestant-production` | `6c5d6bf6f` (unchanged) | 27 | `00026_feedback_limit_on_access_throttle`, `00027_contestant_production_review` | none | OV001–OV010 |
+
+Corrected verdicts for `akita-ship-wip`: migration `00029` **taken** (`00029_ranking_choice_id_blank_trimmed.sql`), as are
+`00027` and `00028`; pgTAP `80` free there, but this branch's `78` and `79` are taken by akita's `78-category-type` and
+`79-admin-job-store`. No new OV code on any ref (`OV011` and `OV012` exist only on this branch). The v2.20 and v2.18 verdicts
+are unchanged (`00029` and `80` free on both).
+
+The renumbering is now set in `.planning/todos/pending/2026-12-13-restack-on-akita-ship-wip.md` (pulled during this plan,
+`872da96a8`): at the restack after Wave B, `00027`–`00029` become `00033`–`00035` and pgTAP `78`–`80` become `80`–`82`. That
+note also names a semantic collision for this phase's format: akita's `00030` drops category type `default`, so
+`INTERCHANGE_CATEGORY_TYPES` (`['info', 'opinion', 'default']`), its fixture, round-trip tests and dev-seed parity must drop
+`default` at the restack (the dev-seed type-parity test fails until they do). Recorded, not changed here.
