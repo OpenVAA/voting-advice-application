@@ -73,6 +73,12 @@ mock_provider "aws" {
     }
   }
 
+  mock_resource "aws_cloudfront_function" {
+    defaults = {
+      arn = "arn:aws:cloudfront::000000000000:function/openvaa-test-viewer-host"
+    }
+  }
+
   mock_data "aws_route53_zone" {
     defaults = {
       zone_id = "Z00000000000000000001"
@@ -83,6 +89,7 @@ mock_provider "aws" {
 mock_provider "aws" {
   alias = "us_east_1"
 
+  # The viewer certificate gets the validation option of each name it can have: the domain's, and the tenant wildcard's, which only the runs that set tenant_zone read.
   mock_resource "aws_acm_certificate" {
     defaults = {
       arn = "arn:aws:acm:us-east-1:000000000000:certificate/00000000-0000-0000-0000-000000000001"
@@ -92,6 +99,12 @@ mock_provider "aws" {
           resource_record_name  = "_0001.test.example.org."
           resource_record_type  = "CNAME"
           resource_record_value = "_0001.acm-validations.aws."
+        },
+        {
+          domain_name           = "*.vaa.test.example.org"
+          resource_record_name  = "_0002.vaa.test.example.org."
+          resource_record_type  = "CNAME"
+          resource_record_value = "_0002.acm-validations.aws."
         },
       ]
     }
@@ -868,9 +881,185 @@ run "cdn" {
   }
 
   assert {
+    condition = (
+      aws_cloudfront_distribution.this.aliases == toset(["test.example.org"])
+      && length([for n in coalesce(aws_acm_certificate.viewer.subject_alternative_names, toset([])) : n if startswith(n, "*.")]) == 0
+      && length(aws_route53_record.viewer_validation) == 1
+      && length(aws_cloudfront_function.viewer_host) == 0
+      && length(aws_cloudfront_distribution.this.default_cache_behavior[0].function_association) == 0
+      && length(aws_route53_record.tenant_wildcard) == 0
+    )
+    error_message = "With tenant_zone unset the module must add no wildcard name to the certificate or the aliases, no wildcard record and no function."
+  }
+
+  assert {
+    condition     = tolist(output.viewer_aliases) == tolist(["test.example.org"]) && output.viewer_host_function_name == null
+    error_message = "With tenant_zone unset viewer_aliases must be <domain> alone and viewer_host_function_name must be null."
+  }
+
+  assert {
     condition     = output.url == "https://test.example.org"
     error_message = "The site's address must be https://<domain>."
   }
+}
+
+run "tenant_zone" {
+  command = apply
+
+  variables {
+    tenant_zone = "vaa.test.example.org"
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.this.aliases == toset(["test.example.org", "*.vaa.test.example.org"])
+    error_message = "The distribution's aliases must be exactly <domain> and *.<tenant_zone>."
+  }
+
+  assert {
+    condition = (
+      aws_acm_certificate.viewer.domain_name == "test.example.org"
+      && aws_acm_certificate.viewer.subject_alternative_names == toset(["*.vaa.test.example.org"])
+      && aws_cloudfront_distribution.this.viewer_certificate[0].acm_certificate_arn == aws_acm_certificate_validation.viewer.certificate_arn
+    )
+    error_message = "The one viewer certificate must be for <domain> with *.<tenant_zone> as its only alternative name."
+  }
+
+  assert {
+    condition = (
+      sort(keys(aws_route53_record.viewer_validation)) == tolist(["*.vaa.test.example.org", "test.example.org"])
+      && aws_route53_record.viewer_validation["test.example.org"].name == "_0001.test.example.org."
+      && aws_route53_record.viewer_validation["*.vaa.test.example.org"].name == "_0002.vaa.test.example.org."
+    )
+    error_message = "The viewer certificate must have one validation record for each of its two names."
+  }
+
+  assert {
+    condition = (
+      sort(keys(aws_route53_record.tenant_wildcard)) == tolist(["A", "AAAA"])
+      && alltrue([
+        for type, r in aws_route53_record.tenant_wildcard :
+        r.type == type
+        && r.name == "*.vaa.test.example.org"
+        && r.zone_id == data.aws_route53_zone.this.zone_id
+        && one(r.alias).name == aws_cloudfront_distribution.this.domain_name
+        && one(r.alias).zone_id == aws_cloudfront_distribution.this.hosted_zone_id
+      ])
+    )
+    error_message = "*.<tenant_zone> must be an A and an AAAA alias to the distribution, in the module's zone."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_function.viewer_host) == 1
+      && aws_cloudfront_function.viewer_host[0].name == "openvaa-test-viewer-host"
+      && aws_cloudfront_function.viewer_host[0].runtime == "cloudfront-js-2.0"
+      && aws_cloudfront_function.viewer_host[0].publish == true
+      && aws_cloudfront_function.viewer_host[0].code == file("${path.module}/viewer-host.js")
+    )
+    error_message = "The function must be <name_prefix>-<environment>-viewer-host, published on cloudfront-js-2.0, with viewer-host.js as its code."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_distribution.this.default_cache_behavior[0].function_association) == 1
+      && one(aws_cloudfront_distribution.this.default_cache_behavior[0].function_association).event_type == "viewer-request"
+      && one(aws_cloudfront_distribution.this.default_cache_behavior[0].function_association).function_arn == aws_cloudfront_function.viewer_host[0].arn
+      && length(aws_cloudfront_distribution.this.ordered_cache_behavior[0].function_association) == 0
+    )
+    error_message = "The function must be associated once, at viewer-request, on the default behaviour only."
+  }
+
+  assert {
+    condition = (
+      tolist(output.viewer_aliases) == tolist(["test.example.org", "*.vaa.test.example.org"])
+      && output.viewer_host_function_name == "openvaa-test-viewer-host"
+      && output.url == "https://test.example.org"
+    )
+    error_message = "viewer_aliases must be the two names, viewer_host_function_name the function's name and url still https://<domain>."
+  }
+
+  assert {
+    condition = (
+      length(aws_route53_record.apex) == 2
+      && alltrue([for r in aws_route53_record.apex : r.name == "test.example.org" && one(r.alias).name == aws_cloudfront_distribution.this.domain_name])
+      && aws_acm_certificate.origin.domain_name == "origin.test.example.org"
+      && aws_acm_certificate.origin.subject_alternative_names != toset(["*.vaa.test.example.org"])
+      && length(aws_route53_record.origin_validation) == 1
+      && one(aws_cloudfront_distribution.this.origin).domain_name == "origin.test.example.org"
+      && aws_cloudfront_distribution.this.default_cache_behavior[0].origin_request_policy_id == data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+    )
+    error_message = "A tenant zone must leave the apex records, the origin certificate and the origin request policy as they are."
+  }
+
+  assert {
+    condition = (
+      aws_lb_listener.https.default_action[0].fixed_response[0].status_code == "403"
+      && one(aws_lb_listener_rule.from_cloudfront.condition).http_header[0].http_header_name == "x-origin-verify"
+      && nonsensitive(one(aws_lb_listener_rule.from_cloudfront.condition).http_header[0].values == toset([random_password.origin_verify.result]))
+      && aws_vpc_security_group_ingress_rule.load_balancer_from_cloudfront.prefix_list_id == data.aws_ec2_managed_prefix_list.cloudfront.id
+    )
+    error_message = "With a tenant zone the load balancer must still forward only requests carrying the origin secret, from CloudFront's prefix list."
+  }
+}
+
+run "tenant_zone_refuses_the_domain_itself" {
+  command = plan
+
+  variables {
+    tenant_zone = "test.example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_name_outside_the_domain" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.other.example"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_wildcard" {
+  command = plan
+
+  variables {
+    tenant_zone = "*.vaa.test.example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_scheme" {
+  command = plan
+
+  variables {
+    tenant_zone = "https://vaa.test.example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_upper_case" {
+  command = plan
+
+  variables {
+    tenant_zone = "Vaa.test.example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_trailing_dot" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.test.example.org."
+  }
+
+  expect_failures = [var.tenant_zone]
 }
 
 run "relay_rate_limit_off" {

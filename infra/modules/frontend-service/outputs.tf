@@ -84,6 +84,16 @@ output "distribution_domain_name" {
   value       = aws_cloudfront_distribution.this.domain_name
 }
 
+output "viewer_aliases" {
+  description = "Every name the distribution answers to: the domain, then *.<tenant_zone> when a tenant zone is set."
+  value       = local.viewer_names
+}
+
+output "viewer_host_function_name" {
+  description = "Name of the viewer-request function, aws_cloudfront_function.viewer_host; null when tenant_zone is unset and no function exists."
+  value       = one(aws_cloudfront_function.viewer_host[*].name)
+}
+
 output "relay_web_acl_arn" {
   description = "ARN of the relay rate rule's web ACL, aws_wafv2_web_acl.relay; null when relay_rate_limit is unset and no web ACL exists."
   value       = one(aws_wafv2_web_acl.relay[*].arn)
