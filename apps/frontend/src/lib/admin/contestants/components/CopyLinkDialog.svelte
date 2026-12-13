@@ -6,14 +6,14 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 
 - The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made, by the page's `copyLink` action.
 - The link is then shown in a `CopyableValue`: a read-only field with a copy button and its status. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
-- A refusal, such as a link made too soon after another, is shown in the dialog's status, which is there until the link is shown.
+- A refusal, such as a link made too soon after another, is shown in an error banner until the link is shown.
 - A result that arrives after the dialog was closed is not shown: a link made then is dropped and the page's data read again.
 
 ### Properties
 
 - `target`: the account (`{ userId }`) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
-- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-value` (the link), `-copy`, `-status` and `-close`.
+- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-error` (a refusal), `-value` (the link), `-copy`, `-status` (the copy's outcome) and `-close`.
 
 ### Usage
 
@@ -112,7 +112,9 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   data-testid={part('dialog')}>
   {#if link === null}
     <p>{t('adminApp.contestants.dialogs.copyLink.body', { contestant: contestantName })}</p>
-    <StatusBanner tone="error" message={problem ? t(problem) : ''} data-testid={part('status')} />
+    {#if problem}
+      <StatusBanner mode="alert" tone="error" message={t(problem)} data-testid={part('error')} />
+    {/if}
   {:else}
     <CopyableValue
       label={t('adminApp.contestants.dialogs.copyLink.label')}

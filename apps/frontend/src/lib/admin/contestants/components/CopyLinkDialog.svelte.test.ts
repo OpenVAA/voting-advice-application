@@ -113,7 +113,7 @@ describe('CopyLinkDialog', () => {
 
     click(target, TEST_ID);
     expect(target.querySelector(`[data-testid="${TEST_ID}-value"]`)).toBeNull();
-    expect(target.querySelector(`[data-testid="${TEST_ID}-status"]`)?.textContent?.trim()).toBe('');
+    expect(target.querySelector(`[data-testid="${TEST_ID}-error"]`)).toBeNull();
   });
 
   it.each([401, 403])('says the caller is not allowed for a %i failure', async (status) => {
