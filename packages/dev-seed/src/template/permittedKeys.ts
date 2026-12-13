@@ -30,7 +30,7 @@ import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { resolveCollectionName } from './collectionNames';
 import { LINK_SENTINELS } from './linkSentinels';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
-import type { SentinelPayload } from './linkSentinels';
+import type { JSONB_PARENT_COLLECTIONS, SentinelPayload } from './linkSentinels';
 
 // -----------------------------------------------------------------------------
 // Collections and name resolution
@@ -494,6 +494,47 @@ export const BULK_IMPORT_LINK_KEYS = {
   question_categories: ['elections', 'constituencies'],
   questions: ['elections', 'constituencies']
 } as const satisfies Partial<Record<CollectionKey, ReadonlyArray<string>>>;
+
+/** A scope link key of {@link BULK_IMPORT_LINK_KEYS} and the keys that write the same scope column by another route. */
+export interface ScopeKeyConflict {
+  /** The bare `bulk_import` scope key, e.g. `elections`. */
+  readonly linkKey: string;
+  /** The sentinel key forms of the same scope and the id column it is written to, in every legal spelling. */
+  readonly conflicts: ReadonlyArray<string>;
+}
+
+/**
+ * For `question_categories` and `questions`: each scope link key with the keys it may not appear beside on one row.
+ *
+ * A scope column (`election_ids`, `constituency_ids`) has three writers: `bulk_import` resolving the bare link key, `linkQuestionScopes` resolving the sentinel, and the column itself. A row naming two of them leaves the stored scope to write order, so Pass 0 refuses it.
+ *
+ * Derived from the `jsonb` rules of `LINK_SENTINELS` — the rule's `refTable` is the link key, its `keys` the sentinel forms and its `target.column` the id column, with that column's camel forms — and checked against {@link BULK_IMPORT_LINK_KEYS}, so a rule whose `refTable` is not a link key of the collection throws at load.
+ */
+export const SCOPE_KEY_CONFLICTS: Readonly<
+  Record<(typeof JSONB_PARENT_COLLECTIONS)[number], ReadonlyArray<ScopeKeyConflict>>
+> = {
+  question_categories: deriveScopeKeyConflicts('question_categories'),
+  questions: deriveScopeKeyConflicts('questions')
+};
+
+function deriveScopeKeyConflicts(
+  collection: (typeof JSONB_PARENT_COLLECTIONS)[number]
+): ReadonlyArray<ScopeKeyConflict> {
+  const linkKeys: ReadonlyArray<string> = BULK_IMPORT_LINK_KEYS[collection];
+  const entries: Array<ScopeKeyConflict> = [];
+  for (const rule of LINK_SENTINELS) {
+    if (!('refTable' in rule)) continue;
+    if (!(rule.collections as ReadonlyArray<string>).includes(collection)) continue;
+    if (!linkKeys.includes(rule.refTable)) {
+      throw new Error(
+        `SCOPE_KEY_CONFLICTS: LINK_SENTINELS scopes '${collection}' by '${rule.refTable}', which is not a bulk_import link key of it`
+      );
+    }
+    const column = rule.target.column;
+    entries.push({ linkKey: rule.refTable, conflicts: [...rule.keys, column, ...camelFormsFor(column)] });
+  }
+  return entries;
+}
 
 // -----------------------------------------------------------------------------
 // The deny-list, and the documented exclusions that are NOT denied
