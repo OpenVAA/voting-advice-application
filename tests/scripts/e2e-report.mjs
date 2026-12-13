@@ -22,8 +22,11 @@ export function resolveFromRepo(p) {
 /** The separator a test's describe titles and its own title are joined with. */
 export const TITLE_SEPARATOR = ' › ';
 
-/** Colour sequences, removed from error text so that a caller can search it as plain text. */
-const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
+/** The marker `e2e-run.sh` writes when it ends a run as void; its `key=value` lines record the gap the heartbeat measured. */
+export const VOID_MARKER = 'VOID-host-suspend.txt';
+
+/** Colour sequences, removed from error and log text so that a caller can search it as plain text. */
+export const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
 
 /** The kind of one test entry: `passed`, `failed`, `flaky`, `skipped` (declared) or `didNotRun`. */
 function kindOf(test) {
@@ -42,10 +45,24 @@ function endOf(result) {
   return Number.isFinite(result.duration) ? start + result.duration : Number.NaN;
 }
 
+/** A test's annotations and those of every one of its results, as `{ type, description }`, each type-and-description pair once, test annotations first. */
+function annotationsOf(test) {
+  const seen = new Set();
+  const merged = [];
+  for (const a of [...(test.annotations ?? []), ...(test.results ?? []).flatMap((r) => r.annotations ?? [])]) {
+    const entry = { type: String(a?.type ?? ''), description: String(a?.description ?? '') };
+    const key = `${entry.type}\u0000${entry.description}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(entry);
+  }
+  return merged;
+}
+
 /**
  * Every test entry of a Playwright JSON report, one record each, in report order.
  *
- * A record holds `project`, `file`, `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) and `results` (each result's `status` and `endMs`).
+ * A record holds `project`, `file`, `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs` and `endMs`, the start `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
  */
 export function classifyTests(report) {
   const tests = [];
@@ -66,7 +83,12 @@ export function classifyTests(report) {
               .filter((m) => typeof m === 'string')
               .join('\n')
               .replace(COLOUR, ''),
-            results: results.map((r) => ({ status: r.status ?? '', endMs: endOf(r) }))
+            results: results.map((r) => ({
+              status: r.status ?? '',
+              startMs: Date.parse(r.startTime ?? ''),
+              endMs: endOf(r)
+            })),
+            annotations: annotationsOf(test)
           });
         }
       }

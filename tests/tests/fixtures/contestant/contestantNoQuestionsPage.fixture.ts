@@ -5,9 +5,9 @@
  *
  * Surface:
  *  - open(entity)        — navigate straight to the questions URL of `entity`, as a deep link does.
- *  - expectNeutralPage() — the page is shown at the questions URL: a heading, one button and no progress bar.
+ *  - expectNeutralPage() — the page is shown at the questions URL: a heading, one link and no progress bar.
  *  - expectFitsViewport() — the page is shown and is no wider than its viewport.
- *  - pressReturn()       — activate that button.
+ *  - pressReturn()       — activate that link.
  *  - expectOnHome()      — the page is an entity's home.
  *
  * `open` reads the entity's id with the service role, because the URL of an entity's page carries the id of its row.
@@ -52,16 +52,16 @@ export function createContestantNoQuestionsPage(page: Page, admin: SupabaseAdmin
     },
 
     /**
-     * Assert that the page for an entity with no opinion question is shown, and where: the URL is still the questions URL, so nothing redirected. The page holds its heading and exactly one button, the Return, which is a pointer target of full size, and the header shows no progress bar.
+     * Assert that the page for an entity with no opinion question is shown, and where: the URL is still the questions URL, so nothing redirected. The page holds its heading and exactly one link, the Return, which is a pointer target of full size, and the header shows no progress bar.
      */
     async expectNeutralPage(): Promise<void> {
       await expect(neutralPage).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(page).toHaveURL(contestantUrlRe('/questions'), { timeout: TIMEOUTS.page });
       await expect(neutralPage.getByRole('heading', { level: 1 })).toBeVisible({ timeout: TIMEOUTS.page });
       await expect(returnButton).toBeVisible({ timeout: TIMEOUTS.page });
-      await expect(neutralPage.getByRole('button')).toHaveCount(1);
+      await expect(neutralPage.getByRole('link')).toHaveCount(1);
       await expect(page.getByRole('progressbar')).toHaveCount(0);
-      await geometry.expectAtLeast(returnButton, MIN_TARGET_SIZE, MIN_TARGET_SIZE, 'the Return button');
+      await geometry.expectAtLeast(returnButton, MIN_TARGET_SIZE, MIN_TARGET_SIZE, 'the Return link');
     },
 
     /**
@@ -73,7 +73,7 @@ export function createContestantNoQuestionsPage(page: Page, admin: SupabaseAdmin
     },
 
     /**
-     * Activate the page's one button.
+     * Activate the page's one link, the Return.
      */
     async pressReturn(): Promise<void> {
       await expect(returnButton).toBeVisible({ timeout: TIMEOUTS.page });

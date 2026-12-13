@@ -4,7 +4,7 @@
  * Function-fixture for the Contestant App's preview page (`apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/preview/+page.svelte`), which renders the profile of the entity the session's user edits via the shared EntityDetails component.
  *
  * Surface:
- *  - open()                                       — open the preview of the one entity the session's user edits, and wait until its card is shown.
+ *  - open(locale?)                                — open the preview of the one entity the session's user edits, in English or in the locale given, and wait until its card is shown.
  *  - expectCardName(name)                         — assert the name in the card's header.
  *  - expectTagLine(shortName)                     — assert the line that shows how the entity is marked beside its candidates, and the short name in it.
  *  - expectNoTagLine()                            — assert that the loaded card has no such line.
@@ -24,6 +24,8 @@
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import { TAB_LABELS } from '../voter/entityDetails.fixture';
@@ -57,10 +59,13 @@ export function createContestantPreviewPage(page: Page) {
   return {
     /**
      * Open the preview of the one entity the session's user edits, and wait until its card is shown.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async open(): Promise<void> {
-      await page.goto(buildEntityLessRoute({ route: 'ContestantAppPreview', locale: 'en' }));
+    async open(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildEntityLessRoute({ route: 'ContestantAppPreview', locale }));
       await expectCardLoaded();
+      await expectDocumentLocale(page, locale);
     },
 
     /**

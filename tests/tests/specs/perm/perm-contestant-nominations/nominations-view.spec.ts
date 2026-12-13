@@ -279,7 +279,7 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
     );
 
     test(
-      'nominations-view: Add a nomination is offered below the cards while another can be added',
+      'nominations-view: Edit nominations is offered below the cards while another can be added',
       { tag: '@nomination-definition' },
       async ({ contestantNominationEditor, contestantNominationsPage }) => {
         await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');

@@ -1,8 +1,11 @@
+import { contestantListAddress } from '../../fixtures/admin/adminContestants.fixture';
 import { expect, test } from '../../fixtures/contestant/invitation-landing';
+import { ADMIN_LOGIN_REDIRECT_TIMEOUT } from '../../helpers';
 import { openMailedLink } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
 import { signedInAddress } from '../../utils/sessionCookie';
 import type { Page } from '@playwright/test';
+import type { AdminContestantsListFixture } from '../../fixtures/admin/adminContestants.fixture';
 import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.fixture';
 
 /**
@@ -12,7 +15,7 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  *
  * ## The cases
  *
- * - A user who has a password is promised the project's editor role, asks for a sign-in link, opens it and confirms it on the confirm page, which verifies it, claims and lands them on the Contestant App's root, which sends a project editor to the Admin App's home: a project role names no entity, and an editor of the project works in the Admin App.
+ * - A user who has a password is promised the project's editor role, asks for a sign-in link, opens it and confirms it on the confirm page, which verifies it, claims and lands them on the Contestant App's root, which sends a project editor to the Admin App's contestant list: a project role names no entity, and an editor of the project works on the contestants in the Admin App.
  * - A user who has a password is promised the project's admin role and signs in at the Admin App's login. The login action claims and refreshes before its gate reads the session, so a user who held no grant when they submitted the form is let in.
  * - A user nobody invited signs in at the Contestant App's login while an invitation is open for another address. They are refused as any user with no grant is, hold no grant afterwards, and the invitation stays open.
  * - A returning user's sign-in link, as in the first case, opened as received: it opens the confirm page, which verifies and claims nothing until Continue is pressed; then it verifies, claims and lands the user.
@@ -25,7 +28,7 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  * - A link opened in a browser signed in to another account: the page says that continuing signs that account out. Cancel leads back to that account's app, still signed in, and spends nothing; the link opened again and confirmed signs the first account out and the link's account in.
  * - A mailed link, followed by the browser, ends on the confirm page's address with the link's token and type, and Continue there signs the user in.
  *
- * The Admin App's home names no account, so the account a browser is signed in to is read from its session cookie.
+ * Neither the Admin App's home nor its contestant list names an account, so the account a browser is signed in to is read from its session cookie.
  *
  * ## The Admin App's login
  *
@@ -63,6 +66,23 @@ async function expectAdminHomeSignedInAs(
   expect(await signedInAddress(page), 'the account the browser is signed in to').toBe(email);
 }
 
+/**
+ * Assert that the browser shows the Admin App's contestant list, signed in to the account with this address.
+ *
+ * @param page - The page under test.
+ * @param adminContestantsList - The contestant list's page object, whose step asserts that the list has read a page.
+ * @param email - The address of the account the browser must be signed in to.
+ */
+async function expectContestantListSignedInAs(
+  page: Page,
+  adminContestantsList: AdminContestantsListFixture,
+  email: string
+): Promise<void> {
+  await expect(page).toHaveURL(new RegExp(`${contestantListAddress()}$`), { timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT });
+  await adminContestantsList.expectLoaded();
+  expect(await signedInAddress(page), 'the account the browser is signed in to').toBe(email);
+}
+
 // Every test signs in from scratch.
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -81,10 +101,10 @@ test.describe('where a claimed invitation lands its user', () => {
     expect(await invitationFlow.leftoversUnderPrefix()).toEqual({ invitations: 0, users: 0 });
   });
 
-  test("a returning user promised a project role is signed in by the mailed link with the grant claimed, and lands on the Admin App's home", async ({
+  test("a returning user promised a project role is signed in by the mailed link with the grant claimed, and lands on the Admin App's contestant list", async ({
     page,
     invitationFlow,
-    adminLoginPage
+    adminContestantsList
   }) => {
     const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
     await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
@@ -93,10 +113,10 @@ test.describe('where a claimed invitation lands its user', () => {
     const request = await invitationFlow.askForLink({ email: user.email, locale: 'en' });
     expect(request.outcome, 'the link request handed a mail over').toBe('sent');
 
-    // The link is opened as received, on the run's origin, and confirmed on the confirm page, which verifies it, claims, refreshes and lands a user who has a password on the Contestant App's root, which sends a project editor to the Admin App's home.
+    // The link is opened as received, on the run's origin, and confirmed on the confirm page, which verifies it, claims, refreshes and lands a user who has a password on the Contestant App's root, which sends a project editor to the Admin App's contestant list.
     await openMailedLink(page, await invitationFlow.signInLinkToOpen(user.email, { locale: 'en' }));
 
-    await expectAdminHomeSignedInAs(page, adminLoginPage, user.email);
+    await expectContestantListSignedInAs(page, adminContestantsList, user.email);
 
     expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
     const invitations = await invitationFlow.invitationsAddressedTo(user.email);
@@ -151,7 +171,7 @@ test.describe('where a claimed invitation lands its user', () => {
     page,
     invitationFlow,
     authConfirmPage,
-    adminLoginPage
+    adminContestantsList
   }) => {
     const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
     await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
@@ -167,7 +187,7 @@ test.describe('where a claimed invitation lands its user', () => {
 
     await authConfirmPage.pressContinue();
 
-    await expectAdminHomeSignedInAs(page, adminLoginPage, user.email);
+    await expectContestantListSignedInAs(page, adminContestantsList, user.email);
     expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
     const invitations = await invitationFlow.invitationsAddressedTo(user.email);
     expect(invitations).toHaveLength(1);
@@ -192,7 +212,7 @@ test.describe('a mailed link on the confirm page', () => {
     page,
     invitationFlow,
     authConfirmPage,
-    adminLoginPage
+    adminContestantsList
   }) => {
     const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
     await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
@@ -208,7 +228,7 @@ test.describe('a mailed link on the confirm page', () => {
     await authConfirmPage.expectShown('magiclink');
     await authConfirmPage.pressContinue();
 
-    await expectAdminHomeSignedInAs(page, adminLoginPage, user.email);
+    await expectContestantListSignedInAs(page, adminContestantsList, user.email);
     expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
   });
 
@@ -216,7 +236,8 @@ test.describe('a mailed link on the confirm page', () => {
     page,
     invitationFlow,
     authConfirmPage,
-    adminLoginPage
+    adminLoginPage,
+    adminContestantsList
   }) => {
     // The browser is signed in as the first user, through that user's own mailed link.
     const signedIn = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
@@ -224,7 +245,7 @@ test.describe('a mailed link on the confirm page', () => {
     const firstRequest = await invitationFlow.askForLink({ email: signedIn.email, locale: 'en' });
     expect(firstRequest.outcome, "the first user's link request handed a mail over").toBe('sent');
     await openMailedLink(page, await invitationFlow.signInLinkToOpen(signedIn.email, { locale: 'en' }));
-    await expectAdminHomeSignedInAs(page, adminLoginPage, signedIn.email);
+    await expectContestantListSignedInAs(page, adminContestantsList, signedIn.email);
 
     // The second user's link is opened in that browser.
     const linked = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
@@ -248,7 +269,7 @@ test.describe('a mailed link on the confirm page', () => {
     await authConfirmPage.expectSignedInNotice(true);
     await authConfirmPage.pressContinue();
 
-    await expectAdminHomeSignedInAs(page, adminLoginPage, linked.email);
+    await expectContestantListSignedInAs(page, adminContestantsList, linked.email);
     expect(await invitationFlow.grantRowsOf(linked.email)).toEqual([invitationFlow.projectGrant('editor')]);
   });
 
@@ -256,7 +277,7 @@ test.describe('a mailed link on the confirm page', () => {
     page,
     invitationFlow,
     authConfirmPage,
-    adminLoginPage
+    adminContestantsList
   }) => {
     const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
     await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
@@ -272,7 +293,7 @@ test.describe('a mailed link on the confirm page', () => {
 
     await authConfirmPage.pressContinue();
 
-    await expectAdminHomeSignedInAs(page, adminLoginPage, user.email);
+    await expectContestantListSignedInAs(page, adminContestantsList, user.email);
     expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
   });
 });

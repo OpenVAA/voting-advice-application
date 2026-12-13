@@ -47,6 +47,7 @@ import {
 import { routeUntilEnded } from '../../utils/endableRoute';
 import {
   freshInvitationAddress,
+  freshPassword,
   INVITATION_CANDIDATE_EXTERNAL_ID,
   INVITATION_ORGANIZATION_EXTERNAL_ID,
   INVITATION_TEST_ADDRESS_PREFIX,
@@ -952,11 +953,6 @@ export const test = base.extend<object, { invitationFlow: InvitationFlowFixture 
     { scope: 'worker' }
   ]
 });
-
-/** A password the auth service's policy accepts, unique per call. */
-function freshPassword(): string {
-  return `${crypto.randomUUID()}-Aa1!`;
-}
 
 /**
  * The body of a request as a JSON object, or undefined when the request has no body or its body is anything else.

@@ -9,14 +9,30 @@
  *  - getQuestion(label)                           — locate a per-question wrapper by displayed label (string | RegExp).
  *  - expectQuestionsVisible(labels)               — assert each label appears inside a profile-info-item.
  *  - expectQuestionsAbsent(labels)                — assert none of the labels is present.
+ *  - selectOptions(label, options)                — select each option, in order, in the combobox of the multiple-choice question matching `label`.
+ *  - expectSelectedOrder(label, options)          — the selected options of that question, in the order shown.
+ *  - moveOption(label, option, direction, { by }) — press a selected option's Move up or Move down button, by a click or from the keyboard.
+ *  - expectMoveFocused(label, option, direction)  — focus is on that option's Move up or Move down button.
+ *  - expectMoveAnnounced(label, text)             — that question's live region of additions, removals and moves says `text`.
+ *  - expectNoMoveButtons(label)                   — that question offers no Move button.
+ *  - expectSelectedRowsFit(label)                 — each selected row, its Move and Deselect buttons included, lies inside the question's input and the page fits the viewport.
+ *  - typeIntoQuestion(label, text)                — type `text` into the field of the displayed locale of the question matching `label`, without leaving it.
+ *  - expectAutosaveStatus(label, status)          — the status line of that question says `status`.
+ *  - saveAutosaveAgain(label)                     — press the button that the status line of that question offers while it says `changed`.
+ *  - expectQuestionText(label, text)              — the field of the displayed locale of that question shows `text`.
+ *  - leaveThroughMenuUnasked()                    — leave through the menu's home item and land on the home, with no question asked.
+ *  - expectInfoCategoryGroups(groups)             — the editable info questions' category sections, in order: each named by its heading, with the heading's text and the questions inside it.
+ *  - expectNoInfoCategoryHeadings()               — no category section and no category heading.
  *  - expectRequiredBadge(label)                   — assert the question matching `label` carries a required marker.
  *  - fillQuestion(label, value)                   — locate by label + fill the inner input/textarea.
  *  - commitQuestion(label, value)                 — fill the question's control and leave it, so that the page takes the value into the draft.
+ *  - getQuestionField(label)                      — the editable control of the question matching `label`, the one commitQuestion fills.
  *  - expectQuestionValue(label, value)            — assert the value the question matching `label` shows in its control.
  *  - expectQuestionNotAsked(label)                — assert the profile holds no question matching `label`.
  *  - submit()                                     — click profile-submit.
  *  - expectSubmitMessage()                        — assert the post-submit success / advance state by waiting for navigation away from /profile.
  *  - open() / reload()                            — open the profile of the session's one entity, or reload it, and wait until the entity's data is on the page.
+ *  - expectLoaded()                               — wait until the entity's data is on the page, for a profile opened by another fixture.
  *  - expectNoNominationsSection()                 — once the entity's data is on the page, the page shows nothing of the entity's nominations.
  *  - expectIdentity({ entityType, nameState })    — the identity section and its two state attributes.
  *  - expectNameNote(present)                      — the sentence that says whether the name can be changed.
@@ -24,6 +40,7 @@
  *  - expectName / expectShortName (locale, text)  — the value one locale's field shows.
  *  - expectNamesLocked() / expectNamesEditable()  — every rendered field of the two, disabled or enabled.
  *  - expandNameTranslations()                     — show every locale's field of the two.
+ *  - openQuestionTranslations(label)             — show every locale's field of the multilingual question matching `label`.
  *  - expectNameRequiredBadge(present)             — the required badge of the organization's name.
  *  - fillFirstName / fillLastName (text)          — a candidate's two name inputs.
  *  - expectPersonNames(first, last)               — the values the two show.
@@ -41,7 +58,9 @@
  *  - removeImage() / expectNoImage()              — press the image's Remove, and the field with no image and no Remove.
  *  - save({ expect })                             — press Save and wait for the outcome the caller names: the navigation away, or a message.
  *  - saveThroughReread()                          — press Save where the save stays and reads the user's entities again, and assert that the page was not replaced by that read.
- *  - expectSaveMessage(outcome)                   — the outcome the message region carries.
+ *  - expectSaveMessage(outcome)                   — the outcome the message region carries; for `changed`, with the message that says the data changed elsewhere.
+ *  - expectSaveBlockedBy(label)                   — Save is marked unavailable but stays focusable, and the sentence above it, which describes it, names the question matching `label`, whose field holds an entry it refused.
+ *  - pressBlockedSave(label)                      — press the unavailable Save from the keyboard, and assert that the page stays and focus moves to that question's field.
  *  - expectSubmitLabel(kind)                      — the Save button reads as one that continues or as one that returns.
  *  - expectSaveFocused()                          — focus is on the Save button.
  *  - leaveThroughMenu({ answer })                 — try to leave through the menu's home item, and answer the question the page asks about unsaved changes.
@@ -52,8 +71,11 @@
  */
 
 import { expect } from '@playwright/test';
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { PROFILE_SAVE_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
 import { createNavMenu } from '../shared/navMenu.fixture';
@@ -89,7 +111,7 @@ const COLOR_PICKER_NAME = /Colou?r picker/i;
 export type ProfileNameState = 'editable' | 'locked-confirmed' | 'locked-answers';
 
 /** The value of the save-message region's `data-outcome` attribute while it holds a message. */
-export type ProfileSaveOutcome = 'failed' | 'name-refused';
+export type ProfileSaveOutcome = 'failed' | 'name-refused' | 'changed';
 
 /** What the Save button's label says the save leads to: onward, or back. */
 export type ProfileSubmitLabel = 'continue' | 'return';
@@ -111,6 +133,14 @@ export function createContestantProfilePage(page: Page) {
    */
   function questionLocator(label: string | RegExp): Locator {
     return page.getByTestId(testIds.contestant.profile.infoItem).filter({ hasText: label });
+  }
+
+  /** A selected option's Move up or Move down button in the question matching `label`, by its name. */
+  function moveButton(label: string | RegExp, option: string, direction: 'up' | 'down'): Locator {
+    const escaped = option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return questionLocator(label)
+      .first()
+      .getByRole('button', { name: new RegExp(`^Move ${escaped} ${direction}, `) });
   }
 
   const multilingual = createMultilingualTextField(page);
@@ -176,9 +206,19 @@ export function createContestantProfilePage(page: Page) {
   return {
     /**
      * Open the profile of the one entity the session's user edits, and wait until the entity's data is on the page.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async open(): Promise<void> {
-      await page.goto(buildEntityLessRoute({ route: 'ContestantAppProfile', locale: 'en' }));
+    async open(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildEntityLessRoute({ route: 'ContestantAppProfile', locale }));
+      await expectEntityLoaded();
+      await expectDocumentLocale(page, locale);
+    },
+
+    /**
+     * Wait until the entity's data is on the page, which the page says only once it runs in the browser: for a profile another fixture opened, before a step that needs the page's own handlers.
+     */
+    async expectLoaded(): Promise<void> {
       await expectEntityLoaded();
     },
 
@@ -271,6 +311,13 @@ export function createContestantProfilePage(page: Page) {
       await expect(nameField).toBeVisible({ timeout: TIMEOUTS.page });
       await multilingual.openTranslations(nameField);
       await multilingual.openTranslations(shortNameField);
+    },
+
+    /**
+     * Show every locale's field of the multilingual question whose displayed label matches `label`.
+     */
+    async openQuestionTranslations(label: string | RegExp): Promise<void> {
+      await multilingual.openTranslations(questionLocator(label).first());
     },
 
     /**
@@ -526,6 +573,38 @@ export function createContestantProfilePage(page: Page) {
     async expectSaveMessage(outcome: ProfileSaveOutcome): Promise<void> {
       await expect(saveMessage).toHaveAttribute('data-outcome', outcome, { timeout: TIMEOUTS.page });
       await expect(saveMessage).not.toBeEmpty();
+      if (outcome === 'changed') await expect(saveMessage.getByTestId(testIds.contestant.save.changed)).toBeVisible();
+    },
+
+    /**
+     * Assert that Save is marked unavailable but stays in the Tab order, and that the sentence above it, which is its description, names the question matching `label`, whose field holds an entry it refused.
+     * @param label - The question's displayed label, as the sentence quotes it.
+     */
+    async expectSaveBlockedBy(label: string | RegExp): Promise<void> {
+      const reason = page.getByTestId(testIds.contestant.profile.saveReason);
+      await expect(reason).toBeVisible({ timeout: TIMEOUTS.page });
+      await expect(reason).toContainText(label, { timeout: TIMEOUTS.page });
+      await expect(submitButton).toBeDisabled({ timeout: TIMEOUTS.page });
+      await expect(submitButton).toHaveAttribute('aria-disabled', 'true');
+      await expect(submitButton).not.toHaveAttribute('disabled');
+      const sentence = ((await reason.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+      // The reason comes first; a note the page also describes Save by may follow it.
+      await expect(submitButton).toHaveAccessibleDescription(new RegExp(`^${escapeRegExp(sentence)}`), {
+        timeout: TIMEOUTS.page
+      });
+    },
+
+    /**
+     * Press the unavailable Save from the keyboard, as a user who tabbed to it does, and assert that the page stays, stores nothing, and moves focus to the field of the question matching `label`.
+     * @param label - The question's displayed label.
+     */
+    async pressBlockedSave(label: string | RegExp): Promise<void> {
+      const address = page.url();
+      await submitButton.focus();
+      await expect(submitButton).toBeFocused({ timeout: TIMEOUTS.page });
+      await page.keyboard.press('Enter');
+      await expect(this.getQuestionField(label)).toBeFocused({ timeout: TIMEOUTS.page });
+      expect(page.url()).toBe(address);
     },
 
     /**
@@ -614,6 +693,196 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
+     * Select each of `options`, in order, in the combobox of the multiple-choice question matching `label`, waiting for each to be listed as selected. The combobox opens its list of the options not yet selected when it is clicked, and is emptied after each selection.
+     */
+    async selectOptions(label: string | RegExp, options: Array<string>): Promise<void> {
+      const q = questionLocator(label).first();
+      const combobox = q.getByRole('combobox');
+      for (const option of options) {
+        await combobox.click();
+        const list = q.getByRole('listbox');
+        await expect(list).toBeVisible({ timeout: TIMEOUTS.page });
+        await list.getByRole('option', { name: option, exact: true }).click();
+        await expect(q.getByTestId(testIds.shared.inputOptionSelected).filter({ hasText: option })).toHaveCount(1);
+        await expect(combobox).toHaveValue('');
+      }
+    },
+
+    /**
+     * Assert the selected options of the question matching `label`, in the order shown.
+     */
+    async expectSelectedOrder(label: string | RegExp, options: Array<string>): Promise<void> {
+      await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionSelected)).toHaveText(options, {
+        timeout: TIMEOUTS.page
+      });
+    },
+
+    /**
+     * Press a selected option's Move up or Move down button in the question matching `label`: by a click, or by focusing it and pressing Enter.
+     */
+    async moveOption(
+      label: string | RegExp,
+      option: string,
+      direction: 'up' | 'down',
+      opts: { by: 'pointer' | 'keyboard' }
+    ): Promise<void> {
+      const button = moveButton(label, option, direction);
+      await expect(button).toBeEnabled();
+      if (opts.by === 'pointer') {
+        await button.click();
+      } else {
+        await button.focus();
+        await button.press('Enter');
+      }
+    },
+
+    /**
+     * Assert that focus is on a selected option's Move up or Move down button in the question matching `label`.
+     */
+    async expectMoveFocused(label: string | RegExp, option: string, direction: 'up' | 'down'): Promise<void> {
+      await expect(moveButton(label, option, direction)).toBeFocused();
+    },
+
+    /**
+     * Assert what the live region of the additions, removals and moves of the question matching `label` says.
+     */
+    async expectMoveAnnounced(label: string | RegExp, text: string): Promise<void> {
+      await expect(questionLocator(label).first().getByTestId(testIds.shared.inputOptionStatus)).toHaveText(text);
+    },
+
+    /**
+     * Assert that the question matching `label` offers no Move up and no Move down button.
+     */
+    async expectNoMoveButtons(label: string | RegExp): Promise<void> {
+      const q = questionLocator(label).first();
+      await expect(q.getByTestId(testIds.shared.inputOptionSelected).first()).toBeVisible();
+      await expect(q.getByTestId(testIds.shared.inputOptionMoveUp)).toHaveCount(0);
+      await expect(q.getByTestId(testIds.shared.inputOptionMoveDown)).toHaveCount(0);
+    },
+
+    /**
+     * Assert that each selected row of the question matching `label`, with its Move up, Move down and Deselect buttons, lies inside the question's item and the viewport, and that the page is no wider than its viewport.
+     */
+    async expectSelectedRowsFit(label: string | RegExp): Promise<void> {
+      const q = questionLocator(label).first();
+      const selected = q.getByTestId(testIds.shared.inputOptionSelected);
+      const count = await selected.count();
+      expect(count, 'the question should list selected options').toBeGreaterThan(1);
+      for (let i = 0; i < count; i += 1) {
+        // reason: the selected row is the label's parent, which has no role and carries no test id; it is reached by the parent axis.
+        // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+        const row = selected.nth(i).locator('xpath=..');
+        const what = `selected row ${i + 1}`;
+        await geometry.expectInside(
+          row.getByTestId(testIds.shared.inputOptionMoveUp),
+          row,
+          `the Move up button of ${what}`
+        );
+        await geometry.expectInside(
+          row.getByTestId(testIds.shared.inputOptionMoveDown),
+          row,
+          `the Move down button of ${what}`
+        );
+        await geometry.expectInside(
+          row.getByRole('button', { name: /^Deselect / }),
+          row,
+          `the Deselect button of ${what}`
+        );
+        await geometry.expectInside(row, q, what);
+        await geometry.expectWithinViewportWidth(row, what);
+      }
+      await geometry.expectNoHorizontalOverflow();
+    },
+
+    /**
+     * Type `text` into the field of the displayed locale of the question matching `label`, key by key, without leaving the field.
+     */
+    async typeIntoQuestion(label: string | RegExp, text: string): Promise<void> {
+      const field = questionLocator(label).first().getByRole('textbox').first();
+      await expect(field).toBeEditable({ timeout: TIMEOUTS.page });
+      await field.click();
+      await page.keyboard.type(text);
+    },
+
+    /**
+     * Assert what the status line of the question matching `label` says, by its state.
+     */
+    async expectAutosaveStatus(
+      label: string | RegExp,
+      status: 'saving' | 'saved' | 'failed' | 'changed'
+    ): Promise<void> {
+      await expect(questionLocator(label).first().getByTestId(testIds.contestant.autosaveStatus)).toHaveAttribute(
+        'data-status',
+        status,
+        { timeout: PROFILE_SAVE_TIMEOUT }
+      );
+    },
+
+    /**
+     * Press the button the status line of the question matching `label` offers while it says `changed`, which saves the text again.
+     */
+    async saveAutosaveAgain(label: string | RegExp): Promise<void> {
+      const button = questionLocator(label).first().getByTestId(testIds.contestant.autosaveSaveAgain);
+      await expect(button).toBeEnabled({ timeout: TIMEOUTS.page });
+      await button.click();
+    },
+
+    /**
+     * Assert the text the field of the displayed locale of the question matching `label` shows.
+     */
+    async expectQuestionText(label: string | RegExp, text: string): Promise<void> {
+      await expect(questionLocator(label).first().getByRole('textbox').first()).toHaveValue(text, {
+        timeout: TIMEOUTS.page
+      });
+    },
+
+    /**
+     * Leave the page through the menu's home item, and assert that the entity's home is reached. A question about unsaved changes fails the step.
+     */
+    async leaveThroughMenuUnasked(): Promise<void> {
+      const raised: Array<string> = [];
+      const record = async (dialog: Dialog): Promise<void> => {
+        raised.push(dialog.type());
+        await dialog.dismiss();
+      };
+      page.on('dialog', record);
+      try {
+        await navMenu.openMobileNav();
+        await navMenu.menu.getByTestId(testIds.contestant.nav.home).click();
+        await expect(page).toHaveURL(contestantUrlOutsideRe('/profile'), { timeout: TIMEOUTS.slowPage });
+        expect(raised, 'leaving the page should ask nothing').toEqual([]);
+      } finally {
+        page.off('dialog', record);
+      }
+    },
+
+    /**
+     * Assert the category sections of the editable info questions, in their order: one per group, each named by its heading, its heading's text the group's name, and the questions inside it exactly the group's, in order.
+     */
+    async expectInfoCategoryGroups(groups: Array<{ name: string; questions: Array<RegExp> }>): Promise<void> {
+      const sections = page.getByTestId(testIds.contestant.profile.infoCategory);
+      await expect(sections).toHaveCount(groups.length, { timeout: TIMEOUTS.page });
+      for (const [i, group] of groups.entries()) {
+        const section = sections.nth(i);
+        await expect(section.getByTestId(testIds.contestant.profile.infoCategoryHeading)).toHaveText(group.name);
+        await expect(section).toHaveAccessibleName(group.name);
+        const items = section.getByTestId(testIds.contestant.profile.infoItem);
+        await expect(items).toHaveCount(group.questions.length);
+        for (const [j, label] of group.questions.entries()) {
+          await expect(items.nth(j)).toContainText(label);
+        }
+      }
+    },
+
+    /**
+     * Assert that the profile shows no category section and no category heading.
+     */
+    async expectNoInfoCategoryHeadings(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.profile.infoCategory)).toHaveCount(0);
+      await expect(page.getByTestId(testIds.contestant.profile.infoCategoryHeading)).toHaveCount(0);
+    },
+
+    /**
      * Assert NO profile-info-item matches any of `labels`.
      */
     async expectQuestionsAbsent(labels: Array<string | RegExp>): Promise<void> {
@@ -650,6 +919,14 @@ export function createContestantProfilePage(page: Page) {
     async commitQuestion(label: string | RegExp, value: string): Promise<void> {
       const q = questionLocator(label).first();
       await commit(q.getByRole('textbox').or(q.getByRole('spinbutton')).first(), value);
+    },
+
+    /**
+     * Locate the editable control of the question matching `label`: the control {@link commitQuestion} fills. Nothing is asserted.
+     */
+    getQuestionField(label: string | RegExp): Locator {
+      const q = questionLocator(label).first();
+      return q.getByRole('textbox').or(q.getByRole('spinbutton')).first();
     },
 
     /**

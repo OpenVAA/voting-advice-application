@@ -19,7 +19,7 @@
  *  - expectReturning(addressState) — the view tells a returning user that they have already registered, in its title and in the sentence for the address's state.
  *  - expectAddressTaken()      — the view's lead says that the address the user gave earlier is now used by another account.
  *  - expectSignInAddress(address) — the view shows the address the user signs in with, under its label.
- *  - expectAwaitingAddress(address) — the view shows the address awaiting its link, under "Awaiting confirmation".
+ *  - expectAwaitingAddress(address, locale) — the view shows the address awaiting its link, under "Awaiting confirmation" in the locale's words.
  *  - pressResend(address)      — give the address confirmation's one-mail-a-minute slot on the server back, then press "Send again"; focus stays on it.
  *  - expectResendRequested()   — "Send again" is unavailable, still focusable and described by its count, and the status region says a new email was requested.
  *  - expectNoAddressField()    — the view renders no address field.
@@ -46,7 +46,7 @@ const NAME_LOCALE = 'en';
 
 /** The view's sentences that a step asserts, read from the message source rather than copied. */
 const MESSAGES = messagesOf('contestantApp.identityProvider') as Record<
-  'nameRequired' | 'emailInUse' | 'emailInvited' | 'emailTakenNotice' | 'signInEmail' | 'awaitingConfirmation',
+  'nameRequired' | 'emailInUse' | 'emailInvited' | 'emailTakenNotice' | 'signInEmail',
   string
 > & {
   alreadyRegistered: Record<'none' | 'pending' | 'proved', string>;
@@ -215,10 +215,13 @@ export function createContestantIdentityProviderGate(page: Page) {
      * Assert that the view shows an address as the one awaiting its confirmation link: the address as text, under the label that says so.
      *
      * @param address - The address the user gave.
+     * @param locale - The locale the view is shown in; English when absent.
      */
-    async expectAwaitingAddress(address: string): Promise<void> {
+    async expectAwaitingAddress(address: string, locale = 'en'): Promise<void> {
       await expect(page.getByTestId(ids.address)).toHaveText(address);
-      await expect(container.getByRole('term')).toHaveText(MESSAGES.awaitingConfirmation);
+      await expect(container.getByRole('term')).toHaveText(
+        messageOf('contestantApp.identityProvider', 'awaitingConfirmation', locale)
+      );
     },
 
     /**

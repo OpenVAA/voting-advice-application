@@ -41,19 +41,22 @@ export interface ThemedScanEntry {
  *
  * A dark twin runs in a browser context that is created dark, so the whole document, the persistent layout chrome included, is dark from its first paint. The page is never switched to dark after it has rendered: a document switched so keeps its persistent chrome in the light colours, which `assertDarkThemeApplied` pins.
  *
+ * Playwright runs the tests of one file in separate workers when they are declared through different test types, and a `describe`'s hooks then run in each worker. A spec whose tests use an extended `test`, and whose hooks make shared state, passes that `test` as `on`, so the scans run in the same worker as its other tests and after them.
+ *
  * @param entry - The entry to scan.
+ * @param on - The test type the scans are declared through. @default Playwright's own `test`
  */
-export function declareLightAndDarkScans(entry: ThemedScanEntry): void {
-  test(`axe accessibility scan — ${entry.name}`, async ({ page }, testInfo) => {
+export function declareLightAndDarkScans(entry: ThemedScanEntry, on: typeof test = test): void {
+  on(`axe accessibility scan — ${entry.name}`, async ({ page }, testInfo) => {
     await entry.open?.(page);
     await assertAxeScan(page, toScanEntry(entry, entry.name, false), testInfo, entry.name);
   });
 
   // The anonymous describe scopes the colour scheme to this one test without adding a segment to its title.
-  test.describe(() => {
-    test.use({ colorScheme: 'dark' });
+  on.describe(() => {
+    on.use({ colorScheme: 'dark' });
 
-    test(`axe accessibility scan — ${entry.name} (dark)`, async ({ page }, testInfo) => {
+    on(`axe accessibility scan — ${entry.name} (dark)`, async ({ page }, testInfo) => {
       const label = `${entry.name}-dark`;
       await entry.open?.(page);
       await assertAxeScan(page, toScanEntry(entry, label, true), testInfo, label);

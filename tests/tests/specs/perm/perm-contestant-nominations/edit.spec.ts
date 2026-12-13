@@ -201,11 +201,11 @@ test.describe('contestant-nominations: editing existing nominations', () => {
         await startFrom(EDIT_ORGANIZATION_EDITOR.grant, 'seeded');
         await setAnswers(EDIT_ORGANIZATION_EDITOR.grant, { requiredInfo: false, opinions: [] });
         try {
-          // The alliance that is nominated in the open election carries no hint there; the unconfirmed one, which is nominated nowhere, does.
+          // Neither alliance carries a hint: not the one nominated in the open election, nor the unconfirmed one, which is nominated nowhere.
           await continueToDetails(contestantNominationEditor, EDIT_ORGANIZATION_EDITOR.grant);
           await contestantNominationEditor.expectCards([EDIT_ORGANIZATION_LIST_CARD, EDIT_ORGANIZATION_OPEN_CARD]);
           await contestantNominationEditor.expectParentHint(openCard, COAST_ALLIANCE_NAME.en, false);
-          await contestantNominationEditor.expectParentHint(openCard, INLAND_ALLIANCE_NAME.en, true);
+          await contestantNominationEditor.expectParentHint(openCard, INLAND_ALLIANCE_NAME.en, false);
           await contestantNominationEditor.chooseParent(openCard, 'entity', INLAND_ALLIANCE_NAME.en);
           await contestantNominationEditor.submit();
           await contestantNominationsPage.expectShown(EDIT_ORGANIZATION_EDITOR.grant);
@@ -530,7 +530,7 @@ test.describe('contestant-nominations: editing existing nominations', () => {
           await contestantNominationEditor.chooseConstituency(SOUTH_CONSTITUENCY_NAME.en);
           await contestantNominationEditor.continueFromConstituencies();
 
-          // One card, at the new constituency, naming the previous one, with the symbol and the party that are stored. The party is not nominated in the new constituency and says so.
+          // One card, at the new constituency, naming the previous one, with the symbol and the party that are stored. The party is not nominated in the new constituency and carries no hint.
           await contestantNominationEditor.expectStep('details');
           await contestantNominationEditor.expectCards([
             {
@@ -552,7 +552,7 @@ test.describe('contestant-nominations: editing existing nominations', () => {
             chosen: GREEN_PARTY_OPTION,
             focused: GREEN_PARTY_OPTION
           });
-          await contestantNominationEditor.expectParentHint(listCard, GREEN_ORGANIZATION_NAME.en, true);
+          await contestantNominationEditor.expectParentHint(listCard, GREEN_ORGANIZATION_NAME.en, false);
 
           // The save leaves one nomination, at the new constituency, which waits for confirmation.
           await contestantNominationEditor.submit();

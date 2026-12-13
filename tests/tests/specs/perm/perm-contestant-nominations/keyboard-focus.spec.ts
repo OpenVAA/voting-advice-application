@@ -1,13 +1,15 @@
 /**
  * @file keyboard-focus.spec.ts — perm-chain spec, one surface of the `perm-contestant-nominations` project.
  *
- * `keys:` is the parent group under the keyboard. `focus:` is where focus is after a navigation inside the editor.
+ * `keys:` is the parent group under the keyboard, and what the editor's controls, regions and lists expose to assistive technology: names, descriptions, live roles and list roles. `focus:` is where focus is after a navigation inside the editor.
  *
  * The dataset, the sessions, the order of the tests and the rigidity contract every spec of this folder keeps are described in `helpers.ts`.
  */
 
 import {
   candidateToOpenCard,
+  continueToDetails,
+  EDIT_CANDIDATE_LIST_CARD,
   LISTED_PARTIES,
   NEW_LIST_CARD,
   NEW_OPEN_CARD,
@@ -21,6 +23,7 @@ import {
   test
 } from '../../../fixtures/contestant/perm-contestant-nominations';
 import {
+  EDIT_CANDIDATE_EDITOR,
   LIST_ELECTION_NAME,
   NEW_CANDIDATE_EDITOR,
   NORTH_CONSTITUENCY_NAME,
@@ -40,6 +43,20 @@ test.afterAll(async () => {
 test.describe('contestant-nominations: the parent group under the keyboard, and focus after a navigation', () => {
   test.describe("as the unnominated candidate's editor", () => {
     test.use({ storageState: NEW_CANDIDATE_EDITOR.storageStatePath });
+
+    test(
+      'keys: the parent group is named by its legend and its Required mark, each hint describes its option, and the message region and the cards are announced',
+      { tag: '@nomination-definition' },
+      async ({ contestantNominationEditor }) => {
+        const openCard = { election: OPEN_ELECTION_NAME.en };
+        await startFrom(NEW_CANDIDATE_EDITOR.grant, 'none');
+        await candidateToOpenCard(contestantNominationEditor);
+        await contestantNominationEditor.expectParentGroupNames(openCard, { required: true });
+        await contestantNominationEditor.expectMessageRegionLive();
+        await contestantNominationEditor.expectCardsAreAList();
+        await contestantNominationEditor.expectNoDialog();
+      }
+    );
 
     test(
       'keys: the parent group is one tab stop, the arrow keys move and choose, and Other chosen by arrow leaves focus on its radio',
@@ -132,6 +149,32 @@ test.describe('contestant-nominations: the parent group under the keyboard, and 
         await contestantNominationEditor.expectStep('details');
         await contestantNominationEditor.expectCards([NEW_OPEN_CARD]);
         await contestantNominationEditor.expectFocusOn({ on: 'heading' });
+        await contestantNominationEditor.expectNoDialog();
+      }
+    );
+  });
+
+  test.describe("as the nominated candidate's editor", () => {
+    test.use({ storageState: EDIT_CANDIDATE_EDITOR.storageStatePath });
+
+    test(
+      "keys: Keep is described by the removed line, and the home's tasks, the view's nominations and the cards are lists",
+      { tag: '@nomination-definition' },
+      async ({ contestantEntityHomePage, contestantNominationEditor, contestantNominationsPage }) => {
+        const listCard = { election: LIST_ELECTION_NAME.en };
+        await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
+        await contestantEntityHomePage.open();
+        await contestantEntityHomePage.expectLanded(EDIT_CANDIDATE_EDITOR.grant);
+        await contestantEntityHomePage.expectTasksAreAList();
+        await contestantNominationsPage.open(EDIT_CANDIDATE_EDITOR.grant);
+        await contestantNominationsPage.expectCardCount(1);
+        await contestantNominationsPage.expectListIsAList();
+        await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
+        await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+        await contestantNominationEditor.expectCardsAreAList();
+        await contestantNominationEditor.remove(listCard);
+        await contestantNominationEditor.expectKeepDescribedByRemovedLine(listCard);
+        await contestantNominationEditor.cancel();
         await contestantNominationEditor.expectNoDialog();
       }
     );

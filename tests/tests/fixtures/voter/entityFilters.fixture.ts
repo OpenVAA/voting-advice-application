@@ -11,6 +11,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { disclosureToggle, expandDisclosure } from '../../utils/disclosure';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
@@ -169,7 +170,7 @@ export function createEntityFilters(page: Page) {
        * Single filter row by accessible name (regex/string) or indexer.
        * Returns a per-filter API surface scoped to that row.
        *
-       * Auto-expands the filter row if it's currently collapsed (EntityFilters defaults `defaultExpanded` to false for non-active / non-text filters — see EntityFilters.svelte:55). The Expander surface controls visibility via an internal checkbox toggle; clicking the filter's "Expand or collapse this section" checkbox shows the inner options.
+       * Auto-expands the filter row if it's currently collapsed (EntityFilters defaults `defaultExpanded` to false for non-active / non-text filters — see EntityFilters.svelte:55). The row's Expander is a disclosure button whose `aria-expanded` carries the state; clicking it while it reads "false" shows the inner options.
        */
       async getFilter(target: Target): Promise<ReturnType<typeof createFilter>> {
         const rows = this.getFilters();
@@ -180,14 +181,9 @@ export function createEntityFilters(page: Page) {
         } else {
           row = rows.filter({ hasText: target as RegExp | string }).first();
         }
-        // Auto-expand if collapsed. Expander uses a checkbox-toggle internally; check the state and click to expand if needed.
         // Hard-assert toggle visibility (per fixture rigidity contract) before reading state — no `.catch(() => true)` swallowing a frontend regression that would surface as zero-options downstream.
-        const toggle = row.getByRole('checkbox', { name: /expand or collapse/i }).first();
-        await expect(toggle).toBeVisible({ timeout: 2_000 });
-        const isExpanded = await toggle.isChecked();
-        if (!isExpanded) {
-          await toggle.click();
-        }
+        await expect(disclosureToggle(row)).toBeVisible({ timeout: 2_000 });
+        await expandDisclosure(row);
         return createFilter(row);
       },
 

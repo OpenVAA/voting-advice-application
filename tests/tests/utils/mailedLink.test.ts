@@ -304,7 +304,7 @@ describe('openMailedLink', () => {
   const LINK = `${RUN_ORIGIN}${PATH_AND_QUERY}`;
 
   /**
-   * A page that records each thing done to it. `goto` puts the browser on the confirm page, and a click on Continue moves it to the Contestant App's root.
+   * A page that records each thing done to it. `goto` puts the browser on the confirm page, `evaluate` answers that the page has hydrated, and a click on Continue moves it to the Contestant App's root.
    *
    * @param options.leavesOnContinue - Whether a click on Continue moves the browser off the confirm page.
    */
@@ -339,6 +339,10 @@ describe('openMailedLink', () => {
         if (id !== ids.page) throw new Error(`the helper looked for ${id} on the page`);
         return root;
       },
+      evaluate: async () => {
+        done.push('wait for the page to hydrate');
+        return true;
+      },
       url: () => current
     };
     return { page: page as unknown as Page, done, gotoArguments };
@@ -348,12 +352,12 @@ describe('openMailedLink', () => {
     vi.restoreAllMocks();
   });
 
-  it('goes to the link as it is given, waits for the confirm page, presses Continue and returns once the browser has left the page', async () => {
+  it('goes to the link as it is given, waits for the confirm page and its hydration, presses Continue and returns once the browser has left the page', async () => {
     const { page, done, gotoArguments } = recordingPage();
 
     await openMailedLink(page, LINK);
 
-    expect(done).toEqual(['goto', 'wait for the page visible', 'click continue']);
+    expect(done).toEqual(['goto', 'wait for the page visible', 'wait for the page to hydrate', 'click continue']);
     expect(gotoArguments).toHaveLength(1);
     expect(gotoArguments[0] === LINK, 'the URL went to goto unchanged').toBe(true);
     expect(new URL(page.url()).pathname).toBe('/en/contestant');

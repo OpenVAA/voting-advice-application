@@ -6,9 +6,11 @@ import {
   signInThenLoseEveryGrant,
   test
 } from '../../fixtures/admin/admin-account-flows';
+import { contestantListAddress, createAdminContestantsList } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
+import { ADMIN_LOGIN_REDIRECT_TIMEOUT } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { declareEntryScans } from '../../utils/entryAxeScan';
 import { ADMIN_ENTRY_SCAN_ADDRESS_PREFIX, ADMIN_FLOWS_CANDIDATE_EXTERNAL_ID } from '../../utils/invitationConstants';
@@ -30,7 +32,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - An admin invited to the project, with no account, starts from the Admin App's login: "I have not set a password yet" leads to the forgot-password page, the address is typed there and the request is sent. The "email sent" page shows the recovery wording and the address; the mailed link names the Admin App, and opened it shows the Admin App's set-password view, after which the Admin home renders.
  * - A project admin with an account and a password who forgot it presses "Forgot Password?" on the Admin App's login and sends the request; the recovery link names the Admin App and lands on its password-reset page, where a new password is set and the Admin home renders. Signed out again, the old password is refused at the Admin login and the new one admitted.
  * - An admin of the suite project's account, who holds no grant on the project itself, recovers a password the same way: an account grant on the project's account earns the recovery mail. So does a global admin, whose one grant is at global scope.
- * - An admin invited to the project, with no account, starts from the Contestant App's forgot-password page. The mailed link names no app and lands in the Contestant App, which sends a session whose grants open only the Admin App on to the Admin home: the Admin App's set-password view is shown there and the Contestant App's never is.
+ * - An admin invited to the project, with no account, starts from the Contestant App's forgot-password page. The mailed link names no app and lands in the Contestant App, which sends a session whose grants open only the Admin App on to the Admin App's contestant list: the Admin App's set-password view is shown there and the Contestant App's never is, and once a password is saved the list is shown.
  * - A project admin with a password who is also the editor of the spec's reserved candidate signs in to the Admin App and reaches its home, and, signed out, signs in to the Contestant App with the same password and reaches the candidate's home there.
  * - A candidate invited by email, with no account, starts from the Admin App's login: "I have not set a password yet" leads to its forgot-password page and the request is sent. The mailed link names the Admin App, but the claim gives the user only the candidate's editor grant, so the link lands in the Contestant App, which asks for a password; once one is saved the Contestant App's set-password view is gone, and the password signs the user in to the Contestant App.
  * - An admin of another project only, whose one grant is on the stack's default project, is refused at the Admin App's login with the message that the user is not authorized, and holds no session: a grant counts in this project only when it is on the project, on its account or at global scope.
@@ -233,7 +235,6 @@ test.describe("the Admin App's account flows", () => {
   test("an invited project admin who asks for a link on the Contestant App's forgot-password page is sent to the Admin App and sets a password there", async ({
     page,
     invitationFlow,
-    adminLoginPage,
     adminSetPasswordGate,
     contestantForgotPasswordPage,
     contestantSetPasswordGate
@@ -253,7 +254,8 @@ test.describe("the Admin App's account flows", () => {
     await adminSetPasswordGate.expectEmail(email);
     await adminSetPasswordGate.setPassword(CHOSEN_PASSWORD);
 
-    await adminLoginPage.expectAdminHome();
+    await expect(page).toHaveURL(new RegExp(`${contestantListAddress()}$`), { timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT });
+    await createAdminContestantsList(page).expectLoaded();
     expect(await invitationFlow.grantRowsOf(email)).toEqual([invitationFlow.projectGrant('admin')]);
   });
 

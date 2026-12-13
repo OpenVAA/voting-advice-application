@@ -66,7 +66,7 @@ export function createResultsPage(page: Page) {
      * Requires an already-located voter session (an unlocated /results bounces through the selector chain).
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'Results', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'Results', locale }) || '/');
       await expectPageVisible(true);
     },
 
