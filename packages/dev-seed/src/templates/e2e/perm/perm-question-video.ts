@@ -7,7 +7,13 @@
  *   - q-cat 2: q4 (no video)
  *   - q-cat 3: q5 (video)
  *
- * `customData.video` (`VideoContent`, per `packages/app-shared/src/data/customData.type.ts`) is attached to q1, q3, q5 ONLY — NEVER on the category intros (the matrix asserts that the question video and the category-intro video are distinct surfaces). The video is INFO ABOUT the question (rendered by the standalone `Video` component, not the hero `<figure>`), so the URLs are PLACEHOLDERS — the spec asserts visibility/attachment of the rendered Video instance, NOT playback.
+ * `customData.video` (`VideoContent`, per `packages/app-shared/src/data/customData.type.ts`) is attached to q1, q3, q5 ONLY — NEVER on the category intros (the matrix asserts that the question video and the category-intro video are distinct surfaces). The video is INFO ABOUT the question (rendered by the standalone `Video` component, not the hero `<figure>`). The three carriers cover the three video shapes:
+ *
+ *   - q1: a configured 16:9 `aspectRatio`.
+ *   - q3: a configured 16:9 `aspectRatio` and `waitingSources`, a one-second 9:16 waiting loop.
+ *   - q5: no `aspectRatio`, so the box is fitted to its container (default `center` alignment); its main clip has a 0.8 ratio.
+ *
+ * The URLs are `/e2e-placeholder/**` paths that no server answers: the spec intercepts them with `serveVideoMedia` (tests/tests/fixtures/shared/video.fixture.ts) and serves tiny generated media for them, keyed on the clip label (`q1`, `q3`, `q3-loop`, `q5`).
  *
  * `questions.categoryIntros.show = true` (overriding the MINIMAL base default of `false`) so the 3-category intro walk is visible to the voter slice.
  *
@@ -24,21 +30,34 @@ import {
   MINIMAL_BASE_APP_SETTINGS
 } from './shared';
 import { SEED_ELECTION_DATE } from '../../../ctx';
-import type { VideoContent } from '@openvaa/app-shared';
+import type { VideoAlignment, VideoContent } from '@openvaa/app-shared';
 import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-qvid-';
 
+/** Options of {@link placeholderVideo}. */
+interface PlaceholderVideoOptions {
+  /** The waiting-loop sources. Omitted by default. */
+  waitingSources?: Array<string>;
+  /** The configured ratio. Default `16 / 9`; `null` omits the key, so the video is fitted to its container. */
+  aspectRatio?: number | null;
+  /** Which part of a fitted video stays visible. Omitted by default. */
+  alignment?: VideoAlignment;
+}
+
 /**
- * A placeholder `VideoContent`. Distinct titles per carrier so a spec can disambiguate which question's video rendered. No real network is hit — the assertions test visibility/attachment, not playback.
+ * A placeholder `VideoContent` whose URLs are `/e2e-placeholder/<label>.*`. Distinct titles per carrier so a spec can disambiguate which question's video rendered.
  */
-function placeholderVideo(label: string): VideoContent {
+function placeholderVideo(label: string, options: PlaceholderVideoOptions = {}): VideoContent {
+  const { waitingSources, aspectRatio = 16 / 9, alignment } = options;
   return {
     title: `[VIDEO-${label}] Placeholder question video ${label}`,
     sources: [`/e2e-placeholder/${label}.webm`, `/e2e-placeholder/${label}.mp4`],
     captions: `/e2e-placeholder/${label}.vtt`,
     poster: `/e2e-placeholder/${label}-poster.jpg`,
-    aspectRatio: 16 / 9
+    ...(waitingSources ? { waitingSources } : {}),
+    ...(aspectRatio === null ? {} : { aspectRatio }),
+    ...(alignment ? { alignment } : {})
   };
 }
 
@@ -154,7 +173,11 @@ export const permQuestionVideoTemplate: Template = {
         name: { en: '[QU3-VIDEO] Opinion 3 — has video.' },
         choices: LIKERT_5_EN,
         category: { external_id: `${P}qc-1` },
-        custom_data: { video: placeholderVideo('q3') },
+        custom_data: {
+          video: placeholderVideo('q3', {
+            waitingSources: ['/e2e-placeholder/q3-loop.webm', '/e2e-placeholder/q3-loop.mp4']
+          })
+        },
         allow_open: false,
         required: true,
         sort_order: 2
@@ -175,7 +198,7 @@ export const permQuestionVideoTemplate: Template = {
         name: { en: '[QU5-VIDEO] Opinion 5 — has video.' },
         choices: LIKERT_5_EN,
         category: { external_id: `${P}qc-3` },
-        custom_data: { video: placeholderVideo('q5') },
+        custom_data: { video: placeholderVideo('q5', { aspectRatio: null }) },
         allow_open: false,
         required: true,
         sort_order: 4
