@@ -1570,6 +1570,17 @@ SELECT
 SELECT
   reset_role ();
 
+-- Another project's link row, so the count below holds whatever other projects the database records.
+INSERT INTO
+  public.admin_audit_log (project_id, entity_type, entity_id, action)
+VALUES
+  (
+    test_id ('project_b'),
+    'candidate',
+    test_id ('candidate_b'),
+    'link.copy'
+  );
+
 SELECT
   is (
     (
@@ -1578,7 +1589,8 @@ SELECT
       FROM
         public.admin_audit_log
       WHERE
-        action LIKE 'link.%'
+        project_id = test_id ('project_a')
+        AND action LIKE 'link.%'
     ),
     0,
     'ADMIN-READS: a link request writes no audit row: the Edge Function records the link once it exists'
