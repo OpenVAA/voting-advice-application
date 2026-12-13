@@ -30,4 +30,35 @@
 
 ## Run
 
-(Filled in after the run.)
+Command (one hold, from `/home/user/wt-244`, detached and polled; `E2E_SLOW_HOST=1`):
+
+```
+flock -o /tmp/claude-0/openvaa-stack.lock bash -c 'cd /home/user/wt-244 && G=.planning/workstreams/admin-content/phases/244-question-interchange-format/scripts/applied-gate.sh && (docker ps --format "{{.Names}}" | command grep -qx supabase_edge_runtime_openvaa-local || (yarn db:stop && yarn db:start)) && yarn db:reset && $G 05-full with-00029 && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/244-full --no-db-reset --no-watch'
+```
+
+Hold acquired 2026-12-13T14:32:46Z (the lock was free). The edge runtime container was not up, so the hold ran
+`yarn db:stop && yarn db:start` before the reset. Gate line (`evidence/244-applied-versions.txt`):
+
+`2026-12-13T14:33:05Z bc2547025 05-full applied=[00001 … 00027 00028 00029] PASS` (all 29 versions, `00028` applied
+because `00028_question_integrity_guards.sql` is committed on HEAD).
+
+## Result
+
+| Field | Value |
+|---|---|
+| Run dir | `/home/user/wt-244/tests/e2e-runs/244-full` |
+| HEAD (`head`) | `bc2547025a1d0f90481922b373fd0e17e952a3eb` (contains 244-01..05's commits and 241-01..08's) |
+| Started / ended | 2026-12-13T14:33:05Z / 2026-12-13T15:26:39Z (Playwright 52.9 min, 3 workers under `E2E_SLOW_HOST=1`) |
+| Wrapper exit | 0 (hold exit 0); preflight failures 0, successes 1; restore ok; no `VOID-host-suspend.txt` |
+| Counts (`node tests/scripts/e2e-evidence.mjs tests/e2e-runs/244-full`) | total 1028, passed 1028, failed 0, flaky 0, skipped 0, didNotRun 0 |
+| Expected | passed 1028, skipped 0 — **met** |
+
+## Per-project reconciliation against `243-full`
+
+Baseline: `/home/user/wt-243/tests/e2e-runs/243-full/summary.json` (`byProject`) and `results.json`.
+
+- `byProject` counts (total, passed, failed, flaky, skipped, didNotRun; `durationMs` ignored) compared for all 138
+  projects of each run: **0 differ**, no project added or removed.
+- Test titles (project :: suite path > title, from `results.json`): 1028 in each, **0 added, 0 removed**.
+
+`244-full` is the new last full run on record.
