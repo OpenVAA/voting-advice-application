@@ -2028,7 +2028,7 @@ describe('SupabaseDataProvider', () => {
       expect(cd(result.questions[3]).allowOpen).toBe(false); // explicit JSONB wins over column
     });
 
-    it("resolves the locale-keyed arguments, info sections and terms to the requested locale's lists", async () => {
+    it("resolves the locale-keyed arguments and info sections to the requested locale's lists and keeps a list stored without locales", async () => {
       const fiArguments = [{ type: 'likertPros', arguments: [{ content: 'Puolesta' }] }];
       const svArguments = [{ type: 'likertPros', arguments: [{ content: 'För' }] }];
       const enSections = [{ title: 'Background', content: '<p>Body</p>' }];
@@ -2064,7 +2064,7 @@ describe('SupabaseDataProvider', () => {
 
       expect(customData.arguments).toEqual(fiArguments);
       expect(customData.infoSections).toEqual(enSections);
-      expect(customData).not.toHaveProperty('terms');
+      expect(customData.terms).toEqual([{ triggers: ['x'], content: 'not keyed by locale' }]);
     });
 
     it('bridges custom_data.min/max into top-level min/max for number questions but not for text questions', async () => {
