@@ -165,3 +165,63 @@ issues:
 ## Recommendation
 
 1 blocker requires revision, as three text edits in plan 01; no re-planning is needed. The warnings are text edits in plans 01, 02, 04, 05 and 06.
+
+## Second check
+
+**Result: VERIFICATION PASSED.** Plans checked: 7, at `612ccb6ce` (the revision; `git diff f68481226 HEAD` over the phase directory). 0 blockers, 0 warnings, 5 notes that need no planner revision.
+
+Evidence is from reading the revised plans and the tree. Docker was not running: no stack, no SQL, no pgTAP and no unit test was run. Two things were executed: `gsd-sdk query verify.plan-structure` on each plan, and the two `pgrep` patterns in a shell (note N4).
+
+### The eight earlier issues
+
+| Issue | Closed | What was checked |
+|---|---|---|
+| Blocker 1, file 72 | yes | `72-admin-nomination-actions.test.sql` 846 to 857 is the count `WHERE project_id = test_id ('project_a')` expecting 0, so `AND entity_id IS NOT NULL` fits; `plan (97)` at line 22. The file is in plan 01's `files_modified`, in Task 3's `<files>`, `<read_first>`, `<behavior>`, action (red first, one predicate, rebase note) and acceptance criteria, in truth 8, in Task 4's SUMMARY list, and in research Pitfall 4. The edit sits in Task 3 and not Task 2 because the split moved the triggers there. Operator round A2's other box says the predicate stays and was then not seen red. |
+| W1, service role | yes (closed, not reworded) | `REVOKE INSERT, UPDATE, DELETE, TRUNCATE ... FROM service_role` in `schema/` and the migration, pinned by `has_table_privilege` for all three roles with SELECT kept; truth 5, T-266-05 and a new trust boundary agree. Precedent in the tree: `306-project-domains.sql` 278 to 280 with its pin at `80-project-domains.test.sql` 449. The only TypeScript uses of the table are the two readers (`adminContestants.fixture.ts:481`, `perm-candidate-editing.ts:271`), both `entity_id` filters, both read-only. No pgTAP file writes the table while the role is `service_role` (the spans of file 66 at 530 and 646 only read it after `reset_role`; 70:1061 and 71:295 run as the owner). `private.audit_record` and `audit_record_as` are `SECURITY DEFINER`, and a cascade's delete runs as the referencing table's owner, as the plan says. |
+| W2, disclosure | yes | Operator round A3 states the acceptance and offers a located box; `private.project_account_id` exists and `authenticated` may execute it (`305-invitations.sql` 71 and 84). The `email` grep gate is in Task 3's acceptance criteria, reads code lines only, and truth 3 carries it. The header text for `fields` on settings rows is in Task 1. |
+| W3, revoke pin and permission rule | yes | `user_can` reads the grant's own matrix row first (`301-auth-functions.sql` 607 to 609) and the row for `(entity, admin)` is the empty fall-through (271); `private.grant_reaches_project` reaches a project from any entity grant (548), so `entity_admin_a` is listed with an empty set, which is what the revised rule, the new assertion and control (c) of Task 1 say. `grants` admits the shape (`300-auth-tables.sql` 27 to 40). The no-arm refusal is pinned for `admin_a` and `super_admin`, with control (c) of Task 2. |
+| W4, wave 2 | yes | Plan 04 hands back when Docker is down and may not run `openvaa-stack-up`. The second `pgrep` is in plan 01's constraints, which plans 02 and 03 take over by reference (02:82, 03:71), and in plan 06. `yarn db:reset` runs `supabase db reset` and `test:db` runs `supabase test db` (`apps/supabase/package.json` 9 and 16), so the pattern matches them; neither `check-bootstrap.sh` nor `check-schema-equivalence.sh` holds either string, so plan 04 in parallel does not trip plan 02's guard. Plan 06 depends on `266-04`. `infra/README.md` is in plan 04 (rows at 175 and 176; no test pins those rows). |
+| W5, flag control | yes | Both runs are in plan 06's action and acceptance criteria. The data writer's file reads `process.env.SUPABASE_URL` directly (41 to 46) and `vitest.config.ts` loads no `.env`, so `env -u` does unset it. |
+| W6, file ownership | yes | `supabaseAdapter.ts:114` says "all fourteen scoped tables"; the note is in plan 05's SUMMARY list. Plan 06 limits its README and workflow edits to added blocks, with an acceptance criterion for `main.yaml`. |
+| W7, scope and verify | yes | Task 1 is split (table, constraints, indexes, privileges; then policy and writer); `yarn typecheck` is in Task 1's `<automated>`; both readers are named; the after-reset rule is in the control constraint; `set_project_status` has a `scoped-by-identity` disposition, which the guard's check 4 does not hold to a key (`assert-project-scoped-queries.mjs` 202 to 205). |
+
+### What the revision changed, checked for new defects
+
+- **Plan 01, four tasks.** Each intermediate commit is coherent: after Task 1 the old one-arm policy still stands over nullable columns and denies a row with no project; the three indexes that advisor 0001 wants come with their foreign keys in Task 1; file 83 grows by section and its `plan(n)` with it; file 72 first goes red in Task 3, where it is edited. Renumbered references inside plan 01 (objective, the operator-round paragraph, "Task 3's grep gate", "SUMMARY contents listed in Task 4", the threat register's controls) and every plan 01 reference in the operator round (Q4, A2, A3 twice, P1) and in the research name the right task.
+- **Plan 06's dependency.** `["266-04", "266-05"]`, wave 5 = max(2, 4) + 1. Q1 "No" is the same instruction in three places (operator round Q1, plan 04's objective, plan 06 Task 2 `<read_first>`): delete plan 04 and remove it from the `depends_on` of 06 and 07. Plan 07 depends on `266-04` and `266-06`.
+- **Structure.** `verify.plan-structure` is valid for all seven, with no errors or warnings; task counts 4, 3, 2, 1, 3, 2, 2; every task has files, action, verify and done; each file ends at `</output>`. Waves 1, 2, 3, 2, 4, 5, 6 follow the dependencies. The seven requirement ids are in the frontmatter as before.
+- **Requirement narrowings.** Q2 and A7 now say in the operator round that their ★ narrows ACC-02 and ACC-06, and plan 07 writes both into REQUIREMENTS.md and the SUMMARY.
+
+### Notes (no revision needed; each can go to the executor as one line)
+
+- **N1, plan 02 Task 1, the equality assertion for `entity_admin_a`.** The pinned right-hand side, `SELECT array_agg(v ORDER BY v) ... WHERE public.user_can(...)`, is NULL when no verb holds, while the reply's `permissions` is `[]`. Written literally the assertion is red after the function exists. Wrap the aggregate in `COALESCE(..., '{}')`. Control (c) is red either way.
+- **N2, operator round, plan 02's task numbers.** Lines 30, 36, 97 and 103 place `admin_project_people` in "plan 266-02 Task 2" (it is Task 1), line 116 says "Tasks 2 and 3" for the `RAISE` codes (Tasks 1 and 2), and line 164 says A6 is proven in "Task 3" (Task 2). These predate the revision and bind only if a non-★ box is ticked; each change also names its function and file.
+- **N3, plan 05 Task 2.** The new disposition is written `'... the project''s account'`. In the `.mjs` file that is two adjacent string literals; the file's own form is double quotes (line 309). The "(quote as the file does)" remark stands only after the `get_user_projects` entry.
+- **N4, the first `pgrep`.** Measured here: `pgrep -f "supabase (db reset|test db)"` does not match the shell that runs it (exit 1 with nothing running). `pgrep -f e2e-run.sh` and `pgrep -f playwright`, run inside a compound command, match that command's own shell, so the guard reports a run that does not exist. The plans already tell the executor to name the process with `ps -o pid,args -p <pid>`, which shows it; run each `pgrep` as its own command. This text predates the revision.
+- **N5, plan 01's size.** Four tasks and 17 listed files (10, 10, 9 and 1 per task, mostly the same migration, manifest, test, types and docs files recurring; three of the 17 are expected to stay untouched). That is the split the first check asked for, and Task 4 is gates only. The red records and control outputs of Tasks 1 to 3 are all needed in Task 4's SUMMARY: the executor should write each into the SUMMARY file as it is produced rather than carry it.
+
+### Coverage
+
+| Requirement | Plans | Status |
+|---|---|---|
+| ACC-01 | 02, 06, 07 | covered |
+| ACC-02 | 02, 06, 07 | covered at the ★ (Q2 narrowing named) |
+| ACC-03 | 02, 06, 07 | covered |
+| ACC-04 | 03, 06, 07 | covered |
+| ACC-05 | 01, 02, 04, 06, 07 | covered |
+| ACC-06 | 05, 06, 07 | covered at the ★ (A7 narrowing named) |
+| ACC-07 | 05, 06, 07 | covered |
+
+| Plan | Tasks | Files | Wave | Status |
+|---|---|---|---|---|
+| 01 | 4 | 17 | 1 | valid |
+| 02 | 3 | 10 | 2 | valid |
+| 03 | 2 | 8 | 3 | valid |
+| 04 | 1 | 4 | 2 | valid |
+| 05 | 3 | 9 | 4 | valid |
+| 06 | 2 | 5 | 5 | valid |
+| 07 | 2 | 4 | 6 | valid |
+
+```yaml
+issues: []
+```

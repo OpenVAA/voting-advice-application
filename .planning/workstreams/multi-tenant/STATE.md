@@ -2,17 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-current_plan: N/A
-status: planning
-stopped_at: Wave A done except Phase 264's hosted apply (operator); wave B (265-268) next
-last_updated: "2026-12-13T12:00:00.000Z"
-last_activity: 2026-12-13 -- Roadmap created
+status: executing
+stopped_at: "Phase 266 planned (7 plans, plan check passed on the second round); its operator round is open, plans written at the ★; 265, 267 and 268 not planned"
+last_updated: "2026-12-13T19:14:20.331Z"
+last_activity: 2026-12-13 -- Phase 266 planning complete
 progress:
   total_phases: 15
   completed_phases: 4
-  total_plans: 0
-  completed_plans: 0
-  percent: 27
+  total_plans: 23
+  completed_plans: 16
+  percent: 33
 ---
 
 # Project State
@@ -27,9 +26,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 265 of 274 (Request-Scoped Project Resolution) — next; 266 can start now, 265, 267 and 268 build on review-branch fixes
-Plan: —
-Status: Phases 260 to 263 complete; 264 built and tested, hosted apply pending
-Last activity: 2026-12-13 — Roadmap created: 15 phases (260-274) in four waves, 41/41 requirements mapped; verification review the same day corrected TEN-04, INFRA-02, INFRA-04 and CLOSE-03 and added TEN-06 and ACC-07 (43/43); the operator's rulings on it added RES-06 and OBS-01 (45/45)
+Plan: Phase 266 — 7 plans in 6 waves, checked (`266-PLAN-CHECK.md`, passed on the second round); `266-OPERATOR-ROUND.md` open, every plan written at its ★
+Status: Ready to execute
+Last activity: 2026-12-13 -- Phase 266 planning complete
 
 Progress: [░░░░░░░░░░] 0%
 
