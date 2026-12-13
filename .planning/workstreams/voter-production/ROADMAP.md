@@ -138,7 +138,7 @@ Plans:
 Plans:
 
 **Wave 1**
-- [ ] 221-01-PLAN.md — Reword VIDEO-03 / SC 3; write 221-AUDIT.md (findings A1–A35, decisions)
+- [x] 221-01-PLAN.md — Reword VIDEO-03 / SC 3; write 221-AUDIT.md (findings A1–A35, decisions)
 - [ ] 221-02-PLAN.md — `VideoContent` waitingSources/alignment/optional aspectRatio; `video.waitingLoop`/`video.startMode` settings, schema, docs
 - [ ] 221-03-PLAN.md — `reportClientError` + `toReportableMediaError` on the client error relay; shared jsdom media stub
 
@@ -280,7 +280,7 @@ Plans:
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
-| 221. Video Audit and Player Rework | v2.20 | 0/15 | Not started | - |
+| 221. Video Audit and Player Rework | v2.20 | 1/15 | In Progress|  |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
