@@ -11,6 +11,7 @@ import { reportClientError } from '#lib/clientErrors/reporter.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { rejectWith, stubMediaPlayback } from '#lib/testing/media.ts';
 import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
+import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
 import type * as ReporterModule from '#lib/clientErrors/reporter.ts';
 import type { VideoMode } from './Video.type';
 
@@ -643,5 +644,102 @@ describe('Video — media attributes and errors', () => {
     const [error, kind] = vi.mocked(reportClientError).mock.calls[0];
     expect((error as Error).name).toBe('MediaErrNoSource');
     expect(kind).toBe('error');
+  });
+});
+
+////////////////////////////////////////////////////////////////////////////////
+// The load-error panel
+////////////////////////////////////////////////////////////////////////////////
+
+/** Long enough for the watchdog to find the video stalled, with a margin. */
+const TIME_TO_ERROR = VideoErrorWatchdog.ERROR_DELAY + 2 * VideoErrorWatchdog.CHECK_INTERVAL;
+
+/**
+ * Give elements an `animate` that finishes after its duration on the (fake) timers, as a browser's Web Animations would. jsdom has none, and Svelte's transitions run on it.
+ */
+function stubAnimate(): void {
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    value: (_keyframes: unknown, { duration = 0 }: { duration?: number } = {}) => {
+      const animation = {
+        onfinish: null as (() => void) | null,
+        currentTime: 0,
+        playState: 'running',
+        effect: null,
+        cancel: () => undefined
+      };
+      setTimeout(() => animation.onfinish?.(), duration);
+      return animation;
+    }
+  });
+  teardown.push(() => Reflect.deleteProperty(Element.prototype, 'animate'));
+}
+
+/** Mount a player whose video loads and is asked to play but never advances, so that the error panel shows. */
+async function renderStalled(): Promise<ReturnType<typeof render>> {
+  stubAnimate();
+  spyPlay();
+  const rendered = await renderLoaded(CONTENT);
+  await vi.advanceTimersByTimeAsync(TIME_TO_ERROR);
+  flushSync();
+  return rendered;
+}
+
+/** The error panel of a mounted player, if rendered. */
+function errorPanelOf(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>('[role="status"]');
+}
+
+/** A button's accessible name: its `aria-label`, or else its text without the parts hidden from assistive tech. */
+function accessibleNameOf(button: HTMLButtonElement): string {
+  const label = button.getAttribute('aria-label');
+  if (label) return label;
+  const copy = button.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return copy.textContent?.trim() ?? '';
+}
+
+/** The panel's close control, found by its accessible name. */
+function closeOf(root: HTMLElement): HTMLButtonElement {
+  return [...errorPanelOf(root)!.querySelectorAll('button')].find((b) => accessibleNameOf(b) === 'common.close')!;
+}
+
+describe('Video — the load-error panel', () => {
+  it('is a status without a redundant aria-live', async () => {
+    const { root } = await renderStalled();
+    const panel = errorPanelOf(root)!;
+    expect(panel).not.toBeNull();
+    expect(panel.hasAttribute('aria-live')).toBe(false);
+  });
+
+  it('keeps its wording and offers the transcript and a close control, but no retry', async () => {
+    const { root } = await renderStalled();
+    const panel = errorPanelOf(root)!;
+    expect(panel.textContent).toContain('components.video.error');
+    expect([...panel.querySelectorAll('button')].map(accessibleNameOf)).toEqual([
+      'components.video.showTranscript',
+      'common.close'
+    ]);
+  });
+
+  it('has a close control named common.close, an icon button, which hides the panel', async () => {
+    const { root } = await renderStalled();
+    const close = closeOf(root);
+    expect(close.getAttribute('aria-label')).toBe('common.close');
+    expect(close.textContent?.trim()).toBe('');
+    close.click();
+    flushSync();
+    await vi.advanceTimersByTimeAsync(1_000);
+    flushSync();
+    expect(errorPanelOf(root)).toBeNull();
+  });
+
+  it('is removed without a fade under reduced motion', async () => {
+    const { root } = await renderStalled();
+    preferReducedMotion();
+    closeOf(root).click();
+    flushSync();
+    await settle();
+    expect(errorPanelOf(root)).toBeNull();
   });
 });

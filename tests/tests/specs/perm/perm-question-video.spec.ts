@@ -16,6 +16,8 @@
  *
  *  3. CANDIDATE hideVideo slice (authenticated via the storage state minted in setup). With `contestantApp.questions.hideVideo=false` (template default) the q1 question video shows in the candidate editor; re-seeding `hideVideo=true` (perm-singleton re-seed via updateAppSettings) suppresses it for the contestant app — while voters still see it (the voter slice runs under the default hideVideo=false posture).
  *
+ *  4. CLICK start mode (unauthenticated). With the project's `video.startMode` set to `'click'`, q1 shows its poster and the play button, and pressing it plays the video with sound. The setting is restored to `'autoplay'` afterwards.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -302,6 +304,45 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
       body: await page.getByTestId(testIds.shared.video).screenshot(),
       contentType: 'image/png'
     });
+  });
+});
+
+// The project's `video.startMode` is switched to `'click'` for this describe only and restored afterwards; the spec's tests run one at a time, so no other test sees the setting.
+test.describe('perm-question-video (click start mode — unauthenticated)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  let client: SupabaseAdminClient;
+
+  test.beforeAll(async () => {
+    client = new SupabaseAdminClient();
+    await client.updateAppSettings({ video: { startMode: 'click' } });
+  });
+
+  test.afterAll(async () => {
+    await client.updateAppSettings({ video: { startMode: 'autoplay' } });
+  });
+
+  test('startMode click: the poster and a play button show, and pressing play starts the video with sound', async ({
+    page
+  }, testInfo) => {
+    const video = createVideoReader(page);
+    const mainVideo = mainVideoOf(page);
+
+    await walkToQuestion(page, 'q1');
+
+    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.playButton).toHaveAccessibleName(/\S/);
+    await expect
+      .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.paused && element.currentTime === 0))
+      .toBe(true);
+    // The poster state is what the UI review looks at, so it is captured before the press.
+    await testInfo.attach('click-mode-poster', {
+      body: await page.getByTestId(testIds.shared.video).screenshot(),
+      contentType: 'image/png'
+    });
+
+    await video.playButton.click();
+    await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
   });
 });
 

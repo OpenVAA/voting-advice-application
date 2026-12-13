@@ -7,6 +7,8 @@
  *
  * Every close path `Layout` owns is covered: `LayoutContext.navigation.close()`, which the nav menus' close buttons and links call, the drawer overlay, and the Escape key. Escape is left alone when the drawer is closed, when another handler has already taken the key, and while a modal dialog is open.
  *
+ * `Layout` also hands the project's `video` settings to the player it mounts.
+ *
  * The component is mounted for real against fake contexts, following `routes/contestant/(protected)/termsOfUseLayout.svelte.test.ts`. The assertion is on `document.activeElement`, because where focus lands is the behaviour under test.
  */
 
@@ -26,6 +28,12 @@ const video = $state<{ show: boolean; hasContent: boolean; player: unknown; mode
   mode: undefined
 });
 
+/** The app context's `appSettings`. A test may change `video` before it mounts its own `Layout`. */
+const appSettings = vi.hoisted(() => ({
+  header: { background: 'base-200' },
+  video: { waitingLoop: true, startMode: 'autoplay' as 'autoplay' | 'click' }
+}));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
@@ -33,7 +41,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     darkMode: { current: false },
     appType: { current: 'admin' },
     appCustomization: { current: {} },
-    appSettings: { header: { background: 'base-200' } },
+    appSettings,
     getRoute: { current: () => '' },
     openFeedbackModal: { current: () => undefined }
   })
@@ -105,6 +113,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  appSettings.video = { waitingLoop: true, startMode: 'autoplay' };
   if (component) unmount(component);
   component = undefined;
   target.remove();
@@ -245,5 +254,25 @@ describe('hasOpenDialog', () => {
     pushOpenDialog(dialog);
     pushedDialogs.push(dialog);
     expect(hasOpenDialog()).toBe(true);
+  });
+});
+
+describe('Layout video settings', () => {
+  it('passes the project’s video start mode to the player: in click mode a loaded video waits for the play button', async () => {
+    unmount(component!);
+    appSettings.video = { waitingLoop: true, startMode: 'click' };
+    component = mount(Layout, { target, props: { menuId: 'testMenu', menu } });
+    flushSync();
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play');
+
+    const player = video.player as { load: (content: Record<string, unknown>) => Promise<boolean> };
+    const loaded = player.load({ title: 'Introduction', sources: ['/a.webm'], poster: '/p.jpg' });
+    await vi.advanceTimersByTimeAsync(300);
+    await expect(loaded).resolves.toBe(true);
+    flushSync();
+
+    expect(target.querySelector('[data-testid="video-play-button"]')).not.toBeNull();
+    expect(play).not.toHaveBeenCalled();
+    play.mockRestore();
   });
 });
