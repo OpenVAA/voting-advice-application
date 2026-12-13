@@ -230,3 +230,85 @@ describe('yarn-install action in every installing job', () => {
     ]);
   });
 });
+
+const WRAPPER = 'tests/scripts/e2e-run.sh';
+
+/** The value of one single-line key of a step (`name`, `if`, `run`), unquoted, or undefined. */
+function stepKey(step: RawStep, key: string): string | undefined {
+  for (const line of step.lines) {
+    const match = new RegExp(`^\\s*(?:-\\s+)?${key}:\\s*(.*)$`).exec(line);
+    if (match) return match[1].trim().replace(/^(["'])(.*)\1$/, '$2');
+  }
+  return undefined;
+}
+
+/**
+ * The violations of the wrapper-restore rule by one workflow's text. `--no-restore` leaves the stack without its edge
+ * runtime, and the next wrapper run refuses such a stack, so in every job: a wrapper run followed by another wrapper run
+ * does not pass `--no-restore`, and the last wrapper run passes it and is followed by no step that runs a command except
+ * `Stop Supabase`, which runs `if: always()`.
+ */
+function noRestoreViolations(file: string, text: string): Array<string> {
+  const violations: Array<string> = [];
+  for (const { job, steps } of workflowJobs(text)) {
+    const wrapperAt = steps.flatMap((step, i) => (step.lines.some((line) => line.includes(WRAPPER)) ? [i] : []));
+    for (const [n, at] of wrapperAt.entries()) {
+      const name = stepKey(steps[at], 'name');
+      const noRestore = steps[at].lines.some((line) => line.includes(WRAPPER) && /\s--no-restore(\s|$)/.test(line));
+      if (n < wrapperAt.length - 1) {
+        if (noRestore) violations.push(`${file} ${job} "${name}": passes --no-restore before another wrapper run`);
+        continue;
+      }
+      if (!noRestore) violations.push(`${file} ${job} "${name}": the last wrapper run does not pass --no-restore`);
+      const later = steps.slice(at + 1).filter((step) => stepKey(step, 'run') !== undefined);
+      const stop = later.find((step) => stepKey(step, 'name') === 'Stop Supabase');
+      if (!stop || stepKey(stop, 'if') !== 'always()')
+        violations.push(`${file} ${job} "${name}": not followed by Stop Supabase with if: always()`);
+      for (const step of later.filter((s) => s !== stop))
+        violations.push(`${file} ${job} "${name}": followed by "${stepKey(step, 'name')}", which runs a command`);
+    }
+  }
+  return violations;
+}
+
+describe('the E2E wrapper runs and --no-restore', () => {
+  const MAIN_RUN = 'run: tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci --no-db-reset --no-watch';
+
+  it('main.yaml: each wrapper run skips the restore exactly when the stack is stopped next', () => {
+    expect(noRestoreViolations('main.yaml', MAIN_WORKFLOW)).toEqual([]);
+  });
+
+  it('main.yaml: e2e-visual and the consent-free run pass --no-restore, the main E2E run does not', () => {
+    const visual = jobSteps('e2e-visual').filter((step) => step.run?.includes(WRAPPER));
+    const e2e = jobSteps('e2e-tests').filter((step) => step.run?.includes(WRAPPER));
+    expect(visual.map((step) => step.run?.includes('--no-restore'))).toEqual([true]);
+    expect(e2e.map((step) => step.run?.includes('--no-restore'))).toEqual([false, true]);
+  });
+
+  it('a last wrapper run without --no-restore is named', () => {
+    const planted = MAIN_WORKFLOW.replace(/(--project visual-regression) --no-restore/, '$1');
+    expect(planted).not.toBe(MAIN_WORKFLOW);
+    expect(noRestoreViolations('main.yaml', planted)).toEqual([
+      'main.yaml e2e-visual "Run visual regression tests (blocking)": the last wrapper run does not pass --no-restore'
+    ]);
+  });
+
+  it('--no-restore before another wrapper run is named', () => {
+    const planted = MAIN_WORKFLOW.replace(MAIN_RUN, `${MAIN_RUN} --no-restore`);
+    expect(planted).not.toBe(MAIN_WORKFLOW);
+    expect(noRestoreViolations('main.yaml', planted)).toEqual([
+      'main.yaml e2e-tests "Run E2E tests": passes --no-restore before another wrapper run'
+    ]);
+  });
+
+  it('a command between the last wrapper run and Stop Supabase is named', () => {
+    const planted = MAIN_WORKFLOW.replace(
+      /( {6}- name: "Stop Supabase"\n {8}if: always\(\)\n {8}working-directory: apps\/supabase\n {8}run: supabase stop\n\n {2}# A standing negative control)/,
+      '      - name: "Read the stack"\n        run: docker ps\n\n$1'
+    );
+    expect(planted).not.toBe(MAIN_WORKFLOW);
+    expect(noRestoreViolations('main.yaml', planted)).toEqual([
+      'main.yaml e2e-visual "Run visual regression tests (blocking)": followed by "Read the stack", which runs a command'
+    ]);
+  });
+});

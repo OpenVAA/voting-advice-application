@@ -627,9 +627,12 @@ jobs:
       # The consent-free spec needs the dev server in consent-free mode, and one run serves one mode,
       # so no full-suite run collects it: the wrapper runs it alone, with the dev server started from
       # the same environment. It runs after a failed suite too, so each verdict is reported.
+      # `--no-restore`: the job's last step stops the stack, so the wrapper's closing restart of it
+      # would be thrown away. The run above keeps its restore, because a wrapper run refuses a stack
+      # left without its edge runtime.
       - name: "Run the consent-free analytics E2E tests"
         if: ${{ !cancelled() }}
-        run: PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-consent-free --no-db-reset --no-watch --project analytics-consent-free
+        run: PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-consent-free --no-db-reset --no-watch --project analytics-consent-free --no-restore
 
       - name: "Upload the E2E run directory"
         uses: actions/upload-artifact@v7
@@ -706,9 +709,10 @@ jobs:
         run: tests/scripts/ci-write-local-keys.sh
 
       # The same wrapper and flags as `e2e-tests`, restricted to the visual-regression project;
-      # Playwright runs the setup projects it depends on.
+      # Playwright runs the setup projects it depends on. `--no-restore` as in the consent-free run:
+      # the job's last step stops the stack.
       - name: "Run visual regression tests (blocking)"
-        run: PLAYWRIGHT_VISUAL=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-visual --no-db-reset --no-watch --project visual-regression
+        run: PLAYWRIGHT_VISUAL=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-visual --no-db-reset --no-watch --project visual-regression --no-restore
 
       - name: "Upload the visual run directory"
         uses: actions/upload-artifact@v7
