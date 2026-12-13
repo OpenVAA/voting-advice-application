@@ -644,12 +644,10 @@ export function createContestantProfilePage(page: Page) {
     /**
      * Upload an image via the file chooser triggered by the profile-image-upload button. When `expectError` is supplied, additionally assert the matching error message is rendered on the shared `input-error` node scoped inside the profile-image-upload container.
      *
-     * The pre-filechooser 500ms settle delay exists because the underlying click target's onclick handler needs to hydrate before Playwright registers the filechooser listener.
+     * The click target's handler exists only after hydration, so the method waits for the entity-loaded signal first.
      */
     async uploadPortrait(opts: { path: string; expectError?: 'invalidFile' | 'oversizeFile' }): Promise<void> {
-      // reason: there is no public hydration signal on the image-upload button; a small timeout is the canonical pattern for filechooser-trigger races.
-      // eslint-disable-next-line playwright/no-wait-for-timeout
-      await page.waitForTimeout(500);
+      await expectEntityLoaded();
       const fileChooserPromise = page.waitForEvent('filechooser');
       await imageField.getByTestId(testIds.shared.inputImageUpload).click();
       const fileChooser = await fileChooserPromise;
