@@ -7,7 +7,11 @@ import {
   MAX_REPORTS_PER_PAGE
 } from './clientErrorReport';
 import { createClientErrorReporter, setClientErrorForwardPolicy, toReportableMediaError } from './reporter';
+import type * as ReporterModuleNamespace from './reporter';
 import type { ClientErrorReporter } from './reporter';
+
+/** The reporter module's exports. */
+type ReporterModule = typeof ReporterModuleNamespace;
 
 /**
  * The browser reporter: what it catches, what it sends, what it drops, and that reporting never raises an error of its own.
@@ -280,7 +284,7 @@ describe('reportClientError', () => {
   /**
    * A fresh copy of the module, so each case starts with an empty page reporter, and the `$app/state` stub that copy reads.
    */
-  async function freshModule(): Promise<typeof import('./reporter')> {
+  async function freshModule(): Promise<ReporterModule> {
     reporter.uninstall();
     vi.resetModules();
     const state = await import('$app/state');

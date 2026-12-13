@@ -3,7 +3,7 @@
  *
  * ## What it catches
  *
- * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, and the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, and an aborted request.
+ * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}, and the errors code catches and handles but still wants seen, which it hands to {@link reportClientError}; {@link toReportableMediaError} turns a media element's `MediaError` into such an error. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, and an aborted request.
  *
  * ## What it sends
  *
@@ -76,6 +76,13 @@ export type ClientErrorReporter = {
    * @param status - The status of the error page, 500 to 599.
    */
   reportNavigationError(error: unknown, routeId: string | null, status: number): void;
+  /**
+   * Report an error the app caught and handled, on the current page's route.
+   *
+   * @param error - The error.
+   * @param kind - Whether it was thrown (`error`) or a promise rejected with it (`rejection`).
+   */
+  reportCaught(error: unknown, kind: 'error' | 'rejection'): void;
 };
 
 /**
@@ -148,6 +155,9 @@ export function createClientErrorReporter(): ClientErrorReporter {
     },
     reportNavigationError(error, routeId, status) {
       report('navigation', error, routeId, status);
+    },
+    reportCaught(error, kind) {
+      report(kind, error, page.route.id);
     }
   };
 }
@@ -173,6 +183,45 @@ export function installClientErrorReporter(): void {
 export function reportNavigationError(error: unknown, routeId: string | null, status: number): void {
   pageReporter ??= createClientErrorReporter();
   pageReporter.reportNavigationError(error, routeId, status);
+}
+
+/**
+ * Report an error the app caught and handled through the page's reporter, with the same scrubbing, deduplication and per-page cap as an unhandled one. An aborted request is dropped.
+ *
+ * @param error - The error.
+ * @param kind - Whether it was thrown (`error`) or a promise rejected with it (`rejection`, the default).
+ */
+export function reportClientError(error: unknown, kind: 'error' | 'rejection' = 'rejection'): void {
+  pageReporter ??= createClientErrorReporter();
+  pageReporter.reportCaught(error, kind);
+}
+
+/** The error names of the `MediaError` codes. Each matches the scrubber's error type pattern. */
+const MEDIA_ERROR_NAMES: Readonly<Record<number, string>> = Object.freeze({
+  1: 'MediaErrAborted',
+  2: 'MediaErrNetwork',
+  3: 'MediaErrDecode',
+  4: 'MediaErrSrcNotSupported'
+});
+
+/** The name for a media element that failed with no `MediaError`, as when every `<source>` failed. */
+const MEDIA_ERROR_NO_SOURCE = 'MediaErrNoSource';
+
+/** The name for a `MediaError` with an unknown or missing code. */
+const MEDIA_ERROR_UNKNOWN = 'MediaErrUnknown';
+
+/**
+ * Turn a media element's `MediaError` into an error that can be reported: named after its code, with no message, because a media error's message can carry the media URL and its query.
+ *
+ * @param mediaError - The element's `error`, or `null` or `undefined` when it has none.
+ * @returns An `Error` with an empty message whose `name` is `MediaErrAborted`, `MediaErrNetwork`, `MediaErrDecode` or `MediaErrSrcNotSupported` by code, `MediaErrNoSource` for no media error and `MediaErrUnknown` for any other code.
+ */
+export function toReportableMediaError(mediaError: { code?: number } | null | undefined): Error {
+  const name =
+    mediaError === null || mediaError === undefined
+      ? MEDIA_ERROR_NO_SOURCE
+      : ((typeof mediaError.code === 'number' ? MEDIA_ERROR_NAMES[mediaError.code] : undefined) ?? MEDIA_ERROR_UNKNOWN);
+  return Object.assign(new Error(), { name });
 }
 
 /**
