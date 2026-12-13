@@ -48,6 +48,27 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
 
+## Current Milestone (workstream `multi-tenant`): v2.22 Multi-Tenant Foundations
+
+**Goal:** This repository can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains. The project is resolved per request; settings and locales are per project; the authority and lifecycle RPCs exist; the infrastructure covers wildcard subdomains and auth callbacks; and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream.
+
+**Branch and base:** `feat/multi-tenant-foundations`, cut from `feat/admin-content-editing` (`ee1234fa1`) with the audit commits. It follows v2.21 (phases 240–248) and runs beside v2.20 (217–229). Phases 260 and up are reserved for this workstream.
+
+**Target features:**
+- Two project-resolution modes: `single` (the default; unchanged behaviour) and `host` (project from the request host through `project_domains`)
+- Edge Functions, mailed links and the mail sender per project
+- Data model: `project_domains`, a create-project RPC, a project lifecycle, the bootstrap split, per-project locale subsets
+- Authority RPCs (database and adapter only): projects I reach, a project's people, revoke, a cross-project pending-task page, wider auditing
+- Per-project configuration (a CONFIG-01 audit, then the move, consent modes included) and StaticSettings pruned to five keys
+- Analytics events stamped with project and host
+- Terraform for a wildcard tenant zone, host forwarding, a wildcard auth redirect entry and one central bank-ID callback
+- Upstream/downstream contract and seams, proven by an in-repo downstream fixture
+- An audit of global contestant users across projects (IDP-01), with no implementation
+
+**Constraints:** no multi-project UI ships upstream; single-project deployments upgrade with no changes; XC-4, SRV-1 and XC-56 (`akita-ship-wip`) are prerequisites, not redone here. `deploy-nuortenvaalikone` is not a model for this milestone; it may pin its upstream at v2.21.
+
+**Sources:** `.planning/research/multi-tenant/AUDIT.md`; requirements and roadmap in `.planning/workstreams/multi-tenant/`.
+
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
 **Goal:** The Contestant App is ready for its first real deployment — Nuorten vaalikone 2027 (`OpenVAA/deploy-nuortenvaalikone`, `https://nuortenvaalikone.openvaa.org`) — where candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination, and fill in their profile and answers in Finnish, Swedish or English.

@@ -1,0 +1,255 @@
+# Requirements: v2.22 Multi-Tenant Foundations
+
+**Workstream:** `multi-tenant` · **Branch:** `feat/multi-tenant-foundations` (cut from `feat/admin-content-editing` at `ee1234fa1`, plus the audit commits) · **Defined:** 2026-12-13 · **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
+
+**Milestone goal:** this repository (the public upstream) can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains. That needs:
+
+- the project resolved per request;
+- per-project settings and locales;
+- the authority and lifecycle RPCs a multi-project operator needs;
+- infrastructure for wildcard subdomains and auth callbacks;
+- documented extension seams.
+
+Every user interface for these affordances is built downstream, in the private `OpenVAA/vaa-saas` repository, on top of the seams this milestone provides.
+
+**Settled inputs:**
+
+- **Source:** `.planning/research/multi-tenant/AUDIT.md`, §§ 1–12. Its § numbers are cited below. No separate domain research was run (operator, 2026-12-13): the audit is the research.
+- **Operator rulings (2026-12-13, AUDIT § 12):**
+  - **R2b skipped:** the current ACL model stays (fixed role × permission matrix; a project list is N grant rows).
+  - **R6 skipped:** a project admin does not appoint project admins; a global admin does.
+  - **R9 subdomains first:** custom domains come later.
+  - **R10 stamp only:** one analytics destination; events carry the project.
+  - **One identity provider** serves every project, enabled per project.
+  - **StaticSettings pruned** to `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales` (STATIC-01..06).
+  - **CONFIG-01:** every applicable setting is per project, consent modes included.
+  - **IDP-01** (global contestant users) is an audit phase in this milestone, with no implementation.
+- **Boundary (operator, 2026-12-13):**
+  - **Upstream (this repo):** database, RPCs, adapter methods, request handling, Edge Functions, Terraform, seams, tests, docs.
+  - **Downstream (`vaa-saas`):** the project switcher; the Projects, People and Domains pages; the combined task-queue view; any multi-project admin UI.
+  - The upstream ships no new multi-project UI.
+- **Taken elsewhere:**
+  - **XC-56** (`akita-ship-wip` review) makes the translation overrides and `setDefaultLocale` request-scoped.
+  - **XC-4** retires `access.voterApp` and `access.adminApp` in favour of an adapter-derived `projectClosed` from `projects.open_for_voters`.
+  - **SRV-1** deletes the static-file data mode.
+  - This milestone builds on all three and does not redo them.
+- **Coordination with other milestones:**
+  - **v2.20** (`voter-production`, phases 217–229) owns per-project branding: BRAND, FRONT, PAGES and OG. STATIC-04/05 require only that its theme and font are derived per request, with the static values as defaults.
+  - **v2.21** (`admin-content`, phases 240–248) is this branch's base.
+  - **Phases 260 and up** are reserved for this workstream.
+- **Downstream deployments** (operator, 2026-12-13):
+  - `OpenVAA/deploy-nuortenvaalikone` is not a model for this milestone; it is only something to keep an eye on.
+  - It will pull its upstream after v2.20 and v2.21 complete, and possibly after this milestone.
+  - It may instead pin its upstream at v2.21 if this milestone is not done in time.
+  - It runs for a limited time and may go stale.
+
+## v1 Requirements
+
+### Request-scoped project resolution (RES)
+
+- [ ] **RES-01**: A deployment runs in one of two project-resolution modes:
+  - `single` (the default): the project is `PUBLIC_PROJECT_ID`, and behaviour is unchanged.
+  - `host`: the project is resolved per request from the request's host through `project_domains`. An unknown or unverified host answers 404.
+
+  The mode is one setting, and a deployment that does not set it behaves exactly as before.
+- [ ] **RES-02**: Every server and browser read and write uses the request's project:
+  - `hooks.server.ts`, the root layout data, every adapter (data provider, data writer, admin writer, feedback writer, image upload), `requireAdminIdentity`, the OIDC callback and `data-project-id`.
+  - Outside the resolution module, no code reads `PUBLIC_PROJECT_ID`, and a guard fails if any does.
+- [ ] **RES-03**: In `host` mode, the public origin is the request's own: adapter-node's `HOST_HEADER`/`PROTOCOL_HEADER`, trusted only behind the deployment's proxy, replace the fixed `ORIGIN`.
+  - The OIDC `redirect_uri`, the analytics same-origin check and the identity-provider route all use the tenant's origin.
+- [ ] **RES-04**: No server module state carries one project's data into another's request:
+  - the admin job store is keyed by project;
+  - the `projectDefaultLocale` memo is keyed by project;
+  - any server cache added in this milestone is keyed by project.
+- [ ] **RES-05**: The E2E preflight holds in both modes.
+  - A two-project spec in `host` mode, under concurrent requests, proves that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects.
+  - The spec is seen failing against a planted leak.
+
+### Edge Functions per project (EDGE)
+
+- [ ] **EDGE-01**: `account-access`, `send-email` and `contestant-admin` serve every project the deployment serves (in `host` mode, a project with a verified primary domain), and refuse any other project.
+  - `single` mode keeps today's pin to `PUBLIC_PROJECT_ID`.
+- [ ] **EDGE-02**: Every mailed link is built from the project's primary origin, not from a deployment-wide `SITE_URL`, and still passes the auth service's redirect check.
+- [ ] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to.
+
+### Tenancy data model and lifecycle (TEN)
+
+- [ ] **TEN-01**: `project_domains` maps a host to one project, with:
+  - `host` unique;
+  - `kind` (`subdomain` | `custom`);
+  - a primary flag, exactly one primary per project;
+  - `verified_at`.
+
+  The frontend server and the Edge Functions look up a host through one function. Writes are limited to account and global admins, and the table is not readable by anon.
+- [ ] **TEN-02**: An account or global admin creates a project with one RPC. The project gets:
+  - its name, default locale and locale subset;
+  - a seeded `app_settings` row that serves the deployment's default registration modes;
+  - its primary subdomain.
+
+  The new project is usable by a voter and a contestant with no further SQL.
+- [ ] **TEN-03**: A project has a lifecycle status: `active`, `suspended` or `archived`.
+  - A suspended project serves its closed state to voters (built on XC-4's `projectClosed`) and refuses contestant writes.
+  - An archived project is not served at any host.
+  - Status changes need `account.manage_projects`.
+- [ ] **TEN-04**: The deployment bootstrap is split:
+  - `bootstrap.sql` writes only the per-deployment rows: `deployment_settings`, `storage_config` and the operator's account.
+  - Every project is created through TEN-02, including the first one of a single-project deployment.
+- [ ] **TEN-05**: Each project stores its own locale subset, with a default inside it, drawn from `StaticSettings.supportedLocales`. Every locale surface honours the subset:
+  - the language switcher;
+  - the unprefixed URL locale, which is the project's default;
+  - the contestant and admin locale lists;
+  - `requiredLocale` inputs;
+  - validation of localized values;
+  - mail locale selection.
+
+  Removing a locale hides its stored translations without deleting them.
+
+### Authority, queue and audit (ACC)
+
+These are database and adapter work only; the UI is downstream.
+
+- [ ] **ACC-01**: A signed-in user lists the projects their grants reach, with their effective role and permission set in each, through one RPC.
+- [ ] **ACC-02**: A caller who may manage a project's people lists that project's grants and its open invitations through one RPC. The authority is the same as the invitation read map.
+- [ ] **ACC-03**: A caller revokes a grant through one RPC, under the invitation insert map:
+  - a project admin revokes project editors and entity editors;
+  - an account or global admin also revokes project admins.
+
+  A caller cannot revoke the grant that lets them make the call.
+- [ ] **ACC-04**: A caller reads one combined page of pending tasks across a set of projects (all the projects they reach, or a given list).
+  - Every row names its project.
+  - Ordering and paging are one query.
+  - The per-project authority is unchanged.
+- [ ] **ACC-05**: The audit log records:
+  - grant claims and revocations;
+  - invitation creation and deletion;
+  - project creation and status changes;
+  - domain changes;
+  - app settings and customization writes.
+
+  Account- and global-scope actions that have no project are recorded too.
+- [ ] **ACC-06**: Every RPC added in TEN and ACC has a typed method on the admin writer, with unit tests. The adapter returns a typed refusal for each `OV` code the RPCs raise.
+
+### Per-project configuration (CFG)
+
+- [ ] **CFG-01**: A classified table lists every frontend and Edge Function environment variable, every `StaticSettings` key, every `private.deployment_settings` column and every build-time `instance/` input. Each is classified as (a) per project, (b) deployment-wide, or (c) per project and secret. The table carries a size and priority for every (a) and (c) item.
+  - Done when every variable and key in the tree is in the table.
+- [ ] **CFG-02**: The (a) items CFG-01 prioritises for this milestone move into the project's stored settings, with the environment value as the deployment default. At least these move:
+  - analytics consent mode;
+  - analytics visit-id mode;
+  - bank-ID identification enabled for the project;
+  - the mail sender display name;
+  - every remaining `instance/` text that a tenant would change.
+- [ ] **CFG-03**: `StoredSettingsSchema` and the settings type agree for every key CFG-02 adds. A project that stores none of the new keys behaves exactly like the deployment default.
+
+### Static settings (STATIC)
+
+AUDIT § 11.
+
+- [ ] **STATIC-01**: Each project resolves its admin contact in this order:
+  1. an explicit project setting;
+  2. a project admin user's address, after that admin opts in;
+  3. the static `admin.email`.
+
+  Every consumer reads the resolved value: feedback, contact support, mail reply-to. A project admin's address reaches no anonymous client unless it is the published contact.
+- [ ] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
+- [ ] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
+- [ ] **STATIC-04**: The static `colors` are only the default theme.
+  - The project's stored theme inputs (v2.20 BRAND-01) override them per request.
+  - No per-instance theme is compiled that a project cannot override.
+- [ ] **STATIC-05**: The static `font` is only the default font; the project's stored font (v2.20 BRAND-02) overrides it per request.
+- [ ] **STATIC-06**: `supportedLocales` means "the locales any project may use", and TEN-05's subset is drawn from it.
+  - **Done when** `StaticSettings` holds exactly `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales`.
+
+### Analytics (ANL)
+
+- [ ] **ANL-01**: The analytics relay stamps every event with `openvaa.project` and `openvaa.host` on the server.
+  - A client-sent value is overwritten.
+  - A test proves an event from each of two projects is stamped with its own project.
+
+### Infrastructure and auth callbacks (INFRA)
+
+- [ ] **INFRA-01**: The Terraform frontend service can serve a wildcard tenant zone (e.g. `*.vaa.openvaa.org`) with:
+  - one wildcard viewer certificate;
+  - one wildcard alias;
+  - wildcard DNS pointing only at the distribution.
+
+  The existing single-domain deployment plans with no change.
+- [ ] **INFRA-02**: CloudFront forwards the viewer host to the origin, and the app trusts it only from the distribution.
+- [ ] **INFRA-03**: The Supabase module emits one wildcard redirect entry for the tenant zone (and the local `config.toml` an equivalent).
+  - The `settings.tftest.hcl` assertion is updated.
+  - A sign-in link to a new subdomain needs no settings change.
+- [ ] **INFRA-04**: Bank-ID sign-in uses one central callback host registered once with the identity provider:
+  - the tenant host's authorize step carries the tenant in a signed, browser-bound `state`;
+  - the central callback verifies the token and registers the identity in the named project;
+  - it returns the browser to the tenant host, which establishes the session on its own origin;
+  - the return host is checked against `project_domains`, so the callback is no open redirect.
+- [ ] **INFRA-05**: The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario.
+
+### Extension seams for the downstream (SEAM)
+
+- [ ] **SEAM-01**: A documented upstream/downstream contract states what a downstream repository adds and what it must never patch:
+  - adds: routes under a reserved prefix, admin navigation entries, message namespaces, settings keys, static assets;
+  - never patches: upstream files.
+
+  A guard fails when a contract surface changes shape without its documentation.
+- [ ] **SEAM-02**: A downstream registers Admin App routes and navigation entries, and the Admin App's project selection, without editing upstream files.
+- [ ] **SEAM-03**: A minimal downstream fixture in this repository's tests uses every seam: an admin page, a navigation entry, a message namespace, and a call to ACC-01 and ACC-04 through the admin writer. It builds and passes its own E2E.
+
+### Global contestant users, audit only (IDP)
+
+- [ ] **IDP-01**: A findings document answers AUDIT § 12.4's six questions:
+  1. one account across projects;
+  2. signing up once;
+  3. a cross-project contestant home;
+  4. answering several projects at once, with options (a)/(b)/(c);
+  5. a shared or per-project profile;
+  6. privacy and consent.
+
+  It recommends an option for item 4 with a size and priority, and is reviewed by the operator. It includes no implementation.
+
+### Close (CLOSE)
+
+- [ ] **CLOSE-01**: The deployment guide documents:
+  - both resolution modes;
+  - adding a subdomain project;
+  - the per-deployment bootstrap;
+  - the central callback;
+  - the downstream contract.
+
+  The `database`, `components` and Edge Function skill text that this milestone changes is updated in the same commits.
+- [ ] **CLOSE-02**: A full E2E run is green in `single` mode against the last full run with the summed deltas. The two-project `host`-mode spec is green.
+- [ ] **CLOSE-03**: A single-project deployment upgrades from v2.21 to this milestone with:
+  - no setting changes;
+  - no behaviour change;
+  - a migration that creates its `project_domains` row from `ORIGIN`.
+
+  This is proven on a scratch deployment or on the hosted staging project.
+
+## Future Requirements
+
+- **Custom domains per project** (R9 second step): per-customer certificates, CloudFront SaaS or multi-tenant distributions, domain verification, a per-domain redirect entry.
+- **Per-tenant analytics destinations** (R10 second step) and tenant dashboards.
+- **A server-only per-project secret store** (CFG-01 class (c)), once an item needs one.
+- **Global contestant users**: the implementation of IDP-01's recommended option.
+- **Per-project quotas** (storage, entity counts, mail sends per day) and per-project throttles (AUDIT § 7 item 3).
+- **Per-tenant export and restore** (AUDIT § 7 items 2 and 8).
+- **Per-host robots.txt and sitemap** (AUDIT § 7 item 12).
+
+## Out of Scope
+
+| Item | Reason |
+|---|---|
+| Any multi-project UI (project switcher; Projects, People and Domains pages; combined queue view; domain onboarding UI) | Downstream in `vaa-saas`, by the boundary ruling |
+| Per-action or per-project-list ACL scoping (R2b) | Ruling 2026-12-13: the current ACL model stays |
+| A project admin appointing project admins (R6) | Ruling 2026-12-13: a global admin does |
+| Per-project identity-provider clients | Ruling 2026-12-13: one shared provider |
+| Translation-override and default-locale request scoping | XC-56 on `akita-ship-wip` |
+| Retiring `access.voterApp`/`adminApp`; deleting the static-file data mode | XC-4 and SRV-1 on `akita-ship-wip` |
+| Per-project branding, front page, pages and OG | v2.20 BRAND, FRONT, PAGES, OG; STATIC-04/05 only require them per request |
+
+## Traceability
+
+Filled in by the roadmap.
+
+| Requirement | Phase | Status |
+|---|---|---|
