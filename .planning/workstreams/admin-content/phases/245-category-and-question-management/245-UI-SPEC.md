@@ -1,13 +1,16 @@
 ---
 phase: "245"
 slug: "category-and-question-management"
-status: draft
+status: approved
+reviewed_at: "2026-12-13"
 shadcn_initialized: false
 preset: none
 created: "2026-12-13"
 ---
 
 # Phase 245 — UI Design Contract
+
+> **Approved** 2026-12-13 by the UI checker (revision 1): D1 FLAG, D2 PASS, D3 PASS, D4 PASS, D5 FLAG (10px `md`, the operator's token), D6 PASS. Q-01 … Q-21 await operator review.
 
 > Visual and interaction contract for question management in the Admin App (MANAGE-01 … MANAGE-06): the
 > questions list grouped by category, the category create/edit page, reordering, publishing and deleting,
@@ -254,7 +257,7 @@ A draft that is not ready shows, under its status, `<p id="{rowId}-readiness" cl
 | **Delete category**, empty (D3a) | `ConfirmDialog tone="danger"` (no type-to-confirm: nothing but the category is lost) | Live banner `delete.categoryDone`; focus to the next section's `h2`, else the Add category button | In the dialog |
 | **Delete category**, non-empty (D3b) | `AdminDialog`, no confirm, one Close button | — | — |
 
-**Leaving the filtered list.** After every successful write the page reloads its data (`invalidate` of the list load) and re-applies the URL filters. When a Status filter is set and a publish or unpublish (of a question, or of a category) takes the item out of the filtered list, its toggle is gone, so: focus moves to the item's category `h2` (`tabindex="-1"`) if that category is still listed, else to the total line (`tabindex="-1"`); the page banner announces the outcome sentence followed by `list.leftFilter` ("It no longer matches the filters, so it is not listed."), e.g. "Published: Q3. Voters now see it. It no longer matches the filters, so it is not listed." The total line updates (polite) as well. With no filter set, or when the item still matches, focus stays on the toggle.
+**Leaving the filtered list.** After every successful write the page reloads its data (`invalidate` of the list load) and re-applies the URL filters. When a Status filter is set and a publish or unpublish (of a question, or of a category) takes the item out of the filtered list, its toggle is gone, so: focus moves to the item's category `h2` (`tabindex="-1"`) if that category is still listed, else to the total line (`tabindex="-1"`); the page banner announces the outcome sentence followed by `list.leftFilter` ("It no longer matches the filters, so it is not listed."), e.g. "Published: Q3. Voters now see it. It no longer matches the filters, so it is not listed." The total line updates (polite) as well. With no filter set, or when the item still matches, focus stays on the toggle. The same fallback applies to a **deleted question**: its focus target is its category's `h2`, and when a filter is set and the deleted question was that category's only match (so the category is no longer listed), focus moves to the total line (`tabindex="-1"`); the outcome banner is the delete sentence alone, since the question no longer exists to be filtered.
 
 **D1 — Publish category dialog.** Title "Publish the category {category}?" Body (plural variants): "Publishing makes {count} questions in it visible to voters." (`count=0`: "No question in it becomes visible: every question in it is a draft."; `count=1`: "Publishing makes 1 question in it visible to voters."). When drafts > 0, a second sentence: "{drafts} draft questions in it stay hidden until each is published." Confirm "Publish category". The count is the category's non-draft questions (T-1). If the category is not ready the button on the page is already disabled; the dialog never opens for an unready category.
 
@@ -522,8 +525,8 @@ Each is written into the contract at its recommended option.
 | Q-17 | Type-to-confirm phrase for delete question | **External id**, fallback the default-locale name | The name always | External ids are short, stable data phrases; names are full sentences |
 | Q-18 | Category scope editing in 245 | **Elections, constituencies, entity types editable** as checkbox groups | Defer scope to 246 | The list filters by scope, so the admin needs to set it where categories are managed |
 | Q-19 | Nav/front-page placement and icon | **After Pending tasks, icon `list`** | Icon `opinion`; last position | Same icon as the other management lists; content lists before LLM tools |
-| Q-21 | Accent density of the per-row publish toggle (checker round 1) | **`color="secondary"`** on the row toggle (label and icon `#666666` / `#8c8c8c`, 5.74 / 6.25 on `base-100`); category-level toggles and every other default-variant button keep `primary`. This **departs from `[241]`'s accent rule (2)**, which makes every default-variant label `primary` | Keep `primary` on every row toggle, per `[241]` | A list of 50 questions would otherwise paint 50 accent labels beside 50 warning Delete labels, so the accent stops marking anything; the per-row toggle is a repeated action, not a focal one |
 | Q-20 | Question type labels | Ten plain labels in *Copywriting* (e.g. "Scale" for `singleChoiceOrdinal`) | Technical names | Admins are not developers; no existing catalogue labels exist |
+| Q-21 | Accent density of the per-row publish toggle (checker round 1) | **`color="secondary"`** on the row toggle (label and icon `#666666` / `#8c8c8c`, 5.74 / 6.25 on `base-100`); category-level toggles and every other default-variant button keep `primary`. This **departs from `[241]`'s accent rule (2)**, which makes every default-variant label `primary` | Keep `primary` on every row toggle, per `[241]` | A list of 50 questions would otherwise paint 50 accent labels beside 50 warning Delete labels, so the accent stops marking anything; the per-row toggle is a repeated action, not a focal one |
 
 ---
 
