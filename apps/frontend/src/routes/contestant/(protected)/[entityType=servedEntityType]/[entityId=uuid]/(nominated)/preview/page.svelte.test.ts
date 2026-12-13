@@ -109,14 +109,21 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/;
 const PARTY = {
   selectedEntity: { type: 'organization', id: ENTITY_ID, name: 'Esimerkkipuolue', confirmed: true },
   savedEntityData: { type: 'organization', id: ENTITY_ID },
-  reloaded: { type: 'organization', id: ENTITY_ID, name: 'Esimerkkipuolue', shortName: 'ESIM', answers: {} }
+  reloaded: {
+    type: 'organization',
+    id: ENTITY_ID,
+    name: 'Esimerkkipuolue',
+    shortName: 'ESIM',
+    answers: {},
+    confirmed: true
+  }
 } satisfies Box & { reloaded: LocalizedEntityData };
 
 /** A candidate, likewise. */
 const CANDIDATE = {
   selectedEntity: { type: 'candidate', id: ENTITY_ID, firstName: 'Ada', lastName: 'Alpha', confirmed: false },
   savedEntityData: { type: 'candidate', id: ENTITY_ID },
-  reloaded: { type: 'candidate', id: ENTITY_ID, firstName: 'Ada', lastName: 'Alpha', answers: {} }
+  reloaded: { type: 'candidate', id: ENTITY_ID, firstName: 'Ada', lastName: 'Alpha', answers: {}, confirmed: false }
 } satisfies Box & { reloaded: LocalizedEntityData };
 
 let teardown: Array<() => void> = [];

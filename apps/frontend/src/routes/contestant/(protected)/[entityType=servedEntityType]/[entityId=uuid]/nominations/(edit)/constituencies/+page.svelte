@@ -14,7 +14,7 @@ Asks for the constituency the entity the user edits stands in, one for each elec
 - **Cancel** leads to the nominations view.
 - **While the constituencies are not on the page**, which is the case in the server-rendered markup, a loading indicator stands in the selectors' place and Continue is in its loading form, so a selector that is shown is one a user can operate.
 
-Nothing is written on this step.
+Nothing is written on this step. When a save on the details step was not stored and reading the page's data again forwarded the user here, a message under the ingress says once that the nominations have changed.
 
 Everything that differs between entity types is a text whose key the page builds from the selected entity's type.
 
@@ -24,17 +24,24 @@ Everything that differs between entity types is a text whose key the page builds
 
 ### Accessibility
 
+- The message of a forwarded save is in a status region (`role="status"`), which is always rendered so that the message is announced.
 - Each selector is labelled by the selector component, and with several elections each is headed by its election's name. The checkboxes of a constituency group are a group labelled by the group.
 - A section that stands in for a selector is headed by its election's name, at the level of the selectors' headings.
 - The sentence for a constituency with no election is a status message (`role="status"`), since it appears in answer to a selection while Continue, which it describes, is disabled and takes no focus.
 -->
 
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ConstituencySelector, MultiConstituencySelector } from '#lib/components/constituencySelector/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { admissibleElectionsOf } from '#lib/contestant/nominations/index.ts';
+  import {
+    admissibleElectionsOf,
+    forwardedOutcome,
+    NOMINATION_REFUSAL_MESSAGE
+  } from '#lib/contestant/nominations/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { electionsHeldIn, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
@@ -59,12 +66,22 @@ Everything that differs between entity types is a text whose key the page builds
   const contestantCtx = getContestantContext();
   const { getRoute, t } = contestantCtx;
 
+  /** What a save refused on the details step says here, when reading the page's data again forwarded the user to this step. */
+  let forwardedMessage = $state<string | undefined>();
+  onMount(() => {
+    const entity = contestantCtx.selectedEntity;
+    const outcome = entity ? forwardedOutcome.take(entity) : undefined;
+    if (outcome) forwardedMessage = t(NOMINATION_REFUSAL_MESSAGE[outcome]);
+  });
+
   ////////////////////////////////////////////////////////////////////
   // The elections a constituency is chosen for
   ////////////////////////////////////////////////////////////////////
 
   /** The id of the sentence that describes Continue while no admissible election is held in the selected constituency. */
   const NO_ELECTION_ID = 'contestant-nomination-constituencies-no-election';
+  /** The id of the sentence that asks for a constituency while the selection is incomplete. */
+  const SELECT_FIRST_ID = 'contestant-nomination-constituencies-select-first';
 
   /** The type whose texts the page shows: each text that differs by type alone has a key ending in it. */
   const textType = $derived(servedEntityTypeOf(contestantCtx.selectedEntity?.type));
@@ -117,6 +134,8 @@ Everything that differs between entity types is a text whose key the page builds
 
   /** Whether every selector has a constituency. Bound to the selector. */
   let selectionComplete = $state(false);
+  /** The element around the constituency selector, in which the disabled Continue looks for the first control to focus. */
+  let selectorArea = $state<HTMLElement>();
 
   /**
    * The constituency selected on arrival for each election the selector is handed.
@@ -217,31 +236,47 @@ Everything that differs between entity types is a text whose key the page builds
   title={t(`contestantApp.nominations.constituencies.title.${textType}`)}
   data-testid="contestant-nomination-constituencies">
   <p class="text-center">{t(`contestantApp.nominations.constituencies.ingress.${textType}`)}</p>
+  <div role="status" data-testid="contestant-nomination-forwarded-message">
+    {#if forwardedMessage}
+      <ErrorMessage inline message={forwardedMessage} class="mt-md" />
+    {/if}
+  </div>
 
   {#if !ready}
     <Loading />
   {:else if toChoose.length}
-    {#if severalConstituencies}
-      <MultiConstituencySelector
-        elections={toChoose}
-        {useSingleGroup}
-        bind:selected={selectedMany}
-        bind:selectionComplete
-        data-testid="contestant-nomination-constituencies-list" />
-    {:else}
-      <ConstituencySelector
-        elections={toChoose}
-        {useSingleGroup}
-        bind:selected
-        bind:selectionComplete
-        data-testid="contestant-nomination-constituencies-list" />
-    {/if}
+    <!-- bind: keep — selectorArea is $state(); the disabled Continue moves focus into it -->
+    <div bind:this={selectorArea} class="contents">
+      {#if severalConstituencies}
+        <MultiConstituencySelector
+          elections={toChoose}
+          {useSingleGroup}
+          bind:selected={selectedMany}
+          bind:selectionComplete
+          data-testid="contestant-nomination-constituencies-list" />
+      {:else}
+        <ConstituencySelector
+          elections={toChoose}
+          {useSingleGroup}
+          bind:selected
+          bind:selectionComplete
+          data-testid="contestant-nomination-constituencies-list" />
+      {/if}
+    </div>
     {#each kept as election (election.id)}
       <section class="mt-lg self-stretch" data-testid="contestant-nomination-constituencies-kept">
         <h3>{election.name}</h3>
         <p class="small-info mt-xs">{t('contestantApp.nominations.constituencies.severalKept')}</p>
       </section>
     {/each}
+    {#if ready && !selectionComplete}
+      <p
+        class="small-info mt-sm text-center"
+        id={SELECT_FIRST_ID}
+        data-testid="contestant-nomination-constituencies-select-first">
+        {t('contestantApp.nominations.constituencies.selectionRequired')}
+      </p>
+    {/if}
     {#if noElectionHeld}
       <p
         class="small-info mt-sm text-center"
@@ -260,7 +295,9 @@ Everything that differs between entity types is a text whose key the page builds
       text={t('common.continue')}
       loading={!ready}
       disabled={!canSubmit}
-      aria-describedby={noElectionHeld ? NO_ELECTION_ID : undefined}
+      disabledReasonId={noElectionHeld ? NO_ELECTION_ID : ready && !selectionComplete ? SELECT_FIRST_ID : undefined}
+      onDisabledPress={() =>
+        selectorArea?.querySelector<HTMLElement>('select:not([disabled]), input:not([disabled])')?.focus()}
       onclick={handleSubmit}
       data-testid="contestant-nomination-constituencies-continue" />
     <Button

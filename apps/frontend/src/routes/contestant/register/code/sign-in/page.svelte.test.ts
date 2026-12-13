@@ -418,7 +418,7 @@ describe('signing in', () => {
     const input = one<HTMLInputElement>(target, PASSWORD);
     const error = one(target, PASSWORD_ERROR);
     expect(messageOf(error)).toBe('contestantApp.login.passwordRequired');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(input);
@@ -469,7 +469,7 @@ describe('signing in', () => {
     flushSync();
     const failure = one(target, FAILURE);
     expect(messageOf(failure)).toBe(sentence);
-    expect(failure.getAttribute('role')).toBe('alert');
+    expect(failure.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(failure.getAttribute('data-status')).toBe(String(status));
     expect(stateOf(target)).toBe('failed');
   });

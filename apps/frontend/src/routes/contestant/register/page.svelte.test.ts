@@ -8,7 +8,7 @@
  * 1. **The frame** — the screen's marker with the listed modes, the chosen mode and the screen's state, a heading that can take focus, and the two links; and the hero emoji above the heading.
  * 2. **Several modes** — nothing chosen on arrival, one panel at a time, what was typed kept, and Continue with none chosen.
  * 3. **One mode** — its panel directly, with no group.
- * 4. **The forms** — a form of its own for each panel that has a field, declared as a post, holding one field; the radios in none; Continue tied to the open form.
+ * 4. **The forms** — a form of its own for each panel, declared as a post and standing after the modes, which Enter in the panel's field submits; no form and no control of a form between the radios, and the radios in none; Continue tied to the open form.
  * 5. **The email mode** — nothing sent for an empty or unusable address; otherwise one link request and the "email sent" screen.
  * 6. **The code mode** — nothing sent for an empty code; a valid and a used code held and led on; a check refused over the attempt limit shown as a sentence naming the wait in minutes; every other answer, and every other failed check, shown as one sentence.
  * 7. **The provider's mode** — a form naming the one type it registers; Continue posts that type to the authorize endpoint and leaves for the provider, keeps its loading form until the page is left, leads a refusal and any other failure to the error screen, and ends the loading form when the page is shown again from the page cache.
@@ -455,7 +455,7 @@ describe('several modes', () => {
 
     const error = one(target, MODES_ERROR);
     expect(error.textContent).toContain('contestantApp.register.modes.required');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     const fieldset = one(target, 'fieldset');
     expect(fieldset.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(target.querySelectorAll(RADIO)[0]);
@@ -505,17 +505,29 @@ describe('the forms', () => {
   it.each<[RegistrationMode, string, string]>([
     ['email', EMAIL, 'email'],
     ['code', CODE, 'code']
-  ])('gives the panel of %s a form of its own, declared as a post, holding that one field', (mode, field, name) => {
-    const target = render(ALL_MODES);
-    choose(target, mode);
-    const form = one<HTMLFormElement>(target, 'form');
-    expect(form.getAttribute('method')).toBe('POST');
-    expect(form.hasAttribute('novalidate')).toBe(true);
-    expect(form.hasAttribute('action')).toBe(false);
-    const controls = Array.from(form.querySelectorAll<HTMLInputElement>('input, select, textarea'));
-    expect(controls).toEqual([one(target, field)]);
-    expect(controls[0].getAttribute('name')).toBe(name);
-  });
+  ])(
+    'gives the panel of %s a form of its own, declared as a post, which Enter in its field submits',
+    (mode, field, name) => {
+      const target = render(ALL_MODES);
+      choose(target, mode);
+      const form = one<HTMLFormElement>(target, 'form');
+      expect(form.getAttribute('method')).toBe('POST');
+      expect(form.hasAttribute('novalidate')).toBe(true);
+      expect(form.hasAttribute('action')).toBe(false);
+      const control = one<HTMLInputElement>(target, field);
+      expect(control.getAttribute('name')).toBe(name);
+      expect(control.form).toBeNull();
+      let submitted = 0;
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitted++;
+      });
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      control.dispatchEvent(enter);
+      expect(submitted).toBe(1);
+      expect(enter.defaultPrevented).toBe(true);
+    }
+  );
 
   it('gives the two forms different ids', () => {
     const target = render(['email', 'code']);
@@ -526,6 +538,17 @@ describe('the forms', () => {
     expect(emailFormId).not.toBe('');
     expect(codeFormId).not.toBe('');
     expect(codeFormId).not.toBe(emailFormId);
+  });
+
+  it('puts no form, and no control of a form, between the radios, which would end Safari’s own arrow-key movement among them', () => {
+    const target = render(ALL_MODES);
+    for (const mode of ALL_MODES) {
+      choose(target, mode);
+      const group = radioOf(target, mode).closest('fieldset')!;
+      expect(group.querySelector('form')).toBeNull();
+      for (const control of Array.from(group.querySelectorAll<HTMLInputElement>('input')))
+        expect(control.form).toBeNull();
+    }
   });
 
   it('holds the radios in no form', () => {
@@ -558,8 +581,8 @@ describe('the forms', () => {
   it("gives the provider's panel a form of its own, declared as a post with no action, and ties Continue to it", () => {
     const target = render(ALL_MODES);
     choose(target, 'identity_provider');
-    const form = one<HTMLFormElement>(target, PROVIDER_FORM);
-    expect(form.tagName).toBe('FORM');
+    one(target, PROVIDER_FORM);
+    const form = one<HTMLFormElement>(target, 'form');
     expect(form.getAttribute('method')).toBe('POST');
     expect(form.hasAttribute('novalidate')).toBe(true);
     expect(form.hasAttribute('action')).toBe(false);
@@ -740,7 +763,7 @@ describe('the code mode', () => {
     const error = one(target, CODE_ERROR);
     expect(error.textContent).toContain('contestantApp.register.codeUnconfirmed');
     expect(error.getAttribute('data-reason')).toBe('unconfirmed');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(input.value).toBe(TYPED_CODE);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(input);
@@ -960,7 +983,7 @@ describe("the provider's mode", () => {
     const target = render(['identity_provider']);
     press(target, SUBMIT);
     await settle();
-    expect(target.querySelectorAll('[role="alert"]')).toHaveLength(0);
+    expect(target.querySelectorAll('[aria-live="assertive"] > *')).toHaveLength(0);
   });
 
   it('puts the type in no address and in no storage', async () => {
@@ -1073,7 +1096,7 @@ describe("the provider's types", () => {
     expect(leaveByFullLoad).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
     const error = one(target, TYPE_ERROR);
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(error.textContent).toContain('contestantApp.register.identityProvider.types.required');
     expect(one(target, TYPE_GROUP).getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(typeRadioOf(target, 'candidate'));

@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { refreshAll, logout } = vi.hoisted(() => ({
+const { refreshAll, logout, actAsHolder } = vi.hoisted(() => ({
   refreshAll: vi.fn(),
-  logout: vi.fn()
+  logout: vi.fn(),
+  actAsHolder: { current: undefined as unknown }
 }));
 
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), refreshAll }));
@@ -21,6 +22,9 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({
     t: (key: string) => key,
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
     logout,
+    get actAs() {
+      return actAsHolder.current;
+    },
     appSettings: {
       admin: { email: 'support@example.org' },
       contestantApp: { servedEntityTypes: { candidate: { registrationModes: [] } } }
@@ -81,6 +85,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  actAsHolder.current = undefined;
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -166,6 +171,21 @@ describe('ReadFailure — what it shows', () => {
     expect(view.id).toBe('read-failure');
     expect(view.classList).toContain('bg-base-300');
     expect(view.classList).toContain('flex');
+  });
+});
+
+describe('ReadFailure — an administrator acting as the entity', () => {
+  it('offers no logout, and still Try again and the support block', () => {
+    actAsHolder.current = {
+      entityType: 'candidate',
+      entityId: '11111111-1111-4111-8111-111111111111',
+      contestantLock: 'open'
+    };
+    const target = render();
+
+    expect(target.querySelector(LOGOUT)).toBeNull();
+    find(target, TRY_AGAIN);
+    find(target, SUPPORT);
   });
 });
 

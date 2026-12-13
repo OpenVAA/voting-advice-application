@@ -306,7 +306,7 @@ describe('a press with a password the form does not accept', () => {
     await settle();
     expect(setPassword).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
-    expect(one(target, PASSWORD_ERROR).getAttribute('role')).toBe('alert');
+    expect(one(target, PASSWORD_ERROR).parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(one(target, PASSWORD).getAttribute('aria-invalid')).toBe('true');
     expect(target.querySelector(SAVE_ERROR)).toBeNull();
   });
@@ -334,7 +334,7 @@ describe('a failed save', () => {
     expect(goto).not.toHaveBeenCalled();
     const error = one(target, SAVE_ERROR);
     expect(messageOf(error)).toBe('common.account.setPassword.error');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(one<HTMLInputElement>(target, PASSWORD).value).toBe(VALID_PASSWORD);
     expect(one<HTMLInputElement>(target, CONFIRMATION).value).toBe(VALID_PASSWORD);
     const button = one<HTMLButtonElement>(target, SUBMIT);

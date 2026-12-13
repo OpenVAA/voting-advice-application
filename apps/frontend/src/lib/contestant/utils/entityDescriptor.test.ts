@@ -85,7 +85,6 @@ const PER_TYPE_KEY_STEMS: Array<string> = [
   'contestantApp.nominations.parent.otherLabel',
   'contestantApp.nominations.parent.otherInfo',
   'contestantApp.nominations.error.otherRequired',
-  'contestantApp.nominations.parent.notNominatedHint',
   'contestantApp.nominations.parent.noOptions',
   'contestantApp.preview.tip'
 ];

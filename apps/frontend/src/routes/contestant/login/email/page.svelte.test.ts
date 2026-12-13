@@ -490,7 +490,7 @@ describe('signing in', () => {
     [400, 'error.wrongEmailOrPassword'],
     [403, 'contestantApp.login.noProfile'],
     [500, 'contestantApp.login.unknownError'],
-    [429, 'contestantApp.login.unknownError']
+    [429, 'common.account.tooManyAttempts']
   ])('shows one sentence for a refusal with %i', async (status, sentence) => {
     const target = render();
     const submission = signIn(target);
@@ -498,7 +498,7 @@ describe('signing in', () => {
     flushSync();
     const failure = one(target, FAILURE);
     expect(messageOf(failure)).toBe(sentence);
-    expect(failure.getAttribute('role')).toBe('alert');
+    expect(failure.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(failure.getAttribute('data-status')).toBe(String(status));
     expect(stateOf(target)).toBe('failed');
   });

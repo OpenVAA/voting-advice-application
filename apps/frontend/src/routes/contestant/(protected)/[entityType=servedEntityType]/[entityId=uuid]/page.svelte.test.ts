@@ -12,6 +12,7 @@
  * 7. **The email task of an address awaiting its link**: the list's first row, a link to the settings page that names the address, with the mail icon and no status of its own; nothing of it above the title; absent for an address that is proved or missing.
  * 8. **The list's width**: at least that of the small container, or the whole width where that is narrower.
  * 9. **Switching profile**: a user who edits several entities has Switch profile at the top of the page, with the sync icon, leading to the app root; a user who edits one has none.
+ * 10. **An administrator acting as the entity**: the task list and the main action, but neither the email task, whose address is the administrator's own, nor Log out.
  *
  * The fake context is the shared `fakeContestantContext`, whose members are reactive behind getters over one raw state box, as the real accessors are, and its store holds no entity: the page needs nothing from it. A message is its key, followed by its parameters where it has any. The task state is built by the application's own `taskStateOf`, so a case mounts the page against a state the context can hold.
  */
@@ -27,6 +28,7 @@ import previewDrawing from '#lib/components/icon/svg/material/switch_account.ts'
 import { taskStateOf } from '#lib/contestant/tasks/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/actAs.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 
 /** Everything the page and the components below it read from the contestant context. */
@@ -36,6 +38,8 @@ type Box = {
   /** The entities the user edits. */
   entities: Array<UserEntity>;
   selectedEntity: UserEntity | undefined;
+  /** What the page knows of an administrator acting as the entity, or `undefined` for the entity's own user. */
+  actAs: ActAsState | undefined;
   answersLocked: boolean;
   nominationsLocked: boolean;
   /** The state of the entity's tasks, as the context derives it. */
@@ -67,6 +71,7 @@ const EMPTY_BOX: Box = {
   user: undefined,
   entities: [],
   selectedEntity: undefined,
+  actAs: undefined,
   answersLocked: false,
   nominationsLocked: false,
   taskState: taskStateOf(NOMINATED_FACTS),
@@ -148,6 +153,7 @@ const TASK_BADGE = '[data-testid="contestant-home-task-badge"]';
 const NOMINATION_BUTTON = '[data-testid="contestant-home-nomination"]';
 const CLOSED_REASON = '[data-testid="contestant-home-closed-reason"]';
 const MAIN_ACTION = '[data-testid="contestant-home-continue"]';
+const LOGOUT_BUTTON = '[data-testid="contestant-home-logout"]';
 
 const SUPPORT_BUTTON = '[data-testid="contestant-contact-support"]';
 
@@ -370,7 +376,8 @@ describe('the contestant home page — an entity with no nomination', () => {
       expect(button.getAttribute('role')).toBe('button');
       expect(button.hasAttribute('href')).toBe(false);
       expect(button.getAttribute('aria-disabled')).toBe('true');
-      expect(button.getAttribute('tabindex')).toBe('-1');
+      expect(button.hasAttribute('disabled')).toBe(false);
+      expect(button.getAttribute('tabindex')).toBe('0');
       expect(button.textContent).toContain(`${label}.enter`);
       expect(button.querySelector(TASK_BADGE)).toBeNull();
       const sentences = button.querySelectorAll('.sr-only');
@@ -509,18 +516,19 @@ describe('the contestant home page — an entity with no nomination', () => {
     expect(locked).toBe(unlocked);
   });
 
-  it('puts every status sentence inside a button, and no view-transition name on what it renders', () => {
+  it('puts every status sentence inside its row’s link or button, and no view-transition name on what it renders', () => {
     const target = render(CANDIDATE_NONE);
 
     const list = shown(target, TASK_LIST);
     for (const row of list.querySelectorAll<HTMLElement>(TASK_ROW)) {
       expect(row.children).toHaveLength(1);
-      expect(row.children[0].getAttribute('role')).toBe('button');
-      expect(row.textContent).toBe(row.children[0].textContent);
+      const control = row.children[0];
+      expect(control.getAttribute('role')).toBe(control.tagName === 'A' ? null : 'button');
+      expect(row.textContent).toBe(control.textContent);
     }
     const sentences = Array.from(list.querySelectorAll('.sr-only'));
     expect(sentences).toHaveLength(3);
-    expect(sentences.every((sentence) => sentence.closest('[role="button"]') !== null)).toBe(true);
+    expect(sentences.every((sentence) => sentence.closest('a[href], [role="button"]') !== null)).toBe(true);
     const heading = shown(target, 'h1');
     const named = Array.from(target.querySelectorAll<HTMLElement>('[style*="view-transition-name"]'));
     expect(named.filter((element) => !element.contains(heading))).toEqual([]);
@@ -675,7 +683,7 @@ describe('the contestant home page — an entity that has a nomination and somet
       const target = render({ ...CANDIDATE, ...NOTHING_FILLED });
 
       const button = shown(target, selector);
-      expect(button.getAttribute('role')).toBe('button');
+      expect(button.hasAttribute('role')).toBe(false);
       expect(button.getAttribute('href')).toBe(`/route/${route}`);
       expect(button.getAttribute('aria-disabled')).toBeNull();
       expect(button.getAttribute('tabindex')).toBe('0');
@@ -699,7 +707,7 @@ describe('the contestant home page — an entity that has a nomination and somet
     expect(preview.getAttribute('role')).toBe('button');
     expect(preview.hasAttribute('href')).toBe(false);
     expect(preview.getAttribute('aria-disabled')).toBe('true');
-    expect(preview.getAttribute('tabindex')).toBe('-1');
+    expect(preview.getAttribute('tabindex')).toBe('0');
     const reasons = target.querySelectorAll<HTMLElement>(CLOSED_REASON);
     expect(reasons).toHaveLength(1);
     expect(reasons[0].id).not.toBe('');
@@ -800,18 +808,19 @@ describe('the contestant home page — an entity that has a nomination and somet
     }
   );
 
-  it('puts every status sentence inside a button, and no view-transition name on what it renders', () => {
+  it('puts every status sentence inside its row’s link or button, and no view-transition name on what it renders', () => {
     const target = render({ ...CANDIDATE, ...NOTHING_FILLED });
 
     const list = shown(target, TASK_LIST);
     for (const row of list.querySelectorAll<HTMLElement>(TASK_ROW)) {
       expect(row.children).toHaveLength(1);
-      expect(row.children[0].getAttribute('role')).toBe('button');
-      expect(row.textContent).toBe(row.children[0].textContent);
+      const control = row.children[0];
+      expect(control.getAttribute('role')).toBe(control.tagName === 'A' ? null : 'button');
+      expect(row.textContent).toBe(control.textContent);
     }
     const sentences = Array.from(list.querySelectorAll('.sr-only'));
     expect(sentences).toHaveLength(3);
-    expect(sentences.every((sentence) => sentence.closest('[role="button"]') !== null)).toBe(true);
+    expect(sentences.every((sentence) => sentence.closest('a[href], [role="button"]') !== null)).toBe(true);
     const heading = shown(target, 'h1');
     const named = Array.from(target.querySelectorAll<HTMLElement>('[style*="view-transition-name"]'));
     expect(named.filter((element) => !element.contains(heading))).toEqual([]);
@@ -1027,25 +1036,25 @@ describe('the contestant home page — a task state that changes under the mount
   });
 });
 
+/** User-level data whose address is in the given state. */
+function userWith(overrides: Partial<Omit<BasicUserData, 'settings'>>): BasicUserData {
+  return {
+    id: 'user-1',
+    settings: {},
+    email: '',
+    username: '',
+    termsOfUseAccepted: '2026-01-01T00:00:00Z',
+    passwordSet: false,
+    address: { state: 'none', pendingTaken: false },
+    ownOrganizationId: null,
+    ownOrganizationUnnamed: false,
+    ...overrides
+  };
+}
+
 describe('the contestant home page — the email task of an address awaiting its link', () => {
   const EMAIL_TASK = '[data-testid="contestant-home-email-pending"]';
   const PENDING_ADDRESS = 'waiting@example.org';
-
-  /** User-level data whose address is in the given state. */
-  function userWith(overrides: Partial<Omit<BasicUserData, 'settings'>>): BasicUserData {
-    return {
-      id: 'user-1',
-      settings: {},
-      email: '',
-      username: '',
-      termsOfUseAccepted: '2026-01-01T00:00:00Z',
-      passwordSet: false,
-      address: { state: 'none', pendingTaken: false },
-      ownOrganizationId: null,
-      ownOrganizationUnnamed: false,
-      ...overrides
-    };
-  }
 
   const PENDING_USER = userWith({ address: { state: 'pending', email: PENDING_ADDRESS } });
   const PROVED_USER = userWith({
@@ -1096,7 +1105,7 @@ describe('the contestant home page — the email task of an address awaiting its
       expect(rows[0].children).toHaveLength(1);
       const link = rows[0].children[0] as HTMLElement;
       expect(link.tagName).toBe('A');
-      expect(link.getAttribute('role')).toBe('button');
+      expect(link.hasAttribute('role')).toBe(false);
       expect(link.getAttribute('href')).toBe('/route/ContestantAppSettings');
       expect(link.getAttribute('aria-disabled')).toBeNull();
       expect(link.getAttribute('tabindex')).toBe('0');
@@ -1198,7 +1207,7 @@ describe('the contestant home page — switching profile', () => {
     expect(buttons).toHaveLength(1);
     const button = buttons[0];
     expect(button.tagName).toBe('A');
-    expect(button.getAttribute('role')).toBe('button');
+    expect(button.hasAttribute('role')).toBe(false);
     expect(button.getAttribute('href')).toBe('/route/ContestantAppHome');
     expect(button.getAttribute('aria-disabled')).toBeNull();
     expect(button.textContent?.trim()).toBe('contestantApp.entitySelection.switch');
@@ -1231,5 +1240,54 @@ describe('the contestant home page — switching profile', () => {
     box.set({ entities: [OTHER] });
     flushSync();
     expect(target.querySelector(SWITCH)).toBeNull();
+  });
+});
+
+describe('the contestant home page — an administrator acting as the entity', () => {
+  const EMAIL_TASK = '[data-testid="contestant-home-email-pending"]';
+
+  /** The administrator's own user-level data, with an address that awaits its link. */
+  const ADMIN_PENDING = userWith({ address: { state: 'pending', email: 'admin@example.org' } });
+
+  /** What the page knows while an administrator acts as the candidate. */
+  const ACT_AS: Pick<Box, 'actAs'> = {
+    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' }
+  };
+
+  it("lists the tasks but no email task, whose address is the administrator's own", () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, ...ACT_AS, user: ADMIN_PENDING });
+
+    expect(target.querySelector(EMAIL_TASK)).toBeNull();
+    expect(target.textContent).not.toContain('admin@example.org');
+    expect(statusesOf(target).map(([task]) => task)).toEqual(NOTHING_FILLED.taskState.tasks.map((task) => task.id));
+  });
+
+  it('lists the email task of the same pending address outside act-as', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, user: ADMIN_PENDING });
+
+    expect(target.querySelectorAll(EMAIL_TASK)).toHaveLength(1);
+  });
+
+  it('renders the main action but no Log out', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, ...ACT_AS });
+
+    shown(target, MAIN_ACTION);
+    expect(target.querySelector(LOGOUT_BUTTON)).toBeNull();
+  });
+
+  it('renders Log out beside the main action outside act-as', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED });
+
+    shown(target, MAIN_ACTION);
+    expect(target.querySelectorAll(LOGOUT_BUTTON)).toHaveLength(1);
+  });
+
+  it('hides and shows Log out as act-as changes under the mounted page', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, ...ACT_AS });
+    expect(target.querySelector(LOGOUT_BUTTON)).toBeNull();
+
+    box.set({ actAs: undefined });
+    flushSync();
+    expect(target.querySelectorAll(LOGOUT_BUTTON)).toHaveLength(1);
   });
 });

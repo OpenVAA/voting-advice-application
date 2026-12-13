@@ -10,9 +10,9 @@
  * Tested in `nominationDraft.test.ts`.
  */
 
+import { requestedParentName } from '@openvaa/app-shared';
 import { allowedParentTypes, ENTITY_TYPE } from '@openvaa/data';
 import { admissibleElectionsOf, choosesSeveralConstituenciesOf } from './editorFacts';
-import type { CustomData } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { EntityType, NominationShape } from '@openvaa/data';
 import type {
@@ -27,9 +27,6 @@ export const NO_PARENT_CHOICE = 'none';
 
 /** The value of the option under which the name of an entity that is not listed is typed. */
 export const OTHER_PARENT_CHOICE = 'other';
-
-/** The key of a nomination's custom data that holds a typed parent name. */
-const TYPED_PARENT_NAME_KEY: keyof CustomData['Nomination'] = 'requestedParentOrganization';
 
 /** What a card's election asks of the entity's parent. */
 export type ParentRule = {
@@ -155,10 +152,26 @@ export type DraftFacts = {
 };
 
 /**
+ * The ids of the nominations in `stored` that are not in `startedFrom`: those that appeared since a draft was built on `startedFrom`. A nomination that only changed keeps its id and is not named.
+ *
+ * @param startedFrom - The nominations a draft was built on.
+ * @param stored - The nominations as they are stored now.
+ * @returns A fresh set.
+ */
+export function appearedIdsOf(
+  startedFrom: ReadonlyArray<EntityNomination>,
+  stored: ReadonlyArray<EntityNomination>
+): Set<Id> {
+  const before = new Set(startedFrom.map((nomination) => nomination.id));
+  return new Set(stored.filter((nomination) => !before.has(nomination.id)).map((nomination) => nomination.id));
+}
+
+/**
  * The cards of the details step.
  *
  * - Every stored nomination has a card, whatever the selection holds: `kept` when its election is among the chosen ones and `removed` when it is not. A nomination whose election is not among those given has one too, after the others, with no parent group.
- * - A stored nomination that is the only one of its election, in an election chosen with another constituency, is one moved card: `kept`, at the chosen constituency, with the stored one as its previous constituency.
+ * - A stored nomination that is the only one of its election, in an election chosen with another constituency, is one moved card: `kept`, at the chosen constituency, with the stored one as its previous constituency. This does not apply to an appeared nomination.
+ * - A stored nomination named in `appeared` is `kept` at its own stored constituency, never `removed` and never moved, whatever the selection holds: it appeared since the user's draft was built, so nothing the user chose is about it. Every other card is built as it would be without it.
  * - An election with several stored nominations gives a card for each, as stored, and no new card: the selection can start them as removed and do nothing else to them.
  * - A chosen pair in whose election the entity has no nomination gives a `new` card, where the election is among those given and admits the entity's type. Of two pairs that name one election the first is read.
  * - For an entity that chooses several constituencies in one election, as `choosesSeveralConstituenciesOf` answers, every chosen pair is read, and no card is moved: a stored nomination is `kept` where its own election and constituency are chosen and `removed` where they are not, and each chosen pair in which the entity has no nomination gives a `new` card after the stored ones of its election.
@@ -169,18 +182,21 @@ export type DraftFacts = {
  * @param nominations - The entity's writable nominations, as the caller has read them.
  * @param chosen - The chosen elections, each with its constituency.
  * @param elections - The elections the editor offers the entity, in the order the election step lists them.
+ * @param appeared - The ids of the stored nominations that appeared since the user's draft was built, as `appearedIdsOf` names them. None by default.
  * @returns Fresh cards that share no object with the arguments or with each other.
  */
 export function buildCards({
   entityType,
   nominations,
   chosen,
-  elections
+  elections,
+  appeared = new Set()
 }: {
   entityType: EntityType;
   nominations: ReadonlyArray<EntityNomination>;
   chosen: ReadonlyArray<NominationContest>;
   elections: ReadonlyArray<EditorElection>;
+  appeared?: ReadonlySet<Id>;
 }): Array<EditorCard> {
   const shapes = new Map(elections.map((election) => [election.id, election.nominationShape]));
   const admitting = new Set(admissibleElectionsOf(elections, entityType).map((election) => election.id));
@@ -211,7 +227,7 @@ export function buildCards({
           existingCardOf({
             nomination,
             rule,
-            state: chosenIds.includes(nomination.constituencyId) ? 'kept' : 'removed',
+            state: appeared.has(nomination.id) || chosenIds.includes(nomination.constituencyId) ? 'kept' : 'removed',
             movedTo: undefined
           })
         );
@@ -228,6 +244,10 @@ export function buildCards({
       continue;
     }
     for (const nomination of rows) {
+      if (appeared.has(nomination.id)) {
+        cards.push(existingCardOf({ nomination, rule, state: 'kept', movedTo: undefined }));
+        continue;
+      }
       const movedTo =
         rows.length === 1 && constituencyId !== undefined && constituencyId !== nomination.constituencyId
           ? constituencyId
@@ -346,8 +366,7 @@ function existingCardOf({
  * @returns The stored name, trimmed. Empty when the nomination's custom data holds none.
  */
 export function typedParentNameOf(nomination: Pick<EntityNomination, 'customData'>): string {
-  const value = nomination.customData?.[TYPED_PARENT_NAME_KEY];
-  return typeof value === 'string' ? value.trim() : '';
+  return requestedParentName(nomination.customData);
 }
 
 /** Whether a card carries its stored parent: always on a card that stays in its constituency, and on a moved card only where the parent's type is one the election pairs with the entity. */
