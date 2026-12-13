@@ -7,6 +7,9 @@ context: Carried forward from Phase 62 (Results Page Consolidation) discuss-phas
 tags: [voter, frontend, contexts, feat]
 keywords: [results-url, nomination-id, short-ids, deeplinks, sharing, election-selection, constituency, deep-link, persistence, url-params]
 github_issues: [782]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Results URL refactor follow-ups

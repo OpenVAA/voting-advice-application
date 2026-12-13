@@ -13,6 +13,9 @@ resolves_phase: null
 related_phase: null
 tags: [docs, tooling, improvement]
 keywords: [skills, descriptions, routing, skill-audit]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

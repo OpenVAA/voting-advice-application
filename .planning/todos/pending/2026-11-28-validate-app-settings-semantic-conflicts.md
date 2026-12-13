@@ -12,6 +12,9 @@ files:
   - apps/frontend/src/lib/utils/settings.ts
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
   - packages/dev-seed/src/writer.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Validate merged app settings for semantic conflicts

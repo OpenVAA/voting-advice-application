@@ -14,6 +14,9 @@ files:
   - scripts/assert-schema-migration-parity.mjs
 tags: [supabase, tooling, improvement]
 keywords: [pg-delta, declarative-schema, migrations, freeze, supabase-cli]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The decision (D-01)

@@ -8,6 +8,9 @@ suggested_phase: the phase that wires the invite / email flows into the product 
 re_check_trigger: "before the nodemailer 10 pin lands (it is the next change to send-email), and whenever either function gains a caller"
 tags: [admin, supabase, tests, improvement]
 keywords: [edge-functions, send-email, invite-candidate, e2e, coverage, nodemailer, 168-03-F2, mail]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # No E2E coverage of the two email Edge Functions (169-07, confirms 168-03 F2)

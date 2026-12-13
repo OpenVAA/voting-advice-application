@@ -1,6 +1,9 @@
 ---
 tags: [tooling, improvement]
 keywords: [gitignore, bg-shell, stray-file, repo-hygiene]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # `.bg-shell/manifest.json` is tracked and looks like local scaffolding

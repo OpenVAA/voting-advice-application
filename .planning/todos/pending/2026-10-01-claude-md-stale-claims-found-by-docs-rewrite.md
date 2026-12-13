@@ -9,6 +9,9 @@ files:
   - CLAUDE.md
 tags: [docs, improvement]
 keywords: [claude-md, stale-claims, seed, theme-colors, docs-rewrite]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Why this exists

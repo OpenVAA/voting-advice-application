@@ -46,20 +46,20 @@
 
 ### Registration flow
 
-- [ ] **REG-01**: The login screen offers "Sign in with email" and, when any registration mode is allowed, "Register" (A).
-- [ ] **REG-02**: On the sign-in screen, when the email mode or the identity-provider mode is allowed for any served entity type, a user who has not set a password can ask for a sign-in email with "I have not set a password yet" (B). (amended 2026-10-05, 179-B3)
-- [ ] **REG-03**: The registration-mode selector lists each allowed mode as an expandable option with one Continue button, or shows the single allowed mode directly (C).
-- [ ] **REG-04**: A user can register with the identity provider. The user and the entity are created together when the provider's flow completes; on the success screen the user enters and confirms the email they will sign in with, and goes straight to editing without waiting to confirm it: the address is recorded as pending, a confirmation link is sent to it, and it becomes the sign-in identifier once that link is opened — until then the user returns through the identity provider (CI, CI1). (amended 2026-10-05, 179-B1)
-- [ ] **REG-05**: A returning identity-provider user is told they have already registered, is asked to use their email to sign in next time, and continues without entering an email again. A returning user who never gave an email is asked for it before reaching the home screen (CI1). Planned at J1 (2026-10-21, operator ruling 2026-10-21: plan at the ★/proposal; the operator may still answer J1, and a different answer becomes a located revision): a pending address counts as given. Only a user with no address is stopped by the gate and asked for one. A user whose address is pending is shown once that they have registered and that the link is waiting, with "send again" and "use a different address", sees a reminder on the home screen, and returns through the identity provider until the link is opened. Only a user whose address is confirmed is asked to use their email to sign in next time (179-CONTEXT.md D-09; plans 179-14, 179-17, 179-18). This closes the open question recorded on 2026-10-05 (179-B1 ★ against 179-B4 ★).
-- [ ] **REG-06**: When identity-provider registration is allowed for more than one entity type, the user chooses the type in the registration-mode selector, before the provider's flow, and the choice is carried through it; when it is allowed for one, that type is used without asking (C).
-- [ ] **REG-07**: A user registering an organization with the identity provider enters the organization's name and abbreviation (short name) on the success screen, through multilingual inputs; they are saved to the already-created organization, and the user is told they can be edited later, until the organization is confirmed (CI1). A self-registered organization is created unconfirmed (179-C1), and a name is editable while the entity is unconfirmed, whatever the nominations lock says — see GEN-03. (amended 2026-10-07, operator decision B1 (a); the clause read "unless nominations are locked")
-- [ ] **REG-08**: An identity-provider failure shows an error with the support block and a "Try again" action. The message is honest about whether retrying can help and treats a deliberate cancel separately (CI2).
-- [ ] **REG-09**: A user can register with a code: a valid code leads to entering and confirming an email, a used code leads to password sign-in, and anything else shows "We couldn't confirm your registration code." (C, D1, D2).
-- [ ] **REG-10**: A user can register by email and is sent a sign-in link. The "email sent" screen offers a rate-limited resend, links to support, and never surfaces a backend error for an invalid address (E).
-- [ ] **REG-11**: A user who arrived through an emailed sign-in link and has not set a password is asked to set one before proceeding, enforced at layout level. A user in their initial identity-provider registration is not asked (F).
+- [x] **REG-01**: The login screen offers "Sign in with email" and, when any registration mode is allowed, "Register" (A).
+- [x] **REG-02**: On the sign-in screen, when the email mode or the identity-provider mode is allowed for any served entity type, a user who has not set a password can ask for a sign-in email with "I have not set a password yet" (B). (amended 2026-10-05, 179-B3)
+- [x] **REG-03**: The registration-mode selector lists each allowed mode as an expandable option with one Continue button, or shows the single allowed mode directly (C).
+- [x] **REG-04**: A user can register with the identity provider. The user and the entity are created together when the provider's flow completes; on the success screen the user enters and confirms the email they will sign in with, and goes straight to editing without waiting to confirm it: the address is recorded as pending, a confirmation link is sent to it, and it becomes the sign-in identifier once that link is opened — until then the user returns through the identity provider (CI, CI1). (amended 2026-10-05, 179-B1)
+- [x] **REG-05**: A returning identity-provider user is told they have already registered, is asked to use their email to sign in next time, and continues without entering an email again. A returning user who never gave an email is asked for it before reaching the home screen (CI1). Planned at J1 (2026-10-21, operator ruling 2026-10-21: plan at the ★/proposal; the operator may still answer J1, and a different answer becomes a located revision): a pending address counts as given. Only a user with no address is stopped by the gate and asked for one. A user whose address is pending is shown once that they have registered and that the link is waiting, with "send again" and "use a different address", sees a reminder on the home screen, and returns through the identity provider until the link is opened. Only a user whose address is confirmed is asked to use their email to sign in next time (179-CONTEXT.md D-09; plans 179-14, 179-17, 179-18). This closes the open question recorded on 2026-10-05 (179-B1 ★ against 179-B4 ★).
+- [x] **REG-06**: When identity-provider registration is allowed for more than one entity type, the user chooses the type in the registration-mode selector, before the provider's flow, and the choice is carried through it; when it is allowed for one, that type is used without asking (C).
+- [x] **REG-07**: A user registering an organization with the identity provider enters the organization's name and abbreviation (short name) on the success screen, through multilingual inputs; they are saved to the already-created organization, and the user is told they can be edited later, until the organization is confirmed (CI1). A self-registered organization is created unconfirmed (179-C1), and a name is editable while the entity is unconfirmed, whatever the nominations lock says — see GEN-03. (amended 2026-10-07, operator decision B1 (a); the clause read "unless nominations are locked")
+- [x] **REG-08**: An identity-provider failure shows an error with the support block and a "Try again" action. The message is honest about whether retrying can help and treats a deliberate cancel separately (CI2).
+- [x] **REG-09**: A user can register with a code: a valid code leads to entering and confirming an email, a used code leads to password sign-in, and anything else shows "We couldn't confirm your registration code." (C, D1, D2).
+- [x] **REG-10**: A user can register by email and is sent a sign-in link. The "email sent" screen offers a rate-limited resend, links to support, and never surfaces a backend error for an invalid address (E).
+- [x] **REG-11**: A user who arrived through an emailed sign-in link and has not set a password is asked to set one before proceeding, enforced at layout level. A user in their initial identity-provider registration is not asked (F).
 - [x] **REG-12**: A user who has not accepted the terms of use for the project is asked to accept them before proceeding, enforced at layout level (G).
-- [ ] **REG-13**: The sign-in, password and email-entry pieces are shared components across the sign-in, code-reuse, email-entry and set-password screens, and every input carries the type and autocomplete hints that browser autofill and password managers need.
-- [ ] **REG-14**: The legacy registration flows are removed and the flow of screens A–K is the only registration path: the legacy `register/` tree and its `checkRegistrationKey` / `register` contracts go in Phase 178, the legacy `preregister/` chain in Phase 179. No `preregister/` route survives: the one registration tree is `register/`, with the identity-provider flow as a subroute inside it (operator note, 2026-10-05; exact route names settled in the Phase 178 plan). (amended 2026-10-05, 178-G1 and Additional note 1)
+- [x] **REG-13**: The sign-in, password and email-entry pieces are shared components across the sign-in, code-reuse, email-entry and set-password screens, and every input carries the type and autocomplete hints that browser autofill and password managers need.
+- [x] **REG-14**: The legacy registration flows are removed and the flow of screens A–K is the only registration path: the legacy `register/` tree and its `checkRegistrationKey` / `register` contracts go in Phase 178, the legacy `preregister/` chain in Phase 179. No `preregister/` route survives: the one registration tree is `register/`, with the identity-provider flow as a subroute inside it (operator note, 2026-10-05; exact route names settled in the Phase 178 plan). (amended 2026-10-05, 178-G1 and Additional note 1)
 
 ### Entity selection
 
@@ -92,9 +92,9 @@
 
 ### Fixes and coverage
 
-- [ ] **FIX-01**: A password-reset link requested from inside the app completes and signs the user in, in whichever browser or device it is opened. (amended 2026-10-05, 178-F1: the requirement states the outcome; the recovery link is issued by the server and carries a `token_hash` to the auth callback, so no PKCE `code` is produced.)
-- [ ] **E2E-01**: Each registration mode has an E2E spec that follows the real email verify redirect rather than hand-building the callback URL.
-- [ ] **E2E-02**: Organization registration, entity selection with several grants, and nomination definition each have E2E coverage.
+- [x] **FIX-01**: A password-reset link requested from inside the app completes and signs the user in, in whichever browser or device it is opened. (amended 2026-10-05, 178-F1: the requirement states the outcome; the recovery link is issued by the server and carries a `token_hash` to the auth callback, so no PKCE `code` is produced.)
+- [x] **E2E-01**: Each registration mode has an E2E spec that follows the real email verify redirect rather than hand-building the callback URL.
+- [x] **E2E-02**: Organization registration, entity selection with several grants, and nomination definition each have E2E coverage.
 - [x] **E2E-03**: The full E2E suite is green at the close of every phase. (marked 2026-11-06 at Phase 179.1's UAT, on the operator's ruling, ahead of Phase 179's close: `179.1-55-final` 678 of 678)
 
 ## Future Requirements
@@ -152,20 +152,20 @@ Filled in by the roadmap.
 | TOU-01 | Phase 172 | Complete |
 | TOU-02 | Phase 172 | Complete |
 | TOU-03 | Phase 172 | Complete |
-| REG-01 | Phase 178 | Pending |
-| REG-02 | Phase 178 | Pending |
-| REG-03 | Phase 178 | Pending |
-| REG-04 | Phase 179 | Pending |
-| REG-05 | Phase 179 | Pending |
-| REG-06 | Phase 179 | Pending |
-| REG-07 | Phase 179 | Pending |
-| REG-08 | Phase 179 | Pending |
-| REG-09 | Phase 178 | Pending |
-| REG-10 | Phase 178 | Pending |
-| REG-11 | Phase 178 | Pending |
+| REG-01 | Phase 178 | Complete |
+| REG-02 | Phase 178 | Complete |
+| REG-03 | Phase 178 | Complete |
+| REG-04 | Phase 179 | Complete |
+| REG-05 | Phase 179 | Complete |
+| REG-06 | Phase 179 | Complete |
+| REG-07 | Phase 179 | Complete |
+| REG-08 | Phase 179 | Complete |
+| REG-09 | Phase 178 | Complete |
+| REG-10 | Phase 178 | Complete |
+| REG-11 | Phase 178 | Complete |
 | REG-12 | Phase 172 | Complete |
-| REG-13 | Phase 178 | Pending |
-| REG-14 | Phase 179 | Pending |
+| REG-13 | Phase 178 | Complete |
+| REG-14 | Phase 179 | Complete |
 | ENT-01 | Phase 173 | Complete |
 | ENT-02 | Phase 173 | Complete |
 | ENT-03 | Phase 173 | Complete |
@@ -181,9 +181,9 @@ Filled in by the roadmap.
 | GEN-01 | Phase 175 | Complete |
 | GEN-02 | Phase 173 | Complete |
 | GEN-03 | Phase 175 | Complete |
-| FIX-01 | Phase 178 | Pending |
-| E2E-01 | Phase 179 | Pending |
-| E2E-02 | Phase 179 | Pending |
+| FIX-01 | Phase 178 | Complete |
+| E2E-01 | Phase 179 | Complete |
+| E2E-02 | Phase 179 | Complete |
 | E2E-03 | Phase 179 | Complete |
 
 E2E-03 is a closing criterion of every phase, 170 to 179; the table names the phase at which it is finally discharged. The operator marked it complete at Phase 179.1's UAT (2026-11-06), overruling that rule; a red close of a later phase still breaks it.

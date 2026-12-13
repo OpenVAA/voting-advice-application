@@ -11,6 +11,9 @@ files:
   - packages/data/src/testUtils/getTestData.ts
   - packages/data/src/testUtils/parseNominations.ts
   - packages/data/src/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Expand @openvaa/data test data and use explicit expectations

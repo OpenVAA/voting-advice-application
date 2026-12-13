@@ -14,6 +14,9 @@ files:
   - apps/frontend/src/lib/api/utils/auth/providers/signicat.test.ts
 tags: [contestant, frontend, tests, improvement]
 keywords: [id-token, jwt, signature, negative-tests, oidc]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## ⚠ Repointed 2026-08-22 — this todo used to name a module that no longer exists

@@ -13,6 +13,9 @@ files:
   - apps/frontend/src/lib/utils/localizedText.ts
 tags: [supabase, improvement]
 keywords: [validation, jsonb, localized-text, entity-name, trigger]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

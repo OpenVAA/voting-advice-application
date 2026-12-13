@@ -4,6 +4,10 @@ trigger: "uat-179-1-registered-notice-spacing: The already-registered block on t
 created: 2026-10-31T18:01:25Z
 updated: 2026-10-31T18:01:25Z
 goal: find_root_cause_only
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

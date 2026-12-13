@@ -17,6 +17,9 @@ files:
   - packages/data/README.md
 tags: [supabase, data, docs, improvement]
 keywords: [data-model, db-constraints, comparison, validation]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

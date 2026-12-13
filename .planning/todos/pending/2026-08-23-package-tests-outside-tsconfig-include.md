@@ -16,6 +16,9 @@ related:
 filed_by: Phase 144 (144-07), as residue RES-12
 tags: [data, matching, filters, core, app-shared, llm, argument-condensation, question-info, tooling, improvement]
 keywords: [typecheck, tsconfig, include, test-files, coverage]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Measurement (taken at HEAD `47ee50054`, 2026-08-23 — not a description)

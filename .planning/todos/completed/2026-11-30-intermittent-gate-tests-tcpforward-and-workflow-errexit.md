@@ -11,6 +11,9 @@ files:
   - infra/scripts/workflow-errexit.test.ts
 tags: [tests, ci, tooling, defect]
 keywords: [intermittent, flaky, tcpForward, bounded-time, workflow-errexit, unit-gate, d-14]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 completed: 2026-12-02
 status: completed
 ---

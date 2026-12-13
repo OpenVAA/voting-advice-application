@@ -10,6 +10,9 @@ files:
   - packages/matching/
   - packages/llm/
   - packages/data/src/objects/questions/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Research embedding-based matching for categorical and open answers

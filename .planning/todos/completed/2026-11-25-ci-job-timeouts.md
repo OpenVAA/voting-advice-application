@@ -9,6 +9,9 @@ files:
   - .github/workflows/main.yaml
 tags: [ci, improvement]
 keywords: [github-actions, timeout-minutes, ci, runners]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 completed: 2026-12-02
 status: completed
 ---

@@ -1,6 +1,9 @@
 ---
 tags: [tooling, improvement]
 keywords: [project-scoped-queries, guard, escape-hatch, schema-hop]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Run the escape-hatch and schema-hop checks over the outside corpus

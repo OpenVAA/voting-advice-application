@@ -5,6 +5,10 @@ created: 2026-11-07T11:40:00Z
 updated: 2026-11-07T16:30:00Z
 goal: find_and_fix
 symptoms_prefilled: true
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: decided_recording_added
 ---
 
 ## Current Focus

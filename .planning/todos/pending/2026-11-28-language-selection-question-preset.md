@@ -11,6 +11,9 @@ files:
   - packages/data/src/objects/questions/base/questionTypes.ts
   - packages/dev-seed/src
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Provide a language-selection choice preset for questions

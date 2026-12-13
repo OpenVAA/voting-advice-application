@@ -10,6 +10,9 @@ files:
 blocked_on: 'the operator ruling on 158-LIB-UTILS-MOVE-PROPOSAL.md section 3.2 - the proposal is written but explicitly unauthorised'
 tags: [frontend, improvement]
 keywords: [rename, alliances, lib-utils, file-structure]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Status: filed, not implemented - renaming it now would be half of a two-step move

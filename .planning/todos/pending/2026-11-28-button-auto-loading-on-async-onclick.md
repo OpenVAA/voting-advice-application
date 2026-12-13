@@ -9,6 +9,9 @@ github_issues: [761]
 files:
   - apps/frontend/src/lib/components/button/Button.svelte
   - apps/frontend/src/lib/components/button/Button.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Show Button loading state while async onclick runs

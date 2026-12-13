@@ -1,7 +1,7 @@
 ---
 phase: 178-sign-in-email-code-registration
 verified: 2026-10-16T16:45:00Z
-status: human_needed
+status: passed
 score: 6/7 must-haves verified
 covered_files:
   - ".planning/phases/178-sign-in-email-code-registration/178-01-PLAN.md"
@@ -108,6 +108,12 @@ human_verification:
   - test: "The constructed translations (da, et, fi, fr, lb, sv), by a native speaker (Swedish common.login reads 'Registrera dig')"
     expected: "Reviewed wording"
     why_human: "Language judgment"
+operator_acceptance:
+  accepted_by: "operator"
+  accepted_at: "2026-11-30"
+  statement: "Close Phases 178 and 179 now; carry their open human items to v2.18 Phase 206."
+  note: "Given in session from the contestant-production workstream (v2.18 Phase 196, OPS-02). No item was performed; each human_verification item stays as this report states it and is carried as .planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md maps it. status was human_needed before this acceptance."
+  record: ".planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md"
 ---
 
 # Phase 178: Sign-in, Email & Code Registration Verification Report

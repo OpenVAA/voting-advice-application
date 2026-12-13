@@ -735,6 +735,42 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 
 ---
 
+## Milestone: v2.18 — Contestant App — Production Readiness for Nuorten vaalikone 2027
+
+**Shipped:** 2026-12-12 (workstream `contestant-production`, override closeout, audit `tech_debt`)
+**Phases:** 16 (196-210, with 208.1 inserted) | **Plans:** 124 | **Gate:** full E2E 1018/1018 (`210-full-5`), pgTAP 81 files / 3774 tests, CI evidence run per phase
+
+### What Was Built
+The Contestant App was made launch-ready for Nuorten vaalikone 2027. The work covered correctness and performance fixes (slow first route load, indexed account lookups, a single `getUser()` per protected load, stale entity data, 320 px overflow), nomination saves that never destroy an administrator's concurrent change, Finnish as the unprefixed default from one source, mail in the candidate's locale and the instance's brand, client error reporting, and a reworked candidate editing experience. It added the admin tools: contestant management, act-as in the Contestant App and a pending-tasks review queue. It ended with portrait caching, an election-scale load measurement on staging and a rehearsed operator launch runbook.
+
+### What Worked
+- **Parallel waves with explicit "Depends on" lines.** Five waves (A to E) let wave B's five phases (201-205) close on one day. Merge-time migration renumbering and named shared-file handling kept the merges clean.
+- **Targeted E2E within a phase, one full run at its end.** Every phase still closed on a complete, non-void full run (773 → 872 → 911 → 926 → 973 → 1018) judged with summed per-project deltas.
+- **Operator sittings as one script, with unattended mode.** The 207 load sessions and the 210 rehearsal ran from checked scripts with exit traps that restore staging. Session 2's load measurement needed no hand step.
+- **The milestone audit as a gate.** It caught two unverified phases (196, 206), which were verified retroactively before the close.
+
+### What Was Inefficient
+- **Closing full runs on a loaded or flapping host.** Phase 210 needed five attempts (no key, environment, a Wi-Fi link flap, a pre-hydration click) and 207 needed five. Each red was diagnosed rather than retried, but the wall-clock cost was large.
+- **Human sittings left until the end of the milestone.** The 206 accessibility walk could not cover C.16-C.19 in an unattended sitting, so A11Y-08 closed with an override, and I18N-10 and A11Y-13 were waived.
+- **Post-verification edits made verification stale.** A quick task (261211-txy) changed the runbook after its approval, so phases 206 and 210 closed with stale VERIFICATION.md and the rollback commands need re-approval (W1).
+- **Close-out bookkeeping.** 285 open artifacts had to be acknowledged at close. The acknowledge writer looked for shared `.planning/debug/` files under the workstream path and refused one todo's malformed YAML, so both had to be fixed by hand.
+
+### Patterns Established
+- **Admin act-as through the contestant's own screens**, under the admin's own grant, with every changing save in `admin_audit_log`, instead of duplicate admin editors (208.1).
+- **One versioned admin write RPC per decision family** (`admin_nomination_actions`), with per-action sub-transactions and per-row outcomes, shared by the queue, the bulk bar and the contestant page (209).
+- **Read-only infra helpers with self-tests and mutants** (`contestant-access.sql`, `posthog-read.sh`) as the commands a runbook is built from (210).
+
+### Key Lessons
+1. **Schedule human review sittings early, not as the final phase.** Accessibility and native-speaker reviews need people and devices; when they are left to the end, they turn into overrides.
+2. **Freeze an approved operator procedure.** Any later edit to it must re-enter the approval loop in the same plan, not in a quick task.
+3. **Fix the full run's host before you need it.** Run the long gates on a box that will not sleep, has no flapping link and has no competing load, or the closing runs eat the schedule.
+
+### Cost Observations
+- 16 phases, 124 plans and about 1460 commits in 15 days (2026-11-28 to 2026-12-12), the largest plan count of any milestone so far.
+- Notable: phases 207 (15 plans) and 209 (16 plans) took most of the effort, driven by staging load sessions and the admin review queue's breadth.
+
+---
+
 ## Cross-Milestone Trends
 
 *Note: Parallel branch milestones (sb-v2.0, sb-v3.0) are documented above but not included in cumulative quality metrics — those milestones will be re-executed on this branch during v2.0 integration.*
@@ -753,6 +789,7 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 | v2.6      | 137     | 5      | 18    | ~32min   | Largest plan size to date — reactivity cascades + manual-smoke fix-as-you-go cadence |
 | v2.7      | 30      | 4      | 9     | ~25min   | Cluster-coherence milestone — SVELTE5 → ADAPTER → SEED clustered for one integration cycle; first audit-as-gate close (`tech_debt`) |
 | v2.11     | ~135    | 7      | 22    | ~12min   | Spikes-as-research migration — strict 4-wave rune chain + atomic ~278-site codemod + View Transitions; all live gates deferred to a terminal green-gate phase (concentrated regression discovery) |
+| v2.18     | ~1460   | 16     | 124   | —        | Workstream milestone in five parallel waves; targeted E2E per plan, one full run per phase; operator sittings as checked scripts |
 
 ### Cumulative Quality
 
@@ -767,6 +804,7 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 | v2.5      | 16/16       | 100%     | 34    | 18 (carry-forward backlog at close) |
 | v2.6      | 12/12       | 100%     | 18    | 18 (carry-forward + 3 new audit todos surfaced during smoke) |
 | v2.7      | 8/8         | 100%     | 9     | 3 (alliance card render UI; 95 pre-existing frontend lint errors per Option C; @openvaa/supabase lint-script bug) |
+| v2.18     | 39/41       | 95%      | 124   | 2 waived (I18N-10, A11Y-13) + A11Y-08 C.16-C.19 to v2.19; 285 artifacts acknowledged |
 
 ### Top Lessons (Verified Across Milestones)
 

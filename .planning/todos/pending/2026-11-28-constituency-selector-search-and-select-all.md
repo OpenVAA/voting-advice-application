@@ -6,6 +6,9 @@ tags: [voter, contestant, frontend, ui, improvement]
 keywords: [constituency-selector, search, select-all, nominations, multi-select, scalability]
 files:
   - apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Add search and select/deselect all to the constituency selector

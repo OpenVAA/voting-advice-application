@@ -13,6 +13,9 @@ files:
   - apps/supabase/supabase/tests/database/42-entity-nominations.test.sql
 tags: [contestant, tests, improvement]
 keywords: [e2e-coverage, nomination-gate, component-tests, assertions]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Finding

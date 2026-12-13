@@ -11,6 +11,9 @@ files:
   - .husky/
   - .github/
   - .github/workflows/main.yaml
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Tighten lint, commit-message and issue-template hygiene

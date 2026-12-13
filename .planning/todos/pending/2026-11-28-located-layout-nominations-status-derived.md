@@ -9,6 +9,9 @@ github_issues: [815]
 files:
   - apps/frontend/src/routes/(voters)/(located)/+layout.svelte
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Replace debounced nominations-available check with derived state

@@ -5,17 +5,17 @@ milestone_name: Contestant App — Registration Modes & Multi-Entity Editing
 current_phase: 180
 current_phase_name: Edge Functions — Typecheck & Shared Modules
 status: executing
-stopped_at: Phase 180 complete (verification passed, UAT 3 passed and 1 deferred, security threats_open 0); 177.1, 178 and 179 remain open
+stopped_at: All 15 phases complete; 178 and 179 closed 2026-11-30 by operator ruling (v2.16-OPERATOR-DECISIONS-2026-11-30.md), their human items carried to v2.18 Phase 206; milestone ready for audit and close
 last_updated: "2026-11-13T17:00:00.000Z"
-last_activity: 2026-11-13
-last_activity_desc: Phase 180 complete
+last_activity: 2026-11-30
+last_activity_desc: Phases 178 and 179 closed by operator ruling
 state_head: d767dd895afc53c62b004cd8b368757bc76296b3
 progress:
   total_phases: 15
-  completed_phases: 11
+  completed_phases: 15
   total_plans: 248
   completed_plans: 248
-  percent: 67
+  percent: 100
 ---
 
 # Project State
@@ -32,8 +32,8 @@ See: .planning/PROJECT.md (updated 2026-10-04 — milestone v2.16 started)
 Milestone: v2.16 Contestant App — Registration Modes & Multi-Entity Editing (Phases 170-180 plus the inserted 174.1 and 177.1, 13 phases) — 6/13 phases complete, 47/47 requirements mapped
 Phase: 180 (Edge Functions — Typecheck & Shared Modules) — COMPLETE
 Plan: 3 of 3
-Status: Phase 180 complete; 177.1, 178 and 179 remain open
-Last activity: 2026-11-13 — Phase 180 complete (verification passed, UAT complete, SECURITY.md threats_open 0)
+Status: All phases complete; 178 and 179 closed 2026-11-30 by operator ruling (human items carried to v2.18 Phase 206); ready for milestone audit
+Last activity: 2026-11-30 — Phases 178 and 179 closed by operator ruling, see `.planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md`
 
 Note on the tool: `verification.status` reads the reports of 170, 171 and 172 as `stale`, because Phases 173 and 174 have since edited files those reports cover (`route.ts`, `config.toml`, `package.json`, `playwright.config.ts`, the protected layout's server load and others). Each report was made on its own phase's head and its digest is left as written; the phases are marked complete in ROADMAP.md by hand.
 

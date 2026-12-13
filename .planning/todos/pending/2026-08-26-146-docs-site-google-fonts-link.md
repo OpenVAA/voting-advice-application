@@ -8,6 +8,9 @@ files:
   - apps/docs/src/app.html
 tags: [frontend, docs, improvement]
 keywords: [google-fonts, privacy, self-hosted, inter, docs-site]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem

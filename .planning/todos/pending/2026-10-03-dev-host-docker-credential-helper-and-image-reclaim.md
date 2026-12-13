@@ -8,6 +8,9 @@ suggested_phase: operator host maintenance (not a code change)
 re_check_trigger: "the next Supabase CLI bump (its first db:start pulls images); or when Docker VM free space nears the 13.8 GiB E2E floor"
 tags: [tooling, improvement]
 keywords: [docker, credential-helper, docker-credential-desktop, images, disk, dev-host, operator, disk-space, image-prune]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Host maintenance items (169-04, 169-06, 169-11)

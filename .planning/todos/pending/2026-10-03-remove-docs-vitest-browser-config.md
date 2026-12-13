@@ -8,6 +8,9 @@ suggested_phase: any cleanup slot
 re_check_trigger: "any time; or before the next Vitest major (it saves migrating dead config)"
 tags: [docs, tooling, improvement]
 keywords: [docs, vitest, browser-mode, vitest-browser-playwright, dead-config, cleanup]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 # Dead Vitest browser config in `apps/docs`

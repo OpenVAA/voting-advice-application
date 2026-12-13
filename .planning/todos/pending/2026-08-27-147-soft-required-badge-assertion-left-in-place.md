@@ -8,6 +8,9 @@ files:
   - tests/tests/fixtures/candidate/candidateProfilePage.fixture.ts
 tags: [contestant, tests, translations, improvement]
 keywords: [assertion-quality, expect-soft, required-badge, raw-key, fixtures]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## The site

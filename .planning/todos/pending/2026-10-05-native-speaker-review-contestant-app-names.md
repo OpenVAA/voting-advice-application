@@ -25,6 +25,10 @@ files:
   - apps/frontend/messages/sv/contestantApp.help.json
 tags: [contestant, admin, frontend, supabase, translations, improvement]
 keywords: [native-speaker-review, i18n, contestant-app-name, locales, translations, entity-selection, nothing-to-edit, sign-in-mail, recovery-mail, entry-flow, organization-editing, home, tasks, nominations, nomination-editor, identity-provider, copy, auth-confirm, admin-login]
+resolves_phase: 206
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
 ---
 
 ## Problem
@@ -803,3 +807,8 @@ for (const [ns, keys] of byNamespace) {
 ```
 
 The merged todo is kept at `.planning/todos/completed/2026-11-12-179.2-native-speaker-review-of-the-phase-strings.md`.
+
+## Resolved parts
+
+- **fi and sv:** reviewed by native speakers on 2026-12-08 in phase 206 (the export at `18be0dbeb`); no corrections returned, so none applied (OD-206-10-2). Evidence: `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/206-FINDINGS.md`, `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-11-apply.md`.
+- **da, et, fr and lb stay open:** out of phase 206's scope (D-71). This todo stays pending for them.
