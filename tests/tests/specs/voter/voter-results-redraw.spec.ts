@@ -110,8 +110,9 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
       await scrollDown(page);
 
       // A MID-LIST card, chosen by a caller-supplied indexer so the seed's card names stay out of this lookup. It is far enough down that the explicit scroll-into-view below is doing real work rather than resolving to a no-op — and deliberately NOT the last card, which sits at the document's MAXIMUM scroll offset. At maximum scroll any shrink of the document clamps `scrollY` under the test's feet, and the list container carries `content-visibility: auto`, whose contents the browser is entitled to skip once a modal dialog makes the rest of the document inert, so from a last-card start the offset clamps (e.g. 1464 → 1187). That clamp is a property of the browser's layout under a modal, not of the application's `reset: false` navigation, so it is not asserted here; the mid-list start is what keeps this case measuring the thing it names.
-      const card = await resultsPage.getEntityCard((count) => Math.floor(count / 2));
-      // For a card with NO subcards the `entity-card-action` anchor WRAPS the `entity-card` article rather than sitting inside it, so a descendant lookup for the action off the card finds nothing and times out. The card title is inside the article and inside the anchor, so clicking it navigates through the wrapping link, and it is a small, wholly-visible target whose scroll-into-view cannot be nudged again by the click.
+      const midList = (count: number): number => Math.floor(count / 2);
+      const card = await resultsPage.getEntityCard(midList);
+      // The open step clicks the card's title: a small, wholly-visible target whose scroll-into-view cannot be nudged again by the click.
       const target = card.getByTestId(testIds.voter.results.cardTitle).first();
       // Do Playwright's own pre-click auto-scroll EXPLICITLY, so the baseline below is read from the same scroll position the click will act on. Without this the harness scrolls between the read and the click, and the post-click comparison measures the harness rather than the application (see spike 032).
       await target.scrollIntoViewIfNeeded();
@@ -125,7 +126,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
         'the scrolled start collapsed to 0 — the equality assertion below would pass vacuously from the top of the page'
       ).toBeGreaterThan(0);
 
-      await target.click();
+      await resultsPage.openEntityDetailsForCard(midList);
       await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.slowPage });
 
       const afterOpen = await readScroll(page);
@@ -419,10 +420,7 @@ test.describe('voter-results-redraw — every emitted URL shape resolves to the 
 
     await test.step('the FULL SAME-TYPE ENTITY shape renders the list underneath and the drawer over it', async () => {
       // Reached by CLICKING rather than by construction: this is the one shape the application's own emitters DO produce from the page we are already on, and the entity id is the card's, which the suite has no other way to know. Clicking means the URL under test is the one `EntityCard` actually emits.
-      //
-      // The click goes through the card TITLE rather than through `resultsPage.openEntityDetailsForCard`, for the reason already measured at this file's entity-open step: for a card with NO subcards the `entity-card-action` anchor WRAPS the `entity-card` article instead of sitting inside it, so that fixture method's descendant lookup finds nothing and times out. We are on the CANDIDATES tab here, whose cards carry no subcards — the fixture works on the orgs tab (used later in this file) because organization cards do. The title is inside the article and inside the wrapping anchor, so clicking it navigates through the real link either way.
-      const card = await resultsPage.getEntityCard((count) => Math.floor(count / 2));
-      await card.getByTestId(testIds.voter.results.cardTitle).first().click();
+      await resultsPage.openEntityDetailsForCard((count) => Math.floor(count / 2));
       // WAITING assertion, per this file's rigidity contract: the click starts a client-side navigation, so a one-shot `page.url()` read immediately after it measures the PREVIOUS URL. `toHaveURL` polls, and it doubles as the assertion that the emitted shape really is the 4-segment same-type one.
       await expect(page, 'the card click did not produce a 4-segment same-type entity URL').toHaveURL(
         /\/results\/[^/]+\/(candidates|organizations|alliances)\/(candidate|organization|alliance)\/[^/]+/,

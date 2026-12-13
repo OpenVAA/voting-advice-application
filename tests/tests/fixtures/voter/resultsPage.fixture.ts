@@ -160,15 +160,13 @@ export function createResultsPage(page: Page) {
     /**
      * Open the entity-details view for the card matching `target`.
      *
-     * Implementation note (EntityCardAction structure): when the card has subcards, the outer article is NOT click-navigable — only the inner header gets an EntityCardAction <a> wrap (so each subcard is independently navigable). Clicking the outer article does nothing.
-     * Robust approach: click the FIRST entity-card-action descendant — which is always the parent card's primary action (the whole-article wrap for no-subcard cards, the header wrap for subcard cards).
-     * Subcards have their own entity-card-action descendants too, but the FIRST one in DOM order is always the parent's.
+     * The click goes through the card's own title. A card whose entity lists no subcards is wrapped whole by its `entity-card-action` link, so the link is an ancestor of the `entity-card` article; a card with subcards wraps only its header, so each subcard stays independently navigable. The title is inside the article and inside the link in both shapes, and the first title in DOM order is the parent card's, ahead of every subcard's.
      *
      * After click, hard-asserts entity-details container visible.
      */
     async openEntityDetailsForCard(target: Target): Promise<void> {
       const card = await this.getEntityCard(target);
-      await card.getByTestId('entity-card-action').first().click();
+      await card.getByTestId(testIds.voter.results.cardTitle).first().click();
       await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible();
     },
 

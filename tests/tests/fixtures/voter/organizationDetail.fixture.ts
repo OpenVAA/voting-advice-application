@@ -68,11 +68,9 @@ export function createOrganizationDetail(page: Page) {
 
   /**
    * Open the detail of the organization whose card of the shown list matches `name`.
-   *
-   * The click goes through the card's title. A card's link wraps the whole card when the card lists no member, and its header alone when it lists some; the title is inside the card and inside the link in both shapes.
    */
   async function openListed(name: RegExp | string): Promise<void> {
-    await organizationCards.filter({ hasText: name }).getByTestId(testIds.voter.results.cardTitle).first().click();
+    await resultsPage.openEntityDetailsForCard(name);
     await expect(detail).toBeVisible();
   }
 

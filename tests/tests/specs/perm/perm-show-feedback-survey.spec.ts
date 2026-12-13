@@ -25,7 +25,6 @@ import { expect, test } from '../../fixtures/voter/views';
 import { answerAndAdvanceToResults, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
-import type { Page } from '@playwright/test';
 
 test.describe('perm-show-feedback-survey (EPERM-09)', () => {
   test.describe.configure({ mode: 'serial' });
@@ -132,7 +131,7 @@ test.describe('perm-show-feedback-survey (EPERM-09)', () => {
     await popups.expectVisible('feedback');
     await popups.dismiss('feedback');
     await resultsPage.selectEntityTab('cands');
-    await openCandidateDetails(page);
+    await resultsPage.openEntityDetailsForCard(() => 0);
     await expect(page.getByTestId(testIds.shared.surveyBanner)).toHaveCount(0);
   });
 
@@ -154,18 +153,7 @@ test.describe('perm-show-feedback-survey (EPERM-09)', () => {
     await popups.expectVisible('feedback');
     await popups.dismiss('feedback');
     await resultsPage.selectEntityTab('cands');
-    await openCandidateDetails(page);
+    await resultsPage.openEntityDetailsForCard(() => 0);
     await expect(page.getByTestId(testIds.shared.surveyBanner)).toBeVisible();
   });
 });
-
-/**
- * Navigate to a candidate's entity-details view from the active candidate results section.
- *
- * The shared `resultsPage.openEntityDetailsForCard` helper scopes the `entity-card-action` lookup INSIDE the matched `entity-card`. That works for org/subcard cards (whose action wraps the inner header) but NOT for a no-subcard candidate card, where `EntityCardAction` is the OUTER link WRAPPING the `entity-card` article (EntityCard.svelte:220) — so the action is a parent, not a descendant, of the card. This minimal seed has a single no-subcard candidate, so we click the first `entity-card-action` in the active candidate section directly (the parent link) and hard-assert the entity-details container. testid-only.
- */
-async function openCandidateDetails(page: Page): Promise<void> {
-  const section = page.getByTestId(testIds.voter.results.candidateSection);
-  await section.getByTestId('entity-card-action').first().click();
-  await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible();
-}
