@@ -1,5 +1,5 @@
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 export type JobStates = {
   /**

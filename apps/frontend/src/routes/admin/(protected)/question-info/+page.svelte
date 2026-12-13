@@ -13,10 +13,9 @@ Page for controlling the question info generation feature.
   import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { ActionResult, SubmitFunction } from '$app/forms';
 
   ////////////////////////////////////////////////////////////////////////
@@ -44,8 +43,8 @@ Page for controlling the question info generation feature.
   let selectedElectionId = $state('');
   let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
 
-  // Generate a unique ID for the radio group
-  const radioGroupName = getUUID();
+  const uid = $props.id();
+  const radioGroupName = `${uid}-question-scope`;
 
   // Options for the radio group
   const options = [

@@ -21,7 +21,7 @@ import type {
   JobStatus,
   PastJobQueryParams,
   PastJobStatus
-} from '#lib/server/admin/jobs/jobStore.type.ts';
+} from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 
@@ -1002,6 +1002,4 @@ export type GetJobProgressOptions = {
 
 export type AbortJobOptions = {
   jobId: string;
-  /** Not recorded: the job records that an abort was requested, not why. */
-  reason?: string;
 };

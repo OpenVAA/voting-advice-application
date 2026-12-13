@@ -17,10 +17,12 @@
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { InfoMessages, ProgressBar, WarningMessages } from '#lib/components/controller/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import InfoMessages from './InfoMessages.svelte';
+  import ProgressBar from './ProgressBar.svelte';
+  import WarningMessages from './WarningMessages.svelte';
+  import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { JobDetailsProps } from './JobDetails.type';
 
@@ -66,10 +68,7 @@
     if (job.status !== 'running') return;
     abortError = undefined;
     try {
-      await abortJob({
-        jobId: job.id,
-        reason: `Admin aborted this ${job.jobType.toLowerCase()} process`
-      });
+      await abortJob({ jobId: job.id });
     } catch (error) {
       console.error(error);
       abortError = t('adminApp.jobs.abortJobFailed');
@@ -103,12 +102,11 @@
   const abortingProgress = $derived(new Intl.NumberFormat(ctx.locale, { style: 'percent' }).format(job.progress));
 </script>
 
-<!-- TODO: improve. it's not a pretty sight. . -->
 <article {...concatClass(restProps, 'card w-full max-w-full bg-base-100 shadow-lg border border-base-300')}>
-  <div class="card-body overflow-hidden p-6">
+  <div class="card-body p-lg overflow-hidden">
     <!-- Header with status and actions -->
-    <div class="mb-4 flex items-start justify-between">
-      <div class="flex items-center gap-3">
+    <div class="mb-md flex items-start justify-between">
+      <div class="gap-sm flex items-center">
         <span
           class="badge badge-lg font-medium {job.status === 'completed'
             ? 'badge-success'
@@ -141,23 +139,23 @@
       onConfirm={handleAbortJob} />
 
     {#if abortError}
-      <StatusBanner mode="alert" tone="error" message={abortError} class="mb-4" />
+      <StatusBanner mode="alert" tone="error" message={abortError} class="mb-md" />
     {/if}
 
     <!-- Job metadata in a clean grid -->
-    <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="mb-md gap-md grid grid-cols-1 md:grid-cols-3">
       <div class="flex flex-col">
         <span class="text-secondary text-xs font-medium tracking-wide uppercase">{t('adminApp.jobs.author')}</span>
-        <span class="mt-1 text-sm font-medium">{job.author}</span>
+        <span class="mt-xs text-sm font-medium">{job.author}</span>
       </div>
       <div class="flex flex-col">
         <span class="text-secondary text-xs font-medium tracking-wide uppercase">{t('adminApp.jobs.started')}</span>
-        <time class="mt-1 text-sm font-medium" datetime={job.startTime}>{startTime}</time>
+        <time class="mt-xs text-sm font-medium" datetime={job.startTime}>{startTime}</time>
       </div>
       {#if job.endTime}
         <div class="flex flex-col">
           <span class="text-secondary text-xs font-medium tracking-wide uppercase">{t('adminApp.jobs.duration')}</span>
-          <span class="mt-1 text-sm font-medium">{formatJobDuration(job)}</span>
+          <span class="mt-xs text-sm font-medium">{formatJobDuration(job)}</span>
         </div>
       {/if}
     </div>
@@ -166,23 +164,23 @@
     {#if job.status === 'running'}
       <ProgressBar progress={job.progress} label={t('adminApp.jobs.progress')} color="primary" size="md" />
     {:else if job.status === 'aborting'}
-      <div class="mb-4">
-        <div class="mb-2 flex items-center justify-between">
-          <div class="flex items-center gap-2">
+      <div class="mb-md">
+        <div class="mb-sm flex items-center justify-between">
+          <div class="gap-sm flex items-center">
             <span class="loading loading-spinner loading-sm text-warning"></span>
             <span class="text-warning text-sm font-medium">{t('adminApp.jobs.aborting')}</span>
           </div>
           <span class="text-secondary text-xs">{abortingProgress}</span>
         </div>
         <ProgressBar progress={job.progress} label="" showPercentage={false} color="accent" size="md" />
-        <div class="text-secondary mt-2 text-xs">
+        <div class="text-secondary mt-sm text-xs">
           {t('adminApp.jobs.abortingInfo')}
         </div>
       </div>
     {/if}
 
     <!-- Messages toggle -->
-    <div class="border-base-300 flex items-center justify-end border-t pt-2">
+    <div class="border-base-300 pt-sm flex items-center justify-end border-t">
       <Button
         text={messagesOpen ? t('adminApp.jobs.hideMessages') : t('adminApp.jobs.showMessages')}
         variant="secondary"
@@ -191,7 +189,7 @@
 
     <!-- Messages section -->
     {#if messagesOpen}
-      <div class="border-base-300 mt-4 space-y-4 border-t pt-4">
+      <div class="border-base-300 mt-md gap-md pt-md flex flex-col border-t">
         <WarningMessages warnings={job.warningMessages} errors={job.errorMessages} />
         <InfoMessages messages={job.infoMessages} />
       </div>

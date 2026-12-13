@@ -5,7 +5,7 @@
 import { json } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 type JobProgressResponse = JobInfo | { error: string };
 

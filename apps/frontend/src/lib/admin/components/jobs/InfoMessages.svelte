@@ -14,11 +14,12 @@
 -->
 
 <script lang="ts">
-  import { DEFAULT_MAX_MESSAGES, DEFAULT_MESSAGES_HEIGHT } from '#lib/admin/components/jobs/shared.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DEFAULT_MAX_MESSAGES, DEFAULT_MESSAGES_HEIGHT } from './shared';
   import type { InfoMessagesProps } from './InfoMessages.type';
 
-  let { messages = undefined, ..._restProps }: InfoMessagesProps = $props();
+  let { messages = undefined, ...restProps }: InfoMessagesProps = $props();
 
   const ctx = getAdminContext();
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
@@ -33,7 +34,7 @@
 <!-- svelte-warning: accepted — the scroll region must take focus so that a keyboard user can scroll it (WCAG 2.1.1). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
-  class="bg-base-200 p-md rounded-lg {DEFAULT_MESSAGES_HEIGHT} overflow-y-auto"
+  {...concatClass(restProps, `bg-base-200 p-md rounded-lg ${DEFAULT_MESSAGES_HEIGHT} overflow-y-auto`)}
   tabindex="0"
   role="region"
   aria-label={t('adminApp.jobs.infoMessages')}>

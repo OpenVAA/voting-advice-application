@@ -1,5 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { JobMessage } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobMessage } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 export type InfoMessagesProps = SvelteHTMLElements['div'] & {
   /**

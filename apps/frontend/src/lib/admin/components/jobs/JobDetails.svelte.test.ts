@@ -7,7 +7,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 const LOCALE = 'fi';
 
