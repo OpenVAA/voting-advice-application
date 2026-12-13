@@ -425,11 +425,14 @@ Add `notEmpty: '23503'` (foreign_key_violation) to `REFUSAL_CODES` with its line
 | A10 | Delete does not re-check answer counts at the moment of delete (the dialog's counts come from the load) | MANAGE-05 | A candidate answering in between makes the sentence one off; acceptable [ASSUMED] |
 | A11 | `bulk_import` (service role, E2E hooks) accepts `draft` on both tables | E2E design | 242 updated dev-seed `permittedKeys` for `draft`; if not, hooks use `insert` directly |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does `assert-a11y-scan-wiring.mjs` pin the scan count (14)?** Its messages say "the 14 scans". The planner must read the script's checks before adding `admin-questions-list` and update the count wherever it is asserted, plus the spec's header ("seven pages, fourteen tests") and the `admin-a11y-scan` comment in `playwright.config.ts`.
+   **RESOLVED:** the script names the count only in prose (its docblock, l. 14, and one violation message, l. 257); no check compares a number. Adding `admin-questions-list` makes 16 scans (eight pages, light and dark): 245-04 updates the prose "14 scans" → "16 scans" with no logic change, the spec header to "eight pages … Sixteen tests" and the `playwright.config.ts` comment to eight pages.
 2. **Where does 246 put its editor link?** Q-08: the 245 name cell is plain text. 246 turns it into a link. 245 should make the cell a snippet that 246 can wrap, with no placeholder link.
+   **RESOLVED:** `QuestionCategorySection` takes a `nameCell` snippet (245-06); the list page passes plain text in 245, and 246 passes its editor link through the same snippet. No placeholder link is rendered.
 3. **Analytics params for the category route:** recommend `NO_PARAMS` for all three new routes in `pageviewRoutes.ts` (a category id is not personal, but no analysis needs it). The planner may choose `{ categoryId: isId }`.
+   **RESOLVED:** `NO_PARAMS` for all three: `AdminAppQuestions` in 245-06, `AdminAppQuestionCategoryNew` and `AdminAppQuestionCategory` in 245-09.
 
 ## Environment Availability
 
