@@ -20,7 +20,8 @@
   import { InfoMessages, ProgressBar, WarningMessages } from '#lib/components/controller/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { JobInfo, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { JobDetailsProps } from './JobDetails.type';
 
   let { job, ...restProps }: JobDetailsProps = $props();
@@ -29,7 +30,9 @@
   // Get contexts
   ////////////////////////////////////////////////////////////////////////
 
-  const { abortJob, t } = getAdminContext();
+  // `abortJob` and `t` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { abortJob, t } = ctx;
 
   ////////////////////////////////////////////////////////////////////////
   // Handle messages
@@ -77,13 +80,27 @@
   // Helpers
   ////////////////////////////////////////////////////////////////////////
 
+  const STATUS_KEYS: Record<JobStatus, TranslationKey> = {
+    running: 'adminApp.jobs.status.running',
+    aborting: 'adminApp.jobs.status.aborting',
+    completed: 'adminApp.jobs.status.completed',
+    failed: 'adminApp.jobs.status.failed',
+    aborted: 'adminApp.jobs.status.aborted'
+  };
+
   function formatJobDuration(job: JobInfo): string {
     if (!job.endTime) return t('adminApp.jobs.notAvailable');
     const duration = new Date(job.endTime).getTime() - new Date(job.startTime).getTime();
     const minutes = Math.floor(duration / 60000);
     const seconds = Math.floor((duration % 60000) / 1000);
-    return `${minutes}m ${seconds}s`;
+    return t('adminApp.jobs.durationValue', { minutes, seconds });
   }
+
+  const startTime = $derived(
+    new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(job.startTime))
+  );
+
+  const abortingProgress = $derived(new Intl.NumberFormat(ctx.locale, { style: 'percent' }).format(job.progress));
 </script>
 
 <!-- TODO: improve. it's not a pretty sight. . -->
@@ -100,10 +117,10 @@
               : job.status === 'aborted' || job.status === 'aborting'
                 ? 'badge-warning'
                 : 'badge-info'}">
-          {job.status}
+          {t(STATUS_KEYS[job.status])}
         </span>
         <div class="text-base-content/70 text-sm">
-          {t('adminApp.jobs.id')}: <span class="font-mono text-xs">{job.id.slice(0, 8)}...</span>
+          {t('adminApp.jobs.jobId', { id: job.id.slice(0, 8) })}
         </div>
       </div>
 
@@ -137,7 +154,7 @@
       <div class="flex flex-col">
         <span class="text-base-content/60 text-xs font-medium tracking-wide uppercase"
           >{t('adminApp.jobs.started')}</span>
-        <span class="mt-1 text-sm font-medium">{new Date(job.startTime).toLocaleString()}</span>
+        <time class="mt-1 text-sm font-medium" datetime={job.startTime}>{startTime}</time>
       </div>
       {#if job.endTime}
         <div class="flex flex-col">
@@ -158,7 +175,7 @@
             <span class="loading loading-spinner loading-sm text-warning"></span>
             <span class="text-warning text-sm font-medium">{t('adminApp.jobs.aborting')}</span>
           </div>
-          <span class="text-base-content/60 text-xs">{Math.round(job.progress * 100)}%</span>
+          <span class="text-base-content/60 text-xs">{abortingProgress}</span>
         </div>
         <ProgressBar progress={job.progress} label="" showPercentage={false} color="accent" size="md" />
         <div class="text-base-content/70 mt-2 text-xs">

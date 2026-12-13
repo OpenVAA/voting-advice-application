@@ -42,6 +42,15 @@
     "aborting": "Aborting…",
     "hideMessages": "Hide messages",
     "showMessages": "Show messages",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Go to feature",
+    "status": {
+      "running": "Running",
+      "aborting": "Aborting",
+      "completed": "Completed",
+      "failed": "Failed",
+      "aborted": "Aborted"
+    }
   }
 }

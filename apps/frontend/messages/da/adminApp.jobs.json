@@ -42,6 +42,15 @@
     "aborting": "Afbryder…",
     "hideMessages": "Skjul beskeder",
     "showMessages": "Vis beskeder",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min. {seconds} sek.",
+    "goToFeature": "Gå til funktionen",
+    "status": {
+      "running": "Kører",
+      "aborting": "Afbryder",
+      "completed": "Fuldført",
+      "failed": "Mislykkedes",
+      "aborted": "Afbrudt"
+    }
   }
 }

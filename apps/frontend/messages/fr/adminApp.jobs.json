@@ -42,6 +42,15 @@
     "aborting": "Interruption…",
     "hideMessages": "Masquer les messages",
     "showMessages": "Afficher les messages",
-    "id": "ID"
+    "jobId": "ID : {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Aller à la fonctionnalité",
+    "status": {
+      "running": "En cours",
+      "aborting": "Interruption en cours",
+      "completed": "Terminée",
+      "failed": "Échouée",
+      "aborted": "Interrompue"
+    }
   }
 }

@@ -42,6 +42,15 @@
     "aborting": "Avbryter…",
     "hideMessages": "Dölj meddelanden",
     "showMessages": "Visa meddelanden",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Gå till funktionen",
+    "status": {
+      "running": "Pågår",
+      "aborting": "Avbryter",
+      "completed": "Slutförd",
+      "failed": "Misslyckades",
+      "aborted": "Avbruten"
+    }
   }
 }

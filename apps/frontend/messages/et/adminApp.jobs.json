@@ -42,6 +42,15 @@
     "aborting": "Katkestatakse…",
     "hideMessages": "Peida sõnumid",
     "showMessages": "Näita sõnumeid",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Ava funktsioon",
+    "status": {
+      "running": "Käimas",
+      "aborting": "Katkestamisel",
+      "completed": "Lõpetatud",
+      "failed": "Ebaõnnestus",
+      "aborted": "Katkestatud"
+    }
   }
 }

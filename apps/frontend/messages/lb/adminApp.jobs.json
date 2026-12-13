@@ -42,6 +42,15 @@
     "aborting": "Gëtt ofgebrach…",
     "hideMessages": "Messagen verstoppen",
     "showMessages": "Messagen weisen",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} Min. {seconds} Sek.",
+    "goToFeature": "Op d’Funktioun goen",
+    "status": {
+      "running": "Leeft",
+      "aborting": "Gëtt ofgebrach",
+      "completed": "Ofgeschloss",
+      "failed": "Feelgeschloen",
+      "aborted": "Ofgebrach"
+    }
   }
 }

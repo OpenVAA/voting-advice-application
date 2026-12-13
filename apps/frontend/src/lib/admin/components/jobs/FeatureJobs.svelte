@@ -4,7 +4,7 @@
 ### Properties
 
 - `feature`: The admin feature to display jobs for.
-- `showFeatureLink`: Whether to show the "Go to Feature" link. Default: `true`
+- `showFeatureLink`: Whether to show the link to the feature's page. Default: `true`
 - Any valid attributes of a `<section>` element
 
 ### Usage
@@ -68,7 +68,7 @@
       {#if showFeatureLink}
         <div class="flex-shrink-0">
           <Button
-            text="Go to Feature"
+            text={t('adminApp.jobs.goToFeature')}
             variant="secondary"
             href={getRoute.current(ADMIN_FEATURE[feature].route)}
             icon="create"
