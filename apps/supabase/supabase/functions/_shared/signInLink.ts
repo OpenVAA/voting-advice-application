@@ -1,14 +1,20 @@
 /**
- * The mailed link of each of the three mails, for signing in, for recovering a password and for confirming a typed address: where it points, and whether the auth service would redirect there.
+ * The link of every mailed or copied account link (sign-in, recovery and address confirmation, the administrators' included): where it points, how its token is minted through a `LinkMinter`, and whether the auth service would redirect there. Both `account-access` and `contestant-admin` mint their links here.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
  * The link's origin is the function's configured site origin and nothing a request carries. A link built from a request header would let a caller have a sign-in token mailed inside a link to a site of their choosing.
  */
 
-import { SIGN_IN_MAIL_LOCALES } from './mailTemplates.ts';
-import type { LinkApp } from './contract.ts';
-import type { SignInMailLocale } from './mailTemplates.ts';
+import { MAIL_LOCALES } from './mailTemplates.ts';
+import type { MailKind } from './linkEligibility.ts';
+import type { MailLocale } from './mailTemplates.ts';
+
+/** The apps a link can land in. A request that names none is the Contestant App's. */
+export const LINK_APPS = ['contestant', 'admin'] as const;
+
+/** An app a link can land in. */
+export type LinkApp = (typeof LINK_APPS)[number];
 
 /** The path of the application's confirm page, after the locale segment: the page a mailed link opens, which asks the reader to continue before the token is verified. */
 const LINK_PATH = '/auth/confirm';
@@ -50,8 +56,8 @@ function siteOrigin(siteUrl: string): string {
  * @returns `<origin>/<locale>/auth/confirm`
  * @throws {Error} When `siteUrl` is not a bare `http:` or `https:` origin, or `locale` is not one of the set
  */
-export function confirmPageUrl({ siteUrl, locale }: { siteUrl: string; locale: SignInMailLocale }): string {
-  if (!(SIGN_IN_MAIL_LOCALES as ReadonlyArray<string>).includes(locale)) {
+export function confirmPageUrl({ siteUrl, locale }: { siteUrl: string; locale: MailLocale }): string {
+  if (!(MAIL_LOCALES as ReadonlyArray<string>).includes(locale)) {
     throw new Error('The locale is not one the sign-in mail exists in.');
   }
   return `${siteOrigin(siteUrl)}/${locale}${LINK_PATH}`;
@@ -76,7 +82,7 @@ export function buildSignInLink({
   app
 }: {
   siteUrl: string;
-  locale: SignInMailLocale;
+  locale: MailLocale;
   tokenHash: string;
   type: LinkType;
   app: LinkApp;
@@ -90,6 +96,51 @@ export function buildSignInLink({
   const next = APP_NEXT[app];
   if (typeof next === 'string') url.searchParams.set('next', next);
   return url.toString();
+}
+
+/** The three effects on the auth service a mailed or copied link is minted with. */
+export interface LinkMinter {
+  /** Make sure a user exists for the address, created without a password when there was none. */
+  createPasswordlessUser(address: string): Promise<void>;
+  /** Mint a single-use sign-in token for the address and return its hash. */
+  mintMagicLink(address: string): Promise<string>;
+  /** Mint a single-use recovery token for the existing account of the address and return its hash. It creates no account. */
+  mintRecoveryToken(address: string): Promise<string>;
+}
+
+/**
+ * Mint the token of a link and build the link.
+ *
+ * For a recovery link the token is minted for the account that exists, and no user is created. For a sign-in link the user is created without a password first, so nobody is given a password they did not choose, and a sign-in token is minted.
+ *
+ * @param minter - The auth service's effects
+ * @param siteUrl - The configured site origin
+ * @param address - The address the database named
+ * @param mail - Which of the two mails the address earns
+ * @param locale - One of the locales the mail exists in
+ * @param app - The app the link lands in
+ * @returns The link, as {@link buildSignInLink} builds it, of the type `recovery` or `magiclink`
+ * @throws {Error} When the auth service issued no token hash, when a minter effect rejects, and as {@link buildSignInLink} does
+ */
+export async function mintAccountLink(
+  minter: LinkMinter,
+  {
+    siteUrl,
+    address,
+    mail,
+    locale,
+    app
+  }: { siteUrl: string; address: string; mail: MailKind; locale: MailLocale; app: LinkApp }
+): Promise<string> {
+  let tokenHash: string;
+  if (mail === 'recovery') {
+    tokenHash = await minter.mintRecoveryToken(address);
+  } else {
+    await minter.createPasswordlessUser(address);
+    tokenHash = await minter.mintMagicLink(address);
+  }
+  if (typeof tokenHash !== 'string' || tokenHash === '') throw new Error('The auth service issued no token hash.');
+  return buildSignInLink({ siteUrl, locale, tokenHash, type: mail === 'recovery' ? 'recovery' : 'magiclink', app });
 }
 
 /**
