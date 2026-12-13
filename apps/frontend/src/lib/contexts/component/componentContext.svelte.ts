@@ -1,11 +1,10 @@
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext } from 'svelte';
 import { DarkMode } from './darkMode.svelte';
 import { getI18nContext } from '../i18n';
+import { defineContext } from '../utils/defineContext';
 import type { I18nContext } from '../i18n';
 import type { ComponentContext } from './componentContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<ComponentContext>('Component');
 
 /**
  * Svelte 5 class implementation of the component context. It is a leaf COMPOSING context: it forwards the i18n surface and owns the `DarkMode` helper.
@@ -36,8 +35,7 @@ export class ComponentContextProvider implements ComponentContext {
 }
 
 export function getComponentContext() {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getComponentContext() called before initComponentContext()');
-  return getContext<ComponentContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -45,7 +43,5 @@ export function getComponentContext() {
  * @returns The context object
  */
 export function initComponentContext(): ComponentContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initComponentContext() called for a second time');
-
-  return setContext<ComponentContext>(CONTEXT_KEY, new ComponentContextProvider());
+  return context.init(() => new ComponentContextProvider());
 }

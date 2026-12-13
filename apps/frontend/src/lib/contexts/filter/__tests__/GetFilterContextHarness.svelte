@@ -13,6 +13,7 @@
   try {
     getFilterContext();
   } catch (e) {
+    // svelte-warning: accepted — the harness reads its props once at mount, which is what the tests mean
     // svelte-ignore state_referenced_locally
     onError?.(e);
   }

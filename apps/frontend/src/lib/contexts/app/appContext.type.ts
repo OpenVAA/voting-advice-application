@@ -55,12 +55,11 @@ export type AppContext = ComponentContext &
       update(fn: (v: UserPreferences) => UserPreferences): void;
     };
     /**
-     * A store that manages a queue of popup components and resolves to the first component in the queue.
+     * A queue of popup components, read through `current`.
      */
     popupQueue: PopupState;
     /**
      * Holds the function for opening the feedback modal, exposed as a writable rune handle.
-     * TODO: Refactor when Cand App is refactored.
      */
     openFeedbackModal: {
       readonly current: (() => void) | undefined;

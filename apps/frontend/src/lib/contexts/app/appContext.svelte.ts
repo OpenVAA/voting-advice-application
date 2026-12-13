@@ -1,6 +1,5 @@
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext } from 'svelte';
 import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 import { createFeedbackWriter } from '#lib/api/feedbackWriter.ts';
 import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
@@ -16,6 +15,7 @@ import { trackingService } from './tracking';
 import { consentPreferenceKey } from './tracking/sendPolicy';
 import { getComponentContext } from '../component';
 import { getDataContext } from '../data';
+import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
@@ -28,7 +28,7 @@ import type { RouteBuilder } from './getRoute.svelte';
 import type { PopupState } from './popup';
 import type { UserPreferences } from './userPreferences.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<AppContext>('App');
 
 /**
  * The app context (orchestrator) as a Svelte 5 CLASS (`AppContextProvider`).
@@ -84,7 +84,6 @@ export class AppContextProvider implements AppContext {
       : {}
   );
 
-  // TODO: Refactor when Cand App is refactored
   #openFeedbackModalValue = $state<(() => void) | undefined>(undefined);
 
   // See also the utility methods below. `localStorageState` is a rune-native `{ current, set, update }` persisted handle (no store-bridge wrapper needed).
@@ -364,8 +363,7 @@ export class AppContextProvider implements AppContext {
 }
 
 export function getAppContext() {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'GetAppContext() called before initAppContext()');
-  return getContext<AppContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -373,7 +371,5 @@ export function getAppContext() {
  * @returns The context object
  */
 export function initAppContext(): AppContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'InitAppContext() called for a second time');
-
-  return setContext<AppContext>(CONTEXT_KEY, new AppContextProvider());
+  return context.init(() => new AppContextProvider());
 }

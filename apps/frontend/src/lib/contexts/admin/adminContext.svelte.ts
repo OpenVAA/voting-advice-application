@@ -1,5 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, onMount, setContext } from 'svelte';
+import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
 import { leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
@@ -8,6 +7,7 @@ import { jobStates } from './jobStates.svelte';
 import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
 import { discardContestantDrafts } from '../contestant/contestantDrafts';
+import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { prepareAdminWriter } from '../utils/prepareAdminWriter';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
@@ -17,7 +17,7 @@ import type { EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/ind
 import type { AppContext } from '../app';
 import type { AdminContext } from './adminContext.type';
 
-const CONTEXT_KEY = Symbol('admin');
+const context = defineContext<AdminContext>('Admin');
 
 /**
  * The admin context (orchestrator) as a Svelte 5 CLASS (`AdminContextProvider`).
@@ -41,7 +41,7 @@ const CONTEXT_KEY = Symbol('admin');
  * The private base fields, the `#userData` `$state`, `jobs`, the auth members, and the DataWriter wrapper arrow fields are field initializers (run in declaration order BEFORE the constructor body). The constructor forwards the appContext members and registers two `onMount`s, each stopped when the layout that built the context is destroyed. One subscribes to the sign-outs the tab's client reports: after a sign-out this document did not start, the Contestant App's drafts are removed from the browser, and a page that reads as signed in goes to the login page. The other listens for the Log out announcements of the browser's other tabs, so that the login page says the user was logged out in another tab or window only when, at the client's `SIGNED_OUT` report, this document had heard another tab announce the `start` of its Log out with no `end` since, no more than `LOGOUT_IN_FLIGHT_CAP_MS` before, or its `end` no more than `LOGOUT_ANNOUNCEMENT_WINDOW_MS` before; any other such sign-out, such as one the auth client makes by itself when it finds the session gone or a refresh refused, goes to the login page with no reason. adminContext has NO `$effect` — do NOT introduce one. What must follow the session, such as withdrawing the message of a failed sign-out, lives in a component: `routes/admin/+layout.svelte`.
  *
  * @internal — test seam — do not construct directly; use `initAdminContext()`.
- * Calling `new AdminContextProvider()` outside `initAdminContext()` bypasses the `CONTEXT_KEY` double-init guard. Construction calls `onMount`, so it must run during a component's initialisation; the canonical entry point remains `initAdminContext()`.
+ * Calling `new AdminContextProvider()` outside `initAdminContext()` bypasses the double-init guard. Construction calls `onMount`, so it must run during a component's initialisation; the canonical entry point remains `initAdminContext()`.
  */
 export class AdminContextProvider implements AdminContext {
   ////////////////////////////////////////////////////////////
@@ -224,11 +224,9 @@ export class AdminContextProvider implements AdminContext {
 }
 
 export function getAdminContext(): AdminContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getAdminContext() called before initAdminContext()');
-  return getContext<AdminContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 export function initAdminContext(): AdminContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initAdminContext() called for a second time');
-  return setContext<AdminContext>(CONTEXT_KEY, new AdminContextProvider());
+  return context.init(() => new AdminContextProvider());
 }

@@ -1,7 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, onMount, setContext } from 'svelte';
+import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
 import { discardGuardedEdits, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
@@ -19,6 +18,7 @@ import { page } from '$app/state';
 import { entityUserDataState } from './entityUserDataState.svelte';
 import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
+import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
 import { toQuestionBlocks } from '../utils/questionBlocks';
@@ -48,7 +48,7 @@ import type { AuthContext } from '../auth';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { ContestantContext } from './contestantContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<ContestantContext>('Contestant');
 
 /**
  * What `entities` answers with when the page data holds no list. One frozen array, so the accessor keeps its identity from one page without a list to the next.
@@ -135,7 +135,7 @@ function actAsEntityOf(
  * ── Field-init order ─────────────────────────────────────────────────────────
  * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#actAs` is declared above the two locks, which read it. `#userData` is declared AFTER `#answersLocked`, `#actAs` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#nominationEntryOffered` is declared below `#electionShapes`, and `#taskState` below it, the unanswered lists and the name flag it reads. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
  *
- * @internal — test seam — do not construct directly; requires effect context; use `initContestantContext()`. Calling `new ContestantContextProvider()` outside `initContestantContext()` bypasses the `CONTEXT_KEY` double-init guard and will throw `effect_orphan` outside a component `<script>` or `$effect.root`.
+ * @internal — test seam — do not construct directly; requires effect context; use `initContestantContext()`. Calling `new ContestantContextProvider()` outside `initContestantContext()` bypasses the double-init guard and will throw `effect_orphan` outside a component `<script>` or `$effect.root`.
  * @throws When constructed outside a Svelte effect context (effect_orphan).
  */
 export class ContestantContextProvider implements ContestantContext {
@@ -732,8 +732,7 @@ export class ContestantContextProvider implements ContestantContext {
 }
 
 export function getContestantContext(): ContestantContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getContestantContext() called before initContestantContext()');
-  return getContext<ContestantContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -741,6 +740,5 @@ export function getContestantContext(): ContestantContext {
  * @returns The context object
  */
 export function initContestantContext(): ContestantContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initContestantContext() called for a second time');
-  return setContext<ContestantContext>(CONTEXT_KEY, new ContestantContextProvider());
+  return context.init(() => new ContestantContextProvider());
 }

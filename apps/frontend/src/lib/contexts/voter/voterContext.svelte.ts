@@ -1,7 +1,6 @@
 import { getCustomData, log } from '@openvaa/app-shared';
 import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext, untrack } from 'svelte';
+import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
@@ -11,6 +10,7 @@ import { matchState } from './matchState.svelte';
 import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
+import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { paramState } from '../utils/paramState.svelte';
 import { sessionStorageState } from '../utils/persistedState.svelte';
@@ -23,7 +23,7 @@ import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { VoterContext } from './voterContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<VoterContext>('Voter');
 
 /**
  * The voter context: an orchestrator that inherits the app context and adds the voter's selections, questions, answers, matches and filters. `initVoterContext()` constructs it at component init.
@@ -32,7 +32,7 @@ const CONTEXT_KEY = Symbol();
  *
  * Field initializers run in declaration order, so each field is declared after the fields it reads. The `$effect` blocks run in the constructor, which is legal because the context is constructed during component init, an effect context.
  *
- * @internal Test seam; use `initVoterContext()`. Constructing it directly bypasses the `CONTEXT_KEY` double-init guard, throws `effect_orphan` outside a component `<script>` or `$effect.root`, and installs the `initFilterContext` side effects without the single-init protection.
+ * @internal Test seam; use `initVoterContext()`. Constructing it directly bypasses the double-init guard, throws `effect_orphan` outside a component `<script>` or `$effect.root`, and installs the `initFilterContext` side effects without the single-init protection.
  * @throws When constructed outside a Svelte effect context (effect_orphan).
  * @throws When `initFilterContext` has already been called (double-init guard).
  */
@@ -471,8 +471,7 @@ export class VoterContextProvider implements VoterContext {
 }
 
 export function getVoterContext(): VoterContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getVoterContext() called before initVoterContext()');
-  return getContext<VoterContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -480,6 +479,5 @@ export function getVoterContext(): VoterContext {
  * @returns The context object
  */
 export function initVoterContext(): VoterContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initVoterContext() called for a second time');
-  return setContext<VoterContext>(CONTEXT_KEY, new VoterContextProvider());
+  return context.init(() => new VoterContextProvider());
 }

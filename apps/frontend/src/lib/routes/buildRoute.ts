@@ -29,7 +29,7 @@ import type { Route } from './route';
  * `electionId` IS in `ARRAY_PARAMS`, so the search-side AVAILABLE-array semantics are preserved end-to-end. See the block comments in `params.ts`, `parseParams.ts`, and `filterPersistent.ts` for the full dissociation contract.
  *
  * @param options - Either the name of the `Route` or an object with the more properties.
- * @param current - The current route params and url. This is automatically appended by the `getRoute` store.
+ * @param current - The current route params and url. This is automatically appended by `getRoute.current`.
  * @returns A URL string with locale prefix added by Paraglide.
  */
 export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): string {

@@ -1,11 +1,11 @@
 import { mergeSettings } from '@openvaa/app-shared';
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext, untrack } from 'svelte';
+import { untrack } from 'svelte';
 import { cubicOut } from 'svelte/easing';
 import { Tween } from 'svelte/motion';
 import { DELAY } from '#lib/utils/timing.ts';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { VideoController } from './VideoController.svelte';
+import { defineContext } from '../utils/defineContext';
 import { settingsOverlay } from '../utils/settingsOverlay.svelte';
 import type { DeepPartial } from '@openvaa/app-shared';
 import type {
@@ -18,7 +18,7 @@ import type {
   TopBarSettings
 } from './layoutContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<LayoutContext>('Layout');
 
 export const DEFAULT_TOP_BAR_SETTINGS: TopBarSettings = {
   progress: 'hide',
@@ -42,8 +42,11 @@ export const DEFAULT_NAVIGATION_SETTINGS: NavigationSettings = { hide: false } a
  * @returns The context object
  */
 export function initLayoutContext(): LayoutContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'InitLayoutContext() called for a second time');
+  return context.init(createLayoutContext);
+}
 
+/** Build the layout context: its overlay registries, progress, route title, navigation and video controller. */
+function createLayoutContext(): LayoutContext {
   const pageStyles = settingsOverlay<PageStyles, DeepPartial<PageStyles>>(DEFAULT_PAGE_STYLES, (acc, ov) =>
     mergeSettings(acc, ov)
   );
@@ -105,7 +108,7 @@ export function initLayoutContext(): LayoutContext {
     }, DELAY.sm);
   });
 
-  return setContext<LayoutContext>(CONTEXT_KEY, {
+  return {
     pageStyles,
     topBarSettings,
     progress,
@@ -136,7 +139,7 @@ export function initLayoutContext(): LayoutContext {
     useNavigation(overlay) {
       navigationSettings.use(overlay);
     }
-  });
+  };
 }
 
 /**
@@ -146,6 +149,5 @@ export function initLayoutContext(): LayoutContext {
  * @returns The `LayoutContext` object
  */
 export function getLayoutContext() {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'GetLayoutContext() called before initLayoutContext()');
-  return getContext<LayoutContext>(CONTEXT_KEY);
+  return context.get();
 }

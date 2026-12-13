@@ -1,11 +1,10 @@
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext } from 'svelte';
 import { parseParams } from '#lib/routes/index.ts';
 import { page } from '$app/state';
+import { defineContext } from '../utils/defineContext';
 import type { FilterGroup } from '@openvaa/filters';
 import type { FilterContext, InitFilterContextArgs } from './filterContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<FilterContext>('Filter');
 
 /**
  * Get the active `FilterContext` for the current voter session. Throws a status-500 error if `initFilterContext()` has not yet been called.
@@ -13,8 +12,7 @@ const CONTEXT_KEY = Symbol();
  * Used both as the direct entry point (e.g. for the future LLM chat surface) and as the implementation of the `filterContext` accessor on `VoterContext`
  */
 export function getFilterContext(): FilterContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getFilterContext() called before initFilterContext()');
-  return getContext<FilterContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -112,6 +110,5 @@ class FilterContextProvider implements FilterContext {
  * Initialise the `FilterContext`. Must be called exactly once per voter session (typically from `initVoterContext()`). Throws status-500 on a second invocation.
  */
 export function initFilterContext(args: InitFilterContextArgs): FilterContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initFilterContext() called for a second time');
-  return setContext<FilterContext>(CONTEXT_KEY, new FilterContextProvider(args));
+  return context.init(() => new FilterContextProvider(args));
 }
