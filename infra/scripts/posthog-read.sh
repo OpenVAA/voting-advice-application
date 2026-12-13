@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# posthog-read.sh -- Ask the PostHog EU project one of four fixed questions and print the answer as named counts.
+# posthog-read.sh -- Ask the PostHog EU project one of five fixed questions and print the answer as named counts.
 #
 # The relay's absence checks are reads of what PostHog stored. This script makes each read one repeatable command whose output is a few `ph_<name>=<value>` lines, so a read can be recorded as evidence without an event, a property value or the key ever being shown.
 #
 # What it does. One HTTPS request to the EU app host, https://eu.posthog.com, with the personal API key as a Bearer token:
-#   settings:      GET  /api/projects/<id>/         prints ph_anonymize_ips=true|false
-#   probe-count:   POST /api/projects/<id>/query/   prints ph_probe_events=<n>: events whose `questionId` property equals the probe id, in the window
-#   window-count:  POST /api/projects/<id>/query/   prints ph_window_events=<n>: events carrying `openvaa.app`, in the window
-#   privacy:       POST /api/projects/<id>/query/   prints, over the events carrying `openvaa.app` in the window:
+#   settings:         GET  /api/projects/<id>/         prints ph_anonymize_ips=true|false
+#   probe-count:      POST /api/projects/<id>/query/   prints ph_probe_events=<n>: events whose `questionId` property equals the probe id, in the window
+#   exception-count:  POST /api/projects/<id>/query/   prints ph_exception_events=<n>: `$exception` events whose `clientBuild` property equals the build id, in the window
+#   window-count:     POST /api/projects/<id>/query/   prints ph_window_events=<n>: events carrying `openvaa.app`, in the window
+#   privacy:          POST /api/projects/<id>/query/   prints, over the events carrying `openvaa.app` in the window:
 #     ph_events:                        all of them
 #     ph_ip_present:                    with `$ip`
 #     ph_geoip_present:                 with any of the `$geoip_` properties PostHog's GeoIP step sets
@@ -25,7 +26,7 @@
 #     ph_sensitive_session_id_present:  named one of SENSITIVE_EVENT_NAMES and with `$session_id`
 # Each query is a `HogQLQuery`. The window is [--since, --until), compared in UTC. The answer is parsed with `jq` into those lines only, and an answer of another shape prints `ph_result=unexpected_shape`.
 #
-# The property names and the HogQL of the three event modes, the `persons` link included, are checked against the project's SQL editor before first use: PostHog's naming of a property can differ from what this script assumes, and a query that errors there is fixed here before any capture is read with it.
+# The property names and the HogQL of the four event modes, the `persons` link included, are checked against the project's SQL editor before first use: PostHog's naming of a property can differ from what this script assumes, and a query that errors there is fixed here before any capture is read with it.
 #
 # What it does not record: no event, no property value, no response body and no response header is printed or written outside a private temporary directory, which is removed on exit. A non-2xx answer prints `ph_query_status=<n>` and nothing of the body. The key is read from POSTHOG_PERSONAL_API_KEY and written only to a header file in that directory, created with umask 077, so it is on no command line and in no output.
 #
@@ -34,16 +35,19 @@
 #   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode settings
 #   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode probe-count \
 #     --probe capture-20261118T120000Z --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
+#   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode exception-count \
+#     --build probe-210-abcdefghijkl --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
 #   POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project 12345 --mode privacy \
 #     --since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z
 #   infra/scripts/posthog-read.sh --self-test
 #   ```
 #
 #   --project <digits>      REQUIRED. The numeric project id.
-#   --mode <mode>           REQUIRED. settings, probe-count, window-count or privacy.
-#   --since <utc>           REQUIRED for the three event modes. YYYY-MM-DDTHH:MM:SSZ, inclusive.
-#   --until <utc>           REQUIRED for the three event modes. YYYY-MM-DDTHH:MM:SSZ, exclusive, after --since.
-#   --probe <id>            REQUIRED for probe-count. 1 to 64 letters, digits, `_` or `-`.
+#   --mode <mode>           REQUIRED. settings, probe-count, exception-count, window-count or privacy.
+#   --since <utc>           REQUIRED for the four event modes. YYYY-MM-DDTHH:MM:SSZ, inclusive.
+#   --until <utc>           REQUIRED for the four event modes. YYYY-MM-DDTHH:MM:SSZ, exclusive, after --since.
+#   --probe <id>            REQUIRED for probe-count. 1 to 64 letters, digits, `_` or `-`. Matched against the `questionId` property.
+#   --build <id>            REQUIRED for exception-count. 1 to 64 letters, digits, `_` or `-`. The `build` of the client error record, which the relay forwards as `clientBuild`.
 #   --host <origin>         OPTIONAL. Only https://eu.posthog.com is accepted; the self-test alone points it at its loopback stand-in.
 #   --self-test             Run every mode against a loopback stand-in for the EU endpoints, started with node, with a fake key. Needs no credential and no network beyond 127.0.0.1. Each case prints `self_test <name> PASS|FAIL`.
 #   -h, --help              Print this header and exit 0.
@@ -63,7 +67,7 @@ export LC_ALL=C
 
 SCRIPT_PATH="${BASH_SOURCE[0]}"
 SCRIPT_NAME="posthog-read.sh"
-USAGE_LINE="--project <digits> --mode settings|probe-count|window-count|privacy [--since <utc> --until <utc>] [--probe <id>] [--host https://eu.posthog.com] | --self-test | -h | --help"
+USAGE_LINE="--project <digits> --mode settings|probe-count|exception-count|window-count|privacy [--since <utc> --until <utc>] [--probe <id>] [--build <id>] [--host https://eu.posthog.com] | --self-test | -h | --help"
 # shellcheck source=../../scripts/lib/cli.sh
 . "$(dirname "$SCRIPT_PATH")/../../scripts/lib/cli.sh"
 # shellcheck source=../../scripts/lib/self-test.sh
@@ -120,6 +124,9 @@ query_text() {
   case "$MODE" in
     probe-count)
       printf "SELECT count() FROM events WHERE %s AND properties.questionId = '%s'" "$window" "$PROBE"
+      ;;
+    exception-count)
+      printf "SELECT count() FROM events WHERE %s AND event = '\$exception' AND properties.clientBuild = '%s'" "$window" "$BUILD"
       ;;
     window-count)
       printf 'SELECT count() FROM events WHERE %s AND %s' "$window" "$APP_CLAUSE"
@@ -219,6 +226,7 @@ run_read() {
   request "$HOST/api/projects/$PROJECT/query/" post || exit 1
   case "$MODE" in
     probe-count) print_counts '["ph_probe_events"]' || exit 1 ;;
+    exception-count) print_counts '["ph_exception_events"]' || exit 1 ;;
     window-count) print_counts '["ph_window_events"]' || exit 1 ;;
     privacy) print_counts "$(names_json "$PRIVACY_NAMES")" || exit 1 ;;
   esac
@@ -232,7 +240,7 @@ run_read() {
 # Assembled from two parts so that no key-shaped literal appears in the source for a secret scanner to match.
 ST_FAKE_KEY="phx_""fake0000000000000000000000000000000000000000"
 
-# The stand-in. GET /api/projects/<id>/ answers the project with anonymize_ips true. POST /api/projects/<id>/query/ answers a HogQLQuery by its text: one count for the probe and window questions, fourteen for the privacy question. Project 401 answers 401 and project 402 a result of another shape. Every answer body carries the key it was sent and a marker, which the script must print neither of. Each request appends one line to the request log: method, kind, whether the Bearer key matched, whether the window, the probe and the sensitive event list are in the query text.
+# The stand-in. GET /api/projects/<id>/ answers the project with anonymize_ips true. POST /api/projects/<id>/query/ answers a HogQLQuery by its text: one count for the probe, exception and window questions, fourteen for the privacy question. Project 401 answers 401 and project 402 a result of another shape. Every answer body carries the key it was sent and a marker, which the script must print neither of. Each request appends one line to the request log: method, kind, whether the Bearer key matched, whether the window, the probe, the build, the literal `$exception` and the sensitive event list are in the query text.
 ST_SERVER_JS='
 const http = require("node:http");
 const fs = require("node:fs");
@@ -264,12 +272,15 @@ const server = http.createServer((request, response) => {
     const text = String(body?.query?.query ?? "");
     const windowed = text.includes("2026-11-18 12:00:00") && text.includes("2026-11-18 12:30:00") ? "yes" : "no";
     const probed = text.includes("st-probe_1") ? "yes" : "no";
+    const built = text.includes("st-build_1") ? "yes" : "no";
+    const exception = text.includes("$exception") ? "yes" : "no";
     const sensitive = /event IN \(.*answer_delete.*filters_active/.test(text) ? "yes" : "no";
-    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed} sensitive=${sensitive}\n`);
+    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed} build=${built} exception=${exception} sensitive=${sensitive}\n`);
     if (kind !== "HogQLQuery") return send(400, {});
     if (project === "402") return send(200, { results: [["body-that-must-not-be-recorded"]] });
     let row;
     if (text.includes("questionId")) row = [3];
+    else if (text.includes("$exception")) row = [2];
     else if (text.includes("$ip")) row = [5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 4, 2];
     else row = [7];
     return send(200, { results: [row], columns: [], hogql: echoed });
@@ -324,6 +335,13 @@ self_test() {
 
   status=0
   # shellcheck disable=SC2086
+  st_run exception --project 1 --mode exception-count --build st-build_1 $window || status=$?
+  st_expect "exception-count-prints-count" st_equals "$status:$(cat "$ST/exception.out")" "0:ph_exception_events=2"
+  st_expect "exception-count-sends-the-event-and-the-build" eval \
+    '[ "$(tail -n 1 "$ST/requests.log")" = "POST HogQLQuery auth=ok window=yes probe=no build=yes exception=yes sensitive=no" ]'
+
+  status=0
+  # shellcheck disable=SC2086
   st_run window --project 1 --mode window-count $window || status=$?
   st_expect "window-count-prints-count" st_equals "$status:$(cat "$ST/window.out")" "0:ph_window_events=7"
 
@@ -341,7 +359,7 @@ self_test() {
   st_expect "privacy-query-names-the-sensitive-events" grep -qF 'sensitive=yes' "$ST/requests.log"
 
   st_expect "every-mode-prints-named-lines-only" eval \
-    'st_named_lines_only "$ST/settings.out" && st_named_lines_only "$ST/probe.out" && st_named_lines_only "$ST/window.out" && st_named_lines_only "$ST/privacy.out"'
+    'st_named_lines_only "$ST/settings.out" && st_named_lines_only "$ST/probe.out" && st_named_lines_only "$ST/window.out" && st_named_lines_only "$ST/privacy.out" && st_named_lines_only "$ST/exception.out"'
   st_expect "every-query-is-a-hogql-post-with-the-bearer-key" st_posts_well_formed
 
   status=0
@@ -362,7 +380,7 @@ self_test() {
 
   # Globbing is off, so the streams are named one by one.
   : > "$ST/all-streams.txt"
-  for name in settings probe window privacy status401 settings401 shape; do
+  for name in settings probe exception window privacy status401 settings401 shape; do
     cat "$ST/$name.out" "$ST/$name.err" >> "$ST/all-streams.txt"
   done
   st_expect "streams-collected" grep -qxF "ph_anonymize_ips=true" "$ST/all-streams.txt"
@@ -392,11 +410,12 @@ MODE=""
 SINCE=""
 UNTIL=""
 PROBE=""
+BUILD=""
 HOST="$EU_HOST"
 
 main() {
   local project_re='^[0-9]{1,15}$' time_re='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
-  local probe_re='^[A-Za-z0-9_-]{1,64}$' line_break
+  local id_re='^[A-Za-z0-9_-]{1,64}$' line_break
 
   case "${1:-}" in
     --self-test)
@@ -412,7 +431,7 @@ main() {
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --project | --mode | --since | --until | --probe | --host)
+      --project | --mode | --since | --until | --probe | --build | --host)
         require_value "$1" "$#"
         case "$1" in
           --project) PROJECT="$2" ;;
@@ -420,6 +439,7 @@ main() {
           --since) SINCE="$2" ;;
           --until) UNTIL="$2" ;;
           --probe) PROBE="$2" ;;
+          --build) BUILD="$2" ;;
           --host) HOST="$2" ;;
         esac
         shift 2
@@ -441,9 +461,9 @@ main() {
   [ -n "$PROJECT" ] || usage_error "--project is required"
   [[ "$PROJECT" =~ $project_re ]] || usage_error "--project must be the numeric project id"
   case "$MODE" in
-    settings | probe-count | window-count | privacy) ;;
+    settings | probe-count | exception-count | window-count | privacy) ;;
     "") usage_error "--mode is required" ;;
-    *) usage_error "--mode must be settings, probe-count, window-count or privacy" ;;
+    *) usage_error "--mode must be settings, probe-count, exception-count, window-count or privacy" ;;
   esac
   if [ "$MODE" != "settings" ]; then
     [ -n "$SINCE" ] || usage_error "--since is required for --mode $MODE"
@@ -453,8 +473,12 @@ main() {
     [[ "$SINCE" < "$UNTIL" ]] || usage_error "--since must be before --until"
   fi
   if [ "$MODE" = "probe-count" ]; then
-    [ -n "$PROBE" ] || usage_error "--probe is required for --mode probe-count"
-    [[ "$PROBE" =~ $probe_re ]] || usage_error "--probe must be 1 to 64 letters, digits, _ or -"
+    [ -n "$PROBE" ] || usage_error "--probe is required for --mode $MODE"
+    [[ "$PROBE" =~ $id_re ]] || usage_error "--probe must be 1 to 64 letters, digits, _ or -"
+  fi
+  if [ "$MODE" = "exception-count" ]; then
+    [ -n "$BUILD" ] || usage_error "--build is required for --mode $MODE"
+    [[ "$BUILD" =~ $id_re ]] || usage_error "--build must be 1 to 64 letters, digits, _ or -"
   fi
   command -v curl > /dev/null 2>&1 || usage_error "curl is not on the PATH"
   command -v jq > /dev/null 2>&1 || usage_error "jq is not on the PATH"

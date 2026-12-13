@@ -89,12 +89,13 @@ variable "public_project_id" {
 }
 
 variable "identity_provider" {
-  description = "The non-secret settings of bank authentication: the provider type (signicat-ftn or idura-ftn), the client id, and the provider's jwks_uri and issuer, verbatim from its live openid-configuration. Each equals the AWS root's value of the same setting. Null, the default, sends no identity-provider secret, and identity-callback refuses every call."
+  description = "The non-secret settings of bank authentication: the provider type (signicat-ftn or idura-ftn), the client id, and the provider's jwks_uri and issuer, verbatim from its live openid-configuration. Each equals the AWS root's value of the same setting. The optional identity_match_mask, a JSON object, sets how contestant-admin masks a matched identifier and is sent as IDENTITY_MATCH_MASK only when set. Null, the default, sends no identity-provider secret, and identity-callback refuses every call."
   type = object({
-    type      = string
-    client_id = string
-    jwks_uri  = string
-    issuer    = string
+    type                = string
+    client_id           = string
+    jwks_uri            = string
+    issuer              = string
+    identity_match_mask = optional(string)
   })
   default = null
 }
