@@ -182,7 +182,8 @@ OLD. The list is `m17_unenforced_ratified`, asserted two-directionally in `25-ma
 **"Unless locked" is a stored setting, not a member of the matrix.** It is one app setting in the
 project's row of `public.app_settings`, `access.contestantEditing`, and it binds an entity's own users
 only. `private.project_contestant_editing(project_id)` reads it as `'open'` (the default),
-`'nominationsLocked'` or `'locked'`:
+`'nominationsLocked'` or `'locked'`, and as `'locked'` whatever is stored while the project's lifecycle
+status (`projects.status`) is not `active`:
 
 - **Nominations.** `entity_insert_nominations`, `entity_insert_parent_nominations`,
   `entity_update_nominations` and `entity_delete_nominations` ask `= 'open'`, so both `'nominationsLocked'`
@@ -482,8 +483,8 @@ table policy asks:
 | `user_can(grant_scope_type, uuid, grant_permission, entity_type DEFAULT NULL)` | the whole authority question; § 3.3's matrix, encoded once. The entity type is required at entity scope and ignored elsewhere |
 | `user_has_account_grant(uuid)` | "does this caller hold ANY grant on this account or on a project it owns?" — grant EXISTENCE, which `user_can` cannot express because `user_can` takes a permission |
 | `is_child_nominee(entity_type, uuid, entity_type, uuid)` | the one-hop parent→child nomination reach, the single mechanism for it; parent and child each matched by type and id |
-| `project_open_for_voters(uuid)` | the project-level anon visibility sub-rule |
-| `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and it answers four stored settings values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`) and the nine branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`), each as stored when its shape is one the frontend's parse accepts (for a branding member, an object, or a JSON null for the six images) and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row nor any other member of either column |
+| `project_open_for_voters(uuid)` | the project-level anon visibility sub-rule: `open_for_voters` AND the lifecycle status is `active`, so a suspended or archived project is closed to anon by every policy that calls it |
+| `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and it answers four stored values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`), each as stored when its shape is one the frontend's parse accepts and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row |
 | `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |
 | `private.question_category_is_draft(uuid)` | "is this question category a draft?" — the category term of the draft rule, asked through `private.question_hidden_as_draft` by the two question SELECT policies, `get_questions` and `storage_path_is_public`; true for an unknown id. Definer so the answer does not depend on the caller's own category read |

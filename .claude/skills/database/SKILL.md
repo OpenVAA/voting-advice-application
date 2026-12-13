@@ -470,7 +470,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `app_settings` row is `'open'` (the default), `'nominationsLocked'` or `'locked'`, read by
      `private.project_contestant_editing(project_id)`: the stored word, `'open'` for no row, no key and
      any value that is not one of the three words as a JSON string, and `'locked'` for an id that names no
-     project. The key is parsed in one place, the IMMUTABLE invoker helper
+     project. **The lifecycle status overrides the settings**: for a project whose `projects.status`
+     is not `active` (`suspended` or `archived`), `project_open_for_voters` answers false whatever
+     `open_for_voters` says, `private.project_contestant_editing` answers `'locked'`,
+     `private.project_contestant_app_closed` answers true, and `storage_path_can` refuses an
+     entity-scope write (it reads the status inline, as it reads the setting). So anon reads nothing
+     of the project, the entity's own editor writes nothing (`OV002`), no invitation is honoured and
+     the identity provider registers no one, while project-scope writers still write. A status change
+     never writes `open_for_voters`. `82-project-status.test.sql`. The key is parsed in one place, the IMMUTABLE invoker helper
      `private.contestant_editing_in(settings)` (`106-app-settings.sql`), which every reader of it asks. The row is written under `project.edit_app_settings`, which ProjectEditor holds, so a
      project editor can lock and unlock. `@openvaa/app-shared` reads the same key
      (`getContestantEditing`, `CONTESTANT_EDITING`).
