@@ -158,7 +158,14 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. A caller reads one page of pending tasks across all the projects they reach or a given list, each row naming its project, ordered and paged by one query, and a project the caller lacks `project.edit_entities` in contributes no rows.
   4. The audit log records grant claims and revocations, invitation creation and deletion, project creation and status changes, domain changes, and app-settings and customization writes, including account- and global-scope actions with no project; pgTAP checks a row per action.
   5. `SupabaseAdminWriter` has a typed method for every TEN and ACC RPC, each with unit tests, and returns a typed refusal for each `OV` code they raise; it also has typed methods to invite a project editor or admin and to delete an open invitation, under today's authority. The phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 7 plans (written at the ★ of `266-OPERATOR-ROUND.md`)
+- [ ] 266-01-PLAN.md — the wider audit log: nullable project and entity, account and subject columns, a second action constraint, a four-arm read policy, `private.audit_append`, audit triggers on projects, hosts, invitations and settings, the claim's row; migration 00031 created (wave 1)
+- [ ] 266-02-PLAN.md — `get_user_projects`, `admin_project_people` and `admin_revoke_grant` (OV106), with pgTAP 84 to 86 (wave 2)
+- [ ] 266-03-PLAN.md — `admin_pending_tasks_across`, pinned equal to `admin_pending_tasks` per project, and its measured cost (wave 3)
+- [ ] 266-04-PLAN.md — the operator grant scripts record `grant.assign`; `check-bootstrap.sh` asserts it (wave 2; separable, operator round Q1)
+- [ ] 266-05-PLAN.md — typed admin-writer methods for every TEN and ACC RPC, project invitations and invitation deletion, app-shared reply schemas (wave 4)
+- [ ] 266-06-PLAN.md — the admin writer's live-stack integration test in CI, and the docs (wave 5)
+- [ ] 266-07-PLAN.md — orchestrator: migration-number re-check, targeted E2E runs, the phase-closing full run (wave 6)
 
 ### Phase 267: Per-Project Settings and Admin Contact
 **Goal**: The settings a tenant would want different are per project, with the deployment's values as defaults, and each project has its own admin contact without leaking an admin's address.
