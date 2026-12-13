@@ -100,7 +100,6 @@
     "eslint": "catalog:",
     "eslint-plugin-playwright": "^2.9.0",
     "eslint-plugin-simple-import-sort": "catalog:",
-    "glob": "^13.0.6",
     "husky": "^9.1.7",
     "js-yaml": "catalog:",
     "lint-staged": "^17.6.0",
