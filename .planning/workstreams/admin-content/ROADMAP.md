@@ -96,7 +96,7 @@ Plans:
 - [x] 241-02-PLAN.md — StatusBanner, EmptyState, the KIT-03 markup guard `assert-admin-kit-markup.mjs` (wave 1)
 - [x] 241-03-PLAN.md — AdminDialog and ConfirmDialog (wave 2)
 - [x] 241-04-PLAN.md — AdminTable sorting, Pagination, empty state (wave 2)
-- [ ] 241-05-PLAN.md — contestant list and pending-tasks list on the kit (wave 3)
+- [x] 241-05-PLAN.md — contestant list and pending-tasks list on the kit (wave 3)
 - [ ] 241-06-PLAN.md — the four Pending-tasks dialog components on the kit (wave 3)
 - [ ] 241-07-PLAN.md — question-info, argument-condensation and jobs pages on the kit; JobDetails and FeatureJobs localized (retro review I18N-1, its FeatureJobs/JobDetails half) (wave 3)
 - [ ] 241-08-PLAN.md — contestant page and its components on the kit (wave 4)
@@ -226,7 +226,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 241. Admin Kit and Existing Pages Migrated | v2.21 | 4/10 | In progress | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 5/10 | In progress | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 2/5 | In progress | - |
