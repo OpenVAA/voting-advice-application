@@ -1,6 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { currentI18nScope } from './scope';
 
 type MessageElement = ReturnType<IntlMessageFormat['getAst']>[number];
 
@@ -9,21 +10,20 @@ const ARGUMENT_TYPES = new Set([1, 2, 3, 4, 5, 6]);
 /** The `type` of an ICU number, date, time or plural (including selectordinal) element, which cannot be formatted from an empty string. */
 const REQUIRED_TYPES = new Set([2, 3, 4, 6]);
 
-/** Map of locale -> flat key -> override string (ICU format) */
-let overrideMap: Record<string, Record<string, string>> = {};
-
 /**
- * Set overrides for a locale. Called from +layout.ts after loading appCustomization.
+ * Set the overrides of a locale in the current scope, replacing that locale's earlier ones. Called from the root `+layout.ts` after loading the app customization.
  */
 export function setOverrides(locale: string, overrides: Record<string, unknown>): void {
-  overrideMap[locale] = flattenObject(overrides);
+  const scope = currentI18nScope();
+  if (scope) scope.overrides[locale] = flattenObject(overrides);
 }
 
 /**
- * Clear all overrides (useful for testing).
+ * Clear every override of the current scope.
  */
 export function clearOverrides(): void {
-  overrideMap = {};
+  const scope = currentI18nScope();
+  if (scope) scope.overrides = {};
 }
 
 /**
@@ -35,7 +35,7 @@ export function clearOverrides(): void {
  */
 export function getOverride(key: string, params?: Record<string, unknown>): string | undefined {
   const locale = getLocale();
-  const overrides = overrideMap[locale];
+  const overrides = currentI18nScope()?.overrides[locale];
   if (!overrides || !(key in overrides)) return undefined;
 
   const template = overrides[key];

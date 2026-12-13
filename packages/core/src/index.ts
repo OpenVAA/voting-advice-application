@@ -4,6 +4,8 @@ export * from './controller/controller.type';
 export * from './controller/noOpController';
 export * from './entity/entity.type';
 export * from './entity/getEntity';
+export * from './i18n/matchLocale';
+export * from './i18n/pickLocalized';
 export * from './id/haveSameId';
 export * from './id/id.type';
 export * from './id/isValidId';

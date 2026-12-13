@@ -15,7 +15,11 @@ import {
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
 import { basePrefixRedirectHandle } from '#lib/server/i18n/basePrefixRedirect.ts';
-import { projectDefaultLocale, projectDefaultLocaleHandle } from '#lib/server/i18n/projectDefaultLocale.ts';
+import {
+  createProjectDefaultLocaleReader,
+  projectDefaultLocale,
+  projectDefaultLocaleHandle
+} from '#lib/server/i18n/projectDefaultLocale.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
 import { createInFlightCounter, registerShutdownLog } from '#lib/server/shutdown/shutdownLog.ts';
@@ -186,7 +190,8 @@ export const init: ServerInit = async () => {
 
   registerShutdownLog(inFlight);
   registerShutdownExit();
-  await projectDefaultLocale.resolve();
-  const disagreement = projectDefaultLocale.disagreement();
+  const reader = createProjectDefaultLocaleReader();
+  await projectDefaultLocale.resolve(reader);
+  const disagreement = projectDefaultLocale.disagreement(reader.projectId);
   if (disagreement) throw new Error(disagreement);
 };

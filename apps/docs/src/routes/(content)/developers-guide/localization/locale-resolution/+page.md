@@ -48,4 +48,4 @@ For the resolved locale, the text of a message comes from the first of these tha
 
 ## Matching locales in data
 
-When `translate` from `#lib/i18n/index.ts` picks a translation from a multi-locale value, it falls back to a soft match with `matchLocale` from `#lib/i18n/utils/index.ts` if the value has no exact match for the locale. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).
+When `translate` from `#lib/i18n/index.ts`, or `getLocalized` from `@openvaa/app-shared`, picks a translation from a multi-locale value, it uses `pickLocalized` from `@openvaa/core`: the requested locale, then a soft match with `matchLocale`, then the project's default locale, then the first value, skipping empty strings in every tier. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).
