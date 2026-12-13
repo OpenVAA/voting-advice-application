@@ -200,6 +200,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PasswordValidator } from '#lib/components/passwordValidator/index.ts';`
 
+- [PosterImage](/developers-guide/frontend/components/generated/components/posterImage/PosterImage)
+
+  `import { PosterImage } from '#lib/components/posterImage/index.ts';`
+
 - [PreHeading](/developers-guide/frontend/components/generated/components/headingGroup/PreHeading)
 
   `import { PreHeading } from '#lib/components/headingGroup/index.ts';`
@@ -334,9 +338,17 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { AdminNav } from '#lib/dynamic-components/navigation/admin/index.ts';`
 
+- [AdminTopBarActions](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/AdminTopBarActions)
+
+  `import { AdminTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';`
+
 - [AppLogo](/developers-guide/frontend/components/generated/dynamic-components/appLogo/AppLogo)
 
   `import { AppLogo } from '#lib/dynamic-components/appLogo/index.ts';`
+
+- [CancelAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/CancelAction)
+
+  `import { CancelAction } from '#lib/dynamic-components/topBarActions/index.ts';`
 
 - [ContactSupport](/developers-guide/frontend/components/generated/dynamic-components/contactSupport/ContactSupport)
 
@@ -345,6 +357,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [ContestantNav](/developers-guide/frontend/components/generated/dynamic-components/navigation/contestant/ContestantNav)
 
   `import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';`
+
+- [ContestantTopBarActions](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ContestantTopBarActions)
+
+  `import { ContestantTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';`
 
 - [DataConsent](/developers-guide/frontend/components/generated/dynamic-components/dataConsent/DataConsent)
 
@@ -414,6 +430,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { Feedback } from '#lib/dynamic-components/feedback/index.ts';`
 
+- [FeedbackAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/FeedbackAction)
+
+  `import { FeedbackAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
 - [FeedbackModal](/developers-guide/frontend/components/generated/dynamic-components/feedback/modal/FeedbackModal)
 
   `import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';`
@@ -433,6 +453,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [GateOutlet](/developers-guide/frontend/components/generated/dynamic-components/gates/GateOutlet)
 
   `import { GateOutlet } from '#lib/dynamic-components/gates/index.ts';`
+
+- [HelpAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/HelpAction)
+
+  `import { HelpAction } from '#lib/dynamic-components/topBarActions/index.ts';`
 
 - [InfoItem](/developers-guide/frontend/components/generated/dynamic-components/entityDetails/InfoItem)
 
@@ -470,6 +494,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';`
 
+- [ReturnAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ReturnAction)
+
+  `import { ReturnAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
 - [SetPasswordGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SetPasswordGate)
 
   `import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';`
@@ -486,9 +514,17 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';`
 
+- [VideoTranscriptAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/VideoTranscriptAction)
+
+  `import { VideoTranscriptAction } from '#lib/dynamic-components/topBarActions/index.ts';`
+
 - [VoterNav](/developers-guide/frontend/components/generated/dynamic-components/navigation/voter/VoterNav)
 
   `import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';`
+
+- [VoterTopBarActions](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/VoterTopBarActions)
+
+  `import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';`
 
 ### Contestant App Components
 
@@ -558,4 +594,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 136 components
+Total: 145 components
