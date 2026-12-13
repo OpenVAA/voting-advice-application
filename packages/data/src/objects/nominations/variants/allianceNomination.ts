@@ -72,13 +72,6 @@ export class AllianceNomination
   //////////////////////////////////////////////////////////////////////////////
 
   /**
-   * A utility synonym for `organizationNominations`.
-   */
-  get lists(): Array<OrganizationNomination> {
-    return this.organizationNominations;
-  }
-
-  /**
    * The `OrganizationNomination`s forming the alliance.
    */
   get organizationNominations(): Array<OrganizationNomination> {

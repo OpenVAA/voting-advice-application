@@ -126,9 +126,10 @@ Source: `packages/data/src/objects/questions/category/questionCategoryTypes.ts`
 | ---------------------- | ----------- | ----------------------------------------------- |
 | `Opinion`              | `'opinion'` | Opinion questions normally used for matching    |
 | `Info`                 | `'info'`    | Background/info questions not used for matching |
-| `Default`              | `'default'` | Default type when category type is unspecified  |
 
-Category filtering uses `appliesTo(filters)` on `QuestionAndCategoryBase`, which checks election, constituency, entityType, and electionRound scoping. Questions inherit their category's filters unless `dontInherit: true`.
+A category that states no type is `opinion`, as the database column defaults. Test a category with `QuestionCategory.isInfo` / `isOpinion` rather than comparing `type`.
+
+Category filtering uses `appliesTo(filters)` on `QuestionAndCategoryBase`, which checks election, constituency, entityType, and electionRound scoping. `QuestionCategory.getApplicableQuestions` (and so `DataRoot.findQuestions` and `Election.getQuestions`, which also applies the election's current `round`) matches each question against the intersection of its category's filters and its own (`effectiveFiltersApplyTo`), the rule the `get_questions` RPC applies: a question whose filter shares no value with its category's in some dimension applies to nothing. `dontInherit: true` checks the question's own filters only.
 
 The model types `entityType` as a `FilterValue`, one entity type or a list of them. The database is narrower: the `entity_type` column of `questions` and of `question_categories` holds null or a JSON array of entity types, and a trigger refuses a bare string for every writer. Data that is stored or imported, a seed template's row included, therefore states the filter as an array, also for one type: `['organization']`. See the database skill for the trigger.
 

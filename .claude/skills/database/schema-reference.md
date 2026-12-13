@@ -133,7 +133,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - name: jsonb, short_name: jsonb, info: jsonb, color: jsonb, image: jsonb
 - sort_order: integer, subtype: text, custom_data: jsonb
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
-- category_type: category_type DEFAULT 'opinion'
+- category_type: category_type NOT NULL DEFAULT 'opinion' (`info` or `opinion`)
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - external_id: text (015)
 

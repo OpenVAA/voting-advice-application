@@ -132,7 +132,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - `question_type` (10 values): text, number, boolean, image, date, multipleText,
      singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical, preferenceOrder
    - `entity_type` (4 values): candidate, organization, faction, alliance
-   - `category_type` (3 values): info, opinion, default
+   - `category_type` (2 values): info, opinion; `question_categories.category_type` is `NOT NULL DEFAULT 'opinion'` (migration `00030`)
    - `grant_scope_type` (4 values, in `000-enums.sql`): global, account, project, entity
    - `grant_role_type` (2 values, in `000-enums.sql`): admin, editor -- deliberately two and not
      three (`000-enums.sql:28`)

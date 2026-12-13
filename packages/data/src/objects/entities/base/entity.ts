@@ -60,7 +60,7 @@ export abstract class Entity<TType extends EntityType, TData extends EntityData<
    * Get all `Nominations` for this entity.
    */
   get nominations(): Array<NominationVariant[TType]> {
-    return this.root.getNominationsForEntity(this) ?? [];
+    return this.root.getNominationsForEntity(this);
   }
 
   /**
@@ -75,13 +75,11 @@ export abstract class Entity<TType extends EntityType, TData extends EntityData<
     election: Election;
     constituency: Constituency;
   }): Array<NominationVariant[TType]> {
-    return (
-      this.root.getNominationsForEntity(this, {
-        electionId: election.id,
-        electionRound: election.round,
-        constituencyId: constituency.id
-      }) ?? []
-    );
+    return this.root.getNominationsForEntity(this, {
+      electionId: election.id,
+      electionRound: election.round,
+      constituencyId: constituency.id
+    });
   }
 
   //////////////////////////////////////////////////////////////////////////////

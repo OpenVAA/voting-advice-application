@@ -6,10 +6,10 @@ const root = getTestDataRoot();
 const data = getTestData();
 const nominationData = parseNestedNominations(parseNominationTree(data.nominations));
 const objects = [
-  ...(root.allianceNominations ?? []),
-  ...(root.candidateNominations ?? []),
-  ...(root.factionNominations ?? []),
-  ...(root.organizationNominations ?? [])
+  ...root.allianceNominations,
+  ...root.candidateNominations,
+  ...root.factionNominations,
+  ...root.organizationNominations
 ];
 
 test('Should have all nominations', () => {

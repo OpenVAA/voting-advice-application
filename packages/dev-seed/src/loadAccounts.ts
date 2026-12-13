@@ -47,7 +47,8 @@ export interface LoadAuthUser {
 export interface LoadQuestionRow {
   id: string;
   external_id: string;
-  category_type: string;
+  /** The type of the question's category, or `null` when the category is not one of the load election's. */
+  category_type: string | null;
   long_text: boolean;
 }
 
@@ -519,7 +520,7 @@ export function createLoadAccountsClient(admin: SupabaseAdminClient): LoadAccoun
       ).map((q) => ({
         id: q.id,
         external_id: q.external_id,
-        category_type: typeOf.get(q.category_id) ?? 'default',
+        category_type: typeOf.get(q.category_id) ?? null,
         long_text: (q.custom_data as { longText?: unknown } | null)?.longText === true
       }));
     },

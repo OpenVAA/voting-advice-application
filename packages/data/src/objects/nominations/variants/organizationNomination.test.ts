@@ -12,7 +12,7 @@ const nominationData = parseNestedNominations(parseNominationTree(data.nominatio
 
 test('Should have nomination objects for all Organization nominations with the correct parent and child nominations', () => {
   nominationData.forEach((objData) => {
-    const found = findNominations(root.organizationNominations ?? [], objData);
+    const found = findNominations(root.organizationNominations, objData);
     expect(found.length, 'To find one and only one matching Organization nomination').toBe(1);
     const obj = found[0];
     if (objData.parent) {

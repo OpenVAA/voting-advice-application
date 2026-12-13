@@ -34,12 +34,7 @@ test('Should return nominations for explicit entities', () => {
 });
 
 test('Should return answers and getAnswer to be defined for provided answers', () => {
-  const objects = [
-    ...(root.alliances ?? []),
-    ...(root.candidates ?? []),
-    ...(root.factions ?? []),
-    ...(root.organizations ?? [])
-  ];
+  const objects = [...root.alliances, ...root.candidates, ...root.factions, ...root.organizations];
   // Double-check that we go through all explicit entities
   let count = 0;
   objects.forEach((obj) => {
@@ -50,7 +45,7 @@ test('Should return answers and getAnswer to be defined for provided answers', (
     } else {
       expect(obj.answers).toEqual({});
     }
-    root.questions!.forEach((q) => {
+    root.questions.forEach((q) => {
       const value = objData?.answers?.[q.id]?.value;
       if (!isMissingValue(value)) expect(obj.getAnswer(q)).toBeDefined();
       else expect(obj.getAnswer(q)).toBeUndefined();
@@ -63,7 +58,7 @@ test('Should get formatted answer', () => {
   // Get a copy, bc we set the locale
   const root = getTestDataRoot();
   root.locale = 'en-US';
-  const candidate = root.candidates![0];
+  const candidate = root.candidates[0];
   if (!candidate) throw new Error('Test-setup error: No candidate found');
   candidate.data.answers ??= {};
   // Test with just one question. The other ones are covered by dataRoot.test.ts

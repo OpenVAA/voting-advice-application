@@ -12,7 +12,7 @@ const nominationData = parseNestedNominations(parseNominationTree(data.nominatio
 
 test('Should have nomination objects for all candidate nominations with the correct parent nominations', () => {
   nominationData.forEach((objData) => {
-    const found = findNominations(root.candidateNominations ?? [], objData);
+    const found = findNominations(root.candidateNominations, objData);
     expect(found.length, 'To find one and only one matching candidate nomination').toBe(1);
     const obj = found[0];
     // The checks below are in effect already handled by findNominations, but double-checking doesn't hurt either

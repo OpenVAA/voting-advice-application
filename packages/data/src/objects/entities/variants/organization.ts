@@ -28,7 +28,7 @@ export class Organization
    * The member `Candidate`s that belong to the `Organization`. Note that these may be different from `nominatedCandidates`s.
    */
   get memberCandidates(): Array<Candidate> {
-    return this.root.candidates?.filter((c) => `${c.data.organizationId}` === `${this.data.id}`) || [];
+    return this.root.candidates.filter((c) => `${c.data.organizationId}` === `${this.data.id}`);
   }
 
   /**

@@ -22,8 +22,8 @@ CREATE TABLE public.question_categories (
   custom_data jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  -- `opinion` for questions used in matching, `info` for background questions, `default` when unspecified.
-  category_type public.category_type DEFAULT 'opinion',
+  -- `opinion` for questions used in matching, `info` for background questions.
+  category_type public.category_type NOT NULL DEFAULT 'opinion',
   -- JSON array of the election ids (strings) the category applies to; null or empty means all.
   election_ids jsonb,
   -- JSON array of the election round numbers the category applies to; null or empty means all.

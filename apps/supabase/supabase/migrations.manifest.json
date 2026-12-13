@@ -120,6 +120,10 @@
     {
       "file": "00029_ranking_choice_id_blank_trimmed.sql",
       "sha256": "33b91693bb8cdec03cd3c1c79187926afd0ad942314504cb3228ba85519b2c45"
+    },
+    {
+      "file": "00030_category_type_info_or_opinion.sql",
+      "sha256": "22b07883f9e0f0e27cacb0f1078bdcceb3bb6ec050111d41c424913d0c06429e"
     }
   ]
 }

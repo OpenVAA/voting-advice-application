@@ -1148,7 +1148,7 @@ export type Database = {
       };
       question_categories: {
         Row: {
-          category_type: Database['public']['Enums']['category_type'] | null;
+          category_type: Database['public']['Enums']['category_type'];
           color: Json | null;
           constituency_ids: Json | null;
           created_at: string;
@@ -1169,7 +1169,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          category_type?: Database['public']['Enums']['category_type'] | null;
+          category_type?: Database['public']['Enums']['category_type'];
           color?: Json | null;
           constituency_ids?: Json | null;
           created_at?: string;
@@ -1189,7 +1189,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          category_type?: Database['public']['Enums']['category_type'] | null;
+          category_type?: Database['public']['Enums']['category_type'];
           color?: Json | null;
           constituency_ids?: Json | null;
           created_at?: string;
@@ -1708,7 +1708,7 @@ export type Database = {
       validate_image: { Args: { p_val: Json }; Returns: undefined };
     };
     Enums: {
-      category_type: 'info' | 'opinion' | 'default';
+      category_type: 'info' | 'opinion';
       entity_type: 'candidate' | 'organization' | 'faction' | 'alliance';
       grant_permission:
         | 'feedback.read'
@@ -1861,7 +1861,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      category_type: ['info', 'opinion', 'default'],
+      category_type: ['info', 'opinion'],
       entity_type: ['candidate', 'organization', 'faction', 'alliance'],
       grant_permission: [
         'feedback.read',

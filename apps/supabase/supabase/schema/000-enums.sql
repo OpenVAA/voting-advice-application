@@ -30,7 +30,7 @@ CREATE TYPE public.entity_type AS ENUM(
   'alliance'
 );
 
-CREATE TYPE public.category_type AS ENUM('info', 'opinion', 'default');
+CREATE TYPE public.category_type AS ENUM('info', 'opinion');
 
 -- The grant scopes, ordered from widest to narrowest. public.grants.scope takes this type, and the two CHECK constraints on that table tie target_type and target_id to it.
 CREATE TYPE public.grant_scope_type AS ENUM('global', 'account', 'project', 'entity');

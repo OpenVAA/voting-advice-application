@@ -36,6 +36,7 @@ import {
   OrganizationNomination,
   parseEntityTree,
   parseNominationTree,
+  QUESTION_CATEGORY_TYPE,
   QUESTION_TYPE,
   QuestionCategory,
   Updatable
@@ -196,7 +197,7 @@ export class DataRoot extends Updatable {
   /**
    * A utility method for getting a collection by type and converting it to a `Collection`.
    * @param name - The name of the collection
-   * @returns The collection as an ordered `Collection`, or `undefined` if the collection has not yet been provided.
+   * @returns The collection as an ordered `Collection`, which is empty if the collection has not yet been provided.
    */
   protected getCollectionAsArray<
     TCollection extends keyof RootCollections,
@@ -457,7 +458,7 @@ export class DataRoot extends Updatable {
    * @param type - The type of the nominated entity.
    * @param id - The id of the nominated entity.
    * @param options - Additional options passed to `findNominations`.
-   * @returns An array of `Nomination`s for the given `Entity` or `undefined` if `Nomination`s have not yet been provided.
+   * @returns An array of `Nomination`s for the given `Entity`, empty if `Nomination`s have not yet been provided.
    */
   getNominationsForEntity<TEntity extends EntityType>(
     {
@@ -482,7 +483,7 @@ export class DataRoot extends Updatable {
    * @param electionId - The id of the election.
    * @param electionRound - The possible round of the election.
    * @param constituencyId - The id of the constituency.
-   * @returns An array of `Nomination`s for the given `Entity` or `undefined` if `Nomination`s have not yet been provided.
+   * @returns An array of `Nomination`s for the `Election`-`Constituency` pair, empty if `Nomination`s have not yet been provided.
    */
   getNominationsForConstituency<TEntity extends EntityType>({
     type,
@@ -508,15 +509,15 @@ export class DataRoot extends Updatable {
     if (!type && !hasFilters) return this.questions;
     if (type && !hasFilters) return this.getQuestionsByType(type);
     // Apply filters first to categories and then questions
-    return this.questionCategories
-      .filter((qc) => !type || qc.type === type)
-      .flatMap((qc) => qc.getApplicableQuestions(filters));
+    return (type ? this.getQuestionCategoriesByType(type) : this.questionCategories).flatMap((qc) =>
+      qc.getApplicableQuestions(filters)
+    );
   }
 
   /**
    * Get `AnyQuestionVariant`s of a specific `QuestionCategoryType`.
    * @param type - The type to look for.
-   * @returns An array of `AnyQuestionVariant`s or `undefined` if questions haven't been provided yet.
+   * @returns An array of `AnyQuestionVariant`s, empty if questions haven't been provided yet.
    */
   getQuestionsByType(type: QuestionCategoryType): Array<AnyQuestionVariant> {
     return this.getQuestionCategoriesByType(type).flatMap((qc) => qc.questions);
@@ -525,10 +526,10 @@ export class DataRoot extends Updatable {
   /**
    * Get `QuestionCategory`s of a specific `QuestionCategoryType`.
    * @param type - The type to look for.
-   * @returns An array of `QuestionCategory`s or `undefined` if questions haven't been provided yet.
+   * @returns An array of `QuestionCategory`s, empty if questions haven't been provided yet.
    */
   getQuestionCategoriesByType(type: QuestionCategoryType): Array<QuestionCategory> {
-    return this.questionCategories?.filter((qc) => qc.type === type);
+    return this.questionCategories.filter((qc) => (type === QUESTION_CATEGORY_TYPE.Info ? qc.isInfo : qc.isOpinion));
   }
 
   //////////////////////////////////////////////////////////////////////////////
@@ -536,10 +537,16 @@ export class DataRoot extends Updatable {
   //////////////////////////////////////////////////////////////////////////////
 
   /**
-   * Get all the `Election`s that are applicable to the given `Constituency` or those implied by it.
+   * Get the `Election`s held in one or more of the given `Constituency`s (see `Election.isHeldIn`).
+   * @param constituencies - The `Constituency`s to check against.
+   * @param elections - The `Election`s to choose from. @defaultValue all `Election`s
+   * @returns The `Election`s held in any of the `Constituency`s, in the order given.
    */
-  getApplicableElections(constituency: Constituency): Array<Election> {
-    return this.elections.filter((e) => e.constituencyGroups.some((cg) => cg.getImpliedConstituency(constituency)));
+  getElectionsHeldIn(
+    constituencies: Array<Constituency>,
+    elections: Array<Election> = this.elections
+  ): Array<Election> {
+    return elections.filter((e) => e.isHeldIn(constituencies));
   }
 
   /**

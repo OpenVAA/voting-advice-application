@@ -25,14 +25,14 @@ test('Should have all explicit alliances and their data', () => {
 describe('Should allow overwriting of name and shortName format', () => {
   root.setFormatter('allianceName', () => 'OVERRIDDEN NAME');
   root.setFormatter('allianceShortName', () => 'OVERRIDDEN SHORTNAME');
-  root.alliances!.forEach((a) => {
+  root.alliances.forEach((a) => {
     if (a.data.name) expect(a.name, 'To use name in data').toBe(a.data.name);
     else expect(a.name, 'To override name format').toBe('OVERRIDDEN NAME');
     if (a.data.shortName) expect(a.shortName, 'To use shortName in data').toBe(a.data.shortName);
     else expect(a.shortName, 'To override shortName format').toBe('OVERRIDDEN SHORTNAME');
   });
   test('Explicitly delete names', () => {
-    root.alliances!.forEach((a) => {
+    root.alliances.forEach((a) => {
       a.data.name = undefined;
       a.data.shortName = undefined;
       expect(a.name, 'To override name format').toBe('OVERRIDDEN NAME');
