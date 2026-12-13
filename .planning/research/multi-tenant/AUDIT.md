@@ -29,15 +29,15 @@ Three server-side module singletons would leak data between tenants as soon as o
 |---|---|---|---|---|
 | R1 | Many projects running at once | DB: yes. Frontend, Edge Functions and infra: one project per process (`PUBLIC_PROJECT_ID`) | Resolve the project per request from `Host`; remove the env pin (§ 2) | **L** |
 | R2 | Project admins and full admins, the latter with rights on every project | `grants` has `(global, admin)` = all 23 verbs everywhere, `(account, admin)` = all within the account, `(project, admin)` = 20 verbs (`301-auth-functions.sql:137-269`) | Model exists. A full admin is `(global, admin)`, or `(account, admin)` if tenants are grouped under accounts. Missing: UI and RPCs to manage these grants (R6, R7) | S |
-| R2b | ACL scoping by action type and by one project, all projects or a list | Fixed role × permission matrix (`grant_role_permissions`, IMMUTABLE CASE). One row targets one scope and one target. Rows only add (`user_can` unions, `301:606`) | A project list is already expressible as N project rows; a "list" is just a UI concept. Per-action scoping needs either a `permissions grant_permission[]` column that `user_can` intersects with the matrix, or named roles beyond admin/editor (the enum comment at `000-enums.sql:38` argues against a third role). Touches `user_can`, `invitations_role_confers_check` (`305:123-127`), the claim, the token hook, `25-matrix-conformance`, lint check 9001 and `roles.ts` (§ 3) | **M–L** |
+| R2b | ACL scoping by action type and by one project, all projects or a list — **SKIPPED (§ 12)** | Fixed role × permission matrix (`grant_role_permissions`, IMMUTABLE CASE). One row targets one scope and one target. Rows only add (`user_can` unions, `301:606`) | A project list is already expressible as N project rows; a "list" is just a UI concept. Per-action scoping needs either a `permissions grant_permission[]` column that `user_can` intersects with the matrix, or named roles beyond admin/editor (the enum comment at `000-enums.sql:38` argues against a third role). Touches `user_can`, `invitations_role_confers_check` (`305:123-127`), the claim, the token hook, `25-matrix-conformance`, lint check 9001 and `roles.ts` (§ 3) | **M–L** |
 | R3 | Combined pending-task queue for a multi-project admin | `admin_pending_tasks(p_project_id, …)` (`509:1347`) is per project and returns NULL without `project.edit_entities` there | New `admin_pending_tasks_multi(p_project_ids uuid[] or null for all reachable, …)`, or a wrapper that unions per-project pages with a `project_id` column; Admin App view with a project column and filter. Paging across projects needs one ordered query, not N pages merged client-side | M |
 | R4 | All customisations per project (v2.20 included) | `app_settings.settings` (all DynamicSettings) and `.customization` (`publisherName`, logo, posters, `translationOverrides`, FAQ) are per project. Build-time: `supportedLocales`, `colors`, `font`, `logo` fallback, `admin.email`, favicon, `instance/messages`, `instance/static` | v2.20 already plans to store branding (colours, fonts, logos, favicon, OG, front-page and page content) in `customization` and derive the theme at SSR (BRAND-01..06, FRONT-*, PAGES-*: phases 219–224, pending). That plan is multi-tenant-compatible **if** the SSR theme derivation is per request with no build-time fallback. Still left: `supportedLocales` (Paraglide compiles `baseLocale` and the URL strategy, so this is the hardest item), `admin.email`, and the analytics test conditions (ANLT, phase 228), which must be settings rather than env (§ 4) | **L** (locales) / S–M (rest) |
 | R5 | Full admin adds project admins | Only by invitation: a project-admin promise needs `account.manage_admins` on the project's account (`305:253`), so global or account admins can do it. No direct grant RPC. `infra/scripts/grant-project-admin.sql` is service-role SQL | Admin App UI for inviting a project admin (the policy already allows it); create-project flow (R8) | S–M |
-| R6 | Project admin adds project editors **and admins** | Editors: allowed (`project.manage_editors`). Admins: **refused by design**. The comment at `305:253` says "a project admin cannot promise a project admin's" | A deliberate policy change. Add an arm with `project.manage_admins` (a new verb) or reuse `project.manage_editors` for admin promises. It needs an operator ruling: it lets a project admin create peers who can then remove them, unless revocation is scoped (R7) | S (SQL) + ruling |
+| R6 | Project admin adds project editors **and admins** — **SKIPPED (§ 12)** | Editors: allowed (`project.manage_editors`). Admins: **refused by design**. The comment at `305:253` says "a project admin cannot promise a project admin's" | A deliberate policy change. Add an arm with `project.manage_admins` (a new verb) or reuse `project.manage_editors` for admin promises. It needs an operator ruling: it lets a project admin create peers who can then remove them, unless revocation is scoped (R7) | S (SQL) + ruling |
 | R7 | (implied by R5/R6) list and revoke a project's people | Not found: no RPC lists a project's grants or revokes a project grant. `get_user_project_grants` returns the caller's own. Only `admin_detach_entity_editor` deletes, and only entity grants. Claimed invitations cannot be deleted | `admin_project_members(p_project_id)` and `admin_revoke_grant(…)` as DEFINER functions with the same authority map as invitations. Grant changes are not audited (§ 3.3) | M |
 | R8 | (implied) Create a project | Raw `INSERT` gated by `account.manage_projects` (`302:87-119`). No trigger seeds `app_settings`; `default_locale` defaults to `'en'`. `bootstrap.sql:194-232` seeds one hard-coded account and one project | `admin_create_project(account_id, name, default_locale, domain/slug)` that seeds `app_settings` (with `servedEntityTypes`, otherwise nothing is honoured), the domain row and storage; Admin App "Projects" page for global and account admins | M |
-| R9 | Custom domains or openvaa subdomains per project | One `var.domain`, `aliases = [var.domain]`, one viewer certificate (`frontend-service/edge.tf:4-63`). The origin policy strips `Host` (`edge.tf:97-105`). `ORIGIN` is fixed. Auth `site_url` and `uri_allow_list` are single (`modules/supabase/settings.tf:27-28`). The Edge Functions' `SITE_URL` builds every mailed link | A `project_domains` table (`host` unique → `project_id`, primary flag); forward the viewer host (CloudFront Function → `x-forwarded-host`, adapter-node `HOST_HEADER` instead of `ORIGIN`); wildcard certificate for `*.openvaa.org` plus per-customer certificates (ACM SAN quota, so consider CloudFront SaaS/multi-tenant distributions); a redirect allowlist entry per domain; Edge Functions build links from the project's primary domain (§ 5) | **L** |
-| R10 | Per-project analytics | One PostHog key per deployment (`ANALYTICS_*` env, `lib/server/analytics/runtime.ts:34`). Events carry **no project id** (`providers/posthog.ts:42-58`). Only `analytics.trackEvents` is per project | Minimum: stamp `openvaa.project` (and host) on every relayed event and filter in PostHog. Stronger: an optional per-project PostHog project key in a server-only per-project config (never anon-readable). Consent and visit-id modes should be settings if tenants differ legally (§ 6) | S (stamp) / M (routing) |
+| R9 | Custom domains or openvaa subdomains per project — **subdomains first (§ 12)** | One `var.domain`, `aliases = [var.domain]`, one viewer certificate (`frontend-service/edge.tf:4-63`). The origin policy strips `Host` (`edge.tf:97-105`). `ORIGIN` is fixed. Auth `site_url` and `uri_allow_list` are single (`modules/supabase/settings.tf:27-28`). The Edge Functions' `SITE_URL` builds every mailed link | A `project_domains` table (`host` unique → `project_id`, primary flag); forward the viewer host (CloudFront Function → `x-forwarded-host`, adapter-node `HOST_HEADER` instead of `ORIGIN`); wildcard certificate for `*.openvaa.org` plus per-customer certificates (ACM SAN quota, so consider CloudFront SaaS/multi-tenant distributions); a redirect allowlist entry per domain; Edge Functions build links from the project's primary domain (§ 5) | **L** |
+| R10 | Per-project analytics — **stamp only first (§ 12)** | One PostHog key per deployment (`ANALYTICS_*` env, `lib/server/analytics/runtime.ts:34`). Events carry **no project id** (`providers/posthog.ts:42-58`). Only `analytics.trackEvents` is per project | Minimum: stamp `openvaa.project` (and host) on every relayed event and filter in PostHog. Stronger: an optional per-project PostHog project key in a server-only per-project config (never anon-readable). Consent and visit-id modes should be settings if tenants differ legally (§ 6) | S (stamp) / M (routing) |
 
 ## 2. Serving many projects from one process
 
@@ -236,6 +236,111 @@ These decisions are recorded in `.planning/reviews/akita-ship-wip-OPENVAA-REVIEW
 - `dataAdapter` is gone.
 - A project with its own admin contact, theme, font and locale subset renders and mails with them, and a project without them falls back to the static values. Both cases are covered in a two-project E2E spec.
 - The `instance/staticSettings.json` overlay documentation states which keys are defaults and which are deployment-wide.
+
+## 12. Operator rulings of 2026-12-13 and the requirements they add
+
+These rulings override the rows of § 1, the options of § 3.2, and the items of §§ 8–9 they name.
+
+### 12.1 Rulings
+
+- **R2b skipped.** The current ACL model stays: the fixed role × permission matrix and one grant row per scope and target. A project list is N project rows. Option A of § 3.2 is not built, and decision 2 of § 9 is closed.
+- **R6 skipped.** A project admin does not appoint project admins; a global admin does. The invitation policy at `305-invitations.sql:253` stays as it is, and decision 3 of § 9 is closed. R5 (a full admin adds project admins) and R7 (list and revoke a project's people) stand.
+- **R9: subdomains first** (`<slug>.openvaa.org`). Custom domains are a later step on the same `project_domains` model. One wildcard viewer certificate (`*.openvaa.org`) and one wildcard CloudFront alias cover every tenant, so the ACM SAN quota, per-customer certificates and SaaS distributions are deferred with the custom domains. The `project_domains` table keeps its `kind` column from day one. Wildcard callbacks: see § 12.2.
+- **R10: stamp only.** The relay stamps `openvaa.project` and `openvaa.host` server-side on every event. There is no per-tenant destination for now, and decision 5 of § 9 is closed for the first release.
+
+### 12.2 Wildcard callbacks (answer to the R9 question)
+
+**Supabase Auth: yes.** GoTrue's redirect allowlist accepts glob patterns: `*` matches within a host label or path segment, and `**` matches across separators. One entry, `https://*.openvaa.org/**/auth/confirm` (or `https://*.openvaa.org/**`), admits every tenant subdomain's confirm page.
+
+- `account-access` does not re-implement the matching: `redirectAdmitted` (`account-access/index.ts:304-318`) asks GoTrue's own `/auth/v1/verify` whether a `redirect_to` is admitted. So a wildcard entry is honoured by the Edge Function too, with no code change there.
+- Changes needed:
+  - `infra/modules/supabase/settings.tf:28` builds `uri_allow_list` as `public_origin × redirect_callback_paths`. It must emit the wildcard origin, and its `settings.tftest.hcl:114` assertion must change.
+  - `config.toml:196` (local) gets the equivalent for local subdomain testing, e.g. `http://*.localhost:5173/**`.
+- **Caveat:** the wildcard admits *any* subdomain of `openvaa.org`, so every subdomain must be one we control. Keep tenant hosts on a dedicated zone or subzone (e.g. `*.vaa.openvaa.org`) so that a stray or delegated record elsewhere in `openvaa.org` cannot receive auth tokens. The frontend answers 404 for an unknown host (§ 2.1), and DNS for the wildcard points only at our distribution.
+
+**Identity providers (OIDC): do not rely on wildcards.** OAuth 2.0 / OIDC best practice, and most providers' client registrations, require an exactly matching `redirect_uri`. Whether Signicat or Idura accept a wildcard is **unverified here**; it is checked against the provider's client settings before any design depends on it.
+
+- The design that needs no wildcard is **one central callback host**, e.g. `auth.openvaa.org/api/oidc/callback`, registered once.
+- `/api/oidc/authorize` on the tenant host puts the tenant host or project, with a nonce, into the signed `state`, and uses the central `redirect_uri`.
+- The central callback verifies the token and runs `identity-callback` for the project named in `state`, which already takes `project_id` from the request.
+- It then redirects back to the tenant host with the short-lived sign-in token, which the tenant host verifies on its own origin. Supabase sessions are host-only cookies, so the session must be established on the tenant host, not on the central one.
+- `state` must be signed and bound to the browser (the existing nonce or PKCE), and the return host must be checked against `project_domains`, so that the callback cannot be used as an open redirect.
+
+**Requirement R9-AUTH-01:**
+- Supabase uses one wildcard redirect entry for the tenant zone.
+- The identity provider uses one central callback.
+- Neither list grows when a project is added.
+- Done when a third subdomain project signs in by email link and by bank ID with no change to Supabase or provider settings.
+
+### 12.3 New: every applicable setting per project (CONFIG-01, audit then prioritise)
+
+**Requirement CONFIG-01.** Every configuration and setting option that a tenant could reasonably want to differ becomes per project (stored in the project's `app_settings` or a server-only per-project config). The only exceptions are the static settings kept by § 11 and the deployment-wide infrastructure values.
+
+- First step: **an audit**. It lists every env var (`apps/frontend/src/env.ts`, the Edge Functions' env, `infra/envs/*/aws/task-environment.json`), every `StaticSettings` key, every `private.deployment_settings` column and every build-time `instance/` input.
+- It classifies each one:
+  - (a) per project;
+  - (b) deployment-wide by nature (Supabase URL and keys, `ORIGIN`/host handling, SMTP transport, provider credentials, `behind_cloudflare`, `access_caller_max`, `appVersion`);
+  - (c) per project but secret, which goes to a server-only per-project store and never to `app_settings`, which is anon-readable.
+- Then **prioritisation**: each (a) and (c) item gets a size and a release order.
+- Known members of (a), to confirm in the audit:
+  - analytics **consent mode** and **visit-id mode** (`ANALYTICS_CONSENT_MODE`, `ANALYTICS_VISIT_ID_MODE`), with the env as the deployment default;
+  - `ANALYTICS_FLUSH_INTERVAL_MS` (probably (b));
+  - whether bank-ID identification is **enabled for the project** (§ 12.4);
+  - the survey link and other `instance/` texts not yet in `customization`;
+  - the mail sender display name and reply-to;
+  - the per-project admin contact (STATIC-01);
+  - the per-project locale subset (STATIC-06);
+  - the v2.20 branding items (BRAND, FRONT, PAGES, OG), which must land per project;
+  - the v2.20 ANLT test conditions.
+- Known members of (b): the identity provider's client, issuer and JWKS (one provider for every project, § 12.4), the PostHog key and host (one destination, R10), the Supabase and AWS settings.
+- Output: a classified table in this directory and a prioritised list. Done when every env var and static key in the tree is in the table.
+
+### 12.4 Identity provider: one shared provider, and a follow-up on global contestant users
+
+**Ruling.** One identity provider (one client registration, issuer and JWKS) serves every project. Each project only enables or disables bank-ID identification. That switch is part of the project's registration settings: `contestantApp.servedEntityTypes` already carries the `identity_provider` registration mode per entity type, so "enabled for the project" may already be expressible there, which the CONFIG-01 audit confirms. With the central callback of § 12.2 the provider sees one redirect URI.
+
+**Requirement IDP-01 (follow-up audit, then prioritisation): global contestant users.** The question: can one bank-ID sign-up yield **one global contestant account** that holds candidates and nominations in several projects, and can that person ultimately **answer the questions of several projects at once**?
+
+What the audit must establish, from the current model:
+
+1. **Account.**
+   - Auth users are already one pool per Supabase project, shared by every tenant.
+   - `identity-callback` finds the account by `app_metadata.identity_match_value` (`identity_account_find`), so the same person signing in on two tenant hosts already reaches the same auth user.
+   - Confirm this, and confirm that `identity_entity_find_or_create` (keyed by `(user_id, project_id, entity_type)` in `private.identity_registrations`) gives that user one candidate **per project**, each with its own editor grant.
+   - Expected answer: the multi-project candidate largely exists in the data model already.
+2. **Sign-up once.**
+   - Today each project's registration runs its own bank-ID round trip.
+   - Is a later project's candidate created on first visit by a signed-in user, with no new bank-ID round trip, and is that acceptable for the provider's terms and for each project's registration mode?
+   - The `identity_match_value` binding (`42501` for another identity) must hold across projects.
+3. **A cross-project contestant home.**
+   - A view listing the person's candidates across projects: `get_user_entities(p_project_id)` is per project today, so a cross-project variant is needed.
+   - Session handling across tenant hosts (host-only cookies; § 3.4's central-host question applies to the Contestant App too).
+4. **Answering several projects at once.**
+   - Questions are per project rows with project-local ids, and answers are per entity (`candidates.answers` keyed by question id), so there is no shared question identity today.
+   - Options:
+     - (a) a UI that walks each project's questions in turn, with no model change;
+     - (b) question linking: a `question_links` / shared external id such as v2.21's interchange keys. One answer is written to every linked project's candidate in one call, re-validated per project by `validate_answers_jsonb`, with diverging answer types refused.
+     - (c) a shared question bank owned at account level.
+   - Each option must be weighed against each project's independence (locks, confirmation, `contestantEditing`, deadlines, different scales) and against the audit log (act-as and audit rows are per project).
+5. **Profile data.**
+   - Name and image per project vs one shared profile.
+   - Confirmed names are frozen per entity (`enforce_entity_immutability`), and name-change requests are per entity.
+6. **Privacy and consent.**
+   - Each project may have a different data controller (§ 7 item 7), so sharing one person's data across projects needs that person's consent per project.
+   - Terms-of-use acceptance is already per project.
+
+Output: a findings document in this directory with a recommended option for item 4, sized and prioritised. It is not part of the first multi-tenant release unless the prioritisation says so.
+
+### 12.5 Effect on § 8 phasing
+
+| Phase | Change |
+|---|---|
+| 3 (per-action scoping) | Dropped. |
+| 2 | Still needed for R5 and R7, without the R6 policy change. |
+| 7 | Stamping only. |
+| 9 | Infra: wildcard subdomain, wildcard redirect and central OIDC callback; custom domains later. |
+| New | **CONFIG-01**: audit and prioritisation, best run before phase 5, because its table decides what resolution per request must carry. |
+| New | **IDP-01**: follow-up audit, after phase 5. |
 
 ## Sources
 
