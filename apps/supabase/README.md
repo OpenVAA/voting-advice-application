@@ -63,15 +63,15 @@ migration.
 
 `schema/` files are numbered by concern, not by date:
 
-| Range       | Contents                                                                                                                                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `000`–`011` | enum types, utility functions, validation functions                                                                                                                                                          |
-| `100`–`108` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs                                                                                           |
-| `200`       | indexes                                                                                                                                                                                                      |
-| `300`–`306` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains                                                                                             |
-| `400`       | storage buckets, storage RLS, storage cleanup triggers                                                                                                                                                       |
-| `500`–`510` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs, admin contestant RPCs and their service-role RPCs, admin nomination review RPCs, tenancy RPCs |
-| `900`       | pgTAP test helpers                                                                                                                                                                                           |
+| Range       | Contents                                                                                                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `000`–`011` | enum types, utility functions, validation functions                                                                                                                                                                                                                             |
+| `100`–`108` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs                                                                                                                                                              |
+| `200`       | indexes                                                                                                                                                                                                                                                                         |
+| `300`–`306` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains                                                                                                                                                                |
+| `400`       | storage buckets, storage RLS, storage cleanup triggers                                                                                                                                                                                                                          |
+| `500`–`511` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs, admin contestant RPCs and their service-role RPCs, admin nomination review RPCs, tenancy RPCs, access RPCs and the audit log's writer for rows without an entity |
+| `900`       | pgTAP test helpers                                                                                                                                                                                                                                                              |
 
 ## What the database holds true of an entity and a question
 
