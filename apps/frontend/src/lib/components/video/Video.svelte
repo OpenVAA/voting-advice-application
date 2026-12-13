@@ -9,7 +9,7 @@ You can hide some of the controls using the `hideControls` property, in which ca
 
 The player will try to unmute the video when the user first interacts with it. You can disable this by setting `autoUnmute` to `false`.
 
-User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide.
+User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` given to `load` applies to the video it loads.
 
 ### Content properties
 
@@ -561,7 +561,6 @@ Pressing the play button starts the main video from the beginning with sound and
         // End the current video tracking event if it exists
         tracking.end();
         // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
-        const tracksShown = !textTracksHidden;
         const track = video.textTracks?.[0];
         if (track) track.mode = 'hidden';
         ({
@@ -593,6 +592,9 @@ Pressing the play button starts the main video from the beginning with sound and
           hideControls,
           ...props
         });
+        // Until the voter shows or hides the captions, the loaded content's `showCaptions` decides.
+        if (videoPreferences.current.textTracksHidden === undefined) textTracksHidden = !showCaptions;
+        const tracksShown = !textTracksHidden;
         atEnd = false;
         seekTarget = undefined;
         watchdog.stop();
