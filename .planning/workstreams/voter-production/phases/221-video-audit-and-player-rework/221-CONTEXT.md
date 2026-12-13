@@ -10,7 +10,7 @@
 
 Not in this phase: app-rendered captions, caption styling and the VoiceOver/keyboard/touch walk (Phase 222, VIDEO-06..08), and the #726 playlist.
 
-**Requirement wording to update at planning:** D-09 changes how a video with no configured ratio is shaped (a fitted, cropped box instead of a shape taken from the metadata). The planner updates VIDEO-03 in REQUIREMENTS.md and success criterion 3 in ROADMAP.md § Phase 221 to say: with a configured ratio, the measured ratio replaces it once loaded; without one, the box fills its container and the video covers it with the configured alignment. In both cases the page does not shift on load.
+**Requirement wording to update at planning:** D-09 changes how a video with no configured ratio is shaped (a fitted, cropped box instead of a shape taken from the metadata). The planner updates VIDEO-03 in REQUIREMENTS.md and success criterion 3 in ROADMAP.md § Phase 221 to say: with a configured ratio, the measured ratio replaces it once loaded; without one, the box fills its container and the video covers it with the configured alignment. In both cases the page does not shift on load. *(The configured-mode half is superseded by D-18: with a configured ratio the box keeps it and the video is letterboxed inside.)*
 
 </domain>
 
@@ -30,9 +30,9 @@ Not in this phase: app-rendered captions, caption styling and the VoiceOver/keyb
 - **D-08:** The existing load-error status (`role="status"` text after the error watchdog) is kept. The audit judges its wording, focus and announcement, and no retry control is added.
 
 ### Sizing and layout (VIDEO-03)
-- **D-09:** **With a configured `aspectRatio`:** today's behaviour (the box takes the ratio), but bounded with **container query units, not viewport units** (today's `max-height: min(36rem, 100vw/ratio)` and the min-width clamps move to container-relative equivalents). On `loadedmetadata` the measured `videoWidth / videoHeight` replaces the configured ratio silently, guarded against 0.
+- **D-09:** **With a configured `aspectRatio`:** today's behaviour (the box takes the ratio), but bounded with **container query units, not viewport units** (today's `max-height: min(36rem, 100vw/ratio)` and the min-width clamps move to container-relative equivalents). On `loadedmetadata` the measured `videoWidth / videoHeight` replaces the configured ratio silently, guarded against 0. *(This last sentence is superseded by D-18: the configured ratio stays.)*
 - **D-10:** **Without a configured ratio** (`aspectRatio` becomes optional in `VideoContent`): the box fills the available container area and the video is `object-fit: cover`. A new per-video alignment option sets `object-position`, nine-point: `center` (default), `top`, `bottom`, `left`, `right` and the four corners. The box does not depend on the metadata, so nothing shifts.
-- **D-11:** Sizing is container-query based from now on, and the fitted mode is the preferred way to author content. A mismatch between the configured and measured ratios is not flagged: the measured ratio wins.
+- **D-11:** Sizing is container-query based from now on, and the fitted mode is the preferred way to author content. A mismatch between the configured and measured ratios is not flagged: the measured ratio wins. *("The measured ratio wins" is superseded by D-18: the configured ratio wins, and the video is letterboxed inside it.)*
 
 ### Audit scope and evidence (VIDEO-01)
 - **D-12:** The first plan writes `221-AUDIT.md`: a findings table (id, area, severity, evidence, disposition `fix-in-221` / `fix-in-222` / `accepted` with a reason) covering accessibility, mobile and iOS, autoplay policy, performance and the library decision. Later plans close the `fix-in-221` rows, and verification checks that every row is dispositioned. Each PITFALLS.md Pitfall 5 item is a finding.
@@ -45,6 +45,7 @@ Not in this phase: app-rendered captions, caption styling and the VoiceOver/keyb
 ### Decisions after research (2026-12-13)
 - **D-16 (supersedes D-13's library):** Research found Vidstack deprecated (security fixes only until January 2028; its successor is Video.js 10, `@videojs/html`). The spike prototypes **Video.js 10 (`@videojs/html`)** instead of Vidstack, on the same four criteria. The time-box, the throwaway branch and the decision rule stay as D-13 describes. The decision and its evidence still go into `221-AUDIT.md`.
 - **D-17 (refines D-14):** WebKit cannot be installed in this container (the proxy blocks `cdn.playwright.dev`). Local evidence is Chromium mobile emulation with `play()` stubbed to reject and reduced motion emulated. A WebKit video project is declared **only in CI** (where `yarn playwright install --with-deps` provides WebKit), so local runs stay green under the E2E hard rule.
+- **D-18 (2026-12-13, supersedes the "measured replaces configured" part of D-09 and D-11):** When a video has a configured `aspectRatio`, the configured ratio stays: the measured ratio never replaces it, and the page never shifts on load. The measured ratio is not applied to the box in either mode (without a ratio the box fills its container with `object-fit: cover`, so metadata does not change the layout). The video is drawn inside the configured box with `object-fit: contain` (letterboxed if the configured ratio is wrong). Measured `videoWidth`/`videoHeight` may still be read for internal uses (e.g. placing controls or captions over the picture), but never to resize the box.
 - **Claude's discretion (research open questions 3 and 4):** the fitted-mode box height (research proposes `min(36rem, 100cqw)`), and whether the paused loop state lasts until reload or for the tab session.
 
 ### Claude's Discretion
@@ -60,7 +61,7 @@ Not in this phase: app-rendered captions, caption styling and the VoiceOver/keyb
 **Downstream agents MUST read these before planning or implementing.**
 
 ### Scope and requirements
-- `.planning/workstreams/voter-production/ROADMAP.md` § Phase 221 (success criterion 3 to be reworded per D-09/D-10)
+- `.planning/workstreams/voter-production/ROADMAP.md` § Phase 221 (success criterion 3 to be reworded per D-09/D-10/D-18)
 - `.planning/workstreams/voter-production/REQUIREMENTS.md`: VIDEO-01..05 (VIDEO-03 to be reworded), VIDEO-06..08 for what 222 owns
 
 ### Research

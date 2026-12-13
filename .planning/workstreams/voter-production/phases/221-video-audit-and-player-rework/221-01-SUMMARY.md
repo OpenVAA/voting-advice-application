@@ -49,6 +49,8 @@ The new VIDEO-03 wording is:
 
 **Your option:** if a guaranteed no-shift matters more than the video's true shape, drop the measured-ratio replacement and keep the configured ratio at all times. The configured mode then never shifts either, but a wrongly configured ratio letterboxes the video. Plan 221-13 implements whichever you choose; today's wording follows D-09/D-11 (the measured ratio wins).
 
+**Resolved (2026-12-13):** the user chose the configured ratio (D-18 in `221-CONTEXT.md`). With a configured ratio the box keeps it and the video is letterboxed inside (`object-fit: contain`); the measured ratio never resizes the box, so the page never shifts on load in either mode. VIDEO-03 and ROADMAP success criterion 3 were reworded to match, and plans 221-07, 221-13 and 221-14 were revised.
+
 ## Baseline precondition
 
 - `ls .planning/workstreams/voter-production/phases/219-*/219-*-SUMMARY.md 2>/dev/null | wc -l` → `0`
