@@ -23,10 +23,8 @@
 --     BOOTSTRAP_DEFAULT_LOCALE:    en
 --                                  The project's default locale. It must equal the instance's default locale, the default of `supportedLocales` in instance/staticSettings.json: a frontend server whose project names another locale refuses to start. It is written only when the project is created.
 --     BOOTSTRAP_OPEN_FOR_VOTERS:   false
---     BOOTSTRAP_PROJECT_LOCALES:   no subset is stored, and the project offers every locale the application supports
---                                  A comma-separated list of the locale codes the project offers, each kept once in the order given. It must hold the default locale.
---     BOOTSTRAP_PROJECT_SUBDOMAIN: no host is written
---                                  One DNS label. The project's primary host becomes that label under the deployment's tenant zone, which bootstrap-deployment.sql stores from BOOTSTRAP_TENANT_ZONE.
+--     BOOTSTRAP_PROJECT_LOCALES:   No subset is stored, and the project offers every locale the application supports. When set, a comma-separated list of the locale codes the project offers, each kept once in the order given. It must hold the default locale.
+--     BOOTSTRAP_PROJECT_SUBDOMAIN: No host is written. When set, one DNS label: the project's primary host becomes that label under the deployment's tenant zone, which bootstrap-deployment.sql stores from BOOTSTRAP_TENANT_ZONE.
 --
 -- Exit status, which is psql's own:
 --   0:  the project and its rows are in place. On a database that does not have private.project_create yet, a project that already exists is left as it is, with a warning on standard error.
