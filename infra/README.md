@@ -668,6 +668,53 @@ without changing an upstream file. The three workflows, and the local action
    secrets of its environments or, without environments, repository secrets. The workflows resolve
    the deployment from the repository's id and the ref, so none of them is edited.
 
+## Tenant zone
+
+A deployment serves one domain. `tenant_zone` is one optional input that makes the same service
+answer for every subdomain of a zone as well, so that one deployment can serve one host per
+project. It is unset in every tracked variable file, and a deployment that leaves it unset is
+unchanged in every root.
+
+The value is a bare lower-case DNS name strictly under the deployment's `domain`, such as
+`vaa.<domain>`, and so a name in the hosted zone the dns-mail root already created. It needs no
+new zone and no new delegation. The rule keeps the wildcard away from `origin.<domain>` and from
+the domain's own certificate validation record, and a value that breaks it fails the plan.
+
+With `tenant_zone` set, the AWS root's `frontend-service` module adds:
+
+- **`*.<tenant_zone>` on the one viewer certificate**, as an alternative name beside the domain. A
+  certificate's names cannot change in place, so the certificate is replaced: the new one is
+  issued and validated, the distribution moves to it, and the old one is deleted after that.
+- **One more certificate validation record**, for the wildcard name.
+- **`*.<tenant_zone>` among the distribution's aliases.**
+- **Wildcard `A` and `AAAA` records** in the hosted zone, whose only target is the distribution.
+- **A CloudFront Function at viewer-request, on the default cache behaviour only.** Its code is
+  [`modules/frontend-service/viewer-host.js`](modules/frontend-service/viewer-host.js), which
+  `infra/scripts/viewer-host-function.test.ts` runs under Node.
+
+The viewer's `Host` is still not forwarded to the origin, because the origin certificate names
+`origin.<domain>`. The function writes the viewer's host into `x-forwarded-host` instead, and
+replaces whatever a viewer sent under that name. The origin can trust the header because the load
+balancer refuses every request that lacks the origin secret, and its security group admits only
+CloudFront's origin-facing addresses.
+
+With `tenant_zone` unset there is no function, no wildcard name and no wildcard record, and a
+viewer's own `x-forwarded-host` passes through to the origin, where nothing reads it. The
+application does not read the header at all until it resolves a request's project from its host;
+until then a tenant zone makes the distribution answer for the subdomains with the same
+single-domain application behind it.
+
+Not yet observed on AWS. The module's tests run against mock providers and the function's test
+runs under Node, so the first apply of a tenant zone is the first observation of each of these:
+
+- that the managed origin request policy `Managed-AllViewerExceptHostHeader` forwards a header the
+  function sets;
+- that a CloudFront Function may write `x-forwarded-host` and read `Host`;
+- that the event the function receives has the shape its code reads, `event.request.headers`
+  keyed by lower-case name, each entry holding a `value`;
+- how long the replacement of the viewer certificate and the update of the distribution take, and
+  that viewers of the domain are served throughout.
+
 ## Example environment
 
 ← guide: [Deployment § Fork and configure](https://openvaa.org/developers-guide/deployment#fork-and-configure)
