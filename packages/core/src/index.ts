@@ -7,6 +7,7 @@ export * from './entity/getEntity';
 export * from './id/haveSameId';
 export * from './id/id.type';
 export * from './id/isValidId';
+export * from './matching/categorical';
 export * from './matching/distance';
 export * from './matching/distance.type';
 export * from './matching/hasAnswers';

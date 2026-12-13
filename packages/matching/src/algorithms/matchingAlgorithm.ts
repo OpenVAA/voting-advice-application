@@ -7,38 +7,32 @@ import type { DistanceMetric } from '../distance';
 import type { MissingValueImputationOptions } from '../missingValue';
 import type { MatchableQuestionGroup } from '../question';
 import type { MatchingAlgorithmOptions, MatchingOptions } from './matchingAlgorithm.type';
-import type { MatchingSpaceProjector } from './matchingSpaceProjector';
 
 /**
  * Base class for matching algorithms. With different constructor options most basic matching types can be implemented.
  * The matching logic is as follows:
  * 1. Project all the answers into a normalized `MatchingSpace` where all dimensions conform with `Coordinate`.
- * 2. Possibly reproject the positions to a low-dimensional space
- * 3. Measure distances in this space using `measureDistance`
+ * 2. Measure distances in this space using `measureDistance`
  */
 export class MatchingAlgorithm {
   /** The distance metric to use. */
   distanceMetric: DistanceMetric;
   /** Options passed to imputeMissingValue */
   missingValueOptions: MissingValueImputationOptions;
-  /** A possible projector that will convert the results from one matching space to another, usually lower-dimensional, one. */
-  projector?: MatchingSpaceProjector;
 
   /**
    * Create a new MatchingAlgorithm.
    * @param distanceMetric - The metric to use for distance calculations, e.g. `DistanceMetric.Manhattan`.
    * @param missingValueOptions - The options to use for imputing missing values
-   * @param projector - An optional projector that will project the results from one matching space to another, usually lower-dimensional one
    */
-  constructor({ distanceMetric, missingValueOptions, projector }: MatchingAlgorithmOptions) {
+  constructor({ distanceMetric, missingValueOptions }: MatchingAlgorithmOptions) {
     this.distanceMetric = distanceMetric;
     this.missingValueOptions = missingValueOptions;
-    this.projector = projector;
   }
 
   /**
    * Calculate matches between the reference and the other targets.
-   * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching, and a question whose reference answer normalises to all-missing coordinates is left out too.
+   * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching, and a question whose reference answer normalises to any missing coordinate is left out too, because distances are not measured against a missing reference coordinate.
    * @param reference - The entity to match against, e.g. voter
    * @param targets - The targets to match with, e.g. candidates
    * @param options - Matching options, see. `MatchingOptions`.
@@ -66,13 +60,11 @@ export class MatchingAlgorithm {
     }
     questions = questions.filter((q) => hasMatchableAnswer(q, reference.answers[q.id]?.value));
     if (questions.length === 0) throw new Error('Reference has no answers matching the questions');
-    let positions = this.projectToNormalizedSpace({
+    const positions = this.projectToNormalizedSpace({
       questions,
       questionWeights: options.questionWeights,
       targets: [reference, ...targets] // Add the reference to the targets to project
     });
-    // Possibly project to a low-dimensional space
-    if (this.projector) positions = this.projector.project(positions);
     // We need the referencePosition and space for distance measurement
     const referencePosition = positions.shift();
     if (!referencePosition) throw new Error('Reference position is undefined!');
@@ -151,7 +143,7 @@ export class MatchingAlgorithm {
 }
 
 /**
- * Whether an answer to `question` takes part in matching: it is neither `undefined` nor `MISSING_VALUE` and normalises to at least one non-missing coordinate. `MatchingAlgorithm.match` leaves out every question whose reference answer fails this.
+ * Whether an answer to `question` takes part in matching: it is neither `undefined` nor `MISSING_VALUE` and normalises to coordinates none of which is missing. `MatchingAlgorithm.match` leaves out every question whose reference answer fails this, because a missing reference coordinate cannot be measured against.
  * @param question - The question answered
  * @param value - The answer's value
  * @returns `true` if the answer is matched, `false` if matching ignores it
@@ -159,5 +151,5 @@ export class MatchingAlgorithm {
 export function hasMatchableAnswer(question: MatchableQuestion, value: unknown): boolean {
   if (value === undefined || value === MISSING_VALUE) return false;
   const normalized = question.normalizeValue(value);
-  return Array.isArray(normalized) ? normalized.some((c) => !isMissingValue(c)) : !isMissingValue(normalized);
+  return Array.isArray(normalized) ? normalized.every((c) => !isMissingValue(c)) : !isMissingValue(normalized);
 }

@@ -17,10 +17,12 @@ export type {
   WrappedEntity
 } from '@openvaa/core';
 export {
+  categoricalDimensions,
   isValidId,
   isMissingValue,
   isEmptyValue,
   MISSING_VALUE,
+  normalizeCategorical,
   normalizeCoordinate,
   normalizePreferenceOrder,
   preferenceOrderDimensions,

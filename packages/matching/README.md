@@ -15,7 +15,6 @@ In order to use the algorithms provided, the target entities and questions must 
 - Manhattan, directional and Euclidean distance metrics
 - Assign arbitrary weights to questions
 - Computing matches for subgroups of questions, such as for specific themes
-- Projecting positions to a lower-dimensional space, such as a 2D map, using custom projector
 
 See also [Future developments](#future-developments)
 
@@ -60,16 +59,12 @@ To that end, the module is built following these principles:
 
 The general operational paradigm of the algorithm is to treat the voter and the candidate as positions in a multidimensional space. To compute a match we measure the distance between the two in that space and return a value, which is normalized so that it represents the fraction of the maximum possible distance in that space, i.e. 0–100 %.
 
-The algorithm also supports a more complicated method of matching, in which the positions are projected to a lower-dimensional space before calculating the distance. This method is used often to place the persons into a two or three-dimensional space with axes such as ‘Economical left–right’ and ‘Value conservative–liberal’. In this kind of projection, different weights are given to the dimensions in source space (that is, the questions) in calculating the positions in the target space. In the basic method, on the contrary, all of the questions have equal weights in calculating the distance.
-
-In order to do this, you need to supply a [`MatchingSpaceProjector`](./src/algorithms/matchingSpaceProjector.ts) when instantiating the algorithm.
-
 ### Process
 
-The process of computing a match goes roughly as follows. (This is a simplified example that does not use subcategory matching, question weighting or projection into a lower-dimensional space.)
+The process of computing a match goes roughly as follows. (This is a simplified example that does not use subcategory matching or question weighting.)
 
 1. [`MatchingAlgorithm.match()`](./src/algorithms/matchingAlgorithm.ts) is called and passed an array of [`MatchableQuestion`](/packages/core/src/matching/matchableQuestion.type.ts)[^1], a `reference` (usually the voter) and a `targets` array (usually the candidates or parties), which we’ll refer to as entities below. All of these must implement the [`HasAnswers`](/packages/core/src/matching/hasAnswers.type.ts) interface. [Options](./src/algorithms/matchingAlgorithm.type.ts) may also be provided.
-2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, or whose answer normalises to all-missing coordinates, are removed from matching (the exported [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) predicate). If no questions remain, an error will be thrown.
+2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, or whose answer normalises to any missing coordinate, are removed from matching (the exported [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) predicate). If no questions remain, an error will be thrown.
 3. Before using the actual answers, we create the [`MatchingSpace`](./src/space/matchingSpace.ts) in which we position the entities. Usually this is simply a space with `N` dimensions of equal weight, where `N` is the number of questions.[^2]
 4. To place them in the space, we iterate over each entity and over each question.
    - The position is represented by an `N`-length array of numbers ([`Position`](./src/space/position.ts)) with possible subdimensions.
