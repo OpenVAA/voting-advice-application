@@ -123,7 +123,7 @@ describe('CopyLinkDialog', () => {
     click(target, `${TEST_ID}-show`);
     release({ type: 'failure', status, data: { type: 'forbidden' } });
     await settle();
-    expect(target.querySelector(`[data-testid="${TEST_ID}-status"]`)?.textContent).toContain(
+    expect(target.querySelector(`[data-testid="${TEST_ID}-error"]`)?.textContent).toContain(
       'adminApp.contestants.refusals.forbidden'
     );
   });

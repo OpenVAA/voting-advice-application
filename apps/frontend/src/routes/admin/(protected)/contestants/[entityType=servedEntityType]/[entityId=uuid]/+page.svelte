@@ -15,6 +15,9 @@ Every form is enhanced: its result is announced in the page's status line, and a
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import {
     AccountSummary,
     ContestantHistory,
@@ -23,7 +26,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
     NominationsPanel
   } from '#lib/admin/contestants/components/index.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
-  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { applyAction, enhance } from '$app/forms';
@@ -86,6 +89,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
   );
 
   let confirmForm = $state<HTMLFormElement | undefined>();
+  let confirmDialog: ConfirmDialog | undefined = $state();
 
   function announce(key: TranslationKey, error = false, params?: Record<string, string>): void {
     status = { text: t(key, params), error };
@@ -159,23 +163,24 @@ Every form is enhanced: its result is announced in the page's status line, and a
       <h1 data-testid="admin-contestant-title">{contestant ? contestantName : t('adminApp.contestants.title')}</h1>
       <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
         {#if contestant}
-          <a
-            class="btn btn-outline"
+          <Button
             href={getRoute.current({
               route: 'ContestantAppNominations',
               entityType: contestant.entity.entityType,
               entityId: contestant.entity.id
             })}
-            data-testid="admin-contestant-edit-nominations">{t('adminApp.contestants.nominations.editNominations')}</a>
-          <a
-            class="btn btn-primary"
+            text={t('adminApp.contestants.nominations.editNominations')}
+            class="w-auto"
+            data-testid="admin-contestant-edit-nominations" />
+          <Button
             href={getRoute.current({
               route: 'ContestantAppEntityHome',
               entityType: contestant.entity.entityType,
               entityId: contestant.entity.id
             })}
-            data-testid="admin-contestant-open-in-contestant-app"
-            >{t('adminApp.contestants.page.openInContestantApp')}</a>
+            text={t('adminApp.contestants.page.openInContestantApp')}
+            class="w-auto"
+            data-testid="admin-contestant-open-in-contestant-app" />
         {/if}
       </div>
     </div>
@@ -185,14 +190,18 @@ Every form is enhanced: its result is announced in the page's status line, and a
     <a class="link self-start" href={getRoute.current('AdminAppContestants')} data-testid="admin-contestant-back"
       >{t('adminApp.contestants.page.back')}</a>
 
-    <p role="status" aria-live="polite" class={status?.error ? 'text-error' : ''} data-testid="admin-contestant-status">
-      {status?.text ?? ''}
-    </p>
+    <StatusBanner
+      mode="live"
+      tone={status?.error ? 'error' : 'success'}
+      message={status?.text ?? ''}
+      data-testid="admin-contestant-status" />
 
     {#if !contestant}
-      <p class="text-error" role="alert" data-testid="admin-contestant-load-failed">
-        {t('adminApp.contestants.page.loadFailed')}
-      </p>
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={t('adminApp.contestants.page.loadFailed')}
+        data-testid="admin-contestant-load-failed" />
     {:else}
       {@const entity = contestant.entity}
       <section aria-labelledby="{uid}-details" class="gap-md flex flex-col" data-testid="admin-contestant-details">
@@ -221,18 +230,19 @@ Every form is enhanced: its result is announced in the page's status line, and a
             <p data-testid="admin-contestant-no-image">{t('adminApp.contestants.fields.noImage')}</p>
           {/if}
           <div class="gap-sm flex flex-wrap items-end">
-            <label class="flex flex-col">
-              <span class="sr-only">{t('adminApp.contestants.fields.image')}</span>
-              <input
-                type="file"
-                name="image"
-                required
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                class="file-input file-input-bordered"
-                data-testid="admin-contestant-image-input" />
-            </label>
-            <button type="submit" class="btn btn-outline" data-testid="admin-contestant-image-upload"
-              >{t('adminApp.contestants.actions.uploadImage')}</button>
+            <FormField
+              kind="file"
+              label={t('adminApp.contestants.fields.image')}
+              labelClass="sr-only"
+              name="image"
+              required
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+              data-testid="admin-contestant-image-input" />
+            <Button
+              type="submit"
+              text={t('adminApp.contestants.actions.uploadImage')}
+              class="w-auto"
+              data-testid="admin-contestant-image-upload" />
           </div>
         </form>
 
@@ -244,11 +254,19 @@ Every form is enhanced: its result is announced in the page's status line, and a
             <input type="hidden" name="expectedVersion" value={entity.version} />
             <input type="hidden" name="confirmed" value={entity.confirmed ? 'false' : 'true'} />
           </form>
-          <ButtonWithConfirmation
+          <Button
+            type="button"
             text={t(
               entity.confirmed ? 'adminApp.contestants.actions.unconfirm' : 'adminApp.contestants.actions.confirm'
             )}
-            modalTitle={t(
+            class="w-auto"
+            onclick={() => confirmDialog?.openModal()}
+            data-testid="admin-contestant-confirm" />
+          <!-- bind: keep — confirmDialog is a $state single ref; read in the trigger's handler -->
+          <ConfirmDialog
+            bind:this={confirmDialog}
+            tone="default"
+            title={t(
               entity.confirmed
                 ? 'adminApp.contestants.dialogs.unconfirm.title'
                 : 'adminApp.contestants.dialogs.confirm.title'
@@ -256,8 +274,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
             confirmLabel={t(
               entity.confirmed ? 'adminApp.contestants.actions.unconfirm' : 'adminApp.contestants.actions.confirm'
             )}
-            onConfirm={() => confirmForm?.requestSubmit()}
-            data-testid="admin-contestant-confirm">
+            onConfirm={() => confirmForm?.requestSubmit()}>
             <p data-testid="admin-contestant-confirm-body">
               {t(
                 entity.confirmed
@@ -268,7 +285,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
                 }
               )}
             </p>
-          </ButtonWithConfirmation>
+          </ConfirmDialog>
         </div>
       </section>
 

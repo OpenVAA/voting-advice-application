@@ -13,7 +13,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 
 - `target`: the account (`{ userId }`) or the invitation (`{ invitationId }`) the link is for.
 - `contestantName`: the contestant's name, which the warning names.
-- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-link`, `-copy` and `-error`.
+- `data-testid`: the test id of the opening button; the dialog carries it with `-dialog`, its parts with `-show`, `-link`, `-copy`, `-status`, `-error` and `-close`.
 
 ### Usage
 
@@ -23,8 +23,10 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 -->
 
 <script lang="ts">
+  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { deserialize } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
@@ -39,7 +41,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   const uid = $props.id();
   const linkId = `${uid}-link`;
 
-  let modalRef = $state<Modal | undefined>();
+  let modalRef = $state<AdminDialog | undefined>();
   let link = $state<string | null>(null);
   let pending = $state(false);
   let problem = $state<TranslationKey | null>(null);
@@ -118,34 +120,31 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   data-testid={testId} />
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->
-<Modal
+<AdminDialog
   bind:this={modalRef}
   title={t('adminApp.contestants.dialogs.copyLink.title')}
   onClose={handleClose}
-  closeOnBackdropClick={false}
   data-testid={part('dialog')}>
   {#if link === null}
     <p>{t('adminApp.contestants.dialogs.copyLink.body', { contestant: contestantName })}</p>
   {:else}
-    <div class="gap-sm flex flex-col">
-      <label for={linkId} class="font-bold">{t('adminApp.contestants.dialogs.copyLink.label')}</label>
-      <input
-        id={linkId}
-        type="text"
-        readonly
-        value={link}
-        class="input input-bordered w-full font-mono"
-        onfocus={(event) => event.currentTarget.select()}
-        data-testid={part('link')} />
-    </div>
+    <FormField
+      kind="text"
+      id={linkId}
+      label={t('adminApp.contestants.dialogs.copyLink.label')}
+      value={link}
+      readonly
+      selectOnFocus
+      data-testid={part('link')} />
   {/if}
-  <p aria-live="polite" class="mt-sm" data-testid={part('status')}>
-    {#if problem}
-      <span class="text-error">{t(problem)}</span>
-    {:else if copied}
-      {t('adminApp.contestants.notices.linkCopied')}
-    {/if}
-  </p>
+  {#if problem}
+    <StatusBanner mode="alert" tone="error" message={t(problem)} data-testid={part('error')} />
+  {/if}
+  <StatusBanner
+    mode="live"
+    tone="success"
+    message={copied && !problem ? t('adminApp.contestants.notices.linkCopied') : ''}
+    data-testid={part('status')} />
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if link === null}
@@ -171,4 +170,4 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
         data-testid={part('close')} />
     </div>
   {/snippet}
-</Modal>
+</AdminDialog>
