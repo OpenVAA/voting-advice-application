@@ -1,4 +1,4 @@
--- 78-question-drafts.test.sql: draft questions and question categories
+-- 80-question-drafts.test.sql: draft questions and question categories
 --
 -- A question or a question category carries `draft`, an editorial state that defaults to false. A draft category, a draft question and every question of a draft category are absent from direct reads for anon, for entity grantees and for another project's administrator, and from `get_questions` for every caller, an administrator included, so the voter app shows a signed-in administrator what anon sees. A holder of `project.edit_questions` (a project editor, a project administrator) reads the draft rows directly. An answer to a draft question, or to a question of a draft category, is refused with OV011 for every writer, and an answer stored before its question became a draft is kept. The flag is read only as `to_jsonb (row) ->> 'draft'` and written only inside an assertion, and every assertion pairs its value with a draft fact, so before the column exists each assertion fails on its own rather than aborting the file. Every assertion's description begins with `DRAFT: `.
 --

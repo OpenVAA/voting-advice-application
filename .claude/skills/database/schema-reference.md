@@ -136,7 +136,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - category_type: category_type NOT NULL DEFAULT 'opinion' (`info` or `opinion`)
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - external_id: text (015)
-- draft: boolean NOT NULL DEFAULT false (00027) -- last column; a draft category, and every question in it, is hidden from everyone without `project.edit_questions`
+- draft: boolean NOT NULL DEFAULT false (00033) -- last column; a draft category, and every question in it, is hidden from everyone without `project.edit_questions`
 
 **questions** (103-questions.sql)
 
@@ -151,7 +151,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
 - allow_open: boolean DEFAULT true, required: boolean DEFAULT true
 - external_id: text (015)
-- draft: boolean NOT NULL DEFAULT false (00027) -- last column; a draft question is hidden from everyone without `project.edit_questions` and takes no answers (OV011)
+- draft: boolean NOT NULL DEFAULT false (00033) -- last column; a draft question is hidden from everyone without `project.edit_questions` and takes no answers (OV011)
 
 `draft` is an editorial state, not a publication column: the anon read policies require it false (and, for
 a question, its category's `draft` false, through `private.question_category_is_draft`); the authenticated
@@ -161,7 +161,7 @@ and every question of a draft category for every caller, an administrator includ
 omits the key, `bulk_import` included, stores false.
 
 A question's `category_id` must name a category of the same project, and a category that holds questions
-cannot move to another project (`validate_question_category_project`, 23514, every writer, 00028). The
+cannot move to another project (`validate_question_category_project`, 23514, every writer, 00034). The
 version of a question or a category is its `updated_at`: an UPDATE that names it must name the stored
 one (`enforce_row_version`, OV007; 22023 for NULL); a writer that does not name it is not checked. A
 writer sends the exact string its read returned, never through a JavaScript `Date` (microseconds vs
