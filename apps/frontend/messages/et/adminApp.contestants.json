@@ -154,6 +154,7 @@
       }
     },
     "loadFailed": "Kandidaate ei õnnestunud laadida. Proovi uuesti.",
+    "noName": "Nimi puudub",
     "noResults": "Ükski kandidaat ei vasta otsingule ja filtritele.",
     "nomination": {
       "confirmed": "Kandideerimine on kinnitatud",

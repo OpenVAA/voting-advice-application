@@ -22,6 +22,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
     InvitationList,
     NominationsPanel
   } from '#lib/admin/contestants/components/index.ts';
+  import { contestantDisplayName } from '#lib/admin/contestants/contestantDisplayName.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { ACCEPTED_IMAGE_TYPES } from '#lib/admin/imageUpload.ts';
@@ -29,7 +30,6 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { translate } from '#lib/i18n/index.ts';
   import { ROUTE } from '#lib/routes/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { afterNavigate, refreshAll } from '$app/navigation';
@@ -66,9 +66,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   const contestantName = $derived.by(() => {
     if (!contestant) return '';
     const { entity } = contestant;
-    return entity.entityType === 'candidate'
-      ? `${entity.firstName} ${entity.lastName}`
-      : translate(entity.name, ctx.locale);
+    return contestantDisplayName(entity.entityType, entity, ctx.locale, t('adminApp.contestants.noName'));
   });
 
   /** The latest result, as the status line announces it. */

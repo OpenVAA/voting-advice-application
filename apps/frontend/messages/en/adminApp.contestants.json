@@ -154,6 +154,7 @@
       }
     },
     "loadFailed": "The contestants could not be loaded. Please try again.",
+    "noName": "No name",
     "noResults": "No contestant matches the search and filters.",
     "nomination": {
       "confirmed": "Nomination confirmed",
