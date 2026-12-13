@@ -258,6 +258,78 @@ run "second_entry_is_apart" {
   }
 }
 
+run "a_tenant_zone_reaches_its_own_entry_only" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "tenants.vaa.example.org"
+      }
+    }
+  }
+
+  assert {
+    condition     = module.pipeline_roles["nuorten-2027"].tenant_zone == "tenants.vaa.example.org"
+    error_message = "The deploy role of an entry that names a tenant zone must be granted that zone."
+  }
+
+  assert {
+    condition     = module.pipeline_roles["staging"].tenant_zone == null
+    error_message = "The deploy role of an entry that names no tenant zone must be granted none."
+  }
+}
+
+run "refuses_a_tenant_zone_outside_its_domain" {
+  command = plan
+
+  variables {
+    deployments = {
+      staging = {
+        github_repository_id       = "546467466"
+        github_repository_owner_id = "115159211"
+        subject_prefix             = "repo:OpenVAA/voting-advice-application"
+        deploy_branches            = ["deploy/staging", "deploy-evidence/*"]
+        hosted_zone_id             = "Z02494181MAM7OCUAIPKC"
+        domain                     = "staging.openvaa.org"
+        github_environment         = "staging"
+        github_destroy_environment = "staging-destroy"
+        registry_name              = "openvaa-frontend"
+        iam_name_prefix            = "openvaa"
+      }
+      "nuorten-2027" = {
+        github_repository_id       = "7654321"
+        github_repository_owner_id = "1234567"
+        subject_prefix             = "repo:EXAMPLE-ORG@1234567/EXAMPLE-REPO@7654321"
+        deploy_branches            = ["deploy/nuorten-2027"]
+        hosted_zone_id             = "Z00000000000000000000"
+        domain                     = "vaa.example.org"
+        tenant_zone                = "tenants.staging.openvaa.org"
+      }
+    }
+  }
+
+  expect_failures = [var.deployments]
+}
+
 run "refuses_a_key_over_fifteen_characters" {
   command = plan
 

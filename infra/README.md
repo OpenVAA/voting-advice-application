@@ -639,6 +639,8 @@ without changing an upstream file. The three workflows, and the local action
      `deploy-evidence/*`.
    - `hosted_zone_id` and `domain`, the delegated zone its dns-mail root creates and the domain the
      site serves.
+   - `tenant_zone`, optional: the zone whose subdomains the deployment also serves, a name strictly
+     under `domain`. See [§ Tenant zone](#tenant-zone).
    - `github_environment` and `github_destroy_environment`, the GitHub Environments its deploy and
      destroy jobs name, which need not equal the key; left out, the jobs name none. Set both or
      neither.
@@ -745,6 +747,39 @@ Not yet observed on a hosted project:
 - that the hosted API accepts a redirect entry with a wildcard in its host;
 - that the hosted auth service's version matches the wildcard as the entries assume: one label
   for a `*` in the host, one path segment for a `*` in the path.
+
+### Deploy role
+
+The pipeline's deploy role is scoped by name, so it can create only what the bootstrap root names
+for it. A deployment's entry in
+[`bootstrap/deployments.auto.tfvars.json`](bootstrap/deployments.auto.tfvars.json) therefore names
+the tenant zone too, in the optional field `tenant_zone`. With it, the role gains exactly three
+things:
+
+- `*.<tenant_zone>` among the certificate names it may request;
+- the wildcard record `*.<tenant_zone>` among the record names it may change, in the zone it
+  already reaches. The validation record of the wildcard name is covered by the existing grant;
+- one statement for the function `<name_prefix>-<key>-viewer-host`: its create, change, publish,
+  read and delete calls.
+
+An entry without the field renders the same policies as before. **The bootstrap root is applied,
+by hand, before the deployment's AWS root sets the input.** In the other order the pipeline's
+apply is denied part-way, after it has changed other resources. The bootstrap plan of this change
+updates the deploy role's edge and DNS policies in place and deletes or replaces nothing, which
+`infra/scripts/check-bootstrap-plan.sh` confirms.
+
+Not yet observed on AWS; only an apply through the deploy role shows each:
+
+- that the six function calls are all the calls the provider makes for the function;
+- that Route 53 gives the IAM condition key the wildcard record's name with its asterisk written
+  `\052`, the form the policy holds;
+- that the read-only plan role can describe the function, which the pull-request plan needs once
+  the function is in state.
+
+A grant that is too narrow shows as `AccessDenied` naming the action, on the deploy job's apply
+or on the pull-request plan. The remedy is to widen the one statement or name in
+`modules/pipeline-roles/deploy-policies.tf`, apply the bootstrap root again and run the pipeline
+again.
 
 ## Example environment
 

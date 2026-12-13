@@ -1595,6 +1595,20 @@ hand apply of this root that creates resources under the new key only.
 
    None of them is a secret.
 
+## A deployment's tenant zone
+
+An entry of `deployments.auto.tfvars.json` may hold one more field, `tenant_zone`: a name strictly
+under the entry's `domain`, such as `vaa.<domain>`. It lets that deployment's deploy role request
+the certificate name `*.<tenant_zone>`, change the wildcard records at that name and manage the
+viewer-host function. An entry without the field is unchanged, and a value that is not under the
+entry's own domain fails the plan. No tracked entry sets it.
+
+Adding the field to an existing entry is planned, checked and applied as in Step 11: the plan
+updates that entry's deploy role policies in place, and `check-bootstrap-plan.sh` passes without
+`--new-key`. Apply this root before the deployment's AWS root sets the same value. What the input
+does in the other roots, and what the first apply observes, are in
+[`../README.md` § Tenant zone](../README.md#tenant-zone).
+
 ## Observations
 
 ← guide: [Deployment § The account-level root](https://openvaa.org/developers-guide/deployment#the-account-level-root)

@@ -101,4 +101,5 @@ module "pipeline_roles" {
   frontend_execution_role_arn = module.frontend_task_role[each.key].execution_role_arn
   hosted_zone_id              = each.value.hosted_zone_id
   domain                      = each.value.domain
+  tenant_zone                 = each.value.tenant_zone
 }
