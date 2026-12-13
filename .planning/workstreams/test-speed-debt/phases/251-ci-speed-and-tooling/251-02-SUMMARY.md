@@ -20,7 +20,7 @@ key-files:
     - apps/frontend/src/lib/_guards/eslint-store-guard.test.ts
     - packages/{app-shared,argument-condensation,core,data,dev-seed,dev-tools,filters,llm,matching,question-info}/package.json
     - packages/dev-seed/scripts/download-portraits.ts
-    - packages/dev-seed/tests/ (21 files)
+    - packages/dev-seed/tests/ (19 files)
 decisions:
   - "Codemod output goes through a local `println` helper over process.stdout.write; the allowed console.error is kept"
   - "supabaseAdminClient.test.ts: import-x/first hoisted the SUT import; the comment now says vi.mock is hoisted by Vitest"
