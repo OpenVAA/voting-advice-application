@@ -85,7 +85,31 @@ Plans:
   3. A project's light and dark logos, favicon and poster images appear in the matching colour scheme, chosen in CSS or `<picture>` rather than from JavaScript dark-mode state
   4. Branding that is invalid or missing is refused on write and ignored on read, and the app then renders in the static theme, never broken or unstyled
   5. On a branded E2E dataset with a non-default brand, axe finds no violation on the voter pages in light or dark scheme, and the default-brand screenshot baselines are unchanged
-**Plans**: TBD
+**Plans**: 10 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 219-01-PLAN.md — Spike: SSR layering and CSS order (dev/prod, JS off/on), Storage CORS for fonts, `culori` decision, woff2 metrics and fallback constants; verdicts in 219-SPIKE.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 219-02-PLAN.md — app-shared: `theme`/`font`/`favicon` members, `StoredFontSchema`, `validateStoredCustomization`, fallback-font maths (no served change)
+- [ ] 219-03-PLAN.md — Migration 00027: `get_public_app_settings` returns the branding subset for pre-launch entry screens; pgTAP 38 pinned [db]
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 219-04-PLAN.md — Provider: derive theme, resolve font and favicon, drop-and-log, closed-project branding ladder; `perm-closed-project` targeted run
+- [ ] 219-05-PLAN.md — dev-seed: woff2 metrics reader, branding assets (Inter bytes under a brand name), admin-client storage methods (no served change)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 219-06-PLAN.md — SSR emission: `projectThemeCss`, `ProjectTheme`, root head (theme-color from `header.background`, favicon, font links); targeted runs
+- [ ] 219-07-PLAN.md — `AppLogo` on `<picture>`, `ensureColors` against the project's base-300; targeted runs
+- [ ] 219-08-PLAN.md — dev-seed writer customization passes, `perm-branding` template, `e2e/base` empty customization; targeted runs
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 219-09-PLAN.md — `perm-branding` triad (JS-off first paint, font network, assets, axe light/dark) and branded closed-project entry screens; red then green
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 219-10-PLAN.md — Docs, todo #844, visual check (no baseline change), the phase's full E2E run
 **UI hint**: yes
 
 ### Phase 220: Admin Branding Editor and Branded Account Mail
