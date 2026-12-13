@@ -3,7 +3,9 @@
 --
 -- WHAT IT ADDS. The enum types public.project_status (`active`, `suspended`, `archived`) and public.project_domain_kind (`subdomain`, `custom`). The column public.projects.status, NOT NULL and `active` by default, which is outside the UPDATE column grant of `authenticated`. private.dns_labels_valid(text[]), IMMUTABLE, executable by the owner alone. Three columns of private.deployment_settings, each with a CHECK: `tenant_zone`, NULL or a lower-case host; `reserved_subdomains`, a list of lower-case DNS labels, empty by default; and `default_served_entity_types`, a valid `contestantApp.servedEntityTypes`, candidates with no registration mode by default. The table public.project_domains, which maps a unique lower-case host to one project with a kind, one primary host per project and `verified_at`, with its two indexes, its `set_updated_at` trigger, private.project_domain_reserved_labels(), the SECURITY DEFINER trigger functions public.validate_project_domain() (BEFORE INSERT OR UPDATE; refusals OV101, OV102, OV103 and OV104) and public.enforce_project_domain_primary() (BEFORE DELETE; OV104), row-level security with four policies for `authenticated` and none for `anon`, and its grants: `authenticated` reads, deletes, inserts `host`, `project_id`, `kind` and `is_primary` and updates `is_primary`; the service role reads; `anon` holds nothing. public.project_for_host(text), STABLE and SECURITY DEFINER with EXECUTE for `anon` and `authenticated`: the project of a verified host whose project is not archived, with the argument trimmed, lower-cased and stripped of its port and trailing dots, and NULL otherwise.
 --
--- WHAT IT LEAVES. Every existing row: a project reads `active` and the settings row takes the three defaults. Every policy, grant and function, and every other table.
+-- WHAT IT CHANGES. Four functions are re-issued with the lifecycle status in their bodies, their signatures and grants unchanged: public.project_open_for_voters answers false, private.project_contestant_editing answers `locked` and private.project_contestant_app_closed answers true for a project whose status is not `active`, and public.storage_path_can refuses an entity-scope write in such a project.
+--
+-- WHAT IT LEAVES. Every existing row: a project reads `active` and the settings row takes the three defaults. Every policy and every existing grant, every function it does not name, and every other table.
 --------------------------------------------------------------------------------
 CREATE TYPE public.project_status AS ENUM('active', 'suspended', 'archived');
 
@@ -351,3 +353,165 @@ $$;
 GRANT
 EXECUTE ON FUNCTION public.project_for_host (text) TO anon,
 authenticated;
+
+--------------------------------------------------------------------------------
+-- The four functions that read the lifecycle status. Each is described in schema/.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (SELECT p.open_for_voters AND p.status = 'active' FROM public.projects p WHERE p.id = p_project_id),
+    false
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION private.project_contestant_editing (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT COALESCE(
+        (SELECT private.contestant_editing_in(s.settings)
+           FROM public.app_settings s
+          WHERE s.project_id = p.id),
+        'open'
+      )
+      FROM public.projects p
+      WHERE p.id = p_project_id
+        AND p.status = 'active'
+    ),
+    'locked'
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION private.project_contestant_app_closed (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT COALESCE(
+        (SELECT s.settings #> '{access,contestantApp}' = 'false'::jsonb
+           FROM public.app_settings s
+          WHERE s.project_id = p.id),
+        false
+      )
+      FROM public.projects p
+      WHERE p.id = p_project_id
+        AND p.status = 'active'
+    ),
+    true
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.storage_path_can (
+  p_scope public.grant_scope_type,
+  p_project text,
+  p_type text,
+  p_id text,
+  p_verb public.storage_verb
+) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_permission public.grant_permission;
+  v_project_id uuid;
+  v_entity_id uuid;
+  v_row_project uuid;
+  v_entity_type public.entity_type;
+BEGIN
+  IF p_scope IS NULL OR p_type IS NULL OR p_verb IS NULL THEN
+    RETURN false;
+  END IF;
+
+  -- The mapping. Each arm's two permissions are the ones that segment's own table policies ask: the four entity tables ask entity.read_answers / entity.edit_answers at entity scope and project.read_entities / project.edit_entities at project scope; elections, constituencies and constituency_groups ask project.read_structure / project.edit_structure; questions and question_categories ask project.read_structure / project.edit_questions; nominations ask project.read_entities / project.edit_nominations; and the project-level path is app_settings' own pair, project.read_structure / project.edit_app_settings.
+  IF p_scope = 'entity' THEN
+    -- Only the four entity tables have an entity-scope answer. The other seven segments are reachable at project scope only, so here they fall through and deny.
+    v_permission := CASE
+      WHEN p_type IN ('candidates', 'organizations', 'factions', 'alliances') THEN
+        (CASE p_verb WHEN 'read' THEN 'entity.read_answers' ELSE 'entity.edit_answers' END)
+      ELSE NULL
+    END::public.grant_permission;
+    v_entity_type := CASE p_type
+      WHEN 'candidates' THEN 'candidate'
+      WHEN 'organizations' THEN 'organization'
+      WHEN 'factions' THEN 'faction'
+      WHEN 'alliances' THEN 'alliance'
+    END::public.entity_type;
+  ELSIF p_scope = 'project' THEN
+    v_permission := CASE
+      WHEN p_type IN ('candidates', 'organizations', 'factions', 'alliances') THEN
+        (CASE p_verb WHEN 'read' THEN 'project.read_entities' ELSE 'project.edit_entities' END)
+      WHEN p_type IN ('elections', 'constituencies', 'constituency_groups') THEN
+        (CASE p_verb WHEN 'read' THEN 'project.read_structure' ELSE 'project.edit_structure' END)
+      WHEN p_type IN ('questions', 'question_categories') THEN
+        (CASE p_verb WHEN 'read' THEN 'project.read_structure' ELSE 'project.edit_questions' END)
+      WHEN p_type = 'nominations' THEN
+        (CASE p_verb WHEN 'read' THEN 'project.read_entities' ELSE 'project.edit_nominations' END)
+      WHEN p_type = 'project' THEN
+        (CASE p_verb WHEN 'read' THEN 'project.read_structure' ELSE 'project.edit_app_settings' END)
+      ELSE NULL
+    END::public.grant_permission;
+  ELSE
+    -- account and global are not scopes a path names. A grant held at either still counts, because user_can asked at project or entity scope reaches down from the scopes above.
+    RETURN false;
+  END IF;
+
+  -- The fall-through: an unrecognised type segment denies.
+  IF v_permission IS NULL THEN
+    RETURN false;
+  END IF;
+
+  v_project_id := p_project::uuid;
+
+  -- The project-level path names no row, so there is nothing to pair it against.
+  IF p_scope = 'project' AND p_type = 'project' THEN
+    RETURN public.user_can('project', v_project_id, v_permission);
+  END IF;
+
+  v_entity_id := p_id::uuid;
+
+  EXECUTE format('SELECT project_id FROM public.%I WHERE id = $1', p_type)
+  INTO v_row_project
+  USING v_entity_id;
+
+  -- No row in the table the segment names: the type/id pairing refusal.
+  IF v_row_project IS NULL THEN
+    RETURN false;
+  END IF;
+
+  -- The row exists but lives in another project: the path-forgery refusal.
+  IF v_row_project <> v_project_id THEN
+    RETURN false;
+  END IF;
+
+  IF p_scope = 'entity' THEN
+    -- Contestant editing: an entity-scope write is refused while it is `locked` in the project. The setting is read through the invoker helper `private.contestant_editing_in` rather than `private.project_contestant_editing`, so no second definer call is nested in this one.
+    IF p_verb = 'write' AND EXISTS (
+      SELECT 1
+      FROM public.app_settings s
+      WHERE s.project_id = v_project_id
+        AND private.contestant_editing_in(s.settings) = 'locked'
+    ) THEN
+      RETURN false;
+    END IF;
+
+    -- The lifecycle status: an entity-scope write is refused while the project is not `active`. The status is read inline, like the setting above.
+    IF p_verb = 'write' AND NOT EXISTS (
+      SELECT 1
+      FROM public.projects p
+      WHERE p.id = v_project_id
+        AND p.status = 'active'
+    ) THEN
+      RETURN false;
+    END IF;
+
+    RETURN public.user_can('entity', v_entity_id, v_permission, v_entity_type);
+  END IF;
+
+  RETURN public.user_can('project', v_project_id, v_permission);
+EXCEPTION
+  WHEN OTHERS THEN
+    RETURN false;
+END;
+$$;

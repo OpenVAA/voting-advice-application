@@ -98,7 +98,10 @@ A fourth rule is a stored setting. What an entity's own users may still edit is 
 `access.contestantEditing` in the project's row of `app_settings`: `'open'` (the default),
 `'nominationsLocked'` or `'locked'`. `private.project_contestant_editing(project_id)` in
 `schema/301-auth-functions.sql` reads it, answering `'open'` for a project without a settings row,
-without the key or with any other value, and `'locked'` for an id that names no project. The four
+without the key or with any other value, and `'locked'` for an id that names no project. A project
+whose lifecycle status (`projects.status`) is not `active` reads `'locked'` whatever the setting
+says, and is closed to voters whatever `open_for_voters` says: `project_open_for_voters` answers
+false for it. The four
 `entity_*` nomination policies (the two inserts, the update and the delete) admit a write only
 while it answers `'open'`; the four entity self-update policies, `upsert_answers` and the
 entity-scope storage write refuse under `'locked'`; and `set_entity_nominations` refuses an
