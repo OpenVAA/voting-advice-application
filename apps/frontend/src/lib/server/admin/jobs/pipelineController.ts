@@ -7,8 +7,8 @@
 import { AbortError, BaseController } from '@openvaa/core';
 import type { Controller } from '@openvaa/core';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { LiveJob } from './jobStore';
 import type { JobMessage, JobMessageParams } from './jobStore.type';
+import type { LiveJob } from './liveJob';
 
 /**
  * An operation is a step in a pipeline that can be tracked separately This way we can track progress of long running jobs more granularly

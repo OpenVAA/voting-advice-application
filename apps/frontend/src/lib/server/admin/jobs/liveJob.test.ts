@@ -1,6 +1,7 @@
+import { log } from '@openvaa/app-shared';
 import { AbortError } from '@openvaa/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { JOB_HEARTBEAT_INTERVAL_MS, LiveJob } from './jobStore';
+import { JOB_HEARTBEAT_INTERVAL_MS, JOB_STALE_AFTER_MS, LiveJob } from './liveJob';
 import { PipelineController } from './pipelineController';
 import type { JobStatus } from './jobStore.type';
 
@@ -87,6 +88,27 @@ describe('LiveJob', () => {
 
     expect(job.abortRequested).toBe(true);
     await job.finish('aborted');
+  });
+
+  it('stops once its writes have failed for longer than the stale window, logging the failure once', async () => {
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    const writer = { updateJobRecord: vi.fn(async (): Promise<JobStatus | undefined> => 'running') };
+    const job = new LiveJob('job-1', writer);
+    const controller = new PipelineController(job);
+    await vi.advanceTimersByTimeAsync(JOB_HEARTBEAT_INTERVAL_MS);
+    writer.updateJobRecord.mockRejectedValue(new Error('JWT expired'));
+
+    await vi.advanceTimersByTimeAsync(JOB_STALE_AFTER_MS);
+    expect(job.abortRequested).toBe(false);
+    expect(() => controller.checkAbort()).not.toThrow();
+
+    await vi.advanceTimersByTimeAsync(JOB_HEARTBEAT_INTERVAL_MS);
+    expect(job.abortRequested).toBe(true);
+    expect(() => controller.checkAbort()).toThrow(AbortError);
+    expect(job.messages.map(({ key }) => key)).toContain('adminApp.jobs.log.endedElsewhere');
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    await job.finish('aborted').catch(() => undefined);
   });
 
   it('ends once: the last write carries the end status and the record, and the heartbeat stops', async () => {

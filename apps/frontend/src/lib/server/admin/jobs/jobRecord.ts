@@ -1,7 +1,7 @@
 import { AbortError } from '@openvaa/core';
 import type { Serializable } from '@openvaa/core';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { LiveJob } from './jobStore';
+import type { LiveJob } from './liveJob';
 import type { PipelineController } from './pipelineController';
 
 /**

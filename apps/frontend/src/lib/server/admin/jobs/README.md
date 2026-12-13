@@ -6,7 +6,7 @@ An admin job is one run of an Admin App feature (`AdminFeature`: `ArgumentConden
 
 - **The table** `admin_jobs`: one row per job, scoped to the project and readable and writable by holders of `project.edit_questions`. A row is _live_ while its `end_status` is `running` or `aborting`; then it holds how the job ended: `completed`, `failed` or `aborted`.
 - **The admin writer** (`SupabaseAdminWriter`, obtained with `createAdminWriter` from `#lib/api/adminWriter.ts`): `startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `requestJobAbort`, each over the project-scoped `admin_jobs` table.
-- **`LiveJob`** (`jobStore.ts`): the running job in the task that runs it. It holds the job's progress and messages and writes them to the row every `JOB_HEARTBEAT_INTERVAL_MS` (one second); each write reads back the row's status.
+- **`LiveJob`** (`liveJob.ts`): the running job in the task that runs it. It holds the job's progress and messages and writes them to the row every `JOB_HEARTBEAT_INTERVAL_MS` (one second); each write reads back the row's status.
 - **`PipelineController`** (`pipelineController.ts`): the `Controller` handed to the LLM packages. It turns a pipeline of weighted operations and sub-operations into the job's progress, adds the job's messages, and throws an `AbortError` from `checkAbort()` once the job has been asked to stop.
 - **`createJobRecorder`** (`jobRecord.ts`): the job's last write, shared by both features: `recordCompletion(metadata)` and `recordFailure(error)`, which tells a cooperative abort from a failure.
 - **The endpoints** under `/api/admin/jobs/**`, which the Admin App's job panels poll, and the **UI components** in `#lib/admin/components/jobs/`.
@@ -16,7 +16,7 @@ An admin job is one run of an Admin App feature (`AdminFeature`: `ArgumentConden
 1. **Start.** The feature's form action (`routes/admin/(protected)/<feature>/+page.server.ts`) passes `requireAdminAction`, then calls `startJobRecord` with the address of the verified session as the author. The row is inserted as `running`. The unique index `idx_admin_jobs_one_live_job_per_feature` admits one live job per project and feature, so a second start answers `undefined` and the action returns `409`.
 2. **Run.** The action calls the feature (`#lib/server/admin/features/`) with the job's id. The feature builds its own admin writer from the admin's session, a `LiveJob` over it and a `PipelineController` over that.
 3. **Heartbeat.** Each write moves the row's `heartbeat_at` (the `admin_jobs_heartbeat` trigger). A live row whose heartbeat is more than 30 seconds old belongs to a task that has stopped: `fail_stale_admin_jobs` sets it to `failed`. The listing endpoints call it before they read, and inserting a live row calls it first, so a stopped task's job neither shows as running nor holds its feature.
-4. **Abort.** An admin's abort sets the row to `aborting`. The job's next write reads that back, `checkAbort()` throws an `AbortError` at the next check, and the recorder ends the job as `aborted`. A row that is no longer live when the job writes it (the stale rule failed it) stops the job the same way.
+4. **Abort.** An admin's abort sets the row to `aborting`. The job's next write reads that back, `checkAbort()` throws an `AbortError` at the next check, and the recorder ends the job as `aborted`. A row that is no longer live when the job writes it (the stale rule failed it) stops the job the same way, and so do writes that have failed for longer than `JOB_STALE_AFTER_MS` (30 seconds, the stale rule's window), as they do once the admin's credential expires: the row is failed by then, so the run ends without saving further results.
 5. **End.** The recorder's last write sets the end status and end time with the job's input, output, metadata, progress and messages. A finished row is not written again: the UPDATE policy reaches live rows only.
 
 ## Writing a feature
@@ -24,7 +24,7 @@ An admin job is one run of an Admin App feature (`AdminFeature`: `ArgumentConden
 ```typescript
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { createJobRecorder } from '#lib/server/admin/jobs/jobRecord.ts';
-import { LiveJob } from '#lib/server/admin/jobs/jobStore.ts';
+import { LiveJob } from '#lib/server/admin/jobs/liveJob.ts';
 import { PipelineController } from '#lib/server/admin/jobs/pipelineController.ts';
 
 const adminWriter = createAdminWriter(jobSource); // the job's own client, built from the admin's session

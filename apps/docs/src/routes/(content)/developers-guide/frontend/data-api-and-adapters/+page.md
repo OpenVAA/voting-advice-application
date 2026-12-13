@@ -54,8 +54,8 @@ Outside `#lib/api` and `#lib/supabase`, code may not read a Supabase client off 
 
 ## Writing data
 
-- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`getActiveJobs`, `getPastJobs`, `startJob`, `getJobProgress`, `abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
-- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `insertJobResult` and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
+- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`getActiveJobs`, `getPastJobs`, `getJobProgress`, `abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
+- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `updateQuestionLocale`, the `admin_jobs` methods (`startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `requestJobAbort`) and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
 - **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's URL and user agent. The `anon_insert_feedback` policy and a rate-limit trigger gate the insert.
 
 In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` wraps the data and admin writers, and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.

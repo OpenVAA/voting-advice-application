@@ -5,7 +5,7 @@ import { createSupabaseJobClient } from '#lib/api/dataProvider.ts';
 import { getLLMProvider } from '../../llm/llmProvider';
 import { assertValidJobId } from '../jobs/assertValidJobId';
 import { createJobRecorder } from '../jobs/jobRecord';
-import { LiveJob } from '../jobs/jobStore';
+import { LiveJob } from '../jobs/liveJob';
 import { PipelineController } from '../jobs/pipelineController';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
@@ -52,7 +52,7 @@ export async function generateQuestionInfo({
   customInstructions?: string;
   questionContext?: string;
 }): Promise<DataApiActionResult> {
-  // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the live job and its controller, ahead of the job recorder, and ahead of the writer construction below, so an invalid start does no credential work and makes no outbound call. Order is the property here: the same rejection placed after the writer would let exactly the same work happen and only change what is reported afterwards. This line owns whether the identifier the job was handed is usable at all; the writer construction under it owns where that writer's credentials come from — two edits, one under the other, neither inside the other.
+  // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the live job and its controller, ahead of the job recorder, and ahead of the writer construction below, so an invalid start does no credential work and makes no outbound call.
   assertValidJobId(jobId);
 
   // THIS JOB'S OWN CREDENTIAL, RESOLVED ONCE AND FIXED FOR THE WHOLE RUN — after the guard above and ahead of everything else, so an invalid start still does no credential work. `locals.safeGetSession` is this application's ONE verification path: it calls `getSession()` and then the `getUser()` round-trip that checks the token against Supabase Auth, and hands back nothing when that fails. Reading a jar or a header here instead would be a second verification path and a second thing to get wrong. Nothing below resolves it again: resolving mid-run would put the job back on the request's clock.
@@ -65,7 +65,7 @@ export async function generateQuestionInfo({
   };
 
   // This job's own writer, over this job's own credential, constructed here and held for the whole run, so neither a second admin's job nor the initiating request's lifetime can reach it. The job's client renews no session and has no cookie adapter, so it never emits a `Set-Cookie`: a gateway that times the connection out before the job ends cannot lose a renewed session, and a write after the response has been generated, such as the job's last write after an abort, cannot meet the `cookies.set` that `@sveltejs/kit` makes throw at that point.
-  // Open: what a job should do when the initiating admin's session expires partway through the run. Its row's writes then fail, and the job reads as failed once its heartbeat is stale.
+  // When the initiating admin's session expires partway through the run, the row's writes fail; once they have failed for longer than `JOB_STALE_AFTER_MS`, the live job asks to stop and the controller ends the run at its next abort check, so no further results are saved.
   const adminWriter = createAdminWriter(jobSource);
 
   // The job's row, written by its own writer every second from here until the job ends; the controller reports progress and messages to it and reads abort requests from it.
@@ -97,7 +97,7 @@ export async function generateQuestionInfo({
   try {
     // 1) Load data
     controller.report('info', 'adminApp.jobs.log.loadingData');
-    // THE READS MOVE ONTO THE JOB'S CLIENT TOO, and that is a decision rather than a spillover. The parameter documentation above asserts that the whole run reads and writes as one identity; leaving these reads on the request's client would have made that sentence false the moment the writer moved, and would have left half the run exposed to exactly the expiry this change removes from the other half.
+    // The data is read through the job's own client, so the whole run reads and writes as one identity.
     const dataRoot = await loadElectionData({
       electionId,
       locale,

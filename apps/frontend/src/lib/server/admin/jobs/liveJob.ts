@@ -1,7 +1,7 @@
 /**
- * The task-side half of the admin job store.
+ * A running admin job, bound to its `admin_jobs` row.
  *
- * The store itself is the `admin_jobs` table: the feature's form action inserts a job's row through the admin writer's `startJobRecord`, and the `/api/admin/jobs/**` endpoints read the rows and request aborts through the same writer, so every frontend task sees the same jobs. A {@link LiveJob} is the one process-local piece: the running job's own progress and messages, written to its row on a timer, which is also the job's heartbeat.
+ * The jobs themselves are rows of `admin_jobs`: the feature's form action inserts a job's row through the admin writer's `startJobRecord`, and the `/api/admin/jobs/**` endpoints read the rows and request aborts through the same writer, so every frontend task sees the same jobs. A {@link LiveJob} is the one process-local piece: the running job's own progress and messages, written to its row on a timer, which is also the job's heartbeat.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -12,7 +12,12 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { JobMessage, JobMessageParams, PastJobStatus } from './jobStore.type';
 
 /**
- * How often a running job writes its row. The database reads a live job whose row has not been written for 30 seconds as failed (`fail_stale_admin_jobs`), so this must stay well under that.
+ * How long a live job's row may go unwritten before the database reads it as failed (`fail_stale_admin_jobs`, which holds the same 30 seconds). A running job whose writes have failed for this long stops itself, since its row is failed and its feature can be started again.
+ */
+export const JOB_STALE_AFTER_MS = 30_000;
+
+/**
+ * How often a running job writes its row. This must stay well under {@link JOB_STALE_AFTER_MS}.
  */
 export const JOB_HEARTBEAT_INTERVAL_MS = 1000;
 
@@ -29,7 +34,7 @@ export type JobEndRecord = {
 /**
  * A job this process is running, bound to its `admin_jobs` row.
  *
- * Progress and messages are held here and written to the row every {@link JOB_HEARTBEAT_INTERVAL_MS}, whether or not they changed, so the write doubles as the heartbeat. Each write reads back the row's status: `aborting` means an admin asked the job to stop, and a row that is no longer live means the job has been ended elsewhere (by the stale rule, for one). Either sets {@link LiveJob.abortRequested}, which the job's controller turns into an `AbortError` at its next abort check.
+ * Progress and messages are held here and written to the row every {@link JOB_HEARTBEAT_INTERVAL_MS}, whether or not they changed, so the write doubles as the heartbeat. Each write reads back the row's status: `aborting` means an admin asked the job to stop, and a row that is no longer live means the job has been ended elsewhere (by the stale rule, for one). Writes that have kept failing for longer than {@link JOB_STALE_AFTER_MS}, as they do once the job's credential expires, mean the stale rule has failed the row. Each of these sets {@link LiveJob.abortRequested}, which the job's controller turns into an `AbortError` at its next abort check, so the run ends without saving further results.
  *
  * The timer is unreferenced, so a running job does not keep the process alive, and {@link LiveJob.finish} stops it.
  */
@@ -42,6 +47,8 @@ export class LiveJob {
   #finished = false;
   #timer: ReturnType<typeof setInterval> | undefined;
   #write: Promise<void> | undefined;
+  #lastWrittenAt = Date.now();
+  #writesFailing = false;
 
   /**
    * @param jobId - The id of the job's row, as `startJobRecord` returned it.
@@ -110,21 +117,30 @@ export class LiveJob {
     this.#write = this.#writer
       .updateJobRecord({ jobId: this.id, data: { progress: this.#progress, messages: this.#messages } })
       .then((status) => {
+        this.#lastWrittenAt = Date.now();
+        this.#writesFailing = false;
         if (this.#finished || status === 'running') return;
-        if (!this.#abortRequested)
-          this.addMessage(
-            'warning',
-            status === 'aborting' ? 'adminApp.jobs.log.abortRequested' : 'adminApp.jobs.log.endedElsewhere'
-          );
-        this.#abortRequested = true;
+        this.#requestAbort(
+          status === 'aborting' ? 'adminApp.jobs.log.abortRequested' : 'adminApp.jobs.log.endedElsewhere'
+        );
       })
       .catch((error: unknown) => {
-        // The next heartbeat writes again; a job whose writes keep failing reads as failed once its heartbeat is stale.
-        log.warn('An admin job could not write its heartbeat.', { jobId: this.id, err: error });
+        if (!this.#writesFailing) {
+          this.#writesFailing = true;
+          log.warn('An admin job could not write its heartbeat.', { jobId: this.id, err: error });
+        }
+        if (!this.#finished && Date.now() - this.#lastWrittenAt > JOB_STALE_AFTER_MS)
+          this.#requestAbort('adminApp.jobs.log.endedElsewhere');
       })
       .finally(() => {
         this.#write = undefined;
       });
     await this.#write;
+  }
+
+  /** Ask the job to stop, adding the reason as a warning the first time. */
+  #requestAbort(reason: TranslationKey): void {
+    if (!this.#abortRequested) this.addMessage('warning', reason);
+    this.#abortRequested = true;
   }
 }

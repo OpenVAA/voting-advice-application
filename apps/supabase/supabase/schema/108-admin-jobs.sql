@@ -74,7 +74,7 @@ EXECUTE FUNCTION public.admin_jobs_heartbeat ();
 --------------------------------------------------------------------------------
 -- fail_stale_admin_jobs: a live job whose task has stopped reads as failed
 --
--- The task running a job writes its row about once a second. A live row of the project whose `heartbeat_at` is more than 30 seconds old is set to `failed`, with `end_time` at its last heartbeat. Returns the number of rows so set.
+-- The task running a job writes its row about once a second. A live row of the project whose `heartbeat_at` is more than 30 seconds old is set to `failed`, with `end_time` at its last heartbeat. Returns the number of rows so set. The frontend's `JOB_STALE_AFTER_MS` (`apps/frontend/src/lib/server/admin/jobs/liveJob.ts`) holds the same window: a running job whose writes have failed for that long stops itself.
 --
 -- The Admin App calls it before it lists the project's jobs, and `admin_jobs_fail_stale_before_insert` calls it before a live row is inserted, so a stopped task's row neither shows as running nor holds its feature's slot in the one-live-job index.
 --
