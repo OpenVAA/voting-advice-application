@@ -20,7 +20,7 @@ created: 2026-12-13
 | **Framework** | pgTAP (`supabase test db`); repo gates (node scripts); Playwright via `tests/scripts/e2e-run.sh` |
 | **Config file** | `apps/supabase/supabase/tests/database/00-helpers.test.sql`; `tests/playwright.config.ts` |
 | **Quick run command** | `yarn workspace @openvaa/supabase test:db supabase/tests/database/00-helpers.test.sql supabase/tests/database/79-question-integrity-guards.test.sql supabase/tests/database/76-preference-order-questions.test.sql` |
-| **Full suite command** | `yarn workspace @openvaa/supabase test:db` (fresh reset, full, never a subset) + `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/243-full --no-db-reset --no-watch` |
+| **Full suite command** | From `/home/user/wt-243`, each in ONE `flock -o /tmp/claude-0/openvaa-stack.lock bash -c '…'` hold: `yarn db:reset && scripts/applied-gate.sh <label> last 00028 && yarn workspace @openvaa/supabase test:db` (full, never a subset); `yarn db:reset && scripts/applied-gate.sh 243-full has 00028 && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/243-full --no-db-reset --no-watch` (`scripts/` = this phase directory's) |
 | **Estimated runtime** | quick ~20 s; full pgTAP ~3 min; full E2E ~42 min on this host |
 
 ---
