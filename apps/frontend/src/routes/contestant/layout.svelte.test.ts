@@ -122,6 +122,7 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
 vi.mock('#lib/dynamic-components/navigation/contestant/index.ts', () => ({ ContestantNav: () => undefined }));
+vi.mock('#lib/dynamic-components/topBarActions/index.ts', () => ({ ContestantTopBarActions: () => undefined }));
 vi.mock('#contestant/utils/contestantAppName.ts', () => ({ getContestantAppName: () => 'contestant app' }));
 
 const ContestantLayout = (await import('./+layout.svelte')).default;

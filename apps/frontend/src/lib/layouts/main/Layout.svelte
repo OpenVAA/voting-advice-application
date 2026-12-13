@@ -8,6 +8,7 @@ Defines the outer layout for the application, including the header and menu.
 
 - `children`: `main` content of the page, normally a `MainContent` component.
 - `menu`: the navigation menu, normally a `VoterNav` or `ContestantNav` component.
+- `actions`: the app's top-bar actions, rendered in the header, normally a `VoterTopBarActions`, `ContestantTopBarActions` or `AdminTopBarActions` component.
 
 ### Properties
 
@@ -28,7 +29,7 @@ Defines the outer layout for the application, including the header and menu.
   import Header from './Header.svelte';
   import type { LayoutProps } from './Layout.type';
 
-  let { menuId, isDrawerOpen = $bindable(false), menu, children }: LayoutProps = $props();
+  let { menuId, isDrawerOpen = $bindable(false), menu, actions, children }: LayoutProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Constants
@@ -114,7 +115,7 @@ Defines the outer layout for the application, including the header and menu.
 
   <!-- Drawer content -->
   <div class="drawer-content flex flex-col" inert={isDrawerOpen}>
-    <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
+    <Header {menuId} {openDrawer} {isDrawerOpen} {actions} bind:drawerOpenElement />
     <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
       <!-- Video -->
       <div

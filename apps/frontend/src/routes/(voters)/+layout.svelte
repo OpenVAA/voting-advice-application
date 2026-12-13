@@ -29,6 +29,7 @@
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
   import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
   import { VoterNav } from '#lib/dynamic-components/navigation/voter//index.ts';
+  import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import type { Snippet } from 'svelte';
 
   ////////////////////////////////////////////////////////////////////
@@ -86,6 +87,9 @@
   <Layout {menuId} bind:isDrawerOpen>
     {#snippet menu()}
       <VoterNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
+    {/snippet}
+    {#snippet actions()}
+      <VoterTopBarActions />
     {/snippet}
     {@render children?.()}
   </Layout>

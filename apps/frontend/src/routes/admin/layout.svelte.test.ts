@@ -67,6 +67,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 // The components the layout renders around its page and its message, none of which these cases look at. Each stand-in renders nothing.
 vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
 vi.mock('#lib/dynamic-components/navigation/admin/index.ts', () => ({ AdminNav: () => undefined }));
+vi.mock('#lib/dynamic-components/topBarActions/index.ts', () => ({ AdminTopBarActions: () => undefined }));
 
 const AdminLayout = (await import('./+layout.svelte')).default;
 
