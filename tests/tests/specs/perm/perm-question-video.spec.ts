@@ -9,7 +9,7 @@
  *       q-cat 1 intro → no video; q1 → video; q2 → no video; q3 → video
  *       q-cat 2 intro → no video; q4 → no video
  *       q-cat 3 intro → no video; q5 → video
- *     The question video is rendered by the standalone `Video` component (NOT the hero <figure>); its root carries `class:hidden={!hasContent}`, so the reader asserts VISIBILITY-not-churn (toBeVisible/toBeHidden, never attach/detach — see `expectVideo` in video.fixture.ts).
+ *     The question video is rendered by the standalone `Video` component (NOT the hero <figure>); its root carries `class:hidden={!hasContent}`, so the reader asserts VISIBILITY-not-churn (toBeInViewport/toBeHidden, never attach/detach — see `expectVideo` in video.fixture.ts).
  *     A second voter test walks to q1 and asserts that its main video loads the metadata of the served 320x180 clip, which proves the media is decoded and not only requested.
  *
  *  2. MOBILE viewport smoke: the q1 question video renders at a phone viewport.

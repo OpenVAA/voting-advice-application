@@ -6,11 +6,11 @@
  * Surface:
  *  - video: Locator         — testid-bound `video` anchor (Video.svelte root <div>).
  *  - playButton, loopToggle, loop: Locator — the play control, the waiting-loop pause toggle and the waiting-loop `<video>`.
- *  - expectVideo(present)   — assert the Video element is (not) VISIBLE.
+ *  - expectVideo(present)   — assert the Video element is shown in the viewport, or hidden.
  *  - serveVideoMedia(page)  — answer the dev-seed `/e2e-placeholder/**` media URLs from the generated files in `tests/tests/fixtures/media`.
  *
  * **Visibility-not-churn caveat (VERIFIED):** the Video root carries `class:hidden={!hasContent}` — it is hidden-not-destroyed (the element stays attached across page loads, toggled by the `hidden` class). So this reader asserts VISIBILITY, never mount/unmount:
- *  - `expectVideo(true)`  → `toBeVisible()`
+ *  - `expectVideo(true)`  → `toBeVisible()` and `toBeInViewport()`. The voter Layout keeps the player's container collapsed (`max-height: 0`, `overflow: hidden`), transparent and `inert` until a question's `load()` settles; the player root is only clipped by that container, so `toBeVisible()` passes on a collapsed player too, while `toBeInViewport()` measures the clipped intersection and passes only once the player is open.
  *  - `expectVideo(false)` → `toBeHidden()` (the element stays attached —
  *    hidden, not detached; equivalent to `not.toBeVisible()` for a hidden-not-destroyed element, and the lint-preferred form)
  *
@@ -125,7 +125,7 @@ export interface VideoFixture {
   /** Locator for the waiting-loop `<video>` element inside the Video component. */
   readonly loop: Locator;
   /**
-   * Assertion: the Video element is visible (`present=true`) or hidden (`present=false`). Because the element is hidden-not-destroyed, this is a VISIBILITY assertion — NOT a mount/unmount churn check.
+   * Assertion: the Video element is shown in the viewport, not collapsed by its container (`present=true`), or hidden (`present=false`). Because the element is hidden-not-destroyed, this is a VISIBILITY assertion — NOT a mount/unmount churn check.
    */
   expectVideo(present: boolean): Promise<void>;
 }
@@ -148,6 +148,7 @@ export function createVideoReader(page: Page): VideoFixture {
     async expectVideo(present: boolean): Promise<void> {
       if (present) {
         await expect(video).toBeVisible();
+        await expect(video).toBeInViewport();
       } else {
         // Hidden-not-destroyed: the element stays attached, toggled by the `hidden` class — `toBeHidden()` is the visible/hidden assertion (NOT a detachment check), equivalent to `not.toBeVisible()` here and the lint-preferred form (playwright/no-useless-not).
         await expect(video).toBeHidden();
