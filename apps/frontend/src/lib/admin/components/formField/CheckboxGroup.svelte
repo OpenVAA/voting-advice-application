@@ -92,7 +92,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
     else commit([...selected, ...enabledValues.filter((value) => !selected.includes(value))]);
   }
 
-  const rowClass = 'label min-h-touch cursor-pointer justify-start gap-sm whitespace-normal';
+  const rowClass = 'label min-h-touch cursor-pointer justify-start gap-sm';
   const boxClass = 'checkbox checkbox-primary';
 </script>
 
