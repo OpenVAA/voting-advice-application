@@ -4,14 +4,14 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: Completed 221-04-PLAN.md
-last_updated: "2026-12-13T15:23:46.231Z"
+stopped_at: Completed 221-05-PLAN.md
+last_updated: "2026-12-13T15:49:35.264Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 13
+  completed_plans: 14
   percent: 15
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
-Plan: 5 of 15
+Plan: 6 of 15
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [████░░░░░░] 38%
+Progress: [████░░░░░░] 41%
 
 ## Progress
 
@@ -46,6 +46,7 @@ Progress: [████░░░░░░] 38%
 - Phase 221 P02: 15 min, 2 tasks, 10 files
 - Phase 221 P03: 15 min, 3 tasks, 4 files
 - Phase 221 P04: 50 min, 3 tasks, 13 files
+- Phase 221 P05: 15 min, 3 tasks, 2 files
 
 ## Accumulated Context
 
@@ -57,6 +58,8 @@ Progress: [████░░░░░░] 38%
 - [Phase 221]: 221-03: caught errors are reported under the existing kinds error/rejection via reportClientError; CLIENT_ERROR_KINDS stays closed; media errors are reported by code-derived name only
 - [Phase 221]: 221-04: route.fulfill({ path }) with a plain 200 is enough for Chromium to load fixture media; no Range/206 handling
 - [Phase 221]: 221-04: serveVideoMedia overrides and hold are keyed on the clip label (q1, q3-loop, q5) and apply to both the WebM and MP4 source
+- [Phase 221]: 221-05: Library decision is native; Video.js 10 (@videojs/html 10.9.0) met parity but captions are browser-rendered with no SRT parser, the question route gains 82.1 KB gzip (ceiling 50 KB) and 10.x is ten weeks old
+- [Phase 221]: 221-05: the 10.9.0 age-gate override stayed in the throwaway worktree's .yarnrc.yml (@videojs/* and video.js@10.9.0); the main tree's .yarnrc.yml and lockfile never changed
 
 ### Base Tips
 
