@@ -42,7 +42,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 ## Phases
 
 - [x] **Phase 240: Admin Component Audit and Library Decision** - Every Admin component and hand-written control is inventoried with its kit replacement, the `bits-ui` question is decided on evidence with a budget, and the two AdminNav defects are fixed (KIT-01, KIT-05)
-- [ ] **Phase 241: Admin Kit and Existing Pages Migrated** - The Admin kit exists with unit axe tests, the existing Admin pages use it, it takes runtime branding, and an admin axe E2E project scans every Admin page in both schemes (KIT-02, KIT-03, KIT-04, KIT-06)
+- [x] **Phase 241: Admin Kit and Existing Pages Migrated** - The Admin kit exists with unit axe tests, the existing Admin pages use it, it takes runtime branding, and an admin axe E2E project scans every Admin page in both schemes (KIT-02, KIT-03, KIT-04, KIT-06) (completed 2026-12-13)
 - [x] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
 - [x] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06) (completed 2026-12-13)
 - [x] **Phase 244: Question Interchange Format** - One versioned zod format in `@openvaa/app-shared` describes categories and questions by external id, `bulk_import` accepts its election and constituency references, and dev-seed loads a file in it (IO-01) (completed 2026-12-13)
@@ -227,7 +227,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 241. Admin Kit and Existing Pages Migrated | v2.21 | 11/11 | In progress | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 11/11 | Complete    | 2026-12-13 |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |

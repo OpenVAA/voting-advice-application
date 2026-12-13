@@ -1,8 +1,8 @@
 ---
 phase: 241-admin-kit-and-existing-pages-migrated
 verified: 2026-12-13T19:06:50Z
-status: gaps_found
-score: 3/4 must-haves verified
+status: passed
+score: 4/4 must-haves verified (KIT-03 one-select-style gap closed by gap plan 241-11, re-verified 2026-12-13)
 overrides_applied: 0
 gaps:
   - truth: "An admin moving through the existing Admin pages meets one button, input and select style and kit dialogs everywhere; a check finds no raw btn/input/select markup outside the kit and no hand-assembled dialog. (SC2 / KIT-03: one select style)"
@@ -188,3 +188,19 @@ With that override, the WCAG 2.5.3 label-in-name defect still stands and should 
 
 _Verified: 2026-12-13T19:06:50Z_
 _Verifier: Claude (gsd-verifier)_
+
+
+## Re-verification (2026-12-13, after gap plan 241-11)
+
+**Gap: KIT-03 / SC2 "one select style". Closed.**
+- `LanguageSelector` renders the kit's `FormField` select: `33067efff`, red first in `86e18bf50` (6 cases seen failing). It no longer imports the shared `Select` or `getUUID` and sets no `aria-label`. Its accessible name is the visible label `adminApp.languageFeatures.targetLanguage.label`, and the help text is its hint, tied by `aria-describedby`. It still posts `name="language"` and starts on the current locale. Checked in the code by the orchestrator: `grep -rn "<Select\b" apps/frontend/src/routes/admin apps/frontend/src/lib/admin` prints nothing.
+- Unit tests: admin 41 files and 494 tests; the whole frontend suite 12355 passed, 33 skipped. `check` 0/0, `yarn lint:check` exit 0, markup guard included.
+- Targeted E2E at `33067efff`: `admin-access` 887/887 with its chain and `admin-a11y-scan` 16/16, both +0 against `241-full-r2` with identical titles. See `evidence/241-11-e2e.md`.
+- **Closing full run `241-full-r3`** at `989130835`, which includes 241-11: 1042/1042, 0 failed, flaky, skipped and did-not-run, not void, wrapper exit 0. All 139 projects' counts and all 1042 titles are identical to `241-full-r2`. See `evidence/241-full-r3.md`, committed in `45fedb5b5`.
+
+**Still recorded, not blocking:**
+- The visual check of one style across the pages in light and dark, and the branded-theme check, are left for a person (human items 1 and 2 above).
+- Question-info's radio-group legend borrows an argument-condensation key; a dedicated key is a follow-up.
+- The optional rule that would have the markup guard refuse the shared `<Select` in Admin pages was not added.
+
+Status: **passed**.

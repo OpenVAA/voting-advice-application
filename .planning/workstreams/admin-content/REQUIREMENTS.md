@@ -22,11 +22,11 @@
 ### Component audit and kit (KIT)
 
 - [x] **KIT-01**: An audit inventories every component and hand-written control on the Admin App's pages and records, per pattern, the kit component that replaces it, and a library decision (adopt headless `bits-ui` for named controls, or none) made on that evidence with a CSS and voter-bundle budget.
-- [ ] **KIT-02**: The Admin kit in `apps/frontend/src/lib/admin/components/` provides a form field with label, hint and error; a localized field across the project's locales; an error summary; a dialog and a confirm dialog with type-to-confirm, both native `<dialog>`; a persistent `aria-live` status banner; an empty state; and pagination and sorting on `AdminTable`. Each has a unit test with an axe check.
-- [ ] **KIT-03**: The existing Admin pages use the kit: no raw `btn`/`input`/`select` markup outside the kit, one select style, and no hand-assembled dialog.
-- [ ] **KIT-04**: Kit components use DaisyUI semantic colours only, so a project's runtime branding (v2.20) applies to them; any external library is importable only from `lib/admin/components/**` (lint-enforced) and adds nothing to the voter app's chunks or global CSS.
+- [x] **KIT-02**: The Admin kit in `apps/frontend/src/lib/admin/components/` provides a form field with label, hint and error; a localized field across the project's locales; an error summary; a dialog and a confirm dialog with type-to-confirm, both native `<dialog>`; a persistent `aria-live` status banner; an empty state; and pagination and sorting on `AdminTable`. Each has a unit test with an axe check.
+- [x] **KIT-03**: The existing Admin pages use the kit: no raw `btn`/`input`/`select` markup outside the kit, one select style, and no hand-assembled dialog.
+- [x] **KIT-04**: Kit components use DaisyUI semantic colours only, so a project's runtime branding (v2.20) applies to them; any external library is importable only from `lib/admin/components/**` (lint-enforced) and adds nothing to the voter app's chunks or global CSS.
 - [x] **KIT-05**: Admin navigation's "Jobs Monitoring" label is localised and the link to the missing factor-analysis page is removed.
-- [ ] **KIT-06**: An E2E axe project scans the Admin App's pages in light and dark scheme with no violation.
+- [x] **KIT-06**: An E2E axe project scans the Admin App's pages in light and dark scheme with no violation.
 
 ### Draft content model (MODEL)
 
@@ -99,11 +99,11 @@
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | KIT-01 | Phase 240 | Complete |
-| KIT-02 | Phase 241 | Pending |
-| KIT-03 | Phase 241 | Pending |
-| KIT-04 | Phase 241 | Pending |
+| KIT-02 | Phase 241 | Complete |
+| KIT-03 | Phase 241 | Complete |
+| KIT-04 | Phase 241 | Complete |
 | KIT-05 | Phase 240 | Complete |
-| KIT-06 | Phase 241 | Pending |
+| KIT-06 | Phase 241 | Complete |
 | MODEL-01 | Phase 242 | Complete |
 | MODEL-02 | Phase 242 | Complete |
 | MODEL-03 | Phase 242 | Complete |
