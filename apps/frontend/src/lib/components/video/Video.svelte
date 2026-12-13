@@ -785,7 +785,7 @@ If not provided, the `video` element will be hidden until these properties are p
               tryUnmute();
               toggleCaptions();
             }}
-            text={t(`components.video.${textTracksHidden ? 'hideCaptions' : 'showCaptions'}`)}
+            text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
             class="relative rounded-full bg-white/30 active:bg-white" />
         {/if}
         {#if !hideControls?.includes('skip')}
