@@ -126,8 +126,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
         'the scrolled start collapsed to 0 — the equality assertion below would pass vacuously from the top of the page'
       ).toBeGreaterThan(0);
 
-      await resultsPage.openEntityDetailsForCard(midList);
-      await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await resultsPage.openEntityDetailsForCard(midList, { timeout: TIMEOUTS.slowPage });
 
       const afterOpen = await readScroll(page);
       expect(
@@ -420,7 +419,7 @@ test.describe('voter-results-redraw — every emitted URL shape resolves to the 
 
     await test.step('the FULL SAME-TYPE ENTITY shape renders the list underneath and the drawer over it', async () => {
       // Reached by CLICKING rather than by construction: this is the one shape the application's own emitters DO produce from the page we are already on, and the entity id is the card's, which the suite has no other way to know. Clicking means the URL under test is the one `EntityCard` actually emits.
-      await resultsPage.openEntityDetailsForCard((count) => Math.floor(count / 2));
+      await resultsPage.openEntityDetailsForCard((count) => Math.floor(count / 2), { timeout: TIMEOUTS.slowPage });
       // WAITING assertion, per this file's rigidity contract: the click starts a client-side navigation, so a one-shot `page.url()` read immediately after it measures the PREVIOUS URL. `toHaveURL` polls, and it doubles as the assertion that the emitted shape really is the 4-segment same-type one.
       await expect(page, 'the card click did not produce a 4-segment same-type entity URL').toHaveURL(
         /\/results\/[^/]+\/(candidates|organizations|alliances)\/(candidate|organization|alliance)\/[^/]+/,

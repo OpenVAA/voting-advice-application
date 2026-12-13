@@ -162,12 +162,12 @@ export function createResultsPage(page: Page) {
      *
      * The click goes through the card's own title. A card whose entity lists no subcards is wrapped whole by its `entity-card-action` link, so the link is an ancestor of the `entity-card` article; a card with subcards wraps only its header, so each subcard stays independently navigable. The title is inside the article and inside the link in both shapes, and the first title in DOM order is the parent card's, ahead of every subcard's.
      *
-     * After click, hard-asserts entity-details container visible.
+     * After click, hard-asserts entity-details container visible, within `options.timeout` when the caller passes one and within the default expect timeout otherwise.
      */
-    async openEntityDetailsForCard(target: Target): Promise<void> {
+    async openEntityDetailsForCard(target: Target, options: { timeout?: number } = {}): Promise<void> {
       const card = await this.getEntityCard(target);
       await card.getByTestId(testIds.voter.results.cardTitle).first().click();
-      await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible();
+      await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: options.timeout });
     },
 
     /**
