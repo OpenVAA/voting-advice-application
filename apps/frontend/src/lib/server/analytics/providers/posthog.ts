@@ -35,6 +35,8 @@ export type PostHogBatchItem = {
  *
  * The id is the event's visit id when it has one, otherwise one fresh value from `randomId`. A pageview always gets a fresh value, so it is never linked to the visit's other events. `$session_id` is set only from a visit id. The test condition and the research tracking id become the properties `openvaa.testCondition` and `openvaa.trackingId`, never on a pageview, and the tracking id is never the person id. The id is written at the top level of the item and inside `properties`, with the same value, because which of the two placements the batch endpoint reads is not settled.
  *
+ * The event's app, project and host are written as `openvaa.app`, `openvaa.project` and `openvaa.host` after its attributes, so an attribute of the same name cannot replace them.
+ *
  * @param event - The event as the relay keeps it. It is not changed.
  * @param randomId - Returns a fresh random id; called at most once.
  * @returns The item.
@@ -50,6 +52,8 @@ export function toPostHogBatchItem(event: AnalyticsEvent, randomId: () => string
     properties: {
       ...event.attributes,
       'openvaa.app': event.app,
+      'openvaa.project': event.project,
+      'openvaa.host': event.host,
       distinct_id: distinctId,
       ...(visitId === undefined ? {} : { $session_id: visitId }),
       ...(testCondition === undefined ? {} : { 'openvaa.testCondition': testCondition }),

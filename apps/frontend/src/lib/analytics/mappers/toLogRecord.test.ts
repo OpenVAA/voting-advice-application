@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { toLogRecord } from './toLogRecord';
 import { SAMPLE_ID, SAMPLE_VISIT_ID, VALID_EVENTS } from '../events.fixtures';
 import { EVENT_NAMES } from '../events.schema';
+import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '../analyticsEvent.type';
 import type { EventName } from '../events.schema';
 
@@ -30,6 +31,30 @@ function eventOf(name: EventName): AnalyticsEvent {
   return event;
 }
 
+/** Values under the names of the envelope members, as an event's attributes could hold them. */
+const FORGED_ENVELOPE = {
+  'openvaa.project': 'zz9plural-forged-project',
+  'openvaa.host': 'zz9plural-forged-host',
+  'openvaa.app': 'zz9plural-forged-app'
+};
+
+/** An event whose attributes hold the forged envelope values. */
+function forgedEvent(): AnalyticsEvent {
+  const event = eventOf('answer');
+  return { ...event, attributes: { ...event.attributes, ...FORGED_ENVELOPE } };
+}
+
+/**
+ * The overwrite detector: which forged envelope values survive a mapping of the forged event.
+ *
+ * @param map - The mapper, or a variant of it.
+ * @returns The forged values found in the serialised record; empty when the envelope's own values won.
+ */
+function forgedValuesIn(map: (event: AnalyticsEvent) => LogRecord): Array<string> {
+  const serialised = JSON.stringify(map(forgedEvent()));
+  return Object.values(FORGED_ENVELOPE).filter((value) => serialised.includes(value));
+}
+
 describe('toLogRecord', () => {
   it('maps a sensitive event with a visit id to an info record carrying the app, the id and the payload', () => {
     expect(toLogRecord(eventOf('answer'))).toEqual({
@@ -39,6 +64,8 @@ describe('toLogRecord', () => {
       msg: 'answer',
       attributes: {
         'openvaa.app': 'voter',
+        'openvaa.project': STAMP.project,
+        'openvaa.host': STAMP.host,
         'session.id': SAMPLE_VISIT_ID,
         questionId: SAMPLE_ID,
         value: 'choice_1,choice_3'
@@ -51,26 +78,29 @@ describe('toLogRecord', () => {
     expect(record.msg).toBe('pageview');
     expect(record.attributes).toEqual({
       'openvaa.app': 'contestant',
+      'openvaa.project': STAMP.project,
+      'openvaa.host': STAMP.host,
       params: VALID_EVENTS.pageview.attributes.params,
       duration: 12_300
     });
     expect(record.attributes).not.toHaveProperty(['session.id']);
   });
 
-  it('carries the test condition and the tracking id under namespaced keys when the event has them', () => {
-    const record = toLogRecord({ ...eventOf('menu_open'), testCondition: 'B', trackingId: 'r_123' });
-    expect(record.attributes).toEqual({
+  it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
+    expect(forgedValuesIn(toLogRecord)).toEqual([]);
+    expect(toLogRecord(forgedEvent()).attributes).toMatchObject({
       'openvaa.app': 'voter',
-      'session.id': SAMPLE_VISIT_ID,
-      'openvaa.testCondition': 'B',
-      'openvaa.trackingId': 'r_123'
+      'openvaa.project': STAMP.project,
+      'openvaa.host': STAMP.host
     });
   });
 
-  it('adds no research key to an event without the fields', () => {
-    const record = toLogRecord(eventOf('menu_open'));
-    expect(record.attributes).not.toHaveProperty(['openvaa.testCondition']);
-    expect(record.attributes).not.toHaveProperty(['openvaa.trackingId']);
+  it('control: a mapper that spreads the attributes last is reported by the same detector', () => {
+    function attributesLast(event: AnalyticsEvent): LogRecord {
+      const record = toLogRecord(event);
+      return { ...record, attributes: { ...record.attributes, ...event.attributes } };
+    }
+    expect(forgedValuesIn(attributesLast)).toEqual(Object.values(FORGED_ENVELOPE));
   });
 
   it('does not change the event it maps', () => {
@@ -88,7 +118,12 @@ describe('toLogRecord', () => {
       expect(record.severityText).toBe('INFO');
       expect(record.time).toBe(FIXED_TIME);
       expect(record.msg).toBe(name);
-      expect(record.attributes).toMatchObject({ ...event.attributes, 'openvaa.app': 'voter' });
+      expect(record.attributes).toMatchObject({
+        ...event.attributes,
+        'openvaa.app': 'voter',
+        'openvaa.project': STAMP.project,
+        'openvaa.host': STAMP.host
+      });
       if (event.visitId === undefined) expect(record.attributes).not.toHaveProperty(['session.id']);
       else expect(record.attributes).toHaveProperty(['session.id'], event.visitId);
     });

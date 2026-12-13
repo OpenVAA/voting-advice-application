@@ -18,6 +18,8 @@ import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { uuidv7 } from '#lib/analytics/uuidv7.ts';
 import { ROUTE } from '#lib/routes/route.ts';
+import { createLogProvider } from './providers/log';
+import { createPostHogProvider } from './providers/posthog';
 import { createQueue } from './queue';
 import { relay } from './relay';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
@@ -106,8 +108,9 @@ function batch(events: Array<unknown>, routeId: string = VOTER_ROUTE): Record<st
  *
  * @param body - A value sent as JSON, or a string sent as it is.
  * @param headers - Headers added to, or removed from, the defaults.
+ * @param origin - The origin the request is posted to.
  */
-function post(body: unknown, headers: Record<string, string | undefined> = {}): Request {
+function post(body: unknown, headers: Record<string, string | undefined> = {}, origin: string = ORIGIN): Request {
   const merged = new Headers();
   const all: Record<string, string | undefined> = {
     'content-type': 'application/json',
@@ -115,7 +118,7 @@ function post(body: unknown, headers: Record<string, string | undefined> = {}): 
     ...headers
   };
   for (const [name, value] of Object.entries(all)) if (value !== undefined) merged.set(name, value);
-  return new Request(`${ORIGIN}${RELAY_PATH}`, {
+  return new Request(`${origin}${RELAY_PATH}`, {
     method: 'POST',
     headers: merged,
     body: typeof body === 'string' ? body : JSON.stringify(body)
@@ -592,6 +595,216 @@ describe('relay: nothing of the request but the validated events crosses', () =>
   it('control: a relay that copies the user agent is reported by the same detector', async () => {
     const { queued } = await call(plantedRequest(), LOG_CONFIG, leakyRelay);
     expect(plantedValuesIn(`${JSON.stringify(queued)}\n${loggedText()}`)).toContain(PLANTED_HEADERS['user-agent']);
+  });
+});
+
+describe('relay: the stamp across requests that share one batch', () => {
+  /** Two projects, each served on its own origin. */
+  const PROJECT_A = { project: '00000000-0000-0000-0000-00000000000a', origin: 'https://a.vaa.example.org' };
+  const PROJECT_B = { project: '00000000-0000-0000-0000-00000000000b', origin: 'https://b.vaa.example.org' };
+
+  /** The requests of one run, interleaved so that a batch-wide value cannot match every item. */
+  const REQUESTS = [PROJECT_A, PROJECT_B, PROJECT_A];
+
+  /** The events each request carries: a pageview and one other event. */
+  const EVENTS_PER_REQUEST = [VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.menu_open)];
+
+  /** The project and host a destination received for one event. */
+  type Received = { project: unknown; host: unknown };
+
+  /** The stamp of each event of the run, in the order the requests were made. */
+  const OWN_STAMPS: Array<Received> = REQUESTS.flatMap(({ project, origin }) =>
+    EVENTS_PER_REQUEST.map(() => ({ project, host: new URL(origin).host }))
+  );
+
+  /** A provider with a recording output, and what that output received for each event. */
+  type Destination = { provider: AnalyticsProvider; received: () => Array<Received> };
+
+  /**
+   * Read the stamp out of what a provider wrote for one event.
+   *
+   * @param written - The properties of a PostHog item or the attributes of a log record.
+   */
+  function stampOf(written: Record<string, unknown>): Received {
+    return { project: written['openvaa.project'], host: written['openvaa.host'] };
+  }
+
+  /** The PostHog provider in front of a recording `fetch`. Its output must be one request, so the events shared a batch. */
+  function postHogDestination(): Destination {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 200 }));
+    let ids = 0;
+    const provider = createPostHogProvider({
+      host: 'https://posthog.example',
+      key: 'phc_test',
+      fetch,
+      randomId: () => `random-${++ids}`
+    });
+    return {
+      provider,
+      received: () => {
+        expect(fetch).toHaveBeenCalledTimes(1);
+        const body: { batch: Array<{ properties: Record<string, unknown> }> } = JSON.parse(
+          String(fetch.mock.calls[0][1]?.body)
+        );
+        return body.batch.map(({ properties }) => stampOf(properties));
+      }
+    };
+  }
+
+  /** The log provider in front of a recording `write`. */
+  function logDestination(): Destination {
+    const write = vi.fn<(line: string) => void>();
+    return {
+      provider: createLogProvider({ write }),
+      received: () =>
+        write.mock.calls.map(([line]) =>
+          stampOf((JSON.parse(line) as { attributes: Record<string, unknown> }).attributes)
+        )
+    };
+  }
+
+  /**
+   * The two-project detector: run a relay for each request in turn, each with its own project and origin, flush the one queue once, and report what the destination received for each event.
+   *
+   * @param run - The relay or a variant of it.
+   * @param destination - The provider the queue flushes to, and its recorded output.
+   * @param wrap - Wraps the provider in a variant of it.
+   * @returns The project and host received for each event, in order.
+   */
+  async function stampsReceived(
+    run: Relay,
+    { provider, received }: Destination,
+    wrap: (provider: AnalyticsProvider) => AnalyticsProvider = (inner) => inner
+  ): Promise<Array<Received>> {
+    const capture = vi.spyOn(provider, 'capture');
+    const queue = createQueue({ provider: wrap(provider), flushIntervalMs: 60_000 });
+    for (const { project, origin } of REQUESTS) {
+      const request = post(batch(EVENTS_PER_REQUEST), { 'sec-fetch-site': undefined, origin }, origin);
+      const status = await run(
+        { request, origin, project, host: new URL(origin).host },
+        { config: LOG_CONFIG, now: () => NOW, enqueue: queue.enqueue }
+      );
+      expect(status).toBe(204);
+    }
+    await queue.flush();
+    queue.stop();
+    expect(capture).toHaveBeenCalledTimes(1);
+    return received();
+  }
+
+  /**
+   * A relay that queues its events with the project and host blanked.
+   *
+   * @param input - The relay's input.
+   * @param deps - The relay's dependencies.
+   */
+  function unstampedRelay(input: RelayInput, deps: RelayDeps): Promise<RelayStatus> {
+    return relay(input, {
+      ...deps,
+      enqueue: (events) => deps.enqueue(events.map((event) => ({ ...event, project: '', host: '' })))
+    });
+  }
+
+  /**
+   * A provider that writes the project and host of the last event of a batch on every event of it.
+   *
+   * @param provider - The provider it hands the batch to.
+   */
+  function stampingPerBatch(provider: AnalyticsProvider): AnalyticsProvider {
+    return {
+      name: provider.name,
+      capture: (events) => {
+        const { project, host } = events[events.length - 1];
+        return provider.capture(events.map((event) => ({ ...event, project, host })));
+      }
+    };
+  }
+
+  describe.each([
+    ['the PostHog provider', postHogDestination],
+    ['the log provider', logDestination]
+  ])('through %s', (_, destination) => {
+    it('every event arrives with the project and host of its own request', async () => {
+      expect(await stampsReceived(relay, destination())).toEqual(OWN_STAMPS);
+    });
+
+    it('control: a relay that queues events without the stamp is reported by the same detector', async () => {
+      expect(await stampsReceived(unstampedRelay, destination())).toEqual(
+        OWN_STAMPS.map(() => ({ project: '', host: '' }))
+      );
+    });
+
+    it('control: a provider that stamps a batch with one value is reported by the same detector', async () => {
+      const [last] = OWN_STAMPS.slice(-1);
+      expect(new Set(OWN_STAMPS.map(({ project }) => project)).size).toBeGreaterThan(1);
+      expect(await stampsReceived(relay, destination(), stampingPerBatch)).toEqual(OWN_STAMPS.map(() => last));
+    });
+  });
+});
+
+describe('relay: a project or host the browser sends', () => {
+  /** Values a browser could send under the names of the stamp. */
+  const FORGED = { 'openvaa.project': 'zz9plural-forged-project', 'openvaa.host': 'zz9plural-forged-host' };
+
+  /**
+   * The forged-value detector: post one valid event and one whose attributes carry the forged values, and report where those values went.
+   *
+   * @param run - The relay or a variant of it.
+   * @returns The status, the queued events, and the forged values found in the queued events or in any logger or console call.
+   */
+  async function forgedValueOutcome(
+    run: Relay
+  ): Promise<Pick<Outcome, 'status' | 'queued'> & { found: Array<string> }> {
+    const valid = withVisitId(VALID_EVENTS.menu_open);
+    const forged = { ...valid, attributes: { ...valid.attributes, ...FORGED } };
+    const { status, queued } = await call(post(batch([valid, forged])), LOG_CONFIG, run);
+    const text = `${JSON.stringify(queued)}\n${loggedText()}`;
+    return { status, queued, found: Object.values(FORGED).filter((value) => text.includes(value)) };
+  }
+
+  /**
+   * A relay that queues every event with the forged values as its project and host.
+   *
+   * @param input - The relay's input.
+   * @param deps - The relay's dependencies.
+   */
+  function forgingRelay(input: RelayInput, deps: RelayDeps): Promise<RelayStatus> {
+    return relay(input, {
+      ...deps,
+      enqueue: (events) =>
+        deps.enqueue(
+          events.map((event) => ({ ...event, project: FORGED['openvaa.project'], host: FORGED['openvaa.host'] }))
+        )
+    });
+  }
+
+  it('drops the event that carries them as attributes and queues the valid one with the stamp it was handed', async () => {
+    const { status, queued, found } = await forgedValueOutcome(relay);
+    expect(status).toBe(204);
+    expect(queued.map(({ name, project, host }) => ({ name, project, host }))).toEqual([
+      { name: 'menu_open', ...STAMP }
+    ]);
+    expect(found).toEqual([]);
+  });
+
+  it('control: a relay that stamps events with the forged values is reported by the same detector', async () => {
+    const { found } = await forgedValueOutcome(forgingRelay);
+    expect(found).toEqual(Object.values(FORGED));
+  });
+
+  it.each(Object.entries(FORGED))(
+    'answers 400 and queues nothing for an envelope with the member %s',
+    async (name, value) => {
+      const { status, calls } = await call(post({ ...batch([VALID_EVENTS.pageview]), [name]: value }));
+      expect(status).toBe(400);
+      expect(calls).toEqual([]);
+    }
+  );
+
+  it('control: the same envelope without such a member is queued', async () => {
+    const { status, queued } = await call(post(batch([VALID_EVENTS.pageview])));
+    expect(status).toBe(204);
+    expect(queued.map(({ name }) => name)).toEqual(['pageview']);
   });
 });
 

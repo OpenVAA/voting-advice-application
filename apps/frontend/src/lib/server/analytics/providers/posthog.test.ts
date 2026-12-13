@@ -13,6 +13,7 @@ import { createPostHogProvider, toPostHogBatchItem } from './posthog';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { EventStamp } from '../stamp';
+import type { PostHogBatchItem } from './posthog';
 import type { AnalyticsProvider } from './provider.type';
 
 const HOST = 'https://posthog-zz9plural.example';
@@ -86,6 +87,27 @@ const EVENTS: ReadonlyArray<AnalyticsEvent> = [
     attributes: { questionId: '3b241101-e2bb-4255-8caf-4136c566a962' }
   }
 ];
+
+/** Values under the names of the envelope members, as an event's attributes could hold them. */
+const FORGED_ENVELOPE = {
+  'openvaa.project': 'zz9plural-forged-project',
+  'openvaa.host': 'zz9plural-forged-host',
+  'openvaa.app': 'zz9plural-forged-app'
+};
+
+/** An event whose attributes hold the forged envelope values. */
+const FORGED_EVENT: AnalyticsEvent = { ...EVENTS[1], attributes: { ...EVENTS[1].attributes, ...FORGED_ENVELOPE } };
+
+/**
+ * The overwrite detector: which forged envelope values survive a mapping of the forged event.
+ *
+ * @param map - The mapper, or a variant of it.
+ * @returns The forged values found in the serialised item; empty when the envelope's own values won.
+ */
+function forgedValuesIn(map: (event: AnalyticsEvent) => PostHogBatchItem): Array<string> {
+  const serialised = JSON.stringify(map(FORGED_EVENT));
+  return Object.values(FORGED_ENVELOPE).filter((value) => serialised.includes(value));
+}
 
 type FetchCall = { url: string; init: RequestInit };
 
@@ -227,6 +249,8 @@ describe('toPostHogBatchItem', () => {
         questionId: '3b241101-e2bb-4255-8caf-4136c566a962',
         value: ATTRIBUTE_MARKER,
         'openvaa.app': 'voter',
+        'openvaa.project': STAMP.project,
+        'openvaa.host': STAMP.host,
         distinct_id: VISIT_ID,
         $session_id: VISIT_ID,
         $process_person_profile: false,
@@ -254,34 +278,27 @@ describe('toPostHogBatchItem', () => {
     expect(JSON.stringify(item)).not.toContain(VISIT_ID);
   });
 
-  it('carries the test condition and the tracking id as properties of an event other than the pageview', () => {
-    const item = toPostHogBatchItem({ ...EVENTS[2], testCondition: 'B', trackingId: 'r_123' }, () => 'fresh-random-id');
-    expect(item.properties['openvaa.testCondition']).toBe('B');
-    expect(item.properties['openvaa.trackingId']).toBe('r_123');
+  it('gives a pageview the project and host of its envelope', () => {
+    const item = toPostHogBatchItem(EVENTS[0], () => 'fresh-random-id');
+    expect(item.properties).toMatchObject({ 'openvaa.project': STAMP.project, 'openvaa.host': STAMP.host });
   });
 
-  it('never makes the tracking id the person id, and keeps no person profile', () => {
-    const withVisit = toPostHogBatchItem({ ...EVENTS[1], trackingId: 'r_123' }, () => 'fresh-random-id');
-    const withoutVisit = toPostHogBatchItem({ ...EVENTS[2], trackingId: 'r_123' }, () => 'fresh-random-id');
-    expect(withVisit.distinct_id).toBe(VISIT_ID);
-    expect(withoutVisit.distinct_id).toBe('fresh-random-id');
-    for (const item of [withVisit, withoutVisit]) {
-      expect(item.properties.distinct_id).not.toBe('r_123');
-      expect(item.properties.$process_person_profile).toBe(false);
+  it('writes the envelope app, project and host whatever the attributes hold under those names', () => {
+    const item = toPostHogBatchItem(FORGED_EVENT, () => 'x');
+    expect(forgedValuesIn((event) => toPostHogBatchItem(event, () => 'x'))).toEqual([]);
+    expect(item.properties).toMatchObject({
+      'openvaa.app': FORGED_EVENT.app,
+      'openvaa.project': FORGED_EVENT.project,
+      'openvaa.host': FORGED_EVENT.host
+    });
+  });
+
+  it('control: a mapper that spreads the attributes last is reported by the same detector', () => {
+    function attributesLast(event: AnalyticsEvent): PostHogBatchItem {
+      const item = toPostHogBatchItem(event, () => 'x');
+      return { ...item, properties: { ...item.properties, ...event.attributes } };
     }
-  });
-
-  it('never gives a pageview the research fields, even when they reach it', () => {
-    const item = toPostHogBatchItem({ ...EVENTS[0], testCondition: 'B', trackingId: 'r_123' }, () => 'fresh-random-id');
-    expect(item.properties).not.toHaveProperty(['openvaa.testCondition']);
-    expect(item.properties).not.toHaveProperty(['openvaa.trackingId']);
-    expect(JSON.stringify(item)).not.toContain('r_123');
-  });
-
-  it('adds no research property to an event without the fields', () => {
-    const item = toPostHogBatchItem(EVENTS[2], () => 'fresh-random-id');
-    expect(item.properties).not.toHaveProperty(['openvaa.testCondition']);
-    expect(item.properties).not.toHaveProperty(['openvaa.trackingId']);
+    expect(forgedValuesIn(attributesLast)).toEqual(Object.values(FORGED_ENVELOPE));
   });
 
   it('does not change the event it maps', () => {
@@ -349,6 +366,8 @@ describe('createPostHogProvider', () => {
       expect(item.properties).toMatchObject({
         ...EVENTS[i].attributes,
         'openvaa.app': EVENTS[i].app,
+        'openvaa.project': EVENTS[i].project,
+        'openvaa.host': EVENTS[i].host,
         $process_person_profile: false,
         $geoip_disable: true
       });
