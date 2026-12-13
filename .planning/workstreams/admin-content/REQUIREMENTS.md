@@ -57,7 +57,7 @@
 
 ### Export and import (IO)
 
-- [ ] **IO-01**: One interchange format, defined by a zod schema in `@openvaa/app-shared` and versioned, describes question categories and questions with every reference given by external id (a question's category, elections, constituencies); dev-seed can load a file in it.
+- [x] **IO-01**: One interchange format, defined by a zod schema in `@openvaa/app-shared` and versioned, describes question categories and questions with every reference given by external id (a question's category, elections, constituencies); dev-seed can load a file in it.
 - [ ] **IO-02**: An admin exports the project's questions and categories as JSON, losslessly, and re-importing an unchanged export changes nothing.
 - [ ] **IO-03**: An admin exports and imports CSV: one row per question or category, one column per localized field and locale, choices in one JSON cell; files with a byte-order mark or `;` delimiters (Nordic Excel) are read correctly, and exported cells are protected against formula injection.
 - [ ] **IO-04**: An import upserts by external id: absent columns and empty cells leave stored values unchanged, and localized fields and `custom_data` are merged with the stored row.
@@ -122,7 +122,7 @@
 | EDIT-04 | Phase 246 | Pending |
 | EDIT-05 | Phase 246 | Pending |
 | EDIT-06 | Phase 246 | Pending |
-| IO-01 | Phase 244 | Pending |
+| IO-01 | Phase 244 | Complete |
 | IO-02 | Phase 247 | Pending |
 | IO-03 | Phase 247 | Pending |
 | IO-04 | Phase 247 | Pending |

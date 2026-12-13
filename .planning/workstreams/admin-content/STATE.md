@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: N/A
 status: executing
-stopped_at: Phase 243 complete (2/2); Wave B executing (241 at 241-05, 244 at 244-02)
-last_updated: 2026-12-13T11:08:35.704Z
+stopped_at: Phases 243 and 244 complete; Phase 241 executing (241-09); restack on akita-ship-wip follows Wave B
+last_updated: 2026-12-13T16:27:09.804Z
 last_activity: 2026-12-13 -- Phase 241 planning complete
 progress:
   total_phases: 9
   completed_phases: 2
   total_plans: 23
-  completed_plans: 13
+  completed_plans: 21
   percent: 22
 ---
 
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Wave B — Phases 241 (Admin kit) and 244 (question interchange format) executing in parallel; 243 complete
+**Current focus:** Wave B — Phase 241 (Admin kit) closing; 243 and 244 complete. Then the restack on akita-ship-wip, then Phase 245
 
 ## Current Position
 
-Phase: Wave B — 241 and 244 executing (243 complete)
-Plan: 241-09 of 10; 244 all 5 plans complete, verification running (241-01..08 complete)
+Phase: 241 (Wave B; 243 and 244 complete)
+Plan: 241-09 of 10 (241-01..08 complete)
 Status: Executing
 Last activity: 2026-12-13
 
@@ -35,7 +35,7 @@ Progress: [██░░░░░░░░] 22%
 
 ## Progress
 
-**Phases Complete:** 3 of 9 (240, 242, 243)
+**Phases Complete:** 4 of 9 (240, 242, 243, 244)
 **Current Plan:** Not started
 **Last full run on record:** `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 

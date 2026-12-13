@@ -1,8 +1,8 @@
 ---
 phase: 244-question-interchange-format
 verified: 2026-12-13T15:45:00Z
-status: human_needed
-score: 4/4 roadmap success criteria supported by code, unit and full-run evidence; the live-database legs of SC2 and SC4 were not re-run by the verifier (stack held by Phase 241)
+status: passed
+score: 4/4 roadmap success criteria supported by code, unit and full-run evidence; the live-database legs of SC2 and SC4 were not re-run by the verifier (stack held by Phase 241) (the three stack items closed by the orchestrator's re-run, 2026-12-13)
 overrides_applied: 0
 human_verification:
   - test: "Re-run pgTAP 80 (bulk_import scope link keys) on a reset stack with 00029 applied, from /home/user/wt-244 inside the stack flock hold: `flock -o /tmp/claude-0/openvaa-stack.lock bash -c 'cd /home/user/wt-244 && yarn db:reset && .planning/workstreams/admin-content/phases/244-question-interchange-format/scripts/applied-gate.sh verify-80 with-00029 && yarn workspace @openvaa/supabase test:db'`"
@@ -134,3 +134,14 @@ The main checkout's `packages/app-shared/dist` was stale, so dev-seed tests run 
 
 _Verified: 2026-12-13T15:45:00Z_
 _Verifier: Claude (gsd-verifier)_
+
+
+## Re-verification (2026-12-13)
+
+The three human-verification items were run by the orchestrator in one `flock` hold from `/home/user/wt-244` at `42719997e`. The gate passed (`verify-80`, 00001–00029 applied), and the stack was reset and re-gated afterwards (`verify-restore`). Evidence was committed in `22c8b35c8`:
+
+1. Full pgTAP suite: `Files=88, Tests=3981`, `Result: PASS`. `80-bulk-import-question-scope-links.test.sql` ok. Output in `evidence/244-verify-pgtap-full.txt`.
+2. dev-seed interchange integration test with `DEV_SEED_INTEGRATION_REQUIRED=1`: 1 of 1 passed, not skipped. Output in `evidence/244-verify-integration-json.txt`.
+3. CSV path, live: a copy of the integration test writes the fixture's table form with `flattenQuestionTable` + `writeCsv` to a temporary `questions.csv`, then loads it through `resolveTemplate` (the CLI's `.csv` branch) and runs the same read-back. 1 of 1 passed, not skipped. Its teardown removes both prefixes. The test copy is kept as `evidence/244-verify-csv-smoke.test.ts.txt` and was not committed as a test. Output in `evidence/244-verify-integration-csv.txt`.
+
+Status: **passed**.
