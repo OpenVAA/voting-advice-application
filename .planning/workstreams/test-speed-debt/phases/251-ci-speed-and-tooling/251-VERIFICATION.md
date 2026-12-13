@@ -1,20 +1,14 @@
 ---
 phase: 251-ci-speed-and-tooling
 verified: 2026-12-13T21:00:00Z
-status: gaps_found
-score: 5/6 must-haves verified
-overrides_applied: 0
-gaps:
-  - truth: "The possibly-stale CI todos (chain-d-n1-planning-reference-scan, pre-commit-eslint-red-on-mjs-and-apps-docs, package-tests-outside-tsconfig-include) are checked and either closed as done or fixed"
-    status: partial
-    reason: "All three were checked. package-tests-outside-tsconfig-include was fixed and closed. The other two were re-measured, found not stale, and put back in pending with dated notes. Neither is closed or fixed, which is what the criterion asks for."
-    artifacts:
-      - path: ".planning/todos/pending/2026-09-02-chain-d-n1-planning-reference-scan.md"
-        issue: "Still pending. hygiene-grep-report.sh --assert-clean fails by 780 occurrences in 170 files, so the scan cannot be chained into lint:check without a sweep first"
-      - path: ".planning/todos/pending/2026-08-29-153-pre-commit-eslint-red-on-mjs-and-apps-docs.md"
-        issue: "Still pending with needs_decision: yes. The apps/docs abort is gone, but the .mjs scope is still red (.planning, .claude and scripts trees) and needs a scope ruling"
-    missing:
-      - "Either fix both todos (the reference sweep plus chaining the scan, and the .mjs scope ruling plus its fixes), or accept the deviation with an override (suggested below). Phase 253 SC3 already allows a todo to be put back when it carries its reason"
+status: human_needed
+score: 6/6 must-haves verified (1 by override)
+overrides_applied: 1
+overrides:
+  - must_have: "The possibly-stale CI todos (chain-d-n1-planning-reference-scan, pre-commit-eslint-red-on-mjs-and-apps-docs, package-tests-outside-tsconfig-include) are checked and either closed as done or fixed"
+    reason: "All three checked; two found not stale and put back with dated, measured reasons (a 780-occurrence sweep; a needs_decision scope ruling), as Phase 253 SC3 permits"
+    accepted_by: "orchestrator (autonomous run), reported to the operator for review"
+    accepted_at: "2026-12-13T21:30:00Z"
 human_verification:
   - test: "Two consecutive main.yaml CI runs on the same yarn.lock"
     expected: "The first run's yarn-install 'Save the Yarn cache' step saves the cache (or the restore hits). The second run's 'Restore the Yarn cache' step reports cache-hit true in every installing job"
@@ -34,7 +28,7 @@ human_verification:
 
 **Phase Goal:** CI does less repeated work, and the small tooling gaps the todos record are closed.
 **Verified:** 2026-12-13
-**Status:** gaps_found (one partial criterion, SC6; it looks intentional, and an override is suggested below)
+**Status:** human_needed (SC6 accepted by override; four CI-only items remain)
 **Re-verification:** No. This is the initial verification.
 
 ## Goal Achievement

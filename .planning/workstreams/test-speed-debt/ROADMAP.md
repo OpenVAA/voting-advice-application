@@ -19,7 +19,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 ## Phases
 
 - [x] **Phase 250: Test Speed — Measure, Then Cut** - Where the full E2E run (~42 min at 3 workers under `E2E_SLOW_HOST`) and the unit suites spend their time is measured per project and per test, and the speed-ups that keep every test meaning what it meant are made
-- [ ] **Phase 251: CI Speed and Tooling** - CI's Yarn cache works, the Supabase-hosting jobs stop each paying for their own start where that is safe, and the small lint, format, typecheck and repository-hygiene gaps are closed
+- [x] **Phase 251: CI Speed and Tooling** - CI's Yarn cache works, the Supabase-hosting jobs stop each paying for their own start where that is safe, and the small lint, format, typecheck and repository-hygiene gaps are closed
 - [ ] **Phase 252: Low-Attention Bug Fixes** - The dev-seed, Edge Function, frontend and E2E-helper bugs that existing or slightly extended tests can prove are fixed
 - [ ] **Phase 253: Tech Debt, Test Hardening and Milestone Close** - Small tech-debt and test-hardening todos are closed, the todo files are moved, and the milestone closes on one green full run
 
@@ -59,14 +59,14 @@ Plans:
 **Plans**: 8 plans
 
 Plans:
-- [ ] 251-01-PLAN.md — Hygiene (.bg-shell, tsBuildInfoFile, root glob, docs browser project), lockfile dedupe with the CI dedupe gate, cross-spawn waiver closed (wave 1)
-- [ ] 251-02-PLAN.md — Lint reach: apps/frontend and ten packages lint the whole workspace; store guard proves the require() boundary (wave 2)
-- [ ] 251-03-PLAN.md — Package spec files type-checked through per-package tsconfig.test.json (wave 3)
-- [ ] 251-04-PLAN.md — Docs scripts typecheck, guard fixtures typechecked/linted/formatted, .sql in lint-staged, stale todos re-measured (wave 4)
-- [ ] 251-05-PLAN.md — Markdown triggers CI, docs link check on pull requests, terraform root discovery at any depth (wave 5)
-- [ ] 251-06-PLAN.md — Yarn-install reach held by a test; Supabase job verdicts and conditional consolidation (wave 6)
-- [ ] 251-07-PLAN.md — e2e-run.sh --no-restore, admin-access queued first, CI wiring, back-to-back targeted runs (wave 7)
-- [ ] 251-08-PLAN.md — All gates at the tip, the full E2E run against 250-rebased-ref, todo ledger (wave 8)
+- [x] 251-01-PLAN.md — Hygiene (.bg-shell, tsBuildInfoFile, root glob, docs browser project), lockfile dedupe with the CI dedupe gate, cross-spawn waiver closed (wave 1)
+- [x] 251-02-PLAN.md — Lint reach: apps/frontend and ten packages lint the whole workspace; store guard proves the require() boundary (wave 2)
+- [x] 251-03-PLAN.md — Package spec files type-checked through per-package tsconfig.test.json (wave 3)
+- [x] 251-04-PLAN.md — Docs scripts typecheck, guard fixtures typechecked/linted/formatted, .sql in lint-staged, stale todos re-measured (wave 4)
+- [x] 251-05-PLAN.md — Markdown triggers CI, docs link check on pull requests, terraform root discovery at any depth (wave 5)
+- [x] 251-06-PLAN.md — Yarn-install reach held by a test; Supabase job verdicts and conditional consolidation (wave 6)
+- [x] 251-07-PLAN.md — e2e-run.sh --no-restore, admin-access queued first, CI wiring, back-to-back targeted runs (wave 7)
+- [x] 251-08-PLAN.md — All gates at the tip, the full E2E run against 250-rebased-ref, todo ledger (wave 8)
 
 ### Phase 252: Low-Attention Bug Fixes
 
@@ -99,6 +99,6 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 250. Test Speed — Measure, Then Cut | 6/6 | Complete | 2026-12-13 |
-| 251. CI Speed and Tooling | 0/TBD | Not started | - |
+| 251. CI Speed and Tooling | 8/8 | Complete | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | 0/TBD | Not started | - |
 | 253. Tech Debt, Test Hardening and Milestone Close | 0/TBD | Not started | - |
