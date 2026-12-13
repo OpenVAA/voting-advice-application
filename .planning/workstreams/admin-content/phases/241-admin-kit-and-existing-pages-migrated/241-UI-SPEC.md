@@ -1,7 +1,8 @@
 ---
 phase: "241"
 slug: "admin-kit-and-existing-pages-migrated"
-status: draft
+status: approved
+reviewed_at: "2026-12-13"
 shadcn_initialized: false
 preset: none
 created: "2026-12-13"
@@ -508,11 +509,11 @@ Each item U-01 to U-17 is written into the contract at its ★ option. **U-18 an
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: FLAG (single-word labels kept this phase: "Apply" and the dialog labels, recorded in U-18)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: FLAG (10 px `md` is the operator's token; `touch` and `max-h-[50vh]` are declared exceptions)
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved by the UI checker 2026-12-13 (revision 1). U-01 to U-19 still await the operator; the checker recommends bringing U-18's "Apply" → "Apply filters" (and, if one more, "Confirm" → "Confirm contestant") into this phase.
