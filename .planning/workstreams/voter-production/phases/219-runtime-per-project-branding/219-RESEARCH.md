@@ -54,7 +54,7 @@ None new.
 
 ## Project Constraints (from CLAUDE.md)
 
-- **E2E Hard Rule:** a failing or "did not run" E2E test blocks the plan. No flaky exemptions. Within the phase, use targeted `--project` runs: each new or rewritten test red first, then green, plus one targeted green run per affected project after the plan's last code commit. Record project test-count deltas and title pins against the last full run (`218-full`, 1027/1027, 138 projects). The phase's final plan makes one full-suite run.
+- **E2E Hard Rule:** a failing or "did not run" E2E test blocks the plan. No flaky exemptions. Within the phase, use targeted `--project` runs: each new or rewritten test red first, then green, plus one targeted green run per affected project after the plan's last code commit. Record project test-count deltas and title pins against the last full run on the base branch when execution starts (`221-full`, expected 1041, if Phase 221 has closed; otherwise `218-full`, 1027/1027, 138 projects). The phase's final plan makes one full-suite run.
 - **E2E wrapper:** `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch [--project <p>]`. Run `openvaa-stack-up` first in a cloud session. Exit 8 plus `VOID-host-suspend.txt` means a void run: rerun it under a new run dir.
 - **Visual baselines** are produced and checked only in the container: `tests/scripts/visual-container.sh --run-dir ...`.
 - **WCAG 2.1 AA** is a hard constraint. Every user-facing string, alt text included, must be localised.
@@ -63,7 +63,7 @@ None new.
 - **Context Destructuring Rule:** never destructure a reactive accessor. Read `appCtx.appCustomization.current.theme` inside the tracking scope.
 - **Svelte warning acceptance:** use the format `// svelte-warning: accepted — <reason>`, and only as a fallback.
 - **New package workspaces** follow the `@openvaa/core` shape. None is needed here.
-- **Schema change:** none. D-01 means no migration. If one were added, it would be a new appended migration plus `yarn db:types` and `yarn db:lint:sql`.
+- **Schema change:** one appended migration (00027), superseding D-01's "no migration" for this change only: it extends `get_public_app_settings` to return the branding subset (theme, font, favicon, publisherLogo, publisherName) for the pre-launch entry screens, per 219-CONTEXT.md "Decisions after research". It needs a pgTAP test, `yarn db:types` and `yarn db:lint:sql` (plan 03).
 - **Code review checklist:** `.agents/code-review-checklist.md`.
 - **Never commit** `.env` or keys.
 - `app-shared` is **ESM-only**, and anything that runs in the browser must not import `node:*`. The woff2 reader is Node-only (see Pattern 5).
@@ -428,15 +428,19 @@ const data = brotliDecompressSync(b.subarray(dirEnd, dirEnd + totalCompressed));
 | A6 | Awaiting `parent()` after the located load's fetches resolve adds about 0 latency and does not break the focus reset | Pitfall 6 | A focus-reset regression. Verify with targeted E2E or choose another threading. |
 | A7 | Liberation Sans/Serif advance widths equal Arial/Times New Roman (metric-compatible by design) | Pattern 5 | Fallback constants slightly off. Check against capsize's ranges. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should a closed project's contestant and admin entry screens be branded?**
    - What we know: anon cannot read `app_settings` before `project_open_for_voters`. `get_public_app_settings` returns four values only.
    - What's unclear: whether BRAND-01's "first paint" covers pre-launch contestant registration. The requirement text says "voter".
    - Recommendation: scope 219 to what anon can read (voter pages of an open project; any page for a signed-in grantee), and record it as a known limitation. If the operator wants pre-launch branding, it needs a function change: return the validated `theme`, `font`, `favicon` and logo subset from `get_public_app_settings`, as a new appended migration. That conflicts with D-01's "no migration", so ask before planning it.
+   - **RESOLVED:** in scope; see 219-CONTEXT.md "Decisions after research" (pre-launch branding, appended migration extending `get_public_app_settings`; plans 03, 04, 09).
 2. **`theme-color`: base-300, or the `header.background` shade?** The carried-in decision says base-300. When `header.background` is `base-100` or `base-200`, the mobile browser chrome would then differ from the header. Recommendation: use the header's shade (`appSettings.header.background`, default base-300), which equals the decision in the default case. Confirm with the operator, or keep base-300 literally.
+   - **RESOLVED:** follows `appSettings.header.background`; see 219-CONTEXT.md "Decisions after research" (plan 06).
 3. **Hosted CORS (A1).** Can the spike reach a staging Supabase public URL? If not, record the hosted check as a deploy-time smoke item in `test:e2e:deployed`.
+   - **RESOLVED:** answered by spike Q3 (plan 01); if the hosted half is unreachable, the post-deploy curl check is the fallback, documented in plan 10.
 4. **Font asset for the E2E brand:** reuse the Inter bytes under a new family name (recommended, no new binary), or vendor a visibly different OFL face?
+   - **RESOLVED:** reuse the Inter bytes under a new family name; see 219-CONTEXT.md "Decisions after research" (plans 05, 08).
 
 ## Environment Availability
 
@@ -473,7 +477,7 @@ const data = brotliDecompressSync(b.subarray(dirEnd, dirEnd + totalCompressed));
 4. `AppLogo` `<picture>`, contestant poster `srcDark`. Targeted E2E on `admin-access`, `voter-dark-mode`, `a11y-smoke` and `contestant-a11y-scan` (header logo everywhere).
 5. dev-seed: woff2 reader, customization pass (upload → metrics → validate → replace), `e2e/base` `customization: {}`, `perm-branding` template. Unit tests.
 6. E2E: the `perm-branding` triad and spec (JS off, network, assets, axe light and dark). Docs: the publishers' customization page, the developers' app-customization page, and the GDPR note for the stylesheet opt-in.
-7. Close: visual check in the container (expect no baseline change), full suite run judged against `218-full` (1027) plus deltas, and close todo #844.
+7. Close: visual check in the container (expect no baseline change), full suite run judged against the last full run on the base branch (`221-full`, 1041, if Phase 221 has closed, else `218-full`, 1027) plus deltas, and close todo #844.
 
 ## Validation Architecture
 
@@ -508,8 +512,8 @@ Gates per plan: `yarn workspace @openvaa/frontend check` (svelte-check 0 errors)
 
 ### Sampling Rate
 - **Per task commit:** the workspace's `test:unit` for the touched package.
-- **Per plan:** one targeted `e2e-run.sh --project <p>` per affected project (perm-branding, a11y-smoke, voter-dark-mode, admin-access, contestant-a11y-scan, voter-journey when `ensureColors` threading changes), each new test red first, then green. Record deltas against `218-full`.
-- **Phase gate:** one full run, judged against 1027 plus the summed deltas (perm-branding adds its tests and setup/teardown projects), and a visual container check.
+- **Per plan:** one targeted `e2e-run.sh --project <p>` per affected project (perm-branding, a11y-smoke, voter-dark-mode, admin-access, contestant-a11y-scan, voter-journey when `ensureColors` threading changes), each new test red first, then green. Record deltas against the baseline full run (`221-full` if Phase 221 has closed, else `218-full`).
+- **Phase gate:** one full run, judged against the baseline (1041 or 1027) plus the summed deltas (perm-branding adds its tests and setup/teardown projects), and a visual container check.
 
 ### Wave 0 Gaps
 - [ ] `apps/frontend/src/lib/utils/color/projectThemeCss.test.ts`
