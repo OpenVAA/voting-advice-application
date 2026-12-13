@@ -291,25 +291,25 @@ Saving estimates scale CI-measured phase times. On this host (3 workers, slower)
 | D3 | Merge per-perm setup into its spec project | Removes 28 phase barriers and worker restarts | About 1-2 min | about 1-2 s restart per phase × 56 | Changes setup-test counts and titles (setups are tests): **not allowed** | — | — |
 | D4 | More workers on this host | 4 instead of 3 | Likely small (70% of the run is single-worker) | — | Timeout risk on a 4-CPU host also running Vite and Supabase | — | Only if measured |
 
-## Measured baseline — to be filled from tests/e2e-runs/250-baseline
+## Measured baseline (tests/e2e-runs/250-baseline, at 30234d9c7, this host, E2E_SLOW_HOST, 3 workers, --vite-debug)
 
 > **For the orchestrator.** Fill from `node tests/scripts/e2e-timing.mjs tests/e2e-runs/250-baseline` (extended per C2) and from `results.json`, `env-posture.txt`, `restore.txt`, `stdout.log`, `devserver.log`.
 
 | Quantity | Value | Source |
 |----------|-------|--------|
-| Wrapper exit / void? | _tbd_ | `wrapper-exit`, `VOID-host-suspend.txt` |
-| Tests expected / unexpected / skipped / flaky | _tbd_ | `env-posture.txt` observed_* |
-| Playwright duration (observed_duration_ms) | _tbd_ | env-posture.txt |
-| Wrapper start → first test start | _tbd_ | `started` vs the earliest `startTime` |
-| Last test end → wrapper end (restore) | _tbd_ | restore.txt timings |
-| Phase 1-2 makespan; phase-2 straggler and its start offset | _tbd_ | per-project windows |
-| Phase 3 makespan; straggler | _tbd_ | |
-| 24 small perm stages total; mean per stage | _tbd_ | |
-| Large four perm projects (org-editing, unnominated, contestant-nominations, candidate-editing) | _tbd_ | |
-| voter-prefs-tracking; identity-provider tail; closed project; teardowns | _tbd_ | |
-| Worker utilisation (Σ duration / (3 × wall)) overall and per window | _tbd_ | |
-| Worker processes started (max workerIndex + 1) | _tbd_ | |
-| Slowest 30 tests | _tbd_ | |
+| Wrapper exit / void? | exit 0, not void | `wrapper-exit`, `VOID-host-suspend.txt` |
+| Tests expected / unexpected / skipped / flaky | 1030 / 0 / 0 / 0 (green) | `env-posture.txt` observed_* |
+| Playwright duration (observed_duration_ms) | 3 173 316 ms = 52.9 min (wrapper wall 12:24:28 → 13:18:00 = 53.5 min) | env-posture.txt |
+| Wrapper start → first test start | 32 s | `started` vs the earliest `startTime` |
+| Last test end → wrapper end (restore) | restore 16 s (db:stop 5 s, db:start 11 s) | restore.txt timings |
+| Phase 1-2 makespan; phase-2 straggler and its start offset | 0 → 1001 s. Stragglers admin-contestants (start 490 s, span 507 s) and admin-nomination-review (start 519 s, span 482 s), both one worker; everything else in the phase ends by 777 s | per-project windows |
+| Phase 3 makespan; straggler | 1003 → 1409 s; straggler contestant-entity-selection (308 s, one worker); contestant-a11y-scan 87 s before it | |
+| 24 small perm stages total; mean per stage | 59 perm projects (setups + specs); 55 small ones span 297 s in total | |
+| Large four perm projects (org-editing, unnominated, contestant-nominations, candidate-editing) | 177 + 151 + 535 + 161 = 1023 s, one worker each; perm window 1410 → 2727 s (≈ 22 min) | |
+| voter-prefs-tracking; identity-provider tail; closed project; teardowns | voter-prefs-tracking 75 s; admin-access 79 s; contestant-identity-provider 285 s (2809 → 3094 s, one worker); tail to 3135 s | |
+| Worker utilisation (Σ duration / (3 × wall)) overall and per window | 58 % overall (91.7 busy worker-min over 52.7 min). Time at concurrency 0/1/2/3: 1.2 / 28.2 / 6.5 / 16.9 min | |
+| Worker processes started (max workerIndex + 1) | 152 | |
+| Slowest 30 tests | see `/tmp` analysis; top: contestant-journey full 146 s, voter-journey full 68 s, ranking 53 s, 43 s; then a long tail of 36-42 s a11y and results-redraw tests | |
 | Cold dev server: crawl-end offset, optimizer reloads, slowest first requests | _tbd_ | timing.json `devserver` |
 | `signInToAdminApp` per-call cost (trace of one admin-contestants test) | _tbd_ | html report trace |
 | Unit: Turbo per-workspace times; frontend Vitest Duration breakdown; pgTAP time | _tbd_ (run after the E2E baseline, never concurrently) | `yarn test:unit`, `yarn workspace @openvaa/supabase test:db` |

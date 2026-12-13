@@ -1,0 +1,157 @@
+tests 1030 wall 52.7 min busy 91.7 worker-min util(3) 58%
+time at concurrency k (min): 0:1.2 1:28.2 2:6.5 3:16.9
+start  end  span  busy   n project
+    0     0     0     0    2 auth-service-contract
+    0     2     2     2    1 data-setup-base
+    0     3     3     2    3 storage-cleanup
+    3    38    34    34    1 performance
+    4    10     7    12    2 auth-setup
+   10   184   174   450   26 a11y-smoke
+  152   153     1     1   14 bank-auth
+  154   318   164   164    3 voter-journey
+  177   186     9     9    1 eperm07-term-trigger
+  185   197    12    12    1 voter-pageview-only
+  187   194     7     7    3 voter-locale-prefix
+  195   208    13    16    3 cold-entry-dataroot
+  202   204     2     2    1 voter-dark-mode
+  205   243    38    38    1 voter-journey-mobile
+  209   246    37    37    1 voter-alliance
+  244   248     4     4    1 voter-nominations
+  247   356   108   186    5 voter-results-redraw
+  321   363    42    42    1 voter-portrait-cache
+  328   333     5     5   16 invitation-contract
+  334   341     7     6    3 candidate-mail
+  342   389    47    47    8 invitation-landing
+  357   488   131   131   17 contestant-email-registration
+  364   406    42    42    6 contestant-code-registration
+  390   458    68    67    6 contestant-password-recovery
+  408   575   167   224   25 admin-account-flows
+  490   997   507   504   46 admin-contestants
+  519  1001   482   478   47 admin-nomination-review
+  577   777   200   198   45 contestant-entry-scan
+  779   785     6     6    1 data-setup-passwordless-session
+  786   786     0     0    1 data-setup-contestant-journey
+  787   795     8     8    3 data-setup-entity-selection
+ 1003  1089    87   253   46 contestant-a11y-scan
+ 1087  1096     9    21    5 client-error-reporting
+ 1095  1099     3     3    1 cold-entry-dataroot-contestant
+ 1096  1100     4     7    2 contestant-terms-gate-phone
+ 1100  1293   194   192   67 contestant-entry-phone
+ 1101  1274   173   172    3 contestant-journey
+ 1101  1409   308   307   48 contestant-entity-selection
+ 1410  1411     1     1    1 data-setup-perm-1e1cg1co
+ 1411  1414     3     3    1 perm-1e1cg1co
+ 1415  1415     0     0    1 data-setup-perm-2e-shared
+ 1415  1421     5     5    2 perm-2e-shared
+ 1421  1422     1     1    1 data-setup-perm-2e-asymmetric
+ 1422  1426     3     3    1 perm-2e-asymmetric
+ 1427  1430     3     3    1 data-setup-perm-startfromcg
+ 1430  1447    17    16    6 perm-startfromcg
+ 1448  1448     1     1    1 data-setup-perm-disjoint-1co
+ 1449  1454     6     6    2 perm-disjoint-1co
+ 1455  1455     0     0    1 data-setup-perm-disable-election-1co
+ 1456  1459     3     3    1 perm-disable-election-1co
+ 1459  1460     0     0    1 data-setup-perm-disable-election-2co
+ 1460  1463     3     3    1 perm-disable-election-2co
+ 1463  1464     0     0    1 data-setup-perm-not-located-2e2cg
+ 1465  1478    13    13    5 perm-not-located-2e2cg
+ 1478  1479     0     0    1 data-setup-perm-access-disable
+ 1479  1483     3     3    3 perm-access-disable
+ 1483  1484     0     0    1 data-setup-perm-per-app-notifications
+ 1484  1488     4     4    2 perm-per-app-notifications
+ 1489  1489     0     0    1 data-setup-perm-missing-nominations
+ 1489  1492     3     3    1 perm-missing-nominations
+ 1493  1493     0     0    1 data-setup-perm-localisation-positive
+ 1494  1522    28    28    2 perm-localisation-positive
+ 1522  1524     2     2    1 data-setup-perm-answers-locked
+ 1525  1536    11    11    6 perm-answers-locked
+ 1537  1539     2     2    1 data-setup-perm-hide-hero
+ 1539  1542     3     3    1 perm-hide-hero
+ 1543  1543     0     0    1 data-setup-perm-show-feedback-survey
+ 1544  1571    27    27    6 perm-show-feedback-survey
+ 1571  1572     0     0    1 data-setup-perm-header-show-help
+ 1572  1574     2     2    1 perm-header-show-help
+ 1575  1575     0     0    1 data-setup-perm-hide-all-nominations
+ 1576  1576     0     0    1 perm-hide-all-nominations
+ 1577  1577     0     0    1 data-setup-perm-hide-if-missing-answers
+ 1577  1582     5     5    1 perm-hide-if-missing-answers
+ 1583  1583     0     0    1 data-setup-perm-hide-election-tags
+ 1583  1589     6     6    1 perm-hide-election-tags
+ 1590  1590     0     0    1 data-setup-perm-hide-category-tags
+ 1590  1596     5     5    1 perm-hide-category-tags
+ 1596  1598     2     2    1 data-setup-perm-disable-allow-open
+ 1598  1608     9     9    3 perm-disable-allow-open
+ 1609  1610     2     2    1 data-setup-perm-question-video
+ 1611  1627    16    16    4 perm-question-video
+ 1628  1628     0     0    1 data-setup-perm-interactive-info
+ 1629  1647    18    18    4 perm-interactive-info
+ 1647  1648     0     0    1 data-setup-perm-org-matching
+ 1648  1669    20    20    3 perm-org-matching
+ 1669  1677     7     7    1 data-setup-perm-organization-editing
+ 1678  1855   177   177   47 perm-organization-editing
+ 1856  1861     6     6    1 data-setup-perm-unnominated-entities
+ 1862  2013   151   150   76 perm-unnominated-entities
+ 2014  2023     9     9    1 data-setup-perm-contestant-nominations
+ 2024  2559   535   533  164 perm-contestant-nominations
+ 2561  2566     5     5    1 data-setup-perm-candidate-editing
+ 2567  2727   161   160   37 perm-candidate-editing
+ 2728  2728     0     0    1 data-setup-perm-analytics-tracking
+ 2729  2804    75   126   26 voter-prefs-tracking
+ 2805  2808     2     2    1 data-setup-admin-auth
+ 2805  2806     0     0    1 data-setup-identity-provider
+ 2808  2887    79    79   17 admin-access
+ 2809  3094   285   285   48 contestant-identity-provider
+ 3095  3095     0     0    1 data-setup-perm-closed-project
+ 3096  3135    39    39   22 perm-closed-project
+ 3136  3136     0     0    1 data-teardown-perm-closed-project
+ 3137  3137     0     0    1 data-teardown-admin-access
+ 3137  3139     2     2    1 data-teardown-identity-provider
+ 3139  3139     0     0    1 data-teardown-perm-analytics-tracking
+ 3140  3140     0     0    1 data-teardown-perm-candidate-editing
+ 3141  3141     0     0    1 data-teardown-perm-contestant-nominations
+ 3142  3142     0     0    1 data-teardown-perm-unnominated-entities
+ 3143  3143     0     0    1 data-teardown-perm-organization-editing
+ 3143  3143     0     0    1 data-teardown-perm-org-matching
+ 3144  3144     0     0    1 data-teardown-perm-interactive-info
+ 3145  3145     0     0    1 data-teardown-perm-question-video
+ 3145  3146     0     0    1 data-teardown-perm-disable-allow-open
+ 3146  3146     0     0    1 data-teardown-perm-hide-category-tags
+ 3147  3147     0     0    1 data-teardown-perm-hide-election-tags
+ 3148  3148     0     0    1 data-teardown-perm-hide-if-missing-answers
+ 3148  3149     0     0    1 data-teardown-perm-hide-all-nominations
+ 3149  3149     0     0    1 data-teardown-perm-header-show-help
+ 3150  3150     0     0    1 data-teardown-perm-show-feedback-survey
+ 3151  3151     0     0    1 data-teardown-perm-hide-hero
+ 3151  3151     0     0    1 data-teardown-perm-answers-locked
+ 3152  3152     0     0    1 data-teardown-perm-localisation-positive
+ 3153  3153     0     0    1 data-teardown-perm-missing-nominations
+ 3154  3154     0     0    1 data-teardown-perm-per-app-notifications
+ 3154  3154     0     0    1 data-teardown-perm-access-disable
+ 3155  3155     0     0    1 data-teardown-perm-not-located-2e2cg
+ 3156  3156     0     0    1 data-teardown-perm-disable-election-2co
+ 3156  3157     0     0    1 data-teardown-perm-disable-election-1co
+ 3157  3157     0     0    1 data-teardown-perm-disjoint-1co
+ 3158  3158     0     0    1 data-teardown-perm-startfromcg
+ 3159  3159     0     0    1 data-teardown-perm-2e-asymmetric
+ 3159  3159     0     0    1 data-teardown-perm-2e-shared
+ 3160  3160     0     0    1 data-teardown-perm-1e1cg1co
+ 3161  3161     0     0    1 data-teardown-contestant-journey
+ 3161  3161     0     0    1 data-teardown-entity-selection
+ 3161  3161     0     0    1 data-teardown-passwordless-session
+ 3162  3162     0     0    1 data-teardown-base
+slowest tests:
+  146 contestant-journey › full contestant journey end-to-end
+   68 voter-journey › full voter journey end-to-end
+   53 voter-journey › re-ranking the ranking question lowers the scores of the candidates who ranked i
+   43 voter-journey › all-min ranks POLAR_MIN above POLAR_MAX; a mid number answer shifts both scores 
+   42 voter-portrait-cache › results portraits are renditions served from the browser cache on a second load
+   41 voter-results-redraw › the picker, election, election+plural and full entity shapes each render exactly
+   38 voter-journey-mobile › interactive mobile walk: select → answer → /results → drawer + filter + nav + fe
+   37 voter-results-redraw › an entity-to-entity navigation swaps content in the same dialog node, and a dism
+   37 voter-alliance › alliance section + card + clickable member children + member-orgs drawer + tab c
+   37 a11y-smoke › axe accessibility scan — results
+   37 a11y-smoke › axe accessibility scan — voter-detail-drawer-opinions (dark)
+   37 voter-results-redraw › overlay navigations run no document transition, and any transition under an open
+   37 a11y-smoke › axe accessibility scan — results-filter-drawer
+   36 voter-results-redraw › switching from the IMPLIED default tab to an explicit tab does not remount the l
+   36 a11y-smoke › axe accessibility scan — voter-detail-drawer
