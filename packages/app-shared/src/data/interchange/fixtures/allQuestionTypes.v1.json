@@ -28,7 +28,7 @@
       "external_id": "fx-cat-other",
       "name": { "en": "Other", "fi": "Muut" },
       "sort_order": 3,
-      "category_type": "default",
+      "category_type": "opinion",
       "draft": true,
       "elections": ["fx-el-2031"],
       "constituencies": [],
