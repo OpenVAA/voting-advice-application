@@ -12,6 +12,7 @@
  * Tested in `selectionOrder.test.ts`.
  */
 
+import { log } from '@openvaa/app-shared';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from './impliedParams';
 import type { Id } from '@openvaa/core';
 import type { Constituency, ConstituencyGroup, DataRoot, Election } from '@openvaa/data';
@@ -58,15 +59,15 @@ export type SelectionInput = {
 /**
  * What the address of the election step does.
  *
- * When `skipWhenFullyImplied` is set and the one election on offer has one constituency: `done` with that pair. Otherwise:
+ * When `skipWhenFullyImplied` is set and the one election on offer has one constituency: `done` with that pair. Otherwise, by whether `startFromConstituencyGroup` names a group of the data root (see `usesSingleConstituencyGroup`):
  *
  * | `startFromConstituencyGroup` | Election    | Constituency | Outcome                                               |
  * | ---------------------------- | ----------- | ------------ | ----------------------------------------------------- |
- * | Set                          | Implied     | Chosen       | `done`, with the implied elections                    |
- * | Set                          | Not implied | Chosen       | `show`                                                |
- * | Set                          | Any         | Not chosen   | `goto` the constituencies                             |
- * | Not set                      | Implied     | Any          | `goto` the constituencies, with the implied elections |
- * | Not set                      | Not implied | Any          | `show`                                                |
+ * | Names a group                | Implied     | Chosen       | `done`, with the implied elections                    |
+ * | Names a group                | Not implied | Chosen       | `show`                                                |
+ * | Names a group                | Any         | Not chosen   | `goto` the constituencies                             |
+ * | Names none                   | Implied     | Any          | `goto` the constituencies, with the implied elections |
+ * | Names none                   | Not implied | Any          | `show`                                                |
  *
  * An election is implied when it is the only one considered, or when `honourDisallowSelection` is set and the settings disallow the selection, which implies every election considered. The elections considered are those on offer; while a constituency group comes first and `implyWithinChosenConstituencies` is set, they are those of them held in the chosen constituencies. The election ids of the address are not read: an election chosen earlier is shown as chosen by the caller's page.
  *
@@ -80,13 +81,15 @@ export function electionsStepOutcome(input: SelectionInput): SelectionOutcome {
   const impliedPair = input.skipWhenFullyImplied ? fullyImpliedPair(elections) : undefined;
   if (impliedPair) return { action: 'done', ...impliedPair };
 
-  if (appSettings.elections?.startFromConstituencyGroup) {
+  if (usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups })) {
     const constituencies = chosenConstituencies(input);
     if (!constituencies.length) return { action: 'goto', step: 'constituencies' };
     const electionIds = getImpliedElectionIds({
       appSettings,
       dataRoot,
-      elections: input.implyWithinChosenConstituencies ? electionsHeldIn({ elections, constituencies }) : elections,
+      elections: input.implyWithinChosenConstituencies
+        ? dataRoot.getElectionsHeldIn(constituencies, elections)
+        : elections,
       honourDisallowSelection
     });
     return electionIds
@@ -101,14 +104,14 @@ export function electionsStepOutcome(input: SelectionInput): SelectionOutcome {
 /**
  * What the address of the constituency step does.
  *
- * When `skipWhenFullyImplied` is set and the one election on offer has one constituency: `done` with that pair. Otherwise:
+ * When `skipWhenFullyImplied` is set and the one election on offer has one constituency: `done` with that pair. Otherwise, by whether `startFromConstituencyGroup` names a group of the data root (see `usesSingleConstituencyGroup`):
  *
  * | `startFromConstituencyGroup` | Election               | Constituency | Outcome              |
  * | ---------------------------- | ---------------------- | ------------ | -------------------- |
- * | Set                          | Any                    | Any          | `show`               |
- * | Not set                      | Not chosen nor implied | Any          | `goto` the elections |
- * | Not set                      | Chosen or implied      | Implied      | `done`               |
- * | Not set                      | Chosen or implied      | Not implied  | `show`               |
+ * | Names a group                | Any                    | Any          | `show`               |
+ * | Names none                   | Not chosen nor implied | Any          | `goto` the elections |
+ * | Names none                   | Chosen or implied      | Implied      | `done`               |
+ * | Names none                   | Chosen or implied      | Not implied  | `show`               |
  *
  * An election is implied when it is the only one on offer, or when `honourDisallowSelection` is set and the settings disallow the selection, which implies every election on offer. The constituencies are implied when each of the chosen or implied elections has a single constituency. The constituency ids of the address are not read: a constituency chosen earlier is shown as chosen by the caller's page.
  *
@@ -122,7 +125,8 @@ export function constituenciesStepOutcome(input: SelectionInput): SelectionOutco
   const impliedPair = input.skipWhenFullyImplied ? fullyImpliedPair(elections) : undefined;
   if (impliedPair) return { action: 'done', ...impliedPair };
 
-  if (appSettings.elections?.startFromConstituencyGroup) return { action: 'show' };
+  if (usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups }))
+    return { action: 'show' };
 
   const chosen = chosenElectionIds(input, elections);
   const electionIds = chosen.length
@@ -137,26 +141,11 @@ export function constituenciesStepOutcome(input: SelectionInput): SelectionOutco
 }
 
 /**
- * The elections held in the constituencies given: those `Election.isHeldIn` answers `true` for. This is the list of the election step while a constituency group comes first.
- *
- * @param elections - The elections to choose among.
- * @param constituencies - The chosen constituencies.
- * @returns The elections held there, in the order given.
- */
-export function electionsHeldIn({
-  elections,
-  constituencies
-}: {
-  elections: Array<Election>;
-  constituencies: Array<Constituency>;
-}): Array<Election> {
-  return elections.filter((e) => e.isHeldIn(constituencies));
-}
-
-/**
  * The constituency group that is picked alone, as one selector for every election, instead of one selector per election: the group `elections.startFromConstituencyGroup` names.
  *
- * The group is searched for among those given and not fetched by id from a data root, which throws for an id it does not hold: before the constituency data is provided the answer is `undefined`, and a reactive caller gets the group when it asks again.
+ * This is the one reader of `elections.startFromConstituencyGroup`: every caller asks it rather than testing the setting, so an id that names no group leaves the selection election first everywhere.
+ *
+ * The group is searched for among those given and not fetched by id from a data root, which throws for an id it does not hold: before the constituency data is provided the answer is `undefined`, and a reactive caller gets the group when it asks again. An id that names none of the groups given, when there are any, is logged once.
  *
  * @param appSettings - The application settings.
  * @param constituencyGroups - The constituency groups of the data root.
@@ -171,8 +160,18 @@ export function usesSingleConstituencyGroup({
 }): ConstituencyGroup | undefined {
   const id = appSettings.elections?.startFromConstituencyGroup;
   if (!id) return undefined;
-  return constituencyGroups.find((group) => group.id === id);
+  const group = constituencyGroups.find((g) => g.id === id);
+  if (!group && constituencyGroups.length && !reportedGroupIds.has(id)) {
+    reportedGroupIds.add(id);
+    log.warn(`Unknown elections.startFromConstituencyGroup value "${id}", selecting elections first.`);
+  }
+  return group;
 }
+
+/**
+ * The unknown `elections.startFromConstituencyGroup` ids already logged, so each is logged once rather than on every recomputation.
+ */
+const reportedGroupIds = new Set<Id>();
 
 /**
  * The elections an outcome is decided over.

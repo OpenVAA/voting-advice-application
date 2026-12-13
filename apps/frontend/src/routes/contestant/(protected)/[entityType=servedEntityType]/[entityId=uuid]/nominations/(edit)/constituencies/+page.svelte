@@ -44,7 +44,7 @@ Everything that differs between entity types is a text whose key the page builds
   } from '#lib/contestant/nominations/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { electionsHeldIn, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import {
     afterConstituencies,
@@ -207,14 +207,14 @@ Everything that differs between entity types is a text whose key the page builds
   const noElectionHeld = $derived(
     ready &&
       selectionComplete &&
-      !!contestantCtx.appSettings.elections?.startFromConstituencyGroup &&
-      !electionsHeldIn({
-        elections: admissible,
-        constituencies: constituenciesStoodFor({
+      !!useSingleGroup &&
+      !contestantCtx.dataRoot.getElectionsHeldIn(
+        constituenciesStoodFor({
           elections: admissible,
           constituencies: constituenciesOf(contestantCtx.dataRoot, chosenConstituencyIds)
-        })
-      }).length
+        }),
+        admissible
+      ).length
   );
 
   const canSubmit = $derived(ready && selectionComplete && forward !== undefined);

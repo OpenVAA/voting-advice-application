@@ -1,10 +1,10 @@
 /**
- * The settings and the temporary data root `selectionDataOf` builds from the root load's data: no answer when one of the three reads failed, a data root holding the elections and constituencies given, and the settings merged the way the caller asks, by default over the static and the build-time settings.
+ * The settings and the temporary data root `selectionDataOf` builds from the root load's data: no answer when one of the three reads failed, a data root holding the elections and constituencies given, and the settings merged over the static and the build-time settings, as the application context merges them.
  */
 
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { mergeAppSettings, mergeInitialAppSettings } from '#lib/utils/settings.ts';
+import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 import { selectionDataOf } from './selectionData';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { RootSelectionData } from './selectionData';
@@ -35,22 +35,14 @@ describe('selectionDataOf', () => {
     expect(selectionDataOf(ROOT_DATA)?.dataRoot).not.toBe(selectionDataOf(ROOT_DATA)?.dataRoot);
   });
 
-  it('merges the settings over the static and the build-time settings by default', () => {
-    expect(selectionDataOf(ROOT_DATA)?.appSettings).toEqual(
-      mergeInitialAppSettings(staticSettings, dynamicSettings, ROOT_DATA.appSettingsData)
-    );
-  });
-
-  it('merges the settings the way the caller asks', () => {
-    const selectionData = selectionDataOf({
-      ...ROOT_DATA,
-      mergeSettings: (data) => mergeAppSettings(staticSettings, data)
-    });
+  it('merges the settings over the static and the build-time settings', () => {
+    const selectionData = selectionDataOf(ROOT_DATA);
 
     expect(selectionData?.appSettings).toEqual(
-      mergeAppSettings(staticSettings, ROOT_DATA.appSettingsData as DynamicSettings)
+      mergeInitialAppSettings(staticSettings, dynamicSettings, ROOT_DATA.appSettingsData)
     );
     expect(selectionData?.appSettings.elections.disallowSelection).toBe(true);
+    expect(selectionData?.appSettings.entities).toBeDefined();
   });
 
   it.each(['appSettingsData', 'electionData', 'constituencyData'] as const)(

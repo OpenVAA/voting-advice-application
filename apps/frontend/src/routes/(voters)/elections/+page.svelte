@@ -17,7 +17,7 @@ See `+page.ts` for possible redirects.
   import { ElectionSelector } from '#lib/components/electionSelector/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { electionsHeldIn } from '#lib/routes/index.ts';
+  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
@@ -31,6 +31,10 @@ See `+page.ts` for possible redirects.
   const { getRoute, t } = voterCtx;
   // appSettings/dataRoot are reactive accessors — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
+  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
+  const constituencyFirst = $derived(
+    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
+  );
 
   ////////////////////////////////////////////////////////////////////
   // Initialize elections and possible implied constituencies
@@ -38,10 +42,10 @@ See `+page.ts` for possible redirects.
 
   let selected: Array<Id> = $state([]);
 
-  // If `startFromConstituencyGroup` is set, only the elections held in the selected constituencies are shown.
+  // While the constituency is selected first, only the elections held in the selected constituencies are shown.
   let elections = $derived(
-    appSettings.elections?.startFromConstituencyGroup
-      ? electionsHeldIn({ elections: voterCtx.dataRoot.elections, constituencies: voterCtx.selectedConstituencies })
+    constituencyFirst
+      ? voterCtx.dataRoot.getElectionsHeldIn(voterCtx.selectedConstituencies)
       : voterCtx.dataRoot.elections
   );
 
@@ -67,7 +71,7 @@ See `+page.ts` for possible redirects.
     const next = page.url.searchParams.get('next');
     const nextForward: { next?: string } = next ? { next } : {};
     await goto(
-      appSettings.elections?.startFromConstituencyGroup
+      constituencyFirst
         ? getRoute.current({ route: 'Questions', electionId, ...nextForward })
         : // Reset any lingering electionIds which may have been left in the search param if a different constituency was seleced before
           getRoute.current({ route: 'Constituencies', electionId, constituencyId: undefined, ...nextForward })

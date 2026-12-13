@@ -1,12 +1,7 @@
-import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
+import { dynamicSettings, log, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
-import { describe, expect, it } from 'vitest';
-import {
-  constituenciesStepOutcome,
-  electionsHeldIn,
-  electionsStepOutcome,
-  usesSingleConstituencyGroup
-} from './selectionOrder';
+import { describe, expect, it, vi } from 'vitest';
+import { constituenciesStepOutcome, electionsStepOutcome, usesSingleConstituencyGroup } from './selectionOrder';
 import type { Constituency, Election, ElectionData } from '@openvaa/data';
 
 /**
@@ -88,6 +83,7 @@ const CONTESTANT = {
 const NO_GROUP_FIRST = settingsWith();
 const REGIONS_FIRST = settingsWith({ startFromConstituencyGroup: 'regions' });
 const MUNICIPALITIES_FIRST = settingsWith({ startFromConstituencyGroup: 'municipalities' });
+const UNKNOWN_GROUP_FIRST = settingsWith({ startFromConstituencyGroup: 'no-such-group' });
 
 describe('electionsStepOutcome, asked the way the voter app asks', () => {
   it('is done when a constituency group comes first, a constituency is chosen and the election is implied', () => {
@@ -426,7 +422,7 @@ describe('the two outcomes, asked the way the contestant app asks while a consti
 
     expect(constituenciesStepOutcome(input)).toStrictEqual({ action: 'show' });
     expect(electionsStepOutcome(input)).toStrictEqual({ action: 'show' });
-    expect(electionsHeldIn({ elections, constituencies: constituenciesOf(dataRoot, 'municipality-1a') })).toEqual([]);
+    expect(dataRoot.getElectionsHeldIn(constituenciesOf(dataRoot, 'municipality-1a'), elections)).toEqual([]);
   });
 });
 
@@ -505,39 +501,18 @@ describe('the ids of an outcome', () => {
   });
 });
 
-describe('electionsHeldIn', () => {
-  const dataRoot = rootWith('national', 'regional', 'municipal', 'mixed');
+describe('a `startFromConstituencyGroup` that names no group of the data root', () => {
+  const dataRoot = rootWith('regional', 'municipal');
 
-  it('answers the elections with a constituency among those given', () => {
-    expect(
-      electionsHeldIn({ elections: dataRoot.elections, constituencies: constituenciesOf(dataRoot, 'region-1') }).map(
-        (e) => e.id
-      )
-    ).toEqual(['regional', 'mixed']);
-  });
+  it('leaves the selection election first, as when the setting names none', () => {
+    const input = { ...VOTER, dataRoot, appSettings: UNKNOWN_GROUP_FIRST, constituencyIds: ['region-1'] };
 
-  it('counts an election that two of the constituencies match as held', () => {
-    const constituencies = constituenciesOf(dataRoot, 'region-1', 'municipality-1a');
-
-    expect(() => dataRoot.getElection('mixed').getApplicableConstituency(constituencies)).toThrow();
-    expect(electionsHeldIn({ elections: dataRoot.elections, constituencies }).map((e) => e.id)).toEqual([
-      'regional',
-      'municipal',
-      'mixed'
-    ]);
-  });
-
-  it('answers only elections among those given', () => {
-    expect(
-      electionsHeldIn({
-        elections: electionsOf(dataRoot, 'national', 'mixed'),
-        constituencies: constituenciesOf(dataRoot, 'region-1')
-      }).map((e) => e.id)
-    ).toEqual(['mixed']);
-  });
-
-  it('answers none when no constituency is given', () => {
-    expect(electionsHeldIn({ elections: dataRoot.elections, constituencies: [] })).toEqual([]);
+    expect(electionsStepOutcome(input)).toStrictEqual({ action: 'show' });
+    expect(electionsStepOutcome(input)).toStrictEqual(electionsStepOutcome({ ...input, appSettings: NO_GROUP_FIRST }));
+    expect(constituenciesStepOutcome({ ...input, electionIds: ['regional'] })).toStrictEqual(
+      constituenciesStepOutcome({ ...input, electionIds: ['regional'], appSettings: NO_GROUP_FIRST })
+    );
+    expect(constituenciesStepOutcome(input)).toStrictEqual({ action: 'goto', step: 'elections' });
   });
 });
 
@@ -554,6 +529,20 @@ describe('usesSingleConstituencyGroup', () => {
     expect(
       usesSingleConstituencyGroup({ appSettings: NO_GROUP_FIRST, constituencyGroups: dataRoot.constituencyGroups })
     ).toBeUndefined();
+  });
+
+  it('answers nothing, and logs once, when the settings name a group the data root does not hold', () => {
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    const appSettings = settingsWith({ startFromConstituencyGroup: 'logged-once' });
+
+    expect(
+      usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups })
+    ).toBeUndefined();
+    usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups });
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('logged-once');
+    warn.mockRestore();
   });
 
   it('answers nothing, and does not throw, while the group the settings name is not among those given', () => {

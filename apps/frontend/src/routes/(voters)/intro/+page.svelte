@@ -15,12 +15,17 @@ Shown after the front page in the voter app. Displays a list of the steps the vo
   import { Button } from '#lib/components/button/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
 
   // Destructuring the reactive context getters (electionsSelectable, constituenciesSelectable) captures the initial empty/false snapshot. Read via `voterCtx.X` instead. Stable functions (getRoute, t) remain destructured.
   const voterCtx = getVoterContext();
   const { getRoute, t } = voterCtx;
   // appSettings is a reactive accessor — read via voterCtx.X, never destructure.
   const appSettings = $derived(voterCtx.appSettings);
+  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
+  const constituencyFirst = $derived(
+    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
+  );
 </script>
 
 <MainContent title={t('dynamic.intro.title')} data-testid="voter-intro">
@@ -35,13 +40,13 @@ Shown after the front page in the voter app. Displays a list of the steps the vo
   </p>
   <ol class="list-circled w-fit" data-testid="voter-intro-steps">
     <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-    {#if voterCtx.electionsSelectable && !appSettings.elections?.startFromConstituencyGroup}
+    {#if voterCtx.electionsSelectable && !constituencyFirst}
       <li>{t('dynamic.intro.list.elections')}</li>
     {/if}
     {#if voterCtx.constituenciesSelectable}
       <li>{t('dynamic.intro.list.constituencies')}</li>
     {/if}
-    {#if voterCtx.electionsSelectable && appSettings.elections?.startFromConstituencyGroup}
+    {#if voterCtx.electionsSelectable && constituencyFirst}
       <li>{t('dynamic.intro.list.elections')}</li>
     {/if}
     <li>{t('dynamic.intro.list.opinions')}</li>
@@ -51,9 +56,7 @@ Shown after the front page in the voter app. Displays a list of the steps the vo
 
   {#snippet primaryActions()}
     <Button
-      href={appSettings.elections?.startFromConstituencyGroup
-        ? getRoute.current('Constituencies')
-        : getRoute.current('Elections')}
+      href={constituencyFirst ? getRoute.current('Constituencies') : getRoute.current('Elections')}
       variant="main"
       icon="next"
       text={t('dynamic.intro.continue')}

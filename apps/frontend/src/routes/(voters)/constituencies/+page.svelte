@@ -100,7 +100,7 @@ See `+page.ts` for possible redirects.
       // Fall through to default navigation when whitelist rejects the value.
     }
     await goto(
-      appSettings.elections?.startFromConstituencyGroup
+      useSingleGroup
         ? // Reset any lingering electionIds which may have been left in the search param if a different constituency was seleced before
           getRoute.current({ route: 'Elections', constituencyId, electionId: undefined })
         : getRoute.current({ route: 'Questions', constituencyId })

@@ -40,7 +40,7 @@ Everything that differs between entity types is a text whose key the page builds
   } from '#lib/contestant/nominations/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { electionsHeldIn } from '#lib/routes/index.ts';
+  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import {
     afterElections,
@@ -91,11 +91,14 @@ Everything that differs between entity types is a text whose key the page builds
 
   /** The elections listed: while a constituency group is chosen first, those held in the constituencies the address names. */
   const elections = $derived(
-    contestantCtx.appSettings.elections?.startFromConstituencyGroup
-      ? electionsHeldIn({
-          elections: admissible,
-          constituencies: constituenciesOf(contestantCtx.dataRoot, data.nominationSelection.constituencyIds)
-        })
+    usesSingleConstituencyGroup({
+      appSettings: contestantCtx.appSettings,
+      constituencyGroups: contestantCtx.dataRoot.constituencyGroups
+    })
+      ? contestantCtx.dataRoot.getElectionsHeldIn(
+          constituenciesOf(contestantCtx.dataRoot, data.nominationSelection.constituencyIds),
+          admissible
+        )
       : admissible
   );
 
