@@ -61,6 +61,8 @@ export function unansweredQuestionsOf<TQuestion extends AnswerableQuestion>(
   locale: string
 ): Array<TQuestion> {
   if (!answers) return [...questions];
-  const parsed = parseAnswers(answers, locale, { resolveImage: (stored) => ({ url: stored.path }) });
+  const parsed = parseAnswers(answers, locale, {
+    resolveImage: (stored) => (stored.path ? { url: stored.path } : undefined)
+  });
   return questions.filter((question) => !question.isAnswered(parsed?.[question.id]));
 }
