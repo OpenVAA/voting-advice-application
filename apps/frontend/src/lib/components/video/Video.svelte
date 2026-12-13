@@ -107,6 +107,11 @@ If not provided, the `video` element will be hidden until these properties are p
    * A small margin in seconds within which the video is treated as being at the end
    */
   const END_EPS = 0.05;
+  /**
+   * The colours of the overlay controls. They sit on the footage rather than on the page, so they are the same in both themes. Over white footage, the control colour on its button backdrop (`VIDEO_CONTROL` at 30 % over the scrim) has a contrast of 3.4:1, and on the scrim alone 7.0:1. The scrim is solid up to 70 % of its height so that it lies under the whole icon.
+   */
+  const VIDEO_SCRIM = 'rgb(0 0 0 / 0.65)';
+  const VIDEO_CONTROL = '#ffffff';
 
   ////////////////////////////////////////////////////////////////////////////////
   // PUBLIC PROPERTIES
@@ -671,6 +676,8 @@ If not provided, the `video` element will be hidden until these properties are p
   )}
   class:hidden={!hasContent}
   style:--video-aspectRatio={aspectRatio}
+  style:--video-scrim={VIDEO_SCRIM}
+  style:--video-control={VIDEO_CONTROL}
   style:max-height="min(36rem, calc(100vw / var(--video-aspectRatio))"
   style:min-width="min(100%, calc(36rem * var(--video-aspectRatio)))">
   <!-- Show video button if transcript visible -->
@@ -744,94 +751,94 @@ If not provided, the `video` element will be hidden until these properties are p
           onclickcapture={() => screenJump(-1)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm active:from-neutral w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:to-50%"
+          class="duration-sm active:from-[var(--video-scrim)] w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-r active:to-50%"
           ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
         <button
           onclick={tryUnmute}
           onclickcapture={() => screenJump(0)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm active:via-neutral w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-50%"
+          class="duration-sm active:via-[var(--video-scrim)] w-[33.333%] grow-1 opacity-20 transition-colors active:bg-gradient-to-r active:from-transparent active:via-50%"
           ><span class="sr-only">{t('components.video.jumpBack')}</span></button>
         <button
           onclick={tryUnmute}
           onclickcapture={() => screenJump(+1)}
           aria-hidden="true"
           tabindex="-1"
-          class="duration-sm active:from-neutral w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:to-50%"
+          class="duration-sm active:from-[var(--video-scrim)] w-[33.333%] opacity-20 transition-colors active:bg-gradient-to-l active:to-50%"
           class:hidden={atEnd}><span class="sr-only">{t('components.video.jumpForward')}</span></button>
       </div>
 
       <!-- Icon buttons -->
       <div
         class="px-sm flex items-center justify-between py-4 {!hideControls || hideControls.length === 0
-          ? "before:from-neutral before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-50% before:opacity-50 before:content-['']"
+          ? "before:from-[var(--video-scrim)] before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-70% before:content-['']"
           : ''}">
         {#if !hideControls?.includes('transcript')}
           <Button
             variant="icon"
-            color="white"
+            color={null}
             icon="videoOn"
             onclick={() => toggleTranscript(true)}
             text={t('components.video.showTranscript')}
-            class="rounded-full bg-white/30 active:bg-white" />
+            class="rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('captions')}
           <Button
             variant="icon"
-            color="white"
+            color={null}
             icon={textTracksHidden ? 'subtitlesOff' : 'subtitlesOn'}
             onclick={() => {
               tryUnmute();
               toggleCaptions();
             }}
             text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
-            class="relative rounded-full bg-white/30 active:bg-white" />
+            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('skip')}
           <Button
             variant="icon"
-            color="white"
+            color={null}
             icon="skipPrevious"
             onclick={() => {
               tryUnmute();
               jump(-1);
             }}
             text={t('components.video.jumpBack')}
-            class="relative rounded-full bg-white/30 {jumpBackPressed ? 'bg-white' : ''} active:bg-white" />
+            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 {jumpBackPressed ? 'bg-[var(--video-control)]' : ''} active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('pause')}
           <Button
             variant="icon"
-            color="white"
+            color={null}
             icon={playButtonAction}
             onclick={() => {
               tryUnmute();
               togglePlay();
             }}
             text={t(`components.video.${playButtonAction}`)}
-            class="relative rounded-full bg-white/30 {togglePlayPressed ? 'bg-white' : ''} active:bg-white" />
+            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 {togglePlayPressed ? 'bg-[var(--video-control)]' : ''} active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('skip')}
           <Button
             variant="icon"
-            color="white"
+            color={null}
             icon="skipNext"
             onclick={() => {
               tryUnmute();
               jump(+1);
             }}
             text={t('components.video.jumpForward')}
-            class="relative rounded-full bg-white/30 {jumpForwardPressed ? 'bg-white' : ''}  active:bg-white" />
+            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 {jumpForwardPressed ? 'bg-[var(--video-control)]' : ''}  active:bg-[var(--video-control)]" />
         {/if}
         {#if !hideControls?.includes('mute')}
           <Button
             variant="icon"
-            color="white"
+            color={null}
             icon={muted ? 'soundOff' : 'soundOn'}
             onclick={() => toggleSound()}
             text={t(`components.video.${muted ? 'unmute' : 'mute'}`)}
-            class="relative rounded-full bg-white/30 active:bg-white" />
+            class="relative rounded-full text-[var(--video-control)] bg-[var(--video-control)]/30 active:bg-[var(--video-control)]" />
         {/if}
       </div>
 
@@ -851,7 +858,7 @@ If not provided, the `video` element will be hidden until these properties are p
     <Loading
       inline
       size="md"
-      class="duration-sm absolute top-[3.1rem] right-[0.8rem] !text-white transition-all
+      class="duration-sm absolute top-[3.1rem] right-[0.8rem] !text-[var(--video-control)] transition-all
         {status === 'waiting' || status === 'error-pending' ? '' : 'opacity-0'}" />
 
     <!-- Error message -->
