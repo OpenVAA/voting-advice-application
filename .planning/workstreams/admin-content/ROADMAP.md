@@ -144,7 +144,7 @@ Plans:
 **Plans**: 5 plans
 - [x] 244-01-PLAN.md — v1 zod schema, error codes, version-first coded parse, per-type preflight, mappers to bulk_import items and from stored rows (wave 1)
 - [x] 244-02-PLAN.md — bulk_import scope link keys `elections`/`constituencies` on question items, migration 00029 + pgTAP 80, dev-seed `BULK_IMPORT_LINK_KEYS` parity, targeted E2E (wave 2; starts only once 243-01's 00028 is on origin)
-- [ ] 244-03-PLAN.md — CSV reader moved to app-shared with codes, table flatten/unflatten with per-type round trip, package-root export, bundle measurement, voter-journey (wave 3)
+- [x] 244-03-PLAN.md — CSV reader moved to app-shared with codes, table flatten/unflatten with per-type round trip, package-root export, bundle measurement, voter-journey (wave 3)
 - [ ] 244-04-PLAN.md — dev-seed fan-out suppression and Pass 0 conflict guard, interchange `.json`/`.csv` loader with prefix, enum parity, live integration test, targeted E2E (wave 4)
 - [ ] 244-05-PLAN.md — database/data skills, number re-check against v2.20, v2.18 and 243, phase full E2E run 244-full (wave 5)
 
@@ -229,7 +229,7 @@ Plans:
 | 241. Admin Kit and Existing Pages Migrated | v2.21 | 6/10 | In progress | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
-| 244. Question Interchange Format | v2.21 | 2/5 | In progress | - |
+| 244. Question Interchange Format | v2.21 | 3/5 | In progress | - |
 | 245. Category and Question Management | v2.21 | 0/TBD | Not started | - |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
