@@ -59,3 +59,5 @@ discovery reaches. `plan-examples`, `test-modules` and `test-bootstrap` are unch
   `infra/envs/prod/eu/aws` and a `.tf`-less `infra/envs/staging/docs`, failed before the script change (2 failed /
   25 passed) and pass after it (27 / 27; the infra suite 1046 / 1046).
 - On this tree, against a stub `terraform`, it validates the same 8 roots as before.
+- Live check for the first CI run (added at the phase close, 2026-12-13): `infra-validate` is green, and its validate
+  step lists the same 8 roots (`validated 8 roots`) that the stub run found here.

@@ -46,3 +46,7 @@ Neither needs a run or a deploy of its own.
 The line is unchanged in main.yaml at this phase's tip: `e2e-visual` carries `timeout-minutes: 15` with its comment.
 No CI run was triggered from this workstream, so no run has used it yet. The todo closes when the next main.yaml run
 shows `e2e-visual` green under the 15-minute limit and the next push to `deploy/staging` carries the line.
+
+The same first run is also the live check of plan 07's `--no-restore` on this job's wrapper run (and on e2e-tests'
+consent-free run): the run's `restore.txt` reads `restore: skipped (--no-restore)`, the wrapper exits 0 rather than 9,
+and "Stop Supabase" then stops the stack (noted at the phase close, 2026-12-13).
