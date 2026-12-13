@@ -72,11 +72,12 @@ describe('expected_workers', () => {
 
 describe('the mirrored expression', () => {
   it('matches the workers line of tests/playwright.config.ts', () => {
+    // Only the config's own top-level `workers` property, indented one level inside `defineConfig`; a project's `workers` sits deeper.
     const workersLines = fs
       .readFileSync(CONFIG, 'utf8')
       .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.startsWith('workers:'));
+      .filter((line) => /^ {2}workers:/.test(line))
+      .map((line) => line.trim());
     expect(
       workersLines,
       'tests/playwright.config.ts changed its workers expression: change config_workers in tests/scripts/e2e-run.sh to match, then this expression'
