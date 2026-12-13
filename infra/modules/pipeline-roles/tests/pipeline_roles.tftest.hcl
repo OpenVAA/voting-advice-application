@@ -378,6 +378,32 @@ run "edge_tag_scope" {
     ])
     error_message = "acm:RequestCertificate must be limited to the frontend's two names and to the root's region and us-east-1."
   }
+
+  assert {
+    condition = length(flatten([
+      for p in [
+        aws_iam_policy.deploy_network.policy,
+        aws_iam_policy.deploy_load_balancing.policy,
+        aws_iam_policy.deploy_ecs.policy,
+        aws_iam_policy.deploy_pass_role.policy,
+        aws_iam_policy.deploy_edge.policy,
+        aws_iam_policy.deploy_dns.policy,
+        aws_iam_policy.deploy_observability.policy,
+        aws_iam_policy.deploy_scaling.policy,
+        aws_iam_policy.deploy_alert.policy,
+        ] : [
+        for s in jsondecode(p).Statement : s
+        if length([for a in flatten([s.Action]) : a if can(regex("^cloudfront:.*Function", a))]) > 0
+        || length([for r in flatten([s.Resource]) : r if strcontains(r, ":function/")]) > 0
+      ]
+    ])) == 0
+    error_message = "With tenant_zone unset no deploy policy may name a CloudFront Function action or a function resource."
+  }
+
+  assert {
+    condition     = output.tenant_zone == null
+    error_message = "With tenant_zone unset the tenant_zone output must be null."
+  }
 }
 
 run "scaling_scope" {
@@ -543,4 +569,144 @@ run "second_prefix_names" {
     condition     = strcontains(aws_iam_policy.deploy_dns.description, "in the nuorten-2027 zone")
     error_message = "The DNS policy's description must name the deployment's zone."
   }
+}
+
+run "tenant_zone" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.staging.openvaa.org"
+    viewer_host_function_calls = [
+      "cloudfront:CreateFunction",
+      "cloudfront:UpdateFunction",
+      "cloudfront:PublishFunction",
+      "cloudfront:DescribeFunction",
+      "cloudfront:GetFunction",
+      "cloudfront:DeleteFunction",
+    ]
+  }
+
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_edge.policy).Statement :
+      toset(flatten([s.Condition["ForAllValues:StringEquals"]["acm:DomainNames"]])) == toset(["staging.openvaa.org", "origin.staging.openvaa.org", "*.vaa.staging.openvaa.org"])
+      if contains(flatten([s.Action]), "acm:RequestCertificate")
+    ])
+    error_message = "With a tenant zone acm:RequestCertificate must be limited to the frontend's two names and *.<tenant_zone>."
+  }
+
+  # Route 53 gives the condition key a record name with its asterisk written as the octal escape \052.
+  assert {
+    condition = alltrue([
+      for s in jsondecode(aws_iam_policy.deploy_dns.policy).Statement :
+      flatten([s.Resource]) == ["arn:aws:route53:::hostedzone/Z00000000000000000001"]
+      && toset(flatten([s.Condition["ForAllValues:StringEquals"]["route53:ChangeResourceRecordSetsRecordTypes"]])) == toset(["A", "AAAA", "CNAME"])
+      && toset(flatten([s.Condition["ForAllValues:StringLike"]["route53:ChangeResourceRecordSetsNormalizedRecordNames"]])) == toset(["staging.openvaa.org", "origin.staging.openvaa.org", "_*.staging.openvaa.org", "\\052.vaa.staging.openvaa.org"])
+      if contains(flatten([s.Action]), "route53:ChangeResourceRecordSets")
+    ])
+    error_message = "With a tenant zone record changes must be limited to the one zone, the three record types, the frontend's names and the wildcard name of the tenant zone."
+  }
+
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_policy.deploy_edge.policy).Statement :
+      { resources = flatten([s.Resource]), actions = toset(flatten([s.Action])), conditions = try(s.Condition, null) }
+      if length([for a in flatten([s.Action]) : a if can(regex("^cloudfront:.*Function", a))]) > 0
+      || length([for r in flatten([s.Resource]) : r if strcontains(r, ":function/")]) > 0
+      ] == [{
+        resources  = ["arn:aws:cloudfront::000000000000:function/openvaa-staging-viewer-host"]
+        actions    = toset(var.viewer_host_function_calls)
+        conditions = null
+    }]
+    error_message = "Exactly one statement of the edge policy may reach a CloudFront Function: the six function calls on <name_prefix>-<environment>-viewer-host, and nothing wider."
+  }
+
+  assert {
+    condition = one([
+      for s in jsondecode(aws_iam_policy.deploy_edge.policy).Statement : s.Sid
+      if contains(flatten([s.Action]), "cloudfront:CreateFunction")
+    ]) == "ManageViewerHostFunction"
+    error_message = "The function statement must be ManageViewerHostFunction."
+  }
+
+  assert {
+    condition = length(flatten([
+      for p in [
+        aws_iam_policy.deploy_network.policy,
+        aws_iam_policy.deploy_load_balancing.policy,
+        aws_iam_policy.deploy_ecs.policy,
+        aws_iam_policy.deploy_pass_role.policy,
+        aws_iam_policy.deploy_dns.policy,
+        aws_iam_policy.deploy_observability.policy,
+        aws_iam_policy.deploy_scaling.policy,
+        aws_iam_policy.deploy_alert.policy,
+        ] : [
+        for s in jsondecode(p).Statement : s
+        if length([for a in flatten([s.Action]) : a if can(regex("^cloudfront:", a))]) > 0
+      ]
+    ])) == 0
+    error_message = "No policy but the edge policy may name a CloudFront action."
+  }
+
+  assert {
+    condition = alltrue([
+      for p in [
+        aws_iam_policy.deploy_network.policy,
+        aws_iam_policy.deploy_load_balancing.policy,
+        aws_iam_policy.deploy_ecs.policy,
+        aws_iam_policy.deploy_pass_role.policy,
+        aws_iam_policy.deploy_edge.policy,
+        aws_iam_policy.deploy_dns.policy,
+        aws_iam_policy.deploy_observability.policy,
+        aws_iam_policy.deploy_scaling.policy,
+        aws_iam_policy.deploy_alert.policy,
+      ] : length(replace(p, "/\\s/", "")) <= 6144
+    ])
+    error_message = "A deploy policy exceeds 6,144 characters with a tenant zone set, white space not counted."
+  }
+
+  assert {
+    condition     = output.tenant_zone == "vaa.staging.openvaa.org"
+    error_message = "The tenant_zone output must be the zone the deploy role is granted."
+  }
+}
+
+run "tenant_zone_refuses_the_domain_itself" {
+  command = plan
+
+  variables {
+    tenant_zone = "staging.openvaa.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_name_outside_the_domain" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.other.example"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_wildcard" {
+  command = plan
+
+  variables {
+    tenant_zone = "*.vaa.staging.openvaa.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_scheme" {
+  command = plan
+
+  variables {
+    tenant_zone = "https://vaa.staging.openvaa.org"
+  }
+
+  expect_failures = [var.tenant_zone]
 }
