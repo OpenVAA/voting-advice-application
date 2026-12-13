@@ -100,7 +100,7 @@ See the `<ModalContainer>` component documentation for more information.
   holdOpen={holdOpen ?? false}
   bind:isOpen>
   <div class="modal-box {boxClass ?? ''}">
-    <h2 class="mb-lg text-center">{title}</h2>
+    <h2 class="mb-lg px-48 text-center">{title}</h2>
     {@render children?.()}
     {#if actions}
       <div class="modal-action justify-center">

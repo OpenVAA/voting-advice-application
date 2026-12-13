@@ -109,7 +109,7 @@ If not provided, the `video` element will be hidden until these properties are p
    */
   const END_EPS = 0.05;
   /**
-   * The colours of the overlay controls. They sit on the footage rather than on the page, so they are the same in both themes. Over white footage, the control colour on its button backdrop (`VIDEO_CONTROL` at 30 % over the scrim) has a contrast of 3.4:1, and on the scrim alone 7.0:1. The scrim is solid up to 70 % of its height so that it lies under the whole icon.
+   * The colours of the overlay controls. They sit on the footage rather than on the page, so they are the same in both themes. Over white footage, the control colour on its button backdrop (`VIDEO_CONTROL` at 30 % over the scrim) has a contrast of 3.4:1, and on the scrim alone 7.0:1. The scrim is solid up to 70 % of its height so that it lies under the whole icon. While a control is pressed its backdrop is the solid control colour, so its icon turns black, fixed for the same reason.
    */
   const VIDEO_SCRIM = 'rgb(0 0 0 / 0.65)';
   const VIDEO_CONTROL = '#ffffff';
@@ -790,7 +790,7 @@ If not provided, the `video` element will be hidden until these properties are p
             icon="videoOn"
             onclick={() => toggleTranscript(true)}
             text={t('components.video.showTranscript')}
-            class="rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)]" />
+            class="rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)] active:text-black" />
         {/if}
         {#if !hideControls?.includes('captions')}
           <Button
@@ -802,7 +802,7 @@ If not provided, the `video` element will be hidden until these properties are p
               toggleCaptions();
             }}
             text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
-            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)] active:text-black" />
         {/if}
         {#if !hideControls?.includes('skip')}
           <Button
@@ -815,8 +815,8 @@ If not provided, the `video` element will be hidden until these properties are p
             }}
             text={t('components.video.jumpBack')}
             class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] {jumpBackPressed
-              ? 'bg-[var(--video-control)]'
-              : ''} active:bg-[var(--video-control)]" />
+              ? 'bg-[var(--video-control)] text-black'
+              : ''} active:bg-[var(--video-control)] active:text-black" />
         {/if}
         {#if !hideControls?.includes('pause')}
           <Button
@@ -829,8 +829,8 @@ If not provided, the `video` element will be hidden until these properties are p
             }}
             text={t(`components.video.${playButtonAction}`)}
             class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] {togglePlayPressed
-              ? 'bg-[var(--video-control)]'
-              : ''} active:bg-[var(--video-control)]" />
+              ? 'bg-[var(--video-control)] text-black'
+              : ''} active:bg-[var(--video-control)] active:text-black" />
         {/if}
         {#if !hideControls?.includes('skip')}
           <Button
@@ -843,8 +843,8 @@ If not provided, the `video` element will be hidden until these properties are p
             }}
             text={t('components.video.jumpForward')}
             class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] {jumpForwardPressed
-              ? 'bg-[var(--video-control)]'
-              : ''}  active:bg-[var(--video-control)]" />
+              ? 'bg-[var(--video-control)] text-black'
+              : ''}  active:bg-[var(--video-control)] active:text-black" />
         {/if}
         {#if !hideControls?.includes('mute')}
           <Button
@@ -853,7 +853,7 @@ If not provided, the `video` element will be hidden until these properties are p
             icon={muted ? 'soundOff' : 'soundOn'}
             onclick={() => toggleSound()}
             text={t(`components.video.${muted ? 'unmute' : 'mute'}`)}
-            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)]" />
+            class="relative rounded-full bg-[var(--video-control)]/30 text-[var(--video-control)] active:bg-[var(--video-control)] active:text-black" />
         {/if}
       </div>
 
@@ -886,7 +886,7 @@ If not provided, the `video` element will be hidden until these properties are p
         role="status"
         aria-live="polite"
         transition:fade={{ duration: prefersReducedMotion() ? 0 : undefined }}
-        class="bg-base-100 p-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] grid justify-items-center rounded-md">
+        class="bg-base-100 py-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] grid justify-items-center rounded-md px-48">
         <Icon name="warning" />
         <div class="mt-sm text-center">
           {t('components.video.error')}
