@@ -168,7 +168,7 @@ packages/dev-seed/src/
 apps/supabase/supabase/
 ├── schema/501-bulk-operations.sql        # bulk_import item loop: scope link keys
 ├── migrations/00029_bulk_import_question_scope_links.sql  (+ manifest entry)
-└── tests/database/79-bulk-import-question-scope-links.test.sql
+└── tests/database/80-bulk-import-question-scope-links.test.sql
 ```
 The folder name `data/interchange/` vs placing the schema in `data/schemas/` is discretionary; `data/schemas/` today holds stored-shape and RPC-reply schemas, so a sibling folder keeps the interchange logic (table, mapper) together.
 
@@ -530,7 +530,7 @@ All five are decided in 244-01's objective ("Decisions recorded here"), at this 
 | IO-01 (SC1) | Valid v1 doc for every question type and category type parses; unknown version → `unsupported_version`; wrong marker → `unsupported_format`; uuid reference → `uuid_reference`; `project_id`/`id`/`category_id`/`election_ids` → `forbidden_key`; unknown key → `unknown_key`; no issue carries an English message field | unit | `yarn workspace @openvaa/app-shared test:unit -- questionInterchange` | ❌ Wave 0 |
 | IO-01 (SC1) | Per-type preflight: choices required/refused, ≥2, unique ids, ranking non-blank string ids, ranking and multiple-choice bounds | unit | same | ❌ Wave 0 |
 | IO-01 (SC1) | Every zod issue code maps to an interchange code (exhaustive switch; type-level) | unit + typecheck | `yarn workspace @openvaa/app-shared typecheck` | ❌ Wave 0 |
-| IO-01 (SC2) | `bulk_import` resolves `elections`/`constituencies` on both collections into `election_ids`/`constituency_ids`; refuses non-array, foreign-project uuid, unknown external id, both forms together; `[]` writes `[]`; absent leaves the column; works as service role and project admin | pgTAP | `supabase test db` (file `79-bulk-import-question-scope-links.test.sql`) | ❌ Wave 0 |
+| IO-01 (SC2) | `bulk_import` resolves `elections`/`constituencies` on both collections into `election_ids`/`constituency_ids`; refuses non-array, foreign-project uuid, unknown external id, both forms together; `[]` writes `[]`; absent leaves the column; works as service role and project admin | pgTAP | `supabase test db` (file `80-bulk-import-question-scope-links.test.sql`) | ❌ Wave 0 |
 | IO-01 (SC2) | `IMPORT_LINK_KEYS` equals the SQL in both directions; `permittedKeys('questions')` admits `elections`/`constituencies`; row with both `_elections` and `elections` refused | unit (SQL-reading) | `yarn workspace @openvaa/dev-seed test:unit -- permittedKeys` | ✅ file exists, cases ❌ |
 | IO-01 (SC2) | Fan-out does not overwrite a bare `elections` scope | unit | `yarn workspace @openvaa/dev-seed test:unit -- pipeline` | ✅ file exists, case ❌ |
 | IO-01 (SC3) | Round trip doc → table → CSV bytes → table → doc per question type (10) and category type (3), with `infoSections`, `terms`, multiline `info`, 2+ locales, numeric and string choice ids | unit | `yarn workspace @openvaa/app-shared test:unit -- questionInterchangeTable` | ❌ Wave 0 |
@@ -551,7 +551,7 @@ Negative controls (standing rule: a guard counts once seen failing): run the new
 ### Wave 0 Gaps
 - [ ] `packages/app-shared/src/data/interchange/*.test.ts` — schema, parse, table, mapper
 - [ ] `packages/app-shared/src/utils/csv.test.ts` — moved reader/writer cases plus code results
-- [ ] `apps/supabase/supabase/tests/database/79-bulk-import-question-scope-links.test.sql`
+- [ ] `apps/supabase/supabase/tests/database/80-bulk-import-question-scope-links.test.sql`
 - [ ] new cases in `packages/dev-seed/tests/template/permittedKeys.test.ts`, `tests/pipeline.test.ts`, `tests/cli/resolve-template.test.ts`
 - [ ] `packages/dev-seed/tests/integration/interchange.integration.test.ts` + a fixture JSON covering all 10 types
 - Framework install: none
