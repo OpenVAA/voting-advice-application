@@ -715,6 +715,37 @@ runs under Node, so the first apply of a tenant zone is the first observation of
 - how long the replacement of the viewer certificate and the update of the distribution take, and
   that viewers of the domain are served throughout.
 
+### Supabase redirect entries
+
+The deployment's Supabase root takes the same `tenant_zone`. With it, the redirect allow list the
+module sends is the public origin's two confirm-page entries followed by two more on one wildcard
+host:
+
+```
+https://<domain>/auth/confirm
+https://<domain>/*/auth/confirm
+https://*.<tenant_zone>/auth/confirm
+https://*.<tenant_zone>/*/auth/confirm
+```
+
+"One wildcard redirect entry" is read here as one wildcard host whose list does not grow with the
+number of projects, not as a single entry ending in `/**`: the path stays pinned to the confirm
+page. The auth service's `*` stops at a dot and at a slash, so the entries admit exactly one label
+in front of the zone, with or without one locale prefix, and nothing else on that host. A new
+subdomain needs no change of the settings.
+
+`site_url` and the Edge Functions' `SITE_URL` stay the public origin. The plan of a Supabase root
+that sets the input shows one change, `uri_allow_list` inside the auth settings, and
+`infra/scripts/probe-hosted.mjs` expects the same four entries of a root that sets it. The
+hosted-settings parity guard holds the value to a bare lower-case DNS name that is no loopback
+name and no address, passed on by the root's module call.
+
+Not yet observed on a hosted project:
+
+- that the hosted API accepts a redirect entry with a wildcard in its host;
+- that the hosted auth service's version matches the wildcard as the entries assume: one label
+  for a `*` in the host, one path segment for a `*` in the path.
+
 ## Example environment
 
 ← guide: [Deployment § Fork and configure](https://openvaa.org/developers-guide/deployment#fork-and-configure)

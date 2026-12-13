@@ -6,8 +6,8 @@
  * What it requires: the security-relevant API and auth settings of a hosted Supabase project, as the Terraform module
  * sends them, are the settings the local stack runs the test suite with, or stricter where stricter is safe. The local
  * side is `apps/supabase/supabase/config.toml`. The hosted side is `infra/modules/supabase/hosted-settings.json`, which
- * the module encodes, plus the origin and the two hook switches that each Supabase root passes to the module, read from
- * its `.tf` files and its tracked `terraform.tfvars`. A Supabase root is a directory `infra/envs/<env>/<root>` that is
+ * the module encodes, plus the origin, the tenant zone and the two hook switches that each Supabase root passes to the
+ * module, read from its `.tf` files and its tracked `terraform.tfvars`. A Supabase root is a directory `infra/envs/<env>/<root>` that is
  * named `supabase` or whose `.tf` files call the module. The frontend's page size, `dataAdapter.pageSize` in
  * `packages/app-shared/src/settings/staticSettings.ts`, is a third channel for one key.
  *
@@ -20,7 +20,11 @@
  *   differs by design       The hosted value is different on purpose and is held to a rule instead: the site address is
  *                           each root's `public_origin`, an https origin with no path that is not a loopback host; the
  *                           redirect allow list is that origin followed by each of two fixed callback paths, each the
- *                           path suffix of a local entry, none with `**`, a trailing `*` or a `*` in the host.
+ *                           path suffix of a local entry, none with `**`, a trailing `*` or a `*` in the host. The one
+ *                           wildcard host is the module's own: a root that sets `tenant_zone` adds
+ *                           `https://*.<tenant_zone>` with the same two paths, and the zone is held to a rule of its
+ *                           own: a bare lower-case DNS name of at least two labels, not a loopback name and not an
+ *                           address.
  *   not compared            A local switch or port, a limit sized for the test suite, a setting inert while its
  *                           provider is off, or a setting the hosted API is not yet known to accept. Each row says why.
  *
@@ -44,8 +48,11 @@
  * `terraform.tfvars` fails unless it carries a trailing comment beginning `hook off until` and giving the reason; such
  * a root passes and is named in the census for that hook. A default of `false`, in the root or in the module, fails
  * with no exception, and so does a value that no tracked file holds. The origin is read from the same call:
- * `var.public_origin` is the root's `terraform.tfvars` assignment, and a plain string is the origin itself. A later
- * variable that can switch a compared key off must be given the same rule here: add it to the list of hook switches.
+ * `var.public_origin` is the root's `terraform.tfvars` assignment, and a plain string is the origin itself. The tenant
+ * zone is optional and is read from the same call: `var.tenant_zone` is the root's `terraform.tfvars` assignment, a
+ * plain string is the zone itself, and a call that omits the argument or passes `null` sends none. A zone that
+ * `terraform.tfvars` assigns and the call does not pass on fails, because the tracked value is then not the value sent.
+ * A later variable that can switch a compared key off must be given the same rule here: add it to the list of hook switches.
  *
  * While the send-email hook is on, the hosted auth service sends no mail of its own: the hook's function takes every
  * mail and sends none, and the application's own function sends the mails. The hosted SMTP settings and mail rate
@@ -405,7 +412,7 @@ const ROWS = [
     key: 'additional_redirect_urls',
     cls: 'design',
     compare: 'redirects',
-    why: 'the hosted redirect allow list is the origin followed by two fixed callback paths; a wildcard there turns a closed redirect boundary into an open one'
+    why: 'the hosted redirect allow list is the origin, and the one-label wildcard host of a tenant zone when a root sets one, each followed by two fixed callback paths; any other wildcard there turns a closed redirect boundary into an open one'
   },
   // not compared
   ...none('api', ['enabled', 'port'], 'a local service switch and port'),
@@ -464,6 +471,13 @@ const HOSTED_ONLY = [
 const LOCAL_ONLY_REDIRECTS = [
   { entry: 'https://127.0.0.1:3000', why: "the CLI template's default; no app here serves it" }
 ];
+
+/** The finding id of a root's tenant zone, which no local key corresponds to. */
+const TENANT_ZONE_ID = 'auth/tenant_zone';
+
+/** Why a tenant zone is held to its rule. */
+const TENANT_ZONE_WHY =
+  'the module turns a tenant zone into the redirect host https://*.<tenant_zone>, so anything but a bare DNS name of a zone the deployment controls widens where a sign-in link may be sent';
 
 /** How many callback paths the hosted allow list is built from. */
 const REDIRECT_PATH_COUNT = 2;
@@ -871,6 +885,11 @@ export function check(inputs) {
       const origin = resolveOrigin({ call, where, root, tfvarsOrigin: vars.origin });
       if (origin.finding) report(origin.finding.file, 'auth/site_url', origin.finding.what);
       else origins.push({ root: where, ...origin.origin });
+      const zone = resolveTenantZone({ call, where, root, tfvarsZone: vars.tenantZone });
+      if (zone.finding) report(zone.finding.file, TENANT_ZONE_ID, zone.finding.what);
+      else if (zone.zone !== null)
+        for (const problem of tenantZoneProblems(zone.zone.value))
+          report(zone.zone.file, TENANT_ZONE_ID, `${problem} — ${TENANT_ZONE_WHY}`);
       for (const { variable, id } of HOOK_SWITCHES) {
         const value = resolveSwitch({
           variable,
@@ -1023,21 +1042,30 @@ function readBoolDefault(files, variable) {
 }
 
 /**
- * `public_origin` and each hook switch of one root's variable file, by the line reads of `scripts/lib/tfvars.mjs`.
+ * `public_origin`, `tenant_zone` and each hook switch of one root's variable file, by the line reads of
+ * `scripts/lib/tfvars.mjs`.
  *
- * @returns `origin` (a string or null), `hooks` (per switch variable, `{ value, comment }` or null) and `problems`.
+ * @returns `origin` (a string or null), `tenantZone` (a string or null), `hooks` (per switch variable,
+ *   `{ value, comment }` or null) and `problems`.
  */
 function readRootVariables(text) {
   const problems = [];
   const origin = readTfvarsString(text, 'public_origin');
   if (!origin.ok) problems.push({ id: 'auth/site_url', what: origin.what });
+  const tenantZone = readTfvarsString(text, 'tenant_zone');
+  if (!tenantZone.ok) problems.push({ id: TENANT_ZONE_ID, what: tenantZone.what });
   const hooks = {};
   for (const { variable, id } of HOOK_SWITCHES) {
     const hook = readTfvarsBool(text, variable);
     if (!hook.ok) problems.push({ id, what: hook.what });
     hooks[variable] = hook.ok && hook.value !== null ? { value: hook.value, comment: hook.comment } : null;
   }
-  return { origin: origin.ok ? origin.value : null, hooks, problems };
+  return {
+    origin: origin.ok ? origin.value : null,
+    tenantZone: tenantZone.ok ? tenantZone.value : null,
+    hooks,
+    problems
+  };
 }
 
 /** A module source that names the Supabase module. */
@@ -1174,6 +1202,43 @@ function resolveOrigin({ call, where, root, tfvarsOrigin }) {
   };
 }
 
+/**
+ * The tenant zone one call of the module sends: the root's `terraform.tfvars` assignment when the call passes
+ * `var.tenant_zone`, the string itself when it passes a string literal, and none when it omits the argument or passes
+ * `null`. A zone the variable file assigns must be the one the call sends.
+ *
+ * @returns `{ zone: { file, value } }`, `{ zone: null }` when the call sends none, or `{ finding: { file, what } }`.
+ */
+function resolveTenantZone({ call, where, root, tfvarsZone }) {
+  const args = call.args.filter((a) => a.name === 'tenant_zone');
+  if (args.length > 1)
+    return {
+      finding: { file: call.file, what: `${where} passes tenant_zone ${args.length} times to the module, not once` }
+    };
+  const value = args[0]?.value;
+  if (value === 'var.tenant_zone')
+    return { zone: tfvarsZone === null ? null : { file: root.tfvars.file, value: tfvarsZone } };
+  const literal = value === undefined ? null : /^"([^"\\$%]*)"$/.exec(value);
+  if (value !== undefined && value !== 'null' && literal === null)
+    return {
+      finding: {
+        file: call.file,
+        what: `${where} passes tenant_zone = ${value} to the module; only var.tenant_zone, a plain string or null can be read, so the tenant zone cannot be checked`
+      }
+    };
+  if (tfvarsZone !== null)
+    return {
+      finding: {
+        file: call.file,
+        what:
+          literal === null
+            ? `${where} assigns tenant_zone ${show(tfvarsZone)} in its terraform.tfvars and does not pass tenant_zone = var.tenant_zone to the module, so the tracked value is not the value sent`
+            : `${where} assigns tenant_zone ${show(tfvarsZone)} in its terraform.tfvars and passes ${show(literal[1])} to the module, so the tracked value is not the value sent`
+      }
+    };
+  return { zone: literal === null ? null : { file: call.file, value: literal[1] } };
+}
+
 // ── Comparing ──
 
 const show = (v) => JSON.stringify(v);
@@ -1193,17 +1258,35 @@ function originProblems(origin) {
     problems.push(
       `${show(origin)} is not a bare origin (a path, a trailing slash, a query, a fragment, credentials or a non-canonical spelling)`
     );
-  // The fully qualified spelling `localhost.` names the same host.
-  const host = url.hostname.replace(/\.$/, '');
-  if (
+  if (isLoopbackHost(url.hostname)) problems.push(`${show(origin)} is a loopback host`);
+  return problems;
+}
+
+/** Whether a host, as a URL spells it, names this machine. The fully qualified spelling `localhost.` names the same host. */
+function isLoopbackHost(hostname) {
+  const host = hostname.replace(/\.$/, '');
+  return (
     host === 'localhost' ||
     host.endsWith('.localhost') ||
     /^127\./.test(host) ||
     host === '[::1]' ||
     host === '0.0.0.0' ||
     host === '[::]'
-  )
-    problems.push(`${show(origin)} is a loopback host`);
+  );
+}
+
+/** A bare lower-case DNS name of at least two labels: no scheme, no wildcard, no trailing dot. */
+const BARE_DNS_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+
+/** Problems of one tenant zone under its rule. */
+function tenantZoneProblems(zone) {
+  const problems = [];
+  if (isLoopbackHost(zone)) problems.push(`tenant_zone ${show(zone)} is a loopback host`);
+  else if (/^[0-9.]+$/.test(zone)) problems.push(`tenant_zone ${show(zone)} is an address, not the name of a zone`);
+  else if (!BARE_DNS_NAME.test(zone))
+    problems.push(
+      `tenant_zone ${show(zone)} is not a bare lower-case DNS name of at least two labels (a scheme, a wildcard, upper case, a trailing dot or a single label)`
+    );
   return problems;
 }
 
