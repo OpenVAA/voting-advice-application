@@ -1,24 +1,30 @@
 /**
- * In-memory module-scoped UI-preference state for the video player.
+ * The voter's choices in the video player, held in memory for the page session.
  *
- * Holds the user's `muted`, `textTracksHidden` and `transcriptVisible` choices for the lifetime of the page session. These are NOT persisted to any storage, so they do not survive a page reload — they reset to their defaults on each fresh load.
+ * `muted` is whether the voter turned the sound off. `textTracksHidden` and `transcriptVisible` are `undefined` until the voter makes a choice, so a player falls back to its own `showCaptions` and `showTranscript` until then. The choices are kept in module state only: a page reload starts from these defaults.
  *
- * Exposes a `{ current, set, update }` rune handle (the project-standard Svelte 5 replacement for the old `svelte/store` mutable-store primitive).
+ * Exposes a `{ current, set, update }` rune handle.
  */
-let prefs = $state({
+export type VideoPreferences = {
+  muted: boolean;
+  textTracksHidden: boolean | undefined;
+  transcriptVisible: boolean | undefined;
+};
+
+let prefs = $state<VideoPreferences>({
   muted: false,
-  textTracksHidden: false,
-  transcriptVisible: false
+  textTracksHidden: undefined,
+  transcriptVisible: undefined
 });
 
 export const videoPreferences = {
-  get current(): typeof prefs {
+  get current(): VideoPreferences {
     return prefs;
   },
-  set(v: typeof prefs): void {
+  set(v: VideoPreferences): void {
     prefs = v;
   },
-  update(fn: (p: typeof prefs) => typeof prefs): void {
+  update(fn: (p: VideoPreferences) => VideoPreferences): void {
     prefs = fn(prefs);
   }
 };
