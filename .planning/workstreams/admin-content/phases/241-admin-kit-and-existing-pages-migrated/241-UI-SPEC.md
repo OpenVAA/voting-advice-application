@@ -5,6 +5,7 @@ status: draft
 shadcn_initialized: false
 preset: none
 created: "2026-12-13"
+revised: "2026-12-13"
 ---
 
 # Phase 241 — UI Design Contract
@@ -25,13 +26,18 @@ created: "2026-12-13"
 > `[D4]`, `[D-06]` … = the operator rulings in `REQUIREMENTS.md` and the decisions in `240-CONTEXT.md`.
 > `[computed]` = computed for this document from the theme tokens. `[not read]` = not established by reading;
 > listed under *What reading could not establish*. `[U-nn]` = a choice this document makes where no upstream
-> artefact decides it — **PROPOSED, operator to confirm** — collected at the end, each written at its ★ option.
+> artefact decides it — **PROPOSED, operator to confirm** — collected at the end, each written at its ★ option
+> (U-18 and U-19 excepted: recorded only, see there).
 > Frontend paths are relative to `apps/frontend/src/`; `R/` = `routes/admin/(protected)/`,
 > `E/` = `R/contestants/[entityType=servedEntityType]/[entityId=uuid]/`.
 >
 > **Non-interactive run, no `241-CONTEXT.md`.** Locked inputs: the roadmap's four success criteria, rulings
 > D1–D7 (above all D4: native HTML + DaisyUI, at most headless `bits-ui`, never its Dialog), `240-AUDIT.md`
 > (verdict: **no library**) and the v2.20 ownership table in `STATE.md`.
+>
+> **Revision 1 (checker round 1).** The fields-form save is retexted "Save names" / "Save names again"
+> (`[U-17]`); one focal action per page is named (*Focal Action per Page*); K2's scroll cap is a declared
+> viewport exception; dialog CTA labels (`[U-18]`) and the jobs failure copy (`[U-19]`) are recorded as proposals.
 
 ---
 
@@ -52,6 +58,7 @@ Facts read on the tree that the audit or the roadmap do not state, and what this
 | T-9 | Of the 11 `ButtonWithConfirmation`s, 6 are `confirmationType="inline"` (`RowActions` ×5, `NominationsPanel` per-row confirm) and 5 open a dialog (`JobDetails` abort job, `AccountSummary` detach, `NominationsPanel` confirm all, `R/jobs` emergency cleanup, `E/` confirm/unconfirm). | The 6 inline ones stay, per the components skill's rule "a destructive action on one item among several confirms inline"; the 5 dialog ones become `ConfirmDialog` `[U-03]`. |
 | T-10 | `expectNoAxeViolations` (`lib/testing/axe.ts`) runs WCAG 2.1 A/AA rules in jsdom with `color-contrast` disabled. | Unit axe checks prove structure and names; colour contrast is proved only by the E2E scans, so every kit state that can appear on a page must be reached by an E2E scan entry. |
 | T-11 | Admin specs locate dialogs with `getByRole('dialog')` and buttons by their page-owned message text (`messageOf(MESSAGES, 'actions.confirm')`). | Kit dialogs keep the native `<dialog>` role (no `role="alertdialog"` override) and take every action label from the caller. |
+| T-12 | The fields-form save button is `data-testid="admin-contestant-fields-save"` (`EntityFieldsForm.svelte`; `tests/tests/utils/adminContestantsData.ts` `fieldsSave`); no E2E spec matches its text. Its unit test asserts the **key** `adminApp.contestants.actions.saveAgain`, not the English text. | Retexting `actions.save` / `actions.saveAgain` `[U-17]` changes no locator and no test assertion. |
 
 ---
 
@@ -109,7 +116,7 @@ No kit component reads a context (presentational, like `EntityProfileFields`): `
 
 ## Spacing Scale
 
-The project's scale (`app.css` `@theme --spacing-*`), unchanged. Only T-shirt names and `touch` are written in kit markup, no numeric spacing class and no arbitrary value.
+The project's scale (`app.css` `@theme --spacing-*`), unchanged. Only T-shirt names and `touch` are written in kit markup: no numeric spacing class (`p-4`, `max-h-64`, …) and no arbitrary length, **except the one viewport cap declared below**. A numeric class is not merely off-contract: the project's `@theme` defines no numeric `--spacing-*` step, so `max-h-64` and the like compile to **no CSS**.
 
 | Token | Value | Class | Kit usage |
 |-------|-------|-------|-----------|
@@ -119,7 +126,13 @@ The project's scale (`app.css` `@theme --spacing-*`), unchanged. Only T-shirt na
 | lg | 20px | `gap-lg`, `py-lg` | Between form sections; `EmptyState` vertical padding |
 | touch | 44px | `min-h-touch` | Minimum height of every input, select, file input, checkbox row and button |
 
-Exceptions (not on the 4/8/16/24/32/48/64 ladder, kept because they are the project's tokens): `md` = 10px (`--spacing-md: 0.625rem`), `touch` = 44px (`--spacing-touch: 2.75rem`). `lg` = 20px is a multiple of 4. Spacing inside a reused shared component is that component's.
+Exceptions (not on the 4/8/16/24/32/48/64 ladder):
+
+- `md` = 10px (`--spacing-md: 0.625rem`) is **the operator's token**, kept as phases 177 and 178 kept it; the kit does not round it to 8 or 12. `lg` = 20px is a multiple of 4.
+- `touch` = 44px (`--spacing-touch: 2.75rem`): the WCAG 2.5.5 target size, the project's token.
+- `max-h-[50vh]` on K2's scrolling option list: a **viewport** cap, not a spacing step, of the same kind as the shared `Hero`'s `max-h-[25vh]` (`lib/components/hero/Hero.svelte`). Justified because a fixed length would either hide most of a long question list on a tall screen or push the form's submit off a short one; half the viewport keeps the list and the controls after it reachable at 320 px reflow. It is the only arbitrary value the kit writes.
+
+Spacing inside a reused shared component is that component's.
 
 ---
 
@@ -151,7 +164,7 @@ Semantic DaisyUI tokens; light / dark values from `staticSettings.colors` / `app
 | Info | `info` `#0a716b` / `#11a8a0` | `info` tone edge and icon of `StatusBanner` only |
 | Edge | `--control-edge-color` → `secondary` `#666666` / `#8c8c8c` | Text-control edges (`vaa-control-edge`) |
 
-Accent (`primary`) reserved for: (1) the fill of the one `variant="main"` button of a form or dialog (its submit or confirm); (2) the label of ghost `Button`s (Cancel, Previous page, Next page, Clear filters); (3) checked checkboxes (`checkbox-primary`) and radios (shared `RadioGroup`); (4) the active sort direction icon; (5) `ErrorSummary` links (`link link-primary`); (6) the edge and icon of a `success` banner (`success` = primary hex). Labels, hints, table text, banner and empty-state text are **not** accent: they are `base-content` or `secondary`.
+Accent (`primary`) reserved for: (1) the fill of the one `variant="main"` button of a page (see *Focal Action per Page*) or of a dialog (its confirm); (2) the label of default-variant `Button`s (Search, Cancel, Previous page, Next page, Clear filters, Open in Contestant App); (3) checked checkboxes (`checkbox-primary`) and radios (shared `RadioGroup`); (4) the active sort direction icon; (5) `ErrorSummary` links (`link link-primary`); (6) the edge and icon of a `success` banner (`success` = primary hex). Labels, hints, table text, banner and empty-state text are **not** accent: they are `base-content` or `secondary`.
 
 Contrast `[computed]` (WCAG ratio, text ≥ 4.5, non-text ≥ 3):
 
@@ -195,7 +208,7 @@ States: default, focus (DaisyUI focus outline, unchanged), disabled (edge kept, 
 
 ### K2 — `CheckboxGroup`
 
-`<fieldset class="flex flex-col gap-sm">` + `<legend class="font-bold">`; options as the `checkbox` row of K1; optional hint (`{id}-hint`) and error (`{id}-error`, `role="alert"`) after the legend, referenced from the fieldset's `aria-describedby`. A select-all option, where a page has one (`R/argument-condensation`), is the first row and sets `indeterminate` when some but not all are checked. A scrolling list (`R/question-info`'s questions) wraps the options in `max-h-64 overflow-y-auto` inside the fieldset with `tabindex="0"` and the legend as its `aria-labelledby`, so it can be scrolled by keyboard.
+`<fieldset class="flex flex-col gap-sm">` + `<legend class="font-bold">`; options as the `checkbox` row of K1; optional hint (`{id}-hint`) and error (`{id}-error`, `role="alert"`) after the legend, referenced from the fieldset's `aria-describedby`. A select-all option, where a page has one (`R/argument-condensation`), is the first row and sets `indeterminate` when some but not all are checked. A scrolling list (prop `scrollable`, used by `R/question-info`'s questions) wraps the options in `<div class="flex flex-col gap-sm max-h-[50vh] overflow-y-auto" tabindex="0" aria-labelledby="{id}-legend">` inside the fieldset (the legend carries `id="{id}-legend"`), so it can be scrolled by keyboard. `max-h-[50vh]` is the declared viewport exception under *Spacing Scale*; the select-all row, when present, stays **outside** the scroll region, above it.
 
 ### K3 — `LocalizedField`
 
@@ -207,7 +220,7 @@ Shown above a form's first field after a failed submit that returned at least on
 
 ### K5 — `AdminDialog`
 
-Composes `Modal` (native `<dialog>`, `showModal()`); never a `div[role=dialog]` [D4]. Title = `Modal`'s centred `h2` (20px bold). Body: `children` in `flex flex-col gap-md text-start`. Actions (`actions` snippet or props): `flex w-full flex-col items-center` — the primary action `Button variant="main"` first, Cancel (`common.cancel`, ghost) below it — the layout the existing admin dialogs use. Defaults: `closeOnBackdropClick={false}` (dialogs hold input); Escape closes (Modal); while `pending` the dialog is `holdOpen`, the primary button is `loading` and Cancel is disabled. Initial focus: `autofocusId` if given, else the first form control in the body, else the primary action. On close, focus returns to the element that opened it. A refused submit inside a dialog shows a K7 `error` banner at the top of the body; the dialog stays open.
+Composes `Modal` (native `<dialog>`, `showModal()`); never a `div[role=dialog]` [D4]. Title = `Modal`'s centred `h2` (20px bold). Body: `children` in `flex flex-col gap-md text-start`. Actions (`actions` snippet or props): `flex w-full flex-col items-center` — the primary action `Button variant="main"` first, Cancel (`common.cancel`, default variant) below it — the layout the existing admin dialogs use. Defaults: `closeOnBackdropClick={false}` (dialogs hold input); Escape closes (Modal); while `pending` the dialog is `holdOpen`, the primary button is `loading` and Cancel is disabled. Initial focus: `autofocusId` if given, else the first form control in the body, else the primary action. On close, focus returns to the element that opened it. A refused submit inside a dialog shows a K7 `error` banner at the top of the body; the dialog stays open.
 
 ### K6 — `ConfirmDialog`
 
@@ -251,27 +264,43 @@ Controlled; the table never reorders rows itself.
 
 ---
 
+## Focal Action per Page
+
+Each migrated page has **at most one** `Button variant="main"` outside its dialogs; every other page action is the shared `Button`'s default variant (`normal`, the ghost look: `primary` label, no fill) or a destructive trigger (`color="warning"`, default variant). Inside a dialog the one `main` button is its confirm (K5/K6); dialogs are not counted here.
+
+| Page | Focal action (`variant="main"`) | Every other action on the page |
+|---|---|---|
+| `R/contestants` (P1) | **Apply filters** (`adminApp.contestants.filters.apply`, unchanged text) | Search submit: default variant, `icon={null}`, `w-auto`; Clear filters: default variant `href`; pager: default |
+| `R/pending-tasks` (P2) | **Apply** (`adminApp.pendingTasks.filters.apply`, unchanged text; see `[U-18]`) | As P1; bulk Accept / Reject triggers in `BulkActionBar`: default variant (Reject `color="warning"`) |
+| `E/` (P3–P6, P8) | **Save names** (the fields form, P5, `[U-17]`) | Open in Contestant App: default variant `href`; Edit nominations: default variant `href`; portrait upload, reveal identifier, change address, send link, invitation submits, nomination symbol save, Confirm all nominations: default variant; detach, confirm/unconfirm triggers: default variant (`color="warning"` for detach) |
+| `R/question-info` (P13) | Its generate submit (existing key and text) | none other |
+| `R/argument-condensation` (P14) | Its run submit (existing key and text) | none other |
+| `R/jobs` (P15) | none — a monitoring page; no action is the expected next step | Emergency cleanup, Abort job: default variant `color="warning"` |
+| `R/` (P16) | not touched (v2.20) | — |
+
+---
+
 ## Page Migration Contracts
 
 What each page looks like after the migration. Row order follows `[AUDIT § Phase 241 checklist]`. "Unchanged" means no visual or behavioural change beyond the kit styles above.
 
 | # | Surface | After Phase 241 |
 |---|---|---|
-| P1 | `R/contestants/+page.svelte` | Search: `role="search"` form, K1 `search` (label "Search", existing key) + `Button type="submit" variant="main" icon={null}` sized to its text (`class="w-auto"`). Filters: `<fieldset>` + legend as today, four K1 `select`s in a `flex flex-wrap items-end gap-sm` row, Apply = `Button type="submit" variant="main"` `w-auto`, Clear = `Button href` (ghost). Load failure: K7 `mode="alert" tone="error"`. Total: the existing `aria-live` line, unchanged. List: `ContestantTable` → `AdminTable` with `empty` = K8 (no-result / empty copy as today) and K10 pagination. |
-| P2 | `R/pending-tasks/+page.svelte` | As P1 (search, 2 filter selects, apply/clear, load failure, total, K8, K10). The send-outcome `role="status"` line → K7 `mode="live"`, `tone` from the outcome. Read-only note unchanged. |
-| P3 | `lib/admin/contestants/components/AccountSummary.svelte` | Email → K1 `email` with its hint; the three raw submit buttons → `Button type="submit"` (reveal identifier, change address, send link); detach → K6 `danger`. |
-| P4 | `…/InvitationList.svelte` | Two email fields → K1 with hint; three submits → `Button type="submit"`. |
-| P5 | `…/EntityFieldsForm.svelte` | First/last name → K1 `text required`; `name` / `short_name` → K3; the "changed" warning → K7 `mode="alert" tone="warning"`; save → `Button type="submit" variant="main"` `w-auto`, `self-start`. |
-| P6 | `…/NominationsPanel.svelte` | Symbol → K1 `text` inline form + `Button type="submit"`; per-row confirm stays inline `ButtonWithConfirmation`; Confirm all → K6 `default`; refusal / load failure → K7 `alert`; no nominations → K8. |
+| P1 | `R/contestants/+page.svelte` | Search: `role="search"` form, K1 `search` (label "Search", existing key) + `Button type="submit"` **default variant**, `icon={null}`, sized to its text (`class="w-auto"`). Filters: `<fieldset>` + legend as today, four K1 `select`s in a `flex flex-wrap items-end gap-sm` row, Apply = `Button type="submit" variant="main"` `w-auto` — **the page's focal action**; Clear = `Button href` (default variant). Load failure: K7 `mode="alert" tone="error"`. Total: the existing `aria-live` line, unchanged. List: `ContestantTable` → `AdminTable` with `empty` = K8 (no-result / empty copy as today) and K10 pagination. |
+| P2 | `R/pending-tasks/+page.svelte` | As P1 (search default variant, 2 filter selects, Apply (`adminApp.pendingTasks.filters.apply`, "Apply") = `main` focal action, Clear default, load failure, total, K8, K10). The send-outcome `role="status"` line → K7 `mode="live"`, `tone` from the outcome. Read-only note unchanged. |
+| P3 | `lib/admin/contestants/components/AccountSummary.svelte` | Email → K1 `email` with its hint; the three raw submit buttons → `Button type="submit"` default variant (reveal identifier, change address, send link); detach → K6 `danger`. |
+| P4 | `…/InvitationList.svelte` | Two email fields → K1 with hint; three submits → `Button type="submit"` default variant. |
+| P5 | `…/EntityFieldsForm.svelte` | First/last name → K1 `text required`; `name` / `short_name` → K3; the "changed" warning → K7 `mode="alert" tone="warning"`; save → `Button type="submit" variant="main"` `w-auto`, `self-start` — **the focal action of `E/`** — labelled `adminApp.contestants.actions.save` **"Save names"**, and after a refused-because-changed write `actions.saveAgain` **"Save names again"** `[U-17]`. `data-testid="admin-contestant-fields-save"` stays on the button (T-12). |
+| P6 | `…/NominationsPanel.svelte` | Symbol → K1 `text` inline form + `Button type="submit"` default variant; per-row confirm stays inline `ButtonWithConfirmation`; Confirm all → K6 `default` (trigger default variant); refusal / load failure → K7 `alert`; no nominations → K8. |
 | P7 | `…/CopyLinkDialog.svelte` | → K5; the link → K1 `readonly` (no `font-mono`, T-2); copy outcome → K7 `live` inside the dialog; error line → K7 `error`. |
-| P8 | `E/+page.svelte` | The two `<a class="btn …">` → `Button href` (edit nominations: ghost; open in Contestant App: `variant="main"` `w-auto`); portrait → K1 `file` + `Button type="submit"`; outcome line → K7 `live` (tone by outcome); load failure → K7 `alert`; confirm/unconfirm → K6 `default`. |
+| P8 | `E/+page.svelte` | The two `<a class="btn …">` → `Button href`, **both default variant** (Edit nominations; Open in Contestant App, `w-auto`): the page's focal action is P5's save; portrait → K1 `file` + `Button type="submit"` default variant; outcome line → K7 `live` (tone by outcome); load failure → K7 `alert`; confirm/unconfirm → K6 `default`. |
 | P9 | `lib/admin/pendingTasks/components/BulkActionBar.svelte` | Dialog → K6 (reject: `danger`; accept: `default`) with the reason K1 `textarea` in its body; the selected-count live line unchanged. |
 | P10 | `…/CreatePartyDialog.svelte` | → K5 around `EntityProfileFields` (kept); the create problem → K7 `error` in the body; logo-upload failure → K7 `warning`. |
 | P11 | `…/ResolveRequestDialog.svelte` | → K5; members → K2; parent → K1 `select`; reason → K1 `textarea`; error line → K1 error or K7 `error` by whether a field is named. |
 | P12 | `…/RowActions.svelte` | Merge dialog → K5 with K1 `select` + `textarea`; the 5 inline confirms unchanged; error line → K7 `error`. |
-| P13 | `R/question-info/+page.svelte` | Election → K1 `select`; all/selected → shared `RadioGroup`; questions → K2 (scrolling); operations → K2; section topics, question context → K1 `text` with hint; custom instructions → K1 `textarea` with hint; `alert alert-error` → K7 `alert error`; the three `alert alert-warning` notes → K7 `static warning`, named by the submit's `disabledReasonId` where they disable it; `font-semibold`/`font-medium` → `font-bold` or removed (T-2). |
-| P14 | `R/argument-condensation/+page.svelte` | Election → K1 `select`; question type → shared `RadioGroup`; select-all + per-question → K2 with select-all row; error text → K7 `error`. |
-| P15 | `R/jobs/+page.svelte`, `lib/admin/components/jobs/*` | `alert()` ×2 → K7 `mode="alert" tone="error"` (page: under the title; `JobDetails`: inside its card); emergency cleanup and abort job → K6 `danger`; `btn-sm` removed (T-7); card, stats, badges unchanged (semantic colours already). |
+| P13 | `R/question-info/+page.svelte` | Election → K1 `select`; all/selected → shared `RadioGroup`; questions → K2 (`scrollable`); operations → K2; section topics, question context → K1 `text` with hint; custom instructions → K1 `textarea` with hint; submit → `Button type="submit" variant="main"` (focal); `alert alert-error` → K7 `alert error`; the three `alert alert-warning` notes → K7 `static warning`, named by the submit's `disabledReasonId` where they disable it; `font-semibold`/`font-medium` → `font-bold` or removed (T-2). |
+| P14 | `R/argument-condensation/+page.svelte` | Election → K1 `select`; question type → shared `RadioGroup`; select-all + per-question → K2 with select-all row; submit → `variant="main"` (focal); error text → K7 `error`. |
+| P15 | `R/jobs/+page.svelte`, `lib/admin/components/jobs/*` | `alert()` ×2 → K7 `mode="alert" tone="error"` (page: under the title; `JobDetails`: inside its card); emergency cleanup and abort job → K6 `danger`, triggers default variant `color="warning"`; `btn-sm` removed (T-7); card, stats, badges unchanged (semantic colours already). No `main` button on the page. |
 | P16 | Front page (`R/+page.svelte`), `Header.svelte`, `Layout.svelte`, `adminApp.common.json` | **Not touched** (v2.20-owned). Scanned only. |
 | P17 | Login, forgot-password, email-sent, password-reset, `R/+layout.svelte`, layouts of the LLM pages | Unchanged: they use shared `Input`, `Button`, `ErrorMessage`, `Loading`, `Alert`. |
 
@@ -299,11 +328,27 @@ What each page looks like after the migration. Row order follows `[AUDIT § Phas
 
 | Element | Copy (en) |
 |---------|-----------|
-| Primary CTA | No new page CTA: every existing action keeps its page-owned key and text (Search, Apply filters, Save, Send sign-in link, Confirm all nominations, …). Kit CTAs are the caller's. |
+| Primary CTA | Per page, the focal action named under *Focal Action per Page*: **Apply filters** (`R/contestants`, existing text), **Apply** (`R/pending-tasks`, existing text; aligning it is in `[U-18]`) and **Save names** (`E/`, `adminApp.contestants.actions.save`, retexted from "Save"; after a refused write **Save names again**, `actions.saveAgain`, retexted from "Save again") `[U-17]`. Every other action keeps its page-owned key and text (Search, Send sign-in link, Confirm all nominations, …). Kit CTAs are the caller's. |
 | Empty state heading | none — K8 is one sentence, as today |
 | Empty state body | Existing: "There are no contestants of this type yet." / "No contestant matches the search and filters." / "There are no pending tasks." / "No task matches the search and filters." / "This contestant has no nominations." |
-| Error state | Existing load failures ("The contestants could not be loaded. Please try again." pattern: what failed + what to do). Kit: "Correct these fields to continue" (K4 heading) above links naming each field's error. Jobs: the existing `adminApp.jobs.abortAllFailed` and abort-job failure keys, now in K7 instead of `alert()`. |
-| Destructive confirmation | Detach account: K6 danger, existing `adminApp.contestants.dialogs.detach.*`. Abort job / emergency cleanup: K6 danger, existing `adminApp.jobs.confirmAbortJob` / `confirmAbortAll`. Bulk reject: K6 danger, existing `bulk.*`. Type-to-confirm: built, used by **no** existing action `[U-02]`; label "To confirm, type {phrase}". |
+| Error state | Existing load failures ("The contestants could not be loaded. Please try again." pattern: what failed + what to do). Kit: "Correct these fields to continue" (K4 heading) above links naming each field's error. Jobs: the existing `adminApp.jobs.abortAllFailed` / `abortJobFailed` keys and texts, now in K7 instead of `alert()` (their rewording is proposal `[U-19]`, not applied by this contract). |
+| Destructive confirmation | Detach account: K6 danger, existing `adminApp.contestants.dialogs.detach.*`. Abort job / emergency cleanup: K6 danger, existing `adminApp.jobs.confirmAbortJob` / `confirmAbortAll`. Bulk reject: K6 danger, existing `bulk.*`. Type-to-confirm: built, used by **no** existing action `[U-02]`; label "To confirm, type {phrase}". Dialog confirm labels keep their existing texts (retext is proposal `[U-18]`). |
+
+**`actions.save` / `actions.saveAgain` are the only existing labels this phase changes.** Every other existing message keeps its text; the other key changes are the new `adminApp.kit.*` file and the retired duplicates below.
+
+### Changed messages — `apps/frontend/messages/<locale>/adminApp.contestants.json` `[U-17]`
+
+Value change only, same keys, all seven locales. The non-English texts are drafts for the project's usual native review, like the kit drafts below. No locator changes: the button is found by `data-testid="admin-contestant-fields-save"` and specs read labels through `messageOf` (T-11, T-12); `translationKey.ts` is unaffected (keys unchanged).
+
+| Locale | `actions.save` (was → now) | `actions.saveAgain` (was → now) |
+|---|---|---|
+| en | Save → **Save names** | Save again → **Save names again** |
+| fi | Tallenna → Tallenna nimet | Tallenna uudelleen → Tallenna nimet uudelleen |
+| sv | Spara → Spara namnen | Spara igen → Spara namnen igen |
+| da | Gem → Gem navnene | Gem igen → Gem navnene igen |
+| et | Salvesta → Salvesta nimed | Salvesta uuesti → Salvesta nimed uuesti |
+| fr | Enregistrer → Enregistrer les noms | Enregistrer à nouveau → Enregistrer à nouveau les noms |
+| lb | Späicheren → Nimm späicheren | Nach eng Kéier späicheren → Nimm nach eng Kéier späicheren |
 
 ### New messages — `apps/frontend/messages/<locale>/adminApp.kit.json`, top-level key `"adminApp.kit"`
 
@@ -333,8 +378,9 @@ Rules: no English literal in kit or page markup (attribute literals included: `a
 ## Locator Contract
 
 - **Every existing `data-testid` on the admin pages stays on the element with the same role.** K1 forwards `data-testid` to the control; K7 puts it on the live/alert element; K10 takes the three pager ids; K6 and K5 forward ids to the `<dialog>` and to their buttons (`confirmTestId`, `cancelTestId`), so `admin-contestant-confirm-dialog`, `admin-pending-tasks-bulk-…-confirm` and the rest keep resolving.
+- The `[U-17]` retext changes no locator: `admin-contestant-fields-save` stays on the save button, and `EntityFieldsForm.svelte.test.ts` asserts the key, not the text (T-12).
 - Kit components set no test id of their own when the caller gives none; unit tests locate by role and name.
-- Accessible names the specs use (`'Jobs Monitoring'`, `Select ${subject}`, page-owned `actions.*` texts, `getByRole('dialog')`) are unchanged.
+- Accessible names the specs use (`'Jobs Monitoring'`, `Select ${subject}`, page-owned `actions.*` texts read through `messageOf`, `getByRole('dialog')`) resolve as before.
 - Any spec or fixture that a migration changes is listed with its project in the plan, run red first where a test is new and green after the last code commit (CLAUDE.md E2E rule).
 
 ---
@@ -346,7 +392,7 @@ Rules: no English literal in kit or page markup (attribute literals included: `a
 | Component | States checked |
 |---|---|
 | `FormField` | each `kind`; with hint; with error (`aria-invalid`, describedby order); required; readonly; disabled |
-| `CheckboxGroup` | plain; with select-all indeterminate; with error |
+| `CheckboxGroup` | plain; with select-all indeterminate; with error; `scrollable`: the scroll region exists, is focusable (`tabindex="0"`), is named by the legend (`aria-labelledby`), carries `max-h-[50vh]` and `overflow-y-auto`, and the select-all row is outside it. jsdom does no layout, so the test also asserts the class is **generated**: the compiled CSS for the component (Tailwind's output in the test build, or a `getComputedStyle` check where the test environment loads `app.css`) contains a `max-height: 50vh` rule — a cap that compiles to nothing fails it. |
 | `LocalizedField` | 3 locales, default required; `multiline` |
 | `ErrorSummary` | 2 errors; focus on mount; link moves focus to the control |
 | `AdminDialog` | open with form; pending (`holdOpen`, Cancel disabled) |
@@ -354,6 +400,8 @@ Rules: no English literal in kit or page markup (attribute literals included: `a
 | `StatusBanner` | live empty (region present, no box); each tone; alert; static |
 | `EmptyState` | message only; with icon and action |
 | `AdminTable` | existing cases + sortable headers (`aria-sort` on one `th`, caption sentence), link and button sort, pagination first/middle/last/out-of-range page, `empty` snippet |
+
+The `admin-question-info` E2E entry below is where the scrolling list is seen laid out; when that page renders its form on the E2E stack, the plan adds there one assertion that the question list's `scrollHeight` exceeds its `clientHeight` or, with too few questions to overflow, that its computed `max-height` is half the viewport.
 
 **E2E (light + dark through `declareLightAndDarkScans`, `assertAxeScan`).** New project (★ `admin-a11y-scan`, under the admin stored session of `data-setup-admin-auth`, read-only) `[U-08]`:
 
@@ -387,15 +435,16 @@ Rules: no English literal in kit or page markup (attribute literals included: `a
 - Every control has a visible label tied by `for`/`id` or `<legend>`; no placeholder-only field.
 - No information by colour alone: tone = icon + words; invalid = error text + `aria-invalid`; sort = icon + `aria-sort` + caption.
 - Targets: 44 px minimum for buttons, inputs, selects, file inputs and checkbox rows.
-- Reflow (SC 1.4.10): filter rows wrap (`flex-wrap`); labels wrap (the `.label` rule); the table scrolls inside its labelled, focusable region; nothing forces the page wider than 320 px.
+- Reflow (SC 1.4.10): filter rows wrap (`flex-wrap`); labels wrap (the `.label` rule); the table scrolls inside its labelled, focusable region; K2's scroll region is capped at half the viewport; nothing forces the page wider than 320 px.
 - Keyboard: all kit controls are native elements; dialogs trap focus natively and close on Escape; a disabled-with-reason button stays in the Tab order.
+- Visual hierarchy: one filled `main` button per page (*Focal Action per Page*) and one per dialog; everything else is the default variant.
 - Light and dark: only theme tokens, so both schemes follow from the theme; contrast proved by the E2E scans.
 
 ---
 
 ## Out of Scope for This Contract
 
-New admin pages and the question editor (Phases 245–247); locale tabs; a row-actions overflow menu; a hard bundle budget gate (Phase 248); any change to shared `lib/components/**`; the Admin front page, `Header.svelte`, `Layout.svelte`, `adminApp.common.json` (v2.20); server-side sorting of the existing lists `[U-01]`.
+New admin pages and the question editor (Phases 245–247); locale tabs; a row-actions overflow menu; a hard bundle budget gate (Phase 248); any change to shared `lib/components/**`; the Admin front page, `Header.svelte`, `Layout.svelte`, `adminApp.common.json` (v2.20); server-side sorting of the existing lists `[U-01]`; retexting any existing label other than `actions.save` / `actions.saveAgain` (see `[U-18]`, `[U-19]`).
 
 ---
 
@@ -406,14 +455,14 @@ New admin pages and the question editor (Phases 245–247); locale tabs; a row-a
 | shadcn official | none (not applicable: Svelte, no shadcn) | not required |
 | npm UI libraries | none — `bits-ui` not adopted `[AUDIT verdict: none]` | not applicable; a later adoption adds the `no-restricted-imports` boundary with a negative control and re-measures (D-06) |
 
-**Bundle check (KIT-04).** After the migration, re-run the audit's `measure.mjs` on a production build and record against the baseline (`app.css` 188,070 / 30,748 gzip; voter JS closure 1,916,663 / 584,551 gzip): files containing `bits-ui` = 0; no kit module in the voter closure (the kit is imported only from admin nodes); any voter-closure byte change must be attributable to the message catalogue (the kit's keys) alone, and any `app.css` change to utility classes the kit introduces. Both deltas are written into the plan's summary.
+**Bundle check (KIT-04).** After the migration, re-run the audit's `measure.mjs` on a production build and record against the baseline (`app.css` 188,070 / 30,748 gzip; voter JS closure 1,916,663 / 584,551 gzip): files containing `bits-ui` = 0; no kit module in the voter closure (the kit is imported only from admin nodes); any voter-closure byte change must be attributable to the message catalogue (the kit's keys and the `[U-17]` retext) alone, and any `app.css` change to utility classes the kit introduces. Both deltas are written into the plan's summary.
 
 ---
 
 ## Reach beyond the Admin App
 
 - No shared component changes; the voter and Contestant Apps render nothing new.
-- New message file in 7 locales and retired keys: the generated `translationKey.ts` and the i18n catalogue tests change.
+- New message file in 7 locales, retired keys, and two retexted values in `adminApp.contestants.json` (7 locales, `[U-17]`): the generated `translationKey.ts` and the i18n catalogue tests change for the new and retired keys only.
 - `tests/playwright.config.ts` gains one project (14 tests) and `assert-a11y-scan-wiring.mjs` its requirement; the full-run total rises by 14, plus any other E2E test a plan adds.
 - `.claude/skills/components/admin-kit.md` is updated with the built kit's API (the table there becomes the delivered list).
 
@@ -425,12 +474,13 @@ New admin pages and the question editor (Phases 245–247); locale tabs; a row-a
 - What `R/question-info` and `R/argument-condensation` render on the E2E stack without LLM configuration `[not read]`; the scan entries scan whatever loads, and the plan states the state it proved.
 - Whether the base dataset has more than 50 candidates, so the contestants scan shows the pager `[not read]`.
 - Whether the question-info submit is disabled by the three warning conditions today `[not read]`; P13's `disabledReasonId` applies only where it is.
+- Whether the frontend's vitest environment loads compiled Tailwind CSS `[not read]`; K2's "class is generated" assertion uses whichever of the two routes named under *Axe Scan Entries* the environment supports.
 
 ---
 
 ## PROPOSED — Operator to Confirm
 
-Each item is written into the contract at its ★ option.
+Each item U-01 to U-17 is written into the contract at its ★ option. **U-18 and U-19 are recorded only:** the contract body keeps the existing texts, and the executor applies the ★ option only after the operator confirms it.
 
 | # | Question | ★ Proposal | Alternatives |
 |---|---|---|---|
@@ -450,6 +500,9 @@ Each item is written into the contract at its ★ option.
 | U-14 | Sort icons | ★ `moveUp` / `moveDown` (primary) for the active column, `sort` (secondary) for inactive sortable columns. | `collapse` / `expand` chevrons; no icon on inactive columns. |
 | U-15 | `ErrorSummary` heading | ★ "Correct these fields to continue". | "There is a problem"; "The form was not saved". |
 | U-16 | Hint position | ★ Below the control, above the error (as the shared `Input`'s info line). | Between label and control (GOV.UK). |
+| U-17 | Fields-form save label (changes shipped copy) | ★ Retext `adminApp.contestants.actions.save` "Save" → **"Save names"** and `actions.saveAgain` "Save again" → **"Save names again"** in all 7 locales (drafts in *Changed messages*, native review); no locator or key change (T-12). The only existing label the phase changes. | Keep "Save" / "Save again" (generic: on `E/` it sits among a dozen other submits); "Save contestant" (wrong for a party entity, whose form saves `name` / `short_name`). |
+| U-18 | Dialog confirm labels (and the pending-tasks Apply) — **recorded only** | ★ Retext in a later copy pass, not in 241, as verb + object: `adminApp.contestants.actions.confirm` "Confirm" → "Confirm contestant" (K6 on `E/`); `adminApp.pendingTasks.bulk.confirmAccept` "Accept" → "Accept tasks"; `bulk.confirmReject` "Reject" → "Reject tasks"; `adminApp.pendingTasks.row.mergeConfirm` "Merge" → "Merge into party"; `adminApp.contestants.actions.createInvitation` "Invite" → "Create invitation"; and, outside dialogs, `adminApp.pendingTasks.filters.apply` "Apply" → "Apply filters" (the contestants list's text). Each dialog's title already names the object, so 241 keeps the texts and limits its copy churn to U-17. Locator-safe either way: the specs read these through `messageOf`. | Apply all six in 241 with the same 7-locale draft-and-review treatment as U-17; or keep the texts permanently. |
+| U-19 | Jobs failure copy in the K7 banner — **recorded only** | ★ Reword once P15 shows them in a K7 banner, since a page banner cannot send an administrator to the browser console: `adminApp.jobs.abortAllFailed` "Emergency cleanup failed. Check console for details." → "The jobs could not be aborted. Reload the page and try again."; `adminApp.jobs.abortJobFailed` "Failed to abort job. Check console for details." → "The job could not be aborted. Reload the page and try again." (7 locales, drafts for native review). Recommended to confirm with P15 so the banner and its copy land together. | Keep the existing texts (P15 still ships; the "check console" advice is then shown in a banner). |
 
 ---
 
