@@ -1557,10 +1557,10 @@ describe('answers to questions the entity is not asked', () => {
 
   /** The state an entity with a nomination is in, with the counts the stored answers give over the questions it is asked. */
   function stateWith(answers: SavedAnswers): TaskState {
-    const unansweredOpinions = unansweredQuestionsOf(ASKED_OPINIONS, answers);
+    const unansweredOpinions = unansweredQuestionsOf(ASKED_OPINIONS, answers, 'en');
     return taskStateOf(
       input({
-        unansweredRequiredInfoCount: unansweredQuestionsOf(ASKED_REQUIRED_INFO, answers).length,
+        unansweredRequiredInfoCount: unansweredQuestionsOf(ASKED_REQUIRED_INFO, answers, 'en').length,
         opinionCount: ASKED_OPINIONS.length,
         unansweredOpinionCount: unansweredOpinions.length,
         firstUnansweredOpinionId: unansweredOpinions[0]?.id
@@ -1590,11 +1590,11 @@ describe('answers to questions the entity is not asked', () => {
     const withNotAsked = stateWith({ ...answers, ...NOT_ASKED });
 
     expect(withNotAsked).toStrictEqual(without);
-    expect(unansweredQuestionsOf(ASKED_OPINIONS, { ...answers, ...NOT_ASKED })).toStrictEqual(
-      unansweredQuestionsOf(ASKED_OPINIONS, answers)
+    expect(unansweredQuestionsOf(ASKED_OPINIONS, { ...answers, ...NOT_ASKED }, 'en')).toStrictEqual(
+      unansweredQuestionsOf(ASKED_OPINIONS, answers, 'en')
     );
-    expect(unansweredQuestionsOf(ASKED_REQUIRED_INFO, { ...answers, ...NOT_ASKED })).toStrictEqual(
-      unansweredQuestionsOf(ASKED_REQUIRED_INFO, answers)
+    expect(unansweredQuestionsOf(ASKED_REQUIRED_INFO, { ...answers, ...NOT_ASKED }, 'en')).toStrictEqual(
+      unansweredQuestionsOf(ASKED_REQUIRED_INFO, answers, 'en')
     );
   });
 

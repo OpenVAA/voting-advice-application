@@ -90,8 +90,9 @@ export async function isPreviewOpen({
 
     return previewOpenOf({
       hasNomination: true,
-      unansweredRequiredInfoCount: unansweredQuestionsOf(requiredInfoQuestionsOf(infoQuestions), entity.answers).length,
-      unansweredOpinionCount: unansweredQuestionsOf(opinionQuestions, entity.answers).length
+      unansweredRequiredInfoCount: unansweredQuestionsOf(requiredInfoQuestionsOf(infoQuestions), entity.answers, locale)
+        .length,
+      unansweredOpinionCount: unansweredQuestionsOf(opinionQuestions, entity.answers, locale).length
     });
   } catch (e) {
     log.error(`[previewOpen] Could not decide an entity's preview: ${e instanceof Error ? e.message : '-'}`, {

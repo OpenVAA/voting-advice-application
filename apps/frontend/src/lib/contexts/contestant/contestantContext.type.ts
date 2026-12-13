@@ -20,7 +20,7 @@ import type { TaskState } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
-import type { QuestionBlocks } from '../utils/questionBlockState.type';
+import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { EntityUserDataState } from './entityUserDataState.type';
 
 export type ContestantContext = AppContext &

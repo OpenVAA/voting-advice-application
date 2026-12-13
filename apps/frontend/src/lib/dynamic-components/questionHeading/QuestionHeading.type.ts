@@ -1,6 +1,6 @@
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { HeadingGroupProps } from '#lib/components/headingGroup/index.ts';
-import type { QuestionBlocks } from '#lib/contexts/utils/questionBlockState.type.ts';
+import type { QuestionBlocks } from '#lib/contexts/utils/questionBlocks.ts';
 
 export type QuestionHeadingProps = HeadingGroupProps & {
   /**

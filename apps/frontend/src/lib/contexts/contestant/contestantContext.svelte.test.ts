@@ -10,7 +10,7 @@ import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import { isLeavingUnasked, registerNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
-import type { EntityType } from '@openvaa/data';
+import type { AnyQuestionVariant, EntityType, QuestionCategory } from '@openvaa/data';
 import type { Mock } from 'vitest';
 import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
@@ -31,6 +31,8 @@ type FakeQuestion = {
 type FakeCategory = {
   id: string;
   type: string;
+  isInfo: boolean;
+  isOpinion: boolean;
   appliesTo: (targets: QuestionRollupTargets) => boolean;
   getApplicableQuestions: (targets: QuestionRollupTargets) => Array<FakeQuestion>;
 };
@@ -271,6 +273,8 @@ function makeCategory({
   return {
     id,
     type,
+    isInfo: type === QUESTION_CATEGORY_TYPE.Info,
+    isOpinion: type === QUESTION_CATEGORY_TYPE.Opinion,
     appliesTo: (targets) => {
       log?.appliesTo.push(targets);
       return true;
@@ -534,8 +538,8 @@ describe("contestantContext — the question scope is the loaded entity's type",
     expect(built.provider.infoQuestionCategories).toEqual([]);
     expect(built.provider.questionBlocks.blocks).toEqual([]);
     expect(built.provider.questionBlocks.questions).toEqual([]);
-    expect(built.provider.questionBlocks.getByCategory({ id: 'opinion' })).toBeUndefined();
-    expect(built.provider.questionBlocks.getByQuestion({ id: 'q-any' })).toBeUndefined();
+    expect(built.provider.questionBlocks.getByCategory({ id: 'opinion' } as QuestionCategory)).toBeUndefined();
+    expect(built.provider.questionBlocks.getByQuestion({ id: 'q-any' } as AnyQuestionVariant)).toBeUndefined();
     expect(log.appliesTo).toEqual([]);
     expect(log.getApplicableQuestions).toEqual([]);
   });

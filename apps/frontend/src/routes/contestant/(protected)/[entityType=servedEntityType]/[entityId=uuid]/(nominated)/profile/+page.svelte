@@ -218,7 +218,8 @@ Which fields a profile has, and every text that differs between the two entity t
 
   /** How many required info questions have no answer in what the page shows: the saved data with the draft. */
   const shownUnansweredRequiredInfoCount = $derived(
-    unansweredQuestionsOf(contestantCtx.requiredInfoQuestions, userData.current?.entity.answers).length
+    unansweredQuestionsOf(contestantCtx.requiredInfoQuestions, userData.current?.entity.answers, contestantCtx.locale)
+      .length
   );
 
   let allRequiredFilled = $derived(shownUnansweredRequiredInfoCount === 0 && !requiredNameMissing);
