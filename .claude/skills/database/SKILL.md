@@ -373,6 +373,15 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      project or a scope other than `project`/`entity`. `scope` filters both lists, `limit` is clamped
      to 1..200 (NULL 50), `offset` to 0 and up, and each list's `total` counts it before paging.
      Executable by `authenticated` alone. `85-project-people.test.sql`.
+   - `admin_revoke_grant(project_id, grant_id)` (`511-access-rpcs.sql`): deletes one grant of the
+     project (project-scope on it, or entity-scope on one of its entities) under the invitation insert
+     map: an entity editor's grant with `project.edit_entities`, a project editor's with
+     `project.manage_editors`, a project admin's with `account.manage_admins` on the account; any other
+     shape is `42501` whoever asks. An account or global grant, or a grant of another project, is
+     `P0002` for a holder of `project.manage_editors` on the project and `42501` for everyone else;
+     `22023` for a NULL argument. `OV106` when the caller's own revoked grant was what authorised the
+     call. Writes one `grant.revoke` audit row (actor, project, holder as subject, the grant's four
+     columns as details). Executable by `authenticated` alone. `86-revoke-grant.test.sql`.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
@@ -734,6 +743,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        trigger of `public.feedback` (`107-feedback.sql`, SECURITY DEFINER) for every writer. A
        suspended project still takes feedback. No adapter maps it.
        `34-feedback-project-guard.test.sql`.
+     - **`OV106` is a revocation of the grant that authorises it**, raised by `admin_revoke_grant`
+       (`511-access-rpcs.sql`) when the revoked grant is the caller's own and the arm's authority
+       question, asked again after the delete, is now false; the raise undoes the delete. A caller who
+       also holds a wider grant covering the call keeps the authority and may drop the narrower one.
+       Unreachable under today's matrix (no role revokes its own level), so
+       `86-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
+       transaction. No adapter maps it yet.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
@@ -1149,7 +1165,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       project created through `create_project` leaves a `project.create` and a `settings.write` row, and
       so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
       filter by `entity_id` or `action`. `claim_invitations` writes one `grant.claim` row per claimed
-      invitation, the claimer as actor and subject.
+      invitation, the claimer as actor and subject; `admin_revoke_grant` one `grant.revoke` row per
+      revocation, the caller as actor and the grant's holder as subject.
     - **The actor** is `(SELECT auth.uid())`, never an argument or a row column: NULL for the service
       role and the owner (dev-seed, the E2E helpers, the bootstrap), and NULL when the session names a
       user that does not exist, so the log's foreign key never refuses a write.
