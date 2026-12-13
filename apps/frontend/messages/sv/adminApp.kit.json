@@ -1,0 +1,26 @@
+{
+  "adminApp.kit": {
+    "pagination": {
+      "label": "Sidor",
+      "previous": "Föregående sida",
+      "next": "Nästa sida",
+      "pageOf": "Sida {page} av {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Rätta de här fälten för att fortsätta"
+    },
+    "table": {
+      "sortedAscending": "Sorterad efter {column}, stigande.",
+      "sortedDescending": "Sorterad efter {column}, fallande."
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Bekräfta genom att skriva {phrase}",
+        "reason": "Knappen aktiveras när texten stämmer exakt."
+      }
+    }
+  }
+}

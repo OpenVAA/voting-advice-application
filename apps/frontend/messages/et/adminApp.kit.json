@@ -1,0 +1,26 @@
+{
+  "adminApp.kit": {
+    "pagination": {
+      "label": "Leheküljed",
+      "previous": "Eelmine lehekülg",
+      "next": "Järgmine lehekülg",
+      "pageOf": "Lehekülg {page}/{pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Jätkamiseks paranda need väljad"
+    },
+    "table": {
+      "sortedAscending": "Sorteeritud veeru {column} järgi kasvavalt.",
+      "sortedDescending": "Sorteeritud veeru {column} järgi kahanevalt."
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Kinnitamiseks kirjuta {phrase}",
+        "reason": "Nupp muutub kasutatavaks, kui tekst ühtib täpselt."
+      }
+    }
+  }
+}

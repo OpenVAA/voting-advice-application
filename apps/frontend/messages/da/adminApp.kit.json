@@ -1,0 +1,26 @@
+{
+  "adminApp.kit": {
+    "pagination": {
+      "label": "Sider",
+      "previous": "Forrige side",
+      "next": "Næste side",
+      "pageOf": "Side {page} af {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Ret disse felter for at fortsætte"
+    },
+    "table": {
+      "sortedAscending": "Sorteret efter {column}, stigende.",
+      "sortedDescending": "Sorteret efter {column}, faldende."
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "Bekræft ved at skrive {phrase}",
+        "reason": "Knappen aktiveres, når teksten passer nøjagtigt."
+      }
+    }
+  }
+}
