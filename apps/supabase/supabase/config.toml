@@ -216,7 +216,7 @@ enable_anonymous_sign_ins = false
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. It is the length the Contestant App's
 # password rule asks for, so a direct call to the auth service cannot set a password the screens would
-# refuse; the composition rules stay in the client. `yarn assert:auth-signup-closed` guards this key.
+# refuse. Neither asks for any character class. `yarn assert:auth-signup-closed` guards this key.
 minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`

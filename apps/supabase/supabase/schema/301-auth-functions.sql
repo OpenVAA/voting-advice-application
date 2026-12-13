@@ -11,6 +11,7 @@
 -- - private.constituency_group_project_id(uuid) - resolves a constituency-group id to its project
 -- - private.is_child_nominee(entity_type, uuid, entity_type, uuid) - whether an entity is nominated under a nomination of the parent
 -- - project_open_for_voters(uuid) - the project-level term of public visibility
+-- - project_default_locale(uuid) - the project's default locale, readable by anon
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
 -- - private.nomination_entities_confirmed(uuid) - whether the entity a nomination links is anon-readable
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
@@ -25,6 +26,7 @@
 -- - private.caller_entity_ids(uuid, entity_type) - the entities of one type, in one project, the caller holds an editor grant on; called by get_user_entities and get_entity_user_data
 -- - private.user_password_set(uuid) - whether an account holds a password; executable by no API role
 -- - private.caller_password_set() - whether the caller's own account holds a password; called by get_caller_account_state
+-- - private.account_ids_with_email(text) - the accounts whose address is a given address, case and surrounding space aside; executable by no API role
 -- - private.caller_pending_email_taken() - whether the address the caller's own account is changing to is another account's; called by get_caller_account_state
 -- - private.nominations_listed_under(uuid[]) - whether another nomination is listed under one of the given nominations; called by set_entity_nominations
 -- - private.registration_mode_allowed_in(jsonb, text, text) - the registration-mode rule over stored settings; reads no table
@@ -369,6 +371,24 @@ $$;
 -- The frontend adapter calls this function over PostgREST, as anon and as authenticated, to tell a closed project from an open project with no settings row, so the grant is declared here rather than inherited from default privileges. 30-closed-project.test.sql asserts both rights.
 GRANT
 EXECUTE ON FUNCTION public.project_open_for_voters (uuid) TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
+-- project_default_locale: the project's default locale
+--
+-- Answers `public.projects.default_locale`, the one source of the project's default locale for the frontend: its i18n default, its data adapters' fallback locale and the locale a contestant's name is required in. public.projects has RLS enabled and no anon policy, so SECURITY DEFINER is what lets the voter app read this one column without reading the row.
+--
+-- Answers whether or not the project is open to voters, because the Contestant App's pages of a closed project need the default too, and answers NULL for a project that does not exist.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_default_locale (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT p.default_locale FROM public.projects p WHERE p.id = p_project_id;
+$$;
+
+-- The frontend server reads the default over PostgREST with the anon client, and the browser may read it as authenticated, so the grant is declared here rather than inherited from default privileges. 62-project-default-locale.test.sql asserts both rights.
+GRANT
+EXECUTE ON FUNCTION public.project_default_locale (uuid) TO anon,
 authenticated;
 
 --------------------------------------------------------------------------------
@@ -802,7 +822,7 @@ $$;
 --------------------------------------------------------------------------------
 -- caller_unconfirmed_originated_count: how many unconfirmed organization and alliance nominations has this caller originated?
 --
--- The subject of the cap: rows with `created_by = auth.uid()` that nominate an organization or an alliance and are still unconfirmed. Those are the two kinds of row `entity_insert_parent_nominations` admits. Whose entity a row nominates is not asked, so an unconfirmed nomination the caller inserted for an organization or an alliance it edits counts as a placeholder for another's does. A confirmed row leaves the count, so the cap bounds the queue rather than a lifetime total.
+-- The subject of the cap: rows with `created_by = auth.uid()` that nominate an organization or an alliance and are still unconfirmed. Those are the two kinds of row `entity_insert_parent_nominations` admits. Whose entity a row nominates is not asked, so an unconfirmed nomination the caller inserted for an organization or an alliance it edits counts as a provisional parent for another's does. A confirmed row leaves the count, so the cap bounds the queue rather than a lifetime total.
 --
 -- `count(*)` returns 0, never NULL, when nothing matches; a NULL would make the policy's `< cap` comparison NULL and bar every caller.
 --
@@ -942,9 +962,33 @@ GRANT
 EXECUTE ON FUNCTION private.caller_password_set () TO authenticated;
 
 --------------------------------------------------------------------------------
+-- account_ids_with_email: the accounts whose address is this address
+--
+-- The ids of the rows of auth.users whose address, lower-cased, equals p_email trimmed and lower-cased, under the nil instance id: the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. No row for a null address; a caller that must not match a blank one passes it as null. Stated once for every lookup of an account by its address: private.caller_pending_email_taken, private.email_holds_grant_in_project, identity_account_find, admin_link_request and admin_address_change_check.
+--
+-- SECURITY DEFINER because it reads auth.users. It is called only by definer functions, as their owner, so no role holds EXECUTE. ROWS 1 tells the planner that an address names one account, so a caller's `IN` over it probes by primary key rather than scanning.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.account_ids_with_email (p_email text) RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY DEFINER ROWS 1
+SET
+  search_path = '' AS $$
+  SELECT u.id
+  FROM auth.users u
+  WHERE u.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
+    AND lower(u.email) = lower(btrim(p_email));
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.account_ids_with_email (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- caller_pending_email_taken: is the address the caller's account is changing to already another account's?
 --
--- True when the caller's row of auth.users, the row `auth.uid()` names, holds a non-empty pending address (`email_change`) and another row's address equals it, both compared trimmed and lower-cased. False otherwise, for a caller with no pending address, and where no caller is signed in. get_caller_account_state in 503-entity-rpcs.sql calls it for its `pending_email_taken` key.
+-- True when the caller's row of auth.users, the row `auth.uid()` names, holds a non-empty pending address (`email_change`) and another account holds it (private.account_ids_with_email). False otherwise, for a caller with no pending address, and where no caller is signed in. get_caller_account_state in 503-entity-rpcs.sql calls it for its `pending_email_taken` key.
 --
 -- It answers for the caller alone. It takes no argument and reads one pending address, the caller's own, so each answer is about the one address the caller's account is changing to and never about an address the caller merely names: to ask about another address, a caller has to make it its own pending address first, which the application does only through the address-confirmation request that public.email_confirmation_request limits per account.
 --
@@ -961,7 +1005,7 @@ SET
         SELECT 1
         FROM auth.users other
         WHERE other.id <> me.id
-          AND lower(btrim(other.email)) = lower(btrim(me.email_change))
+          AND other.id IN (SELECT private.account_ids_with_email(me.email_change))
       )
       FROM auth.users me
       WHERE me.id = (SELECT auth.uid())
