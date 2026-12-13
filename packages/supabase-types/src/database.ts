@@ -1113,6 +1113,45 @@ export type Database = {
           }
         ];
       };
+      project_domains: {
+        Row: {
+          created_at: string;
+          host: string;
+          is_primary: boolean;
+          kind: Database['public']['Enums']['project_domain_kind'];
+          project_id: string;
+          updated_at: string;
+          verified_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          host: string;
+          is_primary?: boolean;
+          kind: Database['public']['Enums']['project_domain_kind'];
+          project_id: string;
+          updated_at?: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          host?: string;
+          is_primary?: boolean;
+          kind?: Database['public']['Enums']['project_domain_kind'];
+          project_id?: string;
+          updated_at?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'project_domains_project_id_fkey';
+            columns: ['project_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
       projects: {
         Row: {
           account_id: string;

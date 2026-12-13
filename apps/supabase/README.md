@@ -68,7 +68,7 @@ migration.
 | `000`–`011` | enum types, utility functions, validation functions                                                                |
 | `100`–`108` | content tables — tenancy, elections, entities, questions, nominations, answers, app settings, feedback, admin jobs |
 | `200`       | indexes                                                                                                            |
-| `300`–`305` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations                    |
+| `300`–`306` | auth tables, auth functions, RLS policies, column grants, terms-of-use acceptances, invitations, project domains   |
 | `400`       | storage buckets, storage RLS, storage cleanup triggers                                                             |
 | `500`–`506` | external-id handling, bulk operations, email helpers, entity RPCs, admin RPCs, question RPCs, invitation RPCs      |
 | `900`       | pgTAP test helpers                                                                                                 |

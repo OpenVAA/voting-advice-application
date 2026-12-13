@@ -23,6 +23,22 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - updated_at: timestamptz NOT NULL DEFAULT now()
 - status: public.project_status NOT NULL DEFAULT 'active' -- the lifecycle state the deployment's operator sets: `active`, `suspended` or `archived` (enum `project_status`, 000-enums.sql). Separate from `open_for_voters`. Outside the UPDATE column grant of `authenticated`, so no table write by an API role changes it (09-column-restrictions.test.sql)
 
+**project_domains** (306-project-domains.sql)
+
+- host: text PK, CHECK (`project_domains_host_shape_check`): at most 253 characters, lower-case labels joined by dots, no port, no trailing dot
+- project_id: uuid NOT NULL FK projects(id) ON DELETE CASCADE
+- kind: public.project_domain_kind NOT NULL -- `subdomain` (one label under `deployment_settings.tenant_zone`) or `custom` (any other host)
+- is_primary: boolean NOT NULL DEFAULT false -- a project that has any host has exactly one primary: at most one by the partial unique index `project_domains_one_primary_key (project_id) WHERE is_primary`, at least one by the triggers
+- verified_at: timestamptz -- set to now() on insert for a subdomain host and to NULL for a custom host, whatever the statement said; in no column grant
+- created_at, updated_at: timestamptz NOT NULL DEFAULT now()
+- Index `idx_project_domains_project_id (project_id)`
+- Trigger `validate_project_domain` (BEFORE INSERT OR UPDATE, `public.validate_project_domain()`, SECURITY DEFINER): for a subdomain host that is inserted or whose host or kind changes, `OV103` while `tenant_zone` is NULL, `OV101` when the host is not exactly one lower-case DNS label (at most 63 characters), a dot and the zone, `OV102` when the label is one of `private.project_domain_reserved_labels()` (`www`, `admin`, `auth`, `api`, `origin`, `mail`) or of `deployment_settings.reserved_subdomains`. A project's first host is forced primary; a host written as primary demotes the current primary first (told apart from a client's demotion by `pg_trigger_depth()`); a direct change of `is_primary` from true to false is `OV104`, and so is moving the primary host to another project while its project has other hosts
+- Trigger `enforce_project_domain_primary` (BEFORE DELETE, `public.enforce_project_domain_primary()`, SECURITY DEFINER): `OV104` for the delete of a primary host while the project has another; passes when the project row is gone, so a project's or an account's cascade is never refused. Delete a project's other hosts before its primary
+- RLS enabled, four policies, each `TO authenticated`, and **no anon policy**: `authenticated_select_project_domains` (`project.edit_project_settings` on the project), `admin_insert_project_domains` (`kind = 'subdomain'` and `account.manage_projects` on the project's account), `admin_update_project_domains`, `admin_delete_project_domains` (the same account term)
+- Privileges: REVOKE ALL from public, anon, authenticated, service_role, then `authenticated` SELECT, DELETE, INSERT `(host, project_id, kind, is_primary)`, UPDATE `(is_primary)`; `service_role` SELECT only; `anon` nothing, so its read raises 42501. A custom host is written, and any host verified, by the owner alone
+- Other codes: `23505` a host that is taken, `23514` the host shape, `42501` a refused insert
+- No adapter reads the table yet; `scripts/assert-project-scoped-queries.mjs` needs a disposition for it when one does
+
 ### Elections
 
 **elections** (101-elections.sql)
@@ -505,6 +521,8 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 | cleanup_storage_on_delete                   | 10 entity tables                        | AFTER DELETE         | cleanup_entity_storage_files()             | 014    |
 | cleanup_image_on_update                     | 10 entity tables                        | BEFORE UPDATE        | cleanup_old_image_file()                   | 014    |
 | prepare_invitation                          | invitations                             | BEFORE INSERT        | prepare_invitation()                       | 305    |
+| validate_project_domain                     | project_domains                         | BEFORE INSERT/UPDATE | validate_project_domain() -- label, zone and reserved-label rules (OV101, OV102, OV103), `verified_at` on insert, one primary per project (OV104) | 306 |
+| enforce_project_domain_primary              | project_domains                         | BEFORE DELETE        | enforce_project_domain_primary() -- the primary host stays while the project has others (OV104) | 306 |
 | cleanup_grants_on_delete                    | accounts, projects, candidates, organizations, factions, alliances | AFTER DELETE | cleanup_grants_on_delete(scope[, entity type]) -- on an entity also deletes its invitations | 300 |
 | cleanup_access_throttle                     | invitations                             | AFTER DELETE         | cleanup_access_throttle_on_delete()        | 506    |
 | cleanup_contestant_parent_notice            | nominations                             | AFTER UPDATE OF parent_nomination_id, custom_data, WHEN the parent or `requestedParentOrganization` changed | private.contestant_notice_field_changed() -- dismisses the nomination's undismissed decided parent notices | 111 |
