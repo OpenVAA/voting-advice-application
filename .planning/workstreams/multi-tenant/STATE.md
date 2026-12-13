@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 266-05-PLAN.md; next 266-06-PLAN.md
-last_updated: "2026-12-13T22:49:06.645Z"
+stopped_at: Completed 266-06-PLAN.md; next 266-07-PLAN.md
+last_updated: "2026-12-13T23:03:45.261Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 15
   completed_phases: 5
   total_plans: 23
-  completed_plans: 21
+  completed_plans: 22
   percent: 33
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
-Plan: 5 of 7 done (266-01, 266-02, 266-03, 266-04, 266-05); next 266-06
+Plan: 6 of 7 done (266-01, 266-02, 266-03, 266-04, 266-05, 266-06); next 266-07
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [█████████░] 91%
+Progress: [██████████] 96%
 
 ## Accumulated Context
 
@@ -54,12 +54,14 @@ Progress: [█████████░] 91%
 - Decision (266-03): operator round Q5 stays at its star: the reachable-set call over five seeded projects (6508 nominations, 3252 tasks) took 647 ms against the 4000 ms bound, about the sum of the five per-project calls (620 ms). At the rebase onto `akita-ship-wip`, a red equality assertion in file 87 means the base changed `admin_pending_tasks`' rules and the combined body is re-derived from the base's.
 - 2026-12-13: Phase 266 plan 05 executed (`266-05-SUMMARY.md`): `SupabaseAdminWriter` gains `createProject`, `setProjectStatus`, `listMyProjects`, `listProjectPeople`, `revokeGrant`, `listPendingTasksAcross`, `inviteProjectMember` and `deleteInvitation`, each a typed outcome union (OV101/102/103/106, 23505, 23514, 42501, P0002, 22023 mapped); strict reply schemas in `@openvaa/app-shared` `projectAdministration.schema.ts`; `invitations` joins `ProjectScopedTable` and the guard's table list. OV106 adapter-map control seen red. Frontend unit 12412 passed (+44); only the known `labelWrap` red. ACC-06 and ACC-07 complete.
 - Decision (266-05): `create_project`, `set_project_status`, `get_user_projects` and `admin_pending_tasks_across` are dispositioned `scoped-by-identity` in the scoped-query guard; the four cross-project methods never read `this.projectId`. Phase 265 note: the "fourteen scoped tables" comment in `supabaseAdapter.ts` is now fifteen and must lose its count.
+- 2026-12-13: Phase 266 plan 06 executed (`266-06-SUMMARY.md`): `supabaseAdminWriter.integration.test.ts` drives all eight project administration methods through signed-in sessions against the local stack, 9/9 green, teardown clean; every refusal an API session can provoke observed live (OV101/OV102/OV106 and `host-taken` proven by pgTAP 81/86 and the unit tests). The CI job `dev-seed-integration` runs it under `ADMIN_WRITER_INTEGRATION_REQUIRED=1`; the argument-name control and the flag control were each seen failing. API README, the Admin App developer guide and the database skill document the calls, their authority and the audit log. Only the known `labelWrap` red. For 266-07: the header of pgTAP file 64 still says audit rows are written only through `private.audit_record` (out of 06's files).
+- Decision (266-06): the integration test creates its own project with `createProject` and removes it by deleting the project, which cascades its settings, invitations and audit rows and fires the grant cleanup trigger.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
 
-Last session: 2026-12-13T22:36:25.972Z
-Stopped at: Completed 266-05-PLAN.md; next 266-06-PLAN.md
+Last session: 2026-12-13T23:03:45.245Z
+Stopped at: Completed 266-06-PLAN.md; next 266-07-PLAN.md
 Resume file: None
