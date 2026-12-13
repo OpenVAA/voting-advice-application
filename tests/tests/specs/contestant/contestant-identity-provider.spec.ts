@@ -46,7 +46,7 @@
  *
  * A registration verifies three tokens: the sign-in token of the callback, the confirmation of the account's current address that the address-confirmation operation makes, and the mailed link. Each other arrival through the provider verifies one, and each address given or mailed again one more; an address another account holds, or an open invitation, is refused before anything is verified. A failed verification is a verification too. A registration whose mailed link is not opened verifies two. The spec's tests together verify about a hundred and ten: about forty-one before the describe of a pending address, thirty-nine in it (five for the identity that comes back, four for the one that replaces its address, six for the scans of the view, four each for the scans of the home and of settings, ten at the phone widths, and six for the view in Finnish and Swedish), seventeen in the describe of a link that confirms an address (seven for two identities and one address in two signed-in browsers, two registrations, two links and the second address; six for the same with the second link opened with no session; four for the sign-in by email, a registration, the confirmation link and the recovery link), none in the describe of what is refused, where no flow reaches a sign-in, three for the account given a second candidate, a registration and the identity's return, one for the identity that types an invited address, its arrival, and three in the describe of a sign-in (two for the registration whose link is not opened and one for the sign-in; the sign-in of an identity no account holds verifies none). The local stack answers more than thirty verifications in five minutes from one address of origin without refusing any, so the spec waits for nothing but what it asserts.
  *
- * The tests run in the order they are written, in one worker: the settings row the describe of both entity types writes is the project's one.
+ * The tests of each describe run in the order they are written, in one worker, and describes may run side by side. The two describes that write the project's one settings row, of both entity types and of what is refused, run after the rest in a project of their own, in one worker (`contestant-identity-provider-matrix` in `playwright.config.ts`), so no other test of the file sees the matrix they write.
  *
  * Rigidity contract: hard assertions only, no soft assertion, no try/catch around an expectation, no fixed wait, and no locator: every element is reached through a fixture.
  */
@@ -77,9 +77,6 @@ import { testIds } from '../../utils/testIds';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 const identityProviderFlow = createIdentityProviderFlow();
-
-// The describe of both entity types writes the project's one settings row before its tests and writes it back after them, so the file's tests run in order in one worker and no other test of the file sees that matrix.
-test.describe.configure({ mode: 'default' });
 
 /** What a party registered in these tests is called. */
 const PARTY_NAMES = { name: 'Bank ID Test Party', shortName: 'BITP' };
@@ -142,6 +139,8 @@ async function returnWithProvedAddress(page: Page): Promise<{ sub: string; addre
 }
 
 test.describe('registration', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('a new candidate identifies at the provider, gives the address they will sign in with and goes straight to editing; the mailed link proves the address @registration-identity-provider', async ({
     page,
     context
@@ -190,6 +189,8 @@ test.describe('registration', () => {
 });
 
 test.describe('identification failures', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('a cancel at the provider shows the cancel, offers Try again and makes no account @registration-identity-provider', async ({
     page,
     context
@@ -220,6 +221,8 @@ test.describe('identification failures', () => {
 });
 
 test.describe('accessibility scans', () => {
+  test.describe.configure({ mode: 'default' });
+
   declareScans({
     name: 'identity-provider-gate-new-candidate',
     fixture: 'raw',
@@ -239,6 +242,8 @@ test.describe('accessibility scans', () => {
 });
 
 test.describe('a returning identity', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity with a proved address and a password is told that it has registered and to sign in with its address next time, and goes on to its home without being asked for an address @registration-identity-provider', async ({
     page
   }) => {
@@ -376,6 +381,8 @@ async function returnWithPendingAddress(page: Page, locale = 'en'): Promise<{ su
 }
 
 test.describe('an address awaiting its link', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity that gave an address and did not open its link is shown the address once, can have the link sent again, and is reminded of it on its home @registration-identity-provider', async ({
     page
   }) => {
@@ -539,6 +546,8 @@ async function twoIdentitiesGiveOneAddress(
 }
 
 test.describe('a link that confirms an address', () => {
+  test.describe.configure({ mode: 'default' });
+
   /** The browser contexts a test of this describe opened beside its own, closed after it. */
   const openedContexts = new Array<BrowserContext>();
 
@@ -635,6 +644,8 @@ test.describe('a link that confirms an address', () => {
 });
 
 test.describe('both entity types registered with the provider', () => {
+  test.describe.configure({ mode: 'default' });
+
   test.beforeAll(async () => {
     await identityProviderFlow.setIdentityProviderMatrix(['candidate', 'organization']);
   });
@@ -784,6 +795,8 @@ test.describe('both entity types registered with the provider', () => {
 });
 
 test.describe('what the type cookie and the matrix refuse', () => {
+  test.describe.configure({ mode: 'default' });
+
   test.beforeAll(async () => {
     await identityProviderFlow.setIdentityProviderMatrix(['candidate']);
   });
@@ -846,6 +859,8 @@ test.describe('what the type cookie and the matrix refuse', () => {
 });
 
 test.describe('an account given a second candidate', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity whose account an administrator gave a second candidate comes back to its own, gets no third, and meets the profile selection listing both @registration-identity-provider', async ({
     page
   }) => {
@@ -880,6 +895,8 @@ test.describe('an account given a second candidate', () => {
 });
 
 test.describe('an address an open invitation holds', () => {
+  test.describe.configure({ mode: 'default' });
+
   /** The addresses a test of this describe invited, whose invitations are removed after it. */
   const invitedAddresses = new Array<string>();
 
@@ -910,6 +927,8 @@ test.describe('an address an open invitation holds', () => {
 });
 
 test.describe('a sign-in with the identity provider', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity that registered signs in from the login screen and lands on its home, with no view telling it that it has registered @registration-identity-provider', async ({
     page
   }) => {

@@ -374,6 +374,10 @@ const PERM_CHAIN_PROJECTS = PERM_CHAIN.flatMap((entry, i) =>
 /** The spec project of the chain's last entry. */
 const PERM_CHAIN_TAIL = PERM_CHAIN[PERM_CHAIN.length - 1].name;
 
+/** The titles of the two describes of `contestant-identity-provider.spec.ts` that write the project's one settings row: `contestant-identity-provider-matrix` runs them, and `contestant-identity-provider` runs the rest. */
+const IDENTITY_PROVIDER_MATRIX_DESCRIBES =
+  /both entity types registered with the provider|what the type cookie and the matrix refuse/;
+
 /**
  * Every project of the gate suite EXCEPT the terminal closed-project trio, which is appended in `defineConfig` below.
  *
@@ -535,16 +539,33 @@ const BASE_PROJECTS: Array<Project> = [
     // reason: as for every `dataTriad` teardown.
     retries: 0
   },
+  // The spec's describes other than the two that write the settings row. Each mints its own identities and addresses and reads mail, accounts and entities by them alone, so the describes run side by side; the spec keeps each describe's tests in order in one worker.
   {
     name: 'contestant-identity-provider',
     testDir: './tests/specs/contestant',
     testMatch: /contestant-identity-provider\.spec\.ts/,
+    grepInvert: IDENTITY_PROVIDER_MATRIX_DESCRIBES,
     use: {
       ...devices['Desktop Chrome'],
       storageState: { cookies: [], origins: [] },
       ignoreHTTPSErrors: true
     },
     dependencies: ['data-setup-identity-provider']
+  },
+  // The spec's two describes that write the project's one settings row: which entity types register with the provider, and the provider's mode switched off. They run after every other test of the spec, in one worker, so no other test sees the matrix they write. `grep` and the other project's `grepInvert` are complementary over the two describe titles, so every test of the file belongs to exactly one project.
+  {
+    name: 'contestant-identity-provider-matrix',
+    testDir: './tests/specs/contestant',
+    testMatch: /contestant-identity-provider\.spec\.ts/,
+    grep: IDENTITY_PROVIDER_MATRIX_DESCRIBES,
+    workers: 1,
+    fullyParallel: false,
+    use: {
+      ...devices['Desktop Chrome'],
+      storageState: { cookies: [], origins: [] },
+      ignoreHTTPSErrors: true
+    },
+    dependencies: ['contestant-identity-provider']
   },
 
   // === base / voter-journey chain ===

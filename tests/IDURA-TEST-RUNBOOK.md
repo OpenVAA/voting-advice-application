@@ -353,8 +353,9 @@ skipping.
 ## Full-browser journey (mock OIDC issuer, no live IdP)
 
 This is the **automated, deterministic** full-browser counterpart to the manual full-flow
-run at the top of this runbook. It drives the `contestant-identity-provider` Playwright project
-(`tests/tests/specs/contestant/contestant-identity-provider.spec.ts`), walking the REAL
+run at the top of this runbook. It drives the `contestant-identity-provider` Playwright project and,
+after it, `contestant-identity-provider-matrix`, which runs the spec's two describes that write the
+settings row (`tests/tests/specs/contestant/contestant-identity-provider.spec.ts`), walking the REAL
 `/contestant/register → /api/oidc/authorize → (mock IdP) 302 → /api/oidc/callback
 (server-side exchange + decrypt, then identity-callback with the server's secret) → session →
 the identity provider's view → terms of use → the entity's home` chain. The **only** thing faked
