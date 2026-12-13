@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 status: planning
-last_updated: "2026-12-12T17:00:00.000Z"
-last_activity: 2026-12-12 -- Phase 240 context gathered; Phase 242 planned (3 plans)
+last_updated: "2026-12-13T00:20:00.000Z"
+last_activity: 2026-12-13 -- Phase 240 complete (240-full 1028/1028); Phase 242 planned (3 plans)
 progress:
   total_phases: 9
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
   completed_plans: 0
-  percent: 0
+  percent: 11
 ---
 
 # Project State
@@ -20,22 +20,22 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 240 — Admin component audit and library decision (Phase 242, draft questions and categories, can start in parallel: wave A)
+**Current focus:** Phase 240 complete; Phase 241 (Admin kit) is next. Phase 242, draft questions and categories, runs in parallel (wave A)
 
 ## Current Position
 
 Phase: 240 of 240–248 (Admin Component Audit and Library Decision), 1st of 9
-Plan: 0 of 3 (planned; ready to execute)
-Status: Ready to execute
-Last activity: 2026-12-12 — Phase 240 context gathered (`240-CONTEXT.md`); Phase 242 planned (3 plans, `242-01..03-PLAN.md`), ready to execute
+Plan: 3 of 3 (complete)
+Status: Phase 240 complete and verified (`240-VERIFICATION.md`)
+Last activity: 2026-12-13 — Phase 240 executed (plans 240-01..03) and verified, closing on `240-full`; Phase 242 planned (3 plans, `242-01..03-PLAN.md`), ready to execute
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 11%
 
 ## Progress
 
-**Phases Complete:** 0 of 9
+**Phases Complete:** 1 of 9 (240)
 **Current Plan:** N/A
-**Last full run on record:** `tests/e2e-runs/v2.19-debt-full`, 1027/1027 at `36e24477b` (v2.19 milestone close). It is the baseline for the first phase's deltas.
+**Last full run on record:** `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`). Previous: `tests/e2e-runs/v2.19-debt-full`, 1027/1027 at `36e24477b`.
 
 ## Accumulated Context
 
@@ -79,5 +79,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Phase 240 context gathered; Phase 242 planned
-**Resume File:** .planning/workstreams/admin-content/phases/240-admin-component-audit-and-library-decision/240-CONTEXT.md
+**Stopped At:** Phase 240 complete; Phase 242 planned
+**Resume File:** .planning/workstreams/admin-content/phases/240-admin-component-audit-and-library-decision/240-VERIFICATION.md

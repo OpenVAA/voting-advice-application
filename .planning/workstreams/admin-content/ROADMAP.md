@@ -41,7 +41,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 
 ## Phases
 
-- [ ] **Phase 240: Admin Component Audit and Library Decision** - Every Admin component and hand-written control is inventoried with its kit replacement, the `bits-ui` question is decided on evidence with a budget, and the two AdminNav defects are fixed (KIT-01, KIT-05)
+- [x] **Phase 240: Admin Component Audit and Library Decision** - Every Admin component and hand-written control is inventoried with its kit replacement, the `bits-ui` question is decided on evidence with a budget, and the two AdminNav defects are fixed (KIT-01, KIT-05)
 - [ ] **Phase 241: Admin Kit and Existing Pages Migrated** - The Admin kit exists with unit axe tests, the existing Admin pages use it, it takes runtime branding, and an admin axe E2E project scans every Admin page in both schemes (KIT-02, KIT-03, KIT-04, KIT-06)
 - [ ] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
 - [ ] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06)
@@ -75,9 +75,9 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. An admin sees the "Jobs Monitoring" navigation label in their own locale, in all seven locales, and the navigation no longer offers a link to the missing factor-analysis page.
   4. The v2.20 boundary (front page, top bar, `adminApp.common.json`, migration numbers) is recorded in STATE.md with a single owner per shared file, and the phase closes on a green full E2E run.
 **Plans**: 3 plans
-- [ ] 240-01-PLAN.md — AdminNav jobs label from `adminApp.jobs.title` (7 locales), factor-analysis links removed from nav and front page, `menu:` E2E test red then green (wave 1)
-- [ ] 240-02-PLAN.md — 240-AUDIT.md inventory by pattern, measured app.css/voter-chunk baseline, bits-ui verdict, components skill note (wave 2)
-- [ ] 240-03-PLAN.md — v2.20 ownership table in STATE.md, phase full E2E run (wave 3)
+- [x] 240-01-PLAN.md — AdminNav jobs label from `adminApp.jobs.title` (7 locales), factor-analysis links removed from nav and front page, `menu:` E2E test red then green (wave 1)
+- [x] 240-02-PLAN.md — 240-AUDIT.md inventory by pattern, measured app.css/voter-chunk baseline, bits-ui verdict, components skill note (wave 2)
+- [x] 240-03-PLAN.md — v2.20 ownership table in STATE.md, phase full E2E run (wave 3)
 **UI hint**: yes
 
 ### Phase 241: Admin Kit and Existing Pages Migrated
@@ -206,7 +206,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 240. Admin Component Audit and Library Decision | v2.21 | 0/TBD | Not started | - |
+| 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 241. Admin Kit and Existing Pages Migrated | v2.21 | 0/TBD | Not started | - |
 | 242. Draft Questions and Categories | v2.21 | 0/3 | Planned | - |
 | 243. Question Integrity Guards | v2.21 | 0/TBD | Not started | - |
