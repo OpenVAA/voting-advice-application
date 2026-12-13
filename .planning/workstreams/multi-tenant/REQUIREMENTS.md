@@ -249,7 +249,48 @@ AUDIT § 11.
 
 ## Traceability
 
-Filled in by the roadmap.
+Filled in by the roadmap (2026-12-13): 41 of 41 v1 requirements mapped, each to exactly one phase.
 
 | Requirement | Phase | Status |
 |---|---|---|
+| RES-01 | Phase 265 | Pending |
+| RES-02 | Phase 265 | Pending |
+| RES-03 | Phase 265 | Pending |
+| RES-04 | Phase 265 | Pending |
+| RES-05 | Phase 273 | Pending |
+| EDGE-01 | Phase 270 | Pending |
+| EDGE-02 | Phase 270 | Pending |
+| EDGE-03 | Phase 270 | Pending |
+| TEN-01 | Phase 262 | Pending |
+| TEN-02 | Phase 262 | Pending |
+| TEN-03 | Phase 262 | Pending |
+| TEN-04 | Phase 262 | Pending |
+| TEN-05 | Phase 268 | Pending |
+| ACC-01 | Phase 266 | Pending |
+| ACC-02 | Phase 266 | Pending |
+| ACC-03 | Phase 266 | Pending |
+| ACC-04 | Phase 266 | Pending |
+| ACC-05 | Phase 266 | Pending |
+| ACC-06 | Phase 266 | Pending |
+| CFG-01 | Phase 260 | Pending |
+| CFG-02 | Phase 267 | Pending |
+| CFG-03 | Phase 267 | Pending |
+| STATIC-01 | Phase 267 | Pending |
+| STATIC-02 | Phase 269 | Pending |
+| STATIC-03 | Phase 269 | Pending |
+| STATIC-04 | Phase 269 | Pending |
+| STATIC-05 | Phase 269 | Pending |
+| STATIC-06 | Phase 269 | Pending |
+| ANL-01 | Phase 263 | Pending |
+| INFRA-01 | Phase 264 | Pending |
+| INFRA-02 | Phase 264 | Pending |
+| INFRA-03 | Phase 264 | Pending |
+| INFRA-04 | Phase 272 | Pending |
+| INFRA-05 | Phase 272 | Pending |
+| SEAM-01 | Phase 271 | Pending |
+| SEAM-02 | Phase 271 | Pending |
+| SEAM-03 | Phase 271 | Pending |
+| IDP-01 | Phase 261 | Pending |
+| CLOSE-01 | Phase 274 | Pending |
+| CLOSE-02 | Phase 274 | Pending |
+| CLOSE-03 | Phase 274 | Pending |
