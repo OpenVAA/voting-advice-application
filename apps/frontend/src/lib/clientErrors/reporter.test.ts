@@ -310,7 +310,8 @@ describe('reportClientError', () => {
 
   it('sends a media error under its code-derived name, without its message or URL', async () => {
     const { reportClientError, toReportableMediaError } = await freshModule();
-    reportClientError(toReportableMediaError({ code: 4, message: 'https://cdn.example/v.mp4?token=abc' }), 'error');
+    const mediaError = { code: 4, message: 'https://cdn.example/v.mp4?token=abc' };
+    reportClientError(toReportableMediaError(mediaError), 'error');
     const [body] = sentBodies();
     expect(body).toMatchObject({ kind: 'error', error: { type: 'MediaErrSrcNotSupported' } });
     expect(body.error).not.toHaveProperty('message');
@@ -343,9 +344,8 @@ describe('toReportableMediaError', () => {
   });
 
   it('never copies the media error message', () => {
-    const error = toReportableMediaError({ code: 2, message: 'https://cdn.example/v.mp4?token=abc' } as {
-      code: number;
-    });
+    const mediaError = { code: 2, message: 'https://cdn.example/v.mp4?token=abc' };
+    const error = toReportableMediaError(mediaError);
     expect(error.message).toBe('');
   });
 });
