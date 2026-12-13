@@ -217,7 +217,7 @@ export const BASE_APP_SETTINGS = {
     contestantApp: null,
     voterApp: null
   },
-  // The whole root: a stored `servedEntityTypes` replaces the default whole, and the voter loaders merge the row over the static settings only. Both entity types are served, so the app names itself for candidates and parties; candidates and organizations alike register by email or code.
+  // The whole root: a stored `servedEntityTypes` replaces the default whole. Both entity types are served, so the app names itself for candidates and parties; candidates and organizations alike register by email or code.
   contestantApp: {
     questions: {
       hideHero: false,
