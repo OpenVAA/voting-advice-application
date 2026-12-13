@@ -235,11 +235,12 @@ async function isPaused(media: Locator): Promise<boolean> {
 }
 
 /**
- * Move keyboard focus to `target` once the page's own post-navigation focus reset has run.
+ * Move keyboard focus to a control in the player once the player is open and the page's own post-navigation focus reset has run.
  *
- * After a navigation the root layout moves focus to the page's `[data-focus-on-nav]` element or its first `<h1>` in a `requestAnimationFrame` callback, which can land after a test's own `focus()` and take focus away again before a key press. Waiting for that reset first makes the key press reach `target`.
+ * Until a question's video has loaded, the layout keeps the player's container collapsed and `inert`, where `focus()` does nothing, while the clipped controls still count as visible; `toBeInViewport` sees the clipping. After a navigation the root layout also moves focus to the page's `[data-focus-on-nav]` element or its first `<h1>` in a `requestAnimationFrame` callback, which can land after a test's own `focus()`. Waiting for both makes the key press reach `target`.
  */
 async function focusAfterNavigationFocus(page: Page, target: Locator): Promise<void> {
+  await expect(target).toBeInViewport({ timeout: 15_000 });
   await expect
     .poll(
       () =>
@@ -255,10 +256,12 @@ async function focusAfterNavigationFocus(page: Page, target: Locator): Promise<v
   await expect(target).toBeFocused();
 }
 
-/** Attach a PNG of the player root, for the UI review of the player's states. */
+/** Attach a PNG of the player root, for the UI review of the player's states, once the layout has opened the player: until then its clipped root still counts as visible. */
 async function attachPlayer(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  const player = page.getByTestId(testIds.shared.video);
+  await expect(player).toBeInViewport({ timeout: 15_000 });
   await testInfo.attach(name, {
-    body: await page.getByTestId(testIds.shared.video).screenshot(),
+    body: await player.screenshot(),
     contentType: 'image/png'
   });
 }
