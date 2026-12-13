@@ -70,9 +70,9 @@ is_locked_module() {
   return 1
 }
 
-# Prints the roots `validate` reaches, one per line, sorted: the directories under infra/ outside infra/modules that hold a .tf file.
+# Prints the roots `validate` reaches, one per line, sorted: the directories under infra/ that hold a .tf file, except modules (infra/modules and any `modules/` directory inside a root) and the helper modules under a root's `tests/`.
 find_roots() {
-  find infra -name '*.tf' -not -path 'infra/modules/*' -not -path '*/.terraform/*' |
+  find infra -name '*.tf' -not -path '*/modules/*' -not -path '*/tests/*' -not -path '*/.terraform/*' |
     while IFS= read -r tf; do dirname "$tf"; done |
     LC_ALL=C sort -u
 }

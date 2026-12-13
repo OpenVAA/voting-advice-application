@@ -157,6 +157,16 @@ describe('terraform-checks.sh validate', () => {
     expect(result.stdout).toContain(`validated ${FULL_TREE.roots.length} roots:`);
   });
 
+  it("neither validates nor counts a root's test helper module or local child module", () => {
+    const nested = ['infra/bootstrap/tests/setup', 'infra/envs/staging/aws/modules/network'];
+    const result = run(['validate'], { ...FULL_TREE, roots: [...FULL_TREE.roots, ...nested] });
+    expect(result.status, result.stderr).toBe(0);
+    for (const dir of nested) {
+      expect(result.calls.filter((call) => call.startsWith(`-chdir=${dir} `))).toEqual([]);
+    }
+    expect(result.stdout).toContain(`validated ${FULL_TREE.roots.length} roots:`);
+  });
+
   it('stops with the status of a validate that failed', () => {
     const result = run(['validate'], FULL_TREE, '-chdir=infra/envs/staging/aws validate -no-color');
     expect(result.status).toBe(7);
