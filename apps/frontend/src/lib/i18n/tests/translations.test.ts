@@ -178,6 +178,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in French'
   },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
+  { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {
     locale: 'fr',
     file: 'common.json',
@@ -464,6 +465,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in Danish'
   },
   { locale: 'da', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in Danish' },
+  { locale: 'da', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in Danish' },
   {
     locale: 'da',
     file: 'components.json',

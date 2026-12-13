@@ -11,7 +11,7 @@ Defines the layout of the content of the `main` element (following the possible 
 
 ### Properties
 
-- `title`: The required page `title`.
+- `title`: The required page `title`. It is the page's `<h1>`, hidden visually, so that focus lands on it after a navigation and a screen reader reads it first.
 - `noteClass`: Optional class string to add to the `<div>` tag wrapping the `note` snippet.
 - `noteRole`: Aria role for the `note` snippet. @default 'note'
 - Any valid attributes of a `<div>` element.
@@ -54,6 +54,7 @@ Defines the layout of the content of the `main` element (following the possible 
 
 <div
   {...concatClass(restProps, 'flex flex-grow flex-col items-center gap-y-lg pb-safelgb pl-safelgl pr-safelgr pt-lg')}>
+  <h1 class="sr-only" tabindex="-1">{title}</h1>
   <!-- Note -->
   {#if note}
     <div class={noteClass} role={noteRole}>

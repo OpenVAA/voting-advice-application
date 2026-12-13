@@ -2,7 +2,7 @@
 
 # Election selection page
 
-Display an election selection input.
+Display an election selection input. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
 
 See `+page.ts` for possible redirects.
 
@@ -54,6 +54,10 @@ See `+page.ts` for possible redirects.
   ////////////////////////////////////////////////////////////////////
 
   let canSubmit = $derived(selected?.length > 0);
+  /** The id of the sentence that says why Continue is disabled. */
+  const CONTINUE_REASON_ID = 'voter-elections-continue-reason';
+  /** The sentence that says why Continue is disabled, or nothing while it is not. */
+  const continueReason = $derived(!canSubmit && elections.length ? t('elections.selectionRequired') : undefined);
 
   // The navigation is awaited, so that an error of it reaches the click handler and the handler does not return before the address has changed. The `Array.from` copy hands the route builder a plain array and not the `$state` proxy on `selected`.
   async function handleSubmit(): Promise<void> {
@@ -89,9 +93,22 @@ See `+page.ts` for possible redirects.
   {/if}
 
   {#snippet primaryActions()}
+    {#if elections.length}
+      <!-- Always rendered, so that the reason put into it is announced. -->
+      <p
+        id={CONTINUE_REASON_ID}
+        role="status"
+        class={continueReason ? 'mb-md text-center' : undefined}
+        data-testid={CONTINUE_REASON_ID}>
+        {continueReason ?? ''}
+      </p>
+    {/if}
     <Button
       onclick={handleSubmit}
       disabled={!canSubmit}
+      disabledReasonId={continueReason ? CONTINUE_REASON_ID : undefined}
+      onDisabledPress={() =>
+        document.querySelector<HTMLInputElement>('[data-testid="voter-elections-list"] input:not([disabled])')?.focus()}
       variant="main"
       icon="next"
       text={t('common.continue')}

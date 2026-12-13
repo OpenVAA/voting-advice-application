@@ -99,6 +99,15 @@ export function getUUID(): string {
 }
 
 /**
+ * Join element ids into the value of an id-reference attribute such as `aria-describedby`, skipping the ids that are absent.
+ * @param ids - The ids in their order; a falsy entry stands for an id that is not rendered.
+ * @returns The present ids separated by spaces, or `undefined` when none is present, so that the attribute is left out.
+ */
+export function idRefs(...ids: Array<string | false | null | undefined>): string | undefined {
+  return ids.filter(Boolean).join(' ') || undefined;
+}
+
+/**
  * Concat string values with properties passed by the user. Mainly used to prepend default `class` values into `restProps` before passing them to an element or a Svelte component.
  * @param props - The passed properties, usually `restProps`
  * @param defaults - A record of string properties that will be prepended to the same values in `props`

@@ -2,6 +2,16 @@ import { SupabaseAdminWriter } from './adapters/supabase/adminWriter/supabaseAdm
 import { resolveAdapterConfig } from './dataProvider';
 import type { AdapterSource } from './dataProvider';
 
+export type {
+  AdminContestantEntity,
+  AdminEntityChanges,
+  AdminEntityUpdateOutcome,
+  ContestantLinkTarget,
+  NominationActionsOutcome,
+  PendingTasksQuery
+} from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+
 /**
  * Obtain an `AdminWriter` for ONE request — or, from `157.2-06`, for ONE job.
  *

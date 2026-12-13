@@ -9,8 +9,8 @@ export interface ValidationDetail {
   message: string;
   /** Negative requirement, ie. something that is not allowed in the password */
   negative?: boolean;
-  /** Requirement enforcement. Only used for negative requirements */
-  enforced?: boolean;
+  /** The requirement must be met for the password to be valid. A requirement that is not enforced only counts towards the password's strength, or warns */
+  enforced: boolean;
 }
 
 export interface PasswordValidation {
@@ -53,7 +53,7 @@ function containsCharacter(password: string, condition: (char: string) => boolea
 }
 
 /**
- * Validates the given password and username according to the defined rules.
+ * Validates the given password and username according to the defined rules. Only the length and the absence of the username are enforced. The four character classes are shown and count towards the password's strength, but none is required, so the suggestions browsers and password managers make, passphrases among them, are accepted.
  *
  * @param password - The password to validate.
  * @param username - The username the password must not contain.
@@ -64,23 +64,28 @@ function passwordValidation(password: string, username: string): Record<string, 
   const result: Record<string, ValidationDetail> = {
     length: {
       status: password.length >= minPasswordLength,
-      message: 'contestantApp.register.passwordValidation.length'
+      message: 'contestantApp.register.passwordValidation.length',
+      enforced: true
     },
     uppercase: {
       status: containsCharacter(password, (char) => isLetter(char) && char === char.toUpperCase()),
-      message: 'contestantApp.register.passwordValidation.uppercase'
+      message: 'contestantApp.register.passwordValidation.uppercase',
+      enforced: false
     },
     lowercase: {
       status: containsCharacter(password, (char) => isLetter(char) && char === char.toLowerCase()),
-      message: 'contestantApp.register.passwordValidation.lowercase'
+      message: 'contestantApp.register.passwordValidation.lowercase',
+      enforced: false
     },
     number: {
       status: containsCharacter(password, (char) => /[0-9]/.test(char)),
-      message: 'contestantApp.register.passwordValidation.number'
+      message: 'contestantApp.register.passwordValidation.number',
+      enforced: false
     },
     symbol: {
       status: containsCharacter(password, (char) => !isLetter(char) && !/[0-9]/.test(char)),
-      message: 'contestantApp.register.passwordValidation.symbol'
+      message: 'contestantApp.register.passwordValidation.symbol',
+      enforced: false
     },
     username: {
       status: username === '' || !password.toLowerCase().includes(username.toLowerCase()),
@@ -91,7 +96,8 @@ function passwordValidation(password: string, username: string): Record<string, 
     repetition: {
       status: !checkRepetition(password),
       message: 'contestantApp.register.passwordValidation.repetition',
-      negative: true
+      negative: true,
+      enforced: false
     }
   };
 
@@ -105,10 +111,9 @@ function passwordValidation(password: string, username: string): Record<string, 
  * @returns `true` if all enforced requirements are met, `false` otherwise.
  */
 function isValid(validation: Record<string, ValidationDetail>): boolean {
-  const enforcedRequirements = Object.values(validation).filter(
-    (rule) => !rule.negative || (rule.negative && rule.enforced)
-  );
-  return Object.values(enforcedRequirements).every((rule) => rule.status);
+  return Object.values(validation)
+    .filter((rule) => rule.enforced)
+    .every((rule) => rule.status);
 }
 
 /**

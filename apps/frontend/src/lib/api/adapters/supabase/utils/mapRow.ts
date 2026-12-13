@@ -19,8 +19,8 @@ export function mapRow<TRow extends Record<string, unknown>>(row: TRow): Record<
  * Map a camelCase domain object to a snake_case database row for writes.
  * Properties in PROPERTY_MAP are renamed; unmapped properties pass through unchanged.
  *
- * NB. This function has NO production call site — the write path does not use it, and that is not an oversight to be fixed by wiring it in. `COLUMN_MAP` covers the `DataObject` content columns only, so the one write that would want it, `SupabaseAdminWriter.insertJobResult`, cannot: the `admin_jobs` operational columns (`job_id`, `job_type`, `end_status`, `start_time`, `end_time`) are absent from the map, so `mapRowToDb` would leave those keys camelCase and the insert would fail.
- * That writer therefore spells its snake_case keys out, deliberately. Before using this function for a new write, check that every property you pass is present in `COLUMN_MAP`; a property that is not passes through unchanged and silently reaches PostgREST under the wrong name.
+ * NB. `SupabaseAdminWriter.updateEntity` maps an administrator's entity changes through it, every one of which is a `DataObject` content property. `COLUMN_MAP` covers those content columns only, so `SupabaseAdminWriter.insertJobResult` cannot use it: the `admin_jobs` operational columns (`job_id`, `job_type`, `end_status`, `start_time`, `end_time`) are absent from the map, so `mapRowToDb` would leave those keys camelCase and the insert would fail, and that writer spells its snake_case keys out.
+ * Before using this function for a new write, check that every property you pass is present in `COLUMN_MAP` or spelled as its column already, as `name`, `image` and `confirmed` are; any other property passes through unchanged and silently reaches the database under the wrong name.
  */
 export function mapRowToDb<TObj extends Record<string, unknown>>(obj: TObj): Record<string, unknown> {
   const result: Record<string, unknown> = {};

@@ -141,6 +141,19 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
   answer_resetAll: [
     { why: 'an attribute', input: withAttributes('answer_resetAll', { count: 1 }), path: 'attributes.count' }
   ],
+  contestantAnswer_saved: [
+    { why: 'no origin', input: withoutAttribute('contestantAnswer_saved', 'from'), path: 'attributes.from' },
+    {
+      why: 'an origin outside list and question',
+      input: withAttributes('contestantAnswer_saved', { from: 'preview' }),
+      path: 'attributes.from'
+    },
+    {
+      why: 'an answer value',
+      input: withAttributes('contestantAnswer_saved', { value: 3 }),
+      path: 'attributes.value'
+    }
+  ],
   dataConsent_granted: [
     {
       why: 'an attribute',
@@ -229,6 +242,26 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
     }
   ],
   menu_open: [{ why: 'an attribute', input: withAttributes('menu_open', { item: 'about' }), path: 'attributes.item' }],
+  nameChange_requested: [
+    {
+      why: 'a requested name',
+      input: withAttributes('nameChange_requested', { first_name: 'Ada' }),
+      path: 'attributes.first_name'
+    }
+  ],
+  notice_dismissed: [
+    { why: 'no kind', input: withoutAttribute('notice_dismissed', 'kind'), path: 'attributes.kind' },
+    {
+      why: 'a kind outside name and parent',
+      input: withAttributes('notice_dismissed', { kind: 'nomination' }),
+      path: 'attributes.kind'
+    },
+    {
+      why: "an administrator's reason",
+      input: withAttributes('notice_dismissed', { reason: 'Not a legal name' }),
+      path: 'attributes.reason'
+    }
+  ],
   question_next: [
     {
       why: 'a question index above 10000',
@@ -568,6 +601,14 @@ describe('EventSchema', () => {
     expect(rejectedAt(withAttributes('registration_modeChosen', { mode }))).toEqual([]);
   });
 
+  it.each(['list', 'question'])('contestantAnswer_saved admits from %s', (from) => {
+    expect(rejectedAt(withAttributes('contestantAnswer_saved', { from }))).toEqual([]);
+  });
+
+  it.each(['name', 'parent'])('notice_dismissed admits the kind %s', (kind) => {
+    expect(rejectedAt(withAttributes('notice_dismissed', { kind }))).toEqual([]);
+  });
+
   it.each([true, false])('logout_warned admits proceeded %s', (proceeded) => {
     expect(rejectedAt(withAttributes('logout_warned', { proceeded }))).toEqual([]);
   });
@@ -628,6 +669,13 @@ describe('SENSITIVE_EVENTS', () => {
 
   it.each(['registration_modeChosen', 'emailSent_resend', 'logout_warned'] as const)(
     'does not hold %s, which says how an account was reached or left and nothing of an opinion',
+    (name) => {
+      expect(isSensitiveEvent(name)).toBe(false);
+    }
+  );
+
+  it.each(['contestantAnswer_saved', 'nameChange_requested', 'notice_dismissed'] as const)(
+    'does not hold %s, which carries no answer, name or reason of the contestant',
     (name) => {
       expect(isSensitiveEvent(name)).toBe(false);
     }

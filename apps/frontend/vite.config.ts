@@ -7,6 +7,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { keepAssetsDirFresh } from './instanceAssets.js';
 import kitConfig from './kit.config.js';
 import { PARAGLIDE_OPTIONS } from './paraglide.options.ts';
+import { ignoreUnchangedGenerated } from './vite.ignoreUnchangedGenerated.ts';
 import { resolveProjectIdEnv } from './vite.projectIdEnv.ts';
 import { restartOnRootEnv } from './vite.restartOnRootEnv.ts';
 import { settingsTheme } from './vite.settingsTheme.ts';
@@ -23,6 +24,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
+      // First, so that its `transform` sees each generated file as it was read from disk.
+      ignoreUnchangedGenerated(
+        fileURLToPath(new URL(`./${kitConfig.outDir ?? '.svelte-kit'}/generated/`, import.meta.url))
+      ),
       // Must precede Tailwind so the DaisyUI themes compile from the settings' colours and font.
       settingsTheme({ appCssPath: fileURLToPath(new URL('./src/app.css', import.meta.url)), settings: staticSettings }),
       tailwindcss(),

@@ -1,6 +1,9 @@
+/* eslint-disable func-style -- SvelteKit hooks use typed const exports by convention */
 import { configureLogger, log } from '@openvaa/app-shared';
+import { installClientErrorReporter, reportNavigationError } from '#lib/clientErrors/reporter.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { resolveLogLevel } from '#lib/utils/logLevel.ts';
+import type { ClientInit, HandleClientError } from '@sveltejs/kit/hooks';
 
 // Configure the shared logger for the BROWSER module graph.
 // The logger's enablement is module-scope state and SvelteKit runs the client and the server as separate module graphs, so this call configures only the browser half; `hooks.server.ts` makes the matching call for SSR.
@@ -19,3 +22,29 @@ if (logLevelProblem) {
     level: logLevel
   });
 }
+
+/**
+ * Install the client error reporter once the app starts in the browser, so that uncaught errors and unhandled rejections are reported to the server's log.
+ */
+export const init: ClientInit = () => {
+  installClientErrorReporter();
+};
+
+/**
+ * Answer an unexpected error thrown while loading or rendering a page in the browser.
+ *
+ * An app error, thrown with `error()`, is kept as thrown. Any other error is answered with its status as the `message`, the shape the server hook answers with, so the error page replaces it with that status's translated message. An error of status 500 or above is reported to the server's log with the route id and the status, and logged to the browser console; a status below 500 is the visitor's request and is neither. The hook never throws.
+ */
+export const handleError: HandleClientError = ({ kind, error, event }) => {
+  if (kind === 'app') return;
+  const status = kind === 'unknown' ? 500 : error.status;
+  if (status >= 500) {
+    try {
+      reportNavigationError(error, event.route.id, status);
+      log.error('Client error', { err: error, status });
+    } catch {
+      // Reporting must not turn the error page into another error.
+    }
+  }
+  return { message: String(status) };
+};

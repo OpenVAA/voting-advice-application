@@ -60,7 +60,7 @@ function contextWith({
   session = { access_token: accessTokenFor([ENTITY_EDITOR]) },
   user = { id: 'user-1' }
 }: {
-  signInError?: { message: string } | null;
+  signInError?: { message: string; status?: number } | null;
   session?: { access_token: string } | null;
   user?: { id: string } | null;
 } = {}): {
@@ -111,6 +111,18 @@ describe('passwordLogin', () => {
     const outcome = await login(context, CONTESTANT_GRANTS);
 
     expect(outcome).toEqual({ ok: false, status: 400, reason: 'invalidCredentials' });
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('returns a 429 rate-limit failure, not a credentials one, when the backend refuses the sign-in at its rate limit', async () => {
+    const { context, claimInvitations, signOut } = contextWith({
+      signInError: { message: 'Request rate limit reached', status: 429 }
+    });
+
+    const outcome = await login(context, CONTESTANT_GRANTS);
+
+    expect(outcome).toEqual({ ok: false, status: 429, reason: 'rateLimited' });
+    expect(claimInvitations).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
   });
 
