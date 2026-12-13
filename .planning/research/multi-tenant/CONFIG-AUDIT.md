@@ -6,7 +6,7 @@ Every claim about the code cites `path:line` in this tree. Anything not read fro
 
 ## 1. Conclusions
 
-1. The table has 86 rows: 21 per project (a), 64 deployment-wide (b), 1 per project and secret (c). 76 names come from the tree and 10 are hand-added `derived` rows.
+1. The table has 89 rows: 21 per project (a), 67 deployment-wide (b), 1 per project and secret (c). 79 names come from the tree and 10 are hand-added `derived` rows.
 2. The P1 items are the ones a requirement already names. Phase 267 owns the two analytics modes, `admin.email` with the per-project admin contact, the bank-ID switch and the mail display name (with 270). Phase 268 owns the locale subset. Phase 269 with v2.20 owns colours, font and the `logo` key. Phase 270 owns the mail reply-to. v2.20 owns the branding group.
 3. There are two P2 items for the operator to decide (plan 260-02): a switch that turns analytics off entirely for one project, and a switch that says whether a project's admins may use the LLM features. Both are small.
 4. One (c) item exists: `LLM_OPENAI_API_KEY`. No per-project secret store exists this milestone, so every project keeps using the deployment's key.
@@ -77,6 +77,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `dataAdapter.supportsAdminApp` | static | b | The key leaves the settings with the adapter choice (ruling 1, SRV-1) | `apps/frontend/src/routes/admin/+layout.svelte:54` | - | - | - |
 | `dataAdapter.supportsContestantApp` | static | b | The key leaves the settings with the adapter choice (ruling 1, SRV-1) | `apps/frontend/src/routes/contestant/+layout.svelte:95` | - | - | - |
 | `dataAdapter.type` | static | b | The key leaves the settings; only Supabase is supported in `host` mode (ruling 1, SRV-1) | `apps/frontend/src/lib/server/api/dataProvider.ts:6` | - | - | - |
+| `default_served_entity_types` | deployment-settings | b | What a new project's settings start with; the value is per project once seeded, in its own `contestantApp.servedEntityTypes` | `apps/supabase/supabase/schema/109-deployment-settings.sql:1` | - | - | - |
 | `DEPLOYMENT_DIAGNOSTICS` | frontend-env, other-env, task-env | b | Operator switch for checking the proxy setup; reports the server's own forwarding headers | `apps/frontend/src/routes/api/diagnostics/+server.ts:41` | - | - | - |
 | `E2E_PROJECT_ID` | other-env | b | Test harness only: the project the E2E suite seeds | `packages/dev-seed/src/supabaseAdminClient.ts:70` | - | - | - |
 | `FRONTEND_PORT` | other-env | b | Port of the local dev server | `apps/frontend/vite.config.ts:37` | - | - | - |
@@ -110,6 +111,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `PUBLIC_PROJECT_ID` | edge-env, frontend-env, other-env, task-env | b | The project pin of a `single`-mode deployment; `host` mode replaces it with per-request resolution (Phase 265), not with a stored setting | `apps/frontend/src/hooks.server.ts:56` | - | - | - |
 | `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | frontend-env, other-env, task-env | b | One Supabase project backs every tenant | `apps/frontend/src/lib/supabase/publishableKey.ts:17` | - | - | - |
 | `PUBLIC_SUPABASE_URL` | frontend-env, other-env, task-env | b | One Supabase project backs every tenant | `apps/frontend/src/lib/supabase/universal.ts:60` | - | - | - |
+| `reserved_subdomains` | deployment-settings | b | The labels of the deployment's own hosts inside the tenant zone, which no project may take | `apps/supabase/supabase/schema/109-deployment-settings.sql:1` | - | - | - |
 | `SHUTDOWN_TIMEOUT` | other-env, task-env | b | adapter-node setting of the one server process and its one proxy chain; read by adapter-node, not by code in this tree | unread | - | - | - |
 | `singleton` | deployment-settings | b | Not a setting: the key that keeps the table to one row; nothing reads it | unread | - | - | - |
 | `SITE_URL` | edge-env, other-env | b | The site origin of a `single`-mode deployment, used in mailed links; `host` mode replaces it with the project's primary origin (EDGE-02, Phase 270), not with a stored setting | `apps/supabase/supabase/functions/account-access/index.ts:496` | - | - | - |
@@ -124,6 +126,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `SUPABASE_SECRET_KEYS` | edge-env | b | Platform-set keys of the one Supabase project | `apps/supabase/supabase/functions/_shared/apiKeys.ts:38` | - | - | - |
 | `SUPABASE_SERVICE_ROLE_KEY` | edge-env | b | Platform-set key of the one Supabase project (legacy name) | `apps/supabase/supabase/functions/_shared/apiKeys.ts:39` | - | - | - |
 | `SUPABASE_URL` | edge-env, other-env | b | One Supabase project backs every tenant; set by the platform for the functions | `apps/supabase/supabase/functions/account-access/index.ts:489` | - | - | - |
+| `tenant_zone` | deployment-settings | b | One tenant zone per deployment: every project's subdomain is one label under it | `apps/supabase/supabase/schema/109-deployment-settings.sql:1` | - | - | - |
 | `VITEST` | other-env | b | Set by the unit-test runner; not a deployment input | `apps/frontend/vitest.config.ts:10` | - | - | - |
 | `XFF_DEPTH` | other-env, task-env | b | adapter-node setting of the one server process and its one proxy chain; read by adapter-node, not by code in this tree | unread | - | - | - |
 | `LLM_OPENAI_API_KEY` | frontend-env, other-env | c | A secret that pays for model use; the two admin features that read it are open to a verified project admin, so a tenant can spend the deployment's key and could reasonably want its own | `apps/frontend/src/lib/server/admin/features/condenseArguments.ts:148` | L | P3 | future |
@@ -295,7 +298,7 @@ The script has no dependencies and no hard-coded name list. It reads each surfac
 | `edge-env` | the literal argument of every `Deno.env.get('NAME')` in non-test `.ts` files under `apps/supabase/supabase/functions/`, comments stripped | 21 |
 | `task-env` | `variables[].name` of every `task-environment.json` under `infra/` | 29 |
 | `static` | keys of `StaticSettingsSchema`, two levels deep; a key that names another schema is a leaf; the members of the `dataAdapter` union contribute the union of their keys | 16 |
-| `deployment-settings` | columns of `CREATE TABLE private.deployment_settings` and of any `ALTER TABLE ... ADD COLUMN`, in `schema/` and `migrations/` | 3 |
+| `deployment-settings` | columns of `CREATE TABLE private.deployment_settings` and of any `ALTER TABLE ... ADD COLUMN`, in `schema/` and `migrations/` | 6 |
 | `instance` | every `instance/<segment>` in the build files and non-test source of `apps/frontend` (top level and `src/lib`) and `packages/app-shared`, the root `turbo.json`, and the layout block of `instance/README.md` | 4 |
 | `other-env` | names assigned in `.env.example`, commented-out ones included, and `process.env.NAME` reads in non-test files directly under `apps/frontend/` | 44 |
 

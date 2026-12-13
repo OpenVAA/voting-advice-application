@@ -150,24 +150,20 @@
       "sha256": "e4b5b62c86116cafacdd02c190afddd4ad82029e1c15b6c6ae2311e4ff313e2a"
     },
     {
-      "file": "00037_admin_import_questions.sql",
-      "sha256": "e57eb085b1dbd1801870a31b0586929e910d02ddae2fbb17d20040e665d112cf"
+      "file": "00037_question_order_keys.sql",
+      "sha256": "3fe8eaaa4a1d41ea2d25b387d2615c9729d58ad677801e339114c6bf38b7deb8"
     },
     {
-      "file": "00038_public_branding.sql",
-      "sha256": "a595525abed4b1610d0c56f622cadbec2202d31803407e1c01a2e0e3261d03df"
+      "file": "00038_question_order_keys_finite.sql",
+      "sha256": "adc844cf13ea744f3694df14e3688823df5c49dabf318e075b99b7bc552d9731"
     },
     {
-      "file": "00039_account_mail_branding.sql",
-      "sha256": "f5ab8f6fbe7fbdd8eeb5bb6bcbdbd643af4baeaee80b275a329957ea8a56644f"
+      "file": "00039_admin_import_questions.sql",
+      "sha256": "32c3a0ab8420b1bd12c9ba978642e64beb43214b1e44ac8bfc854a9c21b2f175"
     },
     {
-      "file": "00040_public_posters.sql",
-      "sha256": "9a9a15b7a87edbafca9477b713a229a1048dfa22843ae82fd0f63ca94827c16e"
-    },
-    {
-      "file": "00041_branding_read_cleanup.sql",
-      "sha256": "ac3a84a63bd19075282b8d52d9c0ab0fc3dde453032a19b0de7ea5fe91b45d6e"
+      "file": "00029_tenancy_data_model.sql",
+      "sha256": "2a89a815b0eef03b2f546d7e2326e3d4185950143d86a1890b199ae9c274b079"
     }
   ]
 }

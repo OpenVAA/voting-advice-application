@@ -21,6 +21,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - default_locale: text NOT NULL DEFAULT 'en'
 - created_at: timestamptz NOT NULL DEFAULT now()
 - updated_at: timestamptz NOT NULL DEFAULT now()
+- status: public.project_status NOT NULL DEFAULT 'active' -- the lifecycle state the deployment's operator sets: `active`, `suspended` or `archived` (enum `project_status`, 000-enums.sql). Separate from `open_for_voters`. Outside the UPDATE column grant of `authenticated`, so no table write by an API role changes it (09-column-restrictions.test.sql)
 
 ### Elections
 
@@ -419,7 +420,11 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - singleton: boolean PK DEFAULT true CHECK (singleton)
 - behind_cloudflare: boolean NOT NULL DEFAULT false -- `check_feedback_rate_limit` trusts `cf-connecting-ip`, and `access_caller_take` the address passed to it, only when true; a missing row reads as false. Operator statement: `UPDATE private.deployment_settings SET behind_cloudflare = true;` (only when every request reaches the API through Cloudflare; hosted Supabase does). seed.sql sets it true for the local stack
 - access_caller_max: integer NOT NULL DEFAULT 30 CHECK (access_caller_max > 0) -- the takes of `access_caller_take` one caller is admitted per project per ten minutes; the bootstrap script writes it from `BOOTSTRAP_ACCESS_CALLER_MAX` when that is set
-- RLS enabled; REVOKE ALL from public, anon, authenticated, service_role; only the owner reads it
+- tenant_zone: text, NULL by default, CHECK lower-case host of at most 253 characters with no port and no trailing dot -- the host under which a project's subdomain is one label; NULL when the deployment has no tenant zone
+- reserved_subdomains: text[] NOT NULL DEFAULT '{}' CHECK (private.dns_labels_valid(reserved_subdomains)) -- the labels under the tenant zone no project may take; every entry one lower-case DNS label. It must hold the label of every deployment host inside the tenant zone, the central host's first
+- default_served_entity_types: jsonb NOT NULL DEFAULT '{"candidate": {"registrationModes": []}}' CHECK (a JSON object that `private.contestant_app_served_entity_types_valid` accepts as `contestantApp.servedEntityTypes`) -- what a new project's settings start with
+- `private.dns_labels_valid(text[])` (109, IMMUTABLE, owner only): true when every entry is one lower-case DNS label
+- RLS enabled; REVOKE ALL from public, anon, authenticated, service_role; only the owner reads it, so a test or a harness sets these values as the owner (psql), never with the service role
 
 **access_throttle** (506-invitation-rpcs.sql)
 
