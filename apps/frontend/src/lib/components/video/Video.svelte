@@ -85,7 +85,7 @@ Pressing the play button starts the main video from the beginning with sound and
   import { log } from '@openvaa/app-shared';
   import { onDestroy, onMount } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { reportClientError } from '#lib/clientErrors/reporter.ts';
+  import { reportClientError, toReportableMediaError } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
@@ -528,6 +528,15 @@ Pressing the play button starts the main video from the beginning with sound and
   });
 
   /**
+   * Report a failure of the main video's media by a name derived from its code.
+   * @param mediaError - The element's `error`, or `null` when every `<source>` failed.
+   */
+  function onMediaError(mediaError: MediaError | null | undefined): void {
+    watchdog.markPending();
+    reportClientError(toReportableMediaError(mediaError), 'error');
+  }
+
+  /**
    * Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
    * TODO: Consider converting to an init function which is always called, even on first use of the component
    * @returns A `Promise` that resolves to `true` if the `video` element was present.
@@ -662,19 +671,22 @@ Pressing the play button starts the main video from the beginning with sound and
         dispatch({ type: 'playing' });
       }}
       onwaiting={() => watchdog.markBuffering()}
-      onerror={() => watchdog.markPending()}
+      onerror={() => onMediaError(video?.error)}
       onended={handleEnded}
-      autoplay={startMode === 'autoplay' && !transcriptVisible}
       {poster}
       crossorigin="anonymous"
       disablepictureinpicture={true}
       playsinline={true}
-      preload="auto"
+      preload={saveData ? 'none' : 'metadata'}
       aria-label={title}
       class="relative w-full object-contain">
       {#if sources}
-        {#each sources as src}
-          <source {src} type={getVideoType(src)} />
+        {#each sources as src, i}
+          <!-- An error on the last source means that every source failed -->
+          <source
+            {src}
+            type={getVideoType(src)}
+            onerror={i === sources.length - 1 ? () => onMediaError(null) : undefined} />
         {/each}
       {/if}
 
