@@ -13,8 +13,8 @@ export type ParsableAnswers = Readonly<
 
 /** How `parseAnswers` treats the values it does not translate. */
 export type ParseAnswersOptions = {
-  /** Turns an image value in its stored shape into an `Image`. Without it a stored image is read as any other value. */
-  resolveImage?: (stored: StoredImage) => Image;
+  /** Turns an image value in its stored shape into an `Image`, or `undefined` when the stored image is unusable, which leaves the answer missing. Without it a stored image is read as any other value. */
+  resolveImage?: (stored: StoredImage) => Image | undefined;
 };
 
 /**
@@ -27,12 +27,15 @@ function isLocalizedStringArray(value: unknown): value is Array<LocalizedString>
 }
 
 /**
- * A value that is an image in its stored shape, resolved with `resolveImage`, or `undefined` for any other value or without `resolveImage`. Tested before the localized-string arm, which would otherwise read a stored image's path as a text.
+ * Whether `value` is an image in its stored shape and `resolveImage` is given, with the resolved image (`undefined` for an unusable one). Tested before the localized-string arm, which would otherwise read a stored image's path as a text.
  */
-function resolveStoredImage(value: unknown, resolveImage: ParseAnswersOptions['resolveImage']): Image | undefined {
-  if (!resolveImage) return undefined;
+function resolveStoredImage(
+  value: unknown,
+  resolveImage: ParseAnswersOptions['resolveImage']
+): { isImage: false } | { isImage: true; image: Image | undefined } {
+  if (!resolveImage) return { isImage: false };
   const stored = StoredImageSchema.safeParse(value);
-  return stored.success ? resolveImage(stored.data) : undefined;
+  return stored.success ? { isImage: true, image: resolveImage(stored.data) } : { isImage: false };
 }
 
 /**
@@ -53,13 +56,14 @@ export function parseAnswers(
     if (!answer) return;
     const { info, value } = answer;
     const qid = formatId(questionId);
-    const translated =
-      resolveStoredImage(value, resolveImage) ??
-      (isLocalizedString(value)
+    const image = resolveStoredImage(value, resolveImage);
+    const translated = image.isImage
+      ? image.image
+      : isLocalizedString(value)
         ? translate(value, locale)
         : isLocalizedStringArray(value)
           ? value.map((v) => translate(v, locale))
-          : value);
+          : value;
     dict[qid] = {
       value: translated instanceof Date ? translated.toISOString() : translated,
       info: translate(info, locale)

@@ -34,6 +34,11 @@ describe('parseAnswers', () => {
     expect(parsed?.choices?.value).toStrictEqual(['a', 'b']);
   });
 
+  it('leaves a stored image missing when resolveImage cannot resolve it', () => {
+    const parsed = parseAnswers({ image: { value: { path: '' } } }, 'en', { resolveImage: () => undefined });
+    expect(parsed?.image?.value).toBeUndefined();
+  });
+
   it('skips an empty entry and returns undefined for no answers', () => {
     expect(parseAnswers({ a: null, b: undefined, c: { value: 1 } }, 'en')).toStrictEqual({
       c: { value: 1, info: '' }

@@ -10,7 +10,7 @@ One provider is implemented, for the Finnish Trust Network:
 
 The frontend picks the provider from `PUBLIC_IDENTITY_PROVIDER_TYPE`, and the Edge Function from `IDENTITY_PROVIDER_TYPE`. The two must name the same provider; any other value is refused with an "Unknown identity provider type" error. The provider modules live in [`lib/api/utils/auth/providers`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api/utils/auth/providers).
 
-Signicat is another option, but it must be configured separately: it needs a provider module of its own in that directory, registered in `IDENTITY_PROVIDERS`, its claim mapping in the Edge Function's `PROVIDER_CONFIGS`, and its settings. An earlier Signicat implementation was removed because it was tested against a version of Signicat's API that has since changed. A provider that needs PKCE adds it with its own module.
+Signicat is another option, but it must be configured separately: it needs a provider module of its own in that directory, registered in `IDENTITY_PROVIDERS`, its claim mapping in the Edge Function's `PROVIDER_CONFIGS`, and its settings. An earlier Signicat implementation was removed because it was tested against a version of Signicat's API that has since changed.
 
 ## When it is offered
 

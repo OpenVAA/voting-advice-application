@@ -81,12 +81,12 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
 }
 
 /**
- * The `resolveImage` an entity's answers are parsed with: an image answer is stored as its storage path and read as an `Image` with the path's public URL.
+ * The `resolveImage` an entity's answers are parsed with: an image answer is stored as its storage path and read as an `Image` with the path's public URL, and one without a path as missing.
  * @param supabaseUrl - The Supabase project URL the public URL is built on.
  * @returns A resolver for `parseAnswers`.
  */
-function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image {
-  return (stored) => parseStoredImage(stored, supabaseUrl) ?? { url: '' };
+function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
+  return (stored) => parseStoredImage(stored, supabaseUrl);
 }
 
 /**
