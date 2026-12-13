@@ -4,14 +4,14 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: Completed 221-03-PLAN.md
-last_updated: "2026-12-13T14:28:46.823Z"
+stopped_at: Completed 221-04-PLAN.md
+last_updated: "2026-12-13T15:23:46.231Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 12
+  completed_plans: 13
   percent: 15
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [████░░░░░░] 35%
+Progress: [████░░░░░░] 38%
 
 ## Progress
 
@@ -45,6 +45,7 @@ Progress: [████░░░░░░] 35%
 - Total plans completed: 6
 - Phase 221 P02: 15 min, 2 tasks, 10 files
 - Phase 221 P03: 15 min, 3 tasks, 4 files
+- Phase 221 P04: 50 min, 3 tasks, 13 files
 
 ## Accumulated Context
 
@@ -54,6 +55,8 @@ Progress: [████░░░░░░] 35%
 - Phase 218 (header and banner) starts only when the v2.19 review base is stable enough; record the base tip at its start.
 - [Phase 221]: 221-02: Video.load() keeps the current aspectRatio when new content has none, until the fill-mode rework
 - [Phase 221]: 221-03: caught errors are reported under the existing kinds error/rejection via reportClientError; CLIENT_ERROR_KINDS stays closed; media errors are reported by code-derived name only
+- [Phase 221]: 221-04: route.fulfill({ path }) with a plain 200 is enough for Chromium to load fixture media; no Range/206 handling
+- [Phase 221]: 221-04: serveVideoMedia overrides and hold are keyed on the clip label (q1, q3-loop, q5) and apply to both the WebM and MP4 source
 
 ### Base Tips
 
@@ -73,5 +76,5 @@ Progress: [████░░░░░░] 35%
 
 ## Session Continuity
 
-**Stopped At:** Completed 221-03-PLAN.md
+**Stopped At:** Completed 221-04-PLAN.md
 **Resume File:** None

@@ -143,7 +143,7 @@ Plans:
 - [x] 221-03-PLAN.md — `reportClientError` + `toReportableMediaError` on the client error relay; shared jsdom media stub
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 221-04-PLAN.md — E2E media fixtures, `serveVideoMedia`, locators/testids, seed carriers (loop, fitted)
+- [x] 221-04-PLAN.md — E2E media fixtures, `serveVideoMedia`, locators/testids, seed carriers (loop, fitted)
 - [ ] 221-05-PLAN.md — Video.js 10 spike (throwaway worktree, human-verified install), library decision
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -280,7 +280,7 @@ Plans:
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
-| 221. Video Audit and Player Rework | v2.20 | 3/15 | In Progress|  |
+| 221. Video Audit and Player Rework | v2.20 | 4/15 | In Progress|  |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
