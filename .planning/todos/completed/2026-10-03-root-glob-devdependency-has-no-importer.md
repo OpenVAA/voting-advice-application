@@ -11,6 +11,7 @@ keywords: [glob, root-package-json, unused-dependency, cleanup]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "repo"
@@ -35,3 +36,7 @@ rather than remove it, because the plan named a bump.
 **What to do:** confirm with `git grep -n -E "['\"]glob['\"]" -- ':!apps/docs' ':!**/node_modules/**' ':!yarn.lock'`
 that nothing outside `apps/docs` uses it (CLI calls in scripts included), then remove it from the root
 `package.json`, `yarn install`, and run the root gates.
+
+## Resolution (phase 251, 2026-12-13)
+
+Root `glob` devDependency removed in 52a359127 after the grep found no importer or CLI call outside `apps/docs` (which keeps its own `glob`). Proof: `yarn install --immutable`, `yarn build` and `yarn test:unit` exit 0.

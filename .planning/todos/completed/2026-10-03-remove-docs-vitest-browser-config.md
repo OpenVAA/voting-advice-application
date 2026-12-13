@@ -11,6 +11,7 @@ keywords: [docs, vitest, browser-mode, vitest-browser-playwright, dead-config, c
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "docs"
@@ -45,3 +46,7 @@ triage:
    workspaces; `apps/docs` is the only declarer of `@vitest/browser-playwright` on 2026-10-03, so drop that catalog key
    from `.yarnrc.yml` too).
 3. `yarn install`, then the docs `check`, `build`, `validate:links`, `check:research-quotes` and the root unit run.
+
+## Resolution (phase 251, 2026-12-13)
+
+The `client` (browser) Vitest project, its `@vitest/browser-playwright` import, the docs devDependency and the catalog key removed in 52a359127. The `server` project was kept because the docs scripts now have tests: `yarn workspace @openvaa/docs test:unit` runs 48 tests in 8 files before and after. `check`, `build` and `validate:links --check` exit 0.

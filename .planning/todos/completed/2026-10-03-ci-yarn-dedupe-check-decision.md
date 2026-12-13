@@ -11,6 +11,7 @@ keywords: [yarn, dedupe, lockfile, ci, gate, operator, ci-gate]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "ci"
@@ -37,3 +38,7 @@ repository runs `yarn dedupe` (`grep -rn dedupe .github/ package.json` → nothi
 ## Maintainer ruling (2026-11-28)
 
 Add `yarn dedupe --check` to the CI lint job.
+
+## Resolution (phase 251, 2026-12-13)
+
+Lockfile deduplicated in 48905d4b1 (9 descriptors; `yarn dedupe --check` exit 1 before, 0 after) and the step `yarn dedupe --check` added to `frontend-and-shared-module-validation` after the install in 0133bdda1, held there by `scripts/tests/mainWorkflowGates.test.ts` (red before the workflow edit, green after). The first CI run is where the step is first seen live.

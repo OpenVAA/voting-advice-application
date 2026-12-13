@@ -11,6 +11,7 @@ keywords: [tsbuildinfo, tsBuildInfoFile, composite, typescript, incremental-buil
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "repo"
@@ -107,3 +108,7 @@ control. `153-06`'s `files_modified` names four paths, none of them a tsconfig, 
 ## Tags
 
 #typescript #tsbuildinfo #canonical-paradigm #deferred-from-153-06 #REVIEW-CFG-06 #build-tooling
+
+## Resolution (phase 251, 2026-12-13)
+
+`tsBuildInfoFile` set in apps/frontend and apps/docs (`./.svelte-kit/tsconfig.tsbuildinfo`) and packages/supabase-types (`./build/tsconfig.tsbuildinfo`) in 60417cecc. Proof: `tsc -p <ws>/tsconfig.json --noEmit` writes the artefact at the new path in each workspace, none at the workspace root, and `git status` shows no untracked file.

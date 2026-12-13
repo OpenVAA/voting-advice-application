@@ -4,6 +4,7 @@ keywords: [gitignore, bg-shell, stray-file, repo-hygiene]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "repo"
@@ -35,3 +36,7 @@ deleting a tracked file is outside its scope.
 
 **Check while you are there:** whether anything else local-only is tracked. The measurement
 that found this was `git ls-tree --name-only HEAD` compared against `origin/main`.
+
+## Resolution (phase 251, 2026-12-13)
+
+`.bg-shell/` added to the root `.gitignore` and `.bg-shell/manifest.json` untracked in 030b620ea. Proof: `git ls-files .bg-shell` prints nothing and `git check-ignore .bg-shell/manifest.json` exits 0. No other tracked top-level entry is a machine-local scaffold.

@@ -10,6 +10,7 @@ files:
   - yarn.lock
 tags: [security, dependencies, dependency-audit, waiver]
 keywords: [cross-spawn, release-age, npmMinimalAgeGate, waiver]
+resolves_phase: 251
 triage:
   date: 2026-12-13
   package: "dependencies"
@@ -51,3 +52,7 @@ On or after 2026-12-06T03:57Z:
 
 No file but these records changes. The `tar` waiver has its own re-check, `2026-12-02-tar-resolution-re-check.md`, due
 2026-12-09.
+
+## Resolution (phase 251, 2026-12-13)
+
+Checks 1-3 re-run on 2026-12-13: publish time 2026-11-29T03:57:00.653Z unchanged; the `cross-spawn@npm:^7.0.6` block at HEAD equals the block at `e15f288f2`; `yarn audit:deps` exits 0 with `accepted: []`. Check 4: both deployment records marked resolved in fe014db21.
