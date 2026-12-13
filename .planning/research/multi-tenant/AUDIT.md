@@ -208,6 +208,14 @@ Ordered so that the upstream gains value even in single-tenant mode.
 8. Locales: compile the union with per-project limits, or keep the locale set per deployment?
 9. Keep single-tenant mode (env pin) as a supported upstream configuration? Recommended: yes.
 
+## 10. Related decisions taken elsewhere
+
+These decisions are recorded in `.planning/reviews/akita-ship-wip-OPENVAA-REVIEW.md` on `akita-ship-wip` (head `22a7b55c5`) and were confirmed with that session on 2026-12-13.
+
+- **XC-4: recommended option ticked.** `access.voterApp` and `access.adminApp` are retired. The adapter derives a `projectClosed` flag from `projects.open_for_voters`, which RLS enforces. `perm-access-disable` and `perm-closed-project` are rewritten in the same change. This is the closure signal that project suspend and close (§ 7 item 1) build on.
+- **SRV-1: recommended option ticked.** The static-file data mode is deleted: `dataAdapter 'local'`, `LOCAL_DATA_DIR`, the `apiRoute` adapter, the server-side local adapter, `/api/data` and the file-writing `/api/feedback`. The code is archived on `archive/static-file-data-mode`. Every deployment, single- or multi-project, is Supabase-backed.
+- **§ 2.3 leaks are not part of that review's fix run.** Its XC-1 to XC-3 fixes touch only the voter loads' stored-over-static merge. The override map and `setDefaultLocale` stay a separate change unless the operator adds them to that run.
+
 ## Sources
 
 - **Read-only audits of 2026-12-13:**
