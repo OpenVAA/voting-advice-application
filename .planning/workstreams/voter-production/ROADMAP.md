@@ -136,20 +136,42 @@ Plans:
   5. When the browser rejects `play()`, the voter sees a usable play control and the error is reported, not swallowed
 **Plans**: 15 plans
 Plans:
+
+**Wave 1**
 - [ ] 221-01-PLAN.md — Reword VIDEO-03 / SC 3; write 221-AUDIT.md (findings A1–A35, decisions)
 - [ ] 221-02-PLAN.md — `VideoContent` waitingSources/alignment/optional aspectRatio; `video.waitingLoop`/`video.startMode` settings, schema, docs
 - [ ] 221-03-PLAN.md — `reportClientError` + `toReportableMediaError` on the client error relay; shared jsdom media stub
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 221-04-PLAN.md — E2E media fixtures, `serveVideoMedia`, locators/testids, seed carriers (loop, fitted)
 - [ ] 221-05-PLAN.md — Video.js 10 spike (throwaway worktree, human-verified install), library decision
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 221-06-PLAN.md — TDD: pure playback state machine (`videoPlayback.ts`)
 - [ ] 221-07-PLAN.md — Pure sizing (`videoSizing.ts`) and cue (`videoCues.ts`) helpers
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 221-08-PLAN.md — Split: tracking and error-watchdog classes; shell delegates
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 221-09-PLAN.md — Split: `VideoControls`, a11y fixes, the player mount test
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 221-10-PLAN.md — Play button, filtered rejection reporting, `startMode` prop, waiting loop element, mute rules, load token
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 221-11-PLAN.md — Settings from Layout (`startMode`, `waitingLoop`) with click-mode E2E; error panel a11y (A10, A18)
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 221-12-PLAN.md — Loop pause toggle with session persistence; loop gate E2E (reduced motion, saveData, kill switch, phone)
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 221-13-PLAN.md — Container-query sizing: measured ratio, fitted cover with alignment, no-shift E2E
+
+**Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 221-14-PLAN.md — CI-only WebKit video project + wiring guard; component docs; UI review checkpoint
+
+**Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 221-15-PLAN.md — Audit closure, visual baselines, phase full-suite run, CI WebKit result
 **UI hint**: yes
 
