@@ -13,6 +13,43 @@ CREATE TRIGGER set_updated_at
 BEFORE UPDATE ON public.accounts FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at ();
 
+--------------------------------------------------------------------------------
+-- project_locales_valid: is this a locale subset a project may store?
+--
+-- True for a NULL list, which stores no subset. Otherwise the list has at least one entry, no NULL entry and no repeat, every entry is a well-formed locale code (two or three lower-case letters, optionally a hyphen and two upper-case letters), and the project's default locale is one of them. It is the CHECK of public.projects.locales.
+--
+-- Only the shape of a code is checked here. Whether a code is one the application supports is decided where that list is known, outside the database.
+--
+-- A CHECK runs its function as the role that writes the row, and `authenticated` and `service_role` both write public.projects through the table, so the API roles hold EXECUTE.
+--------------------------------------------------------------------------------
+CREATE SCHEMA IF NOT EXISTS private;
+
+CREATE OR REPLACE FUNCTION private.project_locales_valid (p_locales text[], p_default_locale text) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT p_locales IS NULL OR COALESCE(
+    cardinality(p_locales) > 0
+    AND array_ndims(p_locales) = 1
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest(p_locales) AS l (code)
+      WHERE l.code IS NULL OR l.code !~ '^[a-z]{2,3}(-[A-Z]{2})?$'
+    )
+    AND (SELECT count(DISTINCT l.code) FROM unnest(p_locales) AS l (code)) = cardinality(p_locales)
+    AND p_default_locale = ANY (p_locales),
+    false
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.project_locales_valid (text[], text)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION private.project_locales_valid (text[], text) TO anon,
+authenticated,
+service_role;
+
 CREATE TABLE public.projects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id uuid NOT NULL REFERENCES public.accounts (id) ON DELETE CASCADE,
@@ -25,7 +62,12 @@ CREATE TABLE public.projects (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   -- The lifecycle state the deployment's operator sets, separate from `open_for_voters`, which stays the project admin's switch. No API role writes it through the table: it is outside the UPDATE column grant.
-  status public.project_status NOT NULL DEFAULT 'active'
+  status public.project_status NOT NULL DEFAULT 'active',
+  -- The locales the project offers, out of those the application supports. NULL stores no subset, and every supported locale is offered. A stored list always holds `default_locale`. No API role writes it through the table: it is outside the UPDATE column grant.
+  locales text[],
+  CONSTRAINT projects_locales_check CHECK (
+    private.project_locales_valid (locales, default_locale)
+  )
 );
 
 CREATE TRIGGER set_updated_at

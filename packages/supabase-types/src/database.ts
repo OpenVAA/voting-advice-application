@@ -1158,6 +1158,7 @@ export type Database = {
           created_at: string;
           default_locale: string;
           id: string;
+          locales: string[] | null;
           name: string;
           open_for_voters: boolean;
           status: Database['public']['Enums']['project_status'];
@@ -1169,6 +1170,7 @@ export type Database = {
           created_at?: string;
           default_locale?: string;
           id?: string;
+          locales?: string[] | null;
           name: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
@@ -1179,6 +1181,7 @@ export type Database = {
           created_at?: string;
           default_locale?: string;
           id?: string;
+          locales?: string[] | null;
           name?: string;
           open_for_voters?: boolean;
           status?: Database['public']['Enums']['project_status'];
