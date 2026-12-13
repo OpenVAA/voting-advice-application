@@ -4,6 +4,7 @@ export * from './data/customDataBounds';
 export * from './data/extendedData.type';
 export * from './data/getCustomData';
 export * from './data/getLocalized';
+export * from './data/interchange';
 export * from './data/isEmoji';
 export * from './data/isImage';
 export * from './data/isLocalized';

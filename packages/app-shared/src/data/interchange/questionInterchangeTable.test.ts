@@ -41,9 +41,13 @@ function rowsOf(bytes: Uint8Array): Array<Array<string>> {
   return result.rows;
 }
 
+/** A field quoted as RFC 4180 asks when it holds a quote, a delimiter or a line break. */
+function quote(field: string): string {
+  return /[",;\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field;
+}
+
 /** The rows as a spreadsheet in a Finnish locale might save them: `;` delimiters, LF line ends, no byte order mark. */
 function semicolonLfCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array {
-  const quote = (field: string) => (/[",;\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field);
   return new TextEncoder().encode(rows.map((row) => row.map(quote).join(';') + '\n').join(''));
 }
 
@@ -187,7 +191,9 @@ describe('unflattenQuestionTable refusals', () => {
   it('refuses a row one cell short with ragged_row', () => {
     const rows = flattenQuestionTable(SMALL).map((row) => [...row]);
     rows[2].pop();
-    expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(expect.objectContaining({ code: 'ragged_row', row: 2 }));
+    expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
+      expect.objectContaining({ code: 'ragged_row', row: 2 })
+    );
   });
 
   it('refuses another kind with unknown_kind', () => {
