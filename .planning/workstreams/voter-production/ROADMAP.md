@@ -157,7 +157,7 @@ Plans:
 - [x] 221-09-PLAN.md — Split: `VideoControls`, a11y fixes, the player mount test
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 221-10-PLAN.md — Play button, filtered rejection reporting, `startMode` prop, waiting loop element, mute rules, load token
+- [x] 221-10-PLAN.md — Play button, filtered rejection reporting, `startMode` prop, waiting loop element, mute rules, load token
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 221-11-PLAN.md — Settings from Layout (`startMode`, `waitingLoop`) with click-mode E2E; error panel a11y (A10, A18)
@@ -280,7 +280,7 @@ Plans:
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
-| 221. Video Audit and Player Rework | v2.20 | 9/15 | In Progress|  |
+| 221. Video Audit and Player Rework | v2.20 | 10/15 | In Progress|  |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
