@@ -208,8 +208,12 @@ describe('the pgTAP suite runs last on the shared stack', () => {
   it('runs `supabase test db` in the sql-lint job as the step directly before "Stop Supabase"', () => {
     const runs = jobRuns('sql-lint');
     const pgtap = runs.indexOf('supabase test db');
-    expect(pgtap).toBeGreaterThan(runs.indexOf('yarn db:lint:sql'));
-    expect(pgtap).toBeGreaterThan(runs.indexOf('yarn db:types'));
+    const lint = runs.indexOf('yarn db:lint:sql');
+    const types = runs.indexOf('yarn db:types');
+    expect(lint).toBeGreaterThanOrEqual(0);
+    expect(types).toBeGreaterThanOrEqual(0);
+    expect(pgtap).toBeGreaterThan(lint);
+    expect(pgtap).toBeGreaterThan(types);
     expect(runs[pgtap + 1]).toBe('supabase stop');
     expect(runs.at(-1)).toBe('supabase stop');
   });
