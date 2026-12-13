@@ -1531,6 +1531,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_project_people: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_project_id: string;
+          p_scope?: Database['public']['Enums']['grant_scope_type'];
+        };
+        Returns: Json;
+      };
       admin_question_answer_counts: {
         Args: { p_project_id: string };
         Returns: {
@@ -1681,6 +1690,7 @@ export type Database = {
       };
       get_user_entities: { Args: { p_project_id: string }; Returns: Json };
       get_user_project_grants: { Args: { p_project_id: string }; Returns: Json };
+      get_user_projects: { Args: Record<PropertyKey, never>; Returns: Json };
       grant_role_permissions: {
         Args: {
           p_role: Database['public']['Enums']['grant_role_type'];
