@@ -42,6 +42,11 @@ Not in this phase: app-rendered captions, caption styling and the VoiceOver/keyb
 ### Component split (VIDEO-02)
 - **D-15:** The player is split into small components and helpers with unit tests. The exported API that `VideoController` and the banner's transcript toggle call (`load`, `toggleTranscript`, …) stays stable, or its consumers are migrated in this phase. The split must not preclude a later playlist (#726).
 
+### Decisions after research (2026-12-13)
+- **D-16 (supersedes D-13's library):** Research found Vidstack deprecated (security fixes only until January 2028; its successor is Video.js 10, `@videojs/html`). The spike prototypes **Video.js 10 (`@videojs/html`)** instead of Vidstack, on the same four criteria. The time-box, the throwaway branch and the decision rule stay as D-13 describes. The decision and its evidence still go into `221-AUDIT.md`.
+- **D-17 (refines D-14):** WebKit cannot be installed in this container (the proxy blocks `cdn.playwright.dev`). Local evidence is Chromium mobile emulation with `play()` stubbed to reject and reduced motion emulated. A WebKit video project is declared **only in CI** (where `yarn playwright install --with-deps` provides WebKit), so local runs stay green under the E2E hard rule.
+- **Claude's discretion (research open questions 3 and 4):** the fitted-mode box height (research proposes `min(36rem, 100cqw)`), and whether the paused loop state lasts until reload or for the tab session.
+
 ### Claude's Discretion
 - The names and placement of the two new settings (loop kill switch, main-video start mode) and of the alignment field.
 - The final component split (research proposes a shell plus `useVideoTracking`, `useVideoErrorWatchdog` and `VideoControls`; the audit decides). Use one `<video>` element with an explicit state machine (`waiting` → `loading-main` → `playing`, extending the existing `status`), or two elements, as the audit measures.
