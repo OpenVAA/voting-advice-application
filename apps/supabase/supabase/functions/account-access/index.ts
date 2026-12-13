@@ -20,7 +20,7 @@
  * Environment variables:
  * - PUBLIC_PROJECT_ID: the project the function serves (required; an unset value answers every request with the internal error)
  * - SITE_URL: the browser-facing site origin the mailed link points at (required; an unset value means no link is issued)
- * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no mail is sent and the slot is given back)
+ * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - SUPABASE_URL: set by the platform
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
@@ -56,8 +56,8 @@ import {
 import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
 import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
-import { requireEnv } from '../_shared/envConfig.ts';
-import { sendMail } from '../_shared/mailer.ts';
+import { requireEnv, requireSmtpEnv } from '../_shared/envConfig.ts';
+import { sendMail, smtpEnv } from '../_shared/mailer.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure, makeLog } from '../_shared/failureDetail.ts';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
@@ -265,6 +265,7 @@ async function checkCode(request: CheckCodeRequest): Promise<Response> {
 
 /** The effects of one link issue, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(): LinkIssueDeps {
+  configuredMailTransport();
   const admin = secretClient();
 
   return {
@@ -325,6 +326,7 @@ function linkIssueDeps(): LinkIssueDeps {
  * The caller is read with the publishable key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
  */
 function addressConfirmationDeps(): AddressConfirmationDeps {
+  configuredMailTransport();
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   let adminClient: SupabaseClient | null = null;
   const admin = () => (adminClient ??= secretClient());
@@ -420,6 +422,17 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
 /** The site origin every mailed link points at. It comes from configuration only: nothing a request carries reaches it. */
 function configuredSiteUrl(): string {
   return requireEnv('SITE_URL', Deno.env.get('SITE_URL'));
+}
+
+/** Throws naming the first of `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` that is unset, so a flow that cannot mail makes no account and mints no token. */
+function configuredMailTransport(): void {
+  const smtp = smtpEnv();
+  const required: Record<string, string | undefined> = {
+    SMTP_HOST: smtp.host,
+    SMTP_PORT: smtp.port,
+    SMTP_FROM: smtp.sender
+  };
+  requireSmtpEnv((name) => required[name]);
 }
 
 Deno.serve(handleRequest);

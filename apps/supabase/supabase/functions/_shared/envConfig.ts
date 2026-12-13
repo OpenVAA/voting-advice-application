@@ -31,3 +31,26 @@ export function requireEnv(name: string, value: string | undefined): string {
 
   return value;
 }
+
+/** The three values a mail cannot be sent without. */
+export interface RequiredSmtpEnv {
+  host: string;
+  port: string;
+  from: string;
+}
+
+/**
+ * Return the three `SMTP_*` values a mail cannot be sent without, or throw naming the first one missing.
+ *
+ * A flow that mails calls this before its first effect, so a deployment without a mail transport creates no account and mints no token for a mail that cannot leave. `SMTP_USER` and `SMTP_PASS` are optional and not read.
+ *
+ * @param read - Reads one variable by name, normally from the environment
+ * @returns `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`, each unchanged
+ * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` naming the first of `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` that is unset or empty
+ */
+export function requireSmtpEnv(read: (name: string) => string | undefined): RequiredSmtpEnv {
+  const host = requireEnv('SMTP_HOST', read('SMTP_HOST'));
+  const port = requireEnv('SMTP_PORT', read('SMTP_PORT'));
+  const from = requireEnv('SMTP_FROM', read('SMTP_FROM'));
+  return { host, port, from };
+}

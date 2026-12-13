@@ -96,7 +96,7 @@ describe('account-access flow conformance', () => {
   it('cannot drift from send-email’s remote dependencies: it imports nothing through `npm:` or by URL, and the shared mailer it sends with imports send-email’s, at the same versions', () => {
     expect(npmImports(INDEX_SOURCE)).toEqual([]);
     expect(INDEX_SOURCE).not.toMatch(/from\s*['"`](https?:\/\/|jsr:)/);
-    expect(CODE).toMatch(/^import \{ sendMail \} from '\.\.\/_shared\/mailer\.ts';$/m);
+    expect(CODE).toMatch(/^import \{ sendMail, smtpEnv \} from '\.\.\/_shared\/mailer\.ts';$/m);
     const mailer = npmImports(MAILER_SOURCE);
     expect(mailer.length).toBeGreaterThan(0);
     expect(mailer).toEqual(npmImports(SEND_EMAIL_SOURCE));
@@ -407,6 +407,18 @@ describe('account-access flow conformance', () => {
         expect(handler.indexOf(later), later).toBeGreaterThan(checkedAt);
       }
       expect(functionBody('servesProject')).toContain('isDeploymentProject(');
+    });
+
+    it('refuses an incomplete mail transport before any effect: each builder of a mailing flow checks the three required SMTP values before it returns its effects', () => {
+      const check = functionBody('configuredMailTransport');
+      expect(check).toContain('smtpEnv()');
+      expect(check).toContain('requireSmtpEnv(');
+      for (const builder of ['linkIssueDeps', 'addressConfirmationDeps']) {
+        const body = functionBody(builder);
+        const checkedAt = body.indexOf('configuredMailTransport()');
+        expect(checkedAt, builder).toBeGreaterThan(-1);
+        expect(body.indexOf('return {'), builder).toBeGreaterThan(checkedAt);
+      }
     });
 
     it('asks the database about no project but the request’s', () => {
