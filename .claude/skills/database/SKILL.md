@@ -1099,6 +1099,27 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     - **pgTAP** `71-contestant-requests`, `72-admin-nomination-actions` and `73-admin-pending-tasks`;
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 
+13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
+    `302-rls.sql`, the writer in `511-access-rpcs.sql`; migration `00031`, see phase 266).
+    - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
+      action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
+      `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
+      `507`. `fields` holds column names.
+    - **A row without an entity** records an action on a project's people, the project, its hosts or its
+      settings, one of the twelve actions of `admin_audit_log_scope_action_check` (`grant.*`,
+      `invitation.insert` / `.delete`, `project.create` / `.status`, `domain.*`, `settings.write`,
+      `customization.write`). Its one writer is `private.audit_append(p_actor, p_project_id,
+      p_account_id, p_action, p_fields, p_details, p_subject_user_id)`, SECURITY DEFINER with no
+      authority check, so EXECUTE is revoked from `PUBLIC`, `anon`, `authenticated` and `service_role`
+      by name. A row with no project is an account's (`account_id`) or the deployment's (neither).
+      `details` is a JSON object built from named columns and never holds an address.
+    - **Who reads** (one SELECT policy, four arms): an entity row with `project.edit_entities`; a project
+      row without an entity with `project.manage_editors` (so a project editor reads none: those rows
+      name who was given or lost access); an account's row with `account.manage_admins` on it; a row with
+      neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
+    - **pgTAP** `64-admin-audit-log` (entity rows) and `83-audit-scope` (the shape, the privileges, the
+      writer and each reader arm).
+
 ## Service Patterns
 
 1. **Edge Function pattern**: 4 Edge Functions in `apps/supabase/supabase/functions/`:
