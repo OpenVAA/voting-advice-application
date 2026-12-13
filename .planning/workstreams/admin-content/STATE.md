@@ -43,6 +43,7 @@ Progress: [██░░░░░░░░] 22%
 
 ### Decisions
 
+- **Restack on `akita-ship-wip` (operator, 2026-12-13):** after Wave B closes (241-full and 244-full green) and before Phase 245 executes, this branch is rebased or merged onto `origin/akita-ship-wip` (`42560169a` or later); never mid-phase. Our migrations 00027–00029 become 00033–00035 and pgTAP 78–80 become 80–82 (akita holds its own 00027–00032 and pgTAP 78–79); akita's 00030 drops category type `default`, which the interchange format v1 must follow. The eight deferred retro-review fixes (CMP-1, I18N-2/XC-55/DSG-2/CP-1/RTE-1 remainders, `jobStore.type.ts` rename) go on top. See `.planning/todos/pending/2026-12-13-restack-on-akita-ship-wip.md`.
 - Phase numbering: 240 and up are reserved for `admin-content`; 217–229 are v2.20's (`voter-production`).
 - Operator rulings 2026-12-12 (D1–D7) are recorded in `REQUIREMENTS.md`: drafts on both tables; CSV + JSON with XLSX as Phase 247's final separable plan; no audit; library decided by Phase 240; choices in one JSON CSV cell; new imported questions as drafts; no rolled-back server dry run.
 - Roadmap re-cut from SUMMARY's 240–247 sketch: the integrity guards (MODEL-05/06) split from drafts into Phase 243; the interchange phase (244) carries only the format, `bulk_import` link keys and dev-seed loading; all import logic (merge, preview, draft categories, all-or-nothing commit) is in Phase 247.
