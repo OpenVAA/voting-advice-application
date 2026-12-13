@@ -379,7 +379,9 @@ Nothing external has changed that bears on this phase. PostHog accepts arbitrary
 | A7 | Phases 262 and 264 touch no file under `apps/frontend/src` or the analytics docs page | Plan split | A merge conflict at integration; their plans do not exist yet |
 | A8 | The wrapper's `devserver.log` holds the dev server's stdout (where the `log` provider writes) as well as stderr | Open Question 2 | The optional log-line evidence would not be found |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All three are resolved: the strict vocabulary stays and the overwrite is proven in two layers (orchestrator ruling); no new E2E test, log-line evidence only (plan 263-02); the key is always written (plan 263-01).
 
 1. **Is "dropped" as good as "overwritten"?**
    - Known: the strict vocabulary drops any event that carries an unknown attribute, and refuses an envelope with an unknown member. No forged value can reach a mapper today.
