@@ -189,13 +189,17 @@ site_url = "http://127.0.0.1:5173"
 #    accepting `/fi/auth/confirm` and rejecting `/fi/en/auth/confirm`, `/fi/auth/confirm/extra`,
 #    `/fi/auth/evil` and `/`.
 #
-# Each pair of entries names the confirm page, `/auth/confirm`, which every mailed link opens, on one
-# dev-server port: 5173, then the port of each stack slot 1 to 9 (5173 + 10 * N). The first entry of a
-# pair is the base locale, which Paraglide serves unprefixed. The second is every other locale. Do NOT
-# replace any with a trailing wildcard, a prefix wildcard, a bare `**`, a host wildcard or a port
-# wildcard: those stop pinning the path suffix or the host and turn a closed redirect boundary into an
-# open one. The array stays on one line: scripts/lib/config-toml.mjs reads no multi-line value.
-additional_redirect_urls = ["https://127.0.0.1:3000", "http://localhost:5173/auth/confirm", "http://localhost:5173/*/auth/confirm", "http://localhost:5183/auth/confirm", "http://localhost:5183/*/auth/confirm", "http://localhost:5193/auth/confirm", "http://localhost:5193/*/auth/confirm", "http://localhost:5203/auth/confirm", "http://localhost:5203/*/auth/confirm", "http://localhost:5213/auth/confirm", "http://localhost:5213/*/auth/confirm", "http://localhost:5223/auth/confirm", "http://localhost:5223/*/auth/confirm", "http://localhost:5233/auth/confirm", "http://localhost:5233/*/auth/confirm", "http://localhost:5243/auth/confirm", "http://localhost:5243/*/auth/confirm", "http://localhost:5253/auth/confirm", "http://localhost:5253/*/auth/confirm", "http://localhost:5263/auth/confirm", "http://localhost:5263/*/auth/confirm"]
+# Each `localhost` pair of entries names the confirm page, `/auth/confirm`, which every mailed link
+# opens, on one dev-server port: 5173, then the port of each stack slot 1 to 9 (5173 + 10 * N). The
+# first entry of a pair is the base locale, which Paraglide serves unprefixed. The second is every
+# other locale. The last pair, `*.localhost` on 5173, is for any one-label subdomain of `localhost`,
+# the local equivalent of a deployment's tenant zone: `.` is a separator too, so the `*` in the host
+# stands for one label and `a.b.localhost` is not admitted. The scheme, the port and the path stay
+# pinned in every entry. Do NOT write a trailing wildcard, a prefix wildcard, a bare `**`, a port
+# wildcard, or a host wildcard other than the one-label `*.localhost` pair: those stop pinning the
+# path suffix or the host and turn a closed redirect boundary into an open one. The array stays on
+# one line: scripts/lib/config-toml.mjs reads no multi-line value.
+additional_redirect_urls = ["https://127.0.0.1:3000", "http://localhost:5173/auth/confirm", "http://localhost:5173/*/auth/confirm", "http://localhost:5183/auth/confirm", "http://localhost:5183/*/auth/confirm", "http://localhost:5193/auth/confirm", "http://localhost:5193/*/auth/confirm", "http://localhost:5203/auth/confirm", "http://localhost:5203/*/auth/confirm", "http://localhost:5213/auth/confirm", "http://localhost:5213/*/auth/confirm", "http://localhost:5223/auth/confirm", "http://localhost:5223/*/auth/confirm", "http://localhost:5233/auth/confirm", "http://localhost:5233/*/auth/confirm", "http://localhost:5243/auth/confirm", "http://localhost:5243/*/auth/confirm", "http://localhost:5253/auth/confirm", "http://localhost:5253/*/auth/confirm", "http://localhost:5263/auth/confirm", "http://localhost:5263/*/auth/confirm", "http://*.localhost:5173/auth/confirm", "http://*.localhost:5173/*/auth/confirm"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to the local API URL (http://127.0.0.1:<port>/auth/v1).
