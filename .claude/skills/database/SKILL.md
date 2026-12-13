@@ -1106,7 +1106,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 
 13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
-    `302-rls.sql`, the writer in `511-access-rpcs.sql`; migration `00031`, see phase 266).
+    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00031`, see phase 266).
     - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
       action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
       `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
@@ -1123,8 +1123,25 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       row without an entity with `project.manage_editors` (so a project editor reads none: those rows
       name who was given or lost access); an account's row with `account.manage_admins` on it; a row with
       neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
+    - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
+      every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
+      `projects` (`project.create`, `project.status`), `project_domains` (`domain.insert`,
+      `domain.primary`, `domain.delete`), `invitations` (`invitation.insert`, `invitation.delete`) and
+      `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys). So a
+      project created through `create_project` leaves a `project.create` and a `settings.write` row, and
+      so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
+      filter by `entity_id` or `action`. `claim_invitations` writes one `grant.claim` row per claimed
+      invitation, the claimer as actor and subject.
+    - **The actor** is `(SELECT auth.uid())`, never an argument or a row column: NULL for the service
+      role and the owner (dev-seed, the E2E helpers, the bootstrap), and NULL when the session names a
+      user that does not exist, so the log's foreign key never refuses a write.
+    - **No address.** `details` is built with `jsonb_build_object` from named columns, never
+      `to_jsonb(NEW)` or `row_to_json`; an invitation's row gives its id and promised grant only.
+    - **Cascades.** Every trigger whose row a project's cascade deletes returns without writing when the
+      project row is gone, so deleting a project or an account is never refused by the log.
     - **pgTAP** `64-admin-audit-log` (entity rows) and `83-audit-scope` (the shape, the privileges, the
-      writer and each reader arm).
+      writer, each reader arm, one row per action through its real write path, the address rule and the
+      cascade).
 
 ## Service Patterns
 
