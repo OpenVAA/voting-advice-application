@@ -2,6 +2,8 @@
 --
 -- Gives one existing user the project-scope `admin` grant on the project named by PUBLIC_PROJECT_ID, the grant seed.sql gives the local stack's administrator. The access-token hook copies a user's grants into the token, so without this row the user can sign in and do nothing.
 --
+-- A new grant is recorded in the same transaction by one `grant.assign` row of public.admin_audit_log for the project, with the user as its subject and no actor or account; a run that adds no grant records nothing. A database without private.audit_append, the audit writer, gets the grant alone.
+--
 -- The user is created first, in the dashboard, with the address confirmed at creation. Never by an invitation mail: the send-email hook takes the auth service's own mail and sends none.
 --
 -- Run:
@@ -64,6 +66,9 @@ SELECT btrim(coalesce($1, '')) = '' AS admin_email_missing \bind :admin_email \g
   DO $$ BEGIN RAISE EXCEPTION 'grant-project-admin: required environment variables are not set, and nothing was written'; END $$;
 \endif
 
+-- Whether the database has the audit writer. One that predates it gets the grant alone.
+SELECT to_regprocedure('private.audit_append(uuid,uuid,uuid,text,text[],jsonb,uuid)') IS NOT NULL AS can_audit \gset
+
 -- One transaction. Each refusal below raises inside it, and psql then leaves without committing.
 BEGIN;
 
@@ -89,9 +94,23 @@ WHERE lower(email) = lower($1) \bind :admin_email \gset
 \endif
 
 -- Arbitrated on grants_user_scope_target_role_key, so a second run inserts nothing. The named constraint is load-bearing: target_type is NULL on a project grant, and only this NULLS NOT DISTINCT constraint treats two such rows as equal.
-INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
-VALUES (:'user_id'::uuid, 'project', NULL, :'project_id'::uuid, 'admin')
-ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+\if :can_audit
+  -- One `grant.assign` row for the grant the insert returned, so a second run records nothing. Its output is discarded, so the one line below stays the script's only output.
+  \o /dev/null
+  WITH inserted AS (
+    INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
+    VALUES (:'user_id'::uuid, 'project', NULL, :'project_id'::uuid, 'admin')
+    ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING
+    RETURNING user_id
+  )
+  SELECT private.audit_append(NULL, :'project_id'::uuid, NULL, 'grant.assign', '{}', jsonb_build_object('scope', 'project', 'role', 'admin', 'target_type', NULL, 'target_id', :'project_id'::uuid), user_id)
+  FROM inserted;
+  \o
+\else
+  INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
+  VALUES (:'user_id'::uuid, 'project', NULL, :'project_id'::uuid, 'admin')
+  ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+\endif
 
 COMMIT;
 
