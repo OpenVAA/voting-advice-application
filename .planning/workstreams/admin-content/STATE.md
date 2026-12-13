@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: N/A
 status: executing
 stopped_at: Phases 240 and 242 complete
-last_updated: "2026-12-13T09:05:06.585Z"
-last_activity: 2026-12-13 -- Phase 244 planning complete
+last_updated: "2026-12-13T09:19:52.606Z"
+last_activity: 2026-12-13 -- Phase 241 planning complete
 progress:
   total_phases: 9
   completed_phases: 2
-  total_plans: 19
-  completed_plans: 6
+  total_plans: 23
+  completed_plans: 7
   percent: 22
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 Phase: 242 of 240–248 (Draft Questions and Categories), 3rd of 9 (240 also complete)
 Plan: 3 of 3 (complete)
 Status: Ready to execute
-Last activity: 2026-12-13 -- Phase 244 planning complete
+Last activity: 2026-12-13 -- Phase 241 planning complete
 
 Progress: [██░░░░░░░░] 22%
 
