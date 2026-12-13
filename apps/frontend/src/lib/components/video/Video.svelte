@@ -767,8 +767,7 @@ Pressing the play button starts the main video from the beginning with sound and
     {#if watchdog.status === 'error' && !watchdog.errorDismissed}
       <div
         role="status"
-        aria-live="polite"
-        transition:fade={{ duration: prefersReducedMotion() ? 0 : undefined }}
+        transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }}
         class="bg-base-100 py-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] grid justify-items-center rounded-md px-48">
         <Icon name="warning" />
         <div class="mt-sm text-center">

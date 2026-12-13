@@ -41,7 +41,8 @@ Defines the outer layout for the application, including the header and menu.
   // Layout and navigation menu management
   ////////////////////////////////////////////////////////////////////
 
-  const { t, track } = getAppContext();
+  const appCtx = getAppContext();
+  const { t, track } = appCtx;
   const { pageStyles, navigation, navigationSettings, video } = getLayoutContext();
   navigation.close = closeDrawer;
 
@@ -87,6 +88,8 @@ Defines the outer layout for the application, including the header and menu.
         bind:mode={video.mode}
         onTrack={({ data }) => track('video', data)}
         hideControls={['transcript']}
+        startMode={appCtx.appSettings.video.startMode}
+        waitingLoop={appCtx.appSettings.video.waitingLoop}
         class="transition-opacity {video.show ? '' : 'opacity-0'}" />
     </div>
 
