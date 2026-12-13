@@ -7,7 +7,7 @@
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
     "lint": "eslint .",
     "test:unit": "vitest run",
-    "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.config.json"
+    "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.config.json && tsc -p tsconfig.test.json"
   },
   "type": "module",
   "module": "./dist/index.js",
