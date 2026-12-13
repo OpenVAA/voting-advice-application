@@ -6,6 +6,7 @@ export * from './entity/entity.type';
 export * from './entity/getEntity';
 export * from './i18n/matchLocale';
 export * from './i18n/pickLocalized';
+export * from './id/compareIds';
 export * from './id/haveSameId';
 export * from './id/id.type';
 export * from './id/isValidId';

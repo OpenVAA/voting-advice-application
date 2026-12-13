@@ -682,7 +682,8 @@ export class DataRoot extends Updatable {
         );
       }
     });
-    return out as unknown as ReturnType<this['provideNominationData']>;
+    // reason: the loop above fills every key of NOMINATION_COLLECTION, which TypeScript cannot follow through a loop
+    return out as ReturnType<this['provideNominationData']>;
   }
 
   /**

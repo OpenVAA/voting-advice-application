@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { byName, compareIds } from './sorting';
+import { byName } from './sorting';
 
 type Named = { id: string; name: string };
 
 function ids(items: Array<Named>): Array<string> {
   return items.map(({ id }) => id);
 }
-
-describe('compareIds', () => {
-  it('orders ids by code unit and returns 0 only for equal ids', () => {
-    expect(['b', 'B', 'a'].toSorted(compareIds)).toEqual(['B', 'a', 'b']);
-    expect(compareIds('a', 'a')).toBe(0);
-  });
-});
 
 describe('byName', () => {
   it('orders by the collation of the given locale', () => {

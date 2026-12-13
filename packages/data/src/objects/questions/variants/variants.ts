@@ -30,14 +30,10 @@ export function createQuestion<TType extends QuestionType>({
   data: QuestionVariantData[TType];
   root: DataRoot;
 }): QuestionVariant[TType] {
-  const Constructor = QUESTION_VARIANT[data.type as TType] as unknown as new ({
-    data,
-    root
-  }: {
-    data: QuestionVariantData[TType];
-    root: DataRoot;
-  }) => QuestionVariant[TType];
-  return new Constructor({ data, root });
+  const constructors: {
+    [KType in QuestionType]: new (args: { data: QuestionVariantData[KType]; root: DataRoot }) => QuestionVariant[KType];
+  } = QUESTION_VARIANT;
+  return new constructors[data.type as TType]({ data, root });
 }
 
 /**

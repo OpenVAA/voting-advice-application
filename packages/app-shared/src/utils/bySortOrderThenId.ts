@@ -1,3 +1,5 @@
+import { compareIds } from '@openvaa/core';
+
 /**
  * Order rows the way the database orders its lists, by `sort_order` with nulls last and then by id. Can be passed to `Array.prototype.sort()`.
  * @param a - The first row.
@@ -13,5 +15,5 @@ export function bySortOrderThenId(
     if (b.sort_order == null) return -1;
     return a.sort_order - b.sort_order;
   }
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return compareIds(a.id, b.id);
 }

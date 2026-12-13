@@ -1,20 +1,7 @@
+import { compareIds } from '@openvaa/core';
 import { order } from '@openvaa/data';
 import { unwrapEntity } from './entities';
 import type { AnyEntityVariant, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
-
-/**
- * Moves items with a specified value to the front of the array while retaining the order of other items.
- * @param array - The array to sort.
- * @param target - . The value to move to the front.
- * @returns A new array with the target value at the front.
- */
-export function sortToFirst<TItem>(array: ReadonlyArray<TItem>, targetValue: TItem): Array<TItem> {
-  return array.toSorted((a, b) => {
-    if (a === targetValue && b !== targetValue) return -1;
-    if (b === targetValue && a !== targetValue) return 1;
-    return 0;
-  });
-}
 
 /**
  * Compare the election symbols of two `Nomination`s. If they are integer-like they will be compared as numbers else as strings.
@@ -45,13 +32,6 @@ export function sortQuestions(questions: Array<AnyQuestionVariant>): Array<AnyQu
     if (categoryOrder !== 0) return categoryOrder;
     return order(a, b);
   });
-}
-
-/**
- * Compare two ids by UTF-16 code unit, so that their order depends on no locale.
- */
-export function compareIds(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**

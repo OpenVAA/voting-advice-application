@@ -1,10 +1,4 @@
-import {
-  effectiveFiltersApplyTo,
-  OBJECT_TYPE,
-  order,
-  QUESTION_CATEGORY_TYPE,
-  QuestionAndCategoryBase
-} from '../../../internal';
+import { OBJECT_TYPE, order, QUESTION_CATEGORY_TYPE, QuestionAndCategoryBase } from '../../../internal';
 import type {
   AnyQuestionVariant,
   Collection,
@@ -52,12 +46,11 @@ export class QuestionCategory
   }
 
   /**
-   * Get the questions in this category that match the given filter targets. A question matches when the intersection of this category's filters and its own matches the targets (see `effectiveFiltersApplyTo`), so a question whose filters contradict the category's matches nothing.
+   * Get the questions in this category that match the given filter targets. A question matches when `Question.appliesTo` says so: the intersection of this category's filters and its own must match the targets, so a question whose filters contradict the category's matches nothing.
    * @param targets - The targets to check for
    * @param options.dontInherit - If set to true, only check the question's own filters, not the category's.
    */
   getApplicableQuestions(targets: FilterTargets, options?: { dontInherit?: boolean }): Collection<AnyQuestionVariant> {
-    if (options?.dontInherit) return this.questions.filter((q) => q.appliesTo(targets, { dontInherit: true }));
-    return this.questions.filter((q) => effectiveFiltersApplyTo({ category: this.data, question: q.data }, targets));
+    return this.questions.filter((q) => q.appliesTo(targets, options));
   }
 }
