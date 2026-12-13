@@ -88,10 +88,12 @@ Each of these has more than one reasonable fix, and the choice is yours. Tick on
 
 —
 
-- [ ] Make job messages keyed: change `JobMessage` in `apps/frontend/src/lib/server/admin/jobs/jobStore.type.ts` to `{ type; key: TranslationKey; params?: Record<string, string | number>; timestamp }`, give `PipelineController.info`/`warning`/`error`/`fail` the same `(key, params)` signature, add an `adminApp.jobs.log` namespace block to `adminApp.jobs.json` in all seven locales with one message per sentence the two features emit (counts as Inlang plural variants, names as parameters), replace each string literal in `condenseArguments.ts` and `generateQuestionInfo.ts` with its key, and render `t(message.key, message.params)` in `InfoMessages.svelte` and `WarningMessages.svelte`. Errors caught from the LLM stay as a `detail` parameter of a generic key. *(Recommended)*
+- [x] Make job messages keyed: change `JobMessage` in `apps/frontend/src/lib/server/admin/jobs/jobStore.type.ts` to `{ type; key: TranslationKey; params?: Record<string, string | number>; timestamp }`, give `PipelineController.info`/`warning`/`error`/`fail` the same `(key, params)` signature, add an `adminApp.jobs.log` namespace block to `adminApp.jobs.json` in all seven locales with one message per sentence the two features emit (counts as Inlang plural variants, names as parameters), replace each string literal in `condenseArguments.ts` and `generateQuestionInfo.ts` with its key, and render `t(message.key, message.params)` in `InfoMessages.svelte` and `WarningMessages.svelte`. Errors caught from the LLM stay as a `detail` parameter of a generic key. *(Recommended)*
 - [ ] Declare the job messages an operator log: keep the English strings, but drop the hand-made `question(s)` plurals in `condenseArguments.ts` and `generateQuestionInfo.ts` (state the count as `questions: 3`), give the `adminApp.jobs.infoMessages` and `warningsAndErrors` headings a translated note that the log is in English, and say so in the Admin App page of the docs site.
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Decision (2026-12-13):** keyed messages. With SRV-2, `admin_jobs` stores `key` and `params`, so a past job renders in the viewer's locale. LLM error text stays a verbatim `detail` parameter.
 
 ---
 
@@ -184,10 +186,13 @@ Each of these has more than one reasonable fix, and the choice is yours. Tick on
 
 —
 
+- [x] Make `admin_jobs` the job store, as the recommended option describes, with three additions from the Admin App session: a partial unique index allowing one `running` row per project and feature (replacing the per-process guard); a `heartbeat_at` column the running task updates with its throttled progress write (about once a second), plus a rule that marks a `running` row whose heartbeat is older than a set multiple of that interval as `failed` (replacing the README's stale-job cleanup); and messages stored as key and parameters (I18N-2), not rendered text. Abort is a column the running task polls. The panels read active and past jobs from the table; delete `jobStore.ts`'s maps. pgTAP tests for the index, the stale rule and the UPDATE policy.
 - [ ] Make `admin_jobs` the job store. In `apps/supabase/supabase/schema/108-admin-jobs.sql` (plus a new appended migration) allow `end_status` to be `running` and `aborting`, add `progress` and an UPDATE policy for project admins, and add a pgTAP test. In `SupabaseAdminWriter` add `startJobRecord`, `updateJobRecord` and `listJobs` over `scopedFrom('admin_jobs')`. Have `PipelineController` write progress and messages through the job's admin writer (throttled), have `requestAbort` write `aborting` and `isAbortRequested` read it, and have the `/api/admin/jobs/**` endpoints read and write through `createAdminWriter({ fetch, locals })` instead of `jobStore.ts`. Then delete the module-level maps in `apps/frontend/src/lib/server/admin/jobs/jobStore.ts` and rewrite the jobs README to describe the table. *(Recommended)*
 - [ ] Pin admins to one task. Enable `stickiness { type = "lb_cookie" }` on `aws_lb_target_group.app` in `infra/modules/frontend-service/origin.tf` and forward the `AWSALB` cookie through the CloudFront origin request policy for `/admin*` and `/api/admin/*`, add a test to `frontend_service.tftest.hcl`, make the abort endpoints answer 404 for an unknown job id, cap `pastJobs` in `jobStore.ts` (drop the oldest past the newest 100), and correct the README's cleanup claims. Jobs still vanish on deploy and on task replacement.
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Decision (2026-12-13):** the Admin App session (v2.21, `feat/admin-content-editing`) recommends this; none of its plans touch `lib/server/admin/jobs/**`, `api/admin/jobs/**` or `108-admin-jobs.sql`. Its migrations reach 00029; ours take the next free numbers at merge.
 
 ---
 
@@ -288,6 +293,8 @@ Each of these breaks an invariant, a rule or an authority boundary. Read what we
 - [ ] Store the generated content per locale: change `arguments`, `terms` and `infoSections` in `packages/app-shared/src/data/customData.type.ts` to a locale-keyed record of lists, have `condenseArguments.ts` and `generateQuestionInfo.ts` write only `{ [locale]: list }` through a nested merge (a new `merge_question_custom_data_locale` RPC that does `jsonb_set` on `custom_data -> key -> locale`, in a new migration), and resolve the locale in `translateQuestionArguments`, `translateQuestionTerms` and `translateQuestionInfoSections`. Add `LanguageSelector name="language"` to `apps/frontend/src/routes/admin/(protected)/argument-condensation/+page.svelte` and read `formData.get('language')` in its `+page.server.ts` as question info does; drop the unreachable `|| 'en'` in `question-info/+page.server.ts`. *(Recommended)*
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Constraint (2026-12-13):** the per-locale-list shape is confirmed. The Admin App session's question interchange format (244) makes its `allQuestionTypes.v1.json` fixture and docs follow it. `merge_question_custom_data_locale` must not name `updated_at` (its 00028 row-version guard would refuse it with OV007), and it gets a pgTAP pin beside `merge_question_custom_data`'s. The migration takes the next free number at merge.
 
 ---
 
@@ -454,6 +461,8 @@ Everything here is fixed with its recommended option. Tick another option, `Disc
 - [ ] Keep `ProgressBar` in the base library as a generic bar: drop its admin default label (make `label` required), forward rest props with `concatClass`, and move only `InfoMessages` and `WarningMessages` to `apps/frontend/src/lib/admin/components/jobs/`.
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Constraint (2026-12-13):** the move edits one import in `JobDetails.svelte`, which the Admin App session's 241-07 rewrites; rebase onto it. Components moved under `lib/admin/components/jobs/` must pass that session's markup guard (241-02): theme spacing, semantic colours, no raw `btn` or `alert` classes.
 
 ---
 
@@ -1065,6 +1074,8 @@ Everything here is fixed with its recommended option. Tick another option, `Disc
 - [ ] Discuss
 - [ ] Don't fix
 
+> **Decision (2026-12-13):** split with the Admin App session. Its 240-01 already reads `adminApp.jobs.title` in `AdminNav` and on the home page, with en "Jobs Monitoring": keep that title and drop those hunks. Its plan 241-07 folds in the `FeatureJobs.svelte` and `JobDetails.svelte` parts (`goToFeature`, `status.*`, `idLabel`, `duration`, `Intl` formatting with the context locale); drop them here too. This fix keeps `ProgressBar`, `InfoMessages`, `WarningMessages` and the `|| 'en'` in `question-info/+page.server.ts`, and rebases on `origin/feat/admin-content-editing` after 241-07.
+
 ---
 
 ##### <sub>I18N-4 · *fix* · `i18n-no-concat`</sub>
@@ -1366,6 +1377,8 @@ Everything here is fixed with its recommended option. Tick another option, `Disc
 - [ ] Delete `AdminAppFactorAnalysis` and `AdminAppJob` from `ROUTE` in `apps/frontend/src/lib/routes/route.ts`. Remove the factor-analysis `NavItem` from `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte` and the disabled `Button` from `apps/frontend/src/routes/admin/(protected)/+page.svelte`. Drop `KNOWN_UNBUILT_PROTECTED_ROUTES` and its assertions from `routeConsistency.test.ts`, and the sentence naming both keys from `apps/docs/src/routes/(content)/developers-guide/frontend/routing/+page.md`. In `appGates.test.ts` use `ROUTE.AdminAppContestant` as the dynamic-segment case. Delete `messages/*/adminApp.factorAnalysis.json` and regenerate the translation keys, and change the `FeatureJobs` and `WithPolling` usage examples from `ADMIN_FEATURE.FactorAnalysis` to an existing feature. *(Recommended)*
 - [ ] Discuss
 - [ ] Don't fix
+
+> **Decision (2026-12-13):** the `AdminNav` factor-analysis item and the home-page button were already removed by the Admin App session's 240-01: drop those hunks. Fix the rest: the two `ROUTE` keys, `routeConsistency.test.ts` (it changed one line of `KNOWN_UNBUILT_PROTECTED_ROUTES`), `appGates.test.ts`, `messages/*/adminApp.factorAnalysis.json`, the docs sentence and the `FeatureJobs`/`WithPolling` examples. The todo-organising session also expects a conflict with its KIT-05 on the factor-analysis link.
 
 ---
 
