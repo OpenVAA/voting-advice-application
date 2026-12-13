@@ -32,8 +32,8 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   {question}
   mode="display"
   answer={answers.answers[question.id]}
-  otherAnswer={candidate.getAnswer(question)}
-  otherLabel={t('contestantApp.common.candidateAnswerLabel')} />
+  otherAnswer={entity.getAnswer(question)}
+  otherLabel={entity.shortName} />
 ```
 
 ## Source

@@ -5,14 +5,15 @@ Render a text filter for entities.
 ### Properties
 
 - `filter`: The text filter object.
-- `placeholder`: The placeholder text. Default: `t('components.entityFilters.text.placeholder')`
+- `label`: The name of the filter, read to assistive technology as the name of the text field.
+- `placeholder`: The placeholder text. Default: `t('entityFilters.text.placeholder')`
 - `variant`: The styling variant for the text field. Default: `'default'`
 - Any valid attributes of a `<div>` element.
 
 ### Usage
 
 ```tsx
-<TextEntityFilter {filter}/>
+<TextEntityFilter {filter} label={filter.name}/>
 ```
 
 ## Source

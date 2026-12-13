@@ -36,6 +36,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { CategoryTag } from '#lib/components/categoryTag/index.ts';`
 
+- [ColorTag](/developers-guide/frontend/components/generated/components/colorTag/ColorTag)
+
+  `import { ColorTag } from '#lib/components/colorTag/index.ts';`
+
 - [ConfirmationModal](/developers-guide/frontend/components/generated/components/modal/confirmation/ConfirmationModal)
 
   `import { ConfirmationModal } from '#lib/components/modal/confirmation/index.ts';`
@@ -204,14 +208,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';`
 
-- [PreviewAllIcons](/developers-guide/frontend/components/generated/components/icon/PreviewAllIcons)
-
-  Internal: not exported from a barrel.
-
-- [PreviewAllInputs](/developers-guide/frontend/components/generated/components/input/PreviewAllInputs)
-
-  `import { PreviewAllInputs } from '#lib/components/input/index.ts';`
-
 - [ProgressBar](/developers-guide/frontend/components/generated/components/controller/ProgressBar)
 
   `import { ProgressBar } from '#lib/components/controller/index.ts';`
@@ -288,6 +284,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { SingleGroupConstituencySelector } from '#lib/components/constituencySelector/index.ts';`
 
+- [StatusMessage](/developers-guide/frontend/components/generated/components/statusMessage/StatusMessage)
+
+  `import { StatusMessage } from '#lib/components/statusMessage/index.ts';`
+
 - [SubMatches](/developers-guide/frontend/components/generated/components/subMatches/SubMatches)
 
   `import { SubMatches } from '#lib/components/subMatches/index.ts';`
@@ -315,10 +315,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [TimedModal](/developers-guide/frontend/components/generated/components/modal/timed/TimedModal)
 
   `import { TimedModal } from '#lib/components/modal/timed/index.ts';`
-
-- [Toggle](/developers-guide/frontend/components/generated/components/toggle/Toggle)
-
-  `import { Toggle } from '#lib/components/toggle/index.ts';`
 
 - [Video](/developers-guide/frontend/components/generated/components/video/Video)
 
@@ -562,4 +558,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 137 components
+Total: 136 components
