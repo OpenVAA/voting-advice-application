@@ -95,12 +95,14 @@ function triggerPathsIgnore(trigger: 'push' | 'pull_request'): Array<string> {
 
 describe('main.yaml triggers', () => {
   // Unit tests read CLAUDE.md, tests/README.md and package READMEs, and the docs link check reads the docs pages, so a
-  // Markdown-only change must start a run. Only the planning tree, which no CI step reads, is ignored.
+  // Markdown-only change must start a run. Only the planning tree's Markdown, which no CI step reads, is ignored; its other
+  // files still start a run, so the secret scan sees them.
   for (const trigger of ['push', 'pull_request'] as const) {
-    it(`${trigger} ignores .planning/ and no Markdown outside it`, () => {
+    it(`${trigger} ignores only the Markdown under .planning/`, () => {
       const ignored = triggerPathsIgnore(trigger);
-      expect(ignored).toContain('.planning/**');
-      expect(ignored.filter((entry) => entry.endsWith('.md'))).toEqual([]);
+      expect(ignored).toContain('.planning/**/*.md');
+      expect(ignored).not.toContain('.planning/**');
+      expect(ignored.filter((entry) => entry.endsWith('.md'))).toEqual(['.planning/**/*.md']);
     });
   }
 });

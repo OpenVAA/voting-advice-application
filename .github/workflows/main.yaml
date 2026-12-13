@@ -12,17 +12,17 @@ on:
       # first push of a branch that carries it. `workflow_dispatch` cannot substitute: GitHub offers it
       # only for workflows present on the default branch.
       #
-      # `paths-ignore` below still applies to this glob. A commit that touches only `.planning/` produces
-      # no run at all, and a missing run reads like a passing one, so every evidence commit must touch at
-      # least one path outside `.planning/`.
+      # `paths-ignore` below still applies to this glob. A commit that touches only Markdown under `.planning/`
+      # produces no run at all, and a missing run reads like a passing one, so every evidence commit must touch
+      # at least one path outside it.
       #
       # Namespaced rather than `**`, because any branch matching the glob executes that commit's workflow
       # file.
       - "ci-evidence/**"
-    # Markdown is read by unit tests and by the docs link check, so only the planning tree, which no CI
-    # step reads, is ignored.
+    # Markdown is read by unit tests and by the docs link check, so only the planning tree's Markdown, which
+    # no CI step reads, is ignored. Its other files still start a run, so the secret scan sees them.
     paths-ignore:
-      - ".planning/**"
+      - ".planning/**/*.md"
       - "**/*/.env.example"
       - ".env.example"
   pull_request:
@@ -34,7 +34,7 @@ on:
     branches:
       - main
     paths-ignore:
-      - ".planning/**"
+      - ".planning/**/*.md"
       - "**/*/.env.example"
       - ".env.example"
 
