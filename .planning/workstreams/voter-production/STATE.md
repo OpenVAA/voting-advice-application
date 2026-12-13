@@ -4,14 +4,14 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: Phase 217 planned
-last_updated: "2026-12-13T14:11:11.949Z"
+stopped_at: Completed 221-02-PLAN.md
+last_updated: "2026-12-13T14:15:34.946Z"
 last_activity: 2026-12-13
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 10
+  completed_plans: 11
   percent: 15
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 Status: Ready to execute
 Last activity: 2026-12-13
 
-Progress: [███░░░░░░░] 29%
+Progress: [███░░░░░░░] 32%
 
 ## Progress
 
@@ -43,6 +43,7 @@ Progress: [███░░░░░░░] 29%
 **Velocity:**
 
 - Total plans completed: 6
+- Phase 221 P02: 15 min, 2 tasks, 10 files
 
 ## Accumulated Context
 
@@ -50,6 +51,7 @@ Progress: [███░░░░░░░] 29%
 
 - Roadmap (2026-12-12): 13 phases. Weights (225) before live results (226). Video (221, 222) runs in parallel with branding (219, 220) after the top bar (218) and must finish before content pages (224), whose video block (D7) needs it. Small ports (227) can run at any point after 217. Analytics (228) follows weights and live results and opens with a privacy review. CLOSE-* in 229.
 - Phase 218 (header and banner) starts only when the v2.19 review base is stable enough; record the base tip at its start.
+- [Phase 221]: 221-02: Video.load() keeps the current aspectRatio when new content has none, until the fill-mode rework
 
 ### Base Tips
 
@@ -69,5 +71,5 @@ Progress: [███░░░░░░░] 29%
 
 ## Session Continuity
 
-**Stopped At:** Phase 217 planned
+**Stopped At:** Completed 221-02-PLAN.md
 **Resume File:** None
