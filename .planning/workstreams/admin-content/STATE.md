@@ -2,13 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-status: planning
-last_updated: "2026-12-13T01:40:00.000Z"
-last_activity: 2026-12-13 -- Phase 242 complete (242-full 1028/1028); Phase 240 complete (240-full 1028/1028)
+current_plan: N/A
+status: executing
+stopped_at: Phases 240 and 242 complete
+last_updated: "2026-12-13T08:54:37.277Z"
+last_activity: 2026-12-13 -- Phase 243 planning complete
 progress:
   total_phases: 9
   completed_phases: 2
-  total_plans: 6
+  total_plans: 13
   completed_plans: 6
   percent: 22
 ---
@@ -26,8 +28,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 
 Phase: 242 of 240–248 (Draft Questions and Categories), 3rd of 9 (240 also complete)
 Plan: 3 of 3 (complete)
-Status: Phase 240 complete and verified (`240-VERIFICATION.md`); Phase 242 complete and verified (`242-VERIFICATION.md`)
-Last activity: 2026-12-13 — Phase 240 executed (plans 240-01..03) and verified, closing on `240-full`; Phase 242 executed (plans 242-01..03) and verified, closing on `242-full`
+Status: Ready to execute
+Last activity: 2026-12-13 -- Phase 243 planning complete
 
 Progress: [██░░░░░░░░] 22%
 

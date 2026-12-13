@@ -218,7 +218,7 @@ Field inventory, read from `103-questions.sql` `[VERIFIED]`:
 | `entity_type` | yes | yes | array of `candidate`/`organization`/`faction`/`alliance` |
 | `draft` | yes | yes | boolean (absent = database default, published) |
 | `id`, `project_id`, `created_at`, `updated_at` | | | **refused** with `forbidden_key` |
-| `image` | yes | yes | **open question** (see Open Questions 1); recommend refused in v1 |
+| `image` | yes | yes | refused in v1 (`forbidden_key`; Open Question 1, resolved) |
 
 Choice `id` accepts string **or** number: `is_valid_choice_id` admits both and `validate_question_choices` compares ids as JSON values (`count(DISTINCT c -> 'id')`) `[VERIFIED: 103-questions.sql]`, so restricting to strings would make some stored projects unexportable. A ranking (`preferenceOrder`) choice id must be a non-blank string.
 
@@ -241,7 +241,7 @@ export type InterchangeIssue = {
 - envelope: `not_an_object`, `unsupported_format`, `unsupported_version`
 - shape: `invalid_type`, `invalid_value`, `out_of_range`, `invalid_format`, `unknown_key`, `forbidden_key`, `invalid_locale`, `empty_external_id`
 - references: `uuid_reference` (a reference string matching the canonical uuid pattern), `duplicate_external_id`, `duplicate_reference`
-- per type: `choices_required`, `choices_not_allowed`, `too_few_choices`, `duplicate_choice_id`, `blank_choice_id`, `invalid_selection_bounds`, `missing_normalizable_value` (if Open Question 3 resolves to "require")
+- per type: `choices_required`, `choices_not_allowed`, `too_few_choices`, `duplicate_choice_id`, `blank_choice_id`, `invalid_selection_bounds`, `missing_normalizable_value` (Open Question 3, resolved: required)
 - table: `missing_column`, `unknown_column`, `duplicate_column`, `ragged_row`, `unknown_kind`, `cell_not_allowed_for_kind`, `invalid_json_cell`, `invalid_boolean`, `invalid_integer`, `missing_version`, `mixed_versions`
 - CSV: `not_utf8`, `unclosed_quote`
 
@@ -308,7 +308,7 @@ export function writeCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array
 - **Accepting `project_id` / `id` / `category_id` / `election_ids` in a file**: makes a file non-portable and lets a crafted file write into another project (research PITFALLS 7). Refuse them with `forbidden_key`.
 - **Putting the scope keys in `_bulk_upsert_record`'s relationship CASE**: wrong target shape (uuid FK vs jsonb array) and breaks `RELATIONSHIP_REFS` parity.
 - **Building the dev-seed loader on `--template` override order**: see the prefix timing pitfall.
-- **Interpreting `null` as "clear"** in v1 without a decision: absence means "leave unchanged" in an upsert; a clear token is a 247 design question (Open Question 2).
+- **Interpreting `null` as "clear"** in v1 without a decision: absence means "leave unchanged" in an upsert; a clear token is a 247 design question (Open Question 2, resolved: v1 refuses `null` with `null_value`).
 
 ## Don't Hand-Roll
 
@@ -475,7 +475,7 @@ for (const type of Object.values(QUESTION_TYPE)) {
 - `INTERCHANGE_ERROR_CODES` stable and exported, so 247 adds one Paraglide message per code in `adminApp.import.json` (7 locales).
 - `toBulkImportItems(doc)` without `project_id`; 247 stamps it server-side and merges with stored rows before calling `bulk_import` (IO-04, IO-07).
 - `flattenQuestionTable(doc, { locales })` for CSV export; formula-injection neutralisation (IO-03) is 247's and must be invertible so the round trip still holds — put it in the CSV write/read layer of app-shared when 247 adds it.
-- A doc → table → doc identity on canonical docs; a JSON export of stored rows (IO-02) needs a stored-row → doc mapper (uuid → external id lookups). Building `fromStoredRows` here is optional; it is cheap and testable without a database (see Open Question 4).
+- A doc → table → doc identity on canonical docs; a JSON export of stored rows (IO-02) needs a stored-row → doc mapper (uuid → external id lookups). It is cheap and testable without a database, and is built here (Open Question 4, resolved).
 
 ## Assumptions Log
 
@@ -490,16 +490,17 @@ for (const type of Object.values(QUESTION_TYPE)) {
 | A7 | The interchange schemas do not materially grow the voter bundle | Pitfall 8 | Needs measurement; mitigations exist |
 | A8 | dev-seed loads via the `.json` template path with envelope detection (no new CLI flag) | Pattern 5 | Low; a `--questions` flag is an alternative |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **`image` on questions and categories.**
+All five are decided in 244-01's objective ("Decisions recorded here"), at this research's recommendation; the operator can overrule each.
+
+1. **`image` on questions and categories.** RESOLVED: refused in v1 with `forbidden_key` (it is in `INTERCHANGE_FORBIDDEN_KEYS`).
    - Known: stored as `StoredImage` with storage paths `<project uuid>/<table>/<row uuid>/<uuid>.<ext>` `[VERIFIED: 400-storage.sql:633]`, so a path is neither portable nor uuid-free.
-   - Unclear: whether any deployment uses question/category images (categories more likely use `custom_data.hero`).
-   - Recommendation: refuse `image` with `forbidden_key` in v1 and state it in the docs; 247's JSON export warns when a stored row has an image. Confirm with the operator.
-2. **How a file clears a value.** Absent = unchanged is required (IO-04). Whether v1 needs a clear token (e.g. JSON `null` for a scalar, an explicit marker in a cell) is 247's merge design; recommend v1 refuses `null` everywhere so 247 can introduce clearing without ambiguity.
-3. **Require `normalizableValue` on `singleChoiceOrdinal` choices?** Matching needs it; the DB does not enforce it. Recommend require (code `missing_normalizable_value`) after checking the dev-seed templates and the `@openvaa/data` ordinal question for a default; risk is legacy data.
-4. **`fromStoredRows` (DB row → doc) in 244 or 247.** Recommend 244 if plan budget allows: it closes the "export shares the format" claim with a pure unit test.
-5. **Phase 243's version column.** Unknown until 243 plans. If it adds one, 244 refuses it in the format and re-reads `skip_columns`/`TABLE_COLUMNS` before writing `00029`.
+   - Decision: `questionInterchangeFromStoredRows` omits a stored image and returns an `image_omitted` notice for that row, so Phase 247's JSON export can say so; the docs state the omission (244-01 Task 1 and Task 3).
+2. **How a file clears a value.** RESOLVED: v1 refuses JSON `null` as the value of any item, choice or colour key with the code `null_value`; nested values inside `custom_data` and `settings` are content and carried as they are. Absent means "leave unchanged" (IO-04); a clearing form is Phase 247's merge design, which v1 leaves unambiguous (244-01 Task 1).
+3. **Require `normalizableValue` on `singleChoiceOrdinal` choices?** RESOLVED: required (finite number) on `singleChoiceOrdinal` choices, code `missing_normalizable_value`; optional (finite number) on the other choice types. `SingleChoiceOrdinalQuestion` in `@openvaa/data` types it as required and matching reads it (244-01 Task 1).
+4. **`fromStoredRows` (DB row → doc) in 244 or 247.** RESOLVED: in 244, as `questionInterchangeFromStoredRows` with a re-parse round-trip test (244-01 Task 3); its stored-row types are held to the generated `Tables<'questions'>` / `Tables<'question_categories'>` at compile time in dev-seed (244-04 Task 2).
+5. **Phase 243's version column.** RESOLVED: 243 adds no version column; its concurrency guard is a trigger on `updated_at` reusing `OV007` (243-01-PLAN, "The version guard is a trigger on `updated_at`"). `updated_at` is a forbidden key of the format. 244-01 re-reads the question columns on the branch head before writing the forbidden list, and 244-05 Task 2 re-checks the list against the columns 243 committed; a database-owned or concurrency column found then is added as `forbidden_key` in a fix commit.
 
 ## Environment Availability
 
