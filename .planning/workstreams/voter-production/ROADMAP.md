@@ -15,7 +15,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 **Milestone Goal:** Any OpenVAA deployment can brand itself per project and ship a production-quality Voter App, including the field-proven voter features of the Luxembourg and DUF deployments, reimplemented on the current stack.
 
 - [x] **Phase 217: Theme Derivation Foundation** - One pure `deriveTheme` in app-shared turns brand colours into an AA-safe light and dark palette for build and runtime (completed 2026-12-12)
-- [ ] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions and a static header in one chosen base colour, with no header image
+- [x] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions and a static header in one chosen base colour, with no header image
 - [ ] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
 - [ ] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
 - [ ] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video's metadata, and can show a waiting loop with a usable play control
@@ -70,9 +70,9 @@ Plans:
   2. The header background is one base shade of the theme (base-100, base-200 or base-300, default base-300) chosen by setting, the same in both colour schemes through the theme's CSS variables, so it renders correctly on the first server-rendered paint with no dark-mode flash; the over-image colour setting and the `darkMode` branch are gone (todo `header-style-settings-refactor`)
   3. The header never carries an image: the pages that set one (the voter front page and the Admin App login) show their image in their own content, and the header-image settings are removed
 **Plans**: 3 plans
-- [ ] 218-01-PLAN.md — `header.background` replaces `headerStyle`; static header with no image; posters moved into the three pages; targeted runs
-- [ ] 218-02-PLAN.md — Static `Banner` rendering each app's actions snippet; shared action components; targeted runs
-- [ ] 218-03-PLAN.md — Generated docs, visual check, folded todos, the phase's full E2E run
+- [x] 218-01-PLAN.md — `header.background` replaces `headerStyle`; static header with no image; posters moved into the three pages; targeted runs
+- [x] 218-02-PLAN.md — Static `Banner` rendering each app's actions snippet; shared action components; targeted runs
+- [x] 218-03-PLAN.md — Generated docs, visual check, folded todos, the phase's full E2E run
 **UI hint**: yes
 
 ### Phase 219: Runtime Per-Project Branding
