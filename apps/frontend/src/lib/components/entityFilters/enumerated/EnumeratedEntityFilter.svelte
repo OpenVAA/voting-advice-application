@@ -69,7 +69,7 @@
     filter.include = parseSelected(selected, userActivated);
   });
 
-  // Update selection when filter values change
+  // Update selection when filter values change.
   // svelte-warning: accepted — `filter` is stable for the component's lifetime, so its listener is registered once at init.
   // svelte-ignore state_referenced_locally
   filter.onChange(updateSelected);
