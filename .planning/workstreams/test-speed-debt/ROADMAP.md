@@ -35,7 +35,15 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
   3. A full E2E run after the changes is green, holds the same test count and titles as the last full run (plus any deltas the phase records), and is faster than the measured baseline. The saving is stated in minutes.
   4. `env-posture.txt`'s `expected_workers` honours `--workers` and `E2E_SLOW_HOST` (todo `env-posture-expected-workers-ignores-override`).
   5. The test-speed todos that fit are closed: `select-election-walk-path-nondeterministic`, `e2e-steps-that-work-around-a-missing-shared-step` (the hydration wait), `local-storage-volume-holds-gigabytes-no-row-accounts-for`.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 250-01-PLAN.md — Schedule analysis in e2e-timing.mjs (phases, stragglers, utilisation) and the baseline measurement with candidate dispositions (wave 1)
+- [ ] 250-02-PLAN.md — Unit-suite and pgTAP measurement; frontend Vitest jsdom/node split if measurably faster (wave 1)
+- [ ] 250-03-PLAN.md — expected_workers honours --workers and E2E_SLOW_HOST; longest-first queue order in phases 2 and 3 (wave 2)
+- [ ] 250-04-PLAN.md — Deterministic results landing in the walk, the shared results-card step, the hydration wait in uploadPortrait (wave 3)
+- [ ] 250-05-PLAN.md — Admin session reuse in the two admin stragglers, only if measured to save at least 30 s (wave 4)
+- [ ] 250-06-PLAN.md — Identity-provider tail split if audited safe; the final full run judged against 250-baseline; todos closed (wave 5)
 
 ### Phase 251: CI Speed and Tooling
 
@@ -80,7 +88,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 250. Test Speed — Measure, Then Cut | 0/TBD | Not started | - |
+| 250. Test Speed — Measure, Then Cut | 0/6 | Not started | - |
 | 251. CI Speed and Tooling | 0/TBD | Not started | - |
 | 252. Low-Attention Bug Fixes | 0/TBD | Not started | - |
 | 253. Tech Debt, Test Hardening and Milestone Close | 0/TBD | Not started | - |
