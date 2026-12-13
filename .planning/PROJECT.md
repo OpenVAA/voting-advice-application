@@ -48,34 +48,26 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
 
-## Current Milestone (workstream `voter-production`): v2.20 Voter App — Readiness for Production Release
+## Current Milestone (workstream `multi-tenant`): v2.22 Multi-Tenant Foundations
 
-**Goal:** Any OpenVAA deployment can brand itself per project and ship a production-quality Voter App, including the field-proven voter features of the Luxembourg and DUF deployments, reimplemented on the current stack.
+**Goal:** This repository can run one deployment that serves many projects at once on `*.<tenant zone>` subdomains. The project is resolved per request; settings and locales are per project; the authority and lifecycle RPCs exist; the infrastructure covers wildcard subdomains and auth callbacks; and documented seams let the private `OpenVAA/vaa-saas` repository build every multi-project UI downstream.
 
-**Branch and base:** `feat/voter-production-readiness`, cut from the v2.19 review stack's tip (`ship/preference-order-8-planning`, `46183e4b2`). That stack is still in review and may be restacked, so this workstream expects rebases onto a moving base. Phases continue from 216 → start at 217.
+**Branch and base:** `feat/multi-tenant-foundations`, cut from `feat/admin-content-editing` (`ee1234fa1`) with the audit commits. It follows v2.21 (phases 240–248) and runs beside v2.20 (217–229). Phases 260 and up are reserved for this workstream.
 
 **Target features:**
-- Front pages and top bar: the Voter, Contestant and Admin Apps' front pages and the shared top bar, folding in the Header/Banner review follow-ups (header style settings; a static banner with layout-supplied header content)
-- Per-project branding stored in the database, generic to any deployment: colours (with derived shades), fonts, logo and images, the front page and the voter content pages (about, info, privacy)
-- Video player: an audit first, then aspect ratios that follow the video, a looping "waiting" video before the user presses play, and app-rendered captions in place of the browser's own
-- Quick results while answering: the voter sees the live top matches during the question flow (from `deploy-luxemburg-vaa-2025`)
-- Voter-set question weights that count in matching (from `deploy-luxemburg-vaa-2025`)
-- Other generally useful features of the Luxembourg and DUF deployments (`deploy-luxemburg-vaa-2025`, `deploy-duf-vaa-2025`, `deploy-duf-vaa-2026`, `feat-improvements-from-duf-vaa-2026`), inventoried and classified port / config / skip, then scoped by the operator; those branches are on the v0.1 base, so features are reimplemented, not cherry-picked
+- Two project-resolution modes: `single` (the default; unchanged behaviour) and `host` (project from the request host through `project_domains`)
+- Edge Functions, mailed links and the mail sender per project
+- Data model: `project_domains`, a create-project RPC, a project lifecycle, the bootstrap split, per-project locale subsets
+- Authority RPCs (database and adapter only): projects I reach, a project's people, revoke, a cross-project pending-task page, wider auditing
+- Per-project configuration (a CONFIG-01 audit, then the move, consent modes included) and StaticSettings pruned to five keys
+- Analytics events stamped with project and host
+- Terraform for a wildcard tenant zone, host forwarding, a wildcard auth redirect entry and one central bank-ID callback
+- Upstream/downstream contract and seams, proven by an in-repo downstream fixture
+- An audit of global contestant users across projects (IDP-01), with no implementation
 
-**Constraints:** WCAG 2.1 AA throughout, brand colour contrast and captions above all; every user-facing string localised.
+**Constraints:** no multi-project UI ships upstream; single-project deployments upgrade with no changes; XC-4, SRV-1 and XC-56 (`akita-ship-wip`) are prerequisites, not redone here. `deploy-nuortenvaalikone` is not a model for this milestone; it may pin its upstream at v2.21.
 
-**State (2026-12-24):** all 13 phases are complete; not merged and not marked shipped (draft PR #961 onto `akita-ship-wip`). Delivered: per-project branding with an Admin editor and branded account mail, a settings-driven top bar, front and content pages, the reworked video player with app-rendered captions, question weights, live top results, the small ports, and the analytics and research hooks. Proof on the final code: full E2E run 1346 of 1346, and all 12 CI jobs green.
-
-**Owed:**
-- The da, et, fr and lb texts are machine-written and ship without a native speaker's review (operator's decision).
-- Not checked by hand in the device walk: phase 229's `229-WALK.md`, section 8. Android with TalkBack and screen readers on Windows were not covered.
-- The accessibility scans judge button and select labels, but leave 595 other texts undecided, none a measured failure; the operator decides whether any should fail (`229-12-CONTRAST.md`). Hovered, pressed and focused buttons are judged only where a scan sets that state.
-- The question import checks neither video content nor the locales of range labels (pending todo `2026-12-23-question-import-video-and-range-label-locales`).
-- After deployment: the share menu on an iPhone, videos and captions from the hosted storage, link previews in social networks.
-- The localized publisher logo is not here; it exists on PR #920.
-- At merge: migrations 00038 to 00040 collide with PR #960's 00039 to 00046. Whoever merges second renumbers.
-- Pending todos found at the close, both also on the base branch: the admin login on an open project without elections, and the contestant profile lost when its background refresh fails.
-- Any product or test change before the merge reopens CLOSE-01: it owes a new full run and a new evidence branch.
+**Sources:** `.planning/research/multi-tenant/AUDIT.md`; requirements and roadmap in `.planning/workstreams/multi-tenant/`.
 
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
