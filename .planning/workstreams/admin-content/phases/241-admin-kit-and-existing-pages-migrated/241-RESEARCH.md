@@ -412,12 +412,16 @@ declareLightAndDarkScans(
 | A4 | The question-info and argument-condensation pages render their form (not the layout's `ErrorMessage`) on the E2E stack without LLM configuration | Axe entries | Medium: the scan still scans what loads; the plan records the state proved (UI-SPEC "not read") |
 | A5 | `--spacing-*: initial` also removes the bare `--spacing` multiplier, so unlisted numeric spacing classes generate no CSS | State of the Art | Low |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **U-08 wiring (stored session vs own persona).** Recommendation: own persona; state it in the plan's frontmatter as the U-08 implementation and let the operator veto.
+   **RESOLVED in 241-09:** the `admin-a11y-scan` project signs in its own persona under its own address prefix with an empty stored session and depends on `data-setup-base` only (not the perm chain); the plan records this as the U-08 implementation, operator-vetoable.
 2. **U-13 vs criterion 3's "lint rule … (seen failing)".** Recommendation: keep ★ (vacuous) and cite the bundle evidence; if the operator wants the pre-emptive ban, spread it into the existing `no-restricted-imports` arrays and extend the `_guards` tests.
+   **RESOLVED in 241-09:** kept at its recorded decision, vacuous: Phase 240 adopted no external library, so no lint rule is added; the bundle measurement (`bits-ui` absent from every snapshot) is the evidence. Operator-overrulable: if the operator asks for the pre-emptive ban, it lands as stated in the recommendation above.
 3. **Which base-dataset candidate the contestant-page scan uses.** Pick a confirmed, non-reserved candidate no project writes; read its id at run time by external id (`SupabaseAdminClient.findData`), never transcribe a UUID.
+   **RESOLVED in 241-09:** `test-e2e-base-ca-ba-1`, a confirmed base-dataset candidate no spec or fixture under `tests/tests` names; its id is read at run time by external id.
 4. **U-18 / U-19.** Not applied unless the operator confirms; if U-19 is confirmed, land it in 241-07 with P15.
+   **RESOLVED (not applied):** neither is applied in this phase; 241-07 changes no message file (U-19) and 241-08 keeps the dialog confirm labels (U-18). A later operator confirmation of U-19 lands in 241-07 with P15.
 
 ## Environment Availability
 
