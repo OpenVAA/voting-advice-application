@@ -77,7 +77,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `dataAdapter.supportsAdminApp` | static | b | The key leaves the settings with the adapter choice (ruling 1, SRV-1) | `apps/frontend/src/routes/admin/+layout.svelte:54` | - | - | - |
 | `dataAdapter.supportsContestantApp` | static | b | The key leaves the settings with the adapter choice (ruling 1, SRV-1) | `apps/frontend/src/routes/contestant/+layout.svelte:95` | - | - | - |
 | `dataAdapter.type` | static | b | The key leaves the settings; only Supabase is supported in `host` mode (ruling 1, SRV-1) | `apps/frontend/src/lib/server/api/dataProvider.ts:6` | - | - | - |
-| `default_served_entity_types` | deployment-settings | b | What a new project's settings start with; the value is per project once seeded, in its own `contestantApp.servedEntityTypes` | `apps/supabase/supabase/schema/109-deployment-settings.sql:1` | - | - | - |
+| `default_served_entity_types` | deployment-settings | b | What a new project's settings start with; the value is per project once seeded, in its own `contestantApp.servedEntityTypes` | `apps/supabase/supabase/schema/510-tenancy-rpcs.sql:91` | - | - | - |
 | `DEPLOYMENT_DIAGNOSTICS` | frontend-env, other-env, task-env | b | Operator switch for checking the proxy setup; reports the server's own forwarding headers | `apps/frontend/src/routes/api/diagnostics/+server.ts:41` | - | - | - |
 | `E2E_PROJECT_ID` | other-env | b | Test harness only: the project the E2E suite seeds | `packages/dev-seed/src/supabaseAdminClient.ts:70` | - | - | - |
 | `FRONTEND_PORT` | other-env | b | Port of the local dev server | `apps/frontend/vite.config.ts:37` | - | - | - |

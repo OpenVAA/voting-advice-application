@@ -3,7 +3,7 @@
 -- Verifies that the column-level REVOKE UPDATE / GRANT UPDATE mechanism prevents authenticated users from modifying protected columns:
 -- - candidates: external_id, project_id, id, sort_order, created_at, updated_at
 -- - organizations: external_id, project_id, id, sort_order, created_at, updated_at
--- - projects: account_id, status
+-- - projects: account_id, status, locales
 --
 -- postgres and service_role bypass the column grants and can update every column.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (38);
+  plan (42);
 
 -- Create test fixture data
 SELECT
@@ -634,6 +634,79 @@ SELECT
     ),
     'control: the owner changes the status, so the refusals come from the column grant'
   );
+
+-- =====================================================================
+-- Section 10: projects.locales is not writable through the table
+--
+-- The locale subset is outside the UPDATE column grant, like the status.
+-- =====================================================================
+SELECT
+  ok (
+    NOT has_column_privilege(
+      'authenticated',
+      'public.projects',
+      'locales',
+      'UPDATE'
+    ),
+    'authenticated holds no UPDATE privilege on projects.locales'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE projects SET locales = '{en}' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'a project admin cannot change the locale subset of a project through the table'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE projects SET locales = '{en}' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'an account admin cannot change the locale subset of a project through the table'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('super_admin'),
+    test_user_grants ('super_admin')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$UPDATE projects SET locales = '{en}' WHERE id = '%s'$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'a global admin cannot change the locale subset of a project through the table'
+  );
+
+SELECT
+  reset_role ();
 
 -- =====================================================================
 -- Cleanup

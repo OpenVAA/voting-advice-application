@@ -22,6 +22,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - created_at: timestamptz NOT NULL DEFAULT now()
 - updated_at: timestamptz NOT NULL DEFAULT now()
 - status: public.project_status NOT NULL DEFAULT 'active' -- the lifecycle state the deployment's operator sets: `active`, `suspended` or `archived` (enum `project_status`, 000-enums.sql). Separate from `open_for_voters`. Outside the UPDATE column grant of `authenticated`, so no table write by an API role changes it (09-column-restrictions.test.sql)
+- locales: text[] NULL -- the locales the project offers, out of those the application supports; NULL stores no subset and every supported locale is offered. `projects_locales_check` asks `private.project_locales_valid(locales, default_locale)`: a stored list has at least one entry, no NULL entry and no repeat, every entry matches `^[a-z]{2,3}(-[A-Z]{2})?$`, and `default_locale` is one of them. Only the shape of a code is checked; whether the application supports it is decided outside the database. Outside the UPDATE column grant of `authenticated` (09-column-restrictions.test.sql)
 
 **project_domains** (306-project-domains.sql)
 
@@ -739,6 +740,8 @@ How an account admin or a global admin manages projects, in `510-tenancy-rpcs.sq
 | Function | File | Security | EXECUTE | Purpose |
 | --- | --- | --- | --- | --- |
 | set_project_status(p_project_id uuid, p_status project_status) -> void | 510 | SECURITY DEFINER | authenticated | The one writer of `projects.status` for an API role; writes nothing else, and every transition is allowed, `archived` back to `active` included. `42501` unless the caller holds `account.manage_projects` on the project's account (an account admin and a global admin; not a project admin). Authority is asked before existence: a project that does not exist is `P0002` for a holder of the permission at global scope and `42501` for everyone else. `22023` for a NULL argument. `82-project-status.test.sql` |
+| private.project_locales_valid(p_locales text[], p_default_locale text) -> boolean | 100 | invoker, IMMUTABLE | anon, authenticated, service_role | The CHECK of `projects.locales`. The API roles hold EXECUTE because a CHECK runs its function as the role that writes the row. `81-create-project.test.sql` |
+| private.project_create(p_project_id uuid, p_account_id uuid, p_name text, p_default_locale text, p_locales text[], p_open_for_voters boolean, p_subdomain text) -> uuid | 510 | invoker | no API role | The one place a project is seeded; reads no caller identity and checks no authority. Writes the `projects` row, its `app_settings` row holding only `contestantApp.servedEntityTypes` (the deployment's `default_served_entity_types`) and, with a subdomain, the primary subdomain host `<label>.<tenant zone>` in `project_domains`; a row that already exists is left as it is. `22023` for a NULL id, a NULL account or a blank name; otherwise the tables' own refusals (`23503`, `23514`, `23505`, `OV101` to `OV103`; a subdomain with no tenant zone set is `OV103`). A NULL `p_subdomain` writes no host. `81-create-project.test.sql` |
 
 ## COLUMN_MAP / PROPERTY_MAP Bridge
 

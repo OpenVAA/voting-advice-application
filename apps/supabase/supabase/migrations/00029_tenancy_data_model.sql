@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Tenancy data model
 --
--- WHAT IT ADDS. The enum types public.project_status (`active`, `suspended`, `archived`) and public.project_domain_kind (`subdomain`, `custom`). The column public.projects.status, NOT NULL and `active` by default, which is outside the UPDATE column grant of `authenticated`. private.dns_labels_valid(text[]), IMMUTABLE, executable by the owner alone. Three columns of private.deployment_settings, each with a CHECK: `tenant_zone`, NULL or a lower-case host; `reserved_subdomains`, a list of lower-case DNS labels, empty by default; and `default_served_entity_types`, a valid `contestantApp.servedEntityTypes`, candidates with no registration mode by default. The table public.project_domains, which maps a unique lower-case host to one project with a kind, one primary host per project and `verified_at`, with its two indexes, its `set_updated_at` trigger, private.project_domain_reserved_labels(), the SECURITY DEFINER trigger functions public.validate_project_domain() (BEFORE INSERT OR UPDATE; refusals OV101, OV102, OV103 and OV104) and public.enforce_project_domain_primary() (BEFORE DELETE; OV104), row-level security with four policies for `authenticated` and none for `anon`, and its grants: `authenticated` reads, deletes, inserts `host`, `project_id`, `kind` and `is_primary` and updates `is_primary`; the service role reads; `anon` holds nothing. public.project_for_host(text), STABLE and SECURITY DEFINER with EXECUTE for `anon` and `authenticated`: the project of a verified host whose project is not archived, with the argument trimmed, lower-cased and stripped of its port and trailing dots, and NULL otherwise. public.set_project_status(uuid, public.project_status), SECURITY DEFINER with EXECUTE for `authenticated` and not for `anon`: the one writer of `projects.status` for an API role, 42501 unless the caller holds `account.manage_projects` on the project's account, P0002 for a project that does not exist when the caller holds the permission at global scope.
+-- WHAT IT ADDS. The enum types public.project_status (`active`, `suspended`, `archived`) and public.project_domain_kind (`subdomain`, `custom`). The column public.projects.status, NOT NULL and `active` by default, which is outside the UPDATE column grant of `authenticated`. private.dns_labels_valid(text[]), IMMUTABLE, executable by the owner alone. Three columns of private.deployment_settings, each with a CHECK: `tenant_zone`, NULL or a lower-case host; `reserved_subdomains`, a list of lower-case DNS labels, empty by default; and `default_served_entity_types`, a valid `contestantApp.servedEntityTypes`, candidates with no registration mode by default. The table public.project_domains, which maps a unique lower-case host to one project with a kind, one primary host per project and `verified_at`, with its two indexes, its `set_updated_at` trigger, private.project_domain_reserved_labels(), the SECURITY DEFINER trigger functions public.validate_project_domain() (BEFORE INSERT OR UPDATE; refusals OV101, OV102, OV103 and OV104) and public.enforce_project_domain_primary() (BEFORE DELETE; OV104), row-level security with four policies for `authenticated` and none for `anon`, and its grants: `authenticated` reads, deletes, inserts `host`, `project_id`, `kind` and `is_primary` and updates `is_primary`; the service role reads; `anon` holds nothing. public.project_for_host(text), STABLE and SECURITY DEFINER with EXECUTE for `anon` and `authenticated`: the project of a verified host whose project is not archived, with the argument trimmed, lower-cased and stripped of its port and trailing dots, and NULL otherwise. public.set_project_status(uuid, public.project_status), SECURITY DEFINER with EXECUTE for `authenticated` and not for `anon`: the one writer of `projects.status` for an API role, 42501 unless the caller holds `account.manage_projects` on the project's account, P0002 for a project that does not exist when the caller holds the permission at global scope. The column public.projects.locales, a nullable list of locale codes outside the UPDATE column grant of `authenticated`, with the constraint `projects_locales_check` through private.project_locales_valid(text[], text), IMMUTABLE and executable by `anon`, `authenticated` and `service_role`: NULL stores no subset, and a stored list has at least one entry, no NULL and no repeat, only well-formed codes and the row's `default_locale` among them. private.project_create(uuid, uuid, text, text, text[], boolean, text), executable by the owner alone: it writes a project row, its settings row holding the deployment's `default_served_entity_types`, and with a subdomain its primary host, and leaves a row that exists as it is.
 --
 -- WHAT IT CHANGES. Four functions are re-issued with the lifecycle status in their bodies, their signatures and grants unchanged: public.project_open_for_voters answers false, private.project_contestant_editing answers `locked` and private.project_contestant_app_closed answers true for a project whose status is not `active`, and public.storage_path_can refuses an entity-scope write in such a project.
 --
@@ -565,3 +565,110 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- projects.locales and its check. The function is described in schema/.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_locales_valid (p_locales text[], p_default_locale text) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT p_locales IS NULL OR COALESCE(
+    cardinality(p_locales) > 0
+    AND array_ndims(p_locales) = 1
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest(p_locales) AS l (code)
+      WHERE l.code IS NULL OR l.code !~ '^[a-z]{2,3}(-[A-Z]{2})?$'
+    )
+    AND (SELECT count(DISTINCT l.code) FROM unnest(p_locales) AS l (code)) = cardinality(p_locales)
+    AND p_default_locale = ANY (p_locales),
+    false
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.project_locales_valid (text[], text)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION private.project_locales_valid (text[], text) TO anon,
+authenticated,
+service_role;
+
+ALTER TABLE public.projects
+ADD COLUMN locales text[],
+ADD CONSTRAINT projects_locales_check CHECK (
+  private.project_locales_valid (locales, default_locale)
+);
+
+--------------------------------------------------------------------------------
+-- project_create: write the rows a usable project needs
+--
+-- The one place a project is seeded. It reads no caller identity and checks no authority, and only the owner can execute it. Its two callers are public.create_project, which checks the caller's authority first, and the first-project step of the deployment bootstrap (`infra/scripts/bootstrap-project.sql`), which runs as the owner with no signed-in user.
+--
+-- It writes up to three rows, and leaves a row that already exists exactly as it is:
+--   1. the public.projects row with the given id, account, name, default locale, locale subset and `open_for_voters`; `status` takes its default.
+--   2. the project's public.app_settings row, holding only `contestantApp.servedEntityTypes`, which is the deployment's `default_served_entity_types`.
+--   3. with a subdomain, the public.project_domains row `<label>.<tenant zone>`, a primary subdomain host. It is skipped only when that host already belongs to this project; a host that belongs to another project raises 23505. With no tenant zone set the insert is still made, with the bare label, so that the table's trigger refuses it with OV103.
+--
+-- It refuses a NULL id, a NULL account and a blank name with 22023 before it writes. Every other refusal is the tables' own: 23503 for an account that does not exist, 23514 for a locale list public.projects refuses, and OV101, OV102 and OV103 from the trigger of public.project_domains. A raise at any point leaves nothing behind, because the call is one statement to its caller.
+--
+-- A NULL `p_locales` stores no subset, a NULL `p_open_for_voters` is false and a NULL `p_subdomain` writes no host.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_create (
+  p_project_id uuid,
+  p_account_id uuid,
+  p_name text,
+  p_default_locale text,
+  p_locales text[],
+  p_open_for_voters boolean,
+  p_subdomain text
+) RETURNS uuid LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_zone text;
+  v_served jsonb;
+  v_host text;
+BEGIN
+  IF p_project_id IS NULL OR p_account_id IS NULL OR NULLIF(btrim(p_name), '') IS NULL THEN
+    RAISE EXCEPTION 'project_create: p_project_id, p_account_id and a non-blank p_name must each be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.tenant_zone, s.default_served_entity_types INTO v_zone, v_served FROM private.deployment_settings s;
+
+  INSERT INTO public.projects (id, account_id, name, default_locale, locales, open_for_voters)
+  VALUES (p_project_id, p_account_id, p_name, p_default_locale, p_locales, COALESCE(p_open_for_voters, false))
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.app_settings (project_id, settings)
+  VALUES (
+    p_project_id,
+    jsonb_build_object('contestantApp', jsonb_build_object('servedEntityTypes', v_served))
+  )
+  ON CONFLICT (project_id) DO NOTHING;
+
+  IF p_subdomain IS NOT NULL THEN
+    v_host := CASE WHEN v_zone IS NULL THEN p_subdomain ELSE p_subdomain || '.' || v_zone END;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.project_domains d WHERE d.host = v_host AND d.project_id = p_project_id
+    ) THEN
+      INSERT INTO public.project_domains (host, project_id, kind, is_primary)
+      VALUES (v_host, p_project_id, 'subdomain', true);
+    END IF;
+  END IF;
+
+  RETURN p_project_id;
+END;
+$$;
+
+-- The blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, and PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
+REVOKE
+EXECUTE ON FUNCTION private.project_create (uuid, uuid, text, text, text[], boolean, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
