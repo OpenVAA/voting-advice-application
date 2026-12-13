@@ -189,6 +189,31 @@ describe('Video — the public API', () => {
     expect(root.querySelector('track')!.hasAttribute('default')).toBe(false);
   });
 
+  it('applies showCaptions given to load() when the voter has not chosen', async () => {
+    vi.useFakeTimers();
+    const { player, root } = render();
+    const track = stubTextTrack(videoOf(root), 'showing');
+    const loaded = player.load({ ...CONTENT, showCaptions: false });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(track.mode).toBe('hidden');
+    expect(root.querySelector('track')!.hasAttribute('default')).toBe(false);
+  });
+
+  it('keeps the voter’s caption choice over showCaptions given to load()', async () => {
+    videoPreferences.set({ muted: false, textTracksHidden: false, transcriptVisible: undefined });
+    vi.useFakeTimers();
+    const { player, root } = render();
+    const track = stubTextTrack(videoOf(root), 'showing');
+    const loaded = player.load({ ...CONTENT, showCaptions: false });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    flushSync();
+    expect(track.mode).toBe('showing');
+    expect(root.querySelector('track')!.hasAttribute('default')).toBe(true);
+  });
+
   it('renders the track as `default` when captions are on at mount', () => {
     const { root } = render({ ...CONTENT });
     expect(root.querySelector('track')!.hasAttribute('default')).toBe(true);
@@ -597,6 +622,83 @@ describe('Video — the waiting loop', () => {
     const { root } = await renderLoaded(LOOP_CONTENT);
     expect(loopOf(root)).toBeNull();
     expect(playButtonOf(root)).not.toBeNull();
+  });
+});
+
+/** The waiting loop's pause toggle of a mounted player, if rendered. */
+function loopToggleOf(root: HTMLElement): HTMLButtonElement | null {
+  return root.querySelector<HTMLButtonElement>('[data-testid="video-loop-toggle"]');
+}
+
+describe("Video — the waiting loop's pause toggle", () => {
+  it('pauses the loop, remembers the choice and names the next action', async () => {
+    spyPlay();
+    const paused = spyPause();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    const toggle = loopToggleOf(root)!;
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute('aria-label')).toBe('components.video.pauseLoop');
+    toggle.click();
+    flushSync();
+    expect(paused).toContain(loopOf(root));
+    expect(loopPausedPreference.current).toBe(true);
+    expect(loopToggleOf(root)!.getAttribute('aria-label')).toBe('components.video.resumeLoop');
+    expect(playButtonOf(root)).not.toBeNull();
+  });
+
+  it('resumes the loop and forgets the choice when pressed again', async () => {
+    const calls = spyPlay();
+    spyPause();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    loopToggleOf(root)!.click();
+    flushSync();
+    loopToggleOf(root)!.click();
+    await settle();
+    const loop = loopOf(root)!;
+    expect(calls.filter(({ element }) => element === loop)).toHaveLength(2);
+    expect(loopPausedPreference.current).toBe(false);
+    expect(loopToggleOf(root)!.getAttribute('aria-label')).toBe('components.video.pauseLoop');
+    expect(mainCalls(calls)).toHaveLength(0);
+  });
+
+  it('starts the next looped video paused once the voter has paused a loop', async () => {
+    const calls = spyPlay();
+    const paused = spyPause();
+    const { player, root } = await renderLoaded(LOOP_CONTENT);
+    loopToggleOf(root)!.click();
+    flushSync();
+    const loaded = player.load({ ...LOOP_CONTENT, title: 'Next' });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    await settle();
+    const loop = loopOf(root)!;
+    expect(loop).not.toBeNull();
+    expect(loopToggleOf(root)!.getAttribute('aria-label')).toBe('components.video.resumeLoop');
+    expect(paused).toContain(loop);
+    expect(calls.filter(({ element }) => element.dataset.testid === 'video-loop')).toHaveLength(1);
+  });
+
+  it('is absent over the poster', async () => {
+    spyPlay();
+    const { root } = await renderLoaded(CONTENT, { startMode: 'click' });
+    expect(playButtonOf(root)).not.toBeNull();
+    expect(loopToggleOf(root)).toBeNull();
+  });
+
+  it('is absent while the main video is starting', async () => {
+    spyPlay(() => new Promise<void>(() => undefined));
+    const { root } = await renderLoaded(CONTENT);
+    expect(playButtonOf(root)).toBeNull();
+    expect(loopToggleOf(root)).toBeNull();
+  });
+
+  it('is absent while the main video plays, after play was pressed over the loop', async () => {
+    spyPlay();
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    playButtonOf(root)!.click();
+    await settle();
+    expect(loopOf(root)).toBeNull();
+    expect(loopToggleOf(root)).toBeNull();
   });
 });
 

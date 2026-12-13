@@ -18,6 +18,8 @@
  *
  *  4. CLICK start mode (unauthenticated). With the project's `video.startMode` set to `'click'`, q1 shows its poster and the play button, and pressing it plays the video with sound. The setting is restored to `'autoplay'` afterwards.
  *
+ *  5. WAITING LOOP (unauthenticated). The q3 loop's own pause toggle works by keyboard and its choice outlasts a reload. The loop gives way to the poster and the play button under reduced motion, under data saving and when a phone refuses its `play()`, and the project's `video.waitingLoop: false` removes it, so q3 starts like a video without one.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -29,11 +31,12 @@ import path from 'path';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
+import { messageOf } from '../../utils/messages';
 import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 
 /** The path the browser posts client error reports to. */
 const CLIENT_ERROR_PATH = '/api/client-error';
@@ -184,14 +187,26 @@ function collectClientErrorReports(page: Page): Array<{ kind?: string; error?: {
   return reports;
 }
 
+/** Options of {@link walkToQuestion}. */
+interface WalkOptions {
+  /** Wait for the data consent popup to close before leaving the category intro, as a phone shows it as a full-width modal. */
+  awaitConsentClosed?: boolean;
+}
+
 /**
  * Walk the voter from the home page to a first-category question with a video and wait for it to paint.
  */
-async function walkToQuestion(page: Page, label: keyof typeof QUESTION_STEPS): Promise<void> {
+async function walkToQuestion(
+  page: Page,
+  label: keyof typeof QUESTION_STEPS,
+  { awaitConsentClosed = false }: WalkOptions = {}
+): Promise<void> {
   const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   await walkUntilQuestionsIntro(page);
+  // The click below is dispatched, which bypasses actionability, so a modal still open would swallow it.
+  if (awaitConsentClosed) await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15_000 });
   await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
   await categoryStart.dispatchEvent('click');
   await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
@@ -212,6 +227,38 @@ function mainVideoOf(page: Page): Locator {
 /** Whether a media element plays with sound. */
 async function playsWithSound(media: Locator): Promise<boolean> {
   return media.evaluate((element: HTMLMediaElement) => !element.paused && !element.muted);
+}
+
+/** Whether a media element is paused. */
+async function isPaused(media: Locator): Promise<boolean> {
+  return media.evaluate((element: HTMLMediaElement) => element.paused);
+}
+
+/** Attach a PNG of the player root, for the UI review of the player's states. */
+async function attachPlayer(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  await testInfo.attach(name, {
+    body: await page.getByTestId(testIds.shared.video).screenshot(),
+    contentType: 'image/png'
+  });
+}
+
+/** Make every document of the page report that the browser asks to save data. */
+async function emulateSaveData(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+  });
+}
+
+/** Whether the page reports that the browser asks to save data, read inside the page. */
+async function savesData(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
+  );
+}
+
+/** Whether the page's `matchMedia` reports a preference for reduced motion, read inside the page. */
+async function prefersReducedMotionInPage(page: Page): Promise<boolean> {
+  return page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
 // Each test walks its own fresh page and installs its own stubs, so the tests share no state and a failure in one does not skip the others.
@@ -340,6 +387,122 @@ test.describe('perm-question-video (click start mode — unauthenticated)', () =
       body: await page.getByTestId(testIds.shared.video).screenshot(),
       contentType: 'image/png'
     });
+
+    await video.playButton.click();
+    await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
+  });
+});
+
+// Each test walks its own fresh page, so the tests share no state and a failure in one does not skip the others.
+test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
+  test("the waiting loop's pause toggle works by keyboard and stays paused after a reload", async ({
+    page
+  }, testInfo) => {
+    const video = createVideoReader(page);
+    const pauseLoop = messageOf('components', 'video.pauseLoop');
+    const resumeLoop = messageOf('components', 'video.resumeLoop');
+
+    await walkToQuestion(page, 'q3');
+
+    await expect(video.loopToggle).toBeVisible({ timeout: 15_000 });
+    await expect(video.loopToggle).toHaveAccessibleName(pauseLoop);
+    await expect.poll(() => isPaused(video.loop), { timeout: 15_000 }).toBe(false);
+
+    await video.loopToggle.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => isPaused(video.loop)).toBe(true);
+    await expect(video.loopToggle).toHaveAccessibleName(resumeLoop);
+
+    await page.reload();
+    await expect(video.video).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toBeVisible({ timeout: 15_000 });
+    await expect(video.loopToggle).toHaveAccessibleName(resumeLoop);
+    await expect.poll(() => isPaused(video.loop)).toBe(true);
+    await attachPlayer(page, testInfo, 'loop-paused');
+
+    await video.loopToggle.focus();
+    await page.keyboard.press('Space');
+    await expect.poll(() => isPaused(video.loop), { timeout: 15_000 }).toBe(false);
+    await expect(video.loopToggle).toHaveAccessibleName(pauseLoop);
+  });
+
+  test('reduced motion: the poster and play button show instead of the waiting loop', async ({ page }, testInfo) => {
+    const video = createVideoReader(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await walkToQuestion(page, 'q3');
+
+    expect(await prefersReducedMotionInPage(page)).toBe(true);
+    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toHaveCount(0);
+    await expect(video.loopToggle).toHaveCount(0);
+    await attachPlayer(page, testInfo, 'reduced-motion-poster');
+  });
+
+  test('data saving: the poster and play button show instead of the waiting loop', async ({ page }, testInfo) => {
+    const video = createVideoReader(page);
+    await emulateSaveData(page);
+
+    await walkToQuestion(page, 'q3');
+
+    expect(await savesData(page)).toBe(true);
+    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toHaveCount(0);
+    await expect(video.loopToggle).toHaveCount(0);
+    await expect(mainVideoOf(page)).toHaveAttribute('preload', 'none');
+    await attachPlayer(page, testInfo, 'save-data-poster');
+  });
+});
+
+// The project's `video.waitingLoop` is switched off for this describe only and restored afterwards; the spec's tests run one at a time, so no other test sees the setting.
+test.describe('perm-question-video (waiting loop off — unauthenticated)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  let client: SupabaseAdminClient;
+
+  test.beforeAll(async () => {
+    client = new SupabaseAdminClient();
+    await client.updateAppSettings({ video: { waitingLoop: false } });
+  });
+
+  test.afterAll(async () => {
+    await client.updateAppSettings({ video: { waitingLoop: true } });
+  });
+
+  test('waitingLoop off: q3 has no loop and starts like a video without one', async ({ page }, testInfo) => {
+    const video = createVideoReader(page);
+    const mainVideo = mainVideoOf(page);
+
+    await walkToQuestion(page, 'q3');
+
+    await expect(video.video).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => !element.paused && element.muted), {
+        timeout: 15_000
+      })
+      .toBe(true);
+    await expect(video.loop).toHaveCount(0);
+    await expect(video.playButton).toHaveCount(0);
+    await attachPlayer(page, testInfo, 'waiting-loop-off');
+  });
+});
+
+// A phone-sized, touch-capable viewport, scoped to its own describe so the emulation does not reach the desktop slices.
+test.describe('perm-question-video (waiting loop on a phone — unauthenticated)', () => {
+  test.use(phoneUse(COMMON_PHONE));
+
+  test('phone: a rejected waiting loop falls back to the poster and play button', async ({ page }, testInfo) => {
+    const video = createVideoReader(page);
+    const mainVideo = mainVideoOf(page);
+    await installPlayStub(page, 'NotAllowedError');
+
+    await walkToQuestion(page, 'q3', { awaitConsentClosed: true });
+
+    // The first autoplay attempt on the page is the loop's.
+    await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
+    await expect(video.playButton).toBeVisible({ timeout: 15_000 });
+    await expect(video.loop).toHaveCount(0);
+    await attachPlayer(page, testInfo, 'phone-loop-rejected');
 
     await video.playButton.click();
     await expect.poll(() => playsWithSound(mainVideo), { timeout: 5_000 }).toBe(true);
