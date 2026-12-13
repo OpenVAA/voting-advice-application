@@ -1,7 +1,7 @@
 ---
 created: 2026-09-03
 source: Phase 163 O-5 (SQL became prettier-covered in 163-07)
-resolves_phase: 153
+resolves_phase: 251
 severity: low
 area: tooling / pre-commit
 tags: [tooling, improvement]
@@ -79,3 +79,12 @@ Stage a deliberately mis-formatted `.sql` file, commit, and confirm the hook rew
 the same run, confirm no `eslint` invocation appeared in the hook output for that path. The absence
 of the ESLint call is the half that the hazard above is about, and it is not implied by the file
 being formatted.
+
+## Resolution (phase 251, 2026-12-13)
+
+Commit d7de1cd2c changes the second glob to `"*.{css,json,md,sql}"`. The eslint glob is untouched. Proved with the hook's own command, with only `scratch-lintstaged.sql` (`select   1 ;`) staged:
+
+- **Before:** `npx lint-staged --debug` ended `→ lint-staged could not find any staged files matching configured tasks.`, and the file was unchanged.
+- **After:** the log shows `Running glob: *.{css,json,md,sql} — 1 file`, `Running task: prettier --write`, `✔ prettier --write`, and no `Running task: eslint` line (0 matches). The file was rewritten to `select\n  1;`.
+
+The scratch file was then unstaged and deleted.

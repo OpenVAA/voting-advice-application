@@ -21,10 +21,10 @@ triage:
   size: S
   prod_risk: L
   user_visible: no
-  needs_decision: no
-  possibly_stale: maybe
+  needs_decision: yes
+  possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "apps/docs lint config changed since; re-measure"
+  note: "Re-measured 2026-12-13: apps/docs abort gone; .mjs scope (.planning, .claude, scripts) still red and needs an operator ruling"
 ---
 
 # `eslint --fix` in the pre-commit hook is red on `.mjs`, and aborts on `apps/docs`
@@ -131,3 +131,19 @@ GitHub issue #756 (2025) reports the same family: code that passes lint-staged's
 phase did not change: `no-console` on the guards' stdout reports, `func-style`, one `quotes` and one `no-useless-assignment`.
 No gate lints `scripts/*.mjs`. The `no-console` hits are the guards' intended output, so what is open is a decision on the lint
 scope of `scripts/` and its console rule, not an edit of two files.
+
+## Re-measured (phase 251, 2026-12-13)
+
+Not stale, but narrower than when it was filed.
+
+- **The `apps/docs` abort is gone.** `npx eslint apps/docs/src/lib/components/Author.svelte` exits 0. ESLint 10 looks configs up from the file by default, and lint-staged no longer passes the flag, so the ERR_INTERNAL_ASSERTION case no longer reproduces.
+- **Still red, by tree** (`npx eslint -f json "<tree>/**/*.mjs" --no-warn-ignored`, error counts):
+
+| Tree | Errors | Files with errors |
+| ---- | ------ | ----------------- |
+| `.planning/**/*.mjs` | 1033 | 84 of 84 (for example `.planning/archive/phase-103-current-handle-codemod.mjs`, 24) |
+| `.claude/**/*.mjs` | 71 | 3 of 3 |
+| `scripts/` | 295 | 30 (`quotes` 123, `no-console` 70, `func-style` 38, unused-imports 59, `import-x/first` 17, others 8; 184 autofixable) |
+
+  The `scripts/` figure is 2 lower than the planner's 297 over 31 files, because phase 251 fixed the project-scoped-query fixtures' two errors and now lints them through `@openvaa/repo-gates`.
+- **What is left is the scope decision in steps 1-2 above.** Should `.planning/**` and `.claude/**` be an `ignores` entry? Should `scripts/**` get a `no-console` override for guards whose output is their purpose? The autofix half of `scripts/` also has a known hazard: `scripts/fixtures/declared-imports` and `assert-no-candidate-app-names.input.ts` have `file:line` expected files that an autofix would shift. This is a ruling, not an edit, so the todo stays pending with `needs_decision: yes`.

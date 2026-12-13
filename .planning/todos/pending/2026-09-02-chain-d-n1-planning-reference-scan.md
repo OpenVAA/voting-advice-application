@@ -13,9 +13,9 @@ triage:
   prod_risk: L
   user_visible: no
   needs_decision: no
-  possibly_stale: maybe
+  possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "assert:comment-hygiene is in lint:check now; check whether it covers the reference rule"
+  note: "Re-measured 2026-12-13: assert:comment-hygiene still has only two formatting rules; the reference gate fails by 780 occurrences in 170 files, so chaining waits for a sweep phase"
 ---
 
 # Chain D-N1's planning-reference scan into `lint:check`
@@ -84,3 +84,25 @@ under. Recorded rather than rushed.
   (Phase 158 plan 03), `scripts/assert-no-session-in-loads.mjs` (plan 13)
 - Related standing lesson from the same phase: a guard each plan may opt out of is not a
   standing guard — `yarn format:check` was red at the gate for exactly that reason.
+
+## Re-measured (phase 251, 2026-12-13)
+
+Not stale. `yarn assert:comment-hygiene` is in `lint:check`, but it still runs only its two formatting rules (`unicode-escape-in-comment`, `forced-line-break`). It does not check references. The reference-form gate is still only `.claude/skills/ship-review-stack/sources/hygiene-grep-report.sh --assert-clean`, which CLAUDE.md names as a ship-time gate. Run over the tree at 2026-12-13, it exits 1:
+
+| Row | Occurrences | Files | Bare | Verdict |
+| --- | ----------- | ----- | ---- | ------- |
+| phase-ref | 51 | 31 | 27 | FAIL |
+| spike-ref | 27 | 19 | 10 | FAIL |
+| decision-id-long | 0 | 0 | - | OK |
+| decision-id-bare | 106 | 23 | - | FAIL |
+| section-anchor | 193 | 33 | - | FAIL |
+| planning-path | 19 | 13 | - | FAIL |
+| plan-number | 1 | 1 | - | FAIL |
+| milestone-ver | 19 | 14 | - | REPORT |
+| task-id | 211 | 71 | - | FAIL |
+| decision-id-alpha | 8 | 6 | - | FAIL |
+| phase-plan-id | 145 | 31 | - | FAIL |
+
+The totals are 416 planning references plus 364 supplementary ids, 780 in all, across 170 files. 9 gate rows fail.
+
+**Verdict:** chaining the gate into `lint:check` is deferred. Chaining it now would turn `lint:check` red. The sweep that would turn it green crosses files the parallel branches are editing (voter-production-readiness, admin-content-editing, v2.18 contestant production), so the sweep is its own phase, and the gate is chained in that phase's last plan.
