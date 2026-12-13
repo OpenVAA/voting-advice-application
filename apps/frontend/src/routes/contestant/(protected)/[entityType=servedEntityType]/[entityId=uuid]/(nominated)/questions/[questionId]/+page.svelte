@@ -316,7 +316,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   }
 
   /**
-   * Read the entity's data again, then lead on from the question to where the main button says by that data. The refresh runs before the navigation, because an invalidation while a navigation is in flight replaces it. Nothing follows the refresh when it moved the user elsewhere, as the load of a page that needs a nomination does for an entity that lost it, or when another navigation began while it ran.
+   * Read the entity's data again, then lead on from the question to where the main button says by that data. The refresh runs before the navigation, because an invalidation while a navigation is in flight replaces it. Nothing follows the refresh when it moved the user elsewhere, as the load of a page that needs a nomination does for an entity that lost it, or when another navigation began while it ran. When the page leads nowhere, or its navigation fails, it forgets the refresh, so the user's next move reads the data again.
    */
   async function handleContinue(): Promise<void> {
     if (!canContinue || leading) return;
@@ -326,15 +326,19 @@ A write refused because the entity was changed elsewhere since it was read says 
       refreshing = true;
       navigatedWhileRefreshing = false;
       // Never rejects.
-      await refreshEntity();
+      const refreshed = await refreshEntity();
       refreshing = false;
       // The refresh gives up without a word when a navigation begins while it loads, and the page and its params change only once that navigation completes, so the flag is what tells that one began.
-      if (destroyed || navigatedWhileRefreshing || parseParams(page).questionId !== questionId) return;
+      if (destroyed || navigatedWhileRefreshing || parseParams(page).questionId !== questionId) {
+        refreshed.forget();
+        return;
+      }
       // The open answer held from a deleted ranking goes with the deleted answer, so leading on does not ask about it.
       if (deletesStoredAnswer) stager.drop();
-      await goto(getRoute.current(prospectiveTarget.route)).catch((e) =>
-        log.error(`[Contestant app question page] Error leading on from the question: ${(e as Error)?.message}`)
-      );
+      await goto(getRoute.current(prospectiveTarget.route)).catch((e) => {
+        refreshed.forget();
+        log.error(`[Contestant app question page] Error leading on from the question: ${(e as Error)?.message}`);
+      });
     } finally {
       leading = false;
     }

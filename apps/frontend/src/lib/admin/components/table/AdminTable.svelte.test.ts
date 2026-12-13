@@ -43,7 +43,14 @@ afterEach(() => {
 });
 
 /** Mounts the table with a selection held in state, as a caller would, and returns the state and the changes. */
-function render(options: { selection?: boolean; selected?: Array<string>; rows?: Array<Row> } = {}) {
+function render(
+  options: {
+    selection?: boolean;
+    selected?: Array<string>;
+    rows?: Array<Row>;
+    isSelectable?: AdminTableSelection<Row>['isSelectable'];
+  } = {}
+) {
   target = document.body.appendChild(document.createElement('div'));
   const changes: Array<Array<string>> = [];
   const state = $state({ selected: new Set(options.selected ?? []) });
@@ -57,7 +64,8 @@ function render(options: { selection?: boolean; selected?: Array<string>; rows?:
         onChange: (next) => {
           changes.push([...next].sort());
           state.selected = next;
-        }
+        },
+        isSelectable: options.isSelectable
       }
     : undefined;
   component = mount(AdminTable<Row>, {
@@ -198,5 +206,44 @@ describe('AdminTable', () => {
     flushSync();
     expect(changes).toEqual([['r1', 'r2', 'r3']]);
     expect(selectAll().indeterminate).toBe(false);
+  });
+
+  describe('with isSelectable', () => {
+    function notBeta(row: Row): boolean {
+      return row.id !== 'r2';
+    }
+
+    it('gives a row it refuses an empty first cell and no checkbox', () => {
+      render({ selection: true, isSelectable: notBeta });
+      expect(rowCheckboxes().map((box) => box.getAttribute('aria-label'))).toEqual(['Select Alpha', 'Select Gamma']);
+      const beta = target.querySelectorAll('[data-testid="test-row"]')[1];
+      expect(beta.children[0].tagName).toBe('TD');
+      expect(beta.children[0].children).toHaveLength(0);
+      expect(beta.children).toHaveLength(3);
+    });
+
+    it('selects and clears only the selectable rows from the header, keeping other ids', () => {
+      const { changes } = render({ selection: true, selected: ['elsewhere'], isSelectable: notBeta });
+      selectAll().click();
+      flushSync();
+      expect(changes).toEqual([['elsewhere', 'r1', 'r3']]);
+      expect(selectAll().checked).toBe(true);
+      expect(selectAll().indeterminate).toBe(false);
+      selectAll().click();
+      flushSync();
+      expect(changes[1]).toEqual(['elsewhere']);
+    });
+
+    it('computes checked and indeterminate over the selectable rows only', () => {
+      render({ selection: true, selected: ['r1', 'r3'], isSelectable: notBeta });
+      expect(selectAll().checked).toBe(true);
+      expect(selectAll().indeterminate).toBe(false);
+    });
+
+    it('disables the header checkbox when no row on the page is selectable', () => {
+      render({ selection: true, isSelectable: () => false });
+      expect(rowCheckboxes()).toHaveLength(0);
+      expect(selectAll().disabled).toBe(true);
+    });
   });
 });

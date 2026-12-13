@@ -7,6 +7,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - The table sits in one region with an accessible name that can take focus, so a keyboard user can scroll it sideways when it is wider than the page. A sticky column stays in view while it scrolls.
 - A row-header column's cells are `<th scope="row">`, the others `<td>`.
 - With a selection, each row's first cell is a native checkbox named by the selection's `label`, and the header's first cell a checkbox that selects or clears every row on the page. It is indeterminate while only some of them are selected. Ids of rows on other pages stay as they are. The caller holds the selection and gets each new set through `onChange`.
+- A row the selection's `isSelectable` refuses has an empty first cell and no checkbox. The header's checkbox counts, selects and clears only the selectable rows on the page, and is disabled when there are none.
 
 ### Properties
 
@@ -16,7 +17,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 - `caption`: the table's caption.
 - `regionLabel`: the accessible name of the scroll region.
 - `regionTestId`, `tableTestId`, `rowTestId`: the `data-testid`s of the region, the table and each body row.
-- `selection`: `{ selected, label, selectAllLabel, onChange }`. Without it, the table has no checkboxes.
+- `selection`: `{ selected, label, selectAllLabel, onChange, isSelectable? }`. Without it, the table has no checkboxes.
 - Any valid attributes of a `<div>` element, given to the region.
 
 ### Usage
@@ -51,9 +52,12 @@ A table of the Admin App: a caption, a column header per column and a row per it
 
   const stickyClass = 'sticky start-0 z-10 bg-base-100';
 
-  const selectedOnPage = $derived(selection ? rows.filter((row) => selection.selected.has(rowId(row))).length : 0);
-  const allOnPageSelected = $derived(rows.length > 0 && selectedOnPage === rows.length);
-  const someOnPageSelected = $derived(selectedOnPage > 0 && selectedOnPage < rows.length);
+  const selectableRows = $derived(selection ? rows.filter(isSelectable) : []);
+  const selectedOnPage = $derived(
+    selection ? selectableRows.filter((row) => selection.selected.has(rowId(row))).length : 0
+  );
+  const allOnPageSelected = $derived(selectableRows.length > 0 && selectedOnPage === selectableRows.length);
+  const someOnPageSelected = $derived(selectedOnPage > 0 && selectedOnPage < selectableRows.length);
 
   let selectAllBox: HTMLInputElement | undefined = $state();
 
@@ -66,8 +70,12 @@ A table of the Admin App: a caption, a column header per column and a row per it
     return [column.sticky ? stickyClass : '', column.cellClass ?? ''].filter(Boolean).join(' ') || undefined;
   }
 
+  function isSelectable(row: TRow): boolean {
+    return !selection?.isSelectable || selection.isSelectable(row);
+  }
+
   function toggleRow(row: TRow): void {
-    if (!selection) return;
+    if (!selection || !isSelectable(row)) return;
     const next = new Set(selection.selected);
     const id = rowId(row);
     if (next.has(id)) next.delete(id);
@@ -79,7 +87,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
     if (!selection) return;
     const next = new Set(selection.selected);
     const clear = allOnPageSelected;
-    for (const row of rows) {
+    for (const row of selectableRows) {
       if (clear) next.delete(rowId(row));
       else next.add(rowId(row));
     }
@@ -107,7 +115,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
               class="checkbox"
               aria-label={selection.selectAllLabel}
               checked={allOnPageSelected}
-              disabled={rows.length === 0}
+              disabled={selectableRows.length === 0}
               onchange={toggleAll} />
           </th>
         {/if}
@@ -122,12 +130,14 @@ A table of the Admin App: a caption, a column header per column and a row per it
         <tr data-testid={rowTestId}>
           {#if selection}
             <td>
-              <input
-                type="checkbox"
-                class="checkbox"
-                aria-label={selection.label(row)}
-                checked={selection.selected.has(rowId(row))}
-                onchange={() => toggleRow(row)} />
+              {#if isSelectable(row)}
+                <input
+                  type="checkbox"
+                  class="checkbox"
+                  aria-label={selection.label(row)}
+                  checked={selection.selected.has(rowId(row))}
+                  onchange={() => toggleRow(row)} />
+              {/if}
             </td>
           {/if}
           {#each columns as column (column.id)}

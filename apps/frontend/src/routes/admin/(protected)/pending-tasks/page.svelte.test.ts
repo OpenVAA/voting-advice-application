@@ -277,6 +277,18 @@ describe('the pending-tasks page', () => {
     expect(nameChangeElement.querySelector('[data-testid="admin-pending-tasks-row-approve"]')).toBeNull();
   });
 
+  it('offers a checkbox only on the rows the user may resolve in a queue not narrowed to a kind', () => {
+    const rows = [groupRow('g1'), provisionalRow('p1'), nameChangeRow('r1')];
+    const namesOnly = render({ nominations: false, names: true }, rows);
+    const [group, provisional, nameChange] = [
+      ...namesOnly.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')
+    ];
+    expect(group.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(provisional.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(nameChange.querySelector('input[type="checkbox"]')).not.toBeNull();
+    expect(namesOnly.querySelector<HTMLInputElement>('thead input[type="checkbox"]')?.disabled).toBe(false);
+  });
+
   it('shows a view narrowed to a kind the user may not resolve read-only, with no checkbox and no bar', () => {
     const namesOnly = { nominations: false, names: true };
     const parties = render(namesOnly, [groupRow('g1')], 'requested-party');
