@@ -30,9 +30,10 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 -->
 
 <script lang="ts">
+  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { namesText, nameText } from '../subject';
@@ -53,7 +54,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
   type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
 
-  let mergeRef = $state<Modal | undefined>();
+  let mergeRef = $state<AdminDialog | undefined>();
   let mergeChoice = $state('');
   let deleteReason = $state('');
   let rejectReason = $state('');
@@ -95,17 +96,14 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 </script>
 
 {#snippet reasonField(id: string, testId: string, value: string, onInput: (value: string) => void)}
-  <div class="gap-xs flex flex-col">
-    <label for={id} class="font-bold">{t('adminApp.pendingTasks.row.reason')}</label>
-    <textarea
-      {id}
-      class="textarea textarea-bordered w-full"
-      maxlength={MAX_REASON_LENGTH}
-      rows="2"
-      {value}
-      oninput={(event) => onInput(event.currentTarget.value)}
-      data-testid={testId}></textarea>
-  </div>
+  <FormField
+    kind="textarea"
+    {id}
+    label={t('adminApp.pendingTasks.row.reason')}
+    maxlength={MAX_REASON_LENGTH}
+    {value}
+    oninput={(event) => onInput(event.currentTarget.value)}
+    data-testid={testId} />
 {/snippet}
 
 {#if mayResolve}
@@ -163,32 +161,26 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
       {/if}
 
       <!-- bind: keep — mergeRef is a $state single ref; read in event handlers -->
-      <Modal
+      <AdminDialog
         bind:this={mergeRef}
         title={t('adminApp.pendingTasks.row.mergeTitle', { name: nameText(placeholder.name, ctx.locale, noName) })}
-        closeOnBackdropClick={false}
+        error={mergeChoices ? undefined : t('adminApp.pendingTasks.resolve.parentsFailed')}
         data-testid="{TEST_ID}-merge-dialog">
-        <div class="gap-md flex flex-col">
-          <p>{t('adminApp.pendingTasks.row.mergeBody')}</p>
-          {#if mergeChoices}
-            <div class="gap-xs flex flex-col">
-              <label for="{uid}-merge-parent" class="font-bold">{t('adminApp.pendingTasks.row.mergeParent')}</label>
-              <select
-                id="{uid}-merge-parent"
-                class="select select-bordered w-full"
-                required
-                bind:value={mergeChoice}
-                data-testid="{TEST_ID}-merge-parent">
-                <option value="">{t('adminApp.pendingTasks.resolve.choose')}</option>
-                {#each mergeChoices as choice (choice.id)}
-                  <option value={choice.id}>{nameText(choice.name, ctx.locale, noName)}</option>
-                {/each}
-              </select>
-            </div>
-          {:else}
-            <p class="text-error">{t('adminApp.pendingTasks.resolve.parentsFailed')}</p>
-          {/if}
-        </div>
+        <p>{t('adminApp.pendingTasks.row.mergeBody')}</p>
+        {#if mergeChoices}
+          <FormField
+            kind="select"
+            id="{uid}-merge-parent"
+            label={t('adminApp.pendingTasks.row.mergeParent')}
+            required
+            bind:value={mergeChoice}
+            data-testid="{TEST_ID}-merge-parent">
+            <option value="">{t('adminApp.pendingTasks.resolve.choose')}</option>
+            {#each mergeChoices as choice (choice.id)}
+              <option value={choice.id}>{nameText(choice.name, ctx.locale, noName)}</option>
+            {/each}
+          </FormField>
+        {/if}
         {#snippet actions()}
           <div class="flex w-full flex-col items-center">
             {#if mergeChoices && !mergeChoice}
@@ -212,7 +204,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
               data-testid="{TEST_ID}-merge-cancel" />
           </div>
         {/snippet}
-      </Modal>
+      </AdminDialog>
     {:else if row.kind === 'unconfirmed'}
       {@const nomination = row}
       <ButtonWithConfirmation
