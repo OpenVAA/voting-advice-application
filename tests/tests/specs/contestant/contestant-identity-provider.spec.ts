@@ -643,7 +643,7 @@ test.describe('a link that confirms an address', () => {
   });
 });
 
-test.describe('both entity types registered with the provider', () => {
+test.describe('both entity types registered with the provider', { tag: '@identity-provider-matrix' }, () => {
   test.describe.configure({ mode: 'default' });
 
   test.beforeAll(async () => {
@@ -794,7 +794,7 @@ test.describe('both entity types registered with the provider', () => {
   });
 });
 
-test.describe('what the type cookie and the matrix refuse', () => {
+test.describe('what the type cookie and the matrix refuse', { tag: '@identity-provider-matrix' }, () => {
   test.describe.configure({ mode: 'default' });
 
   test.beforeAll(async () => {

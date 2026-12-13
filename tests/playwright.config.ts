@@ -374,9 +374,8 @@ const PERM_CHAIN_PROJECTS = PERM_CHAIN.flatMap((entry, i) =>
 /** The spec project of the chain's last entry. */
 const PERM_CHAIN_TAIL = PERM_CHAIN[PERM_CHAIN.length - 1].name;
 
-/** The titles of the two describes of `contestant-identity-provider.spec.ts` that write the project's one settings row: `contestant-identity-provider-matrix` runs them, and `contestant-identity-provider` runs the rest. */
-const IDENTITY_PROVIDER_MATRIX_DESCRIBES =
-  /both entity types registered with the provider|what the type cookie and the matrix refuse/;
+/** The tag of the two describes of `contestant-identity-provider.spec.ts` that write the project's one settings row: `contestant-identity-provider-matrix` runs them, and `contestant-identity-provider` runs the rest. `tests/tests/utils/identityProviderMatrixTag.test.ts` holds the tagged describes to the settings-row writers. */
+const IDENTITY_PROVIDER_MATRIX_TAG = /(?:^|\s)@identity-provider-matrix(?:\s|$)/;
 
 /**
  * Every project of the gate suite EXCEPT the terminal closed-project trio, which is appended in `defineConfig` below.
@@ -544,7 +543,7 @@ const BASE_PROJECTS: Array<Project> = [
     name: 'contestant-identity-provider',
     testDir: './tests/specs/contestant',
     testMatch: /contestant-identity-provider\.spec\.ts/,
-    grepInvert: IDENTITY_PROVIDER_MATRIX_DESCRIBES,
+    grepInvert: IDENTITY_PROVIDER_MATRIX_TAG,
     use: {
       ...devices['Desktop Chrome'],
       storageState: { cookies: [], origins: [] },
@@ -552,12 +551,12 @@ const BASE_PROJECTS: Array<Project> = [
     },
     dependencies: ['data-setup-identity-provider']
   },
-  // The spec's two describes that write the project's one settings row: which entity types register with the provider, and the provider's mode switched off. They run after every other test of the spec, in one worker, so no other test sees the matrix they write. `grep` and the other project's `grepInvert` are complementary over the two describe titles, so every test of the file belongs to exactly one project.
+  // The spec's two describes that write the project's one settings row: which entity types register with the provider, and the provider's mode switched off. They run after every other test of the spec, in one worker, so no other test sees the matrix they write. `grep` and the other project's `grepInvert` are complementary over the describes' tag, so every test of the file belongs to exactly one project.
   {
     name: 'contestant-identity-provider-matrix',
     testDir: './tests/specs/contestant',
     testMatch: /contestant-identity-provider\.spec\.ts/,
-    grep: IDENTITY_PROVIDER_MATRIX_DESCRIBES,
+    grep: IDENTITY_PROVIDER_MATRIX_TAG,
     workers: 1,
     fullyParallel: false,
     use: {
