@@ -9,7 +9,7 @@
  *
  * Each test reaches its screen in page-object steps, which assert the screen's own frame, then asserts that the document is no wider than its viewport, and last that no text on the screen is wider than its box or cut by the viewport or a clipping ancestor. On the two screens that show an address, the "email sent" screen and the set-password view, the address is also asserted to lie inside the screen's frame and to show its whole text in its box; the sign-in screen's link for a user without a password, the "email sent" screen's link back to the address, and the set-password view's error each show their whole text in their box.
  *
- * Two checks of the layout the entry screens share with the Admin App's login page, each at the one width where it was seen to fail: at 390 pixels, in French, the email and password labels of the sign-in screen and of the Admin App's login page are each drawn on one line, the password's beside the toggle that shows what was typed; and at 320 pixels wide, at two heights, the illustration the header paints on the Admin App's login page leaves the header's logo clear, counted in the page as the image's opaque pixels under the logo's box.
+ * Two checks of the layout the entry screens share with the Admin App's login page, each at the one width where it was seen to fail: at 390 pixels, in French, the email and password labels of the sign-in screen and of the Admin App's login page are each drawn on one line, the password's beside the toggle that shows what was typed; and at 320 pixels wide, at two heights, the header of the Admin App's login page paints no image and the page's illustration is drawn below it, leaving the header's logo clear.
  *
  * ## The sessions
  *
@@ -478,16 +478,16 @@ test.describe('the layout the entry screens share with the Admin App, at phone w
   test.describe(`${NARROW_PHONE.width}px wide`, () => {
     test.use(phoneUse(NARROW_PHONE));
 
-    test(`phone ${NARROW_PHONE.width}: the Admin App's login illustration leaves the header's logo clear`, async ({
+    test(`phone ${NARROW_PHONE.width}: the Admin App's login illustration is drawn below the header, leaving its logo clear`, async ({
       page
     }) => {
       const adminLoginPage = createAdminLoginPage(page);
       await adminLoginPage.goToPage();
       await adminLoginPage.pageScriptLoaded();
-      await adminLoginPage.expectIllustrationClearOfLogo();
+      await adminLoginPage.expectIllustrationBelowHeader();
 
       await page.setViewportSize({ width: NARROW_PHONE.width, height: COMMON_PHONE.height });
-      await adminLoginPage.expectIllustrationClearOfLogo();
+      await adminLoginPage.expectIllustrationBelowHeader();
     });
   });
 });
