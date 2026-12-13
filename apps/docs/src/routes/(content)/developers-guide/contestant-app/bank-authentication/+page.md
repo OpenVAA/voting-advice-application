@@ -149,17 +149,17 @@ Set the variable names below; the values come from the identity provider and fro
 
 The frontend reads these from the repo-root `.env` (see [Environment variables](/developers-guide/configuration/environmental-variables)):
 
-| Variable                                          | Used for                                                                      |
-| ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `PUBLIC_IDENTITY_PROVIDER_TYPE`                   | the provider: `idura-ftn`                                                     |
-| `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`              | the client id, and the audience of the ID token                               |
-| `IDENTITY_PROVIDER_DECRYPTION_JWKS`               | the private keys that decrypt the ID token                                    |
-| `IDENTITY_PROVIDER_JWKS_URI`                      | the provider's public signing keys                                            |
-| `IDENTITY_PROVIDER_ISSUER`                        | the expected issuer of the ID token                                           |
-| `IDENTITY_CALLBACK_SERVER_SECRET`                 | the secret the callback sends to `identity-callback`                          |
-| `IDURA_DOMAIN`                                    | Idura: the tenant domain                                                      |
-| `IDURA_SIGNING_JWKS`                              | Idura: the private key that signs the request object and the client assertion |
-| `IDURA_SIGNING_KEY_KID`                           | Idura: which key in `IDURA_SIGNING_JWKS` to use                               |
+| Variable                             | Used for                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `PUBLIC_IDENTITY_PROVIDER_TYPE`      | the provider: `idura-ftn`                                                     |
+| `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` | the client id, and the audience of the ID token                               |
+| `IDENTITY_PROVIDER_DECRYPTION_JWKS`  | the private keys that decrypt the ID token                                    |
+| `IDENTITY_PROVIDER_JWKS_URI`         | the provider's public signing keys                                            |
+| `IDENTITY_PROVIDER_ISSUER`           | the expected issuer of the ID token                                           |
+| `IDENTITY_CALLBACK_SERVER_SECRET`    | the secret the callback sends to `identity-callback`                          |
+| `IDURA_DOMAIN`                       | Idura: the tenant domain                                                      |
+| `IDURA_SIGNING_JWKS`                 | Idura: the private key that signs the request object and the client assertion |
+| `IDURA_SIGNING_KEY_KID`              | Idura: which key in `IDURA_SIGNING_JWKS` to use                               |
 
 Only the `PUBLIC_` variables reach the browser; the others are read by the server routes only.
 
