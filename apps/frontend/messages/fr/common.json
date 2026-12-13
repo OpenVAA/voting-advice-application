@@ -92,7 +92,6 @@
       "candidate": "Portrait",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Développer ou réduire cette section",
     "faction": {
       "plural": "factions",
       "singular": "faction"
@@ -149,6 +148,8 @@
     "saving": "Enregistrement…",
     "shortName": "Abréviation",
     "showFullImage": "Afficher l’image complète",
+    "showLess": "Afficher moins",
+    "showMore": "Afficher plus",
     "skipToMain": "Aller au contenu principal",
     "success": "Action réussie !",
     "thanksNo": "Non merci",

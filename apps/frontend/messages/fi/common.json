@@ -92,7 +92,6 @@
       "candidate": "Omakuva",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Laajenna tai pienennä tämä sisältö",
     "faction": {
       "plural": "ryhmittymät",
       "singular": "ryhmittymä"
@@ -149,6 +148,8 @@
     "saving": "Tallennetaan…",
     "shortName": "Lyhenne",
     "showFullImage": "Näytä täysikokoinen kuva",
+    "showLess": "Näytä vähemmän",
+    "showMore": "Näytä lisää",
     "skipToMain": "Hyppää sisältöön",
     "success": "Toiminto onnistui!",
     "thanksNo": "Ei kiitos",

@@ -92,7 +92,6 @@
       "candidate": "Portrait",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Expand or collapse this section",
     "faction": {
       "plural": "factions",
       "singular": "faction"
@@ -149,6 +148,8 @@
     "saving": "Saving…",
     "shortName": "Abbreviation",
     "showFullImage": "Show full image",
+    "showLess": "Show less",
+    "showMore": "Show more",
     "skipToMain": "Skip to main content",
     "success": "Action succesful!",
     "thanksNo": "No Thanks",

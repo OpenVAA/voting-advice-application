@@ -92,7 +92,6 @@
       "candidate": "Porträtt",
       "organization": "Logotyp"
     },
-    "expandOrCollapse": "Expandera eller kollapsa detta avsnitt",
     "faction": {
       "plural": "fraktioner",
       "singular": "fraktion"
@@ -149,6 +148,8 @@
     "saving": "Sparar",
     "shortName": "Förkortning",
     "showFullImage": "Visa hela bilden",
+    "showLess": "Visa mindre",
+    "showMore": "Visa mer",
     "skipToMain": "Hoppa till huvudinnehåll",
     "success": "Åtgärden lyckades!",
     "thanksNo": "Nej tack",

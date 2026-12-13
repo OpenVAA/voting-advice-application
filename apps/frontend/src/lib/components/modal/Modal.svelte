@@ -61,6 +61,7 @@ See the `<ModalContainer>` component documentation for more information.
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ModalContainer from './ModalContainer.svelte';
@@ -106,14 +107,14 @@ See the `<ModalContainer>` component documentation for more information.
         {@render actions()}
       </div>
     {/if}
-    <button
-      class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2 {holdOpen ? 'text-neutral/20' : ''}"
+    <Button
+      variant="icon"
+      icon="close"
+      text={t('common.closeDialog')}
       aria-disabled={holdOpen ? 'true' : undefined}
       onclick={() => {
         if (!holdOpen) closeModal();
-      }}>
-      <span aria-hidden="true">✕</span>
-      <span class="sr-only">{t('common.closeDialog')}</span>
-    </button>
+      }}
+      class="!absolute end-2 top-2" />
   </div>
 </ModalContainer>

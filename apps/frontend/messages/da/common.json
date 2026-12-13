@@ -92,7 +92,6 @@
       "candidate": "Portræt",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Udvid eller skjul denne sektion",
     "faction": {
       "plural": "fraktioner",
       "singular": "fraktion"
@@ -149,6 +148,8 @@
     "saving": "Gemmer…",
     "shortName": "Forkortelse",
     "showFullImage": "Vis fuldt billede",
+    "showLess": "Vis mindre",
+    "showMore": "Vis mere",
     "skipToMain": "Spring til hovedindhold",
     "success": "Handling gennemført!",
     "thanksNo": "Nej tak",

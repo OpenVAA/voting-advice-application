@@ -85,12 +85,13 @@ See the `<ModalContainer>` component documentation for more information.
     </div>
 
     {#if !showFloatingCloseButton}
-      <form method="dialog">
-        <button class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
-          <span aria-hidden="true">✕</span>
-          <span class="sr-only">{t('common.closeDialog')}</span>
-        </button>
-      </form>
+      <Button
+        type="button"
+        variant="icon"
+        icon="close"
+        text={t('common.closeDialog')}
+        onclick={() => closeModal()}
+        class="!absolute end-2 top-2" />
     {:else}
       <Button
         type="button"

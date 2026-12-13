@@ -24,6 +24,7 @@ If there's only one option, it is automatically selected and no interactions are
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { prefersReducedMotion } from '#lib/utils/motion.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import type { AccordionSelectProps } from './AccordionSelect.type';
 
@@ -50,7 +51,7 @@ If there's only one option, it is automatically selected and no interactions are
   // The handle of `activate`'s pending `DELAY.lg` collapse, so that a LATER change of mind can cancel it. Without the handle the timer is fire-and-forget and owns `expanded` unconditionally for 450 ms after a selection: re-expand the accordion inside that window — which is exactly what clicking the selected option does — and the orphaned timer slams it shut again a moment later, detaching the option the user was reaching for mid-transition. Every write to `expanded` therefore goes through `setExpanded`, which cancels first, so the most recent intent always wins.
   let collapseTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // Whether the CURRENT change to `expanded` is a correction rather than something the user asked for. A correction plays no slide, because an animation is the wrong presentation for "this was never meant to be open": the widget has to end up looking as though it had been CONSTRUCTED collapsed. It also has to end up there promptly — a 225 ms outro keeps the de-selected option in the DOM, `inert` and mid-flight but still matching `role=option`, long enough for an observer to read the pre-correction option count and act on it. Read only inside the transition's own parameter expression, which Svelte evaluates once when the transition starts, so a later change never disturbs a running one.
+  // Whether the CURRENT change to `expanded` is a correction rather than something the user asked for. A correction plays no slide, because an animation is the wrong presentation for "this was never meant to be open": the widget has to end up looking as though it had been CONSTRUCTED collapsed. It also has to end up there promptly — a 225 ms outro keeps the de-selected option in the DOM, `inert` and mid-flight but still a button in the group, long enough for an observer to read the pre-correction button count and act on it. Read only inside the transition's own parameter expression, which Svelte evaluates once when the transition starts, so a later change never disturbs a running one.
   let correcting = $state(false);
 
   function setExpanded(value: boolean, correction = false): void {
@@ -101,29 +102,27 @@ If there's only one option, it is automatically selected and no interactions are
   }
 </script>
 
-<!-- role=listbox: the children carry role=option, which axe's aria-required-parent
-  rule (WCAG 2.1 AA, critical) requires to be contained by a listbox/group — most visibly in the collapsed state where only the selected option button is in the DOM with no wrapping role. aria-label gives the listbox an accessible name;
-  callers may override it via restProps. -->
+<!-- A group of toggle buttons: each choice is its own Tab stop, the active one is `aria-pressed`, and the active one, which expands and collapses the list, says whether the list is expanded. Callers may override the group's name via restProps. -->
 <div
-  role="listbox"
+  role="group"
   aria-label={restProps['aria-label'] ?? t('components.accordionSelect.listboxAriaLabel')}
   {...concatClass(restProps, 'grid pl-0 gap-xs min-w-xs !max-w-full items-stretch join join-vertical')}>
   {#each options as option, index}
     {#if expanded || activeIndex === index}
       <button
+        type="button"
         class="join-item h-touch bg-base-200 hover:bg-base-300 focus:text-primary relative
           grid w-auto place-items-center px-[3rem]
-          transition-all"
+          transition-all motion-reduce:transition-none"
         class:bg-base-300={index === activeIndex}
         class:font-bold={index === activeIndex}
         class:pointer-events-none={options.length === 1}
-        aria-selected={index === activeIndex}
-        role="option"
-        tabindex="0"
-        transition:slide={{ duration: correcting ? 0 : DELAY.sm }}
+        aria-pressed={index === activeIndex}
+        aria-expanded={index === activeIndex && options.length > 1 ? expanded : undefined}
+        transition:slide={{ duration: prefersReducedMotion() || correcting ? 0 : DELAY.sm }}
         onclick={() => handleSelect(index)}>
         {#if index === activeIndex}
-          <div transition:scale class="left-md absolute">
+          <div transition:scale={{ duration: prefersReducedMotion() ? 0 : undefined }} class="left-md absolute">
             <Icon name="check" />
           </div>
         {/if}
@@ -134,7 +133,7 @@ If there's only one option, it is automatically selected and no interactions are
           {/if}
         </span>
         {#if !expanded && options.length > 1 && index === activeIndex}
-          <div transition:scale class="right-md absolute">
+          <div transition:scale={{ duration: prefersReducedMotion() ? 0 : undefined }} class="right-md absolute">
             <Icon name="expand" />
           </div>
         {/if}

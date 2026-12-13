@@ -75,14 +75,14 @@ export function createResultsPage(page: Page) {
     /**
      * Click the matching election option inside the `voter-results-election-select` accordion.
      *
-     * The inner clickable is a `<button role="option">` whose accessible name comes from the election's name field (e.g. `[el-reg] Regional Election`).
+     * The inner clickable is a `<button>` whose accessible name comes from the election's name field (e.g. `[el-reg] Regional Election`).
      *
-     * @param target accepted as RegExp / string (text match on the option's
+     * @param target accepted as RegExp / string (text match on the button's
      *   accessible name) OR a `(count) => index` indexer.
      */
     async selectElection(target: Target): Promise<void> {
       const accordion = page.getByTestId(testIds.voter.results.electionAccordion);
-      const options = accordion.getByRole('option');
+      const options = accordion.getByRole('button');
       const chosen =
         typeof target === 'function'
           ? options.nth(target(await options.count()))

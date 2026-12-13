@@ -92,7 +92,6 @@
       "candidate": "Portree",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Laienda või ahenda see jaotis",
     "faction": {
       "plural": "rühmitused",
       "singular": "rühmitus"
@@ -149,6 +148,8 @@
     "saving": "Salvestamine…",
     "shortName": "Lühend",
     "showFullImage": "Näita täissuuruses pilti",
+    "showLess": "Näita vähem",
+    "showMore": "Näita rohkem",
     "skipToMain": "Liigu põhisisu juurde",
     "success": "Toiming õnnestus!",
     "thanksNo": "Ei, tänan",
