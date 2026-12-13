@@ -257,8 +257,9 @@ jobs:
   # hide. `packages/dev-seed/tests/rpcNullabilityGate.test.ts` asserts that absence, and
   # `scripts/tests/deploymentChecksWiring.test.ts` the order of the steps on the shared stack.
   #
-  # The seed, drift and pgTAP steps run even when an earlier step failed, so one failure does not hide
-  # another.
+  # The stack starts even when an earlier check failed, and the seed, drift, lint and pgTAP steps run
+  # whenever it started, even when another of them failed, so one failure does not hide another. When
+  # the stack did not start they are skipped rather than failing on a refused connection.
   #
   # `psql` comes from the runner image, not from an install step. The `command -v psql` guard turns a
   # future image change into a named failure instead of a connection error that reads like a database
@@ -317,6 +318,8 @@ jobs:
         run: command -v psql || { echo "::error::psql not found on the runner - lint-schema.mjs cannot reach the database without it"; exit 1; }
 
       - name: "Start Supabase"
+        id: stack
+        if: ${{ !cancelled() }}
         working-directory: apps/supabase
         run: supabase start
 
@@ -324,7 +327,7 @@ jobs:
       # demo key. The seed check must refuse it with status 3 and name all three; a pass here means the
       # check has gone blind.
       - name: "Run the seed check against the seeded stack (it must report every finding)"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         env:
           PGHOST: 127.0.0.1
           PGPORT: 54322
@@ -350,14 +353,14 @@ jobs:
       # Runs before the lint, so the types are generated from the catalog exactly as the migrations
       # leave it. No paths-filter on this job: see its header.
       - name: "Regenerate the Supabase types"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: yarn db:types
 
       # The diff is path-scoped, so only drift in the generated types can redden this step, and the
       # failure names the one file to commit. An unscoped `git diff --exit-code` would also redden on any
       # unrelated working-tree change the runner leaves behind.
       - name: "Assert the committed types match the regenerated ones"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
           if ! git diff --exit-code -- packages/supabase-types/src/database.ts; then
             echo "::error::yarn db:types produced a different packages/supabase-types/src/database.ts than the one committed. Commit the regenerated file, then re-check packages/supabase-types/src/database.overrides.ts, because a renamed or dropped RPC return column must be reflected there or an override widens a column that no longer exists."
@@ -365,12 +368,12 @@ jobs:
           fi
 
       - name: "Run yarn db:lint:sql (supabase db lint + lint-schema.mjs)"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: yarn db:lint:sql
 
       # Last on the stack: some pgTAP files commit helper functions and rows.
       - name: "Run pgTAP tests"
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         working-directory: apps/supabase
         run: supabase test db
 

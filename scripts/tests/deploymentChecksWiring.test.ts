@@ -215,6 +215,32 @@ describe('the pgTAP suite runs last on the shared stack', () => {
   });
 });
 
+describe('the shared-stack steps run only on a started stack', () => {
+  /** The `sql-lint` job's steps, each as its trimmed lines, split at the `- ` that opens a step. */
+  const steps = jobLines('sql-lint')
+    .reduce<Array<Array<string>>>((acc, line) => {
+      if (/^ {6}- /.test(line)) acc.push([]);
+      acc.at(-1)?.push(line.trim().replace(/^-\s+/, ''));
+      return acc;
+    }, [])
+    .filter((step) => step.length > 0);
+  const startAt = steps.findIndex((step) => step.includes('run: supabase start'));
+  const stopAt = steps.findIndex((step) => step.includes('run: supabase stop'));
+
+  it('starts the stack whatever an earlier check reported, under the id `stack`', () => {
+    expect(startAt).toBeGreaterThan(-1);
+    expect(steps[startAt]).toContain('id: stack');
+    expect(steps[startAt]).toContain('if: ${{ !cancelled() }}');
+  });
+
+  it('gates every step between the start and the stop on the start having succeeded', () => {
+    expect(stopAt).toBeGreaterThan(startAt + 1);
+    for (const step of steps.slice(startAt + 1, stopAt)) {
+      expect(step).toContain("if: ${{ !cancelled() && steps.stack.outcome == 'success' }}");
+    }
+  });
+});
+
 describe('the shutdown check runs in CI after the frontend build', () => {
   const runs = jobRuns('frontend-and-shared-module-validation');
 
