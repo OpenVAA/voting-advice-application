@@ -2,10 +2,10 @@
 #
 # terraform-checks.sh -- The Terraform checks of CI that need no credential: validate every root, test every module, plan the example roots and the bootstrap root against mock providers.
 #
-# The `infra-validate` job of `main.yaml` runs these checks, and this script holds the one list of the roots they must reach. Each check loops over a glob and then fails when a root it requires is not among those the loop reached, so an empty or short glob fails instead of passing on nothing.
+# The `infra-validate` job of `main.yaml` runs these checks, and this script holds the one list of the roots they must reach. Each check loops over the roots or modules it finds and then fails when one it requires is not among those the loop reached, so an empty or short discovery fails instead of passing on nothing.
 #
 # The checks, one per call:
-#   validate       `init -backend=false -lockfile=readonly` and `validate` of infra/bootstrap and of every infra/envs/<env>/<root>. Requires every root of REQUIRED_ROOTS.
+#   validate       `init -backend=false -lockfile=readonly` and `validate` of every root: each directory outside infra/modules that holds a .tf file, at any depth, skipping .terraform caches. Requires every root of REQUIRED_ROOTS.
 #   test-modules   `init -backend=false` and `terraform test` of every infra/modules/<module> that has a tests directory; the init of a module in LOCKED_MODULES reads its lock file read-only. Requires at least one module.
 #   plan-examples  `init -backend=false -lockfile=readonly` and `terraform test -verbose` of every infra/envs/example/<root> that has a tests directory. Each of those test files plans its root against mock providers. Requires every example root of REQUIRED_ROOTS.
 #   test-bootstrap  `init -backend=false -lockfile=readonly` and `terraform test -verbose` of infra/bootstrap, whose tests plan the root against a mock provider. Requires infra/bootstrap/tests.
@@ -70,18 +70,29 @@ is_locked_module() {
   return 1
 }
 
+# Prints the roots `validate` reaches, one per line, sorted: the directories under infra/ outside infra/modules that hold a .tf file.
+find_roots() {
+  find infra -name '*.tf' -not -path 'infra/modules/*' -not -path '*/.terraform/*' |
+    while IFS= read -r tf; do dirname "$tf"; done |
+    LC_ALL=C sort -u
+}
+
 validate() {
-  local root
+  local found root
+  local -a roots=()
+  found="$(find_roots)"
+  while IFS= read -r root; do
+    if [ -n "$root" ]; then roots+=("$root"); fi
+  done <<< "$found"
   REACHED=()
-  for root in infra/bootstrap infra/envs/*/*/; do
-    root="${root%/}"
+  for root in ${roots[@]+"${roots[@]}"}; do
     echo "::group::$root"
     terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
     terraform -chdir="$root" validate -no-color
     echo "::endgroup::"
     REACHED+=("$root")
   done
-  require_reached "roots validated" "A required root is missing or the glob no longer reaches it." "${REQUIRED_ROOTS[@]}"
+  require_reached "roots validated" "A required root is missing or holds no .tf file." "${REQUIRED_ROOTS[@]}"
   echo "validated ${#REACHED[@]} roots: ${REACHED[*]}"
 }
 

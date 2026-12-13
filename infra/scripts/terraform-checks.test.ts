@@ -31,8 +31,16 @@ const REQUIRED_ROOTS = terraformChecksArray('REQUIRED_ROOTS');
 const LOCKED_MODULES = terraformChecksArray('LOCKED_MODULES');
 const EXAMPLE_ROOTS = REQUIRED_ROOTS.filter((root) => root.startsWith('infra/envs/example/'));
 
-/** The layout of a tree: its roots, and its modules with whether each has a tests directory. */
-type Tree = { roots: Array<string>; testedRoots: Array<string>; modules: Record<string, boolean> };
+/**
+ * The layout of a tree: its roots, each holding a `main.tf`, the roots with a tests directory, its modules with whether
+ * each has a tests directory, and directories that hold no `.tf` file.
+ */
+type Tree = {
+  roots: Array<string>;
+  testedRoots: Array<string>;
+  modules: Record<string, boolean>;
+  bareDirs?: Array<string>;
+};
 
 const FULL_TREE: Tree = {
   roots: [...REQUIRED_ROOTS, 'infra/envs/scratch/supabase'],
@@ -65,10 +73,19 @@ function run(args: Array<string>, tree: Tree = FULL_TREE, failOn = ''): RunResul
   copyFileSync(SCRIPT, join(repo, 'infra', 'scripts', 'terraform-checks.sh'));
   mkdirSync(join(repo, 'scripts', 'lib'), { recursive: true });
   copyFileSync(CLI, join(repo, 'scripts', 'lib', 'cli.sh'));
-  for (const dir of tree.roots) mkdirSync(join(repo, dir), { recursive: true });
+  for (const dir of tree.roots) {
+    mkdirSync(join(repo, dir), { recursive: true });
+    writeFileSync(join(repo, dir, 'main.tf'), '');
+  }
+  for (const dir of tree.bareDirs ?? []) {
+    mkdirSync(join(repo, dir), { recursive: true });
+    writeFileSync(join(repo, dir, 'README.md'), '');
+  }
   for (const dir of tree.testedRoots) mkdirSync(join(repo, dir, 'tests'), { recursive: true });
-  for (const [module, tested] of Object.entries(tree.modules))
+  for (const [module, tested] of Object.entries(tree.modules)) {
     mkdirSync(join(repo, module, ...(tested ? ['tests'] : [])), { recursive: true });
+    writeFileSync(join(repo, module, 'main.tf'), '');
+  }
   mkdirSync(bin);
   writeFileSync(
     join(bin, 'terraform'),
@@ -116,12 +133,29 @@ describe('terraform-checks.sh validate', () => {
   });
 
   for (const missing of REQUIRED_ROOTS.filter((root) => root.startsWith('infra/envs/'))) {
-    it(`fails naming ${missing} when the glob does not reach it`, () => {
+    it(`fails naming ${missing} when the discovery does not reach it`, () => {
       const result = run(['validate'], without(FULL_TREE, missing));
       expect(result.status).toBe(1);
       expect(result.stdout).toContain(`::error::${missing} was not among the roots validated`);
     });
   }
+
+  it('reaches a root at any depth under infra/', () => {
+    const deep = 'infra/envs/prod/eu/aws';
+    const result = run(['validate'], { ...FULL_TREE, roots: [...FULL_TREE.roots, deep] });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.calls).toContain(`-chdir=${deep} init -backend=false -input=false -lockfile=readonly`);
+    expect(result.calls).toContain(`-chdir=${deep} validate -no-color`);
+    expect(result.stdout).toContain(`validated ${FULL_TREE.roots.length + 1} roots:`);
+  });
+
+  it('neither validates nor counts a directory that holds no .tf file', () => {
+    const bare = 'infra/envs/staging/docs';
+    const result = run(['validate'], { ...FULL_TREE, bareDirs: [bare] });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.calls.filter((call) => call.startsWith(`-chdir=${bare} `))).toEqual([]);
+    expect(result.stdout).toContain(`validated ${FULL_TREE.roots.length} roots:`);
+  });
 
   it('stops with the status of a validate that failed', () => {
     const result = run(['validate'], FULL_TREE, '-chdir=infra/envs/staging/aws validate -no-color');

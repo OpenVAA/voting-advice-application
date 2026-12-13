@@ -895,9 +895,10 @@ jobs:
   # `terraform test` plans each module, each example root and the bootstrap root against mocked
   # providers, so it needs no credentials either.
   #
-  # The roots are found by glob, so a root added later is validated without an edit here. The script
-  # then fails if any root it names was not among those validated, so an empty or short glob cannot
-  # pass. It names roots rather than counting them, because roots come and go.
+  # The roots are the directories outside `infra/modules/` that hold a `.tf` file, at any depth, so a
+  # root added later is validated without an edit here. The script then fails if any root it names was
+  # not among those validated, so an empty or short discovery cannot pass. It names roots rather than
+  # counting them, because roots come and go.
   #
   # The validation and type-check steps run even when an earlier step failed, so a formatting
   # failure does not hide a validation failure.
