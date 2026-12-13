@@ -335,7 +335,7 @@ function lookaheadSpansOf(name: string): Array<{ start: number; end: number }> {
   const spans: Array<{ start: number; end: number }> = [];
 
   /** Advance past a character class opened at `from`, returning the index of its closing bracket. */
-  const skipClass = (from: number): number => {
+  function skipClass(from: number): number {
     for (let i = from + 1; i < text.length; i++) {
       if (text[i] === '\\') {
         i++;
@@ -344,7 +344,7 @@ function lookaheadSpansOf(name: string): Array<{ start: number; end: number }> {
       if (text[i] === ']') return i;
     }
     return text.length;
-  };
+  }
 
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '\\') {
@@ -1154,7 +1154,7 @@ function occurrencesOutside(name: string, declaration: string): number {
  */
 function adapterSourcesOnDisk(): Array<string> {
   const found: Array<string> = [];
-  const walk = (relDir: string): void => {
+  function walk(relDir: string): void {
     for (const entry of readdirSync(resolve(REPO_ROOT, relDir)).sort()) {
       const relPath = `${relDir}/${entry}`;
       if (statSync(resolve(REPO_ROOT, relPath)).isDirectory()) {
@@ -1165,7 +1165,7 @@ function adapterSourcesOnDisk(): Array<string> {
       if (entry.endsWith('.test.ts') || entry.endsWith('.type.ts') || entry === 'index.ts') continue;
       found.push(relPath);
     }
-  };
+  }
   walk(ADAPTER_DIR);
   return found.sort();
 }
@@ -1178,7 +1178,7 @@ function adapterSourcesOnDisk(): Array<string> {
  */
 function frontendSourcesOutsideAdapterOnDisk(): Array<string> {
   const found: Array<string> = [];
-  const walk = (relDir: string): void => {
+  function walk(relDir: string): void {
     for (const entry of readdirSync(resolve(REPO_ROOT, relDir)).sort()) {
       const relPath = `${relDir}/${entry}`;
       if (statSync(resolve(REPO_ROOT, relPath)).isDirectory()) {
@@ -1190,7 +1190,7 @@ function frontendSourcesOutsideAdapterOnDisk(): Array<string> {
       if (entry.endsWith('.type.ts') || entry.endsWith('.d.ts')) continue;
       found.push(relPath);
     }
-  };
+  }
   walk(FRONTEND_SRC_DIR);
   return found.sort();
 }
@@ -1312,7 +1312,7 @@ describe('the project-scoped query guard covers every adapter source', () => {
     //
     // Both walks now descend into it, and the two corpora above are no longer enough on their own: mirroring one walk in the other is what let two derivations share one blind spot. So the tree is walked ONCE here, and the union of the two corpora is held against it minus an exclusion predicate that has to be WRITTEN DOWN. An exclusion added to either walk and not to this predicate stops the partition closing, which is a named failure rather than a subtree that quietly leaves.
     const everySource: Array<string> = [];
-    const walkAll = (relDir: string): void => {
+    function walkAll(relDir: string): void {
       for (const entry of readdirSync(resolve(REPO_ROOT, relDir)).sort()) {
         const relPath = `${relDir}/${entry}`;
         if (statSync(resolve(REPO_ROOT, relPath)).isDirectory()) {
@@ -1321,11 +1321,11 @@ describe('the project-scoped query guard covers every adapter source', () => {
         }
         if (entry.endsWith('.ts') || entry.endsWith('.svelte')) everySource.push(relPath);
       }
-    };
+    }
     walkAll(FRONTEND_SRC_DIR);
 
     /** Why a file under the frontend source tree is in NEITHER corpus. A reason each, because an exclusion list is where coverage quietly leaves. */
-    const exclusionReasonFor = (relPath: string): string | null => {
+    function exclusionReasonFor(relPath: string): string | null {
       const name = relPath.slice(relPath.lastIndexOf('/') + 1);
       const inAdapterDir = relPath.startsWith(`${ADAPTER_DIR}/`);
       // Never run in production, and a test's whole job is to spell shapes production must not; type-only modules and ambient declarations emit no runtime code, so neither can issue a call.
@@ -1337,7 +1337,7 @@ describe('the project-scoped query guard covers every adapter source', () => {
       if (inAdapterDir && name.endsWith('.svelte'))
         return 'the adapter corpus is TypeScript only; a .svelte file here would be in neither corpus and is a finding';
       return null;
-    };
+    }
 
     const adapter = adapterSourcesOnDisk();
     const outside = frontendSourcesOutsideAdapterOnDisk();
@@ -1375,7 +1375,7 @@ describe('the project-scoped query guard covers every adapter source', () => {
     //
     // The reason is that every `.js` / `.mjs` file under this tree is GENERATED Paraglide message output, and generated i18n output issues no Supabase call. That is a property of the tree today rather than of the extension, so it is MEASURED here instead of asserted in prose: a hand-authored `.js` arriving under `apps/frontend/src` reddens this case by name, which is the difference between a stated exclusion and a silent one.
     const unwalked: Array<string> = [];
-    const walkAll = (relDir: string): void => {
+    function walkAll(relDir: string): void {
       for (const entry of readdirSync(resolve(REPO_ROOT, relDir)).sort()) {
         const relPath = `${relDir}/${entry}`;
         if (statSync(resolve(REPO_ROOT, relPath)).isDirectory()) {
@@ -1384,7 +1384,7 @@ describe('the project-scoped query guard covers every adapter source', () => {
         }
         if (entry.endsWith('.js') || entry.endsWith('.mjs') || entry.endsWith('.cjs')) unwalked.push(relPath);
       }
-    };
+    }
     walkAll(FRONTEND_SRC_DIR);
 
     // The instrument before the measurement: the population is non-empty, so the `every` below is a statement about files rather than a vacuous pass over none. If Paraglide's output ever moves out of the source tree this goes red too — correctly, because the residual would then be describing an exclusion that excludes nothing.

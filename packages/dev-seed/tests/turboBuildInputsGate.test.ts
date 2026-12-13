@@ -66,7 +66,9 @@ function readBuildDryRun(): Array<DryRunTask> {
     );
   } catch (error) {
     const stderr = (error as { stderr?: string }).stderr ?? '';
-    throw new Error(`\`turbo run build --dry=json\` failed: ${(error as Error).message}\n${stderr}`);
+    throw new Error(`\`turbo run build --dry=json\` failed: ${(error as Error).message}\n${stderr}`, {
+      cause: error
+    });
   }
   let parsed: unknown;
   try {
@@ -141,8 +143,9 @@ describe('the Vite apps build cache key covers what the build reads, and only th
 });
 
 describe('the instance overlay is part of the build cache key', () => {
-  const endingWith = (inputs: Array<string>, suffix: string): Array<string> =>
-    inputs.filter((input) => input.endsWith(suffix));
+  function endingWith(inputs: Array<string>, suffix: string): Array<string> {
+    return inputs.filter((input) => input.endsWith(suffix));
+  }
 
   it('@openvaa/app-shared#build reads instance/staticSettings.json', () => {
     expect(

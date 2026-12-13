@@ -58,13 +58,16 @@ function jobBlock(jobName: string): string {
 }
 
 /** Comment lines removed, so an assertion about the job's BEHAVIOUR is never satisfied or broken by the prose explaining it. */
-const withoutComments = (block: string): string =>
-  block
+function withoutComments(block: string): string {
+  return block
     .split('\n')
     .filter((line) => !/^\s*#/.test(line))
     .join('\n');
+}
 
-const links = (script: string): Array<string> => script.split('&&').map((link) => link.trim());
+function links(script: string): Array<string> {
+  return script.split('&&').map((link) => link.trim());
+}
 
 describe('the supabase-types regeneration-drift gate is wired so it can actually catch a reversion', () => {
   it(`declares the ${DRIFT_JOB} job exactly once`, () => {

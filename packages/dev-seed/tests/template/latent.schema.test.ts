@@ -54,7 +54,9 @@ describe('template schema — latent block', () => {
 
   it('Ctx.latent field compiles under the LatentHooks type', () => {
     // Compile-time-only smoke check: if the ctx extension or LatentHooks signatures drift, this type-narrow assignment stops compiling at `yarn workspace @openvaa/dev-seed typecheck` before we ever run vitest.
-    const assertCtxExtension = (ctx: Ctx): LatentHooks | undefined => ctx.latent;
+    function assertCtxExtension(ctx: Ctx): LatentHooks | undefined {
+      return ctx.latent;
+    }
     expect(assertCtxExtension).toBeTypeOf('function');
   });
 });

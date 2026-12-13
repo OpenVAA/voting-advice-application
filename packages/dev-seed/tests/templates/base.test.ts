@@ -532,8 +532,12 @@ describe("baseTemplate — the rows reserved for the Admin App's contestant-mana
   };
   const CANDIDATES = ['a', 'b', 'c', 'fix', 'idp'].map((s) => `test-e2e-base-ca-admin-contestants-${s}`);
   const ORGANIZATION = 'test-e2e-base-or-admin-contestants';
-  const rows = (table: string) => fixedOf(table) as Array<Row>;
-  const reservedNominations = () => rows('nominations').filter((n) => /admin-contestants/.test(n.external_id ?? ''));
+  function rows(table: string) {
+    return fixedOf(table) as Array<Row>;
+  }
+  function reservedNominations() {
+    return rows('nominations').filter((n) => /admin-contestants/.test(n.external_id ?? ''));
+  }
 
   it.each([...CANDIDATES.map((id) => ['candidates', id]), ['organizations', ORGANIZATION]])(
     '%s %s is seeded confirmed: false and answers nothing',
@@ -555,8 +559,11 @@ describe("baseTemplate — the rows reserved for the Admin App's contestant-mana
   });
 
   it('A is nominated in both elections, under OR-AA in EL-Reg; B twice in EL-Mun; Fix once; C and Idp not at all', () => {
-    const of = (suffix: string) =>
-      reservedNominations().filter((n) => n.candidate?.external_id === `test-e2e-base-ca-admin-contestants-${suffix}`);
+    function of(suffix: string) {
+      return reservedNominations().filter(
+        (n) => n.candidate?.external_id === `test-e2e-base-ca-admin-contestants-${suffix}`
+      );
+    }
     expect(of('a').map((n) => [n.election?.external_id, n.parent_nomination?.external_id])).toEqual([
       ['test-e2e-base-el-reg', 'test-e2e-base-nom-reg-n-or-aa'],
       ['test-e2e-base-el-mun', undefined]
@@ -590,11 +597,18 @@ describe("baseTemplate — the rows reserved for the Admin App's nomination-revi
     election?: { external_id?: string };
     constituency?: { external_id?: string };
   };
-  const candidate = (suffix: string) => `test-e2e-base-ca-admin-review-${suffix}`;
-  const rows = (table: string) => fixedOf(table) as Array<Row>;
-  const reservedNominations = () => rows('nominations').filter((n) => /admin-review/.test(n.external_id ?? ''));
-  const nominationOf = (suffix: string) =>
-    reservedNominations().filter((n) => n.candidate?.external_id === candidate(suffix));
+  function candidate(suffix: string) {
+    return `test-e2e-base-ca-admin-review-${suffix}`;
+  }
+  function rows(table: string) {
+    return fixedOf(table) as Array<Row>;
+  }
+  function reservedNominations() {
+    return rows('nominations').filter((n) => /admin-review/.test(n.external_id ?? ''));
+  }
+  function nominationOf(suffix: string) {
+    return reservedNominations().filter((n) => n.candidate?.external_id === candidate(suffix));
+  }
 
   it.each(['a', 'b', 'c', 'd', 'e', 'name'])(
     'candidate %s answers nothing and belongs to no organization',
@@ -626,12 +640,13 @@ describe("baseTemplate — the rows reserved for the Admin App's nomination-revi
   });
 
   it('A and B request the reserved party in two constituencies of EL-Reg, C requests a name no party has, and D, E and Name request nothing', () => {
-    const requestOf = (suffix: string) =>
-      nominationOf(suffix).map((n) => [
+    function requestOf(suffix: string) {
+      return nominationOf(suffix).map((n) => [
         n.election?.external_id,
         n.constituency?.external_id,
         n.custom_data?.requestedParentOrganization
       ]);
+    }
     expect(requestOf('a')).toEqual([['test-e2e-base-el-reg', 'test-e2e-base-co-reg-n', 'E2E Review Party']]);
     expect(requestOf('b')).toEqual([['test-e2e-base-el-reg', 'test-e2e-base-co-reg-s', 'E2E Review Party']]);
     expect(requestOf('c')).toEqual([['test-e2e-base-el-reg', 'test-e2e-base-co-reg-n', 'E2E Review Newparty']]);
