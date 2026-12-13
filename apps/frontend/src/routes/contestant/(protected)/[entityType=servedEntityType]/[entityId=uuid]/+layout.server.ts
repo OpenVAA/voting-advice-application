@@ -16,6 +16,7 @@
  */
 
 import { log } from '@openvaa/app-shared';
+import { removeDuplicates } from '@openvaa/data';
 import { redirect } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
@@ -23,7 +24,6 @@ import { hasNomination } from '#lib/contestant/tasks/index.ts';
 import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
-import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 
 export async function load({ depends, fetch, locals, params, parent }) {
   depends(CONTESTANT_ENTITY_DEPENDENCY);

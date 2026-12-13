@@ -100,3 +100,26 @@ test('Should return answeredQuestions', () => {
   });
   expect(candidate.answeredQuestions.map((q) => q.id)).toEqual(['question-1']);
 });
+
+test('Should exclude from answeredQuestions the answers that Question.isAnswered rejects', () => {
+  const candidate = new Candidate({
+    root,
+    data: {
+      id: 'candidate-with-rejected-answers',
+      firstName: 'Candidate',
+      lastName: 'Candidate',
+      type: ENTITY_TYPE.Candidate,
+      answers: {
+        // Empty string
+        'question-1': { value: '' },
+        'question-2': { value: 5 },
+        'question-7a': { value: ['choice-1'] },
+        // Fewer choices than the preference order question's minimum selections
+        'question-7b': { value: ['choice-1', 'choice-2'] }
+      }
+    }
+  });
+  const expected = root.questions.filter((q) => ['question-2', 'question-7a'].includes(q.id)).map((q) => q.id);
+  expect(expected).toHaveLength(2);
+  expect(candidate.answeredQuestions.map((q) => q.id)).toEqual(expected);
+});

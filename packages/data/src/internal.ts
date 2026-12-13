@@ -57,8 +57,6 @@ export * from './utils/order';
 export * from './utils/parseFullVaaData';
 export * from './utils/removeDuplicates';
 export * from './utils/typeGuards';
-export * from './i18n/localized';
-export * from './i18n/translate';
 export * from './objects/questions/base/answer.type';
 export * from './objects/questions/base/choice.type';
 export * from './objects/questions/base/questionAndCategoryBase.type';

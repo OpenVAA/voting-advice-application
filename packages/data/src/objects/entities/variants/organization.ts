@@ -32,9 +32,9 @@ export class Organization
   }
 
   /**
-   * The `Candidate`s that the `Organization` has nominated. Note that these may be different from `memberCandidates`.
+   * The `Candidate`s that the `Organization` has nominated, directly on its lists or via their factions. Note that these may be different from `memberCandidates`.
    */
   get nominatedCandidates(): Array<Candidate> {
-    return removeDuplicates(this.nominations.map((n) => n.candidateNominations.map((cn) => cn.entity)).flat());
+    return removeDuplicates(this.nominations.map((n) => n.allCandidateNominations.map((cn) => cn.entity)).flat());
   }
 }

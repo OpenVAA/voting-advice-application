@@ -30,11 +30,11 @@ test('Should have all explicit organizations and their data and nominations', ()
       'To have member candidates'
     ).toBe(true);
 
-    // Nominated candidates
+    // Nominated candidates, directly on a list or via its factions
     const nomCandidateIds = removeDuplicates(
       orgNominationData
         .filter((n) => n.entityId === objData.id)
-        .flatMap((n) => n.candidates ?? [])
+        .flatMap((n) => n.candidates ?? n.factions?.flatMap((f) => f.candidates) ?? [])
         .map((c) => c.entityId)
     );
     expect(

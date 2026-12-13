@@ -87,7 +87,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - `get_localized()` is used only in email helpers (`resolve_email_variables` in
      `502-email-helpers.sql`), NOT for API responses -- client-side locale selection per v2.0
      decision.
-   - Cross-reference: the data skill owns the TypeScript `LocalizedValue` type.
+   - Cross-reference: the TypeScript type of a stored localized value is `LocalizedString` in `@openvaa/app-shared`; the data model holds no localization.
 
 3. **Answer storage as JSONB**: Candidates and organizations store answers in a JSONB column:
    `{"question-uuid": {"value": 3, "info": "Optional explanation"}}`.
@@ -1434,7 +1434,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 
 ## Cross-Skill Interfaces
 
-- JSONB localization storage `{"en": "...", "fi": "..."}` maps to TypeScript `LocalizedValue` -- the data skill owns the TypeScript type; this skill owns the SQL storage format and `get_localized()` function.
+- JSONB localization storage `{"en": "...", "fi": "..."}` maps to TypeScript `LocalizedString` in `@openvaa/app-shared`; this skill owns the SQL storage format and `get_localized()` function.
 - DB enums (entity_type, question_type, category_type) must stay in sync with the data package's TypeScript equivalents (ENTITY_TYPE, QUESTION_TYPE, QUESTION_CATEGORY_TYPE).
 - The nomination-shape matrix is stated twice, in `public.nomination_shape_rule` here and in `nominationShape.ts` of the data package (the data skill owns it). The four names of `NOMINATION_SHAPE` are held equal to the members of the enum `nomination_shape`, and a grid over the same sixteen cells is asserted on each side: `nominationShape.test.ts` and the nomination-shape section of `08-triggers.test.sql`. A change to one statement changes the other in the same commit.
 - `packages/supabase-types/` provides the bridge: `database.ts` has generated Row/Insert/Update types per table; `column-map.ts` has bidirectional COLUMN_MAP (snake_case DB -> camelCase TS) and PROPERTY_MAP (reverse). Only maps columns where names differ (e.g., sort_order -> order, first_name -> firstName). Used by frontend data adapters.

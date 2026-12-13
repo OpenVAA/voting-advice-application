@@ -51,14 +51,14 @@ export function findNomination({
 }
 
 /**
- * A utility function to find the `CandidateNomination` for an `OrganizationNomination` in the match tree.
+ * A utility function to find the `CandidateNomination`s of an `OrganizationNomination`, including those on its factions, in the match tree.
  * @param matches - The possible `MatchTree`.
  * @param nomination - The `OrganizationNomination` whose children to find.
  * @returns An array of `CandidateNomination` matches or the non-matched `CandidateNomination`s if matches are not found for all of the candidates.
  */
 export function findCandidateNominations({
   matches,
-  nomination: { candidateNominations }
+  nomination: { allCandidateNominations: candidateNominations }
 }: {
   matches?: MatchTree;
   nomination: OrganizationNomination;

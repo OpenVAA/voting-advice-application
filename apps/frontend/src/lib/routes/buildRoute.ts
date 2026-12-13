@@ -1,6 +1,6 @@
+import { removeDuplicates } from '@openvaa/data';
 import qs from 'qs';
 import { localizeHref } from '#lib/paraglide/runtime.js';
-import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import { resolve } from '$app/paths';
 import { filterPersistent } from './filterPersistent';
 import { isRouteParam } from './params';

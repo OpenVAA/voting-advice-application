@@ -30,6 +30,18 @@ test('Should have nomination objects for all candidate nominations with the corr
   });
 });
 
+test('Should return the organizationNomination both directly and via a faction', () => {
+  const onFaction = root.candidateNominations.find((n) => n.factionList);
+  if (!onFaction) throw new Error('Test-setup error: No CandidateNomination on a faction found');
+  expect(onFaction.list).toBeNull();
+  expect(onFaction.organizationNomination).toBe(onFaction.factionList!.list);
+  const onList = root.candidateNominations.find((n) => n.list);
+  if (!onList) throw new Error('Test-setup error: No CandidateNomination on a list found');
+  expect(onList.organizationNomination).toBe(onList.list);
+  const standalone = root.candidateNominations.find((n) => !n.parentNomination);
+  if (standalone) expect(standalone.organizationNomination).toBeNull();
+});
+
 /**
  * Find the nomination object that matches the nomination data, i.e. has the same electionId, electionRound, constituencyId, entityId and parent nomination.
  * @param nominations - The entities to search in

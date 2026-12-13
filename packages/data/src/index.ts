@@ -36,10 +36,6 @@ export type {
   FilterValue,
   FullVaaData,
   Image,
-  LocalizedArray,
-  LocalizedObject,
-  LocalizedValue,
-  MaybeLocalizedProp,
   MultipleChoiceQuestionData,
   MultipleChoiceQuestionType,
   NominationData,
@@ -121,7 +117,7 @@ export {
   isEntity,
   isEntityType,
   isFilterNoneApplicable,
-  isLocalizedValue,
+  isImage,
   isMultipleChoiceCategoricalQuestion,
   isNominableInShape,
   isNomination,
@@ -135,7 +131,7 @@ export {
   parseEntityTree,
   parseFullVaaData,
   parseNominationTree,
-  translate
+  removeDuplicates
 } from './internal';
 export {
   CHOICE_QUESTION_TYPE,
@@ -149,6 +145,5 @@ export {
   QUESTION_TYPE,
   QUESTION_VARIANT,
   SIMPLE_QUESTION_TYPE,
-  SINGLE_CHOICE_QUESTION_TYPE,
-  TRANSLATIONS_KEY
+  SINGLE_CHOICE_QUESTION_TYPE
 } from './internal';

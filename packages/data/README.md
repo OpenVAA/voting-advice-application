@@ -45,10 +45,6 @@ For more interactions, see [example.ts](./examples/example.ts).
 - Support for multiple simultaneous elections with possibly linked constituencies
 - Idempotent data provision
 
-### Localization
-
-The data model itself does not support localization, but the module contains a [`translate`](./src/i18n/translate.ts) utility, which can be used to translate localized data structures into a single-locale format. The function accepts data structures in which localized `string` values are be replaced by [`LocalizedValue`](./src/i18n/localized.ts) objects.
-
 ## Exports
 
 The default exports contain a set of non-abstract classes, some abstract base classes, types and utilities.
@@ -70,7 +66,6 @@ Imports are handled internally from [`/internal`](./src/internal.ts), which coll
 - [`index.ts`](./src/index.ts): provides public exports
 - [`internal.ts`](./src/internal.ts): provides all exports used internally, ordered such that the module can be built without errors
 - [`core/`](./src/core/): contains the abstract base classes [`Updatable`](./src/core/updatable.ts) and [`DataObject`](./src/core/dataObject.ts) as well as atomic data types and some interfaces
-- [`i18n/`](./src/i18n/): contains [localization](#Localization) utilities and types
 - [`objects/`](./src/objects/):
   - [`constituency/`](./src/objects/constituency/): [`Constituency`](./src/objects/constituency/constituency.ts) and [`ConstituencyGroup`](./src/objects/constituency/constituencyGroup.ts)
   - [`election/`](./src/objects/election/): [`Election`](./src/objects/election/election.ts), and the [nomination shapes](./src/objects/election/nominationShape.ts) with the two functions that say which entity types a shape admits and which parent each may name

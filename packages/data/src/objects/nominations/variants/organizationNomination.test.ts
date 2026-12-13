@@ -44,6 +44,21 @@ test('Should have nomination objects for all Organization nominations with the c
   });
 });
 
+test('Should return allCandidateNominations through the factions of a faction-structured list', () => {
+  const factionList = root.organizationNominations.find((n) => n.hasFactions);
+  if (!factionList) throw new Error('Test-setup error: No OrganizationNomination with factions found');
+  const viaFactions = factionList.factionNominations.flatMap((f) => f.candidateNominations);
+  expect(factionList.candidateNominations).toEqual([]);
+  expect(viaFactions.length).toBeGreaterThan(0);
+  expect(factionList.allCandidateNominations).toEqual(viaFactions);
+  expect(factionList.entity.nominatedCandidates.map((c) => c.id)).toEqual(
+    expect.arrayContaining(viaFactions.map((n) => n.entity.id))
+  );
+  const directList = root.organizationNominations.find((n) => n.hasCandidates);
+  if (!directList) throw new Error('Test-setup error: No OrganizationNomination with candidates found');
+  expect(directList.allCandidateNominations).toEqual(directList.candidateNominations);
+});
+
 /**
  * Find the nomination object that matches the nomination data, i.e. has the same electionId, electionRound, constituencyId and entityId.
  * @param nominations - The entities to search in
