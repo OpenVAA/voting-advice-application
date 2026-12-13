@@ -106,6 +106,12 @@ function byTestId<TElement extends HTMLElement = HTMLElement>(target: HTMLElemen
   return element!;
 }
 
+/** Run axe, which schedules its own timers, on real ones. */
+async function expectAccessible(target: HTMLElement): Promise<void> {
+  vi.useRealTimers();
+  await expectNoAxeViolations(target);
+}
+
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i += 1) await tick();
   flushSync();
@@ -207,7 +213,7 @@ describe('AdminDialog', () => {
     expect(byTestId<HTMLButtonElement>(rendered.target, CANCEL).disabled).toBe(true);
     pressEscape();
     expect(dialog.open).toBe(true);
-    await expectNoAxeViolations(rendered.target);
+    await expectAccessible(rendered.target);
 
     resolve('The row changed meanwhile.');
     await settle();
@@ -271,6 +277,6 @@ describe('AdminDialog', () => {
   it('has no axe violations when open with a form body', async () => {
     const rendered = render();
     open(rendered);
-    await expectNoAxeViolations(rendered.target);
+    await expectAccessible(rendered.target);
   });
 });
