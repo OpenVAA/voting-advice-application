@@ -146,6 +146,22 @@ describe('Video — the public API', () => {
     expect(sources[0].getAttribute('type')).toBe('video/webm');
   });
 
+  it('load() called from an effect, as the question pages call it, does not make that effect run again', () => {
+    vi.useFakeTimers();
+    const { player } = render();
+    let runs = 0;
+    const stop = $effect.root(() => {
+      $effect(() => {
+        runs++;
+        player.load({ ...CONTENT });
+      });
+    });
+    teardown.push(stop);
+    flushSync();
+    flushSync();
+    expect(runs).toBe(1);
+  });
+
   it('pauses the media with togglePlay("pause")', () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause');
     const { player } = render({ ...CONTENT });
