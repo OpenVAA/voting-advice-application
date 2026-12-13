@@ -26,6 +26,8 @@ created: "2026-12-13"
 > written into the contract at its recommended option and listed under *Decisions for Operator Review*.
 > Frontend paths are relative to `apps/frontend/src/`; `R/` = `routes/admin/(protected)/`.
 >
+> **Revision 1 (checker round 1).** Reorder's generic "Cancel" became "Discard new order"; Reorder questions, Reload questions and Reload category are specific; each publish toggle is one element; focus targets are declared for discard, reload, the leave guard and an item that leaves the filtered list; the Status filter gains "Draft" (Q-02); the row toggle's accent density is Q-21.
+>
 > **Non-interactive run, no `245-CONTEXT.md`.** The operator was away; no question was asked. Every open
 > design question is answered by its recommended default and recorded under *Decisions for Operator Review*.
 
@@ -106,7 +108,7 @@ Heading outline: `h1` page title → `h2` per category. The category page: `h1` 
 | Accent (10%) | `primary` `#2546a8` / `#6887e3` | Reserved list below |
 | Destructive | `warning` (= `error`) `#a82525` / `#e16060` | Delete triggers (`color="warning"`), delete confirm (`ConfirmDialog tone="danger"`), the `warning` icon of a "not ready" line, error banners |
 
-Accent (`primary`) reserved for, in this phase: (1) the fill of the page's one `variant="main"` button — **Add category**, or **Save order** in reorder mode — and of each dialog's confirm; (2) the label colour of default-variant `Button`s (Reorder, Publish, Unpublish, Edit category, Clear filters, Cancel, Unpublish instead) and of icon `Button`s (Move up / Move down); (3) the drop-insertion cue while dragging (the same cue as `RankingInput`); (4) the edge and icon of a `success` banner. **Not accent:** status text and icons (base-content / `text-secondary`), answer counts, category meta, the drag handle (`text-secondary`), table headers.
+Accent (`primary`) reserved for, in this phase: (1) the fill of the page's one `variant="main"` button — **Add category**, or **Save order** in reorder mode — and of each dialog's confirm; (2) the label colour of default-variant `Button`s outside the table rows (Reorder questions, Edit category, Publish / Unpublish category, Clear filters, Discard new order, Reload questions, Reload category, Back to questions, Unpublish instead, the dialogs' Cancel) and of icon `Button`s (Move up / Move down); (3) the drop-insertion cue while dragging (the same cue as `RankingInput`); (4) the edge and icon of a `success` banner. **Not accent:** the per-row Publish / Unpublish toggle, whose label and icon are `color="secondary"` (*Q-21*, a departure from `[241]`'s rule that every default-variant label is `primary`); status text and icons (base-content / `text-secondary`), answer counts, category meta, the drag handle (`text-secondary`), table headers.
 
 No colour carries meaning alone: status = icon + word; not ready = `warning` icon + sentence; drag position = cue line + announced text; draft category = the word "Draft" in its meta line.
 
@@ -184,13 +186,13 @@ Before writing, the plan re-fetches `origin/feat/voter-production-readiness` and
 2. **Page banner** — `StatusBanner mode="live"`, always mounted, `data-testid="admin-questions-status"`: outcomes of publish, unpublish, delete, reorder.
 3. **Toolbar** — `flex flex-wrap items-center gap-sm`:
    - **Add category** — `Button variant="main" icon="create" href={AdminAppQuestionCategoryNew}` `class="w-auto"`, `data-testid="admin-questions-add-category"`. The page's focal action.
-   - **Reorder** — `Button` (normal) `icon="sort"`, `data-testid="admin-questions-reorder"`. Disabled with reason while any filter is set: reason `<p id="{uid}-reorder-reason" class="small-info">` `reorder.filtersActive`. Absent when the project has no category.
+   - **Reorder questions** (`actions.reorder`) — `Button` (normal) `icon="sort"`, `data-testid="admin-questions-reorder"`. Disabled with reason while any filter is set: reason `<p id="{uid}-reorder-reason" class="small-info">` `reorder.filtersActive`. Absent when the project has no category.
 4. **Filters** — `<form method="GET" data-testid="admin-questions-filters">` + `<fieldset class="gap-sm flex flex-wrap items-end">`, legend `adminApp.common.filters.label`. Five `FormField kind="select"`, each with first option "Any" (`filters.any`), test ids `admin-questions-filter-{election|constituency|entity-type|category-type|status}`:
    - **Election** (`adminApp.common.filters.election`) — rendered only when the project has more than one election.
    - **Constituency** (`filters.constituency`) — rendered only when the project has constituencies; options narrowed to the chosen election's, as on the contestant list.
    - **Answered by** (`filters.entityType`) — Candidates / Parties.
    - **Category type** (`filters.categoryType`) — Opinion / Information (T-2).
-   - **Status** (`filters.status`) — Visible to voters / Hidden from voters (*Q-02*).
+   - **Status** (`filters.status`) — Visible to voters / Hidden from voters / Draft (*Q-02*). *Visible* = neither the question nor its category is a draft; *Hidden* = either is (every question voters do not see); *Draft* = the question's own `draft` flag is set, whatever its category (the subset an admin must publish one by one). *Hidden* and *Draft* overlap on purpose: they answer different questions.
    - **Apply filters** — `Button type="submit" variant="prominent" class="w-auto"` `filters.apply`, `data-testid="admin-questions-filters-apply"`; **Clear filters** — `Button href` (normal) `adminApp.common.filters.clear`, shown only while a filter is set.
    - Filter semantics: a question matches election / constituency / entity type when its own scope and its category's scope both include the value or are unrestricted (empty = applies to all, the data model's rule). Category type and status: as in T-1/T-2.
 5. **Total line** — `<p aria-live="polite" data-testid="admin-questions-total">`: unfiltered `list.total` ("{count} questions in {categories} categories"), filtered `list.shown` ("Showing {shown} of {total} questions").
@@ -205,7 +207,7 @@ The whole project's categories and questions are loaded at once; there is **no p
 
 - **Header band** — `flex flex-wrap items-start justify-between gap-sm rounded-box bg-base-200 p-md`:
   - Left: `<h2 id="{id}-heading">` the category's name in the UI locale (fallback: default locale, then `category.untitled`). Below it, `<p class="small-info">` meta: `{type label} · {question count} · {status}` (`category.meta`), where status is "Visible to voters" or "Draft".
-  - Right, `flex flex-wrap gap-sm`: **Edit category** (`Button href`, normal, `icon="create"`), **Publish category** or **Unpublish category** (normal, `icon="show"` / `icon="hide"`), **Delete category** (normal, `color="warning"`, `icon="trash"`). Each carries `aria-describedby="{id}-heading"` so its name in context is "Delete category, Economy". Test ids `admin-questions-category-{edit|publish|unpublish|delete}`.
+  - Right, `flex flex-wrap gap-sm`: **Edit category** (`Button href`, normal, `icon="create"`), the **publish toggle** — **one** `Button` element (normal) whose `text` and `icon` follow the category's state: **Publish category** + `icon="show"` while a draft, **Unpublish category** + `icon="hide"` while published; never two `{#if}` branches, so focus is not lost when it flips, **Delete category** (normal, `color="warning"`, `icon="trash"`). Each carries `aria-describedby="{id}-heading"` so its name in context is "Delete category, Economy". Test ids `admin-questions-category-{edit|visibility|delete}` (one id for the toggle in both states).
   - A category's own readiness line (*Status and readiness*) appears under the meta line when it is a draft and not ready; Publish category is then disabled with that line as its `disabledReasonId`.
 - **Body** — when the category has questions: `AdminTable` with `caption` = the category name, `regionLabel` = `table.regionLabel` ("Questions in {category}"), `tableTestId="admin-questions-table"`, `rowTestId="admin-questions-row"`. When it has none: `EmptyState message={category.empty}` (no action: question creation is Phase 246's).
 
@@ -219,7 +221,7 @@ The whole project's categories and questions are loaded at once; there is **no p
 | 4 | **Candidate answers** (`candidateAnswers`) | integer, right-aligned, `tabular-nums` | From T-5; `answers.unavailable` ("—" with sr-only "Not available") if the counts read failed |
 | 5 | **Party answers** (`partyAnswers`) | same | |
 | 6 | **Status** (`status`) | `QuestionStatus` | See below |
-| 7 | **Actions** (`actions`) | `flex flex-wrap gap-sm`: **Publish** or **Unpublish** (normal, `icon="show"`/`"hide"`), **Delete** (normal, `color="warning"`, `icon="trash"`); each `aria-describedby="{rowId}-name"` | Test ids `admin-questions-row-{publish|unpublish|delete}`. Hidden in reorder mode |
+| 7 | **Actions** (`actions`) | `flex flex-wrap gap-sm`: the **publish toggle** — **one** `Button` element (normal, `color="secondary"`, *Q-21*) whose `text` and `icon` follow the state, **Publish** + `show` while a draft, **Unpublish** + `hide` while published, never two `{#if}` branches; **Delete** (normal, `color="warning"`, `icon="trash"`); each `aria-describedby="{rowId}-name"` | Test ids `admin-questions-row-{visibility|delete}`. In reorder mode the column is removed from `columns`, header included (*R1*) |
 
 The table scrolls sideways in its labelled, focusable region at narrow widths (AdminTable's existing behaviour); column 2 is `sticky`.
 
@@ -235,7 +237,7 @@ Effective status, icon `aria-hidden` + word, `flex items-start gap-xs`:
 
 Readiness (computed by `readiness.ts`, rechecked by the server on publish):
 
-- **Question:** `name` present in every project locale; for the choice types (`singleChoiceOrdinal`, `singleChoiceCategorical`, `multipleChoiceCategorical`, `preferenceOrder`) at least two choices, each with a label in every locale; every other localized field (`short_name`, `info`) that has text in any locale has it in every locale.
+- **Question:** `name` present in every project locale; for the choice types (`singleChoiceOrdinal`, `singleChoiceCategorical`, `multipleChoiceCategorical`, `preferenceOrder`) at least two choices, each with a label in every locale; every other localized field (`short_name`, `info`) that has text in any locale has it in every locale. In `readiness.fieldMissing` the `{field}` is the field's form label, lower-cased by the sentence's own grammar in each locale: `fields.shortName` ("Short name") and `fields.info` ("Description") — the same keys the category page's labels use, so the reason names the field the admin will look for. Name and choice labels have their own reasons (`readiness.nameMissing`, `readiness.choiceLabelsMissing`).
 - **Category:** `name` in every locale; `short_name` and `info` as above; and every **non-draft** question in it is ready (publishing the category would make them public).
 
 A draft that is not ready shows, under its status, `<p id="{rowId}-readiness" class="small-info flex items-start gap-xs">` with `Icon name="warning" class="text-warning" aria-hidden` and `readiness.notReady` ("Not ready to publish: {reasons}."), reasons joined by `Intl.ListFormat` in the UI locale, languages named by their `supportedLocales` names. **Publish** is then `disabled` with `disabledReasonId="{rowId}-readiness"`: it stays in the Tab order and is described by the reason (T-8). This is the "refused with the reason" of MANAGE-04; a server refusal (stale page) is reported in the page banner with the same reasons (`publish.refused`).
@@ -244,18 +246,20 @@ A draft that is not ready shows, under its status, `<p id="{rowId}-readiness" cl
 
 | Action | Confirmation | On success | On refusal |
 |---|---|---|---|
-| **Publish question** | none (reversible, one item) | Live banner `publish.questionDone`, or `publish.questionDoneHidden` when its category is a draft. Focus stays on the button, which now reads Unpublish | Alert banner `publish.refused` / `errors.writeFailed`; list unchanged |
-| **Unpublish question** | none (reversible; answers kept, MODEL-04) | Live banner `unpublish.questionDone` | as above |
+| **Publish question** | none (reversible, one item) | Live banner `publish.questionDone`, or `publish.questionDoneHidden` when its category is a draft. Focus stays on the toggle, which now reads Unpublish (see *Leaving the filtered list*) | Alert banner `publish.refused` / `errors.writeFailed`; list unchanged |
+| **Unpublish question** | none (reversible; answers kept, MODEL-04) | Live banner `unpublish.questionDone`; focus stays on the toggle, now Publish (see *Leaving the filtered list*) | as above |
 | **Publish category** (D1) | `ConfirmDialog tone="default"`, title `publish.categoryTitle`, body `publish.categoryBody` (count of questions it makes visible) + `publish.categoryDraftsStay` when it holds drafts; confirm `publish.categoryConfirm`; `confirmTestId="admin-questions-publish-category-confirm"` | Dialog closes; live banner `publish.categoryDone` | Refusal shown inside the dialog (kit behaviour), dialog stays open |
 | **Unpublish category** | `ConfirmDialog tone="default"`, title `unpublish.categoryTitle`, body `unpublish.categoryBody`; confirm `unpublish.categoryConfirm` | Live banner `unpublish.categoryDone` | In the dialog |
 | **Delete question** (D2) | `ConfirmDialog tone="danger" typeToConfirm={externalId ?? name in default locale}` | Live banner `delete.questionDone`; focus to the category's `h2` (`tabindex="-1"`) | In the dialog |
 | **Delete category**, empty (D3a) | `ConfirmDialog tone="danger"` (no type-to-confirm: nothing but the category is lost) | Live banner `delete.categoryDone`; focus to the next section's `h2`, else the Add category button | In the dialog |
 | **Delete category**, non-empty (D3b) | `AdminDialog`, no confirm, one Close button | — | — |
 
+**Leaving the filtered list.** After every successful write the page reloads its data (`invalidate` of the list load) and re-applies the URL filters. When a Status filter is set and a publish or unpublish (of a question, or of a category) takes the item out of the filtered list, its toggle is gone, so: focus moves to the item's category `h2` (`tabindex="-1"`) if that category is still listed, else to the total line (`tabindex="-1"`); the page banner announces the outcome sentence followed by `list.leftFilter` ("It no longer matches the filters, so it is not listed."), e.g. "Published: Q3. Voters now see it. It no longer matches the filters, so it is not listed." The total line updates (polite) as well. With no filter set, or when the item still matches, focus stays on the toggle.
+
 **D1 — Publish category dialog.** Title "Publish the category {category}?" Body (plural variants): "Publishing makes {count} questions in it visible to voters." (`count=0`: "No question in it becomes visible: every question in it is a draft."; `count=1`: "Publishing makes 1 question in it visible to voters."). When drafts > 0, a second sentence: "{drafts} draft questions in it stay hidden until each is published." Confirm "Publish category". The count is the category's non-draft questions (T-1). If the category is not ready the button on the page is already disabled; the dialog never opens for an unready category.
 
 **D2 — Delete question dialog** (MANAGE-05). Title "Delete the question {question}?" (name truncated by CSS only, never in the text). Body, in order:
-1. Consequence, plural on the total: "Deleting it removes {total} answers: {candidates} from candidates and {parties} from parties. This cannot be undone." (`total=0`: "No candidate or party has answered it."). When the counts read failed: "The number of answers could not be read." and the confirm stays disabled — the reason is that sentence (*Q-09*).
+1. Consequence, plural on the total: "Deleting it removes {total} answers: {candidates} from candidates and {parties} from parties. This cannot be undone." (`total=0`: "No candidate or party has answered it."). When the counts read failed: `delete.questionCountsUnknown` ("The number of answers could not be read, so the question cannot be deleted now.") and the confirm stays disabled with that sentence as its reason (*Q-09*).
 2. The alternative: when the question is not a draft, "To hide it from voters and keep the answers, unpublish it instead." followed by `Button` (normal, `icon="hide"`) **Unpublish instead** (`delete.unpublishInstead`, `data-testid="admin-questions-delete-unpublish-instead"`), which unpublishes, closes the dialog and reports `unpublish.questionDone`. When it is already a draft: "It is already a draft, so voters do not see it."
 3. The kit's type-to-confirm field ("To confirm, type {phrase}"), phrase = external id (fallback: the default-locale name).
 Confirm **Delete question**, `tone="danger"`; initial focus on the type-to-confirm field (kit). `confirmTestId="admin-questions-delete-confirm"`.
@@ -264,25 +268,27 @@ Confirm **Delete question**, `tone="danger"`; initial focus on the type-to-confi
 
 ### Reorder mode — MANAGE-03
 
-Entered by **Reorder** (only with no filter set). Held in page state, not the URL.
+Entered by **Reorder questions** (only with no filter set). Held in page state, not the URL.
 
-- **R1 — What changes on entry.** Filters form, total line, Add category and every row/category action are not rendered; every category is shown. A `StatusBanner mode="static" tone="info"` `reorder.instructions` appears above the list. The toolbar becomes: **Save order** (`variant="main" icon="check"`, `data-testid="admin-questions-reorder-save"`) and **Cancel** (normal, `data-testid="admin-questions-reorder-cancel"`). Save order is disabled with reason `reorder.unchanged` while the arrangement equals the stored one. Focus moves to the first category's Move down (its Move up is disabled at the first position).
+- **R1 — What changes on entry.** Filters form, total line, Add category and every row/category action are not rendered — the question tables drop their Actions column, header included; every category is shown. A `StatusBanner mode="static" tone="info"` `reorder.instructions` appears above the list. The toolbar becomes: **Save order** (`variant="main" icon="check"`, `data-testid="admin-questions-reorder-save"`) and **Discard new order** (`reorder.discard`, normal, `data-testid="admin-questions-reorder-discard"`). Save order is disabled with reason `reorder.unchanged` while the arrangement equals the stored one. Focus moves to the first category's Move down (its Move up is disabled at the first position).
 - **R2 — Controls per item (`ReorderControls`).** In each category header (before the `h2`) and in each question row's # cell: `<span class="text-secondary flex cursor-grab touch-none select-none" aria-hidden="true" data-testid="admin-questions-drag-handle">` `Icon dragHandle`, then **Move up** and **Move down** — `Button variant="icon" icon="moveUp|moveDown"` with `text` = `reorder.moveCategoryUp|Down` / `reorder.moveQuestionUp|Down` ("Move {name} up"). Move up is `disabled` at the first position, Move down at the last. Rows and sections are rendered **by position, not keyed** (`RankingInput`'s rule), so focus survives a move.
 - **R3 — Keyboard (the baseline).** Tab reaches every Move button; Enter/Space moves the item one place. Focus stays on the moved item's button of the same direction, or, when that became disabled at an edge, its other button. Each move is announced by an always-mounted `<div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="admin-questions-reorder-announcer">` (created with `createLiveAnnouncer`): `reorder.movedCategory` / `reorder.movedQuestion` ("{name}: position {position} of {count}."). The # column shows the new positions at once.
 - **R4 — Pointer drag (the enhancement).** A press on a handle becomes a drag after the shared threshold; the dragged item gets `opacity-40`; a stripped, inert ghost follows the pointer; the insertion cue is `RankingInput`'s drop cue (`primary`). Categories drop only among categories; questions only within their own category (*Q-07*): over another category the cue is not shown and a release drops nothing. Escape, window blur or a release outside the zone cancels. Touch drags only from the handle. A drop is announced as a keyboard move is, and focus moves to the dropped item's Move up (or Move down at the top).
-- **R5 — Save.** One request carries the whole new order of the categories and of every category's questions; the server writes it in **one transaction** and refuses it whole if the set of ids differs from the stored set. While pending: Save order `loading`, Cancel disabled, the Move buttons disabled, drag inert. Success: reorder mode ends, the list shows the stored order, live banner `reorder.saved`, focus to the Reorder button. Refusal: reorder mode **stays** with the admin's arrangement on screen so it can be retried; `StatusBanner mode="alert" tone="error"` `reorder.failed` ("The order could not be saved, and the previous order is unchanged. …"); when the refusal is that the questions changed (ids differ), `reorder.stale` with a **Reload** `Button` (normal) that reloads the page data and leaves reorder mode. Stored state is the old order, whole, in both cases.
-- **R6 — Cancel / leaving.** Cancel restores the stored order on screen and ends the mode without a dialog. A navigation away while the arrangement differs from the stored one is held by `beforeNavigate` and asks with `ConfirmDialog tone="danger"`: title `reorder.leaveTitle`, body `reorder.leaveBody`, confirm `reorder.leaveConfirm` ("Leave without saving"); Cancel keeps the page. A full unload uses the browser's own `beforeunload` prompt.
+- **R5 — Save.** One request carries the whole new order of the categories and of every category's questions; the server writes it in **one transaction** and refuses it whole if the set of ids differs from the stored set. While pending: Save order `loading`, Discard new order disabled, the Move buttons disabled, drag inert. Success: reorder mode ends, the list shows the stored order, live banner `reorder.saved`, focus to the Reorder questions button. Refusal: reorder mode **stays** with the admin's arrangement on screen so it can be retried; `StatusBanner mode="alert" tone="error"` `reorder.failed` ("The order could not be saved, and the previous order is unchanged. …"); when the refusal is that the questions changed (ids differ), `reorder.stale` with a **Reload questions** `Button` (`reorder.reload`, normal) that reloads the page data, leaves reorder mode and moves focus to the Reorder questions button. Stored state is the old order, whole, in both cases.
+- **R6 — Discarding / leaving.** **Discard new order** restores the stored order on screen and ends the mode without a dialog; focus moves to the Reorder questions button. A navigation away while the arrangement differs from the stored one is held by `beforeNavigate` and asks with `ConfirmDialog tone="danger"`: title `reorder.leaveTitle`, body `reorder.leaveBody`, confirm `reorder.leaveConfirm` ("Leave without saving"); the dialog's Cancel (`common.cancel`, the kit's) keeps the page in reorder mode with the arrangement intact, and focus moves to the Save order button (the dialog had no on-page opener). A full unload uses the browser's own `beforeunload` prompt.
 
 ### Focus and announcements
 
 | Event | Focus | Announcement |
 |---|---|---|
 | Filter submit / Clear filters (navigation) | `h1` (existing `afterNavigate`) | Route announcer; total line (polite) |
-| Publish / unpublish a question | stays on the same button (its label flips) | Page banner (polite) |
+| Publish / unpublish a question or category | stays on the same toggle (its label and icon flip); if the item leaves the filtered list, the category `h2`, else the total line | Page banner (polite), + `list.leftFilter` when it left the list |
 | Dialog open / close | kit rules (danger → Cancel or the type field; return to opener) | Dialog title |
 | Delete question / category succeeded | the category's `h2` / the next section's `h2` (each `tabindex="-1"`) | Page banner |
 | Reorder move | R3 | Assertive announcer |
-| Reorder saved / failed | Reorder button / stays on Save order | Page banner polite / alert |
+| Reorder saved / failed | Reorder questions button / stays on Save order | Page banner polite / alert |
+| Discard new order; Reload questions after `reorder.stale` | Reorder questions button | Page banner (stale: alert, before the reload) |
+| Leave-guard dialog cancelled | Save order button | — |
 | Load failure | unchanged | `role="alert"` banner |
 
 View Transitions: no `view-transition-name` added; every dialog is the kit's native `<dialog>`.
@@ -301,14 +307,14 @@ View Transitions: no `view-transition-name` added; every dialog is the kit's nat
   - `LocalizedField` **Description** (`fields.info`), `multiline`, hint `fields.infoHint`, `testIdPrefix="admin-question-category-info"`.
 - **Section "Type and scope"** (`h2` `category.sections.scope`):
   - **Category type**: shared `RadioGroup`, legend `fields.categoryType`, options Opinion / Information with descriptions `categoryTypes.opinionHint` / `categoryTypes.infoHint`. Default for a new category: Opinion. Test id `admin-question-category-type`.
-  - **Elections** `CheckboxGroup` (`fields.elections`, hint `fields.scopeHint` "Leave all unchecked to apply to every …"), rendered only when the project has more than one election.
+  - **Elections** `CheckboxGroup` (`fields.elections`, hint `fields.scopeHint` "Leave all unchecked to apply to all of them."), rendered only when the project has more than one election.
   - **Constituencies** `CheckboxGroup scrollable` (`fields.constituencies`, same hint), rendered only when the project has constituencies.
   - **Answered by** `CheckboxGroup` (`fields.entityTypes`): Candidates, Parties.
   - **External id**: on edit, `FormField kind="text" readonly` (`fields.externalId`, hint `fields.externalIdHint` "Used by imports and exports. It cannot be changed."). On create it is not shown; the server generates it (*Q-10*).
 - Fields the page does not edit (`color`, `image`, `subtype`, `election_rounds`, `custom_data`, `draft`, `sort_order`) are kept as stored. A new category is created as a **draft**, placed last (*Q-11*).
 - **Primary action**: `Button type="submit" variant="main"` **Save category** (`category.save`; after a conflict `category.saveAgain` "Save category again"), `class="w-auto self-start"`, `data-testid="admin-question-category-save"`. Cancel = the Back link.
 - **Category type change on an answered category**: when the stored type differs from the submitted one and the category's questions have answers (T-5 summed), submit first opens `ConfirmDialog tone="danger"` title `category.typeChangeTitle`, body `category.typeChangeBody` (names the answer total and that Opinion questions are matched while Information ones are not); confirm `category.typeChangeConfirm`. No type-to-confirm.
-- **C1 — Outcomes.** Create success → redirect to `AdminAppQuestions` with the live banner `category.created` ("Category {category} added as a draft."). Edit success → stay, live banner `category.saved`. Field errors → K1 errors + `ErrorSummary`. `OV007` → `StatusBanner mode="alert" tone="warning"` `category.conflict` ("Someone changed this category after you opened it. Reload to see their version, or save again to replace it.") with a **Reload** `Button`, and the submit relabelled Save category again (the contestant page's `saveAgain` pattern). Other refusal → alert banner `errors.writeFailed`.
+- **C1 — Outcomes.** Create success → redirect to `AdminAppQuestions` with the live banner `category.created` ("Category {category} added as a draft."). Edit success → stay, live banner `category.saved`. Field errors → K1 errors + `ErrorSummary`. `OV007` → `StatusBanner mode="alert" tone="warning"` `category.conflict` ("Someone changed this category after you opened it. Reload to see their version, or save again to replace it.") with a **Reload category** `Button` (`category.reload`), and the submit relabelled Save category again (the contestant page's `saveAgain` pattern). Other refusal → alert banner `errors.writeFailed`.
 - No unsaved-changes guard in 245 (EDIT-06 builds it for the editor; this page may adopt it then) (*Q-12*).
 
 ---
@@ -317,7 +323,7 @@ View Transitions: no `view-transition-name` added; every dialog is the kit's nat
 
 | Surface | Loading | Empty | Error | Success | Disabled-with-reason |
 |---|---|---|---|---|---|
-| Questions list | route `Loading` | `EmptyState icon="list"` `list.empty` + action Add category (`data-testid="admin-questions-empty"`); filtered → `list.noResults` + Clear filters (`admin-questions-no-result`); empty category → `category.empty` | load failure alert; counts failure alert `list.countsFailed` with "—" cells | live banner | Reorder (filters set); Publish (not ready); Save order (unchanged); delete confirm (counts unknown / phrase unmatched) |
+| Questions list | route `Loading` | `EmptyState icon="list"` `list.empty` + action Add category (`data-testid="admin-questions-empty"`); filtered → `list.noResults` + Clear filters (`admin-questions-no-result`); empty category → `category.empty` | load failure alert; counts failure alert `list.countsFailed` with "—" cells | live banner | Reorder questions (filters set); Publish (not ready); Save order (unchanged); delete confirm (counts unknown / phrase unmatched) |
 | Reorder | Save pending | — | alert banner, arrangement kept | live banner, mode ends | Move up/down at edges |
 | Dialogs | kit pending (`holdOpen`) | — | kit error banner in body | close + page banner | type-to-confirm |
 | Category page | Save `loading` | — | ErrorSummary; conflict / write alert | redirect or live banner | — |
@@ -331,7 +337,7 @@ View Transitions: no `view-transition-name` added; every dialog is the kit's nat
 | Primary CTA | **Add category** (list); **Save order** (reorder mode); **Save category** (category page) |
 | Empty state heading | none — `EmptyState` is one sentence |
 | Empty state body | "This project has no question categories yet. Add a category to start." (+ Add category) |
-| Error state | "The questions could not be loaded. Reload the page to try again." / "The order could not be saved, and the previous order is unchanged. Try again, or cancel to go back to it." |
+| Error state | "The questions could not be loaded. Reload the page to try again." / "The order could not be saved, and the previous order is unchanged. Try again, or discard the new order to go back to it." |
 | Destructive confirmation | Delete question: danger dialog naming answer counts + type-to-confirm (external id) + Unpublish instead. Delete empty category: danger dialog. Non-empty category: explanation only. Leave reorder unsaved: danger dialog "Leave without saving". |
 
 ### New messages — `apps/frontend/messages/<locale>/adminApp.questions.json`, top-level key `"adminApp.questions"`
@@ -347,10 +353,11 @@ All seven locales (`da en et fi fr lb sv`). 245 owns the subtrees below; Phase 2
 | `list.shown` | Showing {shown} of {total} questions |
 | `list.empty` | This project has no question categories yet. Add a category to start. |
 | `list.noResults` | No question matches the filters. |
+| `list.leftFilter` | It no longer matches the filters, so it is not listed. |
 | `list.loadFailed` | The questions could not be loaded. Reload the page to try again. |
 | `list.countsFailed` | The answer counts could not be loaded. Questions cannot be deleted until they are. |
 | `actions.addCategory` | Add category |
-| `actions.reorder` | Reorder |
+| `actions.reorder` | Reorder questions |
 | `filters.any` | Any |
 | `filters.constituency` | Constituency |
 | `filters.entityType` | Answered by |
@@ -358,6 +365,7 @@ All seven locales (`da en et fi fr lb sv`). 245 owns the subtrees below; Phase 2
 | `filters.status` | Status |
 | `filters.statusVisible` | Visible to voters |
 | `filters.statusHidden` | Hidden from voters |
+| `filters.statusDraft` | Draft |
 | `filters.apply` | Apply filters |
 | `entityTypes.candidate` / `.organization` | Candidates / Parties |
 | `categoryTypes.opinion` / `.info` | Opinion / Information |
@@ -374,7 +382,7 @@ All seven locales (`da en et fi fr lb sv`). 245 owns the subtrees below; Phase 2
 | `status.hiddenByCategory` | Hidden: its category is a draft |
 | `readiness.notReady` | Not ready to publish: {reasons}. |
 | `readiness.nameMissing` | name missing in {languages} |
-| `readiness.fieldMissing` | {field} missing in {languages} |
+| `readiness.fieldMissing` | {field} missing in {languages} *(`{field}` = `t('adminApp.questions.fields.shortName')` or `t('adminApp.questions.fields.info')`)* |
 | `readiness.choicesTooFew` | fewer than two choices |
 | `readiness.choiceLabelsMissing` | choice labels missing in {languages} |
 | `readiness.questionsNotReady` | questions not ready: {questions} |
@@ -413,15 +421,15 @@ All seven locales (`da en et fi fr lb sv`). 245 owns the subtrees below; Phase 2
 | `reorder.instructions` | Drag a row by its handle, or use Move up and Move down. Questions move within their own category. Save the order to apply it. |
 | `reorder.filtersActive` | Clear the filters to reorder: the order covers every question. |
 | `reorder.unchanged` | Nothing has moved yet. |
-| `reorder.save` / `reorder.cancel` | Save order / Cancel |
+| `reorder.save` / `reorder.discard` | Save order / Discard new order |
 | `reorder.moveCategoryUp` / `Down` | Move category {category} up / Move category {category} down |
 | `reorder.moveQuestionUp` / `Down` | Move {question} up / Move {question} down |
 | `reorder.movedCategory` | Category {category}: position {position} of {count}. |
 | `reorder.movedQuestion` | {question}: position {position} of {count} in {category}. |
 | `reorder.saved` | The new order is saved. |
-| `reorder.failed` | The order could not be saved, and the previous order is unchanged. Try again, or cancel to go back to it. |
+| `reorder.failed` | The order could not be saved, and the previous order is unchanged. Try again, or discard the new order to go back to it. |
 | `reorder.stale` | Questions or categories were added or removed since this page was loaded. Reload to reorder the current list. |
-| `reorder.reload` | Reload |
+| `reorder.reload` | Reload questions |
 | `reorder.leaveTitle` | Leave without saving the order? |
 | `reorder.leaveBody` | The new order has not been saved. If you leave, the previous order stays. |
 | `reorder.leaveConfirm` | Leave without saving |
@@ -439,7 +447,7 @@ All seven locales (`da en et fi fr lb sv`). 245 owns the subtrees below; Phase 2
 | `category.created` | Category {category} added as a draft. |
 | `category.saved` | Category {category} saved. |
 | `category.conflict` | Someone changed this category after you opened it. Reload to see their version, or save again to replace it. |
-| `category.reload` | Reload |
+| `category.reload` | Reload category |
 | `category.typeChangeTitle` | Change the type of {category}? |
 | `category.typeChangeBody` | Its questions have {total} answers. Opinion questions are used in matching and Information questions are not, so the change alters what voters' results are based on. *(plural)* |
 | `category.typeChangeConfirm` | Change type |
@@ -496,7 +504,7 @@ Each is written into the contract at its recommended option.
 | # | Decision | Recommendation (applied) | Alternative | Why |
 |---|---|---|---|---|
 | Q-01 | Page's focal action | **Add category** as the one `main` button (Save order in reorder mode); Apply filters `prominent` as on the restacked lists | Make Add category `prominent` too, no `main` on the list | Creation is the page's next step; the restack demoted only filter/search submits |
-| Q-02 | Status filter values | **Visible to voters / Hidden from voters** (effective visibility; hidden covers a draft question and a published question in a draft category) | Raw flag: Published / Draft | Admins ask "what do voters see?"; the raw flag misleads under a draft category |
+| Q-02 | Status filter values | **Visible to voters / Hidden from voters / Draft**: two effective-visibility options (hidden covers a draft question and a published question in a draft category) plus the question's own draft flag, which meets MANAGE-01's literal "draft state" (revised after checker round 1) | Effective visibility only (Visible / Hidden); or the raw flag only (Published / Draft) | Admins ask both "what do voters see?" and "what is left for me to publish?"; the raw flag alone misleads under a draft category, and visibility alone does not filter by draft state |
 | Q-03 | Pagination | **None**: the whole project's questions load at once | Server pagination per category | Projects hold tens to low hundreds of questions; paging would break grouping and reordering |
 | Q-04 | Table sorting (`[241]` U-01 named this list as K9's first consumer) | **No sorting**: the list is in voters' order, which the admin edits | Sortable Type/Answers columns | A sort other than the stored order would hide the order being managed and conflict with reorder |
 | Q-05 | Where the reorder UI lives | **Phase-owned** under `lib/admin/questions/`, from `Button` + an `aria-hidden` handle; no kit directory added, guard unchanged | A generic kit `reorderList/` added to `KIT_DIRS` | One consumer today; promote to the kit when a second appears (e.g. 246's choice order) |
@@ -507,13 +515,14 @@ Each is written into the contract at its recommended option.
 | Q-10 | External id of a new category | **Generated by the server**, read-only afterwards, shown on edit | Admin types it on create | Mirrors EDIT-04 for questions; external ids are immutable by trigger |
 | Q-11 | New category's state and place | **Draft**, appended last | Published | Safe default (D6's import rule); an empty published category shows voters nothing anyway |
 | Q-12 | Unsaved-changes guard on the category page | **None in 245**; adopt 246's guard later | Build one now | EDIT-06 scopes the guard to the editor; the category form is short |
-| Q-13 | Reorder model | **Explicit reorder mode** with one Save order (one transaction), Cancel, and a leave guard | Save after every move | One save = one transaction (MANAGE-03); a failure leaves the stored order whole and the arrangement retryable |
-| Q-14 | Failed reorder save | **Keep the admin's arrangement on screen** in reorder mode, banner says stored order unchanged | Revert the screen to the stored order | Lets the admin retry without redoing the moves; Cancel gives the revert |
+| Q-13 | Reorder model | **Explicit reorder mode** with one Save order (one transaction), Discard new order, and a leave guard | Save after every move | One save = one transaction (MANAGE-03); a failure leaves the stored order whole and the arrangement retryable |
+| Q-14 | Failed reorder save | **Keep the admin's arrangement on screen** in reorder mode, banner says stored order unchanged | Revert the screen to the stored order | Lets the admin retry without redoing the moves; Discard new order gives the revert |
 | Q-15 | Publish/unpublish a single question | **No dialog**; outcome banner | ConfirmDialog for each | Reversible single-item actions; answers are kept (MODEL-04). Category-level changes, which affect many questions, do confirm |
 | Q-16 | Deleting a non-empty category | **Button stays enabled and opens an explanation dialog** | Disabled-with-reason button | MANAGE-05 says "the dialog says why" |
 | Q-17 | Type-to-confirm phrase for delete question | **External id**, fallback the default-locale name | The name always | External ids are short, stable data phrases; names are full sentences |
 | Q-18 | Category scope editing in 245 | **Elections, constituencies, entity types editable** as checkbox groups | Defer scope to 246 | The list filters by scope, so the admin needs to set it where categories are managed |
 | Q-19 | Nav/front-page placement and icon | **After Pending tasks, icon `list`** | Icon `opinion`; last position | Same icon as the other management lists; content lists before LLM tools |
+| Q-21 | Accent density of the per-row publish toggle (checker round 1) | **`color="secondary"`** on the row toggle (label and icon `#666666` / `#8c8c8c`, 5.74 / 6.25 on `base-100`); category-level toggles and every other default-variant button keep `primary`. This **departs from `[241]`'s accent rule (2)**, which makes every default-variant label `primary` | Keep `primary` on every row toggle, per `[241]` | A list of 50 questions would otherwise paint 50 accent labels beside 50 warning Delete labels, so the accent stops marking anything; the per-row toggle is a repeated action, not a focal one |
 | Q-20 | Question type labels | Ten plain labels in *Copywriting* (e.g. "Scale" for `singleChoiceOrdinal`) | Technical names | Admins are not developers; no existing catalogue labels exist |
 
 ---
