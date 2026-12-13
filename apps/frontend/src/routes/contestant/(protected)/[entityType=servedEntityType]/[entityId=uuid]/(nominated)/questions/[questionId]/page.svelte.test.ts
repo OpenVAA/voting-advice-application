@@ -101,6 +101,7 @@ const {
   goto,
   refreshAll,
   refreshEntity,
+  forgetRefresh,
   readAnswersLocked,
   track
 } = vi.hoisted(() => ({
@@ -113,7 +114,8 @@ const {
   resetUnsaved: vi.fn(),
   goto: vi.fn(),
   refreshAll: vi.fn(),
-  refreshEntity: vi.fn()
+  refreshEntity: vi.fn(),
+  forgetRefresh: vi.fn()
 }));
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
@@ -289,7 +291,7 @@ beforeEach(() => {
   });
   goto.mockResolvedValue(undefined);
   refreshAll.mockResolvedValue(undefined);
-  refreshEntity.mockResolvedValue(undefined);
+  refreshEntity.mockResolvedValue({ forget: forgetRefresh });
   readAnswersLocked.mockResolvedValue(false);
   // A write that never settles unless a case says otherwise.
   saveAnswers.mockReturnValue(new Promise(() => undefined));
@@ -481,11 +483,11 @@ describe('question page — where the main button leads', () => {
     let finishRefresh: (() => void) | undefined;
     refreshEntity.mockImplementation(
       () =>
-        new Promise<void>((resolve) => {
+        new Promise((resolve) => {
           finishRefresh = () => {
             // The other question was answered elsewhere, so the refreshed data leaves this one the last unanswered.
             box.set({ unansweredOpinionQuestions: [FIRST] });
-            resolve();
+            resolve({ forget: forgetRefresh });
           };
         })
     );
@@ -508,11 +510,31 @@ describe('question page — where the main button leads', () => {
     expect(goto).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledWith(HOME_ROUTE);
     expect(mainOf(target).disabled).toBe(false);
+    expect(
+      forgetRefresh,
+      'a navigation that happened should keep the refresh standing in for its own'
+    ).not.toHaveBeenCalled();
+  });
+
+  it('forgets the refresh when its navigation fails, so the next move reads the data again', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    goto.mockRejectedValueOnce(new Error('load failed'));
+    const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    mainOf(target).click();
+    await settle();
+
+    expect(goto).toHaveBeenCalledTimes(1);
+    expect(forgetRefresh).toHaveBeenCalledTimes(1);
+    expect(logError.mock.calls.some(([message]) => String(message).includes('load failed'))).toBe(true);
+    expect(mainOf(target).disabled).toBe(false);
   });
 
   it('leads nowhere, and keeps Cancel disabled, when a navigation began while the entity data was read', async () => {
     let finishRefresh: (() => void) | undefined;
-    refreshEntity.mockImplementation(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    refreshEntity.mockImplementation(
+      () => new Promise((resolve) => (finishRefresh = () => resolve({ forget: forgetRefresh })))
+    );
     const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
 
     mainOf(target).click();
@@ -527,12 +549,15 @@ describe('question page — where the main button leads', () => {
     await settle();
 
     expect(goto).not.toHaveBeenCalled();
+    expect(forgetRefresh).toHaveBeenCalledTimes(1);
     expect(cancelOf(target).hasAttribute('disabled')).toBe(false);
   });
 
   it('leads nowhere when the route moved to another question while the entity data was read', async () => {
     let finishRefresh: (() => void) | undefined;
-    refreshEntity.mockImplementation(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    refreshEntity.mockImplementation(
+      () => new Promise((resolve) => (finishRefresh = () => resolve({ forget: forgetRefresh })))
+    );
     const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
 
     mainOf(target).click();
@@ -544,11 +569,14 @@ describe('question page — where the main button leads', () => {
     await settle();
 
     expect(goto).not.toHaveBeenCalled();
+    expect(forgetRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('leads nowhere when the page was torn down while the entity data was read', async () => {
     let finishRefresh: (() => void) | undefined;
-    refreshEntity.mockImplementation(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    refreshEntity.mockImplementation(
+      () => new Promise((resolve) => (finishRefresh = () => resolve({ forget: forgetRefresh })))
+    );
     const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
 
     mainOf(target).click();
@@ -559,6 +587,7 @@ describe('question page — where the main button leads', () => {
     await settle();
 
     expect(goto).not.toHaveBeenCalled();
+    expect(forgetRefresh).toHaveBeenCalledTimes(1);
   });
 });
 

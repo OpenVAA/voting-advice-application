@@ -206,7 +206,8 @@ App, so neither app grows a second copy:
   (`regionLabel`, its `svelte-warning: accepted` comment). Optional `selection`
   (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
   rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
-  empty page, and `onChange(nextSet)`. The contestant list (`ContestantTable`) and the Pending tasks
+  empty page, and `onChange(nextSet)`; an optional `isSelectable(row)` leaves a row with no checkbox
+  and out of the select-all, which counts and toggles only the selectable rows. The contestant list (`ContestantTable`) and the Pending tasks
   queue both render through it; a new admin list does too, rather than writing `<table>`.
 - **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or
   organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
