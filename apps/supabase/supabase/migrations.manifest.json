@@ -135,7 +135,7 @@
     },
     {
       "file": "00033_question_drafts.sql",
-      "sha256": "24ef5aa5a0f711d1bdc5a575049127277b4bc301e8ccc40e169e192ad2f80fce"
+      "sha256": "47c9350163b66af5a3949b780e93f40d02e6f28accf79632a72640db8d1c5e23"
     },
     {
       "file": "00034_question_integrity_guards.sql",

@@ -275,7 +275,7 @@ read-permission set and write-permission set intersect. Check **9001** in
   | `anon_select_questions` | `project_open_for_voters (project_id) AND NOT draft AND NOT private.question_category_is_draft (category_id)` |
   | `authenticated_select_questions` | `(NOT draft AND NOT private.question_category_is_draft (category_id) AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
 
-  `22-content-policies.test.sql` § 6 pins the shape; `78-question-drafts.test.sql` proves the role matrix.
+  `22-content-policies.test.sql` § 6 pins the shape; `80-question-drafts.test.sql` proves the role matrix.
 
 `accounts` is **not** an exemption and must never become one: `authenticated_select_accounts` routes
 through `public.user_has_account_grant(uuid)`, a grant-EXISTENCE predicate, while `admin_update_accounts`

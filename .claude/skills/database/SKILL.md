@@ -34,9 +34,9 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 88 pgTAP files: 87 declare plans summing to 3972, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (83,074 lines in all; measured 2026-12-13, Phase 244)
-- Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
+- 90 pgTAP files: 89 declare plans summing to 4030, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (84,374 lines in all; measured 2026-12-13, restack on `akita-ship-wip`)
+- Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
 
@@ -101,7 +101,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - Question edit protection prevents a change of type, choices or a ranking or multiple-choice
      question's `custom_data` `minSelections`/`maxSelections` that would invalidate existing answers
      (`validate_question_type_change`, SQLSTATE `OV012` for every refusal and every writer); only those
-     two `custom_data` keys are compared, and only for those two types (migration `00028`).
+     two `custom_data` keys are compared, and only for those two types (migrations `00028` and `00034`).
      Consequence for rankings: once any entity has stored an answer to a ranking question with
      neither `minSelections` nor `maxSelections`, adding a choice is refused (the stored complete ranking would no longer
      rank every choice; "Ranking answer ranks fewer choices than the question requires"). The edit
@@ -1200,7 +1200,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      each rolling back the call: `<key> must be a JSON array of references`; `<key> names a row that is
      not one of the item's project's <key>`; `<key> and <column> are given together`. The scope block is
      gated by `scope_link_collections`, so on a `constituency_groups` item `constituencies` keeps its
-     join meaning above. `80-bulk-import-question-scope-links.test.sql` pins it. The question interchange
+     join meaning above. `82-bulk-import-question-scope-links.test.sql` pins it. The question interchange
      format of `@openvaa/app-shared` (`packages/app-shared/src/data/interchange/`) writes scopes through
      these keys: `toBulkImportItems` turns a file's `elections` / `constituencies` references into them,
      never into the id columns, which the format forbids.
@@ -1854,7 +1854,7 @@ updated. Measured on this date (the new file counted on disk before it was stage
 `81-question-integrity-guards` and `82-bulk-import-question-scope-links` (akita holds `78-category-type` and
 `79-admin-job-store`). `enforce_row_version` leaves akita's `merge_question_custom_data_locale` unchecked, pinned in
 `81-question-integrity-guards.test.sql`. The per-phase entries below name the new numbers; their measured counts
-are those of their date. Counts: RESTACK_COUNTS.
+are those of their date. Counts: pgTAP files 90 planning 4030 assertions, migrations and manifest entries 35.
 
 **Updated 2026-12-13** (review leftovers): a ranking choice id is blank as `private.blank_trimmed` judges it.
 Migration `00029_ranking_choice_id_blank_trimmed.sql` re-issues `validate_question_choices` with the
