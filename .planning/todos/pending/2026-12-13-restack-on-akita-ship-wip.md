@@ -6,6 +6,12 @@ when: after Wave B closes (Phases 241 and 244 complete with 241-full and 244-ful
 source: operator decision relayed by the akita review-fix session (session_011oCVHYEx5HhUR4MfpVzPK2), 2026-12-13
 ---
 
+## Status
+
+The restack is done (2026-12-13): merge commit `0b56b57c9` of `42560169a` into `2837d4457`, renumbering and the
+semantic checks below applied, every gate green and the full E2E run `restack-full` 1044/1044 against an expected
+1044. See `.planning/workstreams/admin-content/restack/RESTACK.md`. The deferred fixes below remain open.
+
 ## Base
 
 `origin/akita-ship-wip` at `42560169a` or later (fully gated, full E2E `review-fix-akita-full` 1029/1029).
