@@ -17,7 +17,7 @@ test('Should return null for invalid date', () => {
 });
 
 test('Should have constituencyGroups', () => {
-  const groupIds = {
+  const groupIds: Record<string, Array<string>> = {
     'election-1': ['constituencyGroup-1', 'constituencyGroup-2'],
     'election-2': ['constituencyGroup-3'],
     'election-3': ['constituencyGroup-4']

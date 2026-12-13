@@ -47,7 +47,7 @@ test('Should have all explicit organizations and their data and nominations', ()
 
     // Alliances
     const allianceCount =
-      allNominationData.filter((a) => a.organizations.map((o) => o.entityId).includes(objData.id))?.length ?? 0;
+      allNominationData.filter((a) => (a.organizations ?? []).map((o) => o.entityId).includes(objData.id))?.length ?? 0;
     expect(obj.alliances.length, 'To belong to a correct number of alliances').toBe(allianceCount);
 
     // Factions
