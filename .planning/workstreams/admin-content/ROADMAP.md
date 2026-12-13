@@ -89,7 +89,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
   2. An admin moving through the existing Admin pages meets one button, input and select style and kit dialogs everywhere; a check finds no raw `btn`/`input`/`select` markup outside the kit and no hand-assembled dialog.
   3. Kit components change colour with a project's DaisyUI theme variables (semantic colours only); any external library is importable only from `lib/admin/components/**`, a lint rule refuses it elsewhere (seen failing), and the voter app's chunks and global CSS are unchanged by it.
   4. An E2E axe project scans every Admin App page in light and dark scheme and reports no violation, and the phase closes on a green full E2E run.
-**Plans**: 10 plans in 6 waves, run one at a time in the worktree `/home/user/wt-241`
+**Plans**: 11 plans in 7 waves (241-11 a verification gap closure), run one at a time in the worktree `/home/user/wt-241`
 
 Plans:
 - [x] 241-01-PLAN.md — phase scripts (`e2e-hold.sh`, `project-pins.mjs`, `testid-diff.sh`), `adminApp.kit.json` in 7 locales, FormField, CheckboxGroup, LocalizedField, ErrorSummary (wave 1)
@@ -102,6 +102,7 @@ Plans:
 - [x] 241-08-PLAN.md — contestant page and its components on the kit (wave 4)
 - [x] 241-09-PLAN.md — `admin-a11y-scan` E2E project, markup guard in `lint:check`, admin-kit skill reference (wave 5)
 - [x] 241-10-PLAN.md — phase full E2E run `241-full` (wave 6)
+- [ ] 241-11-PLAN.md — gap closure from verification: LanguageSelector on the kit's select field (KIT-03 one select style; WCAG 2.5.3 label in name), targeted admin-access + admin-a11y-scan (wave 7)
 **UI hint**: yes
 
 ### Phase 242: Draft Questions and Categories
@@ -226,7 +227,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 240. Admin Component Audit and Library Decision | v2.21 | 3/3 | Complete | 2026-12-13 |
-| 241. Admin Kit and Existing Pages Migrated | v2.21 | 10/10 | In progress | - |
+| 241. Admin Kit and Existing Pages Migrated | v2.21 | 10/11 | In progress | - |
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
