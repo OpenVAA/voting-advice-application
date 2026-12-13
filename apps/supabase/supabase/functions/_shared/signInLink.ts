@@ -148,9 +148,11 @@ export async function mintAccountLink(
  *
  * Asked a verification with an invalid token and a `redirect_to`, the auth service answers a redirect either to the requested URL, when its allowlist admits it, or to its own site URL, when it does not. The query and the fragment of the `Location` carry the service's error text and are not compared.
  *
+ * The service matches its allowlist against the text of the URL, where a wildcard host entry also covers `<host>?<text>.<listed host>/<listed path>`, a URL on another host. A requested URL is therefore admitted only when it is written as a parser reads it: its origin and its path and nothing else.
+ *
  * @param requested - The confirm page URL the service was asked to redirect to
  * @param location - The `Location` header of its answer, or null when there was none
- * @returns True only when the `Location` has the requested URL's origin and the requested URL's path
+ * @returns True only when the requested URL is exactly its own origin and path, and the `Location` has that origin and that path
  */
 export function isRedirectAdmitted({
   requested,
@@ -168,5 +170,6 @@ export function isRedirectAdmitted({
   } catch {
     return false;
   }
+  if (`${asked.origin}${asked.pathname}` !== requested) return false;
   return answered.origin === asked.origin && answered.pathname === asked.pathname;
 }

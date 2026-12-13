@@ -8,7 +8,7 @@
 --
 -- `project_id` is nullable and its foreign key is ON DELETE SET NULL, so feedback outlives the project it is about. The two go together: SET NULL into a NOT NULL column would make the project delete fail.
 --
--- The `enforce_feedback_project` trigger requires `project_id` at insert time. The API roles have no feedback UPDATE policy, so for them a NULL project arises only through ON DELETE SET NULL; the service role and the owner can still write one by UPDATE.
+-- The `enforce_feedback_project` trigger requires `project_id` at insert time and refuses an archived project. The API roles have no feedback UPDATE policy, so for them a NULL project arises only through ON DELETE SET NULL; the service role and the owner can still write one by UPDATE.
 --
 -- A null project_id makes the project-scoped predicates of `admin_select_feedback` and `admin_delete_feedback` (302-rls.sql) null, so each carries a second disjunct that admits a global-scope grant holder when `project_id IS NULL`. Only such a holder can read or delete an orphaned row.
 --------------------------------------------------------------------------------
@@ -129,11 +129,11 @@ FROM
   authenticated;
 
 --------------------------------------------------------------------------------
--- A feedback row must name its project when inserted
+-- A feedback row must name a project that is not archived when inserted
 --
--- The INSERT policies are `WITH CHECK (true)`, so this trigger is what refuses a NULL `project_id`, for every caller. It is INSERT-only because the foreign key's ON DELETE SET NULL is itself an UPDATE, which an UPDATE guard would refuse. A NULL project therefore still arises through ON DELETE SET NULL, and through an UPDATE by the service role or the owner; the API roles have no feedback UPDATE policy.
+-- The INSERT policies are `WITH CHECK (true)`, so this trigger is what refuses a NULL `project_id` (23502) and a project whose lifecycle status is `archived` (OV105), for every caller. A suspended project still takes feedback. SECURITY DEFINER because `public.projects` has no anon policy; the function reads one status and returns no row data. It is INSERT-only because the foreign key's ON DELETE SET NULL is itself an UPDATE, which an UPDATE guard would refuse. A NULL project therefore still arises through ON DELETE SET NULL, and through an UPDATE by the service role or the owner; the API roles have no feedback UPDATE policy. A project that does not exist is left to the foreign key.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN
@@ -145,9 +145,22 @@ BEGIN
             COLUMN = 'project_id';
   END IF;
 
+  IF EXISTS (SELECT 1 FROM public.projects p WHERE p.id = NEW.project_id AND p.status = 'archived') THEN
+    RAISE EXCEPTION 'The project is archived and takes no feedback'
+      USING ERRCODE = 'OV105';
+  END IF;
+
   RETURN NEW;
 END;
 $$;
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_feedback_project ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
 
 CREATE TRIGGER enforce_feedback_project
 BEFORE INSERT ON public.feedback FOR EACH ROW

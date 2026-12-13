@@ -164,6 +164,10 @@
     {
       "file": "00029_tenancy_data_model.sql",
       "sha256": "73555b59c33231b70d476f20ce87ccb5967143f94a2d441d7793c07305e59d8c"
+    },
+    {
+      "file": "00030_feedback_refused_when_archived.sql",
+      "sha256": "c4adb1d7b1f987ab8b19a792f33d01e743e34dbc7aef0e2faa570c5abfc7344c"
     }
   ]
 }

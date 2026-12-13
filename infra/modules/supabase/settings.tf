@@ -22,7 +22,7 @@ locals {
     if local.auth_smtp_sent || k != "rate_limit_email_sent"
   }
 
-  # The origins a sign-in link may redirect to: the public origin and, with a tenant zone, any one label under it.
+  # The origins a sign-in link may redirect to: the public origin and, with a tenant zone, any one label under it. The wildcard entry is matched as text and is not the boundary of a tenant host.
   redirect_origins = concat([var.public_origin], [for zone in [var.tenant_zone] : "https://*.${zone}" if zone != null])
 
   # The site address is the public origin. The redirect allow list is each redirect origin followed by each callback path, the public origin's entries first.

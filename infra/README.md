@@ -745,9 +745,16 @@ https://*.<tenant_zone>/*/auth/confirm
 
 "One wildcard redirect entry" is read here as one wildcard host whose list does not grow with the
 number of projects, not as a single entry ending in `/**`: the path stays pinned to the confirm
-page. The auth service's `*` stops at a dot and at a slash, so the entries admit exactly one label
-in front of the zone, with or without one locale prefix, and nothing else on that host. A new
-subdomain needs no change of the settings.
+page. The auth service's `*` stops at a dot and at a slash, so of the zone's own hosts the entries
+admit exactly one label in front of the zone, with or without one locale prefix, and nothing else
+on that host. A new subdomain needs no change of the settings.
+
+The entries are not the boundary of a tenant host. The service matches the text of the URL and its
+`*` does not stop at a query mark, so `https://<host>?<text>.<tenant_zone>/auth/confirm` is admitted
+too, and a browser opens it on `<host>`, which can be an address written in hexadecimal. Code that
+takes a redirect target from a request parses it and checks its host against the project's
+registered hosts before the auth service is asked; `isRedirectAdmitted` of the `account-access`
+function refuses any requested URL that is more than its own origin and path.
 
 `site_url` and the Edge Functions' `SITE_URL` stay the public origin. The plan of a Supabase root
 that sets the input shows one change, `uri_allow_list` inside the auth settings, and
@@ -759,7 +766,8 @@ Not yet observed on a hosted project:
 
 - that the hosted API accepts a redirect entry with a wildcard in its host;
 - that the hosted auth service's version matches the wildcard as the entries assume: one label
-  for a `*` in the host, one path segment for a `*` in the path.
+  for a `*` in the host, one path segment for a `*` in the path;
+- whether the hosted auth service admits a host that ends at a query mark, as the local one does.
 
 ### Deploy role
 
