@@ -168,6 +168,10 @@
     {
       "file": "00030_feedback_refused_when_archived.sql",
       "sha256": "c4adb1d7b1f987ab8b19a792f33d01e743e34dbc7aef0e2faa570c5abfc7344c"
+    },
+    {
+      "file": "00031_authority_queue_and_audit.sql",
+      "sha256": "f56b4c9e0cc413f02d0fd75274b26dcfc44cbec4fb17f1019de4ef625346dc2d"
     }
   ]
 }
