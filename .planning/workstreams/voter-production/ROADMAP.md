@@ -134,7 +134,7 @@ Plans:
   3. A video of any aspect ratio takes its shape from its own metadata once loaded, and the page does not shift when it loads
   4. Before the voter presses play, a muted, looping, inline waiting video can play; under reduced motion, data saving or blocked autoplay the poster shows instead, and the voter can always pause it
   5. When the browser rejects `play()`, the voter sees a usable play control and the error is reported, not swallowed
-**Plans**: 14 plans
+**Plans**: 15 plans
 Plans:
 - [ ] 221-01-PLAN.md — Reword VIDEO-03 / SC 3; write 221-AUDIT.md (findings A1–A35, decisions)
 - [ ] 221-02-PLAN.md — `VideoContent` waitingSources/alignment/optional aspectRatio; `video.waitingLoop`/`video.startMode` settings, schema, docs
@@ -145,11 +145,12 @@ Plans:
 - [ ] 221-07-PLAN.md — Pure sizing (`videoSizing.ts`) and cue (`videoCues.ts`) helpers
 - [ ] 221-08-PLAN.md — Split: tracking and error-watchdog classes; shell delegates
 - [ ] 221-09-PLAN.md — Split: `VideoControls`, a11y fixes, the player mount test
-- [ ] 221-10-PLAN.md — Play button, filtered rejection reporting, click-to-play, waiting loop element, settings from Layout
-- [ ] 221-11-PLAN.md — Loop pause toggle with session persistence; loop gate E2E (reduced motion, saveData, kill switch, phone)
-- [ ] 221-12-PLAN.md — Container-query sizing: measured ratio, fitted cover with alignment, no-shift E2E
-- [ ] 221-13-PLAN.md — CI-only WebKit video project + wiring guard; component docs; UI review checkpoint
-- [ ] 221-14-PLAN.md — Audit closure, visual baselines, phase full-suite run
+- [ ] 221-10-PLAN.md — Play button, filtered rejection reporting, `startMode` prop, waiting loop element, mute rules, load token
+- [ ] 221-11-PLAN.md — Settings from Layout (`startMode`, `waitingLoop`) with click-mode E2E; error panel a11y (A10, A18)
+- [ ] 221-12-PLAN.md — Loop pause toggle with session persistence; loop gate E2E (reduced motion, saveData, kill switch, phone)
+- [ ] 221-13-PLAN.md — Container-query sizing: measured ratio, fitted cover with alignment, no-shift E2E
+- [ ] 221-14-PLAN.md — CI-only WebKit video project + wiring guard; component docs; UI review checkpoint
+- [ ] 221-15-PLAN.md — Audit closure, visual baselines, phase full-suite run, CI WebKit result
 **UI hint**: yes
 
 ### Phase 222: App-Rendered Captions
@@ -257,7 +258,7 @@ Plans:
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 0/TBD | Not started | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
-| 221. Video Audit and Player Rework | v2.20 | 0/14 | Not started | - |
+| 221. Video Audit and Player Rework | v2.20 | 0/15 | Not started | - |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
