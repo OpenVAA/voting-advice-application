@@ -1,0 +1,25 @@
+# The exact findings `node scripts/assert-admin-kit-markup.mjs --self-test` must report against
+# `assert-admin-kit-markup.input.svelte`, in line order, one `path:line: rule` per line. Every tag of the
+# fixture's POSITIVE block, the script block's `alert(` call and the `.ts` segment's `window.alert(` call are
+# here exactly once; no line of its NEGATIVE block, of the login page's two boolean-`hidden` inputs, of the
+# kit directory's segment or of the header comment is here, so a guard that reported a hidden input, a
+# component, a commented-out tag, a semantic colour or a kit file would differ from this file.
+scripts/fixtures/assert-admin-kit-markup.input.svelte:15: alert-call
+scripts/fixtures/assert-admin-kit-markup.input.svelte:21: raw-button
+scripts/fixtures/assert-admin-kit-markup.input.svelte:22: btn-class
+scripts/fixtures/assert-admin-kit-markup.input.svelte:23: btn-class
+scripts/fixtures/assert-admin-kit-markup.input.svelte:24: btn-class
+scripts/fixtures/assert-admin-kit-markup.input.svelte:25: raw-select
+scripts/fixtures/assert-admin-kit-markup.input.svelte:26: raw-textarea
+scripts/fixtures/assert-admin-kit-markup.input.svelte:27: raw-input
+scripts/fixtures/assert-admin-kit-markup.input.svelte:28: raw-input
+scripts/fixtures/assert-admin-kit-markup.input.svelte:31: raw-input
+scripts/fixtures/assert-admin-kit-markup.input.svelte:32: raw-dialog
+scripts/fixtures/assert-admin-kit-markup.input.svelte:33: raw-modal
+scripts/fixtures/assert-admin-kit-markup.input.svelte:34: raw-modal
+scripts/fixtures/assert-admin-kit-markup.input.svelte:35: raw-modal
+scripts/fixtures/assert-admin-kit-markup.input.svelte:36: dialog-confirmation
+scripts/fixtures/assert-admin-kit-markup.input.svelte:39: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:40: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:41: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:75: alert-call
