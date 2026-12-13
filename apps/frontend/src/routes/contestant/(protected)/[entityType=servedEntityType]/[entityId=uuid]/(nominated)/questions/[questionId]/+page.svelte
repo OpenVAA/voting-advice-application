@@ -421,7 +421,7 @@ A write refused because the entity was changed elsewhere since it was read says 
             <Input
               type={customData.disableMultilingual ? 'textarea' : 'textarea-multilingual'}
               label={t('contestantApp.questions.openAnswerPrompt')}
-              value={answer?.info ?? stager.heldInfo(question.id)}
+              value={answer?.info ?? (stager.heldInfo(question.id) as NonNullable<typeof answer>['info'])}
               locked={answersLocked}
               onShadedBg
               commitOn="input"

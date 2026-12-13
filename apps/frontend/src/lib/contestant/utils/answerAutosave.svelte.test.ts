@@ -517,16 +517,16 @@ describe('createOpinionAnswerStager', () => {
 
   it('deletes the stored answer of an emptied ranking and holds its open answer for the next ranking', () => {
     const { stager, stage, setSaved, setDraft } = stagerSetup();
-    setSaved('r', { value: ['a', 'b', 'c'], info: 'because' });
-    setDraft('r', { value: ['a', 'b', 'c'], info: 'because' });
+    setSaved('r', { value: ['a', 'b', 'c'], info: { en: 'because' } });
+    setDraft('r', { value: ['a', 'b', 'c'], info: { en: 'because' } });
     expect(stager.stageValue(RANKING, [])).toBe(true);
     flushSync();
     expect(stage).toHaveBeenCalledExactlyOnceWith('r', null);
-    expect(stager.heldInfo('r')).toBe('because');
+    expect(stager.heldInfo('r')).toEqual({ en: 'because' });
 
     stager.stageValue(RANKING, ['c', 'b', 'a']);
     flushSync();
-    expect(stage).toHaveBeenLastCalledWith('r', { value: ['c', 'b', 'a'], info: 'because' });
+    expect(stage).toHaveBeenLastCalledWith('r', { value: ['c', 'b', 'a'], info: { en: 'because' } });
     expect(stager.holds()).toBe(false);
   });
 

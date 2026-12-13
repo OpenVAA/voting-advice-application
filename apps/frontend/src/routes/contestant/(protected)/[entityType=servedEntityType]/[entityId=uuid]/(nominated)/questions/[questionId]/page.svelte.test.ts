@@ -232,7 +232,11 @@ vi.mock('#lib/dynamic-components/questionHeading/index.ts', () => ({ QuestionHea
 /** The props the page last handed the answer input, through which a case chooses an answer, the number of radio buttons the stub puts into the page, and the `focus` the stub exports, as the real input does. */
 const answerInput = vi.hoisted(() => ({
   props: undefined as
-    | { onChange: (change: { value: unknown; question: unknown }) => void; warnUnmetConstraint?: boolean; valid?: boolean }
+    | {
+        onChange: (change: { value: unknown; question: unknown }) => void;
+        warnUnmetConstraint?: boolean;
+        valid?: boolean;
+      }
     | undefined,
   radios: 0,
   focus: vi.fn()
