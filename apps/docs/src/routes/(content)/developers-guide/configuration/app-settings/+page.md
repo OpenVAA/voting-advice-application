@@ -59,6 +59,8 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `header.showFeedback`                                      | `true`                                     | boolean                                                                                |
 | `header.showHelp`                                          | `true`                                     | boolean                                                                                |
 | `header.background`                                        | `'base-300'`                               | `base-100`, `base-200` or `base-300`                                                   |
+| `video.waitingLoop`                                        | `true`                                     | `true` or `false`                                                                      |
+| `video.startMode`                                          | `'autoplay'`                               | `autoplay` or `click`                                                                  |
 | `entities.hideIfMissingAnswers.candidate`                  | `true`                                     | boolean                                                                                |
 | `entities.hideIfMissingAnswers.organization`               | `false`                                    | boolean                                                                                |
 | `entities.showAllNominations`                              | `true`                                     | boolean                                                                                |
