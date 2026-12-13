@@ -32,8 +32,8 @@ const LOCKED_MODULES = terraformChecksArray('LOCKED_MODULES');
 const EXAMPLE_ROOTS = REQUIRED_ROOTS.filter((root) => root.startsWith('infra/envs/example/'));
 
 /**
- * The layout of a tree: its roots, each holding a `main.tf`, the roots with a tests directory, its modules with whether
- * each has a tests directory, and directories that hold no `.tf` file.
+ * The layout of a tree: its roots, each holding a `main.tf`, and the roots with a tests directory.
+ * It also lists its modules, each with whether it has a tests directory, and directories that hold no `.tf` file.
  */
 type Tree = {
   roots: Array<string>;
