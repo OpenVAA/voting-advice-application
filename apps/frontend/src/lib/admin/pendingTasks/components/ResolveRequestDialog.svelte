@@ -31,8 +31,10 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
 
 <script lang="ts">
   import { MAX_ACTION_MEMBERS } from '@openvaa/app-shared';
+  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import CreatePartyDialog from './CreatePartyDialog.svelte';
   import { nameText } from '../subject';
@@ -53,7 +55,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   const parentId = `${uid}-parent`;
   const reasonId = `${uid}-reason`;
 
-  let modalRef = $state<Modal | undefined>();
+  let modalRef = $state<AdminDialog | undefined>();
   let createRef = $state<CreatePartyDialog | undefined>();
   let row = $state<RequestGroupRow | null>(null);
   let checked = $state<Array<string>>([]);
@@ -68,6 +70,14 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
     (row?.members ?? [])
       .filter(({ nomination_id }) => checked.includes(nomination_id))
       .map(({ nomination_id, version }) => ({ id: nomination_id, version }))
+  );
+  const memberOptions = $derived(
+    (row?.members ?? []).map((member) => ({
+      value: member.nomination_id,
+      label: `${nameText(member.contestant_name, ctx.locale, noName)} ${nameText(member.constituency.name, ctx.locale, noName)}`,
+      disabled: pending,
+      rowTestId: `${TEST_ID}-member`
+    }))
   );
   const none = $derived(members.length === 0);
   const tooMany = $derived(members.length > MAX_ACTION_MEMBERS);
@@ -116,7 +126,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
 </script>
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->
-<Modal
+<AdminDialog
   bind:this={modalRef}
   title={row
     ? t('adminApp.pendingTasks.resolve.title', {
@@ -124,71 +134,55 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
         election: nameText(row.election.name, ctx.locale, noName)
       })
     : ''}
-  closeOnBackdropClick={false}
   data-testid={TEST_ID}>
   {#if row}
-    <div class="gap-md flex flex-col">
-      <fieldset class="gap-xs flex flex-col">
-        <legend class="font-bold">{t('adminApp.pendingTasks.resolve.members')}</legend>
-        {#each row.members as member (member.nomination_id)}
-          <label class="gap-sm flex items-center" data-testid="{TEST_ID}-member">
-            <input
-              type="checkbox"
-              class="checkbox"
-              value={member.nomination_id}
-              bind:group={checked}
-              disabled={pending} />
-            <span class="font-bold">{nameText(member.contestant_name, ctx.locale, noName)}</span>
-            <span>{nameText(member.constituency.name, ctx.locale, noName)}</span>
-          </label>
+    <CheckboxGroup
+      legend={t('adminApp.pendingTasks.resolve.members')}
+      options={memberOptions}
+      bind:selected={checked}
+      error={none ? t('adminApp.pendingTasks.resolve.noneSelected') : undefined} />
+    {#if row.members.length > MAX_ACTION_MEMBERS}
+      <StatusBanner
+        mode="static"
+        tone="warning"
+        message={t('adminApp.pendingTasks.resolve.limit', { max: MAX_ACTION_MEMBERS })}
+        data-testid="{TEST_ID}-limit" />
+    {/if}
+
+    {#if choices}
+      <FormField
+        kind="select"
+        id={parentId}
+        label={t(isAlliance ? 'adminApp.pendingTasks.resolve.alliance' : 'adminApp.pendingTasks.resolve.party')}
+        required
+        bind:value={parentChoice}
+        disabled={pending}
+        data-testid="{TEST_ID}-parent">
+        <option value="">{t('adminApp.pendingTasks.resolve.choose')}</option>
+        {#each choices as choice (choice.id)}
+          <option value={choice.id}>{nameText(choice.name, ctx.locale, noName)}</option>
         {/each}
-        {#if none}
-          <p class="text-warning">{t('adminApp.pendingTasks.resolve.noneSelected')}</p>
-        {/if}
-        {#if row.members.length > MAX_ACTION_MEMBERS}
-          <p class="text-warning" data-testid="{TEST_ID}-limit">
-            {t('adminApp.pendingTasks.resolve.limit', { max: MAX_ACTION_MEMBERS })}
-          </p>
-        {/if}
-      </fieldset>
+      </FormField>
+    {:else}
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={t('adminApp.pendingTasks.resolve.parentsFailed')}
+        data-testid="{TEST_ID}-no-parents" />
+    {/if}
 
-      {#if choices}
-        <div class="gap-xs flex flex-col">
-          <label for={parentId} class="font-bold"
-            >{t(isAlliance ? 'adminApp.pendingTasks.resolve.alliance' : 'adminApp.pendingTasks.resolve.party')}</label>
-          <select
-            id={parentId}
-            class="select select-bordered w-full"
-            required
-            bind:value={parentChoice}
-            disabled={pending}
-            data-testid="{TEST_ID}-parent">
-            <option value="">{t('adminApp.pendingTasks.resolve.choose')}</option>
-            {#each choices as choice (choice.id)}
-              <option value={choice.id}>{nameText(choice.name, ctx.locale, noName)}</option>
-            {/each}
-          </select>
-        </div>
-      {:else}
-        <p class="text-error" data-testid="{TEST_ID}-no-parents">{t('adminApp.pendingTasks.resolve.parentsFailed')}</p>
-      {/if}
-
-      {#if row.parent_required}
-        <p class="text-warning">{t('adminApp.pendingTasks.parentRequired.group')}</p>
-      {:else}
-        <div class="gap-xs flex flex-col">
-          <label for={reasonId} class="font-bold">{t('adminApp.pendingTasks.bulk.reason')}</label>
-          <textarea
-            id={reasonId}
-            class="textarea textarea-bordered w-full"
-            maxlength={MAX_REASON_LENGTH}
-            rows="3"
-            bind:value={reason}
-            disabled={pending}
-            data-testid="{TEST_ID}-reason"></textarea>
-        </div>
-      {/if}
-    </div>
+    {#if row.parent_required}
+      <StatusBanner mode="static" tone="warning" message={t('adminApp.pendingTasks.parentRequired.group')} />
+    {:else}
+      <FormField
+        kind="textarea"
+        id={reasonId}
+        label={t('adminApp.pendingTasks.bulk.reason')}
+        maxlength={MAX_REASON_LENGTH}
+        bind:value={reason}
+        disabled={pending}
+        data-testid="{TEST_ID}-reason" />
+    {/if}
   {/if}
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
@@ -232,7 +226,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
         data-testid="{TEST_ID}-cancel" />
     </div>
   {/snippet}
-</Modal>
+</AdminDialog>
 
 {#if row}
   <!-- bind: keep — createRef is a $state single ref; opened from the create button -->

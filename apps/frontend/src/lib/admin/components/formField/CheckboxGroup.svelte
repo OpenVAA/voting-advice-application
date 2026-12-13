@@ -12,7 +12,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
 ### Properties
 
 - `legend`: the group's legend.
-- `options`: `{ value, label, disabled?, testId? }` per checkbox.
+- `options`: `{ value, label, disabled?, testId?, rowTestId? }` per checkbox; `testId` goes on the checkbox, `rowTestId` on the label row that holds it.
 - `selected`: the checked values, bindable. Default: `[]`
 - `name`: the `name` of every checkbox.
 - `selectAll`: `{ label, testId? }` of the select-all row. Without it, there is none.
@@ -98,7 +98,7 @@ A list of checkboxes in a `<fieldset>` named by its `<legend>`, each posting its
 
 {#snippet optionRows()}
   {#each options as option (option.value)}
-    <label class={rowClass}>
+    <label class={rowClass} data-testid={option.rowTestId}>
       <input
         type="checkbox"
         class={boxClass}

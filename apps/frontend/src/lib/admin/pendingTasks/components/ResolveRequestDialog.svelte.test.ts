@@ -154,7 +154,7 @@ describe('ResolveRequestDialog', () => {
     const boxes = memberBoxes(target);
     expect(boxes.filter((box) => box.checked).length).toBe(1000);
     expect(boxes[1000].checked).toBe(false);
-    expect(one(target, `${ID}-limit`).textContent).toBe('adminApp.pendingTasks.resolve.limit{"max":1000}');
+    expect(one(target, `${ID}-limit`).textContent?.trim()).toBe('adminApp.pendingTasks.resolve.limit{"max":1000}');
 
     chooseParent(target, 'p1');
     boxes[1000].click();

@@ -20,6 +20,10 @@ export type CheckboxGroupOption = {
    * The `data-testid` of the option's checkbox.
    */
   testId?: string;
+  /**
+   * The `data-testid` of the option's row, the label that holds the checkbox and its text.
+   */
+  rowTestId?: string;
 };
 
 /**

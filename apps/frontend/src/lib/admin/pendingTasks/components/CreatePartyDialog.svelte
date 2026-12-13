@@ -40,8 +40,9 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
 
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
+  import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { outcomeKey } from '../labels';
@@ -67,7 +68,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
 
   const TEST_ID = 'admin-create-party';
 
-  let modalRef = $state<Modal | undefined>();
+  let modalRef = $state<AdminDialog | undefined>();
   let values = $state<EntityProfileFieldValues>({ text: {}, byLocale: {} });
   let color = $state<string | null>(null);
   let logo = $state<ImageWithFile | null>(null);
@@ -184,48 +185,46 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
 </script>
 
 <!-- bind: keep — modalRef is a $state single ref; read in event handlers -->
-<Modal
+<AdminDialog
   bind:this={modalRef}
   title={t(
     entity === 'party'
       ? 'adminApp.pendingTasks.createParty.titleParty'
       : 'adminApp.pendingTasks.createParty.titleAlliance'
   )}
-  closeOnBackdropClick={false}
-  holdOpen={pending}
+  {pending}
   onClose={handleClose}
   data-testid={TEST_ID}>
-  <div class="gap-md flex flex-col">
-    <EntityProfileFields
-      type="organization"
-      {values}
-      nameEditable={logoFailedFor === null}
-      requiredLocale={defaultLocale}
-      onNameChange={handleNameChange}
-      color={{
-        value: color,
-        onChange: (value) => (color = typeof value === 'string' && value ? value : null),
-        onErrorChange: (error) => (colorError = error)
-      }}
-      image={entity === 'party'
-        ? {
-            value: logo,
-            onChange: (value) => (logo = value ? (value as ImageWithFile) : null),
-            locked: logoFailedFor !== null
-          }
-        : undefined}
-      testIdPrefix="{TEST_ID}-" />
-    <p role="status" aria-live="polite" class="text-error" data-testid="{TEST_ID}-problem">
-      {problem ? t(problem) : ''}
-    </p>
-    {#if logoFailedFor}
-      {@const href = partyHref(logoFailedFor)}
-      <p role="alert" class="text-warning" data-testid="{TEST_ID}-logo-failed">
-        {t('adminApp.pendingTasks.createParty.logoFailed')}
-        {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
-      </p>
-    {/if}
-  </div>
+  <EntityProfileFields
+    type="organization"
+    {values}
+    nameEditable={logoFailedFor === null}
+    requiredLocale={defaultLocale}
+    onNameChange={handleNameChange}
+    color={{
+      value: color,
+      onChange: (value) => (color = typeof value === 'string' && value ? value : null),
+      onErrorChange: (error) => (colorError = error)
+    }}
+    image={entity === 'party'
+      ? {
+          value: logo,
+          onChange: (value) => (logo = value ? (value as ImageWithFile) : null),
+          locked: logoFailedFor !== null
+        }
+      : undefined}
+    testIdPrefix="{TEST_ID}-" />
+  <StatusBanner mode="live" tone="error" message={problem ? t(problem) : undefined} data-testid="{TEST_ID}-problem" />
+  {#if logoFailedFor}
+    {@const href = partyHref(logoFailedFor)}
+    <StatusBanner
+      mode="alert"
+      tone="warning"
+      message={t('adminApp.pendingTasks.createParty.logoFailed')}
+      data-testid="{TEST_ID}-logo-failed">
+      {#if href}<a class="link" {href}>{t('adminApp.pendingTasks.createParty.openParty')}</a>{/if}
+    </StatusBanner>
+  {/if}
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if logoFailedFor}
@@ -264,4 +263,4 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
       {/if}
     </div>
   {/snippet}
-</Modal>
+</AdminDialog>

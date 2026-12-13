@@ -60,6 +60,20 @@ describe('CheckboxGroup', () => {
     await expectNoAxeViolations(target);
   });
 
+  it("puts an option's row test id on the label that holds its checkbox and text", () => {
+    const target = render({
+      legend: 'Letters',
+      options: OPTIONS.map((option) => ({ ...option, rowTestId: 'row' }))
+    });
+    const rows = [...target.querySelectorAll('[data-testid="row"]')];
+    expect(rows.map((row) => [row.tagName, row.textContent?.trim()])).toEqual([
+      ['LABEL', 'Alpha'],
+      ['LABEL', 'Beta'],
+      ['LABEL', 'Gamma']
+    ]);
+    expect(rows[1].querySelector('input[type="checkbox"]')).toBe(box(target, 'opt-b'));
+  });
+
   it('updates the selection and calls onChange when an option is toggled', async () => {
     const onChange = vi.fn();
     const target = render({ legend: 'Letters', options: OPTIONS, onChange });
