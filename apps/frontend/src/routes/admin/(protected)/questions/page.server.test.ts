@@ -1,6 +1,8 @@
 /**
  * The questions list's load: no read for a user the protected layout does not admit; for an admitted admin the project's categories and questions as the writer read them, the answer counts as a plain object, the parsed filter query, and the elections with their constituency ids and the constituencies in the request locale. A counts failure keeps the list; a rows failure answers `error` without throwing.
  *
+ * The publish actions: each runs the admin gate before the form is read, refuses malformed input with 400 before any read, re-reads the row and re-checks readiness before a publish, writes with the version it just read, retries once after a `changed` and then refuses, and answers every outcome as a code.
+ *
  * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,24 +12,42 @@ const mocks = vi.hoisted(() => {
   const questionAnswerCounts = vi.fn();
   const getElectionData = vi.fn();
   const getConstituencyData = vi.fn();
+  const getQuestion = vi.fn();
+  const getQuestionCategory = vi.fn();
+  const setQuestionDraft = vi.fn();
+  const setCategoryDraft = vi.fn();
+  const requireAdminIdentity = vi.fn();
   return {
     readQuestionManagement,
     questionAnswerCounts,
     getElectionData,
     getConstituencyData,
-    createAdminWriter: vi.fn(() => ({ readQuestionManagement, questionAnswerCounts })),
+    getQuestion,
+    getQuestionCategory,
+    setQuestionDraft,
+    setCategoryDraft,
+    requireAdminIdentity,
+    createAdminWriter: vi.fn(() => ({
+      readQuestionManagement,
+      questionAnswerCounts,
+      getQuestion,
+      getQuestionCategory,
+      setQuestionDraft,
+      setCategoryDraft
+    })),
     createDataProvider: vi.fn(() => ({ getElectionData, getConstituencyData }))
   };
 });
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
 vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider: mocks.createDataProvider }));
+vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getLocale: () => 'fi'
 }));
 
-const { load } = await import('./+page.server');
+const { actions, load } = await import('./+page.server');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -72,6 +92,15 @@ beforeEach(() => {
   mocks.questionAnswerCounts.mockResolvedValue({ type: 'success', counts: COUNTS });
   mocks.getElectionData.mockResolvedValue(ELECTIONS);
   mocks.getConstituencyData.mockResolvedValue(CONSTITUENCIES);
+  for (const mock of [
+    mocks.getQuestion,
+    mocks.getQuestionCategory,
+    mocks.setQuestionDraft,
+    mocks.setCategoryDraft,
+    mocks.requireAdminIdentity
+  ])
+    mock.mockReset();
+  mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
 });
 
 describe('questions list load', () => {
@@ -150,5 +179,258 @@ describe('questions list load', () => {
     expect(data.constituencies).toEqual([]);
     expect(data.questions).toBe(QUESTIONS);
     expect(data.error).toBe(false);
+  });
+});
+
+/** A text in every locale the application ships messages for, so a row is ready in any project locale. */
+function everywhere(text: string): Record<string, string> {
+  return Object.fromEntries(['da', 'en', 'et', 'fi', 'fr', 'lb', 'sv'].map((locale) => [locale, text]));
+}
+
+const OTHER_VERSION = '2026-12-05T10:05:00.654321+00:00';
+
+function storedCategory(overrides: Record<string, unknown> = {}) {
+  return {
+    id: CATEGORY_ID,
+    updated_at: VERSION,
+    draft: true,
+    name: everywhere('Economy'),
+    short_name: null,
+    info: null,
+    ...overrides
+  };
+}
+
+function storedQuestion(overrides: Record<string, unknown> = {}) {
+  return {
+    id: QUESTION_ID,
+    category_id: CATEGORY_ID,
+    updated_at: VERSION,
+    draft: true,
+    type: 'boolean',
+    choices: null,
+    name: everywhere('Taxes'),
+    short_name: null,
+    info: null,
+    ...overrides
+  };
+}
+
+type ActionName = 'setQuestionDraft' | 'setCategoryDraft';
+
+/** Post one of the publish actions with the given fields, recording when the gate runs and when the form is read. */
+async function post(name: ActionName, fields: Record<string, string>, order: Array<string> = []) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  const event = {
+    fetch,
+    locals: {},
+    request: {
+      formData: async () => {
+        order.push('formData');
+        return form;
+      }
+    }
+  };
+  return actions[name](event as unknown as Parameters<(typeof actions)[ActionName]>[0]);
+}
+
+function questionRead(question = storedQuestion(), category = storedCategory()) {
+  return { type: 'success', question, category };
+}
+
+function categoryRead(category = storedCategory(), questions: Array<unknown> = []) {
+  return { type: 'success', category, questions };
+}
+
+describe('the publish actions', () => {
+  it.each<[ActionName, string]>([
+    ['setQuestionDraft', QUESTION_ID],
+    ['setCategoryDraft', CATEGORY_ID]
+  ])('%s runs the admin gate before the form is read and answers 401 without reading it', async (name, id) => {
+    const order: Array<string> = [];
+    mocks.requireAdminIdentity.mockImplementation(async () => {
+      order.push('gate');
+      return { outcome: 'unauthenticated' };
+    });
+    expect(await post(name, { id, draft: 'false' }, order)).toMatchObject({ status: 401 });
+    expect(order).toEqual(['gate']);
+    expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, ActionName, Record<string, string>]>([
+    ['no id', 'setQuestionDraft', { draft: 'false' }],
+    ['a non-uuid id', 'setQuestionDraft', { id: 'q1', draft: 'false' }],
+    ['a draft value that is not a boolean text', 'setQuestionDraft', { id: QUESTION_ID, draft: 'yes' }],
+    ['no draft value', 'setCategoryDraft', { id: CATEGORY_ID }],
+    ['a non-uuid category id', 'setCategoryDraft', { id: 'c1', draft: 'true' }]
+  ])('refuses %s with 400 before any read', async (_label, name, fields) => {
+    expect(await post(name, fields)).toMatchObject({ status: 400, data: { type: 'error' } });
+    expect(mocks.getQuestion).not.toHaveBeenCalled();
+    expect(mocks.getQuestionCategory).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 refused not-found for a question or category the admin cannot see', async () => {
+    mocks.getQuestion.mockResolvedValue({ type: 'not-found' });
+    mocks.getQuestionCategory.mockResolvedValue({ type: 'not-found' });
+    for (const [name, id] of [
+      ['setQuestionDraft', QUESTION_ID],
+      ['setCategoryDraft', CATEGORY_ID]
+    ] as const)
+      expect(await post(name, { id, draft: 'false' })).toMatchObject({
+        status: 404,
+        data: { type: 'refused', reason: 'not-found' }
+      });
+    expect(mocks.setQuestionDraft).not.toHaveBeenCalled();
+    expect(mocks.setCategoryDraft).not.toHaveBeenCalled();
+  });
+
+  it('refuses to publish a question that is not ready with its reason codes, and writes nothing', async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion({ name: { en: 'Taxes' } })));
+    const answer = await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' });
+    expect(answer).toMatchObject({ status: 422, data: { type: 'notReady' } });
+    const reasons = (answer as { data: { reasons: Array<{ code: string; locales?: Array<string> }> } }).data.reasons;
+    expect(reasons.map(({ code }) => code)).toEqual(['nameMissing']);
+    expect(reasons[0].locales?.length).toBeGreaterThan(0);
+    expect(reasons[0].locales).not.toContain('en');
+    expect(mocks.setQuestionDraft).not.toHaveBeenCalled();
+  });
+
+  it('publishes a ready question with the version it just read and answers published', async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion(), storedCategory({ draft: false })));
+    mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false', version: OTHER_VERSION })).toEqual({
+      type: 'done',
+      notice: 'published',
+      id: QUESTION_ID
+    });
+    expect(mocks.setQuestionDraft).toHaveBeenCalledWith(QUESTION_ID, false, VERSION);
+  });
+
+  it('answers publishedHidden when the published question is in a draft category', async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead());
+    mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toEqual({
+      type: 'done',
+      notice: 'publishedHidden',
+      id: QUESTION_ID
+    });
+  });
+
+  it('unpublishes a question that is not ready, since unpublishing needs no readiness', async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion({ draft: false, name: { en: 'Taxes' } })));
+    mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'true' })).toEqual({
+      type: 'done',
+      notice: 'unpublished',
+      id: QUESTION_ID
+    });
+    expect(mocks.setQuestionDraft).toHaveBeenCalledWith(QUESTION_ID, true, VERSION);
+  });
+
+  it('after one changed, reads the row again and writes with the new version', async () => {
+    mocks.getQuestion
+      .mockResolvedValueOnce(questionRead())
+      .mockResolvedValueOnce(questionRead(storedQuestion({ updated_at: OTHER_VERSION })));
+    mocks.setQuestionDraft
+      .mockResolvedValueOnce({ type: 'changed' })
+      .mockResolvedValueOnce({ type: 'saved', version: OTHER_VERSION });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({ type: 'done' });
+    expect(mocks.getQuestion).toHaveBeenCalledTimes(2);
+    expect(mocks.setQuestionDraft.mock.calls).toEqual([
+      [QUESTION_ID, false, VERSION],
+      [QUESTION_ID, false, OTHER_VERSION]
+    ]);
+  });
+
+  it('re-checks readiness on the second read: a row made unready meanwhile is refused', async () => {
+    mocks.getQuestion
+      .mockResolvedValueOnce(questionRead())
+      .mockResolvedValueOnce(questionRead(storedQuestion({ updated_at: OTHER_VERSION, name: { en: 'Taxes' } })));
+    mocks.setQuestionDraft.mockResolvedValueOnce({ type: 'changed' });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({
+      status: 422,
+      data: { type: 'notReady' }
+    });
+    expect(mocks.setQuestionDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 409 changed after a second changed', async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead());
+    mocks.setQuestionDraft.mockResolvedValue({ type: 'changed' });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({
+      status: 409,
+      data: { type: 'changed' }
+    });
+    expect(mocks.setQuestionDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers 403 for a forbidden write and 500 for a failed write or read', async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead());
+    mocks.setQuestionDraft.mockResolvedValueOnce({ type: 'forbidden' });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({ status: 403 });
+    mocks.setQuestionDraft.mockResolvedValueOnce({ type: 'failure' });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({ status: 500 });
+    mocks.getQuestion.mockResolvedValueOnce({ type: 'failure' });
+    expect(await post('setQuestionDraft', { id: QUESTION_ID, draft: 'false' })).toMatchObject({ status: 500 });
+  });
+
+  it('refuses to publish a category whose non-draft question is not ready, naming it, and writes nothing', async () => {
+    mocks.getQuestionCategory.mockResolvedValue(
+      categoryRead(storedCategory(), [
+        storedQuestion({ id: QUESTION_ID, draft: false, name: { en: 'Taxes' } }),
+        storedQuestion({ id: OTHER_QUESTION_ID, draft: true, name: { en: 'Roads' } })
+      ])
+    );
+    const answer = await post('setCategoryDraft', { id: CATEGORY_ID, draft: 'false' });
+    expect(answer).toMatchObject({
+      status: 422,
+      data: { type: 'notReady', reasons: [{ code: 'questionsNotReady', questionIds: [QUESTION_ID] }] }
+    });
+    expect(mocks.setCategoryDraft).not.toHaveBeenCalled();
+  });
+
+  it('publishes a ready category with the version it read, and counts its non-draft questions', async () => {
+    mocks.getQuestionCategory.mockResolvedValue(
+      categoryRead(storedCategory(), [
+        storedQuestion({ id: QUESTION_ID, draft: false }),
+        storedQuestion({ id: OTHER_QUESTION_ID, draft: true, name: { en: 'Roads' } })
+      ])
+    );
+    mocks.setCategoryDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    expect(await post('setCategoryDraft', { id: CATEGORY_ID, draft: 'false' })).toEqual({
+      type: 'done',
+      notice: 'categoryPublished',
+      id: CATEGORY_ID,
+      count: 1
+    });
+    expect(mocks.setCategoryDraft).toHaveBeenCalledWith(CATEGORY_ID, false, VERSION);
+    expect(mocks.setQuestionDraft).not.toHaveBeenCalled();
+  });
+
+  it('unpublishes a category without a readiness check and answers categoryUnpublished', async () => {
+    mocks.getQuestionCategory.mockResolvedValue(
+      categoryRead(storedCategory({ draft: false, name: { en: 'Economy' } }), [
+        storedQuestion({ draft: false, name: { en: 'Taxes' } })
+      ])
+    );
+    mocks.setCategoryDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    expect(await post('setCategoryDraft', { id: CATEGORY_ID, draft: 'true' })).toEqual({
+      type: 'done',
+      notice: 'categoryUnpublished',
+      id: CATEGORY_ID,
+      count: 1
+    });
+  });
+
+  it('retries a category write once after changed, then answers 409 changed', async () => {
+    mocks.getQuestionCategory.mockResolvedValue(categoryRead());
+    mocks.setCategoryDraft.mockResolvedValue({ type: 'changed' });
+    expect(await post('setCategoryDraft', { id: CATEGORY_ID, draft: 'false' })).toMatchObject({
+      status: 409,
+      data: { type: 'changed' }
+    });
+    expect(mocks.getQuestionCategory).toHaveBeenCalledTimes(2);
+    expect(mocks.setCategoryDraft).toHaveBeenCalledTimes(2);
   });
 });
