@@ -1,7 +1,11 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { QuestionFormError, QuestionType } from '#lib/admin/questions/questionForm.ts';
 
-export type TypeSettingsProps = SvelteHTMLElements['div'] & {
+export type TypeSettingsProps = Omit<SvelteHTMLElements['div'], 'id'> & {
+  /**
+   * The base of the ids: each setting's control is `{id}-setting-{key}`. @default $props.id()
+   */
+  id?: string;
   /**
    * The question type whose settings are shown.
    */

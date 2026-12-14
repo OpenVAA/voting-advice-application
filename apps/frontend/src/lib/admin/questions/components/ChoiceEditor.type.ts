@@ -1,7 +1,11 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormChoice, QuestionFormError } from '#lib/admin/questions/questionForm.ts';
 
-export type ChoiceEditorProps = SvelteHTMLElements['fieldset'] & {
+export type ChoiceEditorProps = Omit<SvelteHTMLElements['fieldset'], 'id'> & {
+  /**
+   * The base of the ids: a choice's label inputs are `{id}-choice-{key}-label-{locale}`, its value `{id}-choice-{key}-value`, and Add choice `{id}-choice-add`. @default $props.id()
+   */
+  id?: string;
   /**
    * The question type, which decides whether each choice has a value.
    */

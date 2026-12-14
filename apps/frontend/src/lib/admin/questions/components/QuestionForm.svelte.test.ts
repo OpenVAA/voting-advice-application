@@ -362,7 +362,7 @@ describe('QuestionForm — new and edit', () => {
       `${E}.translations.missing{"languages":"Lang-fi and Lang-sv"}`
     );
     expect(byTestId(target, 'admin-question-editor-readiness')?.textContent).toContain(`${Q}.readiness.notReady`);
-    expect(target.textContent).toContain(`${E}.typeAnsweredHint{"total":0}`);
+    expect(target.textContent).not.toContain(`${E}.typeAnsweredHint`);
     await expectNoAxeViolations(target);
   });
 
@@ -380,9 +380,11 @@ describe('QuestionForm — live lines', () => {
     await typeInto(en, 'Taxes');
     await typeInto(field(target, 'admin-question-editor-name-fi'), 'Verot');
     expect(missingLineOf(en)?.textContent?.trim()).toBe(`${E}.translations.missing{"languages":"Lang-sv"}`);
-    expect(byTestId(target, 'admin-question-editor-readiness')?.textContent).toContain(
-      `${Q}.readiness.nameMissing{"languages":"Lang-sv"}`
-    );
+    const readiness = byTestId(target, 'admin-question-editor-readiness')?.textContent ?? '';
+    expect(readiness).toContain(`${Q}.readiness.notReady`);
+    expect(readiness).toContain(`${Q}.readiness.nameMissing`);
+    expect(readiness).toContain('Lang-sv');
+    expect(readiness).not.toContain('Lang-fi');
     await typeInto(field(target, 'admin-question-editor-name-sv'), 'Skatter');
     expect(missingLineOf(en)).toBeNull();
     expect(byTestId(target, 'admin-question-editor-readiness')).toBeNull();
