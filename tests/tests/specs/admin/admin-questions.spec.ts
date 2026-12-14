@@ -44,6 +44,8 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
  * - `reorder:` Reorder questions enters reorder mode with focus on the first category's Move down; Move up and Move down, pressed from the keyboard, move an owned category and an owned question one place, each move announced with its position, and Save order stores the order, which stands after a reload; a question dragged by its handle moves within its category, a question released over another category drops nothing, and the saved order is stored; a category dragged by its handle is dropped in another's place, announced, focus on its Move up, and the saved order stands after a reload; a save the server fails leaves the stored order whole and the arrangement on screen, and a second save lands; a save after another question was added is refused as stale, and Reload questions ends reorder mode and lists the added question; a navigation away with an unsaved order asks first, and Cancel keeps the arrangement with focus on Save order; with a filter set, Reorder questions is disabled and says why.
  * - The reorder-mode scan: the list in reorder mode after one move, scanned in both themes.
+ * - `menu:` in English and in Finnish, the Admin menu has one item named by that locale's questions title, and it leads to the questions list.
+ * - `home:` the Admin front page has one link named by the questions title, and it leads to the questions list.
  *
  * ## What it writes
  *
@@ -1195,6 +1197,44 @@ test.describe("the Admin App's question list", () => {
     await expect(list.reorderButton()).toHaveAccessibleName(messageOf(MESSAGES, 'actions.reorder'));
     await expect(list.reorderButton()).toBeDisabled();
     await expect(list.reorderButton()).toHaveAccessibleDescription(messageOf(MESSAGES, 'reorder.filtersActive'));
+  });
+
+  test("menu: the Admin menu leads to the questions list, named in the admin's locale", async ({
+    page,
+    adminQuestionsList: list
+  }) => {
+    // The base locale is served without a prefix; every other locale carries its code as the first path segment.
+    const locales = [
+      { locale: 'en', home: buildRoute({ route: 'AdminAppHome', locale: 'en' }), prefix: '(?:/en)?' },
+      { locale: 'fi', home: `/fi${buildRoute({ route: 'AdminAppHome', locale: 'fi' })}`, prefix: '/fi' }
+    ];
+    await signInToAdminApp(page, persona);
+
+    for (const { locale, home, prefix } of locales) {
+      await page.goto(home, { waitUntil: 'domcontentloaded' });
+      const menu = createNavMenu(page);
+      await menu.openMobileNav();
+      const item = menu
+        .items()
+        .and(menu.menu.getByRole('link', { name: messageOf(MESSAGES, 'title', locale), exact: true }));
+      await expect(item, `the ${locale} menu's questions item`).toHaveCount(1);
+      await expect(item).toHaveAttribute('href', new RegExp(`^${prefix}${LIST_PATH}$`));
+      await item.click();
+      await expect(page).toHaveURL(new RegExp(`${prefix}${LIST_PATH}$`));
+      await list.expectLoaded();
+    }
+  });
+
+  test('home: the Admin front page leads to the questions list', async ({ page, adminQuestionsList: list }) => {
+    await signInToAdminApp(page, persona);
+    await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }), { waitUntil: 'domcontentloaded' });
+
+    const entry = page.getByRole('main').getByRole('link', { name: messageOf(MESSAGES, 'title'), exact: true });
+    await expect(entry).toHaveCount(1);
+    await expect(entry).toHaveAttribute('href', new RegExp(`^(?:/en)?${LIST_PATH}$`));
+    await entry.click();
+    await expect(page).toHaveURL(new RegExp(`${LIST_PATH}$`));
+    await list.expectLoaded();
   });
 
   declareLightAndDarkScans(
