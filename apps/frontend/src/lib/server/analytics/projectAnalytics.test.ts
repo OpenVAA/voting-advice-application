@@ -6,7 +6,13 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProjectAnalyticsSource, createReportingRead, DEFAULT_FIRST_READ_TIMEOUT_MS } from './projectAnalytics';
+import {
+  createProjectAnalyticsSource,
+  createReportingRead,
+  DEFAULT_FIRST_READ_TIMEOUT_MS,
+  DEFAULT_READ_TIMEOUT_MS,
+  DEFAULT_RETRY_BACKOFF_MS
+} from './projectAnalytics';
 import type { ParseIssue } from '#lib/api/adapters/supabase/utils/parseOutcome.type.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 
@@ -28,7 +34,7 @@ function deferred<TValue>() {
 
 /** Let the background read started by the last call settle. */
 async function flush(): Promise<void> {
-  for (let i = 0; i < 5; i++) await Promise.resolve();
+  for (let i = 0; i < 20; i++) await Promise.resolve();
 }
 
 beforeEach(() => {
@@ -50,7 +56,7 @@ describe('createProjectAnalyticsSource', () => {
     clock = 59_999;
     expect(await source.settingsFor('p1')).toEqual({ enabled: false });
     expect(read).toHaveBeenCalledTimes(1);
-    expect(read).toHaveBeenCalledWith('p1');
+    expect(read).toHaveBeenCalledWith('p1', expect.any(AbortSignal));
   });
 
   it('answers each project its own value when two reads settle out of order, and goes on doing so with no further read', async () => {
@@ -117,7 +123,8 @@ describe('createProjectAnalyticsSource', () => {
     expect(await source.settingsFor('p1')).toEqual({ enabled: true });
   });
 
-  it('answers undefined for a project whose first read fails, and reads it again on the next call', async () => {
+  it('answers undefined for a project whose first read fails, makes no read inside the retry backoff, and reads it again after', async () => {
+    expect(DEFAULT_RETRY_BACKOFF_MS).toBe(5_000);
     const read = vi
       .fn<(project: string) => Promise<ProjectAnalyticsSettings>>()
       .mockRejectedValueOnce(new Error('db down'))
@@ -125,8 +132,52 @@ describe('createProjectAnalyticsSource', () => {
     const source = createProjectAnalyticsSource({ read, now });
 
     expect(await source.settingsFor('p1')).toBeUndefined();
+    clock = 4_999;
+    expect(await source.settingsFor('p1')).toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    clock = 5_000;
     expect(await source.settingsFor('p1')).toEqual({ enabled: false });
     expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries a failing refresh of a cached value no sooner than the retry backoff', async () => {
+    const read = vi
+      .fn<(project: string) => Promise<ProjectAnalyticsSettings>>()
+      .mockResolvedValueOnce({ enabled: false })
+      .mockRejectedValueOnce(new Error('db down'))
+      .mockResolvedValueOnce({ enabled: true });
+    const source = createProjectAnalyticsSource({ read, now });
+
+    await source.settingsFor('p1');
+    clock = 60_000;
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    await flush();
+    expect(read).toHaveBeenCalledTimes(2);
+
+    clock = 64_999;
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    await flush();
+    expect(read).toHaveBeenCalledTimes(2);
+
+    clock = 65_000;
+    await source.settingsFor('p1');
+    await flush();
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(await source.settingsFor('p1')).toEqual({ enabled: true });
+  });
+
+  it('keeps one project in its retry backoff without holding back another', async () => {
+    const read = vi.fn(async (project: string): Promise<ProjectAnalyticsSettings> => {
+      if (project === 'p1') throw new Error('db down');
+      return { enabled: false };
+    });
+    const source = createProjectAnalyticsSource({ read, now });
+
+    expect(await source.settingsFor('p1')).toBeUndefined();
+    expect(await source.settingsFor('p2')).toEqual({ enabled: false });
+    expect(await source.settingsFor('p1')).toBeUndefined();
+    expect(read.mock.calls.map(([project]) => project)).toEqual(['p1', 'p2']);
   });
 
   it('never rejects, even when the read throws synchronously', async () => {
@@ -169,6 +220,62 @@ describe('createProjectAnalyticsSource', () => {
       expect(await source.settingsFor('p1')).toEqual({ enabled: false });
       expect(read).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('the read bound', () => {
+  /** A read that never settles on its own, recording the signal it was given. */
+  function hangingRead() {
+    const signals: Array<AbortSignal | undefined> = [];
+    const read = vi.fn((_project: string, signal?: AbortSignal) => {
+      signals.push(signal);
+      return new Promise<ProjectAnalyticsSettings>(() => undefined);
+    });
+    return { read, signals };
+  }
+
+  it('is 30 000 ms by default', () => {
+    expect(DEFAULT_READ_TIMEOUT_MS).toBe(30_000);
+  });
+
+  it('abandons a read that does not settle within the bound, aborts its signal, and reads again after the retry backoff', async () => {
+    vi.useFakeTimers();
+    const { read, signals } = hangingRead();
+    const source = createProjectAnalyticsSource({ read, readTimeoutMs: 1_000, firstReadTimeoutMs: 500 });
+
+    const first = source.settingsFor('p1');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await first).toBeUndefined();
+    expect(signals[0]?.aborted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(signals[0]?.aborted).toBe(true);
+
+    // Inside the backoff a call is answered at once, with no new read.
+    expect(await source.settingsFor('p1')).toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(DEFAULT_RETRY_BACKOFF_MS);
+    void source.settingsFor('p1');
+    await flush();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers a call made during the retry backoff without waiting for the first-read bound', async () => {
+    vi.useFakeTimers();
+    const { read } = hangingRead();
+    const source = createProjectAnalyticsSource({ read, readTimeoutMs: 1_000, firstReadTimeoutMs: 1_000 });
+
+    const first = source.settingsFor('p1');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await first).toBeUndefined();
+
+    let settled = false;
+    void source.settingsFor('p1').then(() => {
+      settled = true;
+    });
+    await flush();
+    expect(settled).toBe(true);
   });
 });
 
