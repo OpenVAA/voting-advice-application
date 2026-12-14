@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 254
-current_plan: 254-06
+current_plan: 254-07
 status: executing
-stopped_at: Completed 254-05-PLAN.md
-last_updated: "2026-12-14T21:00:00.000Z"
+stopped_at: Completed 254-06-PLAN.md
+last_updated: "2026-12-14T22:10:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 13
-  completed_plans: 5
-  percent: 38
+  completed_plans: 6
+  percent: 46
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-05 of 13 complete
+**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-06 of 13 complete
 **Current Phase:** 254
 **Last Activity:** 2026-12-14
-**Last Activity Description:** Plan 254-05 complete: the empty Paraglide Turbo entry reproduced (unreachable CDN) and guarded in the build and the compile script; `254-05-cold-entry-dataroot` 7/7, deltas 0 (see below)
+**Last Activity Description:** Plan 254-06 complete: dev-seed election dates anchored to `SEED_REF_DATE` (with adult birth dates) and the default template's constituency ids moved out of the generator namespace; `254-06-perm-closed-project` 1034/1034, deltas 0 (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 254-06
+**Current Plan:** 254-07
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
@@ -59,7 +59,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 254-05-PLAN.md
+**Stopped At:** Completed 254-06-PLAN.md
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -73,6 +73,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-14: Plan 254-03 complete. `lint-schema.mjs` resolves `DATABASE_URL` through `scripts/lib/databaseUrl.mjs`: unset names the local target on stderr, blank exits 1 naming the variable, the password never printed (cannot-connect message included). data's examples/tools and matching's examples type-checked; matching's example fixed (types, choice ids, unique question ids, matches paired by target) and runs. CI failure step prints `tests/e2e-runs/ci/idp-functions.log`, pinned by the workflow test. No E2E run (no served code); deltas 0.
 - 2026-12-14: Plan 254-04 complete. 253 review IN-01..IN-04: closedReason keys typed through `ServedEntityType` (unread `ClosedReasonKey`/`ClosedReasonEntityType` dropped); `getEntityUserData` names `firstName`/`lastName`/`order` through `COLUMN_MAP`, pinned to `mapRow`'s output; the contestant reach predicates anchored to the pathname's start after an optional locale segment (`/api/contestant/...` outside); a non-empty both-filters `listedElections` case. `254-04-perm-closed-project` (chain = all 1034 tests) green, 1034/1034, per-project and title deltas 0.
 - 2026-12-14: Plan 254-05 complete. The Turbo entry's 95-byte Paraglide index reproduced byte for byte: with jsDelivr unreachable and no `project.inlang/cache/`, Paraglide warns `PluginImportError`, compiles zero messages and exits 0, and the build is cached under a key that covers neither. `assertCompiledMessages` (red first) now fails `paraglide:compile` and `vite build` (build-only plugin, `buildStart` post + sequential after Paraglide's) on an index that exports no message; offline build and compile exit 1, the forced build is green. Dev server plugin list unchanged; `254-05-cold-entry-dataroot` 7/7, deltas 0. Vendoring the inlang plugins recorded as an option.
+- 2026-12-14: Plan 254-06 complete. `SEED_ELECTION_DATE` ('2027-06-15', `seedElectionDate(SEED_REF_DATE)` at a 165-day offset) replaces all 28 `election_date` literals in 18 template files; generated date answers are an adult's date of birth (18-80 years before refDate). The default template's `con_01`..`con_05` are now `con_uudenmaa_north` .. `con_pirkanmaa`, same order; the default pipeline's rows are byte-identical under the id mapping. `seedDates` and `fixedIdNamespace` guards red first. Info page renders 06/15/2027; visual baselines render no election date. `254-06-perm-closed-project` 1034/1034 in 54.6 min, per-project and title deltas 0.
 
 ## Operator Next Steps
 

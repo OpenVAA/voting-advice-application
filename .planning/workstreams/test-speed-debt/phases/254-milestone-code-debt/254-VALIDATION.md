@@ -52,9 +52,9 @@ created: 2026-12-14
 | 254-05-01 | 05 | 5 | SC-1 | T-254-12 | host proxy untouched | reproduction | deferred-item cause + cache dir checks | ✅ | ✅ green (reproduced: offline compile's index byte-identical to the cached 95 B) |
 | 254-05-02 | 05 | 5 | SC-1 | T-254-10 | empty catalogue never cached | unit + build | `yarn workspace @openvaa/frontend test:unit -- assertCompiledMessages` and forced build | ✅ (created red first) | ✅ green (offline build and compile exit 1; forced build green) |
 | 254-05-03 | 05 | 5 | SC-1 | — | N/A | E2E targeted | `254-05-cold-entry-dataroot`, serve-mode plugin list | ✅ | ✅ green (7/7, deltas 0; serve lists equal) |
-| 254-06-01 | 06 | 6 | SC-2 | T-254-14 | N/A | unit | `yarn workspace @openvaa/dev-seed test:unit` (seedDates, answers, determinism) | ❌ W0 (created red first in the task) | ⬜ pending |
-| 254-06-02 | 06 | 6 | SC-2 | T-254-13 | no upsert-key collision | unit | `yarn workspace @openvaa/dev-seed test:unit` (fixedIdNamespace) | ❌ W0 (created red first in the task) | ⬜ pending |
-| 254-06-03 | 06 | 6 | SC-6 | — | N/A | E2E chain | format/lint, `254-06-perm-closed-project` | ✅ | ⬜ pending |
+| 254-06-01 | 06 | 6 | SC-2 | T-254-14 | N/A | unit | `yarn workspace @openvaa/dev-seed test:unit` (seedDates, answers, determinism) | ✅ (created red first) | ✅ green (46 rows and 100/100 date answers red, then 1370/1370) |
+| 254-06-02 | 06 | 6 | SC-2 | T-254-13 | no upsert-key collision | unit | `yarn workspace @openvaa/dev-seed test:unit` (fixedIdNamespace) | ✅ (created red first) | ✅ green (5 ids red, then 1372/1372; default rows byte-identical under the id mapping) |
+| 254-06-03 | 06 | 6 | SC-6 | — | N/A | E2E chain | format/lint, `254-06-perm-closed-project` | ✅ | ✅ green (1034/1034, 139 projects, deltas 0; info page renders 06/15/2027) |
 | 254-07-01 | 07 | 7 | SC-2 | T-254-15 | emitted rows unchanged | unit | `yarn workspace @openvaa/dev-seed test:unit -- basePrefixEquivalence` | ❌ W0 (created red first in the task) | ⬜ pending |
 | 254-07-02 | 07 | 7 | SC-6 | T-254-16 | N/A | E2E chain | `254-07-perm-closed-project` | ✅ | ⬜ pending |
 | 254-08-01 | 08 | 8 | SC-3 | T-254-17, T-254-18 | one lock entry per package | unit + lock | `yarn workspace @openvaa/frontend test:unit -- links InfoAnswer`, lock assertions, `yarn dedupe --check` | ✅ | ⬜ pending |
