@@ -18,6 +18,12 @@
  *       - `projectCounts()` — how many categories and questions the project holds, and how many questions are in categories of each type.
  *       - `baseAnsweredQuestion()` — the first base question by external id that a candidate has answered, with its candidate and party answer counts.
  *       - `answerCounts(questionId)` — how many candidates and parties of the project have answered a question.
+ *       - `baseAnsweredQuestionOfType(type)` — the first base question by external id of this type that a candidate has answered, with its answer counts.
+ *       - `baseQuestionByExternalId(externalId)` — the one base question of this external id: its id, its stored row and its answer counts, as {@link BaseQuestion}.
+ *       - `answeringCandidateNames(questionId)` — the first names, last names and full names of the candidates who have answered a question.
+ *       - `recordQuestion(id)` — keep every column of a question as stored but `updated_at`, and answer the row.
+ *       - `recordedQuestionIds()` — the ids of the questions recorded and not yet restored.
+ *       - `restoreQuestion(id)` — write a recorded question's choices and `custom_data` back where they differ, then read the row and assert every recorded column holds its recorded value.
  *       - `storedDraft(id)` — the stored `draft` flag of a question or category of the project.
  *       - `questionExists(id)`, `categoryExists(id)` — whether the project holds a question or a category of this id.
  *       - `categoryRow(id)` — a category of the project as stored, as {@link StoredCategory}.
@@ -95,6 +101,13 @@ export interface AnsweredQuestion extends AnswerCounts {
   readonly externalId: string;
   /** The question's English name, as the list shows it in English. */
   readonly name: string;
+}
+
+/** A base question found by its external id: its id, its stored row and its answer counts. */
+export interface BaseQuestion {
+  readonly id: string;
+  readonly row: StoredQuestion;
+  readonly counts: AnswerCounts;
 }
 
 /** What the project holds. */
@@ -331,6 +344,26 @@ class AdminQuestionsClient extends SupabaseAdminClient {
   }
 
   /**
+   * Write a question's choices and `custom_data`, and nothing else.
+   *
+   * @throws Error if the write fails or names no row.
+   */
+  async writeQuestionChoicesAndSettings(
+    id: string,
+    fields: Pick<StoredQuestion, 'choices' | 'custom_data'>
+  ): Promise<void> {
+    const { data, error } = await this.client
+      .from('questions')
+      .update({ choices: fields.choices, custom_data: fields.custom_data })
+      .eq('id', id)
+      .eq('project_id', this.projectId)
+      .select('id');
+    if (error) throw new Error(`${STEP}: writing the choices of the question ${id} failed: ${error.message}`);
+    if (data.length !== 1)
+      throw new Error(`${STEP}: writing the choices of the question ${id} reached ${data.length} rows`);
+  }
+
+  /**
    * Merge a patch into a question's `custom_data` through `merge_question_custom_data`, the function background jobs write through.
    *
    * @throws Error if the call fails.
@@ -355,6 +388,18 @@ class AdminQuestionsClient extends SupabaseAdminClient {
     if (error) throw new Error(`${STEP}: writing ${table} ${id} sort_order failed: ${error.message}`);
     if (data.length !== 1) throw new Error(`${STEP}: writing ${table} ${id} sort_order reached ${data.length} rows`);
   }
+}
+
+/** A recorded question: every column of {@link StoredQuestion} but `updated_at`. */
+type RecordedQuestion = Omit<StoredQuestion, 'updated_at'>;
+
+/** The questions recorded and not yet restored, by id. Module-scoped, so a scan's own steps and the spec's worker-scoped steps share one record. */
+const recordedQuestions = new Map<string, RecordedQuestion>();
+
+/** A stored question without its version, for comparing with a record. */
+function withoutVersion(row: StoredQuestion): RecordedQuestion {
+  const { updated_at: _version, ...rest } = row;
+  return rest;
 }
 
 /** Order rows by `sort_order`, then by id, as the list does. */
@@ -597,6 +642,88 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
         };
       }
       throw new Error(`${STEP}: no base question has a candidate answer`);
+    },
+
+    async baseAnsweredQuestionOfType(type: string): Promise<AnsweredQuestion> {
+      const questions = (
+        await admin.rows<{
+          id: string;
+          external_id: string | null;
+          category_id: string;
+          type: string;
+          name: Record<string, string> | null;
+        }>('questions', 'id, external_id, category_id, type, name')
+      )
+        .filter((row) => typeof row.external_id === 'string' && !isOwned(row) && row.type === type)
+        .sort((a, b) => String(a.external_id).localeCompare(String(b.external_id)));
+      const sets = await answerSets();
+      for (const question of questions) {
+        const candidates = sets.candidates.filter((keys) => keys.has(question.id)).length;
+        if (candidates === 0) continue;
+        const name = question.name?.en;
+        if (!name) throw new Error(`${STEP}: the base question ${question.external_id} has no English name`);
+        return {
+          id: question.id,
+          categoryId: question.category_id,
+          externalId: String(question.external_id),
+          name,
+          candidates,
+          organizations: sets.organizations.filter((keys) => keys.has(question.id)).length
+        };
+      }
+      throw new Error(`${STEP}: no base question of the type ${type} has a candidate answer`);
+    },
+
+    async baseQuestionByExternalId(externalId: string): Promise<BaseQuestion> {
+      const matches = (
+        await admin.rows<{ id: string; external_id: string | null }>('questions', 'id, external_id')
+      ).filter((row) => row.external_id === externalId);
+      if (matches.length !== 1) throw new Error(`${STEP}: the project holds ${matches.length} questions ${externalId}`);
+      const id = matches[0].id;
+      const sets = await answerSets();
+      return {
+        id,
+        row: await admin.questionRow(id),
+        counts: {
+          candidates: sets.candidates.filter((keys) => keys.has(id)).length,
+          organizations: sets.organizations.filter((keys) => keys.has(id)).length
+        }
+      };
+    },
+
+    async answeringCandidateNames(questionId: string): Promise<Array<string>> {
+      const candidates = await admin.rows<{ answers: unknown; first_name: string | null; last_name: string | null }>(
+        'candidates',
+        'id, answers, first_name, last_name'
+      );
+      return candidates
+        .filter((row) => answerKeys(row.answers).has(questionId))
+        .flatMap((row) => [row.first_name, row.last_name, `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim()])
+        .filter((name): name is string => typeof name === 'string' && name.length > 0);
+    },
+
+    async recordQuestion(id: string): Promise<StoredQuestion> {
+      const row = await admin.questionRow(id);
+      recordedQuestions.set(id, withoutVersion(row));
+      return row;
+    },
+
+    recordedQuestionIds(): Array<string> {
+      return [...recordedQuestions.keys()];
+    },
+
+    async restoreQuestion(id: string): Promise<void> {
+      const record = recordedQuestions.get(id);
+      if (!record) throw new Error(`${STEP}: the question ${id} was not recorded`);
+      const current = await admin.questionRow(id);
+      if (
+        JSON.stringify(current.choices) !== JSON.stringify(record.choices) ||
+        JSON.stringify(current.custom_data) !== JSON.stringify(record.custom_data)
+      ) {
+        await admin.writeQuestionChoicesAndSettings(id, { choices: record.choices, custom_data: record.custom_data });
+      }
+      expect(withoutVersion(await admin.questionRow(id))).toEqual(record);
+      recordedQuestions.delete(id);
     },
 
     async answerCounts(questionId: string): Promise<AnswerCounts> {
@@ -1360,6 +1487,37 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
     /** The Back to questions link. */
     back(): Locator {
       return page.getByTestId(EDITOR_TEST_IDS.back);
+    },
+
+    /** The label input of the choice at a position (from 0) in one locale. */
+    choiceLabel(index: number, code: string): Locator {
+      return choices.nth(index).getByTestId(`${EDITOR_TEST_IDS.choiceLabelPrefix}-${code}`);
+    },
+
+    /** The input of a type setting, by its `custom_data` key. */
+    setting(key: string): Locator {
+      return page.getByTestId(`${EDITOR_TEST_IDS.settingPrefix}-${key}`);
+    },
+
+    /** The banner a refused save shows. */
+    refusedBanner(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.refused);
+    },
+
+    /** The dialog a save that changes what stored answers mean opens, found by its title. */
+    confirmDialog(): Locator {
+      return page.getByRole('dialog').filter({ hasText: messageOf(MESSAGES, 'editor.confirm.title') });
+    },
+
+    /** The dialog a navigation away with unsaved changes opens, found by its title. */
+    leaveDialog(): Locator {
+      return page.getByRole('dialog').filter({ hasText: messageOf(MESSAGES, 'editor.leave.title') });
+    },
+
+    /** Press Cancel in a dialog and wait until it has closed. */
+    async cancelDialog(dialog: Locator): Promise<void> {
+      await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
+      await expect(dialog).toHaveCount(0);
     }
   };
 }
