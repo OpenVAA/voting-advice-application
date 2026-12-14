@@ -1,3 +1,4 @@
+import { effectiveProjection } from '#lib/analytics/effectiveProjection.ts';
 import { setClientErrorForwardPolicy } from '#lib/clientErrors/reporter.ts';
 import { browser } from '$app/env';
 import { buildBatch } from './batchBuilder';
@@ -131,19 +132,12 @@ export class TrackingServiceImpl implements TrackingService {
     this.#trackingId = trackingId;
     this.#globalPrivacyControl = browser ? isGlobalPrivacyControlSet(navigator) : false;
 
-    // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`.
-    this.#policyValue = $derived.by(() => {
-      const key = consentPreferenceKey(this.#routeId());
-      return {
-        projection: this.#projection.current,
-        globalPrivacyControl: this.#globalPrivacyControl,
-        trackEvents: this.#appSettings.current.analytics.trackEvents,
-        consent: applicableConsent({
-          key,
-          choice: this.#userPreferences.current[key],
-          holdsTrackingId: this.#trackingId() !== undefined
-        })
-      };
+    // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`. The projection is the deployment's with the project's stored analytics switch and modes applied, read through the handle so the policy follows the settings.
+    this.#policyValue = $derived({
+      projection: effectiveProjection(this.#projection.current, this.#appSettings.current.analytics),
+      globalPrivacyControl: this.#globalPrivacyControl,
+      trackEvents: this.#appSettings.current.analytics.trackEvents,
+      consent: this.#userPreferences.current[consentPreferenceKey(this.#routeId())]?.consent
     });
 
     // Capture `this` so the handle-object getters reach the private backing field. The handle objects are OWN-ENUMERABLE field VALUES, so the `{ ...instance }` spread copies them intact.
