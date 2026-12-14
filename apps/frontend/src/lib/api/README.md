@@ -51,4 +51,16 @@ The outcomes and the codes they stand for (each method's TSDoc lists which of th
 | `not-deleted`              | no code: the delete matched no row the caller may delete                       |
 | `failure`                  | any other code, or a reply that does not match its schema                      |
 
+### Enabled features and the contact opt-in
+
+Three more methods read and write a project's enabled features and a project admin's contact opt-in:
+
+| Method                                    | What it asks                                                                                                                                           | Reaches                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `getEnabledFeatures()`                    | The adapter's project's feature keywords: its own list, or the deployment's default (`{llm}`) when it has none; any holder of `project.read_structure` | `project_features`         |
+| `setAdminContactOptIn(optIn)`             | Whether the caller, a direct admin of the adapter's project, receives its support-ticket notifications; the address is never published                 | `set_admin_contact_opt_in` |
+| `setProjectFeatures(projectId, features)` | The feature keywords of the project named (never `this.projectId`), or `null` to reset it to the deployment's default; account and global admins only  | `set_project_features`     |
+
+`setProjectFeatures` answers `invalid` for both `22023` and `23514` (a malformed or repeated keyword), and `not-found` for `P0002` (told only to a global admin). `getEnabledFeatures` answers `forbidden` for `42501` and `failure` for any other code or a list that does not match `FeatureListSchema`. `setAdminContactOptIn` answers `forbidden` for `42501`, a missing project included, and `invalid` for `22023`. The server gate of a feature keyword is `featureEnabled` / `requireFeatureAction` in `lib/server/admin/requireFeature.ts`.
+
 `invitations` is a project-scoped table: `scopedFrom('invitations')` adds the adapter's project to every query on it, and `scripts/assert-project-scoped-queries.mjs` holds it to that. The writer's live proof against a local stack is `adapters/supabase/adminWriter/supabaseAdminWriter.integration.test.ts`.

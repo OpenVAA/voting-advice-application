@@ -21,6 +21,7 @@ import {
   ContestantLinkSentSchema,
   ContestantListPageSchema,
   diffToMoves,
+  FeatureListSchema,
   fetchAllRows,
   keyBetween,
   log,
@@ -521,6 +522,19 @@ export type InviteProjectMemberOutcome = { type: 'ok'; invitationId: string } | 
 
 /** The outcome of deleting an unclaimed invitation. */
 export type DeleteInvitationOutcome = { type: 'ok' } | { type: 'not-deleted' } | { type: 'failure' };
+
+/**
+ * The outcome of writing a project's enabled features. `forbidden`: the caller does not hold `account.manage_projects` on the project's account. `not-found`: no such project, told only to a caller whose authority reaches every account. `invalid`: a malformed or repeated keyword, or an argument the function does not take.
+ */
+export type SetProjectFeaturesOutcome =
+  { type: 'ok' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The outcome of reading the project's enabled features. `forbidden`: the caller may not read the project's structure. */
+export type EnabledFeaturesOutcome =
+  { type: 'ok'; features: Array<string> } | { type: 'forbidden' } | { type: 'failure' };
+
+/** The outcome of recording the caller's contact opt-in. `forbidden`: the caller holds no direct admin grant on the project. */
+export type ContactOptInOutcome = { type: 'ok' } | AdminRpcRefusal;
 
 /**
  * Supabase implementation of admin-specific write operations.
@@ -2098,6 +2112,59 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       return { type: 'failure' };
     }
     return data.length === 1 ? { type: 'ok' } : { type: 'not-deleted' };
+  }
+
+  /**
+   * Write the enabled features of the project named, which need not be this adapter's, through `set_project_features`. Only an account admin of the project's account and a global admin may; a project admin may not.
+   * @param projectId - The project.
+   * @param features - The keywords, or null to reset the project to the deployment's default list.
+   * @returns `ok`; `forbidden` for a caller without `account.manage_projects` on the project's account; `not-found` for a missing project, told only to a global admin; `invalid` for a malformed or repeated keyword; or a failure.
+   */
+  async setProjectFeatures(
+    projectId: string,
+    features: ReadonlyArray<string> | null
+  ): Promise<SetProjectFeaturesOutcome> {
+    const { error } = await this.supabase.rpc('set_project_features', {
+      p_project_id: projectId,
+      // reason: the generator types the list non-null, and NULL is how the function is told to reset the project to the deployment's default.
+      p_features: (features === null ? null : [...features]) as Array<string>
+    });
+    if (!error) return { type: 'ok' };
+    reportRpcFailure('set_project_features', error.code);
+    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
+    if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid'))
+      return { type: 'invalid' };
+    return rpcRefusalOf(error.code);
+  }
+
+  /**
+   * The enabled features of this adapter's project, through `project_features`: the project's own list, or the deployment's default when it has none. Any holder of `project.read_structure` on the project may read it.
+   * @returns `ok` with the keywords; `forbidden` for a caller who may not read the project's structure; or a failure for any other error or an answer out of shape.
+   */
+  async getEnabledFeatures(): Promise<EnabledFeaturesOutcome> {
+    const { data, error } = await this.supabase.rpc('project_features', { p_project_id: this.projectId });
+    if (error) {
+      reportRpcFailure('project_features', error.code);
+      return isRefusal(error, 'forbidden') ? { type: 'forbidden' } : { type: 'failure' };
+    }
+    const parsed = FeatureListSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('project_features', parsed.error);
+    return { type: 'ok', features: parsed.data };
+  }
+
+  /**
+   * Record whether the caller receives this adapter's project's support-ticket notifications, through `set_admin_contact_opt_in`. Only a holder of a direct admin grant on the project may opt in. The opt-in never publishes the caller's address: it is not the project's public contact and is never sent to a client.
+   * @param optIn - True to receive the notifications, false to stop.
+   * @returns `ok`; `forbidden` for a caller without a direct admin grant on the project, a missing project included; `invalid` for an argument the function does not take; or a failure.
+   */
+  async setAdminContactOptIn(optIn: boolean): Promise<ContactOptInOutcome> {
+    const { error } = await this.supabase.rpc('set_admin_contact_opt_in', {
+      p_project_id: this.projectId,
+      p_opt_in: optIn
+    });
+    if (!error) return { type: 'ok' };
+    reportRpcFailure('set_admin_contact_opt_in', error.code);
+    return rpcRefusalOf(error.code);
   }
 }
 
