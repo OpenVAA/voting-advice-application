@@ -9,6 +9,6 @@
     "emitDeclarationOnly": false,
     "rootDir": "."
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "examples/**/*", "tools/**/*"],
   "exclude": []
 }
