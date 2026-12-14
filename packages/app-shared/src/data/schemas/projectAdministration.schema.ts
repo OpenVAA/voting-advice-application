@@ -51,7 +51,9 @@ export const ProjectPersonGrantSchema = z.strictObject({
 /** One grant held in a project. */
 export type ProjectPersonGrant = z.infer<typeof ProjectPersonGrantSchema>;
 
-/** One open invitation of `admin_project_people`. `email` is null for a code invitation and `expires_at` for one that does not expire. */
+/**
+ * One unclaimed invitation of `admin_project_people`. `email` is null for a code invitation and `expires_at` for one that does not expire. `expired` is whether `expires_at` has passed: an expired invitation can no longer be claimed, but it still blocks a new invitation of its address to its target until it is deleted.
+ */
 export const ProjectInvitationRowSchema = z.strictObject({
   id: z.string(),
   scope: ProjectPersonScopeSchema,
@@ -60,13 +62,14 @@ export const ProjectInvitationRowSchema = z.strictObject({
   target_id: z.string(),
   email: z.string().nullable(),
   expires_at: z.string().nullable(),
+  expired: z.boolean(),
   created_at: z.string()
 });
 
-/** One open invitation of a project. */
+/** One unclaimed invitation of a project. */
 export type ProjectInvitationRow = z.infer<typeof ProjectInvitationRowSchema>;
 
-/** The answer of `admin_project_people`: one page of the project's own grants and one of its open invitations, each with the number that pass the scope filter. */
+/** The answer of `admin_project_people`: one page of the project's own grants and one of its unclaimed invitations, expired ones included, each with the number that pass the scope filter. */
 export const ProjectPeoplePageSchema = z.strictObject({
   grants: z.strictObject({ rows: z.array(ProjectPersonGrantSchema), total: z.number().int().nonnegative() }),
   invitations: z.strictObject({ rows: z.array(ProjectInvitationRowSchema), total: z.number().int().nonnegative() })

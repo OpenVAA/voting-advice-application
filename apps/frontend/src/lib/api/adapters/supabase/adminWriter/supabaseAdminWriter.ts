@@ -241,7 +241,7 @@ export type AdminDetachOutcome = { type: 'success' } | { type: 'not-found' } | A
 export type AdminReplaceInvitationOutcome =
   { type: 'success'; invitationId: string; code: string | null } | AdminRpcRefusal;
 
-/** The outcome of creating an invitation. `duplicate`: the address already holds an open invitation to the entity. */
+/** The outcome of creating an invitation. `duplicate`: the address already holds an unclaimed invitation to the entity, expired or not. */
 export type AdminCreateInvitationOutcome =
   { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
 
@@ -496,7 +496,7 @@ export type SetProjectStatusOutcome =
 /** The outcome of listing the projects the caller reaches. */
 export type UserProjectsOutcome = { type: 'ok'; projects: Array<UserProject> } | { type: 'failure' };
 
-/** The grants and the open invitations of one page of a project's people, as `admin_project_people` takes its limit. */
+/** The grants and the unclaimed invitations of one page of a project's people, as `admin_project_people` takes its limit. */
 export const PROJECT_PEOPLE_PAGE_SIZE = 50;
 
 /** What one page of a project's people is asked with. An absent scope lists both. */
@@ -529,11 +529,11 @@ export type PendingTasksAcrossOutcome =
   { type: 'ok'; page: PendingTasksAcrossPage } | { type: 'invalid' } | { type: 'failure' };
 
 /**
- * The outcome of inviting a project editor or admin. `duplicate`: the address already holds an unclaimed project invitation of the project, whatever its role. `forbidden`: the caller may not promise that role. `invalid`: an address no invitation can go to, or an argument the function does not take.
+ * The outcome of inviting a project editor or admin. `duplicate`: the address already holds an unclaimed project invitation of the project, whatever its role, expired or not; an expired one is listed by `listProjectPeople` with `expired` set, and `deleteInvitation` removes it. `forbidden`: the caller may not promise that role. `invalid`: an address no invitation can go to, or an argument the function does not take.
  */
 export type InviteProjectMemberOutcome = { type: 'ok'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
 
-/** The outcome of deleting an open invitation. */
+/** The outcome of deleting an unclaimed invitation. */
 export type DeleteInvitationOutcome = { type: 'ok' } | { type: 'not-deleted' } | { type: 'failure' };
 
 /**
@@ -1063,7 +1063,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @param id - The entity.
    * @param email - The address.
    * @param expiresAt - When the invitation expires; never when absent.
-   * @returns The invitation, `duplicate` when the address holds an open invitation to the entity, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
+   * @returns The invitation, `duplicate` when the address holds an unclaimed invitation to the entity, expired or not, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
    */
   async createInvitation(
     type: ServedEntityType,
@@ -2041,7 +2041,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * One page of this adapter's project's own grants and of its open invitations. Grants that reach the project from its account or from above are not listed.
+   * One page of this adapter's project's own grants and of its unclaimed invitations, an expired one flagged `expired`. Grants that reach the project from its account or from above are not listed.
    * @param query - The scope and the page.
    * @returns `ok` with the page, `forbidden`, `invalid` or a failure.
    */
@@ -2134,7 +2134,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('create_invitations', error.code);
-      if (error.code === ADMIN_RPC_CODES.duplicate) return { type: 'duplicate' };
+      if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
       return rpcRefusalOf(error.code);
     }
     const reply = ProjectInvitationReplySchema.safeParse(data);
@@ -2143,7 +2143,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * Delete one open invitation of this adapter's project.
+   * Delete one unclaimed invitation of this adapter's project, expired or not.
    *
    * `not-deleted` covers an invitation that does not exist, is claimed, is another project's or is not the caller's to delete: row-level security does not tell them apart.
    * @param invitationId - The invitation.

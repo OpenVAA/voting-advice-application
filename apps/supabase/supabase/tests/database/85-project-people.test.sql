@@ -1,6 +1,6 @@
 -- 85-project-people.test.sql: admin_project_people, who holds or is promised access to one project
 --
--- Asserts who may call it and who is refused, the codes of a bad argument and of a project that does not exist, the grants it lists (the project's own project-scope grants and its entities' editor grants, never one that reaches the project from an account or the deployment), the addresses it shows and hides, the open invitations it lists under the invitation read map, the columns it never returns, and its scope filter and paging.
+-- Asserts who may call it and who is refused, the codes of a bad argument and of a project that does not exist, the grants it lists (the project's own project-scope grants and its entities' editor grants, never one that reaches the project from an account or the deployment), the addresses it shows and hides, the unclaimed invitations it lists under the invitation read map, an expired one flagged, the columns it never returns, and its scope filter and paging.
 --
 -- Every assertion's description begins with `PROJECT-PEOPLE: `.
 --
@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (32);
+  plan (33);
 
 SELECT
   create_test_data ();
@@ -439,17 +439,18 @@ SELECT
   );
 
 -- =====================================================================
--- The open invitations of the project
+-- The unclaimed invitations of the project
 -- =====================================================================
 SELECT
   is (
     pg_temp.invitation_emails (pg_temp.people_of ('admin_a')),
     ARRAY[
       '(code)',
+      'expired@test.com',
       'invited_candidate@test.com',
       'invited_editor@test.com'
     ],
-    'PROJECT-PEOPLE: a project admin sees the open editor, entity and code invitations, and not a claimed, an expired or a project admin''s one'
+    'PROJECT-PEOPLE: a project admin sees the unclaimed editor, entity and code invitations, the expired one included, and not a claimed or a project admin''s one'
   );
 
 SELECT
@@ -457,11 +458,12 @@ SELECT
     pg_temp.invitation_emails (pg_temp.people_of ('account_admin_a')),
     ARRAY[
       '(code)',
+      'expired@test.com',
       'invited_admin@test.com',
       'invited_candidate@test.com',
       'invited_editor@test.com'
     ],
-    'PROJECT-PEOPLE: an account admin also sees the open project admin''s invitation'
+    'PROJECT-PEOPLE: an account admin also sees the unclaimed project admin''s invitation'
   );
 
 SELECT
@@ -469,11 +471,12 @@ SELECT
     pg_temp.invitation_emails (pg_temp.people_of ('super_admin')),
     ARRAY[
       '(code)',
+      'expired@test.com',
       'invited_admin@test.com',
       'invited_candidate@test.com',
       'invited_editor@test.com'
     ],
-    'PROJECT-PEOPLE: a global admin also sees the open project admin''s invitation'
+    'PROJECT-PEOPLE: a global admin also sees the unclaimed project admin''s invitation'
   );
 
 SELECT
@@ -481,8 +484,22 @@ SELECT
     (
       pg_temp.people_of ('account_admin_a') -> 'invitations' ->> 'total'
     )::integer,
-    4,
-    'PROJECT-PEOPLE: the invitation total counts the open invitations the caller may read'
+    5,
+    'PROJECT-PEOPLE: the invitation total counts the unclaimed invitations the caller may read'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_object_agg(COALESCE(r ->> 'email', '(code)'), r -> 'expired')
+      FROM
+        jsonb_array_elements(
+          pg_temp.people_of ('super_admin') -> 'invitations' -> 'rows'
+        ) r
+    ),
+    '{"(code)": false, "expired@test.com": true, "invited_admin@test.com": false, "invited_candidate@test.com": false, "invited_editor@test.com": false}'::jsonb,
+    'PROJECT-PEOPLE: an invitation whose expiry has passed is flagged expired, and only that one'
   );
 
 -- =====================================================================
@@ -524,8 +541,8 @@ SELECT
         ) r,
         jsonb_object_keys(r) k
     ),
-    'created_at,email,expires_at,id,role,scope,target_id,target_type',
-    'PROJECT-PEOPLE: every invitation row has exactly the eight named keys'
+    'created_at,email,expired,expires_at,id,role,scope,target_id,target_type',
+    'PROJECT-PEOPLE: every invitation row has exactly the nine named keys'
   );
 
 SELECT

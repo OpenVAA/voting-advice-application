@@ -7,7 +7,7 @@
 -- - record_invitation_audit() - record an invitation created or deleted
 -- - record_app_settings_audit() - record a write of a project's settings or customization
 -- - get_user_projects() - the projects the caller reaches, with the widest grant and the permissions in each
--- - admin_project_people() - a project's own grants and its open invitations, for a caller who manages its people
+-- - admin_project_people() - a project's own grants and its unclaimed invitations, for a caller who manages its people
 -- - admin_revoke_grant() - take one grant of a project away, under the invitation insert map
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
@@ -21,7 +21,6 @@
 -- - 305-invitations.sql (public.invitations)
 -- - 306-project-domains.sql (public.project_domains)
 -- - 301-auth-functions.sql (public.user_can, public.grant_role_permissions, private.grant_reaches_project, private.entity_project_id)
--- - 506-invitation-rpcs.sql (private.invitation_is_open)
 -- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
 --------------------------------------------------------------------------------
 -- private.audit_append: write one row of public.admin_audit_log that names no entity
@@ -373,7 +372,7 @@ GRANT
 EXECUTE ON FUNCTION public.get_user_projects () TO authenticated;
 
 --------------------------------------------------------------------------------
--- admin_project_people: a project's own grants and its open invitations, for a caller who manages its people
+-- admin_project_people: a project's own grants and its unclaimed invitations, for a caller who manages its people
 --
 -- The caller must hold `project.manage_editors` on the project, which a project admin, an account admin and a global admin do. A project editor and an entity editor are refused with 42501, because the list names the project's admins and their addresses. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else. A NULL project, or a scope filter other than `project` or `entity`, is refused with 22023.
 --
@@ -381,7 +380,7 @@ EXECUTE ON FUNCTION public.get_user_projects () TO authenticated;
 --
 -- The grants are the project's own: its project-scope grants, admins included, and the editor and admin grants on its entities. A grant that reaches the project from an account or the deployment is never listed, so a project admin does not learn the addresses of the account's or the deployment's admins. Each row is `grant_id`, `user_id`, `email`, `scope`, `role`, `target_type`, `target_id` and `created_at`, ordered project before entity, admin before editor, then by `created_at` and id. `email` is the holder's address, NULL when it is on the placeholder domain an identity provider's account is given.
 --
--- The invitations are the open ones (private.invitation_is_open) the caller could read through the table, under the read map of 305-invitations.sql: an entity editor's promise with `project.read_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, so a project admin does not see an open project admin's invitation. Each row is `id`, `scope`, `role`, `target_type`, `target_id`, `email`, `expires_at` and `created_at`, ordered by `created_at` and id. No row carries the code hash, the pending address or its time, the creator or the claimant.
+-- The invitations are the unclaimed ones the caller could read through the table, under the read map of 305-invitations.sql: an entity editor's promise with `project.read_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, so a project admin does not see an unclaimed project admin's invitation. An expired invitation is listed too, because it holds its address and target in invitations_email_target_key until it is deleted, and a new invitation for them is refused until then. Each row is `id`, `scope`, `role`, `target_type`, `target_id`, `email`, `expires_at`, `expired` (whether `expires_at` has passed) and `created_at`, ordered by `created_at` and id. No row carries the code hash, the pending address or its time, the creator or the claimant.
 --
 -- `p_scope` filters both lists. `p_limit` is clamped to 1..200 with NULL read as 50, `p_offset` to 0 and up, and each `total` counts its filtered list before paging.
 --
@@ -480,10 +479,19 @@ BEGIN
   INTO v_grants;
 
   WITH listed AS (
-    SELECT i.id, i.scope, i.role, i.target_type, i.target_id, i.email, i.expires_at, i.created_at
+    SELECT
+      i.id,
+      i.scope,
+      i.role,
+      i.target_type,
+      i.target_id,
+      i.email,
+      i.expires_at,
+      (i.expires_at IS NOT NULL AND i.expires_at <= now()) AS expired,
+      i.created_at
     FROM public.invitations i
     WHERE i.project_id = p_project_id
-      AND private.invitation_is_open(i)
+      AND i.claimed_at IS NULL
       AND (p_scope IS NULL OR i.scope = p_scope)
       AND (
         (
@@ -508,6 +516,7 @@ BEGIN
             'target_id', pi.target_id,
             'email', pi.email,
             'expires_at', pi.expires_at,
+            'expired', pi.expired,
             'created_at', pi.created_at
           )
           ORDER BY pi.created_at, pi.id

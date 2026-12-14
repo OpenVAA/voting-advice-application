@@ -39,6 +39,7 @@ const INVITATION_ROW = {
   target_id: 'c1',
   email: null,
   expires_at: null,
+  expired: false,
   created_at: TIME
 };
 
@@ -114,6 +115,14 @@ describe('ProjectPeoplePageSchema', () => {
 
   it('refuses a scope outside the project', () => {
     expect(ProjectPeoplePageSchema.safeParse(people([{ ...GRANT_ROW, scope: 'account' }], [])).success).toBe(false);
+  });
+
+  it('accepts an expired invitation and refuses one without the expired flag', () => {
+    expect(
+      ProjectPeoplePageSchema.safeParse(people([], [{ ...INVITATION_ROW, expires_at: TIME, expired: true }])).success
+    ).toBe(true);
+    const { expired: _expired, ...withoutExpired } = INVITATION_ROW;
+    expect(ProjectPeoplePageSchema.safeParse(people([], [withoutExpired])).success).toBe(false);
   });
 });
 
