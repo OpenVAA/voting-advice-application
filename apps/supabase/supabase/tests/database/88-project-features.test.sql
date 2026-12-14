@@ -222,7 +222,12 @@ SELECT
 -- A new project's list is not written through the table either, so the list's every value is set by the audited function: an admin of account A inserts a project without a list and is refused one with a list.
 SELECT
   is (
-    has_column_privilege('authenticated', 'public.projects', 'features', 'INSERT'),
+    has_column_privilege(
+      'authenticated',
+      'public.projects',
+      'features',
+      'INSERT'
+    ),
     false,
     'FEATURES: authenticated holds no INSERT on public.projects.features'
   );
