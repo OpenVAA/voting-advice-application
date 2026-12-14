@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 90 pgTAP files: 89 declare plans summing to 4030, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (84,374 lines in all; measured 2026-12-13, restack on `akita-ship-wip`)
+- 91 pgTAP files: 90 declare plans summing to 4055, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (85,228 lines in all; measured 2026-12-14, Phase 245 plan 245-12)
 - Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -651,7 +651,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        since the Contestant App is never shown a draft question), and `OV012` a question edit — of type,
        choices, ranking bounds or multiple-choice bounds — that would make a stored candidate or
        organization answer invalid (`validate_question_type_change`, for every writer; for
-       multiple-choice bounds only an answer that fitted the old effective bounds counts). The
+       multiple-choice bounds only an answer that fitted the old effective bounds counts), and `OV013`
+       an order of the categories and questions built from a stale view: the set `admin_reorder_questions`
+       is given differs from the stored one (enters `REFUSAL_CODES` as `questionSetChanged` with its
+       first frontend caller). The
        frontend names them in `REFUSAL_CODES`, exported from
        `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
        `REFUSAL_CODES.entityChanged`), and the data and admin writers match on the code alone, never on the message;
@@ -660,6 +663,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
+       `admin_reorder_questions` does: before each of its two UPDATEs it counts the rows that must move,
+       and a smaller `ROW_COUNT` refuses the whole order (`83-admin-reorder-questions.test.sql` hides
+       one question with a restrictive UPDATE policy to prove it). The comparison of the set reads plain
+       SELECTs, not the locked rows: `SELECT … FOR UPDATE` applies the UPDATE policies, so a set read from
+       the lock would turn an RLS-hidden row into a false `OV013` instead.
      - A row whose values did not change is not written and keeps its confirmation. Every UPDATE that
        writes the custom data states `confirmed` too: off where the custom data carries a requested
        name, as stored otherwise. It can never turn the confirmation on.
@@ -1847,6 +1855,27 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-14** (Phase 245, plan 245-12): the question order. Migration
+`00036_admin_reorder_questions.sql` adds `public.admin_reorder_questions(uuid, jsonb)` (plpgsql,
+INVOKER, EXECUTE authenticated only): one call stores the order of every category of a project and
+of every question in each, for a holder of `project.edit_questions` (42501 otherwise), refusing an
+order of the wrong shape with 22023 and one whose set differs from the stored one with the new code
+`OV013`; only moved rows are written, and an UPDATE's row-count shortfall refuses the whole order
+with 42501. `83-admin-reorder-questions.test.sql` (25 assertions) proves it, and pins that a question
+delete removes its answers and that a category holding questions cannot be deleted (23503). RLS and
+Auth Patterns' refusal codes and its invoker-rights row-count rule, `schema-reference.md` (function
+row and "Question order") and `rls-policy-map.md` are updated. Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 91, 90 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 4055 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| pgTAP run | `Files=91, Tests=4064`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 85,228 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 36, 36 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; the census line of `yarn assert:migrations-frozen` |
+
+No other count was re-measured.
 
 **Updated 2026-12-13** (restack on `akita-ship-wip`): this branch's three migrations follow akita's
 `00026`–`00032` as `00033_question_drafts.sql`, `00034_question_integrity_guards.sql` and
