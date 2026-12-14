@@ -39,7 +39,7 @@ type QuestionType = Enums<'question_type'>;
  *  - `text` / `multipleText` — `faker.lorem.sentence()` / array of words.
  *  - `number` — `faker.number.int` inside the range the question declares in `custom_data.min` / `custom_data.max`, falling back to `0`–`100` only when the question declares neither (see `emitNumberInDeclaredRange`).
  *  - `boolean` — `faker.datatype.boolean()`.
- *  - `date` — `faker.date.recent({ refDate }).toISOString()`, drawn relative to `ctx.refDate` rather than the system clock.
+ *  - `date` — an adult's date of birth, 18 to 80 years before `ctx.refDate` (`faker.date.birthdate({ mode: 'age', min: 18, max: 80, refDate }).toISOString()`), drawn relative to the run's anchor rather than the system clock.
  *  - `image` — `null` (opaque JSONB; the upload path lives in the writer).
  *  - `singleChoiceOrdinal` / `singleChoiceCategorical` — random choice id from `q.choices[].id`.
  *  - `multipleChoiceCategorical` — random subset of distinct `q.choices[].id` whose size lies in the effective bounds (see `multiChoiceBoundsOf`).
@@ -77,7 +77,7 @@ function emitValueFor(q: TablesInsert<'questions'>, faker: Faker, refDate: Date)
     case 'boolean':
       return faker.datatype.boolean();
     case 'date':
-      return faker.date.recent({ refDate }).toISOString();
+      return faker.date.birthdate({ mode: 'age', min: 18, max: 80, refDate }).toISOString();
     case 'image':
       return null;
     case 'singleChoiceOrdinal':

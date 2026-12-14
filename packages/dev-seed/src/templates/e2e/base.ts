@@ -56,6 +56,7 @@
  * `BASE_APP_SETTINGS` (exported) is this dataset's settings literal; variants compose over it via `mergeSettings(...)`.
  */
 
+import { SEED_ELECTION_DATE } from '../../ctx';
 import type { Json } from '@openvaa/supabase-types';
 import type { Template } from '../../template/types';
 
@@ -372,7 +373,7 @@ export const baseTemplate: Template = {
         name: { en: '[el-reg] Regional Election' },
         short_name: { en: 'Regional' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 0,
         multiple_rounds: false,
         current_round: 1,
@@ -383,7 +384,7 @@ export const baseTemplate: Template = {
         name: { en: '[el-mun] Municipal Election' },
         short_name: { en: 'Municipal' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 1,
         multiple_rounds: false,
         current_round: 1,

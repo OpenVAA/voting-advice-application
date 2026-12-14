@@ -25,6 +25,29 @@ import type { Template } from './template/types';
  */
 export const SEED_REF_DATE = '2027-01-01T00:00:00.000Z';
 
+/**
+ * Days from a reference date to the election date of the hand-authored election rows.
+ */
+const ELECTION_DAY_OFFSET = 165;
+
+/**
+ * The election date, as the ISO date string the `election_date` column takes, that lies {@link ELECTION_DAY_OFFSET} days after `refDate`.
+ *
+ * @param refDate - The reference date, as an ISO string or a `Date`.
+ */
+export function seedElectionDate(refDate: string | Date): string {
+  const date = new Date(refDate);
+  date.setUTCDate(date.getUTCDate() + ELECTION_DAY_OFFSET);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The election date of every hand-authored election row of the built-in templates: `'2027-06-15'`, derived from {@link SEED_REF_DATE}.
+ *
+ * It is fixed when the module loads, so a template that sets its own `refDate` does not move its fixed rows' dates; such a template derives them with {@link seedElectionDate}.
+ */
+export const SEED_ELECTION_DATE = seedElectionDate(SEED_REF_DATE);
+
 export interface Ctx {
   faker: Faker;
   projectId: string;

@@ -74,7 +74,7 @@ export { formatSummary } from './cli/summary';
 // `ALLOWED_TEARDOWN_TABLES` is exported so the tests/ row-count probe iterates the same ten tables `bulk_delete` clears, rather than keeping a second copy.
 export { ALLOWED_TEARDOWN_TABLES, assertTeardownPrefix, runTeardown } from './cli/teardown';
 export { TEARDOWN_USAGE } from './cli/teardown-help';
-export { buildCtx, SEED_REF_DATE } from './ctx';
+export { buildCtx, SEED_ELECTION_DATE, SEED_REF_DATE, seedElectionDate } from './ctx';
 export { defaultRandomValidEmit } from './emitters/answers';
 export { latentAnswerEmitter } from './emitters/latent/latentEmitter';
 export { fanOutLocales, LOCALES } from './locales';

@@ -24,6 +24,7 @@
  */
 
 import { getCustomDataBounds } from '@openvaa/app-shared';
+import { SEED_ELECTION_DATE } from '../../ctx';
 import { rankingBoundsOf } from '../../emitters/answers';
 import {
   buildCandidate,
@@ -213,7 +214,7 @@ export function buildMinimal(opts: BuildMinimalOptions): Template {
       name: { en: `[EL${idx}] Election ${idx}` },
       short_name: { en: `EL${idx}` },
       nomination_shape: 'organization_list_and_independents',
-      election_date: '2026-06-15',
+      election_date: SEED_ELECTION_DATE,
       sort_order: i,
       multiple_rounds: false,
       current_round: 1,

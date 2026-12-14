@@ -25,6 +25,7 @@
 
 import { EDITOR_CONTESTANT_APP_SETTINGS } from './editorSettings';
 import { LIKERT_5_EN, MINIMAL_BASE_APP_SETTINGS } from './shared';
+import { SEED_ELECTION_DATE } from '../../../ctx';
 import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-contestant-nominations-';
@@ -45,7 +46,7 @@ export const permContestantNominationsTemplate: Template = {
         },
         short_name: { en: 'EL-LIST' },
         nomination_shape: 'organization_list',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 0,
         multiple_rounds: false,
         current_round: 1,
@@ -56,7 +57,7 @@ export const permContestantNominationsTemplate: Template = {
         name: { en: '[EL-OPEN] National Election', fi: '[EL-OPEN] Valtakunnalliset vaalit' },
         short_name: { en: 'EL-OPEN' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 1,
         multiple_rounds: false,
         current_round: 1,
@@ -67,7 +68,7 @@ export const permContestantNominationsTemplate: Template = {
         name: { en: '[EL-CAND] Presidential Election', fi: '[EL-CAND] Presidentinvaalit' },
         short_name: { en: 'EL-CAND' },
         nomination_shape: 'candidate_only',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 2,
         multiple_rounds: false,
         current_round: 1,

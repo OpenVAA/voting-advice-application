@@ -32,6 +32,7 @@ import { alliancesOverride } from './defaults/alliances-override';
 import { candidatesOverride } from './defaults/candidates-override';
 import { nominationsOverride } from './defaults/nominations-override';
 import { questionsOverride } from './defaults/questions-override';
+import { SEED_ELECTION_DATE } from '../ctx';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
 
@@ -48,7 +49,7 @@ export const defaultTemplate: Template = {
         name: { en: 'OpenVAA Demo Parliamentary Election 2026' },
         short_name: { en: 'Demo 2026' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 0,
         multiple_rounds: false,
         current_round: 1
