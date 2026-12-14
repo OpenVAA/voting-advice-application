@@ -194,7 +194,7 @@ Plans:
 - [x] 246-04-PLAN.md — [db] migration 00037: double-precision keys and the keyed reorder RPC; writer moves only changed rows
 - [x] 246-05-PLAN.md — question form model: field-name contract, parse, validate, diff, choice and external ids
 - [x] 246-06-PLAN.md — semantic diff and the change-list component
-- [ ] 246-07-PLAN.md — writer: editor read, create, save; OV012 refusal key
+- [x] 246-07-PLAN.md — writer: editor read, create, save; OV012 refusal key
 - [ ] 246-08-PLAN.md — ChoiceEditor and TypeSettings components
 - [ ] 246-09-PLAN.md — editor server logic: load, save, create with server-side confirm re-check
 - [ ] 246-10-PLAN.md — QuestionForm: sections, readiness, confirmation, conflict, refusals, leave guard
@@ -263,6 +263,6 @@ Plans:
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
-| 246. Question Editor | v2.21 | 6/15 | In Progress|  |
+| 246. Question Editor | v2.21 | 7/15 | In Progress|  |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
