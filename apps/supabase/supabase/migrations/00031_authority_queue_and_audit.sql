@@ -756,7 +756,7 @@ EXECUTE ON FUNCTION public.admin_project_people (uuid, public.grant_scope_type, 
 --
 -- Who may revoke which grant mirrors the INSERT policy of public.invitations (`admin_insert_invitations`, 305-invitations.sql), because whoever could have promised a grant may take it away: an entity editor's grant with `project.edit_entities` on the project, a project editor's with `project.manage_editors` on it, a project admin's with `account.manage_admins` on the project's account. A grant of any other scope and role is refused whoever asks, so a project admin cannot revoke another project admin, and a project editor cannot revoke another project editor.
 --
--- The checks, in order, each with its SQLSTATE: a NULL argument is 22023, and a session with no user is 42501. Authority is asked before existence: a grant that does not exist or is not of the project is reported, with P0002, only to a caller who holds `project.manage_editors` on the project, and refused with 42501 to everyone else, so the function tells no one which grant ids exist. Then the arm's own question, 42501 when it is false.
+-- The checks, in order, each with its SQLSTATE: a NULL argument is 22023, and a session with no user is 42501. Authority is asked before existence: a grant that does not exist or is not of the project is reported, with P0002, only to a caller who holds the permission of one of the three arms below on the project or its account, so a project editor, who may revoke entity editors' grants, learns that the grant is gone, and it is refused with 42501 to everyone else, so the function tells no one which grant ids exist. Then the arm's own question, 42501 when it is false.
 --
 -- No caller revokes the grant that authorises the call. When the grant is the caller's own, the arm's question is asked again after the delete, and OV106 is raised when it is now false; the raise undoes the delete. Asking after the delete holds whatever the matrix says: a caller who also holds a wider grant keeps the authority and may drop the narrower one.
 --
@@ -790,7 +790,9 @@ BEGIN
     (v_grant.scope = 'project' AND v_grant.target_id = p_project_id)
     OR (v_grant.scope = 'entity' AND private.entity_project_id(v_grant.target_type, v_grant.target_id) = p_project_id)
   ) THEN
-    IF COALESCE(public.user_can('project', p_project_id, 'project.manage_editors'), false) THEN
+    IF COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false)
+       OR COALESCE(public.user_can('project', p_project_id, 'project.manage_editors'), false)
+       OR COALESCE(public.user_can('account', private.project_account_id(p_project_id), 'account.manage_admins'), false) THEN
       RAISE EXCEPTION 'admin_revoke_grant: the grant is not one of the project'
         USING ERRCODE = 'P0002';
     END IF;

@@ -510,7 +510,7 @@ export interface ProjectPeopleQuery {
 export type ProjectPeopleOutcome = { type: 'ok'; people: ProjectPeoplePage } | AdminRpcRefusal;
 
 /**
- * The outcome of revoking a grant. `not-found`: the grant is not one of the project's, told only to a caller who may manage its editors. `own-authority`: the grant is what authorises the caller to revoke it, and it is kept.
+ * The outcome of revoking a grant. `not-found`: the grant is not one of the project's, or is already gone, told only to a caller who may revoke some grant of the project, a project editor included. `own-authority`: the grant is what authorises the caller to revoke it, and it is kept.
  */
 export type RevokeGrantOutcome = { type: 'ok' } | { type: 'not-found' } | { type: 'own-authority' } | AdminRpcRefusal;
 
