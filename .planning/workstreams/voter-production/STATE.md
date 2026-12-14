@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-07 complete (AppLogo on <picture>, ensureColors against the project's base-300; targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project); next 219-08; Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
-last_updated: "2026-12-14T13:55:00.000Z"
+stopped_at: 219-08 complete (dev-seed writer customization passes 0c/5b, perm-branding template, e2e/base customization {}; targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project); next 219-09; Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
+last_updated: "2026-12-14T15:15:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
   completed_phases: 3
   total_plans: 34
-  completed_plans: 31
-  percent: 91
+  completed_plans: 32
+  percent: 94
 ---
 
 # Project State
@@ -27,19 +27,19 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 7 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; 219-07 logo by prefers-color-scheme and colours on the project's base-300, 3d9293bc8/8e24b786b/b4ddbc3fd/344913812, targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project; next 219-08
+Plan: 8 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; 219-07 logo by prefers-color-scheme and colours on the project's base-300, 3d9293bc8/8e24b786b/b4ddbc3fd/344913812, targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project; 219-08 dev-seed writer customization passes (validate before write, replace whole), perm-branding template, e2e/base customization {}, eae04b0cb/9e2dd7b4f/b41a3833f/d4fe5ccaf, targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project; next 219-09
 
 Phase: 221 (Video Audit and Player Rework) — COMPLETE
 Plan: 15 of 15
 Status: 221-15 closed by CI evidence run 49267975370 (ci-evidence/221-webkit-video-5, head 1c60100fb, every job green, webkit-video included); full run 221-full-2 green 1041/1041; 221-VERIFICATION passed 5/5 (VIDEO-01..05)
 Last activity: 2026-12-14
 
-Progress: [█████████░] 91%
+Progress: [█████████░] 94%
 
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-08 (Phase 219); Phase 221 complete
+**Current Plan:** 219-09 (Phase 219); Phase 221 complete
 
 ## Performance Metrics
 
@@ -110,5 +110,5 @@ Progress: [█████████░] 91%
 
 ## Session Continuity
 
-**Stopped At:** 219-07 complete (targeted run 219-07-perm-closed-project green 1041/1041, delta 0); next 219-08; Phase 221 complete
-**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-07-SUMMARY.md (Phase 219)
+**Stopped At:** 219-08 complete (targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0); next 219-09; Phase 221 complete
+**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-08-SUMMARY.md (Phase 219)
