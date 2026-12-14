@@ -57,7 +57,7 @@ Paths: `FE/` = `apps/frontend/src/`, `R/` = `FE/routes/admin/(protected)/`, `E/`
 
 ### `supabaseAdminWriter.ts` — new question-management methods (service, CRUD + RPC)
 
-**Analog:** the file itself. Append the new methods at the **end of the class** (after `listParentEntities`, before the private `#invokeContestantAdmin`… or after it, but in one block) — RESEARCH Pitfall 9: the review session touches the import block (l.61 `jobStore.type.ts`).
+**Analog:** the file itself. Append the new methods at the **end of the class** (after `listParentEntities`, before the private `#invokeContestantAdmin`… or after it, but in one block) — RESEARCH Pitfall 9: the review session's e116de0d2 changed the import block (the job types now come from `#lib/server/admin/jobs/jobInfo.type.ts`; `jobStore.type.ts` and `lib/components/controller` are gone, the job widgets live in `lib/admin/components/jobs/`, and `getUUID` was deleted). Re-read the import block at execution time and leave it as found.
 
 **Imports to extend** (l.1-20, l.27): add the new zod schemas from `@openvaa/app-shared` and `fetchAllRows`; `isRefusal` is already imported.
 
