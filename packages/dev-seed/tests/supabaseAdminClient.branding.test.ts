@@ -30,9 +30,13 @@ const mockState = vi.hoisted(() => {
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => {
-    const next = (queue: Array<{ data: unknown; error: unknown }>, fallback: { data: unknown; error: unknown }) =>
-      queue.shift() ?? fallback;
-    const table = (name: string) => {
+    function next(
+      queue: Array<{ data: unknown; error: unknown }>,
+      fallback: { data: unknown; error: unknown }
+    ): { data: unknown; error: unknown } {
+      return queue.shift() ?? fallback;
+    }
+    function table(name: string) {
       const query = {
         select: (columns: string) => {
           mockState.calls.push(['select', name, columns]);
@@ -55,21 +59,23 @@ vi.mock('@supabase/supabase-js', () => ({
         }
       };
       return query;
-    };
-    const bucket = (name: string) => ({
-      upload: async (path: string, bytes: Uint8Array, options: unknown) => {
-        mockState.calls.push(['upload', name, path, bytes, options]);
-        return next(mockState.uploadResults, { data: { path }, error: null });
-      },
-      list: async (path: string, options: unknown) => {
-        mockState.calls.push(['list', name, path, options]);
-        return next(mockState.listResults, { data: [], error: null });
-      },
-      remove: async (paths: Array<string>) => {
-        mockState.calls.push(['remove', name, paths]);
-        return next(mockState.removeResults, { data: paths.map((p) => ({ name: p })), error: null });
-      }
-    });
+    }
+    function bucket(name: string) {
+      return {
+        upload: async (path: string, bytes: Uint8Array, options: unknown) => {
+          mockState.calls.push(['upload', name, path, bytes, options]);
+          return next(mockState.uploadResults, { data: { path }, error: null });
+        },
+        list: async (path: string, options: unknown) => {
+          mockState.calls.push(['list', name, path, options]);
+          return next(mockState.listResults, { data: [], error: null });
+        },
+        remove: async (paths: Array<string>) => {
+          mockState.calls.push(['remove', name, paths]);
+          return next(mockState.removeResults, { data: paths.map((p) => ({ name: p })), error: null });
+        }
+      };
+    }
     return { from: vi.fn(table), storage: { from: vi.fn(bucket) } };
   })
 }));

@@ -45,6 +45,21 @@ export const E2E_PROJECT_ID = '00000000-0000-0000-0000-0000000000e2';
  */
 export const E2E_ACCOUNT_ID = '00000000-0000-0000-0000-0000000000e2';
 
+/**
+ * The extensions a branding asset may have.
+ */
+export type BrandingAssetExtension = 'woff2' | 'svg' | 'png';
+
+/** The content type each branding asset extension is stored with. */
+const BRANDING_CONTENT_TYPES: Readonly<Record<BrandingAssetExtension, string>> = {
+  woff2: 'font/woff2',
+  svg: 'image/svg+xml',
+  png: 'image/png'
+};
+
+/** The page size of a storage listing. */
+const STORAGE_LIST_PAGE = 1000;
+
 /** Canonical 8-4-4-4-12 lower-case hexadecimal uuid. */
 const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -839,6 +854,113 @@ export class SupabaseAdminClient {
     const { error } = await this.client.from('app_settings').update({ settings }).eq('id', row.id);
 
     if (error) throw new Error(`replaceAppSettings: update failed: ${error.message}`);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Branding surface
+  // ---------------------------------------------------------------------------
+
+  /**
+   * REPLACE (full overwrite) the `app_settings.customization` JSONB column of this client's project, as {@link replaceAppSettings} does for `settings`. Any key not present in `customization` is dropped.
+   *
+   * @param customization - The complete customization object to persist verbatim.
+   * @throws Error naming the method if the row is not found or the update fails.
+   */
+  async replaceAppCustomization(customization: Record<string, unknown>): Promise<void> {
+    const { data: row, error: fetchError } = await this.client
+      .from('app_settings')
+      .select('id')
+      .eq('project_id', this.projectId)
+      .single();
+    if (fetchError) throw new Error(`replaceAppCustomization: failed to fetch app_settings: ${fetchError.message}`);
+
+    const { error } = await this.client.from('app_settings').update({ customization }).eq('id', row.id);
+    if (error) throw new Error(`replaceAppCustomization: ${error.message}`);
+  }
+
+  /**
+   * Read the `app_settings.customization` JSONB column of this client's project.
+   *
+   * @returns The stored customization, or `{}` when the column is null.
+   * @throws Error naming the method if the row is not found or the read fails.
+   */
+  async getAppCustomization(): Promise<Record<string, unknown>> {
+    const { data: row, error } = await this.client
+      .from('app_settings')
+      .select('customization')
+      .eq('project_id', this.projectId)
+      .single();
+    if (error) throw new Error(`getAppCustomization: fetch failed: ${error.message}`);
+    return (row?.customization ?? {}) as Record<string, unknown>;
+  }
+
+  /**
+   * Upload a branding asset to the `public-assets` bucket under `${projectId}/project/branding/<random uuid>.<ext>`, the path the customization's stored fonts and images name.
+   *
+   * The object name is a fresh `crypto.randomUUID()`, so an upload never overwrites (`upsert: false`). The content type comes from a fixed extension map, and an extension outside it is refused before any request. `cacheControl` is the shared `STORED_IMAGE_CACHE_CONTROL`: an object under a random name never changes.
+   *
+   * @param bytes - The file's bytes.
+   * @param ext - The file's extension: `woff2`, `svg` or `png`.
+   * @returns The storage path that was written.
+   * @throws Error naming the extension if it is unsupported or the upload fails.
+   */
+  async uploadBrandingAsset(bytes: Uint8Array, ext: BrandingAssetExtension): Promise<string> {
+    if (!Object.hasOwn(BRANDING_CONTENT_TYPES, ext))
+      throw new Error(`uploadBrandingAsset: unsupported extension "${ext}" (expected woff2, svg or png)`);
+    const path = `${this.brandingPrefix()}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await this.client.storage.from('public-assets').upload(path, bytes, {
+      contentType: BRANDING_CONTENT_TYPES[ext],
+      upsert: false,
+      cacheControl: STORED_IMAGE_CACHE_CONTROL
+    });
+    if (error) throw new Error(`uploadBrandingAsset: upload of a ${ext} failed: ${error.message}`);
+    return path;
+  }
+
+  /**
+   * List every object under this project's `${projectId}/project/branding/` storage prefix.
+   *
+   * @returns The objects' full paths, or `[]` when the prefix does not exist.
+   * @throws Error naming the method on any other list error.
+   */
+  async listBrandingPaths(): Promise<Array<string>> {
+    const prefix = this.brandingPrefix();
+    const paths: Array<string> = [];
+    for (let offset = 0; ; offset += STORAGE_LIST_PAGE) {
+      const { data, error } = await this.client.storage
+        .from('public-assets')
+        .list(prefix, { limit: STORAGE_LIST_PAGE, offset });
+      if (error) {
+        const msg = (error as { message?: string }).message ?? String(error);
+        if (/not found|does not exist/i.test(msg)) return paths;
+        throw new Error(`listBrandingPaths: list failed at ${prefix}: ${msg}`);
+      }
+      const page = (data ?? []) as Array<{ name?: string }>;
+      for (const { name } of page) if (name && name !== '.emptyFolderPlaceholder') paths.push(`${prefix}/${name}`);
+      if (page.length < STORAGE_LIST_PAGE) return paths;
+    }
+  }
+
+  /**
+   * Remove every object under this project's branding prefix.
+   *
+   * @returns The count of removed objects.
+   * @throws Error naming the method if the list or the remove fails.
+   */
+  async removeBrandingObjects(): Promise<number> {
+    const paths = await this.listBrandingPaths();
+    if (paths.length === 0) return 0;
+    const { data, error } = await this.client.storage.from('public-assets').remove(paths);
+    if (error) {
+      const msg = (error as { message?: string }).message ?? String(error);
+      throw new Error(`removeBrandingObjects failed: ${msg}`);
+    }
+    return (data ?? []).length;
+  }
+
+  /** This project's branding storage prefix. */
+  private brandingPrefix(): string {
+    return `${this.projectId}/project/branding`;
   }
 
   // ---------------------------------------------------------------------------
