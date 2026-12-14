@@ -109,3 +109,16 @@ rather than letting it be forgotten. Confirmed at that phase's close (2026-08-24
 **Belongs to:** an `apps/frontend` server-lifecycle / hooks phase. The hypothesis in
 § Mechanism above is still **unconfirmed** and must be re-tested in isolation before any
 fix is designed on top of it.
+
+## Reproduction by phase 252 (2026-12-14)
+
+Measured at HEAD `d7b6b0399` against a fresh `vite dev` and a fresh adapter-node build (`node --env-file=.env apps/frontend/build`), default template in the default project. Full table: `.planning/workstreams/test-speed-debt/phases/252-low-attention-bug-fixes/252-04-SUMMARY.md` § Reproduction.
+
+- **Cookie-less, as filed: no crash.** `/results` and the located `/results?electionId=…&constituencyId=…`, by curl and in a new Chromium context, each on a cold server: all eight attempts left both servers running; a garbage `sb-127-auth-token` too (auth-js logs `Refresh token is not valid` and carries on). A request with no session cookie never refreshes, so it cannot reach the late write.
+- **A live session with an expired `expires_at`: crash, on both servers.** The per-request client starts an un-awaited initial-session load at construction; it refreshes the expired session and `@supabase/ssr` calls `setAll`. On a request whose response is generated first, `event.cookies.set` throws `cookies_set_after_response`, the floating promise rejects unhandled and Node exits. `GET /results/__data.json` (a client-side navigation's data request) did it on every attempt (dev 6/6, adapter-node 6/6); a full document request only sometimes (1 of 13 on dev). So the hypothesis in § Mechanism was right; the trigger is an expired session, not a missing one.
+
+**Fixed** in `6f3a77759`: `createSupabaseCookieAdapter`'s `setAll` drops exactly SvelteKit's `cookies_set_after_response` / `set_headers_after_response` errors, logs the cookie names (never values) once per request at warn, and rethrows anything else. The E2E case `a data request carrying an expired session leaves the server answering` (`cold-entry-dataroot.spec.ts`, `1d252b210`) was red at HEAD (`tests/e2e-runs/252-04-red`: the dev server died, ECONNRESET) and is green after (`tests/e2e-runs/252-04-cold-entry-dataroot`). After the fix both servers survive 2/2 attempts each and log the warn line.
+
+Ready to close as done.
+
+Left over, not part of this fix: a refresh that lands late is still lost. The refresh rotated the token at the auth service, but the browser keeps the old cookie, which the service accepts again only inside its reuse interval. Awaiting the session in `supabaseHandle` before `resolve` would write it in time at the cost of a session read on every request; that is a design choice, not taken here.
