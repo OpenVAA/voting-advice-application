@@ -1,17 +1,20 @@
--- Project settings functions: the settings of a project that only its account's admins or a global admin write
+-- Project settings functions: the settings of a project that only its account's admins or a global admin write, and a project admin's own opt-in to the project's support notifications
 --
 -- Functions:
 -- - set_project_features() - set or reset a project's feature list
 -- - project_features() - the feature keywords a project has enabled
+-- - set_admin_contact_opt_in() - a project admin opts in to or out of the project's support notifications
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid)
 -- - 109-deployment-settings.sql (private.deployment_settings.default_features)
+-- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
+-- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (public.user_can)
 -- - 305-invitations.sql (private.project_account_id)
--- - 511-access-rpcs.sql (record_project_audit, which records each change of the list)
+-- - 511-access-rpcs.sql (record_project_audit, which records each change of the list; private.audit_append)
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
 --
@@ -114,3 +117,74 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.project_features (uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- set_admin_contact_opt_in: a project admin opts in to or out of the project's support notifications
+--
+-- With true, the caller asks to be notified of the support requests filed in the project; with false, they stop. It writes only the caller's own row of private.admin_contact_opt_ins and stores no address: the notification goes to the caller's own address, read when it is sent. A repeated opt-in keeps the first opt-in time, and an opt-out of a caller who is not opted in changes nothing.
+--
+-- The caller must hold a direct project-admin grant on the project. An admin of its account or a global admin reaches the project too, but is not one of its admins to notify, so they are refused with 42501 like every other caller, a project that does not exist included. A NULL argument is refused with 22023.
+--
+-- Each call that changes the state writes one `contact.opt_in` row of the audit log, naming the caller as actor and subject, with `{opted_in}` in its details.
+--
+-- SECURITY DEFINER because the table is out of every API role's reach.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_admin_contact_opt_in (p_project_id uuid, p_opt_in boolean) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_changed integer;
+BEGIN
+  IF p_project_id IS NULL OR p_opt_in IS NULL THEN
+    RAISE EXCEPTION 'set_admin_contact_opt_in: p_project_id and p_opt_in must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = (SELECT auth.uid())
+      AND g.scope = 'project'
+      AND g.role = 'admin'
+      AND g.target_id = p_project_id
+  ) THEN
+    RAISE EXCEPTION 'set_admin_contact_opt_in: the caller does not hold a project admin grant on the project'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_opt_in THEN
+    INSERT INTO private.admin_contact_opt_ins (project_id, user_id)
+    VALUES (p_project_id, (SELECT auth.uid()))
+    ON CONFLICT (project_id, user_id) DO NOTHING;
+  ELSE
+    DELETE FROM private.admin_contact_opt_ins o
+    WHERE o.project_id = p_project_id
+      AND o.user_id = (SELECT auth.uid());
+  END IF;
+
+  GET DIAGNOSTICS v_changed = ROW_COUNT;
+
+  IF v_changed > 0 THEN
+    PERFORM private.audit_append(
+      (SELECT auth.uid()),
+      p_project_id,
+      NULL,
+      'contact.opt_in',
+      '{}',
+      jsonb_build_object('opted_in', p_opt_in),
+      (SELECT auth.uid())
+    );
+  END IF;
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean) TO authenticated;

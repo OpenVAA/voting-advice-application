@@ -1776,6 +1776,7 @@ export type Database = {
       };
       resolve_external_ref: { Args: { p_project_id: string; p_ref: Json; p_target_table: string }; Returns: string };
       send_email_hook: { Args: { event: Json }; Returns: Json };
+      set_admin_contact_opt_in: { Args: { p_opt_in: boolean; p_project_id: string }; Returns: undefined };
       set_entity_nominations: {
         Args: {
           p_entity_id: string;
