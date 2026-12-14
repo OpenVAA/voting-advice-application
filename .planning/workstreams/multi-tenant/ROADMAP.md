@@ -165,7 +165,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 - [x] 266-04-PLAN.md — the operator grant scripts record `grant.assign`; `check-bootstrap.sh` asserts it (wave 2; separable, operator round Q1)
 - [x] 266-05-PLAN.md — typed admin-writer methods for every TEN and ACC RPC, project invitations and invitation deletion, app-shared reply schemas (wave 4)
 - [x] 266-06-PLAN.md — the admin writer's live-stack integration test in CI, and the docs (wave 5)
-- [ ] 266-07-PLAN.md — orchestrator: migration-number re-check, targeted E2E runs, the phase-closing full run (wave 6)
+- [x] 266-07-PLAN.md — orchestrator: migration-number re-check, targeted E2E runs, the phase-closing full run (wave 6)
 
 ### Phase 267: Per-Project Settings and Admin Contact
 **Goal**: The settings a tenant would want different are per project, with the deployment's values as defaults, and each project has its own admin contact without leaking an admin's address.
@@ -303,7 +303,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
 | 265. Request-Scoped Project Resolution | v2.22 | 0/TBD | Not started | - |
-| 266. Authority, Queue and Audit RPCs | v2.22 | 6/7 | In Progress|  |
+| 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Executed; phase verification pending | - |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 0/TBD | Not started | - |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |

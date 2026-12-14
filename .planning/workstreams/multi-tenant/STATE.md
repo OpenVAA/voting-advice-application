@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 266-06-PLAN.md; next 266-07-PLAN.md
+stopped_at: Completed 266-07-PLAN.md (full run 266-full 1034/1034); phase 266 verification next
 last_updated: "2026-12-13T23:03:45.261Z"
-last_activity: 2026-12-13
+last_activity: 2026-12-14
 progress:
   total_phases: 15
   completed_phases: 5
   total_plans: 23
-  completed_plans: 22
+  completed_plans: 23
   percent: 33
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
-Plan: 6 of 7 done (266-01, 266-02, 266-03, 266-04, 266-05, 266-06); next 266-07
+Plan: 7 of 7 done; phase verification next
 Status: Ready to execute
-Last activity: 2026-12-13
+Last activity: 2026-12-14
 
 Progress: [██████████] 96%
 
@@ -39,7 +39,7 @@ Progress: [██████████] 96%
 - 2026-12-13: Phase 260 plan 01 executed (CONFIG-AUDIT.md and its completeness check; 86 inputs: 21 per project, 64 deployment-wide, 1 per project and secret); plan 02 waits on the operator's choice of what Phase 267 moves. Phase 261 executed (GLOBAL-CONTESTANT-USERS.md, recommending a cross-project contestant home after v2.22); operator review pending.
 - Rulings of 2026-12-13 on Phases 260 and 261: Phase 267 also adds an analytics-off switch (CFG-04) and an enabled-features keyword list, first keyword `llm`, written by account and global admins only (CFG-05); the cross-project contestant home is accepted for the milestone after v2.22; session cookies stay per host; the follow-up also covers joining invitation and bank-ID accounts, careful one-identification sign-up across grouped projects (same or stronger method only), shared election and constituency definitions, and possibly global entities with answers filtered per project.
 - Rulings of 2026-12-13 on the review: one central host serves the Admin App and the bank-ID callback; admin contact with opt-in and copies; a project admin sees fellow admins; one shared mail sender; full admin is the global grant; per-project figures from logs (OBS-01); `host` mode is Supabase only.
-- Last full E2E run: `tests/e2e-runs/264-full`, 1034/1034 on the integrated tip `363314e97` (1028 plus the six tenant-wildcard tests of `auth-service-contract`), with `264-full-consent-free` 7/7. An earlier run on the unchanged tip, `262-baseline-2`, was red (the contestant journey test hit its 240 s ceiling, 530 did not run) while three executors were loading the 4-CPU host; it passed in `264-full` on a quiet host. No cause other than the load was established.
+- Last full E2E run: `tests/e2e-runs/266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
 - Migration `00029_tenancy_data_model.sql` must be renumbered at the next rebase: `origin/feat/admin-content-editing` now has its own `00029`.
 - Known red on the base: `apps/frontend/src/lib/components/labelWrap.test.ts` fails on the unchanged branch (two admin formField components); not this workstream's.
 - Earlier full E2E run on record (base branch): `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`. Phase 262 re-confirms the baseline on this branch's tip before its first code commit if the base has moved.
@@ -56,6 +56,7 @@ Progress: [██████████] 96%
 - Decision (266-05): `create_project`, `set_project_status`, `get_user_projects` and `admin_pending_tasks_across` are dispositioned `scoped-by-identity` in the scoped-query guard; the four cross-project methods never read `this.projectId`. Phase 265 note: the "fourteen scoped tables" comment in `supabaseAdapter.ts` is now fifteen and must lose its count.
 - 2026-12-13: Phase 266 plan 06 executed (`266-06-SUMMARY.md`): `supabaseAdminWriter.integration.test.ts` drives all eight project administration methods through signed-in sessions against the local stack, 9/9 green, teardown clean; every refusal an API session can provoke observed live (OV101/OV102/OV106 and `host-taken` proven by pgTAP 81/86 and the unit tests). The CI job `dev-seed-integration` runs it under `ADMIN_WRITER_INTEGRATION_REQUIRED=1`; the argument-name control and the flag control were each seen failing. API README, the Admin App developer guide and the database skill document the calls, their authority and the audit log. Only the known `labelWrap` red. For 266-07: the header of pgTAP file 64 still says audit rows are written only through `private.audit_record` (out of 06's files).
 - Decision (266-06): the integration test creates its own project with `createProject` and removes it by deleting the project, which cascades its settings, invitations and audit rows and fires the grant cleanup trigger.
+- 2026-12-14: Phase 266 plan 07 executed by the orchestrator (`266-07-SUMMARY.md`): reset on `487fa2765` (probe `t|t|4`), nine targeted runs green with delta 0 and titles pinned, `266-full` 1034/1034 and `266-full-consent-free` 7/7, no void. Migration `00031` kept; `00029` to `00031` renumber at the `akita-ship-wip` rebase. `claim_invitations` is untouched by that branch.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
@@ -63,5 +64,5 @@ Progress: [██████████] 96%
 ## Session Continuity
 
 Last session: 2026-12-13T23:03:45.245Z
-Stopped at: Completed 266-06-PLAN.md; next 266-07-PLAN.md
+Stopped at: Completed 266-07-PLAN.md; phase 266 verification next
 Resume file: None
