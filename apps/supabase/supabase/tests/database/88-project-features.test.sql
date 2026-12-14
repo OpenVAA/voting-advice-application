@@ -1,6 +1,6 @@
 -- 88-project-features.test.sql: a project's feature list, its deployment default, who writes it and who reads it
 --
--- Section 1 asserts the shape: `public.projects.features` is nullable with no default, `private.deployment_settings.default_features` is NOT NULL with the default `{llm}`, both take a list of well-formed keywords with no NULL and no repeat and refuse anything else with 23514, and no API role writes the project's list through the table.
+-- Section 1 asserts the shape: `public.projects.features` is nullable with no default, `private.deployment_settings.default_features` is NOT NULL with the default `{llm}`, both take a list of well-formed keywords with no NULL and no repeat and refuse anything else with 23514, and no API role writes the project's list through the table, neither by UPDATE nor in a new row.
 --
 -- Section 2 asserts the writer, `public.set_project_features`: an admin of the project's account and a global admin write the list, a NULL list resets it to the default, a project admin, a project editor, another account's admin and anon are refused with 42501 and change nothing, a NULL project is 22023, a project that does not exist is P0002 for a global admin and 42501 for anyone else, and a malformed list is 23514.
 --
@@ -26,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (54);
+  plan (58);
 
 SELECT
   create_test_data ();
@@ -217,6 +217,58 @@ SELECT
     ),
     NULL::text[],
     'FEATURES: the list of project A is still unset after the refused write'
+  );
+
+-- A new project's list is not written through the table either, so the list's every value is set by the audited function: an admin of account A inserts a project without a list and is refused one with a list.
+SELECT
+  is (
+    has_column_privilege('authenticated', 'public.projects', 'features', 'INSERT'),
+    false,
+    'FEATURES: authenticated holds no INSERT on public.projects.features'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('account_admin_a'),
+    test_user_grants ('account_admin_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO public.projects (id, account_id, name, features) VALUES ('88880000-0000-4000-8000-0000000000a1', %L, 'Project 8888', '{llm,other}')$$,
+      test_id ('account_a')
+    ),
+    '42501',
+    NULL,
+    'FEATURES: an admin of account A cannot insert a project with a list'
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$INSERT INTO public.projects (id, account_id, name, default_locale, open_for_voters) VALUES ('88880000-0000-4000-8000-0000000000a2', %L, 'Project 8888', 'en', false)$$,
+      test_id ('account_a')
+    ),
+    'FEATURES: an admin of account A still inserts a project without a list'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        p.features
+      FROM
+        public.projects p
+      WHERE
+        p.id = '88880000-0000-4000-8000-0000000000a2'
+    ),
+    NULL::text[],
+    'FEATURES: the project inserted through the table follows the deployment''s default'
   );
 
 -- =====================================================================
