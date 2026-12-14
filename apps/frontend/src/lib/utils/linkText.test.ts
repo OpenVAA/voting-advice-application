@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getLinkText } from './links';
+import { getLinkText } from './linkText';
 
 describe('getLinkText', () => {
   test('gives the registrable label of a host under a single-label suffix', () => {

@@ -1,7 +1,7 @@
 /**
  * `InfoAnswer` rendering an answer to a link-list question, and an answer to a ranking question.
  *
- * Each item of the answer is its own link, with the item's checked URL as its `href` and the URL's domain label as its text. An item that is not an http(s) URL with a domain renders nothing and leaves the other items in place, and no item can add markup or an event-handler attribute to the output.
+ * A link list renders once the component's dynamic import of the link-text module resolves, so those cases await it. Each item of the answer is its own link, with the item's checked URL as its `href` and the URL's domain label as its text. An item that is not an http(s) URL with a domain renders nothing and leaves the other items in place, and no item can add markup or an event-handler attribute to the output.
  *
  * A ranking renders as an ordered list with its unranked choices, or, in the tag format, as one tag per ranked choice in rank order. Ids no longer among the choices are dropped, and no choice label can add markup to the tags.
  *
@@ -11,7 +11,8 @@
 import { DataRoot, MultipleTextQuestion, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checkUrl, getLinkText } from '#lib/utils/links.ts';
+import { checkUrl } from '#lib/utils/links.ts';
+import { getLinkText } from '#lib/utils/linkText.ts';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -49,15 +50,24 @@ function render(
   return target;
 }
 
+/** Mount `InfoAnswer` with the given link-list items and wait for the component's import of the link-text module to resolve. */
+async function renderLinks(items: Array<string>): Promise<HTMLElement> {
+  const target = render(items);
+  await import('#lib/utils/linkText.ts');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  flushSync();
+  return target;
+}
+
 /** The `href` attributes of the rendered anchors, in order. */
 function hrefs(target: HTMLElement): Array<string | null> {
   return [...target.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 }
 
 describe('InfoAnswer with a link-list answer', () => {
-  it('renders one link per item, each with its own href and text', () => {
+  it('renders one link per item, each with its own href and text', async () => {
     const items = ['https://www.alpha.example', 'https://beta.example.org/path'];
-    const target = render(items);
+    const target = await renderLinks(items);
     const anchors = [...target.querySelectorAll('a')];
     expect(anchors).toHaveLength(2);
     expect(hrefs(target)).toEqual(items.map((item) => checkUrl(item)));
@@ -65,19 +75,25 @@ describe('InfoAnswer with a link-list answer', () => {
     expect(anchors[0].textContent?.trim()).not.toBe(anchors[1].textContent?.trim());
   });
 
-  it('renders the single link of a one-link answer', () => {
-    const target = render(['https://alpha.example']);
+  it('renders the single link of a one-link answer', async () => {
+    const target = await renderLinks(['https://alpha.example']);
     expect(hrefs(target)).toEqual([checkUrl('https://alpha.example')]);
   });
 
-  it('renders no link for an invalid item and keeps the valid ones', () => {
-    const target = render(['https://alpha.example', 'javascript:alert(1)', 'not a url', 'https://beta.example']);
+  it('renders no link for an invalid item and keeps the valid ones', async () => {
+    const target = await renderLinks([
+      'https://alpha.example',
+      'javascript:alert(1)',
+      'not a url',
+      'https://beta.example'
+    ]);
     expect(hrefs(target)).toEqual([checkUrl('https://alpha.example'), checkUrl('https://beta.example')]);
     expect(hrefs(target).some((href) => href?.startsWith('javascript:'))).toBe(false);
   });
 
-  it('lets no item add an event-handler attribute', () => {
-    const target = render(['https://alpha.example/"onmouseover="alert(1)', 'https://beta.example']);
+  it('lets no item add an event-handler attribute', async () => {
+    const target = await renderLinks(['https://alpha.example/"onmouseover="alert(1)', 'https://beta.example']);
+    expect(target.querySelectorAll('a')).toHaveLength(2);
     expect(target.querySelectorAll('[onmouseover]')).toHaveLength(0);
     expect(hrefs(target).some((href) => href?.startsWith('javascript:'))).toBe(false);
   });

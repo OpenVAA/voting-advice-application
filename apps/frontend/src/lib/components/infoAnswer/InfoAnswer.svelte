@@ -1,5 +1,5 @@
 <!--
-@component Used to display a possibly wrapped entity's answer to an info question. Depending on the question type and the format it is rendered as a `<span>`, a `<figure>`, one `<a>` per link, a `<div>` of tag `<span>`s, or, for a ranking, a `RankingDisplay`: an ordered list followed by the unranked choices. In the `tag` format a multiple-choice or multiple-text answer and a ranking are a `<div>` with one tag per item, a ranking's in rank order.
+@component Used to display a possibly wrapped entity's answer to an info question. Depending on the question type and the format it is rendered as a `<span>`, a `<figure>`, one `<a>` per link (a link list renders once its link-text module has loaded, so not in server-side rendering), a `<div>` of tag `<span>`s, or, for a ranking, a `RankingDisplay`: an ordered list followed by the unranked choices. In the `tag` format a multiple-choice or multiple-text answer and a ranking are a `<div>` with one tag per item, a ranking's in rank order.
 
 ### Properties
 
@@ -22,7 +22,7 @@
   import { RankingDisplay } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { checkUrl, getLinkText } from '#lib/utils/links.ts';
+  import { checkUrl } from '#lib/utils/links.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import type { InfoAnswerProps } from './InfoAnswer.type';
@@ -39,8 +39,10 @@
 
   /**
    * Format one item of a link list as a link; an item that is not a valid http(s) URL renders nothing. The result is sanitised by the caller.
+   * @param item - The item of the link list.
+   * @param getLinkText - The link-text function of `#lib/utils/linkText.ts`, which is imported only when a link list is shown.
    */
-  function formatLinkListItem(item: string): string {
+  function formatLinkListItem(item: string, getLinkText: (url: string) => string | undefined): string {
     const link = checkUrl(item);
     if (!link) return '';
     const text = getLinkText(link);
@@ -90,13 +92,15 @@
   {/if}
 {:else if question.type === 'multipleText' || question.type === 'multipleChoiceCategorical'}
   {#if question.subtype === 'linkList'}
-    {@html sanitizeHtml(
-      question.formatAnswer({
-        answer,
-        separator: ' ',
-        map: formatLinkListItem
-      })
-    )}
+    {#await import('#lib/utils/linkText.ts') then { getLinkText }}
+      {@html sanitizeHtml(
+        question.formatAnswer({
+          answer,
+          separator: ' ',
+          map: (item) => formatLinkListItem(item, getLinkText)
+        })
+      )}
+    {/await}
   {:else if asTag}
     {@render tags()}
   {:else}
