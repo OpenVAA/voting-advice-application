@@ -4,8 +4,8 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 221-14 awaiting UI-review checkpoint
-last_updated: "2026-12-14T00:15:00.000Z"
+stopped_at: 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+last_updated: "2026-12-14T03:50:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
-Plan: 14 of 15
-Status: 221-14 awaiting UI-review checkpoint (Tasks 1-2 committed: b7bd19db6, ca18378d5; Task 3 PNGs listed in 221-14-SUMMARY.md)
+Plan: 15 of 15
+Status: 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review. 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review pending
 Last activity: 2026-12-14
 
 Progress: [██████░░░░] 65%
@@ -55,6 +55,7 @@ Progress: [██████░░░░] 65%
 - Phase 221 P11: 140 min, 3 tasks, 7 files
 - Phase 221 P12: 125 min, 3 tasks, 17 files
 - Phase 221 P13: 70 min, 3 tasks, 6 files
+- Phase 221 P15 (Tasks 1-3 of 5): 150 min, 3 tasks, 4 files
 
 ## Accumulated Context
 
@@ -73,6 +74,7 @@ Progress: [██████░░░░] 65%
 - [Phase 221]: 221-04: route.fulfill({ path }) with a plain 200 is enough for Chromium to load fixture media; no Range/206 handling
 - [Phase 221]: 221-04: serveVideoMedia overrides and hold are keyed on the clip label (q1, q3-loop, q5) and apply to both the WebM and MP4 source
 - [Phase 221]: 221-05: Library decision is native; Video.js 10 (@videojs/html 10.9.0) met parity but captions are browser-rendered with no SRT parser, the question route gains 82.1 KB gzip (ceiling 50 KB) and 10.x is ten weeks old
+- [Phase 221]: 221-15: `video-loopPaused` is allowed device state in the E2E privacy allowlist (a boolean UI preference, no visit identifier); a new storage-state key goes on ALLOWED_DEVICE_STATE in the same change, and its targeted run includes voter-prefs-tracking
 - [Phase 221]: 221-05: the 10.9.0 age-gate override stayed in the throwaway worktree's .yarnrc.yml (@videojs/* and video.js@10.9.0); the main tree's .yarnrc.yml and lockfile never changed
 
 ### Base Tips
@@ -93,5 +95,5 @@ Progress: [██████░░░░] 65%
 
 ## Session Continuity
 
-**Stopped At:** 221-14 awaiting UI-review checkpoint
-**Resume File:** .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-14-SUMMARY.md
+**Stopped At:** 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+**Resume File:** .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md
