@@ -191,3 +191,17 @@ $ echo $?
 ```
 
 (empty output). The baseline is not switched to any other run; these deltas are added to the restack-full per-project counts when this phase computes expectations.
+
+## 245-01 gates
+
+Run at `a04175c95` (the catalogue commit) in `/home/user/wt-245`, each backgrounded with its exit captured.
+
+| Command | Exit | Result |
+|---------|------|--------|
+| `yarn lint:check` | 0 | turbo lint, eslint tests, typecheck and every `assert:*` in the chain green |
+| `yarn workspace @openvaa/frontend check` | 0 | svelte-check: 4095 files, 0 errors, 0 warnings |
+| `yarn workspace @openvaa/frontend test:unit` | 0 | 465 files (464 passed, 1 skipped); 12606 tests (12573 passed, 33 skipped, 0 failed) |
+| `yarn workspace @openvaa/frontend vitest run src/lib/i18n` | 0 | 8 files, 3382 tests passed (after `paraglide:compile`) |
+| `yarn assert:i18n-catalog-namespaces` | 0 | total keys 1345; adminApp.* 622; 0 violations |
+
+E2E: 245-01 changes no route, spec or fixture, so it makes no E2E run. Every project delta of this plan is 0 against restack-full.
