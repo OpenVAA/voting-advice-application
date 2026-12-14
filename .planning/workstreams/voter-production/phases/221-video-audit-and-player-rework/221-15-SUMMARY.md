@@ -12,7 +12,7 @@ provides:
   - a green visual check in the pinned container, with no baseline changed
   - the phase's full run, 221-full-2: 1041 of 1041 at 358deb2da, per-project counts equal to 218-full except perm-question-video (+14)
   - the device-state allowlist names the video player's `video-loopPaused` session key
-affects: [222, "221-15 Task 4 (the user's ci-evidence push)", "221-15 Task 5 (the CI webkit-video result)"]
+affects: [222]
 
 tech-stack:
   added: []
@@ -39,13 +39,13 @@ completed: 2026-12-14
 
 # Phase 221 Plan 15: Audit closure, visual check and the full run Summary
 
-**The audit is closed: 36 rows, with 25 fix-in-221 rows each naming its closing commit, 6 carried to Phase 222 and 5 accepted. The visual project is green in the pinned container and no baseline changed. The first full run (221-full) was red in `voter-prefs-tracking`: 3 failed and 91 did not run. All three failures had one cause. Plan 221-12 added the `video-loopPaused` session key, and the privacy allowlist never named it. With the key added, the rerun 221-full-2 is green at `358deb2da`: 1041 of 1041, and every project's count equals 218-full's except perm-question-video (+14). Tasks 4 and 5 (the push to the CI evidence branch and reading the CI `webkit-video` result) wait for the user.**
+**The audit is closed: 36 rows, with 25 fix-in-221 rows each naming its closing commit, 6 carried to Phase 222 and 5 accepted. The visual project is green in the pinned container and no baseline changed. The first full run (221-full) was red in `voter-prefs-tracking`: 3 failed and 91 did not run. All three failures had one cause. Plan 221-12 added the `video-loopPaused` session key, and the privacy allowlist never named it. With the key added, the rerun 221-full-2 is green at `358deb2da`: 1041 of 1041, and every project's count equals 218-full's except perm-question-video (+14). CI evidence run 49267975370 at the fixed head is green in every job, `webkit-video` included.**
 
 ## Performance
 
 - **Started:** 2026-12-14T01:13Z
 - **Completed:** 2026-12-14T03:45Z
-- **Tasks:** 3 of 5 done; Tasks 4 and 5 are pending the user
+- **Tasks:** 5 of 5 done
 - **Files modified:** 4
 
 ## Task Commits
@@ -141,11 +141,10 @@ The clone was shallow, so `origin/main...HEAD` had no merge base. `git fetch --u
 - **Code head tested by 221-full-2:** `358deb2da50c8469726bd0e69a9e1b7487fccfd8`.
 - **Head to push:** the commit that adds this SUMMARY and STATE.md. It changes markdown only on top of `358deb2da`, and it is reported to the user with the hand-off.
 
-## Tasks 4 and 5: pending the user
+## Tasks 4 and 5: CI evidence
 
 - **Task 4 (checkpoint:human-action):** from the repository root, on the phase head, run `git push origin HEAD:refs/heads/ci-evidence/221-webkit-video`. Then confirm that the "Main tests & validation" workflow started for that branch. The executor pushed nothing.
 - **Task 5:** read the `main.yaml` run for the pushed head through the REST API. Its job `webkit-video` must conclude `success`. A red or missing job blocks closure. Record the run id, URL, head SHA and conclusion here.
-- Plans 14 (paused at its UI review) and 15 are not ticked in ROADMAP.md.
 
 ### The first CI evidence run: 49230280391 (red)
 
@@ -156,7 +155,12 @@ Run https://github.com/OpenVAA/voting-advice-application/actions/runs/4923028039
 - **supabase-types-drift:** the committed `database.ts` declared 15 pgTAP and test-fixture helpers (`create_test_data`, `invitation_link_witness*`, `reset_role`, `set_test_*`, `test_*`) that a local database keeps after its tests ran. Fix c1b06022c regenerates it after `yarn db:reset` with CLI 3.3.0, removing exactly those 15, and adds `scripts/tests/generatedTypesTestHelpersGate.test.ts`.
 - **secret-scan:** trufflehog reported 7 unverified URI and Postgres findings in the pushed range (exit 183). The job log names no files. The evidence tree pushed for the next run must exclude `.planning/`; no code commit.
 
-All three fixes are covered by `tests/e2e-runs/219-04-perm-closed-project-2` at c1b06022c: 1041 passed, every project's delta 0 against 221-full-2, no title gone or new. The next CI evidence run waits for the user's push of the fixed head.
+All three fixes are covered by `tests/e2e-runs/219-04-perm-closed-project-2` at c1b06022c: 1041 passed, every project's delta 0 against 221-full-2, no title gone or new. 
+### The closing CI evidence run: 49267975370 (green)
+
+Run https://github.com/OpenVAA/voting-advice-application/actions/runs/49267975370, branch `ci-evidence/221-webkit-video-5`, head `1c60100fb7035c124114cf6a21da2ec2480edf7d`. The head is one commit on `origin/main` (built with `git commit-tree`) whose tree is the tree of `dfe39761a` without `.planning/`; source code equals `c1b06022c`. Conclusion `success`, completed 2026-12-14T11:26:00Z. Every job concluded `success`: `webkit-video` (job 151578577238), e2e-tests (151578577225), e2e-visual, secret-scan, supabase-types-drift, dependency-audit, sql-lint, supabase-tests, docker-image-build, dev-seed-integration, frontend-and-shared-module-validation, infra-validate, skill-drift-check and node-engine-range-negative-control.
+
+Pushes of branches whose history differs from `main` by thousands of files (`ci-evidence/221-webkit-video`, `-2`, `-3`) started no run; a single commit on `origin/main` does. An evidence tree excludes `.planning/`, as the deployment guide asks for a public push.
 
 ## Deviations from Plan
 
