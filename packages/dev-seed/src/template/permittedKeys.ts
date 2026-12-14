@@ -306,6 +306,7 @@ const PASS_THROUGH_COLUMNS = {
     'account_id',
     'created_at',
     'default_locale',
+    'features',
     'id',
     'locales',
     'name',

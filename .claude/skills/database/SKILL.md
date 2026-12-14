@@ -342,6 +342,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      not exist is `P0002` only for a holder of that permission at global scope and `42501` for
      everyone else, so it is no existence oracle; `22023` for a NULL argument. Every transition is
      allowed. Executable by `authenticated`, not by `anon`. `82-project-status.test.sql`.
+   - `set_project_features(project_id, features)` (`512-project-settings-rpcs.sql`): the one writer of
+     `projects.features` for an API role, under the same authority as `set_project_status`
+     (`account.manage_projects` on the project's account, so not a project admin; `P0002` only to a
+     global holder; `22023` for a NULL project id); a NULL list resets to the deployment default, a
+     malformed list is `23514`. `project_features(project_id)` answers the stored list, else
+     `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
+     Each executable by `authenticated` alone. `88-project-features.test.sql`.
    - `create_project(account_id, name, default_locale, locales, subdomain)` (`510-tenancy-rpcs.sql`):
      how an account admin or a global admin creates a project. `42501` unless the caller holds
      `account.manage_projects` on the account, asked before existence, so an account that does not
@@ -1170,7 +1177,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
     - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
       every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
-      `projects` (`project.create`, `project.status`), `project_domains` (`domain.insert`,
+      `projects` (`project.create`, `project.status`, `project.features`), `project_domains` (`domain.insert`,
       `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`; a move to another project, a
       new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
       `invitations` (`invitation.insert`, `invitation.delete`) and

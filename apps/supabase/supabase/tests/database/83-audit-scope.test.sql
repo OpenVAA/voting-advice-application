@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (95);
+  plan (96);
 
 SELECT
   create_test_data ();
@@ -159,6 +159,12 @@ SELECT
   lives_ok (
     $$INSERT INTO public.admin_audit_log (account_id, action, subject_user_id) VALUES (test_id ('account_a'), 'grant.assign', test_user_id ('account_admin_a'))$$,
     'AUDIT-SCOPE: the owner writes a row with only an account'
+  );
+
+SELECT
+  lives_ok (
+    $$INSERT INTO public.admin_audit_log (project_id, action, fields) VALUES (test_id ('project_a'), 'project.features', '{features}')$$,
+    'AUDIT-SCOPE: the owner writes a project.features row without an entity'
   );
 
 SELECT

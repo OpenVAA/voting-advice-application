@@ -2,7 +2,7 @@
 --
 -- Functions:
 -- - private.audit_append() - write one row of public.admin_audit_log that names no entity
--- - record_project_audit() - record a project's creation and its status changes
+-- - record_project_audit() - record a project's creation and the changes of its status and its feature list
 -- - record_project_domain_audit() - record a host inserted, moved, verified, unverified, promoted to primary or deleted
 -- - record_invitation_audit() - record an invitation created or deleted
 -- - record_app_settings_audit() - record a write of a project's settings or customization
@@ -60,9 +60,9 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- record_project_audit: record a project's creation and its status changes
+-- record_project_audit: record a project's creation and the changes of its status and its feature list
 --
--- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After an UPDATE of `status` that changed it, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. The actor is the session's user, NULL for the service role and the owner.
+-- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. An UPDATE that changed both writes both rows. The actor is the session's user, NULL for the service role and the owner.
 --
 -- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
 --------------------------------------------------------------------------------
@@ -81,16 +81,30 @@ BEGIN
       jsonb_build_object('project_id', NEW.id),
       NULL
     );
-  ELSIF OLD.status IS DISTINCT FROM NEW.status THEN
-    PERFORM private.audit_append(
-      (SELECT auth.uid()),
-      NEW.id,
-      NULL,
-      'project.status',
-      ARRAY['status'],
-      jsonb_build_object('from', OLD.status, 'to', NEW.status),
-      NULL
-    );
+  ELSE
+    IF OLD.status IS DISTINCT FROM NEW.status THEN
+      PERFORM private.audit_append(
+        (SELECT auth.uid()),
+        NEW.id,
+        NULL,
+        'project.status',
+        ARRAY['status'],
+        jsonb_build_object('from', OLD.status, 'to', NEW.status),
+        NULL
+      );
+    END IF;
+
+    IF OLD.features IS DISTINCT FROM NEW.features THEN
+      PERFORM private.audit_append(
+        (SELECT auth.uid()),
+        NEW.id,
+        NULL,
+        'project.features',
+        ARRAY['features'],
+        jsonb_build_object('from', to_jsonb(OLD.features), 'to', to_jsonb(NEW.features)),
+        NULL
+      );
+    END IF;
   END IF;
 
   RETURN NULL;
@@ -107,7 +121,8 @@ FROM
   service_role;
 
 CREATE TRIGGER record_audit
-AFTER INSERT OR UPDATE OF status ON public.projects FOR EACH ROW
+AFTER INSERT OR UPDATE OF status,
+features ON public.projects FOR EACH ROW
 EXECUTE FUNCTION public.record_project_audit ();
 
 --------------------------------------------------------------------------------
