@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VALID_EXCEPTION_EVENT } from '#lib/analytics/events.fixtures.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsConfig } from './config';
-import type { RelayInput } from './relay';
+import type { RelayDeps, RelayInput } from './relay';
 
 /** A client error event. */
 const EVENT = VALID_EXCEPTION_EVENT;
@@ -48,6 +48,7 @@ afterEach(() => {
   vi.doUnmock('./queue');
   vi.doUnmock('./stamp');
   vi.doUnmock('./relay');
+  vi.doUnmock('./projectAnalytics');
 });
 
 describe('enqueueClientErrorEvents', () => {
@@ -89,5 +90,19 @@ describe('handleUsageRequest', () => {
 
     expect(requestStamp.mock.calls).toEqual([[ORIGIN], [ORIGIN]]);
     expect(relay.mock.calls.map(([{ project, host }]) => ({ project, host }))).toEqual([STAMP_A, STAMP_B]);
+  });
+
+  it("hands the relay the process's memo of each project's analytics settings", async () => {
+    const settingsFor = vi.fn<RelayDeps['settingsFor']>(async () => ({}));
+    const relay = vi.fn<(input: RelayInput, deps: RelayDeps) => Promise<number>>(async () => 204);
+    vi.doMock('./stamp', () => ({ requestStamp: () => STAMP_A }));
+    vi.doMock('./relay', () => ({ relay }));
+    vi.doMock('./projectAnalytics', () => ({ projectAnalytics: { settingsFor } }));
+    const { handleUsageRequest } = await loadRuntime('log');
+
+    await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN);
+
+    expect(relay).toHaveBeenCalledTimes(1);
+    expect(relay.mock.calls[0][1].settingsFor).toBe(settingsFor);
   });
 });
