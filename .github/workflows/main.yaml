@@ -738,8 +738,8 @@ jobs:
   webkit-video:
     name: webkit-video
     runs-on: ubuntu-latest
-    # No CI run observed yet. `--project` pulls in the perm chain before the video dataset, close to
-    # the whole suite (the e2e-tests job's ceiling is 70).
+    # `--project` pulls in the perm chain before the video dataset, close to the whole suite (the
+    # e2e-tests job's ceiling is 70).
     timeout-minutes: 70
 
     steps:
