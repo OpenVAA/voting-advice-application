@@ -4,13 +4,13 @@ A video player that also includes a switcher between the video and a text transc
 
 The player can be initialized without providing any content in which case it will be hidden until the content is provided using the `load` function.
 
-It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons. `aspectRatio` is required for sizing the player correctly. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
+It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
 
 You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
 
 The player will try to unmute the video when the user first interacts with it. You can disable this by setting `autoUnmute` to `false`.
 
-User choices are held in the in-memory `videoPreferences` rune handle for the lifetime of the session; they are not persisted, so they do not survive a page reload. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`.
+User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
 
 ### Content properties
 
@@ -20,13 +20,24 @@ If not provided, the `video` element will be hidden until these properties are p
 - `sources`: The source URLs of the video.
 - `captions`: The source URL for the video's captions.
 - `poster`: The poster image URL for the video.
-- `aspectRatio`: The aspect ratio of the video. This is needed so that the component can be sized correctly even before the data is loaded. Default: `1/1`
+- `aspectRatio`: Optional aspect ratio of the player's box. The box keeps it, also once the video has loaded, and the video is letterboxed inside it if its own ratio differs. Without it the box fills its container at a height of `min(36rem, 100cqw)` and the video covers it.
 - `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
+- `waitingSources`: Optional source URLs of a short, silent loop that plays muted while the voter has not yet pressed play.
+- `alignment`: Optional part of the video that stays visible when it covers a box without an `aspectRatio`. Default: `center`
+
+### Starting playback
+
+The main video never starts by itself through the `autoplay` attribute: `load` decides how it starts. When the content has `waitingSources`, `waitingLoop` is on, and the voter neither prefers reduced motion nor saves data, the loop plays muted and hidden from assistive technology under a large play button. Otherwise, with `startMode` `'autoplay'` the main video starts muted, and with `'click'` its poster shows with the play button. When the browser refuses to play, the poster and the play button show; a refusal by the autoplay policy is logged at debug level only, and any other failure is reported to the client error relay.
+
+While the loop shows, a toggle in its bottom-left corner pauses and resumes it. Once the voter pauses a loop, every later loop starts paused for the rest of the tab's session, also after a reload.
+
+Pressing the play button starts the main video from the beginning with sound and removes the loop. While the button is shown, nothing else starts the main video. Resuming, replaying and the controls' play button keep the voter's mute choice.
 
 ### Other properties
 
 - `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
-- `autoPlay`: Whether to autoPlay the video (when content is provided). Default: `true`
+- `startMode`: How the main video of content without a waiting loop starts: `'autoplay'` (muted) or `'click'` (poster and play button). Default: `'autoplay'`
+- `waitingLoop`: Whether a video's waiting loop may play. Default: `true`
 - `autoUnmute`: Whether to automatically try to unmute the video when the user interacts with it. Default: `true`
 - `showCaptions`: Whether to show captions by default. Default: `true`
 - `showTranscript`: Whether to show the transcript instead of the video by default. Default: `false`
