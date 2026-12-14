@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 267-05-PLAN.md; 267-06 next
-last_updated: "2026-12-14T15:25:00.000Z"
+stopped_at: Completed 267-06-PLAN.md; 267-07 next
+last_updated: "2026-12-14T16:30:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 28
+  completed_plans: 29
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-06 of 9 (267-01 to 267-05 complete)
+Plan: 267-07 of 9 (267-01 to 267-06 complete)
 Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 91%
 
 ## Accumulated Context
 
@@ -73,6 +73,9 @@ Progress: [█████████░] 88%
 - Decision (267-04): `account_access_mail_settings` is PL/pgSQL, because 502 sorts before 512 (`project_admin_contact`) and a SQL body is checked at creation (42883 in the schema-files build). A later re-issue must keep it PL/pgSQL or move the contact reader earlier.
 - Note for 267-08: the scoped-query guard's docblock says `get_public_app_settings` "returns four stored settings values"; it is seven now. Note for Phase 270: `parseMailSettings` drops `senderName` and `adminContact`; a null `adminContact` means the static `admin.email`; parse the bare address out of `SMTP_FROM` before composing the From header.
 - 2026-12-14: Phase 267 plan 05 executed (`267-05-SUMMARY.md`). `effectiveProjection` / `effectiveModes` (`apps/frontend/src/lib/analytics/effectiveProjection.ts`): the deployment projection with the project's stored `consentMode` / `visitIdMode`, `active` only when the deployment is active and `enabled !== false`; `trackingService`'s `#policyValue` feeds it (one member, plus import and comment). `storedPublicSettings` copies all four analytics members, so the closed-project answer carries them; `SupabaseDataProvider.getPublicAnalyticsSettings(projectId)` reads the named project (`{}` when refused, throws on RPC error or non-object). `createProjectAnalyticsSource` / `projectAnalytics` (`apps/frontend/src/lib/server/analytics/projectAnalytics.ts`): one `Map` per project, 60 s window, `DEFAULT_FIRST_READ_TIMEOUT_MS = 10_000`, last good value kept, `undefined` when never read, never rejects. Single-slot interleave control seen red. Only the known `labelWrap` unit red; `lint:check`, `format:check`, typechecks green. Targeted runs at `4e319e2b3`, delta 0, titles pinned: `267-05-voter-pageview-only` 1, `267-05-voter-prefs-tracking` 26 (854/854), `267-05-perm-closed-project` 22 (1034/1034, whole suite).
+- 2026-12-14: Phase 267 plan 06 executed (`267-06-SUMMARY.md`). `SupabaseAdminWriter` gains `setProjectFeatures(projectId, features | null)` (scoped-by-identity; 42501 forbidden, P0002 not-found, 22023/23514 invalid), `getEnabledFeatures()` (own project; parsed with `FeatureListSchema`; 42501 forbidden, else failure) and `setAdminContactOptIn(optIn)` (own project; 42501 forbidden, 22023 invalid); guard dispositions added; live integration case 10 green (10/10, teardown clean). `lib/server/admin/requireFeature.ts`: `featureEnabled` (`enabled`/`disabled`/`unknown`, a thrown read is `unknown`) and `requireFeatureAction` (403 `Feature not enabled`, 503 `Feature check failed`). Both LLM actions call it right after the admin gate, before `request.formData()`; both `+page.server.ts` gain a `load` that awaits `parent()`, returns `{}` for a caller not admitted (no feature read), 404 when `llm` is disabled. Removed-check control red for each action. Only the known `labelWrap` frontend red; `lint:check`, `format:check`, typechecks green. Targeted `267-06-admin-access` 17/17 (873/873 with dependencies), delta 0, title pinned.
+- Decision (267-06): the feature page loads read `admitted` from `parent()`, because the `(protected)` layout answers a non-admin `{ admitted: false }` instead of throwing.
+- Deferred (267-06): a whole-repo `yarn test:unit` saw one red in `packages/dev-seed/tests/assertEnvPairRegistryGate.test.ts` (green alone), suspected race of the env-pair guard's recursive walk of `apps/frontend/src` with the frontend's parallel run; see the phase's `deferred-items.md`. Plan 267-09 should check it in its unit gate.
 - Note for 267-07: `await projectAnalytics.settingsFor(stampedProject)`; `undefined` = drop (fail closed); otherwise `effectiveProjection(deployment, settings)`, also for the client-error handler's `enabled` check. Rebase: the base changes `trackingService.svelte.ts` +21/-1 elsewhere; the `effectiveProjection(...)` member must survive.
 - Note for plans running `--project perm-closed-project`: its setup depends on every leaf, so the run is the whole suite (1034 tests, about 60 minutes here).
 - Note for plans running `--project admin-access`: it pulls the perm serial chain through `voter-prefs-tracking` (873 tests, about 47 minutes here).
@@ -83,6 +86,6 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-Last session: 2026-12-14T14:40:00.000Z
-Stopped at: Completed 267-04-PLAN.md; 267-05 next
+Last session: 2026-12-14T16:30:00.000Z
+Stopped at: Completed 267-06-PLAN.md; 267-07 next
 Resume file: None
