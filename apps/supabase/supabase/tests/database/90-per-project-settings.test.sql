@@ -1,6 +1,6 @@
 -- 90-per-project-settings.test.sql: two projects, each answered its own settings by every reader of them
 --
--- WHAT IS PINNED. Project A and project B store different registration modes, mail overrides and app names, and project A alone stores a mail display name, an explicit contact and analytics settings. Each reader answers each project its own: `identity_provider_entity_types` and `private.registration_mode_allowed_in` (bank-ID identification is enabled per project by the stored `registrationModes`, with no key of its own), `account_access_mail_settings` (the overrides, the display name and the public contact every account mail reads) and `get_public_app_settings` (the analytics switch and modes). The display name is answered only when it passes the rule that keeps it out of a header unharmed: 1 to 64 characters, no control character, none of `<`, `>`, `"` and backslash, not blank; the vectors are the ones the TypeScript `isMailSenderName` is tested with. The contact is only the project's explicit `admin.email`: a project admin who opted in to support-request notifications is never answered as it, and their address appears nowhere in the mail settings.
+-- WHAT IS PINNED. Project A and project B store different registration modes, mail overrides and app names, and project A alone stores a mail display name, an explicit contact and analytics settings. Each reader answers each project its own: `identity_provider_entity_types` and `private.registration_mode_allowed_in` (bank-ID identification is enabled per project by the stored `registrationModes`, with no key of its own), `account_access_mail_settings` (the overrides, the display name and the public contact every account mail reads) and `get_public_app_settings` (the analytics switch and modes). The display name is answered only when it passes the rule that keeps it out of a header unharmed: 1 to 64 characters, no control character (C0, DEL or C1), none of `<`, `>`, `"` and backslash, not made of white space alone as JavaScript's `trim` reads it; the vectors are the ones the TypeScript `isMailSenderName` is tested with. The contact is only the project's explicit `admin.email`: a project admin who opted in to support-request notifications is never answered as it, and their address appears nowhere in the mail settings.
 --
 -- WHY EVERY ASSERTION BELOW IS NON-VACUOUS. Every value project A answers differs from project B's, so an answer read from the wrong project fails. Project B serves candidates with another mode, so its empty identity-provider answer is the mode rule and not an unserved type. Each refused display name is stored in turn on a project whose accepted name has just been answered, and the accepted vectors include 64 two-byte characters, so a byte count would refuse it. The opted-in admin is asserted to be a live recipient of the project before their address is asserted absent from the mail settings.
 --
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (31);
+  plan (40);
 
 SELECT
   create_test_data ();
@@ -198,7 +198,38 @@ FROM
       (6, 'holding a tab', E'a\tb'),
       (7, 'holding a double quote', 'a"b'),
       (8, 'holding angle brackets', '<x>'),
-      (9, 'holding a backslash', E'a\\b')
+      (9, 'holding a backslash', E'a\\b'),
+      (10, 'holding DEL', U&'a\007Fb'),
+      (
+        11,
+        'holding the C1 control NEL',
+        U&'a\0085b'
+      ),
+      (
+        12,
+        'holding the C1 control CSI',
+        U&'a\009Bb'
+      ),
+      (
+        13,
+        'of no-break spaces alone',
+        U&'\00A0\00A0'
+      ),
+      (
+        14,
+        'of an ideographic space alone',
+        U&'\3000'
+      ),
+      (
+        15,
+        'of a line separator alone',
+        U&'\2028'
+      ),
+      (
+        16,
+        'of a byte-order mark and a space',
+        U&'\FEFF '
+      )
   ) AS v (n, label, value)
 ORDER BY
   v.n;
@@ -220,7 +251,17 @@ FROM
       ),
       (3, 'of one character', 'a'),
       (4, 'of 64 characters', repeat('a', 64)),
-      (5, 'of 64 two-byte characters', repeat('ä', 64))
+      (5, 'of 64 two-byte characters', repeat('ä', 64)),
+      (
+        6,
+        'with a no-break space inside',
+        U&'Vaali\00A0kone'
+      ),
+      (
+        7,
+        'of a zero-width space, which is not white space',
+        U&'\200B'
+      )
   ) AS v (n, label, value)
 ORDER BY
   v.n;

@@ -2,8 +2,25 @@ import { describe, expect, test } from 'vitest';
 import { isMailSenderName, MAIL_SENDER_NAME_MAX_LENGTH, MailSenderNameSchema } from './mailSettings';
 
 /** The display-name vectors; the SQL readers' pgTAP uses the same list. */
-const ACCEPTED = ['Vaalikone 2027', 'Äänestäjä – VAA', 'a', 'a'.repeat(64)];
-const REFUSED = ['', '   ', 'a'.repeat(65), 'a\r\nBcc: x@y', 'a\nb', 'a\tb', 'a"b', '<x>', 'a\\b'];
+const ACCEPTED = ['Vaalikone 2027', 'Äänestäjä – VAA', 'a', 'a'.repeat(64), 'Vaali\u00a0kone', '\u200b'];
+const REFUSED = [
+  '',
+  '   ',
+  'a'.repeat(65),
+  'a\r\nBcc: x@y',
+  'a\nb',
+  'a\tb',
+  'a"b',
+  '<x>',
+  'a\\b',
+  'a\u007fb',
+  'a\u0085b',
+  'a\u009bb',
+  '\u00a0\u00a0',
+  '\u3000',
+  '\u2028',
+  '\ufeff '
+];
 
 describe('the mail sender display name', () => {
   test('is at most 64 characters', () => {
