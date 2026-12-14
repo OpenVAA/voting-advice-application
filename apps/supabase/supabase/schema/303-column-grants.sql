@@ -235,7 +235,7 @@ UPDATE (
 --
 -- Allowed on UPDATE: name, default_locale, open_for_voters.
 -- Protected: id, account_id, created_at, updated_at (the set_updated_at trigger writes updated_at without needing a column privilege).
--- INSERT is not restricted here: `admin_insert_projects` asks `account.manage_projects` of the new row's `account_id`.
+-- Allowed on INSERT: every column but `features`, whose only writer is public.set_project_features, so a new project's list is never set outside that audited function and a new row follows the deployment's `default_features`. `admin_insert_projects` asks `account.manage_projects` of the new row's `account_id`.
 REVOKE
 UPDATE ON public.projects
 FROM
@@ -243,3 +243,19 @@ FROM
 
 GRANT
 UPDATE (name, default_locale, open_for_voters) ON public.projects TO authenticated;
+
+REVOKE INSERT ON public.projects
+FROM
+  authenticated;
+
+GRANT INSERT (
+  id,
+  account_id,
+  name,
+  default_locale,
+  open_for_voters,
+  created_at,
+  updated_at,
+  status,
+  locales
+) ON public.projects TO authenticated;
