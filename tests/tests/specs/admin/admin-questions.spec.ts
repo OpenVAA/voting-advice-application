@@ -1,5 +1,6 @@
 import { staticSettings } from '@openvaa/app-shared';
 import {
+  createAdminQuestionCategoryPage,
   createAdminQuestionsList,
   expect,
   selectedMessageOf,
@@ -8,12 +9,14 @@ import {
 } from '../../fixtures/admin/adminQuestions.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
+  CATEGORY_PAGE_TEST_IDS,
   LIST_TEST_IDS,
   OWNED,
   OWNED_QUESTIONS,
   ownedCategory,
   ownedExternalId,
-  ownedQuestion
+  ownedQuestion,
+  UI_NAME_MARKER
 } from '../../utils/adminQuestionsData';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
@@ -33,11 +36,13 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - `admin-questions-publish-category-dialog` and `admin-questions-unpublish-category-dialog`: the two category dialogs open, scanned in both themes.
  * - `delete:` the delete dialog of an answered base question names its candidate and party answers and their total, offers Unpublish instead and keeps its confirm disabled until the external id is typed, and Cancel changes nothing; an owned draft question is deleted after its external id is typed, focus moving to its category heading; Unpublish instead unpublishes an owned published question and closes the dialog; Delete category on a category that still holds questions explains why it cannot be deleted; an empty owned category is deleted through its dialog, focus moving to the next category heading.
  * - `admin-questions-delete-question-dialog`, `admin-questions-delete-category-dialog` and `admin-questions-category-not-deletable-dialog`: the three delete dialogs open on owned rows, scanned in both themes.
+ * - `category:` Add category on the list opens the new-category page, where a category is created with its name, short name and description in every project locale and its type, as a draft placed last, and the list says it was added; Edit category opens a category's page, whose external id is read-only, and a save of one locale's name and of its scope keeps every other stored locale, and Back to questions returns to the list; a save over a version written meanwhile is refused with a conflict banner, Reload category and Save category again, which then lands; changing the type of a base category whose questions are answered asks first, naming the answer total, and Cancel writes nothing; a save without the default locale's name shows the error summary, focused, and creates nothing.
+ * - `admin-question-category-page-errors`: the new-category page after a save without a name, scanned in both themes.
  * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft, so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. The one write on base rows is their display order, which a saved reorder renumbers: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft, so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. The one write on base rows is their display order, which a saved reorder renumbers: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -46,6 +51,23 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const MESSAGES = 'adminApp.questions';
+
+/** A short random token, so a run's names are its own. */
+function randomToken(): string {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+/** A text for every project locale, by locale code. */
+function textsFor(text: (code: string) => string): Record<string, string> {
+  return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
+}
+
+/** The name of the project's default locale, as the project's locale settings give it. */
+function defaultLocaleName(): string {
+  const locale =
+    staticSettings.supportedLocales.find(({ isDefault }) => isDefault) ?? staticSettings.supportedLocales[0];
+  return locale.name;
+}
 
 test.describe("the Admin App's question list", () => {
   let persona: Persona;
@@ -646,6 +668,230 @@ test.describe("the Admin App's question list", () => {
       proveReach: async (page) => {
         await expect(createAdminQuestionsList(page).dialog()).toContainText(
           fillMessage(messageOf(MESSAGES, 'delete.categoryBlockedTitle'), { category: ownedCategory('cat-a').name.en })
+        );
+      }
+    },
+    test
+  );
+
+  test("category: Add category creates a draft category, last, with every locale's name, short name and description, and the list says so", async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list,
+    adminQuestionCategoryPage: form
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const addCategory = list.addCategory();
+    await expect(addCategory).toHaveAccessibleName(messageOf(MESSAGES, 'actions.addCategory'));
+    await addCategory.click();
+    await expect(page).toHaveURL((url) => url.pathname === form.newPath(), { timeout: TIMEOUTS.slowPage });
+    await form.expectLoaded();
+    await expect(form.title()).toHaveText(messageOf(MESSAGES, 'category.newTitle'));
+    await expect(form.externalId()).toHaveCount(0);
+    await expect(form.typeRadio('opinion')).toBeChecked();
+
+    const name = `${UI_NAME_MARKER} New ${randomToken()}`;
+    const names = textsFor((code) => (code === 'en' ? name : `${name} ${code}`));
+    const shortNames = textsFor((code) => `Short ${code}`);
+    const infos = textsFor((code) => `Description ${code}`);
+    await form.fillLocalized('name', names);
+    await form.fillLocalized('shortName', shortNames);
+    await form.fillLocalized('info', infos);
+    await form.chooseType('info');
+    await form.save();
+
+    await list.expectQuery({});
+    await list.expectLoaded();
+    await expect(list.banner()).toContainText(fillMessage(messageOf(MESSAGES, 'category.created'), { category: name }));
+    const id = await adminQuestions.categoryIdNamed(name);
+    expect((await list.sectionIds()).at(-1)).toBe(id);
+    await expect(list.heading(list.section(id))).toHaveText(name);
+    await expect(list.section(id)).toContainText(
+      selectedMessageOf(MESSAGES, 'category.meta', {
+        count: 0,
+        type: messageOf(MESSAGES, 'categoryTypes.info'),
+        status: messageOf(MESSAGES, 'status.draft')
+      })
+    );
+
+    const stored = await adminQuestions.categoryRow(id);
+    expect(stored.draft).toBe(true);
+    expect(stored.name).toEqual(names);
+    expect(stored.short_name).toEqual(shortNames);
+    expect(stored.info).toEqual(infos);
+    expect(stored.category_type).toBe('info');
+    expect(stored.external_id).toMatch(/^category-[0-9a-z]{10}$/);
+    const others = [...(await adminQuestions.categorySortOrders())].filter(([other]) => other !== id);
+    expect(others.length).toBeGreaterThan(0);
+    for (const [, sortOrder] of others) expect(stored.sort_order).toBeGreaterThan(sortOrder);
+  });
+
+  test('category: editing a category keeps every locale it does not change and saves its type and scope', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list,
+    adminQuestionCategoryPage: form
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const id = owned.categories['cat-info'];
+    const category = ownedCategory('cat-info');
+    const before = await adminQuestions.categoryRow(id);
+    expect(before.name).toEqual(category.name);
+    const [firstElection] = await adminQuestions.electionNames();
+
+    const edit = list.categoryEdit(id);
+    await expect(edit).toHaveAccessibleName(messageOf(MESSAGES, 'category.edit'));
+    await edit.click();
+    await expect(page).toHaveURL((url) => url.pathname === form.editPath(id), { timeout: TIMEOUTS.slowPage });
+    await form.expectLoaded();
+    await expect(form.title()).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'category.editTitle'), { category: category.name.en })
+    );
+    await expect(form.externalId()).toHaveValue(ownedExternalId('cat-info'));
+    await expect(form.externalId()).toHaveAttribute('readonly', '');
+    await expect(form.typeRadio('info')).toBeChecked();
+
+    const fiName = `Edited ${randomToken()}`;
+    await form.fillLocalized('name', { fi: fiName });
+    await form.checkScope('entityTypes', messageOf(MESSAGES, 'entityTypes.organization'));
+    await form.checkScope('elections', firstElection.name);
+    await form.save();
+
+    await expect(form.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'category.saved'), { category: category.name.en }),
+      { timeout: TIMEOUTS.page }
+    );
+    const after = await adminQuestions.categoryRow(id);
+    expect(after.name).toEqual({ ...category.name, fi: fiName });
+    expect(after.entity_type).toEqual(['organization']);
+    expect(after.election_ids).toEqual([firstElection.id]);
+    expect(after.category_type).toBe('info');
+    expect(after.draft).toBe(true);
+    expect(after.external_id).toBe(ownedExternalId('cat-info'));
+    expect(after.sort_order).toBe(before.sort_order);
+
+    await form.back().click();
+    await list.expectQuery({});
+    await list.expectLoaded();
+  });
+
+  test('category: a save over a newer version is refused with Reload category and Save category again, and Save category again lands', async ({
+    page,
+    adminQuestions,
+    adminQuestionCategoryPage: form
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.categories['cat-b'];
+    await form.gotoEdit(id);
+    await expect(form.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.save'));
+
+    await adminQuestions.bumpCategoryVersion(id);
+    const bumped = await adminQuestions.categoryRow(id);
+    const enName = `Owned cat-b ${randomToken()}`;
+    await form.fillLocalized('name', { en: enName });
+    await form.save();
+
+    const conflict = form.conflictBanner();
+    await expect(conflict).toContainText(messageOf(MESSAGES, 'category.conflict'), { timeout: TIMEOUTS.page });
+    await expect(conflict).toHaveAttribute('role', 'alert');
+    await expect(form.reloadButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.reload'));
+    await expect(form.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'category.saveAgain'));
+    await expect(form.input('name', 'en')).toHaveValue(enName);
+    expect((await adminQuestions.categoryRow(id)).updated_at).toBe(bumped.updated_at);
+
+    await form.save();
+    await expect(form.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'category.saved'), { category: enName }),
+      { timeout: TIMEOUTS.page }
+    );
+    await expect(form.conflictBanner()).toHaveCount(0);
+    const stored = await adminQuestions.categoryRow(id);
+    expect(stored.name?.en).toBe(enName);
+    expect(stored.name?.da).toBe(bumped.name?.da);
+    expect(stored.updated_at).not.toBe(bumped.updated_at);
+  });
+
+  test('category: changing the type of an answered category asks first, and Cancel keeps the stored type', async ({
+    page,
+    adminQuestions,
+    adminQuestionCategoryPage: form
+  }) => {
+    await signInToAdminApp(page, persona);
+    const answered = await adminQuestions.baseAnsweredQuestion();
+    const before = await adminQuestions.categoryRow(answered.categoryId);
+    const total = await adminQuestions.categoryAnswerTotal(answered.categoryId);
+    expect(total).toBeGreaterThan(0);
+    const name = before.name?.en;
+    expect(name).toBeTruthy();
+
+    await form.gotoEdit(answered.categoryId);
+    await form.chooseType(before.category_type === 'opinion' ? 'info' : 'opinion');
+    await form.save();
+
+    const dialog = form.dialog();
+    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(dialog).toContainText(
+      fillMessage(messageOf(MESSAGES, 'category.typeChangeTitle'), { category: name! })
+    );
+    await expect(dialog).toContainText(selectedMessageOf(MESSAGES, 'category.typeChangeBody', { total }));
+    await expect(dialog.getByTestId(CATEGORY_PAGE_TEST_IDS.typeChangeConfirm)).toHaveAccessibleName(
+      messageOf(MESSAGES, 'category.typeChangeConfirm')
+    );
+
+    await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(form.saveButton()).toBeFocused();
+    await expect(form.banner()).toHaveText('');
+    const after = await adminQuestions.categoryRow(answered.categoryId);
+    expect(after.category_type).toBe(before.category_type);
+    expect(after.updated_at).toBe(before.updated_at);
+  });
+
+  test('category: a save without a name shows the error summary and saves nothing', async ({
+    page,
+    adminQuestions,
+    adminQuestionCategoryPage: form
+  }) => {
+    await signInToAdminApp(page, persona);
+    const before = await adminQuestions.projectCounts();
+    await form.gotoNew();
+
+    await form.fillLocalized('name', { en: '', fi: `${UI_NAME_MARKER} Nameless ${randomToken()}` });
+    await form.save();
+
+    const summary = form.errorSummary();
+    await expect(summary).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(summary).toBeFocused();
+    const nameError = fillMessage(messageOf(MESSAGES, 'category.errors.nameMissing'), {
+      language: defaultLocaleName()
+    });
+    await expect(summary.getByRole('link', { name: nameError, exact: true })).toHaveCount(1);
+    await expect(page).toHaveURL((url) => url.pathname === form.newPath());
+    expect((await adminQuestions.projectCounts()).categories).toBe(before.categories);
+  });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-category-page-errors',
+      routeId: 'AdminAppQuestionCategoryNew',
+      contentTestId: CATEGORY_PAGE_TEST_IDS.errors,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const form = createAdminQuestionCategoryPage(page);
+        await form.gotoNew();
+        await form.fillLocalized('name', { en: '' });
+        await form.save();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionCategoryPage(page).errorSummary()).toContainText(
+          fillMessage(messageOf(MESSAGES, 'category.errors.nameMissing'), { language: defaultLocaleName() }),
+          { timeout: TIMEOUTS.page }
         );
       }
     },
