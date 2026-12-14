@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 267-02-PLAN.md; 267-03 next
-last_updated: "2026-12-14T11:23:00.000Z"
+stopped_at: Completed 267-03-PLAN.md; 267-04 next
+last_updated: "2026-12-14T11:46:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 25
+  completed_plans: 26
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-03 of 9 (267-01 and 267-02 complete)
+Plan: 267-04 of 9 (267-01 to 267-03 complete)
 Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [████████░░] 78%
+Progress: [████████░░] 81%
 
 ## Accumulated Context
 
@@ -66,6 +66,9 @@ Progress: [████████░░] 78%
 - 2026-12-14: Phase 267 plan 02 executed (`267-02-SUMMARY.md`): `public.projects.features text[]` (NULL follows the deployment default; outside the UPDATE grant) and `private.deployment_settings.default_features text[] NOT NULL DEFAULT '{llm}'`, both checked by `private.feature_keywords_valid` (100); `set_project_features` (`account.manage_projects` on the project's account; 22023/42501/P0002/23514) and `project_features` (`project.read_structure`; stored, else deployment default, else `{llm}`) in the new `512-project-settings-rpcs.sql`, `authenticated` alone executing either; `record_project_audit` writes a `project.features` row, trigger `UPDATE OF status, features`; scope constraint gains `project.features`. Migration `00032_per_project_settings.sql` created (provisional). pgTAP 96 files, 4525 tests green; authority and default controls seen red; schema-equivalence EQUAL; `lint:check` green. Targeted runs `267-02-storage-cleanup` 3/3 and `267-02-admin-access` 17/17 (873/873 with its chain), delta 0, titles pinned. CFG-05's database half; plan 06 completes it.
 - Decision (267-02): outside the plan's files, `81-create-project` #20/#51 expectations gained `'features', null` and dev-seed's `PASS_THROUGH_COLUMNS.projects` gained `features` (its compile-time coverage assertion); commit `ab57f5d19` alone fails dev-seed's typecheck, `f5a09f850` fixes it.
 - Note for 267-03: append `'contact.opt_in'` inside the existing DROP/ADD of the scope constraint in `00032` (not a second pair). Note for 267-06: generated types make `set_project_features.p_features` non-null (`string[]`), so a reset with `null` needs a commented cast.
+- 2026-12-14: Phase 267 plan 03 executed (`267-03-SUMMARY.md`). New table `private.admin_contact_opt_ins` (112): RLS on, no policy, every API role's privileges revoked. In `512`: `set_admin_contact_opt_in` (direct `(project, admin)` grant only; 22023/42501; one `contact.opt_in` audit row per change of state, no address); `private.project_contact_recipients` (invoker, no API role executes it, the only reader of an admin's address; the recipient list for the support-ticket phase 270.1); `project_admin_contact` (anon, authenticated, service_role; the explicit `settings.admin.email` when well-formed, else NULL; reads `app_settings` only); and the AFTER DELETE trigger `end_admin_contact_opt_in` on `public.grants`. The scope constraint gains `contact.opt_in` and `00032` is extended. pgTAP 97 files, 4614 tests green (89: 88 assertions). The authority, planted-leak, privilege, revoke and re-grant controls were each seen red. Schema-equivalence EQUAL; `lint:check` green. Targeted run `267-03-admin-account-flows` 25/25, delta 0, title pinned.
+- Decision (267-03): `private.project_contact_recipients` is SECURITY INVOKER, so a mistaken EXECUTE grant still meets the table privileges. `project_admin_contact` also requires the stored value to be a JSON string. The SQL address rule accepts every address `z.email()` accepts, except one longer than 254 characters.
+- Note for 267-04: `00032`'s `WHAT IT LEAVES.` names `get_public_app_settings` and `account_access_mail_settings`; rewrite that sentence when re-issuing them. Note for 267-08: `project_admin_contact` is typed `Returns: Json` (non-null) but answers NULL when no contact is stored. `07`'s censuses now hold 9 names (anon) and 32 (authenticated).
 - Note for plans running `--project admin-access`: it pulls the perm serial chain through `voter-prefs-tracking` (873 tests, about 47 minutes here).
 - Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
@@ -74,6 +77,6 @@ Progress: [████████░░] 78%
 
 ## Session Continuity
 
-Last session: 2026-12-14T11:23:00.000Z
-Stopped at: Completed 267-02-PLAN.md; 267-03 next
+Last session: 2026-12-14T11:46:00.000Z
+Stopped at: Completed 267-03-PLAN.md; 267-04 next
 Resume file: None
