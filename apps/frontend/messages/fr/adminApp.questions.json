@@ -1,0 +1,284 @@
+{
+  "adminApp.questions": {
+    "title": "Questionnaire",
+    "intro": "Les questions auxquelles répondent les électeurs, regroupées par catégorie. Publiez-les, réordonnez-les et supprimez-les ici.",
+    "frontPage": {
+      "description": "Gérer les questions et leurs catégories."
+    },
+    "list": {
+      "total": [
+        {
+          "declarations": ["input count", "input categories"],
+          "selectors": ["count", "categories"],
+          "match": {
+            "count=1, categories=1": "1 question dans 1 catégorie",
+            "count=*, categories=1": "{count} questions dans 1 catégorie",
+            "count=1, categories=*": "1 question dans {categories} catégories",
+            "count=*, categories=*": "{count} questions dans {categories} catégories"
+          }
+        }
+      ],
+      "shown": [
+        {
+          "declarations": ["input shown", "input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "{shown} question affichée sur 1",
+            "total=*": "{shown} questions affichées sur {total}"
+          }
+        }
+      ],
+      "empty": "Ce projet n’a pas encore de catégorie de questions. Ajoutez une catégorie pour commencer.",
+      "noResults": "Aucune question ne correspond aux filtres.",
+      "leftFilter": "Elle ne correspond plus aux filtres et n’est donc plus listée.",
+      "loadFailed": "Les questions n’ont pas pu être chargées. Rechargez la page pour réessayer.",
+      "countsFailed": "Le nombre de réponses n’a pas pu être chargé. Les questions ne peuvent pas être supprimées tant qu’il ne l’est pas."
+    },
+    "actions": {
+      "addCategory": "Ajouter une catégorie",
+      "reorder": "Réordonner les questions"
+    },
+    "filters": {
+      "any": "Toutes",
+      "constituency": "Circonscription",
+      "entityType": "Répondants",
+      "categoryType": "Type de catégorie",
+      "status": "Statut",
+      "statusVisible": "Visible par les électeurs",
+      "statusHidden": "Masquée pour les électeurs",
+      "statusDraft": "Brouillon",
+      "apply": "Appliquer les filtres"
+    },
+    "entityTypes": {
+      "candidate": "Candidats",
+      "organization": "Partis"
+    },
+    "categoryTypes": {
+      "opinion": "Prise de position",
+      "info": "Informations générales",
+      "opinionHint": "Questions servant à comparer les électeurs aux candidats et aux partis.",
+      "infoHint": "Questions de profil, comme l’âge ou la profession. Elles ne servent pas à la comparaison."
+    },
+    "types": {
+      "text": "Texte",
+      "number": "Nombre",
+      "boolean": "Oui ou non",
+      "image": "Fichier image",
+      "date": "Date calendaire",
+      "multipleText": "Plusieurs textes",
+      "singleChoiceOrdinal": "Échelle",
+      "singleChoiceCategorical": "Choix unique",
+      "multipleChoiceCategorical": "Choix multiple",
+      "preferenceOrder": "Ordre de préférence"
+    },
+    "table": {
+      "regionLabel": "Questions de la catégorie {category}"
+    },
+    "columns": {
+      "position": "#",
+      "question": "Intitulé",
+      "type": "Type de question",
+      "candidateAnswers": "Réponses des candidats",
+      "partyAnswers": "Réponses des partis",
+      "status": "Statut",
+      "actions": "Opérations"
+    },
+    "question": {
+      "untitled": "Question sans titre",
+      "noExternalId": "Pas d’identifiant externe"
+    },
+    "answers": {
+      "unavailable": "Non disponible"
+    },
+    "status": {
+      "visible": "Visible par les électeurs",
+      "draft": "Brouillon",
+      "hiddenByCategory": "Masquée : sa catégorie est un brouillon"
+    },
+    "readiness": {
+      "notReady": "Pas prête à être publiée : {reasons}.",
+      "nameMissing": "nom manquant en {languages}",
+      "fieldMissing": "{field} manquant en {languages}",
+      "choicesTooFew": "moins de deux choix",
+      "choiceLabelsMissing": "libellés des choix manquants en {languages}",
+      "questionsNotReady": "questions pas prêtes : {questions}"
+    },
+    "category": {
+      "untitled": "Catégorie sans titre",
+      "meta": [
+        {
+          "declarations": ["input count", "input type", "input status"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{type} · Aucune question · {status}",
+            "count=1": "{type} · Question : 1 · {status}",
+            "count=*": "{type} · Questions : {count} · {status}"
+          }
+        }
+      ],
+      "empty": "Cette catégorie ne contient encore aucune question.",
+      "edit": "Modifier la catégorie",
+      "publish": "Publier la catégorie",
+      "unpublish": "Dépublier la catégorie",
+      "delete": "Supprimer la catégorie",
+      "newTitle": "Ajouter une catégorie",
+      "editTitle": "Modifier la catégorie : {category}",
+      "back": "Retour aux questions",
+      "sections": {
+        "names": "Noms",
+        "scope": "Type et portée"
+      },
+      "save": "Enregistrer la catégorie",
+      "saveAgain": "Enregistrer à nouveau la catégorie",
+      "created": "Catégorie {category} ajoutée comme brouillon.",
+      "saved": "Catégorie {category} enregistrée.",
+      "conflict": "Quelqu’un a modifié cette catégorie après que vous l’avez ouverte. Rechargez pour voir sa version, ou enregistrez à nouveau pour la remplacer.",
+      "reload": "Recharger la catégorie",
+      "typeChangeTitle": "Changer le type de {category} ?",
+      "typeChangeBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ses questions n’ont encore aucune réponse. Les questions de prise de position servent à la comparaison et les questions d’information non, si bien que le changement modifie ce sur quoi reposent les résultats des électeurs.",
+            "total=1": "Ses questions ont 1 réponse. Les questions de prise de position servent à la comparaison et les questions d’information non, si bien que le changement modifie ce sur quoi reposent les résultats des électeurs.",
+            "total=*": "Ses questions ont {total} réponses. Les questions de prise de position servent à la comparaison et les questions d’information non, si bien que le changement modifie ce sur quoi reposent les résultats des électeurs."
+          }
+        }
+      ],
+      "typeChangeConfirm": "Changer le type"
+    },
+    "publish": {
+      "question": "Publier",
+      "questionDone": "Publiée : {question}. Les électeurs la voient désormais.",
+      "questionDoneHidden": "Publiée : {question}. Les électeurs la verront une fois sa catégorie publiée.",
+      "refused": "{item} n’a pas pu être publié. Pas prêt : {reasons}.",
+      "categoryTitle": "Publier la catégorie {category} ?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune de ses questions ne devient visible : toutes ses questions sont des brouillons.",
+            "count=1": "La publication rend 1 de ses questions visible par les électeurs.",
+            "count=*": "La publication rend {count} de ses questions visibles par les électeurs."
+          }
+        }
+      ],
+      "categoryDraftsStay": [
+        {
+          "declarations": ["input drafts"],
+          "selectors": ["drafts"],
+          "match": {
+            "drafts=1": "1 question en brouillon reste masquée jusqu’à sa publication.",
+            "drafts=*": "{drafts} questions en brouillon restent masquées jusqu’à la publication de chacune."
+          }
+        }
+      ],
+      "categoryConfirm": "Publier la catégorie",
+      "categoryDone": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Publiée : {category}. Aucune de ses questions n’est encore visible : toutes sont des brouillons.",
+            "count=1": "Publiée : {category}. 1 question est désormais visible par les électeurs.",
+            "count=*": "Publiée : {category}. {count} questions sont désormais visibles par les électeurs."
+          }
+        }
+      ]
+    },
+    "unpublish": {
+      "question": "Dépublier",
+      "questionDone": "Dépubliée : {question}. Les électeurs ne la voient plus ; ses réponses sont conservées.",
+      "categoryTitle": "Dépublier la catégorie {category} ?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Les électeurs ne la verront plus.",
+            "count=1": "Les électeurs ne verront plus ni la catégorie ni sa question. Les réponses des candidats et des partis sont conservées.",
+            "count=*": "Les électeurs ne verront plus ni la catégorie ni ses {count} questions. Les réponses des candidats et des partis sont conservées."
+          }
+        }
+      ],
+      "categoryConfirm": "Dépublier la catégorie",
+      "categoryDone": "Dépubliée : {category}. Ses questions sont masquées pour les électeurs."
+    },
+    "delete": {
+      "question": "Supprimer",
+      "questionTitle": "Supprimer la question {question} ?",
+      "questionAnswers": [
+        {
+          "declarations": ["input total", "input candidates", "input parties"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Aucun candidat ni parti n’y a répondu.",
+            "total=1": "La suppression efface 1 réponse : {candidates} de candidats et {parties} de partis. Cette action est irréversible.",
+            "total=*": "La suppression efface {total} réponses : {candidates} de candidats et {parties} de partis. Cette action est irréversible."
+          }
+        }
+      ],
+      "questionCountsUnknown": "Le nombre de réponses n’a pas pu être lu, la question ne peut donc pas être supprimée pour le moment.",
+      "unpublishOffer": "Pour la masquer aux électeurs et conserver les réponses, dépubliez-la plutôt.",
+      "alreadyDraft": "C’est déjà un brouillon : les électeurs ne la voient pas.",
+      "unpublishInstead": "Dépublier plutôt",
+      "questionConfirm": "Supprimer la question",
+      "questionDone": "Supprimée : {question}.",
+      "categoryTitle": "Supprimer la catégorie {category} ?",
+      "categoryBody": "La catégorie est vide. Sa suppression est irréversible.",
+      "categoryConfirm": "Supprimer la catégorie",
+      "categoryDone": "Supprimée : {category}.",
+      "categoryBlockedTitle": "La catégorie {category} ne peut pas être supprimée",
+      "categoryBlockedBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Elle contient encore 1 question. Déplacez-la vers une autre catégorie ou supprimez-la, puis supprimez la catégorie.",
+            "count=*": "Elle contient encore {count} questions. Déplacez-les vers une autre catégorie ou supprimez-les, puis supprimez la catégorie."
+          }
+        }
+      ]
+    },
+    "reorder": {
+      "instructions": "Faites glisser une ligne par sa poignée, ou utilisez Monter et Descendre. Les questions se déplacent au sein de leur catégorie. Enregistrez l’ordre pour l’appliquer.",
+      "filtersActive": "Effacez les filtres pour réordonner : l’ordre porte sur toutes les questions.",
+      "unchanged": "Rien n’a encore été déplacé.",
+      "save": "Enregistrer l’ordre",
+      "discard": "Abandonner le nouvel ordre",
+      "moveCategoryUp": "Monter la catégorie {category}",
+      "moveCategoryDown": "Descendre la catégorie {category}",
+      "moveQuestionUp": "Monter {question}",
+      "moveQuestionDown": "Descendre {question}",
+      "movedCategory": "Catégorie {category} : position {position} sur {count}.",
+      "movedQuestion": "{question} : position {position} sur {count} dans {category}.",
+      "saved": "Le nouvel ordre est enregistré.",
+      "failed": "L’ordre n’a pas pu être enregistré et l’ordre précédent est inchangé. Réessayez, ou abandonnez le nouvel ordre pour y revenir.",
+      "stale": "Des questions ou des catégories ont été ajoutées ou supprimées depuis le chargement de cette page. Rechargez pour réordonner la liste actuelle.",
+      "reload": "Recharger les questions",
+      "leaveTitle": "Quitter sans enregistrer l’ordre ?",
+      "leaveBody": "Le nouvel ordre n’a pas été enregistré. Si vous quittez la page, l’ordre précédent est conservé.",
+      "leaveConfirm": "Quitter sans enregistrer"
+    },
+    "fields": {
+      "name": "Nom",
+      "nameHint": "Affiché aux électeurs comme titre de la catégorie. Renseignez-le dans toutes les langues avant de publier.",
+      "shortName": "Nom court",
+      "shortNameHint": "Un nom plus court pour les espaces étroits, comme les étiquettes. Facultatif.",
+      "info": "Descriptif",
+      "infoHint": "Affiché aux électeurs avec la catégorie. Facultatif.",
+      "categoryType": "Type de catégorie",
+      "elections": "Élections",
+      "constituencies": "Circonscriptions",
+      "entityTypes": "Répondants",
+      "scopeHint": "Ne cochez rien pour l’appliquer à toutes.",
+      "externalId": "Identifiant externe",
+      "externalIdHint": "Utilisé par les imports et les exports. Il ne peut pas être modifié."
+    },
+    "errors": {
+      "writeFailed": "La modification n’a pas pu être enregistrée. Rechargez la page et réessayez."
+    }
+  }
+}

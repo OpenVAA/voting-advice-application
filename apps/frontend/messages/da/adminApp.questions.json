@@ -1,0 +1,284 @@
+{
+  "adminApp.questions": {
+    "title": "Spørgsmål",
+    "intro": "De spørgsmål, vælgerne besvarer, grupperet efter kategori. Her kan du udgive, ordne og slette dem.",
+    "frontPage": {
+      "description": "Administrer spørgsmålene og deres kategorier."
+    },
+    "list": {
+      "total": [
+        {
+          "declarations": ["input count", "input categories"],
+          "selectors": ["count", "categories"],
+          "match": {
+            "count=1, categories=1": "1 spørgsmål i 1 kategori",
+            "count=*, categories=1": "{count} spørgsmål i 1 kategori",
+            "count=1, categories=*": "1 spørgsmål i {categories} kategorier",
+            "count=*, categories=*": "{count} spørgsmål i {categories} kategorier"
+          }
+        }
+      ],
+      "shown": [
+        {
+          "declarations": ["input shown", "input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Viser {shown} af 1 spørgsmål",
+            "total=*": "Viser {shown} af {total} spørgsmål"
+          }
+        }
+      ],
+      "empty": "Dette projekt har endnu ingen spørgsmålskategorier. Tilføj en kategori for at begynde.",
+      "noResults": "Intet spørgsmål matcher filtrene.",
+      "leftFilter": "Det matcher ikke længere filtrene og vises derfor ikke på listen.",
+      "loadFailed": "Spørgsmålene kunne ikke indlæses. Genindlæs siden for at prøve igen.",
+      "countsFailed": "Antallet af svar kunne ikke indlæses. Spørgsmål kan ikke slettes, før det er indlæst."
+    },
+    "actions": {
+      "addCategory": "Tilføj kategori",
+      "reorder": "Omarranger spørgsmål"
+    },
+    "filters": {
+      "any": "Alle",
+      "constituency": "Valgkreds",
+      "entityType": "Besvares af",
+      "categoryType": "Kategoritype",
+      "status": "Publiceringsstatus",
+      "statusVisible": "Synlig for vælgerne",
+      "statusHidden": "Skjult for vælgerne",
+      "statusDraft": "Kladde",
+      "apply": "Anvend filtre"
+    },
+    "entityTypes": {
+      "candidate": "Kandidater",
+      "organization": "Partier"
+    },
+    "categoryTypes": {
+      "opinion": "Holdning",
+      "info": "Baggrundsoplysninger",
+      "opinionHint": "Spørgsmål, der bruges til at matche vælgerne med kandidater og partier.",
+      "infoHint": "Baggrundsspørgsmål, f.eks. alder eller erhverv. De bruges ikke i matchningen."
+    },
+    "types": {
+      "text": "Tekst",
+      "number": "Tal",
+      "boolean": "Ja eller nej",
+      "image": "Billede",
+      "date": "Dato",
+      "multipleText": "Flere tekster",
+      "singleChoiceOrdinal": "Skala",
+      "singleChoiceCategorical": "Ét valg",
+      "multipleChoiceCategorical": "Flere valg",
+      "preferenceOrder": "Prioriteret rækkefølge"
+    },
+    "table": {
+      "regionLabel": "Spørgsmål i {category}"
+    },
+    "columns": {
+      "position": "#",
+      "question": "Spørgsmål",
+      "type": "Spørgsmålstype",
+      "candidateAnswers": "Kandidaternes svar",
+      "partyAnswers": "Partiernes svar",
+      "status": "Publiceringsstatus",
+      "actions": "Handlinger"
+    },
+    "question": {
+      "untitled": "Unavngivet spørgsmål",
+      "noExternalId": "Intet eksternt id"
+    },
+    "answers": {
+      "unavailable": "Ikke tilgængelig"
+    },
+    "status": {
+      "visible": "Synlig for vælgerne",
+      "draft": "Kladde",
+      "hiddenByCategory": "Skjult: dets kategori er en kladde"
+    },
+    "readiness": {
+      "notReady": "Ikke klar til udgivelse: {reasons}.",
+      "nameMissing": "navn mangler på {languages}",
+      "fieldMissing": "{field} mangler på {languages}",
+      "choicesTooFew": "færre end to svarmuligheder",
+      "choiceLabelsMissing": "svarmulighedernes tekster mangler på {languages}",
+      "questionsNotReady": "spørgsmål, der ikke er klar: {questions}"
+    },
+    "category": {
+      "untitled": "Unavngivet kategori",
+      "meta": [
+        {
+          "declarations": ["input count", "input type", "input status"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{type} · Ingen spørgsmål · {status}",
+            "count=1": "{type} · 1 spørgsmål · {status}",
+            "count=*": "{type} · {count} spørgsmål · {status}"
+          }
+        }
+      ],
+      "empty": "Der er endnu ingen spørgsmål i denne kategori.",
+      "edit": "Rediger kategori",
+      "publish": "Udgiv kategori",
+      "unpublish": "Træk kategori tilbage",
+      "delete": "Slet kategori",
+      "newTitle": "Tilføj en kategori",
+      "editTitle": "Rediger kategori: {category}",
+      "back": "Tilbage til spørgsmålene",
+      "sections": {
+        "names": "Navne",
+        "scope": "Type og omfang"
+      },
+      "save": "Gem kategori",
+      "saveAgain": "Gem kategori igen",
+      "created": "Kategorien {category} er tilføjet som kladde.",
+      "saved": "Kategorien {category} er gemt.",
+      "conflict": "En anden har ændret denne kategori, efter du åbnede den. Genindlæs for at se deres version, eller gem igen for at erstatte den.",
+      "reload": "Genindlæs kategori",
+      "typeChangeTitle": "Skift type for {category}?",
+      "typeChangeBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Dens spørgsmål har endnu ingen svar. Holdningsspørgsmål bruges i matchningen, og baggrundsspørgsmål gør ikke, så ændringen påvirker, hvad vælgernes resultater bygger på.",
+            "total=1": "Dens spørgsmål har 1 svar. Holdningsspørgsmål bruges i matchningen, og baggrundsspørgsmål gør ikke, så ændringen påvirker, hvad vælgernes resultater bygger på.",
+            "total=*": "Dens spørgsmål har {total} svar. Holdningsspørgsmål bruges i matchningen, og baggrundsspørgsmål gør ikke, så ændringen påvirker, hvad vælgernes resultater bygger på."
+          }
+        }
+      ],
+      "typeChangeConfirm": "Skift type"
+    },
+    "publish": {
+      "question": "Udgiv",
+      "questionDone": "Udgivet: {question}. Vælgerne kan nu se det.",
+      "questionDoneHidden": "Udgivet: {question}. Vælgerne kan se det, når dets kategori er udgivet.",
+      "refused": "{item} kunne ikke udgives. Ikke klar: {reasons}.",
+      "categoryTitle": "Udgiv kategorien {category}?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Intet spørgsmål i den bliver synligt: alle spørgsmål i den er kladder.",
+            "count=1": "Udgivelsen gør 1 spørgsmål i den synligt for vælgerne.",
+            "count=*": "Udgivelsen gør {count} spørgsmål i den synlige for vælgerne."
+          }
+        }
+      ],
+      "categoryDraftsStay": [
+        {
+          "declarations": ["input drafts"],
+          "selectors": ["drafts"],
+          "match": {
+            "drafts=1": "1 kladdespørgsmål i den forbliver skjult, indtil det udgives.",
+            "drafts=*": "{drafts} kladdespørgsmål i den forbliver skjulte, indtil hvert af dem udgives."
+          }
+        }
+      ],
+      "categoryConfirm": "Udgiv kategori",
+      "categoryDone": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Udgivet: {category}. Intet spørgsmål i den er synligt endnu: alle spørgsmål i den er kladder.",
+            "count=1": "Udgivet: {category}. 1 spørgsmål er nu synligt for vælgerne.",
+            "count=*": "Udgivet: {category}. {count} spørgsmål er nu synlige for vælgerne."
+          }
+        }
+      ]
+    },
+    "unpublish": {
+      "question": "Træk tilbage",
+      "questionDone": "Trukket tilbage: {question}. Vælgerne kan ikke længere se det; dets svar bevares.",
+      "categoryTitle": "Træk kategorien {category} tilbage?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Vælgerne kan ikke længere se den.",
+            "count=1": "Vælgerne kan ikke længere se den eller det ene spørgsmål i den. Kandidaternes og partiernes svar bevares.",
+            "count=*": "Vælgerne kan ikke længere se den eller dens {count} spørgsmål. Kandidaternes og partiernes svar bevares."
+          }
+        }
+      ],
+      "categoryConfirm": "Træk kategori tilbage",
+      "categoryDone": "Trukket tilbage: {category}. Dens spørgsmål er skjult for vælgerne."
+    },
+    "delete": {
+      "question": "Slet",
+      "questionTitle": "Slet spørgsmålet {question}?",
+      "questionAnswers": [
+        {
+          "declarations": ["input total", "input candidates", "input parties"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ingen kandidat eller noget parti har besvaret det.",
+            "total=1": "Sletningen fjerner 1 svar: {candidates} fra kandidater og {parties} fra partier. Det kan ikke fortrydes.",
+            "total=*": "Sletningen fjerner {total} svar: {candidates} fra kandidater og {parties} fra partier. Det kan ikke fortrydes."
+          }
+        }
+      ],
+      "questionCountsUnknown": "Antallet af svar kunne ikke læses, så spørgsmålet kan ikke slettes nu.",
+      "unpublishOffer": "Træk det tilbage i stedet, hvis du vil skjule det for vælgerne og beholde svarene.",
+      "alreadyDraft": "Det er allerede en kladde, så vælgerne kan ikke se det.",
+      "unpublishInstead": "Træk tilbage i stedet",
+      "questionConfirm": "Slet spørgsmål",
+      "questionDone": "Slettet: {question}.",
+      "categoryTitle": "Slet kategorien {category}?",
+      "categoryBody": "Kategorien er tom. Sletningen kan ikke fortrydes.",
+      "categoryConfirm": "Slet kategori",
+      "categoryDone": "Slettet: {category}.",
+      "categoryBlockedTitle": "Kategorien {category} kan ikke slettes",
+      "categoryBlockedBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Den indeholder stadig 1 spørgsmål. Flyt det til en anden kategori eller slet det, og slet derefter kategorien.",
+            "count=*": "Den indeholder stadig {count} spørgsmål. Flyt dem til en anden kategori eller slet dem, og slet derefter kategorien."
+          }
+        }
+      ]
+    },
+    "reorder": {
+      "instructions": "Træk en række i dens håndtag, eller brug Flyt op og Flyt ned. Spørgsmål flyttes inden for deres egen kategori. Gem rækkefølgen for at anvende den.",
+      "filtersActive": "Ryd filtrene for at omarrangere: rækkefølgen omfatter alle spørgsmål.",
+      "unchanged": "Intet er flyttet endnu.",
+      "save": "Gem rækkefølge",
+      "discard": "Kassér ny rækkefølge",
+      "moveCategoryUp": "Flyt kategorien {category} op",
+      "moveCategoryDown": "Flyt kategorien {category} ned",
+      "moveQuestionUp": "Flyt {question} op",
+      "moveQuestionDown": "Flyt {question} ned",
+      "movedCategory": "Kategorien {category}: plads {position} af {count}.",
+      "movedQuestion": "{question}: plads {position} af {count} i {category}.",
+      "saved": "Den nye rækkefølge er gemt.",
+      "failed": "Rækkefølgen kunne ikke gemmes, og den tidligere rækkefølge er uændret. Prøv igen, eller kassér den nye rækkefølge for at vende tilbage til den.",
+      "stale": "Der er tilføjet eller fjernet spørgsmål eller kategorier, siden siden blev indlæst. Genindlæs for at omarrangere den aktuelle liste.",
+      "reload": "Genindlæs spørgsmål",
+      "leaveTitle": "Forlad uden at gemme rækkefølgen?",
+      "leaveBody": "Den nye rækkefølge er ikke gemt. Hvis du forlader siden, bevares den tidligere rækkefølge.",
+      "leaveConfirm": "Forlad uden at gemme"
+    },
+    "fields": {
+      "name": "Navn",
+      "nameHint": "Vises for vælgerne som kategoriens overskrift. Udfyld det på alle sprog før udgivelse.",
+      "shortName": "Kort navn",
+      "shortNameHint": "Et kortere navn til smalle steder, f.eks. tags. Valgfrit.",
+      "info": "Beskrivelse",
+      "infoHint": "Vises for vælgerne sammen med kategorien. Valgfrit.",
+      "categoryType": "Kategoritype",
+      "elections": "Valg",
+      "constituencies": "Valgkredse",
+      "entityTypes": "Besvares af",
+      "scopeHint": "Lad alle være umarkerede for at gælde for dem alle.",
+      "externalId": "Eksternt id",
+      "externalIdHint": "Bruges ved import og eksport. Det kan ikke ændres."
+    },
+    "errors": {
+      "writeFailed": "Ændringen kunne ikke gemmes. Genindlæs siden, og prøv igen."
+    }
+  }
+}

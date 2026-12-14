@@ -1,0 +1,284 @@
+{
+  "adminApp.questions": {
+    "title": "Questions",
+    "intro": "The questions voters answer, grouped by category. Publish, reorder and delete them here.",
+    "frontPage": {
+      "description": "Manage the questions and their categories."
+    },
+    "list": {
+      "total": [
+        {
+          "declarations": ["input count", "input categories"],
+          "selectors": ["count", "categories"],
+          "match": {
+            "count=1, categories=1": "1 question in 1 category",
+            "count=*, categories=1": "{count} questions in 1 category",
+            "count=1, categories=*": "1 question in {categories} categories",
+            "count=*, categories=*": "{count} questions in {categories} categories"
+          }
+        }
+      ],
+      "shown": [
+        {
+          "declarations": ["input shown", "input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=1": "Showing {shown} of 1 question",
+            "total=*": "Showing {shown} of {total} questions"
+          }
+        }
+      ],
+      "empty": "This project has no question categories yet. Add a category to start.",
+      "noResults": "No question matches the filters.",
+      "leftFilter": "It no longer matches the filters, so it is not listed.",
+      "loadFailed": "The questions could not be loaded. Reload the page to try again.",
+      "countsFailed": "The answer counts could not be loaded. Questions cannot be deleted until they are."
+    },
+    "actions": {
+      "addCategory": "Add category",
+      "reorder": "Reorder questions"
+    },
+    "filters": {
+      "any": "Any",
+      "constituency": "Constituency",
+      "entityType": "Answered by",
+      "categoryType": "Category type",
+      "status": "Status",
+      "statusVisible": "Visible to voters",
+      "statusHidden": "Hidden from voters",
+      "statusDraft": "Draft",
+      "apply": "Apply filters"
+    },
+    "entityTypes": {
+      "candidate": "Candidates",
+      "organization": "Parties"
+    },
+    "categoryTypes": {
+      "opinion": "Opinion",
+      "info": "Information",
+      "opinionHint": "Questions used to match voters with candidates and parties.",
+      "infoHint": "Background questions, such as age or profession. They are not used in matching."
+    },
+    "types": {
+      "text": "Text",
+      "number": "Number",
+      "boolean": "Yes or no",
+      "image": "Image",
+      "date": "Date",
+      "multipleText": "Several texts",
+      "singleChoiceOrdinal": "Scale",
+      "singleChoiceCategorical": "One choice",
+      "multipleChoiceCategorical": "Several choices",
+      "preferenceOrder": "Preference order"
+    },
+    "table": {
+      "regionLabel": "Questions in {category}"
+    },
+    "columns": {
+      "position": "#",
+      "question": "Question",
+      "type": "Type",
+      "candidateAnswers": "Candidate answers",
+      "partyAnswers": "Party answers",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "question": {
+      "untitled": "Untitled question",
+      "noExternalId": "No external id"
+    },
+    "answers": {
+      "unavailable": "Not available"
+    },
+    "status": {
+      "visible": "Visible to voters",
+      "draft": "Draft",
+      "hiddenByCategory": "Hidden: its category is a draft"
+    },
+    "readiness": {
+      "notReady": "Not ready to publish: {reasons}.",
+      "nameMissing": "name missing in {languages}",
+      "fieldMissing": "{field} missing in {languages}",
+      "choicesTooFew": "fewer than two choices",
+      "choiceLabelsMissing": "choice labels missing in {languages}",
+      "questionsNotReady": "questions not ready: {questions}"
+    },
+    "category": {
+      "untitled": "Untitled category",
+      "meta": [
+        {
+          "declarations": ["input count", "input type", "input status"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{type} · No questions · {status}",
+            "count=1": "{type} · 1 question · {status}",
+            "count=*": "{type} · {count} questions · {status}"
+          }
+        }
+      ],
+      "empty": "No questions in this category yet.",
+      "edit": "Edit category",
+      "publish": "Publish category",
+      "unpublish": "Unpublish category",
+      "delete": "Delete category",
+      "newTitle": "Add a category",
+      "editTitle": "Edit category: {category}",
+      "back": "Back to questions",
+      "sections": {
+        "names": "Names",
+        "scope": "Type and scope"
+      },
+      "save": "Save category",
+      "saveAgain": "Save category again",
+      "created": "Category {category} added as a draft.",
+      "saved": "Category {category} saved.",
+      "conflict": "Someone changed this category after you opened it. Reload to see their version, or save again to replace it.",
+      "reload": "Reload category",
+      "typeChangeTitle": "Change the type of {category}?",
+      "typeChangeBody": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Its questions have no answers yet. Opinion questions are used in matching and Information questions are not, so the change alters what voters' results are based on.",
+            "total=1": "Its questions have 1 answer. Opinion questions are used in matching and Information questions are not, so the change alters what voters' results are based on.",
+            "total=*": "Its questions have {total} answers. Opinion questions are used in matching and Information questions are not, so the change alters what voters' results are based on."
+          }
+        }
+      ],
+      "typeChangeConfirm": "Change type"
+    },
+    "publish": {
+      "question": "Publish",
+      "questionDone": "Published: {question}. Voters now see it.",
+      "questionDoneHidden": "Published: {question}. Voters see it once its category is published.",
+      "refused": "{item} could not be published. Not ready: {reasons}.",
+      "categoryTitle": "Publish the category {category}?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No question in it becomes visible: every question in it is a draft.",
+            "count=1": "Publishing makes 1 question in it visible to voters.",
+            "count=*": "Publishing makes {count} questions in it visible to voters."
+          }
+        }
+      ],
+      "categoryDraftsStay": [
+        {
+          "declarations": ["input drafts"],
+          "selectors": ["drafts"],
+          "match": {
+            "drafts=1": "1 draft question in it stays hidden until it is published.",
+            "drafts=*": "{drafts} draft questions in it stay hidden until each is published."
+          }
+        }
+      ],
+      "categoryConfirm": "Publish category",
+      "categoryDone": [
+        {
+          "declarations": ["input count", "input category"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Published: {category}. No question in it is visible yet: every question in it is a draft.",
+            "count=1": "Published: {category}. 1 question is now visible to voters.",
+            "count=*": "Published: {category}. {count} questions are now visible to voters."
+          }
+        }
+      ]
+    },
+    "unpublish": {
+      "question": "Unpublish",
+      "questionDone": "Unpublished: {question}. Voters no longer see it; its answers are kept.",
+      "categoryTitle": "Unpublish the category {category}?",
+      "categoryBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Voters will no longer see it.",
+            "count=1": "Voters will no longer see it or the 1 question in it. Candidates' and parties' answers are kept.",
+            "count=*": "Voters will no longer see it or its {count} questions. Candidates' and parties' answers are kept."
+          }
+        }
+      ],
+      "categoryConfirm": "Unpublish category",
+      "categoryDone": "Unpublished: {category}. Its questions are hidden from voters."
+    },
+    "delete": {
+      "question": "Delete",
+      "questionTitle": "Delete the question {question}?",
+      "questionAnswers": [
+        {
+          "declarations": ["input total", "input candidates", "input parties"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "No candidate or party has answered it.",
+            "total=1": "Deleting it removes 1 answer: {candidates} from candidates and {parties} from parties. This cannot be undone.",
+            "total=*": "Deleting it removes {total} answers: {candidates} from candidates and {parties} from parties. This cannot be undone."
+          }
+        }
+      ],
+      "questionCountsUnknown": "The number of answers could not be read, so the question cannot be deleted now.",
+      "unpublishOffer": "To hide it from voters and keep the answers, unpublish it instead.",
+      "alreadyDraft": "It is already a draft, so voters do not see it.",
+      "unpublishInstead": "Unpublish instead",
+      "questionConfirm": "Delete question",
+      "questionDone": "Deleted: {question}.",
+      "categoryTitle": "Delete the category {category}?",
+      "categoryBody": "The category is empty. Deleting it cannot be undone.",
+      "categoryConfirm": "Delete category",
+      "categoryDone": "Deleted: {category}.",
+      "categoryBlockedTitle": "The category {category} cannot be deleted",
+      "categoryBlockedBody": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "It still holds 1 question. Move it to another category or delete it, then delete the category.",
+            "count=*": "It still holds {count} questions. Move them to another category or delete them, then delete the category."
+          }
+        }
+      ]
+    },
+    "reorder": {
+      "instructions": "Drag a row by its handle, or use Move up and Move down. Questions move within their own category. Save the order to apply it.",
+      "filtersActive": "Clear the filters to reorder: the order covers every question.",
+      "unchanged": "Nothing has moved yet.",
+      "save": "Save order",
+      "discard": "Discard new order",
+      "moveCategoryUp": "Move category {category} up",
+      "moveCategoryDown": "Move category {category} down",
+      "moveQuestionUp": "Move {question} up",
+      "moveQuestionDown": "Move {question} down",
+      "movedCategory": "Category {category}: position {position} of {count}.",
+      "movedQuestion": "{question}: position {position} of {count} in {category}.",
+      "saved": "The new order is saved.",
+      "failed": "The order could not be saved, and the previous order is unchanged. Try again, or discard the new order to go back to it.",
+      "stale": "Questions or categories were added or removed since this page was loaded. Reload to reorder the current list.",
+      "reload": "Reload questions",
+      "leaveTitle": "Leave without saving the order?",
+      "leaveBody": "The new order has not been saved. If you leave, the previous order stays.",
+      "leaveConfirm": "Leave without saving"
+    },
+    "fields": {
+      "name": "Name",
+      "nameHint": "Shown to voters as the category's title. Fill it in every language before publishing.",
+      "shortName": "Short name",
+      "shortNameHint": "A shorter name for narrow places, such as tags. Optional.",
+      "info": "Description",
+      "infoHint": "Shown to voters with the category. Optional.",
+      "categoryType": "Category type",
+      "elections": "Elections",
+      "constituencies": "Constituencies",
+      "entityTypes": "Answered by",
+      "scopeHint": "Leave all unchecked to apply to all of them.",
+      "externalId": "External id",
+      "externalIdHint": "Used by imports and exports. It cannot be changed."
+    },
+    "errors": {
+      "writeFailed": "The change could not be saved. Reload the page and try again."
+    }
+  }
+}
