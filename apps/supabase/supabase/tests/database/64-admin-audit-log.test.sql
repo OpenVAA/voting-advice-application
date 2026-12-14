@@ -1,6 +1,6 @@
 -- 64-admin-audit-log.test.sql: the administrators' audit log
 --
--- `public.admin_audit_log` is append-only: no API role inserts, updates or deletes a row, and a row is written only through `private.audit_record`, whose actor is `auth.uid()`. A holder of `project.edit_entities` on the row's project reads it; a candidate and another project's admin read nothing. Every assertion's description begins with `AUDIT-LOG: `.
+-- `public.admin_audit_log` is append-only: no API role inserts, updates or deletes a row, and an entity row is written only through `private.audit_record`, whose actor is `auth.uid()`, and `private.audit_record_as`. A holder of `project.edit_entities` on the row's project reads it; a candidate reads nothing, and another project's admin reads no row but their own project's. The rows without an entity, written through `private.audit_append`, are asserted in 83-audit-scope.test.sql. Every assertion's description begins with `AUDIT-LOG: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
@@ -15,7 +15,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (14);
+  plan (16);
 
 SELECT
   create_test_data ();
@@ -168,6 +168,36 @@ SELECT
     ),
     0,
     'AUDIT-LOG: another project''s admin reads no row of project A'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.admin_audit_log
+      WHERE
+        project_id IS DISTINCT FROM test_id ('project_b')
+    ),
+    0,
+    'AUDIT-LOG: another project''s admin reads no row but their own project''s, none of another project, an account or the deployment'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('super_admin'));
+
+SELECT
+  ok (
+    (
+      SELECT
+        count(*)
+      FROM
+        public.admin_audit_log
+      WHERE
+        project_id IS DISTINCT FROM test_id ('project_b')
+    ) > 0,
+    'AUDIT-LOG: the rows the project admin does not read exist, read by a global admin'
   );
 
 -- No signed-in user: the claims are cleared and the definer helper is called as the owner.
