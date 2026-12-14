@@ -151,6 +151,41 @@ The user then sees a disabled button with no reason, and the mailed link cannot 
 **Issue:** The client template never contains `<noscript>` children, so `querySelectorAll('button[type="submit"]').toHaveLength(1)` holds whatever the noscript block contains. It reads as covering the no-JS markup but asserts nothing about it. That coverage comes from the E2E case alone.
 **Fix:** Drop the assertion, or add a server-render test (`svelte/server` `render`) that checks the `<noscript>` holds exactly one submit tied to the form.
 
+
+## Fixes (2026-12-14)
+
+Seven of the nine findings are fixed, one commit each. WR-02 and WR-05 are not fixed: the reviewer's evidence and suggested fix are appended, dated, to their pending todos (`6d167643a`).
+
+| Finding | Commit | What changed |
+|---|---|---|
+| WR-01 | `f4c544358` | Continue is never disabled, and the `<noscript>` twin is gone. `routes/auth/confirm/earlySubmitGuard.ts` is a script the server writes into the page head. Until the form is marked `data-hydrated` (onMount), it cancels the browser's own post of the form, so an early press spends nothing. It stops cancelling once a script or module preload has failed or a rejection has gone unhandled, which is how SvelteKit's boot ends when the bundle fails to load or hydrate. Without JS it never runs, and the native post goes through. New E2E case `when the page scripts fail to load, Continue posts the form itself and signs in` (every script request aborted): red at the pre-fix tree (`252-fix-wr01-red`, the button stayed disabled), green after. The early-press and no-JS cases stay green. There are 7 unit cases for the guard. |
+| WR-02 | not fixed | Appended to `todos/pending/2026-12-14-expired-session-refresh-lost-after-response.md` (needs_decision: yes). |
+| WR-03 | `bcd1f6073` | An unformattable override is logged at warn once per locale, key and template (a module-level memo that `clearOverrides()` leaves alone, because the root load clears overrides on every request). The unit case was red first (4 warns, then 1). |
+| WR-04 | `920e9ce4f` | `tests/tests/utils/supabaseUrl.ts` throws, naming `SUPABASE_URL`, with the admin client's hint, and its TSDoc is corrected. The hint is in the `localSupabaseUrl.test.ts` drift gate. `accountAccessClient.ts` now reads the URL per call, not at module load. There is a unit test. The suite gets the variable from the root `.env` through `playwright.config.ts`'s dotenv, and the targeted runs below are green. |
+| WR-05 | not fixed | Appended to `todos/pending/2026-12-14-voter-context-selectable-flags-stale-after-document-load.md`. |
+| IN-01 | `5841b8479` | The two header lines are prefixed with ` * `. |
+| IN-02 | `9fa15cae4` | `mailer.ts` exports `requireSmtpTransport()`, which returns the transport options and the sender. `sendMail` sends with it, and `configuredMailTransport()` calls it, so the check and the send read the same values. `requireSmtpEnv` (no other caller) and its tests are removed, and `flowConformance.test.ts` follows the sender through it. |
+| IN-03 | `6009b7d66` | The expired-session case accepts `<name>` or `<name>.<n>` chunks. |
+| IN-04 | `6c7843f9c` | The vacuous assertion is dropped. After WR-01 there is no `<noscript>` markup left to assert. |
+
+**Gates after the last code commit:** frontend `check` 0/0. Frontend `test:unit`: 456 files, 12223 passed, 33 skipped. `yarn test:unit:tests` 584 passed. dev-seed 1362 passed. Edge-function vitest 1793 passed, and `deno check` is clean. `yarn lint:check`, `yarn format:check` and `yarn typecheck:tests` are clean.
+
+**Targeted E2E after the last code commit (deltas against `252-final-2`):**
+
+| Run dir | Result | Delta |
+|---|---|---|
+| 252-fix-contestant-identity-provider-matrix (119 projects) | 903/903, restore ok | 0 in all 119, titles identical |
+| 252-fix-invitation-landing | 13/13 | +1: `a mailed link on the confirm page > when the page scripts fail to load, Continue posts the form itself and signs in` |
+| 252-fix-invitation-contract | 18/18 | 0 |
+| 252-fix-cold-entry-dataroot | 7/7 | 0 (the IN-03 case keeps its title) |
+| 252-fix-cold-entry-dataroot-contestant | 5/5 | 0 |
+| 252-fix-a11y-smoke | 28/28 | 0 |
+| 252-fix-bank-auth | 16/16 | 0 |
+| 252-fix-storage-cleanup | 3/3 | 0 |
+| 252-fix-auth-service-contract | 2/2 | 0 |
+
+Every run has wrapper exit 0, no void marker and an ok restore. For the next full run, the summed delta is +1 in invitation-landing.
+
 ---
 
 _Reviewed: 2026-12-14_
