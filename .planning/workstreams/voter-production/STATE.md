@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-04 code committed (c523f05ef), unit-green; its targeted E2E blocked by stale host iptables rules after a container restart; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
-last_updated: "2026-12-14T08:15:00.000Z"
+stopped_at: 219-04 complete (targeted run 219-04-perm-closed-project-2 green, 1041/1041 at c1b06022c); next 219-05; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix (first run 49230280391 red: webkit-video, dependency-audit, supabase-types-drift, secret-scan; fixes 426949ace, d48b4a180, c1b06022c; the evidence tree must exclude .planning/)
+last_updated: "2026-12-14T10:50:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 26
-  percent: 76
+  completed_plans: 27
+  percent: 79
 ---
 
 # Project State
@@ -27,19 +27,19 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 3 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder committed (df2e2c081/5f3301ef6/da19607a3/c523f05ef), unit and check gates green, targeted perm-closed-project run BLOCKED by the host (see Blockers)
+Plan: 4 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); next 219-05
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
 Plan: 15 of 15
-Status: 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da). 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review approved by the user 2026-12-14
+Status: 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix (first run 49230280391 red: webkit-video, dependency-audit, supabase-types-drift, secret-scan; fixes 426949ace, d48b4a180, c1b06022c; the evidence tree must exclude .planning/). 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review approved by the user 2026-12-14
 Last activity: 2026-12-14
 
-Progress: [████████░░] 76%
+Progress: [████████░░] 79%
 
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-04 (Phase 219); Phase 221 at 221-15 Task 5 (CI webkit-video result)
+**Current Plan:** 219-05 (Phase 219); Phase 221 at 221-15 Task 5 (CI evidence rerun after the WebKit test fix)
 
 ## Performance Metrics
 
@@ -102,9 +102,8 @@ Progress: [████████░░] 76%
 ### Blockers/Concerns
 
 - The moving review base: each restack invalidates the comparison with the last full E2E run.
-- 219-04 BLOCKED on the host, not the tree: Tasks 1-2 committed (df2e2c081, 5f3301ef6, da19607a3, c523f05ef), every unit/lint/format/check/hygiene gate green. Its targeted `perm-closed-project` run (219-04-perm-closed-project) was killed at 644/1041 by a container restart, with no failure before it. After the restart local Supabase cannot start: the raw table holds stale rules from a removed Docker bridge (`-d 172.18.0.10/32 ! -i br-d864f6bc82e2 -j DROP`, same for .6), so auth and storage time out reaching Postgres. Removing the two rules (or another container restart) needs the user; then `openvaa-stack-up`, `yarn build` and the run under `tests/e2e-runs/219-04-perm-closed-project-2`.
 
 ## Session Continuity
 
-**Stopped At:** 219-04 code committed, targeted E2E blocked by stale host iptables rules (see Blockers); 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
+**Stopped At:** 219-04 complete (219-04-perm-closed-project-2 green, 1041/1041, delta 0); next 219-05; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix
 **Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-04-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)

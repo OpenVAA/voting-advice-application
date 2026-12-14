@@ -3,7 +3,7 @@ phase: 219-runtime-per-project-branding
 plan: 04
 subsystem: frontend / supabase data provider
 tags: [branding, theme, fonts, favicon, provider, anon, closed-project, tdd]
-status: blocked (code committed and unit-green; the targeted E2E run is blocked by the host)
+status: complete
 requires:
   - 219-02 (StoredFont, StoredCustomization theme/font/favicon, fontFallbackFace, ThemeContrastError)
   - 219-03 (get_public_app_settings answers the customization branding subset)
@@ -33,9 +33,9 @@ decisions:
   - "219-04: the second project_open_for_voters call per anon request on a closed project is accepted, not memoised (that path serves only a closed project's entry screens)"
   - "219-04: parseStoredCustomization takes `unknown` (as parseWithPartialPreserve does), so the RPC picker's output needs no cast"
 metrics:
-  duration: ~25 min of code and checks; the E2E attempt ran 35 min before a container restart killed it
-  completed: not yet (E2E blocked)
-  tasks: 2 of 3 (Task 3's run is blocked)
+  duration: ~25 min of code and checks; the targeted run 62 min
+  completed: 2026-12-14
+  tasks: 3 of 3
   files: 7
 ---
 
@@ -43,7 +43,7 @@ metrics:
 
 `getAppCustomization()` now returns `theme` (from `deriveTheme`), `font` (a `ResolvedFont`: storage URLs, the preload URL and the computed fallback face, or the stylesheet URL) and `favicon`. A theme that fails contrast, or that `deriveTheme` cannot derive for any other reason, is dropped alone with one ERROR record that carries pair names or the error name and never a colour. A font or favicon that fails the schema is dropped alone by the partial preserve. If a caller can read no settings row and the project is closed for voters, the provider asks `project_open_for_voters` and then `get_public_app_settings`, copies only the five branding members and resolves them the same way as a readable row. An open project with no readable row still answers `{}`.
 
-**Status: blocked on the host, not the tree.** Tasks 1 and 2 are committed and every unit, lint, format, check and hygiene gate is green. The targeted `perm-closed-project` run was killed by a container restart at 644/1041 with no failures up to that point. After the restart, local Supabase cannot start because the raw table holds stale iptables rules from a Docker bridge that no longer exists. See § E2E.
+Tasks 1 and 2 are committed and every unit, lint, format, check and hygiene gate is green. The targeted `perm-closed-project` run, `219-04-perm-closed-project-2` at c1b06022c, is green: 1041 passed, every project's delta 0 against 221-full-2. See § E2E.
 
 ## Baseline
 
@@ -67,7 +67,7 @@ Plans 06-10 compare against this baseline plus 219's summed deltas. Through 219-
 |------|------|----------------------|-------|
 | 1 | AppCustomization members and the font and favicon resolvers | df2e2c081, 5f3301ef6 | appCustomization.type.ts, storageUrl(.test).ts |
 | 2 | Provider derive, drop-and-log, and the closed-project branding ladder | da19607a3, c523f05ef | supabaseDataProvider(.test).ts, parseFailureMessages.ts, parseStoredCustomization.ts, appCustomization.type.ts (TSDoc wording) |
-| 3 | Baseline and targeted E2E | none (run artefacts only) | `## Baseline` above; the run is **blocked** |
+| 3 | Baseline and targeted E2E | none (run artefacts only) | `## Baseline` above; `219-04-perm-closed-project-2` green |
 
 ### RED runs
 
@@ -110,20 +110,22 @@ Plans 06-10 compare against this baseline plus 219's summed deltas. Through 219-
 
 ## E2E
 
-**Blocked by the host.** The plan's one targeted run is `--project perm-closed-project`, whose closure is every project.
+The plan's one targeted run is `--project perm-closed-project`, whose closure is every project.
 
-| Run dir | Head | Result | Cause |
-|---------|------|--------|-------|
-| `tests/e2e-runs/219-04-perm-closed-project` | c523f05ef | killed at 644/1041, exit 143, no wrapper-exit, no VOID marker | A container restart at about 08:00Z. stdout.log prints no failure before the kill: no `✘` and no numbered failure block, and the only lines matching `failed` are test titles. Not evidence. |
+| Run dir | Head | Result |
+|---------|------|--------|
+| `tests/e2e-runs/219-04-perm-closed-project` | c523f05ef | Killed at 644/1041 by a container restart (exit 143, no `wrapper-exit`, no VOID marker), with no failure printed before the kill. Not evidence. |
+| `tests/e2e-runs/219-04-perm-closed-project-2` | c1b06022c | **Green.** `wrapper-exit` 0, no `VOID-host-suspend.txt`, 2026-12-14T09:40:09Z to 10:42:13Z. 1041 passed, 0 failed, 0 flaky, 0 skipped, 0 did not run. |
 
-After the restart, `openvaa-stack-up` exits 1. `/tmp/openvaa-db-start.log` shows storage timing out connecting to Postgres (`pg ... timeout expired`), then `HealthCheckTimeoutError` for auth and storage, on both of the script's attempts and on a second invocation. `iptables -t raw -S` shows two stale rules:
+**Deltas against 221-full-2:** 0 for every one of the 138 projects (total 1041 to 1041). The tally of both `results.json` files finds no title gone and no title new.
 
-```
--A PREROUTING -d 172.18.0.10/32 ! -i br-d864f6bc82e2 -j DROP
--A PREROUTING -d 172.18.0.6/32 ! -i br-d864f6bc82e2 -j DROP
-```
+**Head of the green run.** Before it, three fixes for the first CI evidence run (49230280391) landed on top of this plan's code, so the one run serves as this plan's targeted run and as their evidence:
 
-No Docker network with that bridge exists (`docker network ls` shows only bridge, host and none). Each `db:start` creates the Supabase network under a new bridge id, so these rules drop traffic to the containers at .10 and .6. This is the fault 219-03 met, where it hit imgproxy. Under the operator rules no firewall rule was edited. To unblock, either remove the two rules or restart the container, then rerun `openvaa-stack-up`, `yarn build` and `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/219-04-perm-closed-project-2 --no-db-reset --no-watch --project perm-closed-project'`. The expected deltas against 221-full-2 are 0 for every project.
+- be90c974e and 426949ace (221-15): the visibility matrix steps back from q5, and `expectVideo(false)` asserts the Layout's collapsed, `inert` video container. The step was red first in `tests/e2e-runs/221-15-webkit-video-red` (495 passed, 1 failed, at the new step) and green in `tests/e2e-runs/221-15-webkit-video-green` (496 passed). perm-question-video keeps 18 tests and its titles.
+- d48b4a180: `dompurify` resolved to 3.5.1 (a cherry-pick of 216988577), for GHSA-hrxw-jjj6-2g2j.
+- c1b06022c: `packages/supabase-types/src/database.ts` regenerated from a reset database, without the 15 test helpers, plus a repo-gates unit guard.
+
+The host block that stopped the first attempt (stale raw-table iptables rules after a container restart) had cleared before the second: the stack was up, `openvaa-stack-up` succeeded after the types fix's `yarn db:reset`, and imgproxy answered its health check from the storage container.
 
 The plan adds no E2E test, so no red-first run applies. There are no title pins.
 
@@ -144,8 +146,8 @@ None beyond the register:
 
 None ticked. BRAND-01..03 close when serving lands (plan 06 onward). BRAND-04's read side is done here, but its write paths beyond app-shared (the dev-seed writer, plan 08) are still open.
 
-## Self-Check: PASSED (code); E2E pending
+## Self-Check: PASSED
 
 - FOUND: commits df2e2c081, 5f3301ef6, da19607a3, c523f05ef
 - FOUND: the modified files listed above
-- PENDING: a green `219-04-perm-closed-project-*` run
+- FOUND: a green `tests/e2e-runs/219-04-perm-closed-project-2` (wrapper-exit 0, 1041 passed)

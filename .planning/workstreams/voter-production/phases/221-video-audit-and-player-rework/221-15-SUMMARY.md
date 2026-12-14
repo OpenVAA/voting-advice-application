@@ -147,6 +147,17 @@ The clone was shallow, so `origin/main...HEAD` had no merge base. `git fetch --u
 - **Task 5:** read the `main.yaml` run for the pushed head through the REST API. Its job `webkit-video` must conclude `success`. A red or missing job blocks closure. Record the run id, URL, head SHA and conclusion here.
 - Plans 14 (paused at its UI review) and 15 are not ticked in ROADMAP.md.
 
+### The first CI evidence run: 49230280391 (red)
+
+Run https://github.com/OpenVAA/voting-advice-application/actions/runs/49230280391, branch `ci-evidence/221-webkit-video-4`, head `fd61261ae`. Four jobs failed; e2e-tests, e2e-visual, sql-lint, docker-image-build, dev-seed-integration and frontend-and-shared-module-validation passed.
+
+- **webkit-video: 17 of 18.** The visibility matrix failed at `expectVideo(false)` (`toBeHidden()` on the Video root, received visible). Cause: the Layout hides the player by collapsing its `@container` wrapper to `max-h-[0]` with `overflow-hidden` and `inert`; the root's `hidden` class applies only before the first `load()`. The root check passed in Chromium only because flex stretch squeezes a ratio-mode root to 0 px; WebKit keeps the aspect-ratio height. A step back from q5's fitted player made it red in Chromium as well: be90c974e, red in `tests/e2e-runs/221-15-webkit-video-red` (495 passed, 1 failed, at spec line 108). Fix 426949ace: the wrapper carries `data-testid="video-container"`, and `expectVideo(false)` asserts it hidden and `inert`. Green in `tests/e2e-runs/221-15-webkit-video-green` (496 passed). Titles unchanged; perm-question-video stays at 18.
+- **dependency-audit:** `dompurify` 3.4.16 hit GHSA-hrxw-jjj6-2g2j. Fix d48b4a180, a cherry-pick of 216988577 (lockfile only, 3.5.1); `yarn audit:deps` reports 0 new findings.
+- **supabase-types-drift:** the committed `database.ts` declared 15 pgTAP and test-fixture helpers (`create_test_data`, `invitation_link_witness*`, `reset_role`, `set_test_*`, `test_*`) that a local database keeps after its tests ran. Fix c1b06022c regenerates it after `yarn db:reset` with CLI 3.3.0, removing exactly those 15, and adds `scripts/tests/generatedTypesTestHelpersGate.test.ts`.
+- **secret-scan:** trufflehog reported 7 unverified URI and Postgres findings in the pushed range (exit 183). The job log names no files. The evidence tree pushed for the next run must exclude `.planning/`; no code commit.
+
+All three fixes are covered by `tests/e2e-runs/219-04-perm-closed-project-2` at c1b06022c: 1041 passed, every project's delta 0 against 221-full-2, no title gone or new. The next CI evidence run waits for the user's push of the fixed head.
+
 ## Deviations from Plan
 
 ### Auto-fixed Issues
