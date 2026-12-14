@@ -28,8 +28,8 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  * - A link fetched twice without a browser, as a mail scanner or a prefetcher does, before the user opens it: the link still signs the user in.
  * - A link opened in a browser signed in to another account: the page says that continuing signs that account out. Cancel leads back to that account's app, still signed in, and spends nothing; the link opened again and confirmed signs the first account out and the link's account in.
  * - A mailed link, followed by the browser, ends on the confirm page's address with the link's token and type, and Continue there signs the user in.
-- Continue pressed while the page's scripts are still held back, before it has hydrated, posts nothing; pressed once it has, it signs the user in.
-- In a browser without JavaScript the page shows one Continue, a plain submit of the same form, and pressing it signs the user in.
+ * - Continue pressed while the page's scripts are still held back, before it has hydrated, posts nothing; pressed once it has, it signs the user in.
+ * - In a browser without JavaScript the page shows one Continue, which posts the form itself, and pressing it signs the user in.
  * - When the page's scripts fail to load, Continue posts the form itself, and the post signs the user in.
  *
  * Neither the Admin App's home nor its contestant list names an account, so the account a browser is signed in to is read from its session cookie.
