@@ -619,10 +619,12 @@ jobs:
       - name: "Run E2E tests"
         run: tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci --no-db-reset --no-watch
 
-      # The functions log variable names, never values, and this stack's keys are the local defaults.
-      - name: "Print the edge runtime's log"
+      # The functions log the wrapper wrote while it served the functions for the run: by now it has
+      # restored the stack, so the edge runtime container is a fresh one. The log names variables,
+      # never values, and this stack's keys are the local defaults.
+      - name: "Print the run's functions log"
         if: failure()
-        run: docker logs --timestamps supabase_edge_runtime_openvaa-local
+        run: test -f tests/e2e-runs/ci/idp-functions.log && cat tests/e2e-runs/ci/idp-functions.log || echo "The run wrote no functions log (tests/e2e-runs/ci/idp-functions.log)."
 
       # The consent-free spec needs the dev server in consent-free mode, and one run serves one mode,
       # so no full-suite run collects it: the wrapper runs it alone, with the dev server started from
