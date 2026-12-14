@@ -37,17 +37,20 @@ vi.mock('$app/forms', () => ({ applyAction: vi.fn(), enhance: () => ({ destroy: 
 const Page = (await import('./+page.svelte')).default;
 
 const VERSION = '2026-12-14T10:00:00.123456+00:00';
-const NAMES = (name: string) => ({ en: name, fi: name, sv: name });
 const EL_1 = '00000000-0000-4000-8000-0000000000e1';
 const EL_2 = '00000000-0000-4000-8000-0000000000e2';
 const CO_1 = '00000000-0000-4000-8000-0000000000c1';
 const CO_2 = '00000000-0000-4000-8000-0000000000c2';
 
+function names(name: string) {
+  return { en: name, fi: name, sv: name };
+}
+
 function category(id: string, sortOrder: number, overrides: Partial<AdminQuestionCategoryRow> = {}) {
   return {
     id,
     external_id: `ext-${id}`,
-    name: NAMES(`Category ${id}`),
+    name: names(`Category ${id}`),
     short_name: null,
     info: null,
     election_ids: null,
@@ -65,7 +68,7 @@ function question(id: string, categoryId: string, overrides: Partial<AdminQuesti
   return {
     id,
     external_id: `ext-${id}`,
-    name: NAMES(`Question ${id}`),
+    name: names(`Question ${id}`),
     short_name: null,
     info: null,
     election_ids: null,
@@ -221,7 +224,9 @@ describe('the questions list page', () => {
       ]
     });
     const election = byTestId(target, 'admin-questions-filter-election') as HTMLSelectElement;
-    const constituency = () => byTestId(target, 'admin-questions-filter-constituency') as HTMLSelectElement;
+    function constituency(): HTMLSelectElement {
+      return byTestId(target, 'admin-questions-filter-constituency') as HTMLSelectElement;
+    }
     expect([...constituency().options].map((option) => option.value)).toEqual(['', CO_1, CO_2]);
     election.value = EL_2;
     election.dispatchEvent(new Event('change', { bubbles: true }));
