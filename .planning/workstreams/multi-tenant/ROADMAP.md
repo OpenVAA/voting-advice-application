@@ -359,7 +359,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
 | 265. Request-Scoped Project Resolution | v2.22 | 0/TBD | Not started | - |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
-| 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete | 2026-12-14 |
+| 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |

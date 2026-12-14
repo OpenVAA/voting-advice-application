@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: verifying
-stopped_at: Completed 267-09-PLAN.md; Phase 267 code review and verification next
-last_updated: "2026-12-14T19:30:00.000Z"
+status: ready_to_plan
+stopped_at: Phase 267 complete; Phases 265 and 268 wait on the akita-ship-wip rebase (XC-56, SRV-1); Phase 270.1 can be planned
+last_updated: 2026-12-14T22:00:51.702Z
 last_activity: 2026-12-14
 progress:
   total_phases: 16
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 267 — per project settings and admin contact
+**Current focus:** Phase 268 — per project locale subsets
 
 ## Current Position
 
-Phase: 267
-Plan: 9 of 9 complete
-Status: Phase 267 executed; code review and verification next
+Phase: 268
+Plan: Not started
+Status: Waits on the akita-ship-wip rebase (XC-56, SRV-1)
 Last activity: 2026-12-14
 
 Progress: [██████████] 100% of planned plans
@@ -39,7 +39,7 @@ Progress: [██████████] 100% of planned plans
 - 2026-12-13: Phase 260 plan 01 executed (CONFIG-AUDIT.md and its completeness check; 86 inputs: 21 per project, 64 deployment-wide, 1 per project and secret); plan 02 waits on the operator's choice of what Phase 267 moves. Phase 261 executed (GLOBAL-CONTESTANT-USERS.md, recommending a cross-project contestant home after v2.22); operator review pending.
 - Rulings of 2026-12-13 on Phases 260 and 261: Phase 267 also adds an analytics-off switch (CFG-04) and an enabled-features keyword list, first keyword `llm`, written by account and global admins only (CFG-05); the cross-project contestant home is accepted for the milestone after v2.22; session cookies stay per host; the follow-up also covers joining invitation and bank-ID accounts, careful one-identification sign-up across grouped projects (same or stronger method only), shared election and constituency definitions, and possibly global entities with answers filtered per project.
 - Rulings of 2026-12-13 on the review: one central host serves the Admin App and the bank-ID callback; admin contact with opt-in and copies; a project admin sees fellow admins; one shared mail sender; full admin is the global grant; per-project figures from logs (OBS-01); `host` mode is Supabase only.
-- Last full E2E run: `tests/e2e-runs/267-full`, 1034/1034 on the integrated tip `534fa3e26` (Phase 267 merged, delta 0, every project's count equal to `266-full`), with `267-full-consent-free` 7/7. Before it: `266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
+- Last full E2E run: `tests/e2e-runs/267fix-full`, 1034/1034 at `4995f9a59` (Phase 267 with its 13 review fixes, delta 0), with `267fix-full-consent-free` 7/7. Before it: `267-full`, 1034/1034 on the integrated tip `534fa3e26` (Phase 267 merged, delta 0, every project's count equal to `266-full`), with `267-full-consent-free` 7/7. Before it: `266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
 - Migration `00029_tenancy_data_model.sql` must be renumbered at the next rebase: `origin/feat/admin-content-editing` now has its own `00029`.
 - Known red on the base: `apps/frontend/src/lib/components/labelWrap.test.ts` fails on the unchanged branch (two admin formField components); not this workstream's.
 - Earlier full E2E run on record (base branch): `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`. Phase 262 re-confirms the baseline on this branch's tip before its first code commit if the base has moved.
@@ -89,6 +89,7 @@ Progress: [██████████] 100% of planned plans
 - Migration `00032_per_project_settings.sql` (Phase 267) joins `00029` to `00031` in the renumbering at the `akita-ship-wip` rebase; that branch now has its own `00030` to `00032`.
 - Hand-over to Phase 270 (EDGE-03): `account_access_mail_settings` answers `senderName` and `adminContact` (null = the static `admin.email`); `parseMailSettings` drops both today; parse the bare address out of `SMTP_FROM` before composing the From header. Hand-over to Phase 270.1: `private.project_contact_recipients(p)` is the recipient list, called only from owner-owned definer code that sends the notification itself.
 - 2026-12-14: `akita-ship-wip` fast-forwarded by the test-speed-debt session to `6896a4cbf` (its own milestone labelled v2.22, phases 250–253, full E2E 1034/1034). Expect rebase conflicts in MILESTONES.md, `tests/scripts/e2e-run.sh`, `playwright.config.ts`, `main.yaml`, `yarn.lock`, 18 Edge Function files (new `@openvaa/supabase` lint), `apps/frontend/src/lib/supabase/server.ts`, dev-seed and test helpers; phases 254–255 there will add more (lint-schema, seed dates and `con_` ids, a repo-wide comment sweep).
+- 2026-12-14: Phase 267 complete. Verification passed (6/6, `267-VERIFICATION.md`). Code review (`267-REVIEW.md`): 0 critical, 6 warnings, 7 info, all fixed (`267-REVIEW-FIX.md`): the contact uses zod's own address regex in SQL and is re-checked in the provider, `getEmailUrl` encodes the recipient (no mailto parameter injection); a stored `enabled: false` survives a refused sibling analytics member; the opt-in locks its grant `FOR KEY SHARE` and ends on grant UPDATE too; `features` withheld from the INSERT grant; the memo read is bounded (30 s) with a 5 s retry backoff; the relay checks Sec-GPC and same-origin before the settings.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
@@ -96,5 +97,5 @@ Progress: [██████████] 100% of planned plans
 ## Session Continuity
 
 Last session: 2026-12-14T19:30:00.000Z
-Stopped at: Completed 267-09-PLAN.md; Phase 267 code review and verification next
+Stopped at: Phase 267 complete; next: Phase 270.1 planning or the akita-ship-wip rebase (265, 268 wait on it)
 Resume file: None
