@@ -5,14 +5,14 @@
  *
  * Surface:
  *  - video: Locator         — testid-bound `video` anchor (Video.svelte root <div>).
+ *  - container: Locator     — testid-bound `video-container` anchor (the main Layout's `@container` wrapper around the player).
  *  - playButton, loopToggle, loop: Locator — the play control, the waiting-loop pause toggle and the waiting-loop `<video>`.
  *  - expectVideo(present)   — assert the Video element is shown in the viewport, or hidden.
  *  - serveVideoMedia(page)  — answer the dev-seed `/e2e-placeholder/**` media URLs from the generated files in `tests/tests/fixtures/media`.
  *
- * **Visibility-not-churn caveat (VERIFIED):** the Video root carries `class:hidden={!hasContent}` — it is hidden-not-destroyed (the element stays attached across page loads, toggled by the `hidden` class). So this reader asserts VISIBILITY, never mount/unmount:
- *  - `expectVideo(true)`  → `toBeVisible()` and `toBeInViewport()`. The voter Layout keeps the player's container collapsed (`max-height: 0`, `overflow: hidden`), transparent and `inert` until a question's `load()` settles; the player root is only clipped by that container, so `toBeVisible()` passes on a collapsed player too, while `toBeInViewport()` measures the clipped intersection and passes only once the player is open.
- *  - `expectVideo(false)` → `toBeHidden()` (the element stays attached —
- *    hidden, not detached; equivalent to `not.toBeVisible()` for a hidden-not-destroyed element, and the lint-preferred form)
+ * **Visibility, not churn:** the Video stays attached across questions, so this reader asserts VISIBILITY, never mount/unmount. The main Layout, shared by the voter and contestant apps, hides the player by collapsing its `@container` wrapper (`max-height: 0`, `overflow: hidden`), making the player transparent and the wrapper `inert`. The Video root's own `hidden` class applies only before the first `load()`; after that a hidden player keeps its box, which is only clipped by the collapsed wrapper.
+ *  - `expectVideo(true)`  → the Video root is `toBeVisible()` and `toBeInViewport()`, and the wrapper is not `inert`. `toBeVisible()` passes on a clipped player too; `toBeInViewport()` measures the clipped intersection and passes only once the wrapper is open.
+ *  - `expectVideo(false)` → the wrapper is `toBeHidden()` (its height is 0) and `inert`. The Video root is not asserted: a player with an aspect-ratio or fitted height keeps a non-zero box inside the collapsed wrapper and reads as visible.
  *
  * **Rigidity contract**:
  *  - NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
@@ -20,6 +20,7 @@
  *
  * Surface bound to:
  *  - apps/frontend/src/lib/components/video/Video.svelte root <div> (`data-testid="video"`, spread through `restProps` via `concatClass`).
+ *  - apps/frontend/src/lib/layouts/main/Layout.svelte `@container` wrapper (`data-testid="video-container"`).
  */
 
 import { expect } from '@playwright/test';
@@ -118,6 +119,8 @@ function fixtureFileFor(
 export interface VideoFixture {
   /** Locator for the generic Video component root (testid-anchored). */
   readonly video: Locator;
+  /** Locator for the main Layout's `@container` wrapper, which collapses and turns `inert` to hide the player. */
+  readonly container: Locator;
   /** Locator for the play control over the video (`VideoPlayButton`), shown when playback has not started or was refused. */
   readonly playButton: Locator;
   /** Locator for the control that pauses and resumes the waiting loop (`VideoLoopToggle`). */
@@ -125,7 +128,7 @@ export interface VideoFixture {
   /** Locator for the waiting-loop `<video>` element inside the Video component. */
   readonly loop: Locator;
   /**
-   * Assertion: the Video element is shown in the viewport, not collapsed by its container (`present=true`), or hidden (`present=false`). Because the element is hidden-not-destroyed, this is a VISIBILITY assertion — NOT a mount/unmount churn check.
+   * Assertion: the Video element is shown in the viewport inside an open, interactive container (`present=true`), or its container is collapsed and `inert` (`present=false`). The element stays attached, so this is a VISIBILITY assertion — NOT a mount/unmount churn check.
    */
   expectVideo(present: boolean): Promise<void>;
 }
@@ -133,14 +136,15 @@ export interface VideoFixture {
 /**
  * Create a Video reader bound to `page`.
  *
- * The Video Locator is testid-anchored to `video`. The element is rendered
- * (attached) but toggles visibility via `class:hidden={!hasContent}`, so the reader asserts visibility rather than attachment/detachment.
+ * The Video Locator is testid-anchored to `video` and its container to `video-container`. The element stays attached and is hidden by its collapsed, `inert` container, so the reader asserts visibility rather than attachment/detachment.
  */
 export function createVideoReader(page: Page): VideoFixture {
   const video = page.getByTestId(testIds.shared.video);
+  const container = page.getByTestId(testIds.shared.videoContainer);
 
   return {
     video,
+    container,
     playButton: page.getByTestId(testIds.shared.videoPlayButton),
     loopToggle: page.getByTestId(testIds.shared.videoLoopToggle),
     loop: page.getByTestId(testIds.shared.videoLoop),
@@ -149,9 +153,11 @@ export function createVideoReader(page: Page): VideoFixture {
       if (present) {
         await expect(video).toBeVisible();
         await expect(video).toBeInViewport();
+        await expect(container).toHaveJSProperty('inert', false);
       } else {
-        // Hidden-not-destroyed: the element stays attached, toggled by the `hidden` class — `toBeHidden()` is the visible/hidden assertion (NOT a detachment check), equivalent to `not.toBeVisible()` here and the lint-preferred form (playwright/no-useless-not).
-        await expect(video).toBeHidden();
+        // The collapsed container has no height, so it reads as hidden; the player inside it may keep its own box.
+        await expect(container).toBeHidden();
+        await expect(container).toHaveJSProperty('inert', true);
       }
     }
   };

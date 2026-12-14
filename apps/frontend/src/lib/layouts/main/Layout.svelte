@@ -122,7 +122,8 @@ Defines the outer layout for the application, including the header and menu.
       <div
         class="@container flex max-h-dvh w-screen justify-center overflow-hidden transition-all sm:mt-[1.75rem] sm:w-full sm:grow-0"
         class:!max-h-[0]={!video.show}
-        inert={!video.show}>
+        inert={!video.show}
+        data-testid="video-container">
         <Video
           bind:this={video.player}
           bind:mode={video.mode}
