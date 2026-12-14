@@ -6,11 +6,9 @@
  * A project's settings are read at most once per window. The first call for a project waits for its first read up to a bound, later calls answer the cached value at once and refresh it in the background, and a failed refresh keeps the last good value. Each read is itself bounded and aborted when it overruns, and after a failed read the project is not read again until a short backoff has passed.
  */
 import { log } from '@openvaa/app-shared';
-import { SETTINGS_PARSE_FAILURE_MESSAGE } from '#lib/api/adapters/supabase/utils/parseFailureMessages.ts';
-import { reportParseFailure } from '#lib/api/adapters/supabase/utils/parseOutcome.ts';
-import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
+import { createDataProvider, createSupabaseAnonClient, reportPublicAnalyticsRefusal } from '#lib/api/dataProvider.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
-import type { ParseIssue } from '#lib/api/adapters/supabase/utils/parseOutcome.type.ts';
+import type { ParseIssue } from '#lib/api/dataProvider.ts';
 
 /**
  * How long the first call for a project waits for that project's first read. A slow first read on a loaded host delays the project's first batch rather than dropping it; only a read that exceeds this bound is treated as failed for the waiting caller, and its late answer serves the next call.
@@ -168,7 +166,7 @@ export function createReportingRead(
     signal?: AbortSignal
   ) => Promise<{ settings: ProjectAnalyticsSettings; issues: Array<ParseIssue> }>,
   report: (project: string, issues: Array<ParseIssue>) => void = (_project, issues) =>
-    reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false)
+    reportPublicAnalyticsRefusal(issues)
 ): (project: string, signal?: AbortSignal) => Promise<ProjectAnalyticsSettings> {
   const lastReported = new Map<string, string>();
   return async (project, signal) => {

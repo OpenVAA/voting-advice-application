@@ -29,7 +29,6 @@ import {
 } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
-import { parseStoredContentPages } from '../utils/parseStoredContentPages';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
 import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt } from '../utils/storageUrl';
@@ -107,60 +106,11 @@ function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Imag
 }
 
 /**
- * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters and the share image a caller who can read no settings row of it still sees.
+ * Report the stored analytics members `getPublicAnalyticsSettings` refused, under the event name every settings refusal is reported under, with their paths and never their values.
+ * @param issues - The issues the read answered.
  */
-const PUBLIC_CUSTOMIZATION_KEYS = [
-  'theme',
-  'font',
-  'favicon',
-  'publisherLogo',
-  'publisherName',
-  'poster',
-  'contestantPoster',
-  'adminPoster',
-  'shareImage'
-] as const;
-
-/**
- * Copy the branding members of the `get_public_app_settings` answer, as a value for `StoredCustomizationSchema` to validate.
- *
- * Only the {@link PUBLIC_CUSTOMIZATION_KEYS} are copied, whatever else the answer's `customization` carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional.
- * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored customization, holding at most those members.
- */
-function storedPublicCustomization(answer: Record<string, unknown>): Record<string, unknown> {
-  const customization = isPlainObject(answer.customization) ? answer.customization : {};
-  const picked: Record<string, unknown> = {};
-  for (const key of PUBLIC_CUSTOMIZATION_KEYS) {
-    if (customization[key] != null) picked[key] = customization[key];
-  }
-  return picked;
-}
-
-/**
- * Derive a stored theme, or report why it cannot be and return `undefined`, so that the build-time theme applies.
- *
- * Never throws, whatever `deriveTheme` throws: a stored theme must not break the page. A contrast failure is reported with the failing pairs' names; any other error with its name only. Neither record carries a colour value or the error's message, which may quote one.
- * @param input - The schema-validated stored theme.
- * @returns The derived theme, or `undefined` when it cannot be derived.
- */
-function deriveStoredTheme(input: ThemeInput): DPDataType['appCustomization']['theme'] {
-  try {
-    return deriveTheme(input);
-  } catch (error) {
-    if (error instanceof ThemeContrastError) {
-      log.error(THEME_CONTRAST_FAILURE_MESSAGE, {
-        column: 'app_settings.customization',
-        pairs: error.failures.map(({ scheme, foreground, background }) => `${scheme}:${foreground}/${background}`)
-      });
-    } else {
-      log.error(THEME_DERIVATION_FAILURE_MESSAGE, {
-        column: 'app_settings.customization',
-        error: error instanceof Error ? error.name : typeof error
-      });
-    }
-    return undefined;
-  }
+export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
+  reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false);
 }
 
 /**

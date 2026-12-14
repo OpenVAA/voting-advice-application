@@ -13,8 +13,8 @@ import {
   DEFAULT_READ_TIMEOUT_MS,
   DEFAULT_RETRY_BACKOFF_MS
 } from './projectAnalytics';
-import type { ParseIssue } from '#lib/api/adapters/supabase/utils/parseOutcome.type.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
+import type { ParseIssue } from '#lib/api/dataProvider.ts';
 
 let clock = 0;
 function now(): number {
