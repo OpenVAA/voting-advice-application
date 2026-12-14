@@ -1,11 +1,9 @@
 import { z } from 'zod';
 import { AssetUrlSchema, FontNameSchema } from './cssSafe.schema';
-import { formatContrastFailure } from './theme/contrastPairs';
-import { deriveTheme, ThemeContrastError } from './theme/deriveTheme';
 import { ThemeInputSchema } from './theme/themeInput.schema';
+import { reportThemeContrastFailures } from './theme/validateCustomization';
 import type { DeepRequired, Expect, MutuallyAssignable } from './schemaParity.type';
 import type { StaticSettings } from './staticSettings.type';
-import type { ThemeInput } from './theme/themeKeys';
 
 /**
  * One element of `supportedLocales`.
@@ -52,7 +50,7 @@ export const StaticSettingsSchema = z.strictObject({
     })
   ]),
   /** The brand colour inputs of the light and dark schemes, checked for contrast by `deriveTheme`. */
-  colors: ThemeInputSchema.superRefine(reportContrastFailures),
+  colors: ThemeInputSchema.superRefine(reportThemeContrastFailures),
   /** The main font. */
   font: z.strictObject({
     /** The plain font family name. */
@@ -89,23 +87,3 @@ export type StaticSettingsSchemaParity = [
   Expect<MutuallyAssignable<z.infer<typeof StaticSettingsSchema>, StaticSettings>>,
   Expect<MutuallyAssignable<DeepRequired<z.infer<typeof StaticSettingsSchema>>, DeepRequired<StaticSettings>>>
 ];
-
-/**
- * Add one issue per contrast failure of the theme `colors` derive, at the path of the failing scheme. Colours that fail the shape or hex checks are left to those checks' own issues.
- * @param colors - The colour inputs.
- * @param context - The refinement context.
- */
-function reportContrastFailures(colors: ThemeInput, context: z.RefinementCtx): void {
-  if (!ThemeInputSchema.safeParse(colors).success) return;
-  try {
-    deriveTheme(colors);
-  } catch (error) {
-    if (!(error instanceof ThemeContrastError)) throw error;
-    for (const failure of error.failures)
-      context.addIssue({
-        code: 'custom',
-        path: [failure.scheme === 'light' ? 'light' : 'dark'],
-        message: formatContrastFailure(failure)
-      });
-  }
-}
