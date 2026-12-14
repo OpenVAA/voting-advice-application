@@ -108,6 +108,17 @@ describe('focusNavigationTarget', () => {
     expect(document.activeElement).toBe(choice);
   });
 
+  it('still focuses the target when the focused element was removed between the navigation and the first frame', () => {
+    const next = document.body.appendChild(document.createElement('button'));
+    const target = appendHeading({ 'data-focus-on-nav': '' });
+    next.focus();
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    next.remove();
+    frame.runFrame();
+    expect(document.activeElement).toBe(target);
+  });
+
   it('does not take focus when a pointer was pressed between the navigation and the first frame', () => {
     appendHeading({ 'data-focus-on-nav': '' });
     const frame = manualFrame();
