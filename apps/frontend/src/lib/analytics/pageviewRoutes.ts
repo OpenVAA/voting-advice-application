@@ -89,6 +89,7 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.AdminAppContestant]: Object.freeze({ entityType: isServedEntityType }),
   [ROUTE.AdminAppPendingTasks]: NO_PARAMS,
   [ROUTE.AdminAppQuestions]: NO_PARAMS,
+  [ROUTE.AdminAppQuestion]: NO_PARAMS,
   [ROUTE.AdminAppQuestionCategoryNew]: NO_PARAMS,
   [ROUTE.AdminAppQuestionCategory]: NO_PARAMS,
   [ROUTE.AdminAppJobs]: NO_PARAMS,
