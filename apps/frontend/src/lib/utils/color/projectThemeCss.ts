@@ -1,5 +1,5 @@
 import { fontFamilyStack, themeDeclarations } from '@openvaa/app-shared';
-import type { ResolvedTheme } from '@openvaa/app-shared';
+import type { FontFallbackFace, ResolvedTheme } from '@openvaa/app-shared';
 import type { ResolvedFont, ResolvedFontFace } from '#lib/contexts/app/appCustomization.type.ts';
 
 /**
@@ -53,34 +53,31 @@ export function projectThemeCss({ theme, font }: ProjectThemeCssOptions): string
   }
   if (font?.source === 'upload') {
     for (const face of font.faces) css += fontFace(font.family, face);
-    const { fallback } = font;
-    css += rule('@font-face', [
-      ['font-family', `'${fallback.family}'`],
-      ['src', fallback.localSources.map((name) => `local('${name}')`).join(',')],
-      ['size-adjust', `${fallback.sizeAdjust}%`],
-      ['ascent-override', `${fallback.ascentOverride}%`],
-      ['descent-override', `${fallback.descentOverride}%`],
-      ['line-gap-override', `${fallback.lineGapOverride}%`]
-    ]);
+    css += fallbackFontFace(font.fallback);
   }
   if (css.includes('<')) throw new Error('projectThemeCss: unexpected "<" in the project theme CSS');
   return css;
 }
 
 /**
- * One `@font-face` of an uploaded face.
+ * The `@font-face` rule of one uploaded face.
  * @param family - The family the face is declared under.
  * @param face - The face.
  * @returns The rule.
  */
 function fontFace(family: string, { url, weight, italic }: ResolvedFontFace): string {
-  return rule('@font-face', [
-    ['font-family', `'${family}'`],
-    ['src', `url("${url}") format("woff2")`],
-    ['font-weight', typeof weight === 'number' ? `${weight}` : `${weight.min} ${weight.max}`],
-    ['font-style', italic ? 'italic' : 'normal'],
-    ['font-display', 'swap']
-  ]);
+  const weightValue = typeof weight === 'number' ? `${weight}` : `${weight.min} ${weight.max}`;
+  return `@font-face{font-family:'${family}';src:url("${url}") format("woff2");font-weight:${weightValue};font-style:${italic ? 'italic' : 'normal'};font-display:swap}`;
+}
+
+/**
+ * The `@font-face` rule of the local face sized to a project font's metrics.
+ * @param fallback - The fallback face.
+ * @returns The rule.
+ */
+function fallbackFontFace(fallback: FontFallbackFace): string {
+  const sources = fallback.localSources.map((name) => `local('${name}')`).join(',');
+  return `@font-face{font-family:'${fallback.family}';src:${sources};size-adjust:${fallback.sizeAdjust}%;ascent-override:${fallback.ascentOverride}%;descent-override:${fallback.descentOverride}%;line-gap-override:${fallback.lineGapOverride}%}`;
 }
 
 /**
