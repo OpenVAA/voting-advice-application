@@ -286,6 +286,196 @@
     },
     "errors": {
       "writeFailed": "The change could not be saved. Reload the page and try again."
+    },
+    "editor": {
+      "addQuestion": "Add question",
+      "newTitle": "Add a question",
+      "editTitle": "Edit question: {question}",
+      "summary": {
+        "status": "Status",
+        "answers": "Answers",
+        "answerCounts": "{candidates} from candidates, {parties} from parties"
+      },
+      "liveNote": "Voters see this question. Saved changes reach them at once.",
+      "sections": {
+        "text": "Question text",
+        "answers": "Type and answers",
+        "scope": "Category and scope"
+      },
+      "fields": {
+        "name": "Question",
+        "nameHint": "The statement or question voters answer. Fill it in every language before publishing.",
+        "shortNameHint": "A few words for narrow places, such as results tables. Optional.",
+        "infoHint": "Background shown to voters with the question. Optional.",
+        "type": "Answer type",
+        "typePlaceholder": "Choose a type",
+        "allowOpen": "Allow an explanation",
+        "allowOpenHint": "Candidates and parties can add a written explanation to their answer.",
+        "required": "Answer required",
+        "requiredHint": "Candidates and parties are asked to answer it before they finish.",
+        "category": "Category",
+        "categoryPlaceholder": "Choose a category",
+        "categoryHint": "Opinion categories are used in matching; Information categories are not.",
+        "categoryOption": "{category} ({type})",
+        "categoryOptionDraft": "{category} ({type}, draft)"
+      },
+      "translations": {
+        "missing": "Missing in {languages}."
+      },
+      "typeHints": {
+        "text": "A written answer.",
+        "number": "A number. Set its lowest and highest value to use it in matching.",
+        "boolean": "Yes or no.",
+        "image": "An image the candidate or party uploads.",
+        "date": "A date.",
+        "multipleText": "Several short written answers, one per row.",
+        "singleChoiceOrdinal": "One point on a scale, such as from Strongly disagree to Strongly agree. Used in matching by its value.",
+        "singleChoiceCategorical": "One of several choices with no order between them.",
+        "multipleChoiceCategorical": "Several of the choices.",
+        "preferenceOrder": "The choices ranked in order of preference."
+      },
+      "typeAnsweredHint": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "No answers are stored yet.",
+            "total=1": "1 answer is stored. A type change that makes it invalid is refused, and one that keeps it valid changes what it means.",
+            "total=*": "{total} answers are stored. A type change that makes them invalid is refused, and one that keeps them valid changes what they mean."
+          }
+        }
+      ],
+      "typeAnsweredHintUnknown": "The number of stored answers could not be read. A type change that makes answers invalid is refused.",
+      "settings": {
+        "legend": "Settings for this type",
+        "none": "This type has no settings of its own.",
+        "longText": "Long answer",
+        "longTextHint": "Show a multi-line box for the answer.",
+        "maxlength": "Maximum length (characters)",
+        "min": "Lowest value",
+        "max": "Highest value",
+        "rangeHint": "Set both to use the question in matching.",
+        "minItems": "Fewest rows",
+        "maxItems": "Most rows",
+        "minSelections": "Fewest choices",
+        "minSelectionsHint": "Leave empty to require at least one.",
+        "maxSelections": "Most choices",
+        "maxSelectionsHint": "Leave empty to allow every choice.",
+        "minRanked": "Fewest ranked",
+        "maxRanked": "Most ranked",
+        "rankedHint": "Leave both empty to require ranking every choice.",
+        "rankingAddRefused": "Stored answers rank all {count} former choices, so adding a choice is refused while they exist. Set Most ranked to {count} to keep them valid.",
+        "setMaxRanked": "Set Most ranked to {count}"
+      },
+      "choices": {
+        "legend": "Choices",
+        "hint": "Moving a choice changes only the order voters see; its id stays.",
+        "ordinalHint": "Each choice's value places answers on the scale used in matching. Moving a choice changes only the order voters see; its value and id stay.",
+        "heading": "Choice {position}",
+        "id": "Id: {id}",
+        "label": "Label",
+        "value": "Value",
+        "valueHint": "Where this choice sits on the scale.",
+        "moveUp": "Move choice {position} up",
+        "moveDown": "Move choice {position} down",
+        "remove": "Remove choice",
+        "add": "Add choice",
+        "added": "Choice {position} added.",
+        "removed": "Choice {position} removed.",
+        "moved": "{label}: position {position} of {count}.",
+        "minimum": "A question of this type needs at least two choices.",
+        "scaleOrder": "The values are not in the order of the choices, so the scale voters see and the scale used in matching differ.",
+        "scaleDuplicate": "Two choices have the same value, so matching cannot tell their answers apart."
+      },
+      "scope": {
+        "categoryLimits": "The category applies to: {scope}.",
+        "categoryAll": "The category applies everywhere.",
+        "hint": "Applies within its category. Leave all unchecked to apply wherever the category does.",
+        "outside": "Some of what is checked lies outside the category's scope, so the question is not shown there: {values}."
+      },
+      "create": "Add question",
+      "save": "Save question",
+      "saveAgain": "Save question again",
+      "created": "Question {question} added as a draft. Fill in what is missing, then publish it from the questions list.",
+      "saved": "Question {question} saved.",
+      "movedCategory": "It is now last in {category}.",
+      "conflict": "This question was changed after you opened it, by another admin or by a background job. Reload to see the current version, which discards your changes, or save again to replace it.",
+      "reload": "Reload question",
+      "reloaded": "The current version is loaded.",
+      "confirm": {
+        "title": "Change what the stored answers mean?",
+        "counts": [
+          {
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
+            "match": {
+              "candidates=0, parties=0": "Candidates have given no answers to this question and parties none.",
+              "candidates=0, parties=1": "Candidates have given no answers to this question and parties 1.",
+              "candidates=0, parties=*": "Candidates have given no answers to this question and parties {parties}.",
+              "candidates=1, parties=0": "Candidates have given 1 answer to this question and parties none.",
+              "candidates=1, parties=1": "Candidates have given 1 answer to this question and parties 1.",
+              "candidates=1, parties=*": "Candidates have given 1 answer to this question and parties {parties}.",
+              "candidates=*, parties=0": "Candidates have given {candidates} answers to this question and parties none.",
+              "candidates=*, parties=1": "Candidates have given {candidates} answers to this question and parties 1.",
+              "candidates=*, parties=*": "Candidates have given {candidates} answers to this question and parties {parties}."
+            }
+          }
+        ],
+        "countsUnknown": "The number of answers could not be read, so it may have answers.",
+        "listIntro": "This save changes:",
+        "consequence": "The answers are kept, but they may no longer say what candidates and parties meant. A change that would make an answer invalid is refused.",
+        "confirm": "Save changes"
+      },
+      "changes": {
+        "type": "The answer type, from {from} to {to}.",
+        "categoryType": "The category type, from {from} to {to}: Opinion questions are used in matching and Information questions are not.",
+        "choiceLabel": "The label of choice {position} ({label}).",
+        "choiceValue": "The value of choice {position}, from {from} to {to}.",
+        "choiceRemoved": "Choice {label} is removed.",
+        "choiceAdded": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "No choice is added.",
+              "count=1": "A choice is added.",
+              "count=*": "{count} choices are added."
+            }
+          }
+        ],
+        "bounds": "The limits on answers ({limits}).",
+        "scope": "Where it applies: {parts}.",
+        "scopeElections": "elections",
+        "scopeConstituencies": "constituencies",
+        "scopeEntityTypes": "who answers it"
+      },
+      "leave": {
+        "title": "Leave without saving?",
+        "body": "Your changes to this question have not been saved. If you leave, they are lost.",
+        "confirm": "Leave without saving"
+      },
+      "refused": {
+        "answers": "The change was not saved: some answers already given would no longer be valid. Keep the answered choices, set limits that the answers fit, or keep the type, then save again.",
+        "invalid": "The change was not saved because the question's choices, limits or category are not valid. Check them and save again.",
+        "forbidden": "You no longer have permission to edit this project's questions. Ask a project admin for access, or go back to the questions list.",
+        "deleted": "This question has been deleted, so the changes cannot be saved."
+      },
+      "errors": {
+        "nameMissing": "Write the question in {language}.",
+        "tooLong": "Use at most {max} characters.",
+        "typeMissing": "Choose an answer type.",
+        "categoryMissing": "Choose a category.",
+        "choicesTooFew": "Add at least two choices.",
+        "choiceLabelMissing": "Write the label of choice {position} in {language}.",
+        "choiceValueMissing": "Give choice {position} a value.",
+        "wholeNumber": "Use a whole number.",
+        "atLeast": "Use {min} or more.",
+        "atMost": "Use {max} or less.",
+        "minAboveMax": "The smaller limit must not be above the larger.",
+        "unknownScope": "One of the checked items no longer exists. Reload the page.",
+        "rangeEmpty": "The lowest and highest value must differ.",
+        "scaleFlat": "Give the choices at least two different values."
+      }
     }
   }
 }

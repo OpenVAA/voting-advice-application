@@ -286,6 +286,196 @@
     },
     "errors": {
       "writeFailed": "Muutosta ei voitu tallentaa. Lataa sivu uudelleen ja yritä uudelleen."
+    },
+    "editor": {
+      "addQuestion": "Lisää kysymys",
+      "newTitle": "Lisää kysymys",
+      "editTitle": "Muokkaa kysymystä: {question}",
+      "summary": {
+        "status": "Tila",
+        "answers": "Vastaukset",
+        "answerCounts": "ehdokkailta {candidates}, puolueilta {parties}"
+      },
+      "liveNote": "Äänestäjät näkevät tämän kysymyksen. Tallennetut muutokset näkyvät heille heti.",
+      "sections": {
+        "text": "Kysymyksen teksti",
+        "answers": "Tyyppi ja vastaukset",
+        "scope": "Kategoria ja kohdistus"
+      },
+      "fields": {
+        "name": "Kysymys",
+        "nameHint": "Väite tai kysymys, johon äänestäjät vastaavat. Täytä se kaikilla kielillä ennen julkaisua.",
+        "shortNameHint": "Muutama sana kapeisiin paikkoihin, kuten tulostaulukoihin. Valinnainen.",
+        "infoHint": "Taustatieto, joka näytetään äänestäjille kysymyksen yhteydessä. Valinnainen.",
+        "type": "Vastaustyyppi",
+        "typePlaceholder": "Valitse tyyppi",
+        "allowOpen": "Salli perustelu",
+        "allowOpenHint": "Ehdokkaat ja puolueet voivat lisätä vastaukseensa kirjallisen perustelun.",
+        "required": "Vastaus vaaditaan",
+        "requiredHint": "Ehdokkaita ja puolueita pyydetään vastaamaan siihen ennen kuin he lopettavat.",
+        "category": "Kategoria",
+        "categoryPlaceholder": "Valitse kategoria",
+        "categoryHint": "Mielipidekategorioita käytetään vertailussa, taustatietokategorioita ei.",
+        "categoryOption": "{category} ({type})",
+        "categoryOptionDraft": "{category} ({type}, luonnos)"
+      },
+      "translations": {
+        "missing": "Puuttuu kielillä: {languages}."
+      },
+      "typeHints": {
+        "text": "Kirjoitettu vastaus.",
+        "number": "Luku. Aseta sen pienin ja suurin arvo, jotta sitä voi käyttää vertailussa.",
+        "boolean": "Kyllä tai ei.",
+        "image": "Kuva, jonka ehdokas tai puolue lataa.",
+        "date": "Päivämäärä.",
+        "multipleText": "Useita lyhyitä kirjoitettuja vastauksia, yksi kullakin rivillä.",
+        "singleChoiceOrdinal": "Yksi kohta asteikolla, esimerkiksi täysin eri mieltä – täysin samaa mieltä. Vertailussa käytetään sen arvoa.",
+        "singleChoiceCategorical": "Yksi useista vaihtoehdoista, joilla ei ole keskinäistä järjestystä.",
+        "multipleChoiceCategorical": "Useampi vaihtoehdoista.",
+        "preferenceOrder": "Vaihtoehdot mieluisuusjärjestyksessä."
+      },
+      "typeAnsweredHint": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Vastauksia ei ole vielä tallennettu.",
+            "total=1": "Tallennettuja vastauksia on 1. Tyypin muutos, joka tekisi siitä virheellisen, estetään, ja muutos, jonka jälkeen se on yhä kelvollinen, muuttaa sen merkitystä.",
+            "total=*": "Tallennettuja vastauksia on {total}. Tyypin muutos, joka tekisi niistä virheellisiä, estetään, ja muutos, jonka jälkeen ne ovat yhä kelvollisia, muuttaa niiden merkitystä."
+          }
+        }
+      ],
+      "typeAnsweredHintUnknown": "Tallennettujen vastausten määrää ei voitu lukea. Tyypin muutos, joka tekisi vastauksista virheellisiä, estetään.",
+      "settings": {
+        "legend": "Tämän tyypin asetukset",
+        "none": "Tällä tyypillä ei ole omia asetuksia.",
+        "longText": "Pitkä vastaus",
+        "longTextHint": "Näytä vastaukselle monirivinen kenttä.",
+        "maxlength": "Enimmäispituus (merkkiä)",
+        "min": "Pienin arvo",
+        "max": "Suurin arvo",
+        "rangeHint": "Aseta molemmat, jotta kysymystä voi käyttää vertailussa.",
+        "minItems": "Vähiten rivejä",
+        "maxItems": "Eniten rivejä",
+        "minSelections": "Vähiten valintoja",
+        "minSelectionsHint": "Jätä tyhjäksi, jos vähintään yksi valinta vaaditaan.",
+        "maxSelections": "Eniten valintoja",
+        "maxSelectionsHint": "Jätä tyhjäksi, jos kaikki vaihtoehdot saa valita.",
+        "minRanked": "Vähiten järjestettyjä",
+        "maxRanked": "Eniten järjestettyjä",
+        "rankedHint": "Jätä molemmat tyhjiksi, jos kaikki vaihtoehdot on asetettava järjestykseen.",
+        "rankingAddRefused": "Tallennetut vastaukset asettavat järjestykseen kaikki {count} aiempaa vaihtoehtoa, joten vaihtoehdon lisääminen estetään niin kauan kuin niitä on. Aseta Eniten järjestettyjä arvoon {count}, niin ne pysyvät kelvollisina.",
+        "setMaxRanked": "Aseta Eniten järjestettyjä arvoon {count}"
+      },
+      "choices": {
+        "legend": "Vaihtoehdot",
+        "hint": "Vaihtoehdon siirtäminen muuttaa vain äänestäjien näkemää järjestystä; sen tunniste säilyy.",
+        "ordinalHint": "Kunkin vaihtoehdon arvo sijoittaa vastaukset vertailussa käytettävälle asteikolle. Vaihtoehdon siirtäminen muuttaa vain äänestäjien näkemää järjestystä; sen arvo ja tunniste säilyvät.",
+        "heading": "Vaihtoehto {position}",
+        "id": "Tunniste: {id}",
+        "label": "Nimike",
+        "value": "Arvo",
+        "valueHint": "Vaihtoehdon kohta asteikolla.",
+        "moveUp": "Siirrä vaihtoehtoa {position} ylöspäin",
+        "moveDown": "Siirrä vaihtoehtoa {position} alaspäin",
+        "remove": "Poista vaihtoehto",
+        "add": "Lisää vaihtoehto",
+        "added": "Vaihtoehto {position} lisätty.",
+        "removed": "Vaihtoehto {position} poistettu.",
+        "moved": "{label}: sijainti {position}/{count}.",
+        "minimum": "Tämän tyypin kysymys tarvitsee vähintään kaksi vaihtoehtoa.",
+        "scaleOrder": "Arvot eivät ole vaihtoehtojen järjestyksessä, joten äänestäjien näkemä asteikko ja vertailussa käytetty asteikko eroavat.",
+        "scaleDuplicate": "Kahdella vaihtoehdolla on sama arvo, joten vertailu ei erota niiden vastauksia toisistaan."
+      },
+      "scope": {
+        "categoryLimits": "Kategoria koskee kohteita: {scope}.",
+        "categoryAll": "Kategoria koskee kaikkea.",
+        "hint": "Koskee kategoriansa sisällä. Jätä kaikki valitsematta, niin kysymys koskee kaikkea, mitä kategoriakin.",
+        "outside": "Osa valituista on kategorian kohdistuksen ulkopuolella, joten kysymystä ei näytetä niissä: {values}."
+      },
+      "create": "Lisää kysymys",
+      "save": "Tallenna kysymys",
+      "saveAgain": "Tallenna kysymys uudelleen",
+      "created": "Kysymys {question} lisätty luonnoksena. Täydennä puuttuvat tiedot ja julkaise se sitten kysymysluettelosta.",
+      "saved": "Kysymys {question} tallennettu.",
+      "movedCategory": "Se on nyt viimeisenä kategoriassa {category}.",
+      "conflict": "Tätä kysymystä muutettiin sen jälkeen, kun avasit sen, joko toisen ylläpitäjän tai taustatyön toimesta. Lataa nykyinen versio, jolloin muutoksesi hylätään, tai tallenna uudelleen korvataksesi sen.",
+      "reload": "Lataa kysymys uudelleen",
+      "reloaded": "Nykyinen versio on ladattu.",
+      "confirm": {
+        "title": "Muutetaanko tallennettujen vastausten merkitystä?",
+        "counts": [
+          {
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
+            "match": {
+              "candidates=0, parties=0": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta eikä puolueilta yhtään.",
+              "candidates=0, parties=1": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta ja puolueilta 1.",
+              "candidates=0, parties=*": "Ehdokkailta ei ole tähän kysymykseen yhtään vastausta ja puolueilta {parties}.",
+              "candidates=1, parties=0": "Ehdokkailta on tähän kysymykseen 1 vastaus eikä puolueilta yhtään.",
+              "candidates=1, parties=1": "Ehdokkailta on tähän kysymykseen 1 vastaus ja puolueilta 1.",
+              "candidates=1, parties=*": "Ehdokkailta on tähän kysymykseen 1 vastaus ja puolueilta {parties}.",
+              "candidates=*, parties=0": "Ehdokkailta on tähän kysymykseen {candidates} vastausta eikä puolueilta yhtään.",
+              "candidates=*, parties=1": "Ehdokkailta on tähän kysymykseen {candidates} vastausta ja puolueilta 1.",
+              "candidates=*, parties=*": "Ehdokkailta on tähän kysymykseen {candidates} vastausta ja puolueilta {parties}."
+            }
+          }
+        ],
+        "countsUnknown": "Vastausten määrää ei voitu lukea, joten siihen voi olla vastauksia.",
+        "listIntro": "Tämä tallennus muuttaa:",
+        "consequence": "Vastaukset säilyvät, mutta ne eivät ehkä enää kerro sitä, mitä ehdokkaat ja puolueet tarkoittivat. Muutos, joka tekisi vastauksesta virheellisen, estetään.",
+        "confirm": "Tallenna muutokset"
+      },
+      "changes": {
+        "type": "Vastaustyyppi, {from} → {to}.",
+        "categoryType": "Kategorian tyyppi, {from} → {to}: mielipidekysymyksiä käytetään vertailussa, taustatietokysymyksiä ei.",
+        "choiceLabel": "Vaihtoehdon {position} nimike ({label}).",
+        "choiceValue": "Vaihtoehdon {position} arvo, {from} → {to}.",
+        "choiceRemoved": "Vaihtoehto {label} poistetaan.",
+        "choiceAdded": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Vaihtoehtoja ei lisätä.",
+              "count=1": "Yksi vaihtoehto lisätään.",
+              "count=*": "{count} vaihtoehtoa lisätään."
+            }
+          }
+        ],
+        "bounds": "Vastausten rajat ({limits}).",
+        "scope": "Missä se on käytössä: {parts}.",
+        "scopeElections": "vaalit",
+        "scopeConstituencies": "vaalipiirit",
+        "scopeEntityTypes": "ketkä siihen vastaavat"
+      },
+      "leave": {
+        "title": "Poistutaanko tallentamatta?",
+        "body": "Tähän kysymykseen tekemiäsi muutoksia ei ole tallennettu. Jos poistut, ne menetetään.",
+        "confirm": "Poistu tallentamatta"
+      },
+      "refused": {
+        "answers": "Muutosta ei tallennettu: osa jo annetuista vastauksista ei olisi enää kelvollisia. Säilytä vaihtoehdot, joihin on vastattu, aseta rajat, joihin vastaukset mahtuvat, tai pidä tyyppi ennallaan ja tallenna sitten uudelleen.",
+        "invalid": "Muutosta ei tallennettu, koska kysymyksen vaihtoehdot, rajat tai kategoria eivät ole kelvollisia. Tarkista ne ja tallenna uudelleen.",
+        "forbidden": "Sinulla ei ole enää oikeutta muokata tämän projektin kysymyksiä. Pyydä käyttöoikeutta projektin ylläpitäjältä tai palaa kysymysluetteloon.",
+        "deleted": "Tämä kysymys on poistettu, joten muutoksia ei voi tallentaa."
+      },
+      "errors": {
+        "nameMissing": "Kirjoita kysymys kielellä {language}.",
+        "tooLong": "Käytä enintään {max} merkkiä.",
+        "typeMissing": "Valitse vastaustyyppi.",
+        "categoryMissing": "Valitse kategoria.",
+        "choicesTooFew": "Lisää vähintään kaksi vaihtoehtoa.",
+        "choiceLabelMissing": "Kirjoita vaihtoehdon {position} nimike kielellä {language}.",
+        "choiceValueMissing": "Anna vaihtoehdolle {position} arvo.",
+        "wholeNumber": "Käytä kokonaislukua.",
+        "atLeast": "Käytä arvoa {min} tai suurempaa.",
+        "atMost": "Käytä arvoa {max} tai pienempää.",
+        "minAboveMax": "Pienempi raja ei saa olla suurempaa suurempi.",
+        "unknownScope": "Yksi valituista kohteista ei ole enää olemassa. Lataa sivu uudelleen.",
+        "rangeEmpty": "Pienimmän ja suurimman arvon on oltava eri.",
+        "scaleFlat": "Anna vaihtoehdoille vähintään kaksi eri arvoa."
+      }
     }
   }
 }

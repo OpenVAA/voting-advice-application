@@ -286,6 +286,196 @@
     },
     "errors": {
       "writeFailed": "Ændringen kunne ikke gemmes. Genindlæs siden, og prøv igen."
+    },
+    "editor": {
+      "addQuestion": "Tilføj spørgsmål",
+      "newTitle": "Tilføj et spørgsmål",
+      "editTitle": "Rediger spørgsmål: {question}",
+      "summary": {
+        "status": "Udgivelsesstatus",
+        "answers": "Svar",
+        "answerCounts": "{candidates} fra kandidater, {parties} fra partier"
+      },
+      "liveNote": "Vælgerne ser dette spørgsmål. Gemte ændringer når dem med det samme.",
+      "sections": {
+        "text": "Spørgsmålets tekst",
+        "answers": "Type og svar",
+        "scope": "Kategori og omfang"
+      },
+      "fields": {
+        "name": "Spørgsmål",
+        "nameHint": "Udsagnet eller spørgsmålet, vælgerne besvarer. Udfyld det på alle sprog før udgivelse.",
+        "shortNameHint": "Få ord til smalle steder, f.eks. resultattabeller. Valgfrit.",
+        "infoHint": "Baggrund, der vises for vælgerne sammen med spørgsmålet. Valgfrit.",
+        "type": "Svartype",
+        "typePlaceholder": "Vælg en type",
+        "allowOpen": "Tillad en begrundelse",
+        "allowOpenHint": "Kandidater og partier kan tilføje en skrevet begrundelse til deres svar.",
+        "required": "Svar påkrævet",
+        "requiredHint": "Kandidater og partier bliver bedt om at besvare det, før de afslutter.",
+        "category": "Kategori",
+        "categoryPlaceholder": "Vælg en kategori",
+        "categoryHint": "Holdningskategorier bruges i matchningen, informationskategorier ikke.",
+        "categoryOption": "{category} ({type})",
+        "categoryOptionDraft": "{category} ({type}, kladde)"
+      },
+      "translations": {
+        "missing": "Mangler på {languages}."
+      },
+      "typeHints": {
+        "text": "Et skrevet svar.",
+        "number": "Et tal. Angiv dets laveste og højeste værdi for at bruge det i matchningen.",
+        "boolean": "Ja eller nej.",
+        "image": "Et billede, som kandidaten eller partiet uploader.",
+        "date": "En dato.",
+        "multipleText": "Flere korte skrevne svar, ét pr. række.",
+        "singleChoiceOrdinal": "Et punkt på en skala, f.eks. fra Helt uenig til Helt enig. Bruges i matchningen med sin værdi.",
+        "singleChoiceCategorical": "Én af flere valgmuligheder uden indbyrdes rækkefølge.",
+        "multipleChoiceCategorical": "Flere af valgmulighederne.",
+        "preferenceOrder": "Valgmulighederne rangeret efter præference."
+      },
+      "typeAnsweredHint": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Der er endnu ikke gemt nogen svar.",
+            "total=1": "Der er gemt 1 svar. En typeændring, der gør det ugyldigt, afvises, og en, der holder det gyldigt, ændrer, hvad det betyder.",
+            "total=*": "Der er gemt {total} svar. En typeændring, der gør dem ugyldige, afvises, og en, der holder dem gyldige, ændrer, hvad de betyder."
+          }
+        }
+      ],
+      "typeAnsweredHintUnknown": "Antallet af gemte svar kunne ikke læses. En typeændring, der gør svar ugyldige, afvises.",
+      "settings": {
+        "legend": "Indstillinger for denne type",
+        "none": "Denne type har ingen egne indstillinger.",
+        "longText": "Langt svar",
+        "longTextHint": "Vis et felt med flere linjer til svaret.",
+        "maxlength": "Største længde (tegn)",
+        "min": "Laveste værdi",
+        "max": "Højeste værdi",
+        "rangeHint": "Angiv begge for at bruge spørgsmålet i matchningen.",
+        "minItems": "Færrest rækker",
+        "maxItems": "Flest rækker",
+        "minSelections": "Færrest valg",
+        "minSelectionsHint": "Lad stå tomt for at kræve mindst ét.",
+        "maxSelections": "Flest valg",
+        "maxSelectionsHint": "Lad stå tomt for at tillade alle valgmuligheder.",
+        "minRanked": "Færrest rangerede",
+        "maxRanked": "Flest rangerede",
+        "rankedHint": "Lad begge stå tomme for at kræve, at alle valgmuligheder rangeres.",
+        "rankingAddRefused": "Gemte svar rangerer alle {count} tidligere valgmuligheder, så det afvises at tilføje en valgmulighed, så længe de findes. Sæt Flest rangerede til {count} for at holde dem gyldige.",
+        "setMaxRanked": "Sæt Flest rangerede til {count}"
+      },
+      "choices": {
+        "legend": "Valgmuligheder",
+        "hint": "At flytte en valgmulighed ændrer kun den rækkefølge, vælgerne ser; dens id bevares.",
+        "ordinalHint": "Hver valgmuligheds værdi placerer svarene på den skala, der bruges i matchningen. At flytte en valgmulighed ændrer kun den rækkefølge, vælgerne ser; dens værdi og id bevares.",
+        "heading": "Valgmulighed {position}",
+        "id": "Identifikator: {id}",
+        "label": "Etiket",
+        "value": "Værdi",
+        "valueHint": "Hvor valgmuligheden ligger på skalaen.",
+        "moveUp": "Flyt valgmulighed {position} op",
+        "moveDown": "Flyt valgmulighed {position} ned",
+        "remove": "Fjern valgmulighed",
+        "add": "Tilføj valgmulighed",
+        "added": "Valgmulighed {position} er tilføjet.",
+        "removed": "Valgmulighed {position} er fjernet.",
+        "moved": "{label}: plads {position} af {count}.",
+        "minimum": "Et spørgsmål af denne type skal have mindst to valgmuligheder.",
+        "scaleOrder": "Værdierne følger ikke valgmulighedernes rækkefølge, så den skala, vælgerne ser, og den, der bruges i matchningen, er forskellige.",
+        "scaleDuplicate": "To valgmuligheder har samme værdi, så matchningen kan ikke skelne deres svar."
+      },
+      "scope": {
+        "categoryLimits": "Kategorien gælder for: {scope}.",
+        "categoryAll": "Kategorien gælder overalt.",
+        "hint": "Gælder inden for sin kategori. Lad alle være umarkerede for at gælde overalt, hvor kategorien gælder.",
+        "outside": "Noget af det markerede ligger uden for kategoriens omfang, så spørgsmålet vises ikke der: {values}."
+      },
+      "create": "Tilføj spørgsmål",
+      "save": "Gem spørgsmål",
+      "saveAgain": "Gem spørgsmål igen",
+      "created": "Spørgsmålet {question} er tilføjet som kladde. Udfyld det, der mangler, og udgiv det derefter fra spørgsmålslisten.",
+      "saved": "Spørgsmålet {question} er gemt.",
+      "movedCategory": "Det er nu sidst i {category}.",
+      "conflict": "Dette spørgsmål blev ændret, efter du åbnede det, af en anden administrator eller af et baggrundsjob. Genindlæs for at se den aktuelle version, hvilket kasserer dine ændringer, eller gem igen for at erstatte den.",
+      "reload": "Genindlæs spørgsmål",
+      "reloaded": "Den aktuelle version er indlæst.",
+      "confirm": {
+        "title": "Ændre, hvad de gemte svar betyder?",
+        "counts": [
+          {
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
+            "match": {
+              "candidates=0, parties=0": "Kandidaterne har ikke givet nogen svar på dette spørgsmål og partierne ingen.",
+              "candidates=0, parties=1": "Kandidaterne har ikke givet nogen svar på dette spørgsmål og partierne 1.",
+              "candidates=0, parties=*": "Kandidaterne har ikke givet nogen svar på dette spørgsmål og partierne {parties}.",
+              "candidates=1, parties=0": "Kandidaterne har givet 1 svar på dette spørgsmål og partierne ingen.",
+              "candidates=1, parties=1": "Kandidaterne har givet 1 svar på dette spørgsmål og partierne 1.",
+              "candidates=1, parties=*": "Kandidaterne har givet 1 svar på dette spørgsmål og partierne {parties}.",
+              "candidates=*, parties=0": "Kandidaterne har givet {candidates} svar på dette spørgsmål og partierne ingen.",
+              "candidates=*, parties=1": "Kandidaterne har givet {candidates} svar på dette spørgsmål og partierne 1.",
+              "candidates=*, parties=*": "Kandidaterne har givet {candidates} svar på dette spørgsmål og partierne {parties}."
+            }
+          }
+        ],
+        "countsUnknown": "Antallet af svar kunne ikke læses, så det kan have svar.",
+        "listIntro": "Denne gemning ændrer:",
+        "consequence": "Svarene bevares, men de siger måske ikke længere det, kandidaterne og partierne mente. En ændring, der ville gøre et svar ugyldigt, afvises.",
+        "confirm": "Gem ændringer"
+      },
+      "changes": {
+        "type": "Svartypen, fra {from} til {to}.",
+        "categoryType": "Kategoritypen, fra {from} til {to}: holdningsspørgsmål bruges i matchningen, informationsspørgsmål ikke.",
+        "choiceLabel": "Etiketten for valgmulighed {position} ({label}).",
+        "choiceValue": "Værdien for valgmulighed {position}, fra {from} til {to}.",
+        "choiceRemoved": "Valgmuligheden {label} fjernes.",
+        "choiceAdded": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Ingen valgmulighed tilføjes.",
+              "count=1": "En valgmulighed tilføjes.",
+              "count=*": "{count} valgmuligheder tilføjes."
+            }
+          }
+        ],
+        "bounds": "Grænserne for svarene ({limits}).",
+        "scope": "Hvor det gælder: {parts}.",
+        "scopeElections": "valg",
+        "scopeConstituencies": "valgkredse",
+        "scopeEntityTypes": "hvem der besvarer det"
+      },
+      "leave": {
+        "title": "Forlad uden at gemme?",
+        "body": "Dine ændringer af dette spørgsmål er ikke gemt. Hvis du forlader siden, går de tabt.",
+        "confirm": "Forlad uden at gemme"
+      },
+      "refused": {
+        "answers": "Ændringen blev ikke gemt: nogle allerede givne svar ville ikke længere være gyldige. Behold de besvarede valgmuligheder, sæt grænser, som svarene passer inden for, eller behold typen, og gem så igen.",
+        "invalid": "Ændringen blev ikke gemt, fordi spørgsmålets valgmuligheder, grænser eller kategori ikke er gyldige. Kontroller dem, og gem igen.",
+        "forbidden": "Du har ikke længere tilladelse til at redigere dette projekts spørgsmål. Bed en projektadministrator om adgang, eller gå tilbage til spørgsmålslisten.",
+        "deleted": "Dette spørgsmål er slettet, så ændringerne kan ikke gemmes."
+      },
+      "errors": {
+        "nameMissing": "Skriv spørgsmålet på {language}.",
+        "tooLong": "Brug højst {max} tegn.",
+        "typeMissing": "Vælg en svartype.",
+        "categoryMissing": "Vælg en kategori.",
+        "choicesTooFew": "Tilføj mindst to valgmuligheder.",
+        "choiceLabelMissing": "Skriv etiketten for valgmulighed {position} på {language}.",
+        "choiceValueMissing": "Giv valgmulighed {position} en værdi.",
+        "wholeNumber": "Brug et heltal.",
+        "atLeast": "Brug {min} eller mere.",
+        "atMost": "Brug {max} eller mindre.",
+        "minAboveMax": "Den mindste grænse må ikke være over den største.",
+        "unknownScope": "Et af de markerede elementer findes ikke længere. Genindlæs siden.",
+        "rangeEmpty": "Laveste og højeste værdi skal være forskellige.",
+        "scaleFlat": "Giv valgmulighederne mindst to forskellige værdier."
+      }
     }
   }
 }
