@@ -1,6 +1,6 @@
 -- 89-admin-contact.test.sql: a project admin's opt-in to the project's support notifications, its recipients, and the project's public contact
 --
--- Section 1 asserts the opt-in table and its writer: `private.admin_contact_opt_ins` is out of every API role's reach, and `public.set_admin_contact_opt_in` writes only the caller's own row, only for a holder of a direct project-admin grant on the project; a project editor, an account admin, a global admin, an admin of another project and anon are refused with 42501 and write nothing, and a NULL argument is 22023.
+-- Section 1 asserts the opt-in table and its writer: `private.admin_contact_opt_ins` is out of every API role's reach, and `public.set_admin_contact_opt_in` writes only the caller's own row, only for a holder of a direct project-admin grant on the project, whose grant row it locks against a concurrent deletion; a project editor, an account admin, a global admin, an admin of another project and anon are refused with 42501 and write nothing, and a NULL argument is 22023.
 --
 -- Section 2 asserts the audit row: each opt-in or opt-out that changes the state writes one `contact.opt_in` row naming the caller, with `{opted_in}` in its details and no address anywhere in the rows this file writes.
 --
@@ -28,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (98);
+  plan (100);
 
 SELECT
   create_test_data ();
@@ -250,6 +250,36 @@ SELECT
     pg_temp.opt_ins (test_id ('project_a'), test_user_id ('admin_a')),
     0::bigint,
     'CONTACT: opting out again changes nothing'
+  );
+
+-- The grant the check relies on is locked against deletion until the caller's transaction ends, so a grant deleted concurrently cannot leave behind an opt-in its deletion trigger did not see. A row lock taken by this transaction shows as its id in the row's xmax.
+CREATE FUNCTION pg_temp.grant_xmax_is_ours (p_user_id uuid) RETURNS boolean LANGUAGE sql AS $fn$
+  SELECT g.xmax = pg_current_xact_id()::text::xid
+  FROM public.grants g
+  WHERE g.user_id = p_user_id AND g.scope = 'project' AND g.role = 'admin' AND g.target_id = test_id ('project_a');
+$fn$;
+
+SELECT
+  is (
+    pg_temp.grant_xmax_is_ours (pg_temp.uid ('admin_a2')),
+    false,
+    'CONTACT: before the call, the second admin''s grant on project A carries no lock of this transaction'
+  );
+
+SELECT
+  set_test_user ('authenticated', pg_temp.uid ('admin_a2'));
+
+SELECT
+  public.set_admin_contact_opt_in (test_id ('project_a'), false);
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    pg_temp.grant_xmax_is_ours (pg_temp.uid ('admin_a2')),
+    true,
+    'CONTACT: the call locks the project-admin grant it checked, even when it changes nothing'
   );
 
 -- The callers who hold no direct project-admin grant on project A, though each reaches it.
