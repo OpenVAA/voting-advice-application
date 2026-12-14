@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-06 complete (SSR emission of the project theme, font, theme-color and favicon; targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2); next 219-07; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix (first run 49230280391 red: webkit-video, dependency-audit, supabase-types-drift, secret-scan; fixes 426949ace, d48b4a180, c1b06022c; the evidence tree must exclude .planning/)
+stopped_at: 219-06 complete (SSR emission of the project theme, font, theme-color and favicon; targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2); next 219-07; Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
 last_updated: "2026-12-14T12:40:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 34
-  completed_plans: 29
-  percent: 85
+  completed_plans: 30
+  percent: 88
 ---
 
 # Project State
@@ -22,19 +22,19 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 219 — Runtime Per-Project Branding (executing); Phase 221 — Video Audit and Player Rework (open at two user checkpoints)
+**Current focus:** Phase 219 — Runtime Per-Project Branding (executing); Phase 221 — Video Audit and Player Rework complete; Phase 222 next for the video track
 
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
 Plan: 6 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; next 219-07
 
-Phase: 221 (Video Audit and Player Rework) — EXECUTING
+Phase: 221 (Video Audit and Player Rework) — COMPLETE
 Plan: 15 of 15
-Status: 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix (first run 49230280391 red: webkit-video, dependency-audit, supabase-types-drift, secret-scan; fixes 426949ace, d48b4a180, c1b06022c; the evidence tree must exclude .planning/). 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review approved by the user 2026-12-14
+Status: 221-15 closed by CI evidence run 49267975370 (ci-evidence/221-webkit-video-5, head 1c60100fb, every job green, webkit-video included); full run 221-full-2 green 1041/1041; 221-VERIFICATION passed 5/5 (VIDEO-01..05)
 Last activity: 2026-12-14
 
-Progress: [████████░░] 85%
+Progress: [█████████░] 88%
 
 ## Progress
 

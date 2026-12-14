@@ -18,7 +18,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 - [x] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions and a static header in one chosen base colour, with no header image
 - [ ] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
 - [ ] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
-- [ ] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video or its container, and can show a waiting loop with a usable play control
+- [x] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video or its container, and can show a waiting loop with a usable play control
 - [ ] **Phase 222: App-Rendered Captions** - Captions from VTT or SRT per locale, drawn by the app with a remembered user style, walked with keyboard, VoiceOver and touch
 - [ ] **Phase 223: Front Pages and Sharing** - The Voter, Contestant and Admin front pages are rebuilt on the branding store, and a voter can share the app with per-project Open Graph
 - [ ] **Phase 224: Content Pages** - After a model spike, a project sets the About, Info, Privacy and results-page content per locale, including video blocks
@@ -172,7 +172,7 @@ Plans:
 - [x] 221-14-PLAN.md — CI-only WebKit video project + wiring guard; component docs; UI review checkpoint
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 221-15-PLAN.md — Audit closure, visual baselines, phase full-suite run, CI WebKit result
+- [x] 221-15-PLAN.md — Audit closure, visual baselines, phase full-suite run, CI WebKit result
 **UI hint**: yes
 
 ### Phase 222: App-Rendered Captions
@@ -281,7 +281,7 @@ Plans:
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 6/10 | In Progress | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
-| 221. Video Audit and Player Rework | v2.20 | 14/15 | In Progress|  |
+| 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
