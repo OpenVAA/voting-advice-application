@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-08 complete (dev-seed writer customization passes 0c/5b, perm-branding template, e2e/base customization {}; targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project); next 219-09; Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
-last_updated: "2026-12-14T15:15:00.000Z"
+stopped_at: 219-09 complete (perm-branding triad and spec, setupFromTemplate customization guard, branded closed-project entry screens; red runs recorded; targeted run 219-09-perm-closed-project green 1059/1059 at 5af2adb71, delta +18 tests / +3 projects against 219-08-perm-closed-project); next 219-10; Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
+last_updated: "2026-12-14T21:05:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
   completed_phases: 3
   total_plans: 34
-  completed_plans: 32
-  percent: 94
+  completed_plans: 33
+  percent: 97
 ---
 
 # Project State
@@ -27,19 +27,19 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 8 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; 219-07 logo by prefers-color-scheme and colours on the project's base-300, 3d9293bc8/8e24b786b/b4ddbc3fd/344913812, targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project; 219-08 dev-seed writer customization passes (validate before write, replace whole), perm-branding template, e2e/base customization {}, eae04b0cb/9e2dd7b4f/b41a3833f/d4fe5ccaf, targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project; next 219-09
+Plan: 9 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; 219-07 logo by prefers-color-scheme and colours on the project's base-300, 3d9293bc8/8e24b786b/b4ddbc3fd/344913812, targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project; 219-08 dev-seed writer customization passes (validate before write, replace whole), perm-branding template, e2e/base customization {}, eae04b0cb/9e2dd7b4f/b41a3833f/d4fe5ccaf, targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project; 219-09 branded E2E proof (perm-branding triad second in PERM_CHAIN, 14 tests; setupFromTemplate step 3c; closed project branded, +2 tests), 5e0ec5b42/99090e502/ba6e6a8cd/898baae2d/48eb8127c/161a37952/5af2adb71/e017e533d, red runs 219-09-perm-branding-red-2/-red-contrast-drop/-red-axe-4 and 219-09-perm-closed-project-red-2, targeted run 219-09-perm-closed-project green 1059/1059 at 5af2adb71, delta +18 against 219-08-perm-closed-project; next 219-10
 
 Phase: 221 (Video Audit and Player Rework) — COMPLETE
 Plan: 15 of 15
 Status: 221-15 closed by CI evidence run 49267975370 (ci-evidence/221-webkit-video-5, head 1c60100fb, every job green, webkit-video included); full run 221-full-2 green 1041/1041; 221-VERIFICATION passed 5/5 (VIDEO-01..05)
 Last activity: 2026-12-14
 
-Progress: [█████████░] 94%
+Progress: [█████████░] 97%
 
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-09 (Phase 219); Phase 221 complete
+**Current Plan:** 219-10 (Phase 219); Phase 221 complete
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [█████████░] 94%
 - Phase 219 P02: 35 min, 3 tasks, 12 files
 - Phase 219 P05: 20 min, 3 tasks, 15 files
 - Phase 219 P07: 30 min plus a 64-min targeted E2E run, 4 tasks, 12 files
+- Phase 219 P09: about 6 h, almost all E2E runs (8 red, 1 green), 3 tasks, 12 files
 
 ## Accumulated Context
 
@@ -91,6 +92,7 @@ Progress: [█████████░] 94%
 - [Phase 219]: 219-05: the dev-seed branding asset set is 10 files (the plan said 11, a miscount of its own list); removeBrandingObjects has its own remove call so the E2E teardowns' portrait remover stays untouched
 - [Phase 219]: 219-07: AppLogo's <img> always carries the light file and the <source> the dark one; inverse changes only the source's media (the plan's pairing did not swap the files)
 - [Phase 219]: 219-07: project-theme recolouring happens at the five layouts that provide question/entity data (untracked update functions), and in UniversalDataProvider after its own getAppCustomization; no load changed
+- [Phase 219]: 219-09: perm-branding is not serial (beforeAll only reads; the afterAll emptying the column sits on the last describe); the closed project's branded tests are a top-level describe before its serial one; axe treats 1:1 text as incomplete, so the axe red mutation uses base-300 text
 
 ### Base Tips
 
@@ -110,5 +112,5 @@ Progress: [█████████░] 94%
 
 ## Session Continuity
 
-**Stopped At:** 219-08 complete (targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0); next 219-09; Phase 221 complete
-**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-08-SUMMARY.md (Phase 219)
+**Stopped At:** 219-09 complete (targeted run 219-09-perm-closed-project green 1059/1059 at 5af2adb71, delta +18); next 219-10; Phase 221 complete
+**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-09-SUMMARY.md (Phase 219)
