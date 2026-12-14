@@ -17,7 +17,7 @@ import {
 import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { uuidv7 } from '#lib/analytics/uuidv7.ts';
-import { SupabaseDataProvider } from '#lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { ROUTE } from '#lib/routes/route.ts';
 import { createLogProvider } from './providers/log';
 import { createPostHogProvider } from './providers/posthog';
@@ -491,10 +491,10 @@ describe("relay: the project's analytics switch", () => {
      */
     function answering(analytics: Record<string, unknown>): RelayDeps['settingsFor'] {
       const client = { rpc: vi.fn(async () => ({ data: { analytics }, error: null })) };
-      const provider = new SupabaseDataProvider({
+      const provider = createDataProvider({
         fetch: vi.fn(),
         // reason: the provider's settings read calls `rpc` alone, so a client with only that member stands in for the whole one.
-        client: client as unknown as ConstructorParameters<typeof SupabaseDataProvider>[0]['client'],
+        client: client as unknown as Extract<Parameters<typeof createDataProvider>[0], { client: unknown }>['client'],
         locale: 'en',
         defaultLocale: 'en'
       });
