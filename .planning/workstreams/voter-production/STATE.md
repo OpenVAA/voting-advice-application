@@ -4,7 +4,7 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-02 complete (branding schemas and validator); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+stopped_at: 219-03 code committed, targeted E2E blocked by stale host iptables rules; 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
 last_updated: "2026-12-14T04:15:00.000Z"
 last_activity: 2026-12-14
 progress:
@@ -102,8 +102,9 @@ Progress: [███████░░░] 71%
 ### Blockers/Concerns
 
 - The moving review base: each restack invalidates the comparison with the last full E2E run.
+- 219-03 BLOCKED on the host, not the tree: Tasks 1-2 committed (806214e47, 9713d9cfb, 747ed56cb), all DB/lint/check gates green, but its targeted `perm-closed-project` run is red twice (219-03-perm-closed-project-2 and -3: 498 passed, 1 failed `voter-portrait-cache`, 542 did not run). Cause: stale raw-table iptables rules from a removed Docker bridge (`-d 172.18.0.11 ! -i br-719f818502fe -j DROP`, same for .13) drop every container's traffic to imgproxy (172.18.0.11), so every Storage render request hangs. Removing the two rules needs the user's permission; then rerun the targeted run under a new run dir.
 
 ## Session Continuity
 
-**Stopped At:** 219-02 complete (next 219-03); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+**Stopped At:** 219-03 Tasks 1-2 committed, targeted E2E blocked by stale host iptables rules (see Blockers); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
 **Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-02-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
