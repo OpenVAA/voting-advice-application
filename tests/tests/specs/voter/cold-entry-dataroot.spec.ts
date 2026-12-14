@@ -29,11 +29,15 @@
  * The server builds a Supabase client for every request, and building it starts a task nobody awaits: it loads the session from the cookies and, when the session's `expires_at` has passed, refreshes it and writes the refreshed cookies through the request's cookie adapter. A data request answers before that refresh returns, so the write arrives after the response has been generated. The case sends the data request a client-side navigation to `/results` makes, carrying a real session whose `expires_at` lies in the past, and then asks the server for two more answers. Signing in the second session between the requests leaves the late write ample time to land first.
  *
  * The second request goes to the contestant login page, whose session gate awaits the session and so writes its refresh on the response. That `Set-Cookie` proves the cookie name the case derives is the one the server reads: with a wrong name the case would pass without any refresh.
+ *
+ * ## The intro step list
+ *
+ * The intro page lists the steps ahead from whether the data root offers a choice of elections and of constituencies. A document load of `/intro` renders the page on the server, where the data root is still empty, so a list rendered there names the steps of an empty data root. The case shows the page twice, once entered client-side from the front page, once by a document load, records every list of steps each shows from its first appearance until it has stayed unchanged for a second, and expects each to show one list, the same one.
  */
 
 import { expect, test } from '@playwright/test';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
 import { RUN_ADDRESS_TAG, runScopedAddress } from '../../utils/runAddressTag';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -41,6 +45,19 @@ import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
+import type { Page } from '@playwright/test';
+
+/** The test id of the intro page's step list. */
+const INTRO_STEPS_TEST_ID = 'voter-intro-steps';
+
+/** The window property under which the intro case's observer keeps its record. */
+const INTRO_STEP_RECORD = '__introStepRecord';
+
+/** How long the intro step list must stay unchanged before its record is read, in milliseconds. */
+const INTRO_STEPS_SETTLED_MS = 1000;
+
+/** Every list of steps the intro page has shown in the document, in order, each as its items' texts, and when it last changed (`performance.now()`). */
+type IntroStepRecord = { lists: Array<Array<string>>; changedAt: number };
 
 /** The address prefix of the user the expired-session case signs in as. */
 const EXPIRED_SESSION_ADDRESS_PREFIX = 'cold-entry-expired-';
@@ -87,6 +104,55 @@ async function expiredSessionCookieHeader(email: string): Promise<string> {
     chunks.push(`${name}.${chunks.length}=${value.slice(start, start + SESSION_COOKIE_CHUNK)}`);
   }
   return chunks.join('; ');
+}
+
+/**
+ * Record, in the page, every list of steps the intro page shows, from its first appearance: in a server-rendered document as the parser inserts it, and on every later change. The record starts again with every document. Call before the page's first navigation.
+ *
+ * @param page - The page under test.
+ */
+async function recordIntroSteps(page: Page): Promise<void> {
+  // The function runs in the page, so the names it needs travel as an argument.
+  await page.addInitScript(
+    ({ listTestId, recordKey }) => {
+      const record: IntroStepRecord = { lists: [], changedAt: 0 };
+      (window as unknown as Record<string, IntroStepRecord>)[recordKey] = record;
+      new MutationObserver(() => {
+        const list = document.querySelector(`[data-testid="${listTestId}"]`);
+        if (!list) return;
+        const steps = [...list.querySelectorAll(':scope > li')].map((item) => item.textContent?.trim() ?? '');
+        if (record.lists.at(-1)?.join('\n') === steps.join('\n')) return;
+        record.lists.push(steps);
+        record.changedAt = performance.now();
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    },
+    { listTestId: INTRO_STEPS_TEST_ID, recordKey: INTRO_STEP_RECORD }
+  );
+}
+
+/**
+ * Wait until the intro list is shown and has stayed unchanged for {@link INTRO_STEPS_SETTLED_MS}, then return every list of steps the document has shown.
+ *
+ * @param page - The page under test, recording through {@link recordIntroSteps}.
+ * @returns The lists, in the order the page showed them.
+ */
+async function settledIntroSteps(page: Page): Promise<Array<Array<string>>> {
+  await expect(page.getByTestId(INTRO_STEPS_TEST_ID)).toBeVisible({ timeout: TIMEOUTS.testMax });
+  const readRecord = (): Promise<IntroStepRecord & { now: number }> =>
+    page.evaluate(
+      (recordKey) => ({ ...(window as unknown as Record<string, IntroStepRecord>)[recordKey], now: performance.now() }),
+      INTRO_STEP_RECORD
+    );
+  await expect
+    .poll(
+      async () => {
+        const { changedAt, now } = await readRecord();
+        return now - changedAt;
+      },
+      { message: 'the step list stayed unchanged for a second', timeout: TIMEOUTS.testMax }
+    )
+    .toBeGreaterThan(INTRO_STEPS_SETTLED_MS);
+  return (await readRecord()).lists;
 }
 
 test.describe('cold-entry-dataroot', () => {
@@ -163,6 +229,23 @@ test.describe('cold-entry-dataroot', () => {
     } finally {
       await admin.unregisterUser(email);
     }
+  });
+
+  test('the intro step list is shown once, with the same steps on a client-side entry as on a document load', async ({
+    page
+  }) => {
+    await recordIntroSteps(page);
+
+    await page.goto('/');
+    // Pressed before hydration, Start would load a new document rather than enter /intro client-side.
+    await waitForNavigationFocusReset(page);
+    await page.getByTestId(testIds.voter.home.startButton).click();
+    const clientSide = await settledIntroSteps(page);
+    expect(clientSide, 'the step lists shown on a client-side entry').toHaveLength(1);
+
+    await page.goto(new URL(page.url()).pathname);
+    const documentLoad = await settledIntroSteps(page);
+    expect(documentLoad, 'the step lists shown on a document load').toEqual(clientSide);
   });
 });
 
