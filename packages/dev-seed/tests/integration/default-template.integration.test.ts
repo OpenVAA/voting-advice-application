@@ -420,17 +420,31 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     const anonClient = makeAnonClient();
 
     // --- Guard-of-the-guard: prove this client is really anon. ------------- The failure mode this closes: if `SUPABASE_PUBLISHABLE_KEY` were ever set to the secret key — a copy-paste from the factory three functions above, or a CI export that silently picked up the wrong variable — every assertion below would pass FOREVER without ever crossing the RLS boundary. That is the exact blindness class this test exists to end, and reproducing it inside the check built to prevent it would be worse than having no check at all. `accounts` carries no anon SELECT policy, so a genuinely-anon credential must see zero rows there while service_role sees the bootstrap row.
-    const { data: anonAccounts } = await anonClient.from('accounts').select('id');
+    // Each read's error is asserted first: an invalid key answers with an error and no rows, which would otherwise pass as the anon zero.
+    const { data: anonAccounts, error: anonAccountsError } = await anonClient.from('accounts').select('id');
+    expect(anonAccountsError, 'anon accounts read error (role control)').toBeNull();
     expect((anonAccounts ?? []).length, 'anon accounts rowcount (role control)').toBe(0);
-    const { data: svcAccounts } = await readClient.from('accounts').select('id');
+    const { data: svcAccounts, error: svcAccountsError } = await readClient.from('accounts').select('id');
+    expect(svcAccountsError, 'service_role accounts read error (role control)').toBeNull();
     expect((svcAccounts ?? []).length, 'service_role accounts rowcount (role control)').toBeGreaterThan(0);
+
+    const prefix = (BUILT_IN_TEMPLATES.default as { externalIdPrefix?: string }).externalIdPrefix ?? 'seed_';
+    // The nominations this suite seeded, read as service_role: `get_nominations` returns no `external_id`, so the anon rows are matched to them by id. Without this scope, any other nomination in the project would satisfy the counts below.
+    const { data: seededNoms, error: seededNomsError } = await readClient
+      .from('nominations')
+      .select('id')
+      .eq('project_id', TEST_PROJECT_ID)
+      .like('external_id', `${prefix}%`);
+    expect(seededNomsError, 'service_role seeded-nominations read error').toBeNull();
+    const seededNomIds = new Set((seededNoms ?? []).map((n) => n.id));
 
     // --- The assertion itself. --------------------------------------------- `p_project_id` is the only argument passed, and it is required: the election, constituency and election-round filters all default NULL, so there is no UUID to resolve for them and none to hard-code. `constituencies.id` is `DEFAULT gen_random_uuid()` (apps/supabase/migrations 101-elections.sql:49), so any literal UUID would be valid only until the next `yarn db:reset`, whereas `TEST_PROJECT_ID` is the fixed bootstrap project seed.sql creates. The function is `SECURITY INVOKER`, so the caller's RLS applies to its joins — which is precisely what makes this call the voter app's path rather than a privileged restatement of the counts asserted above.
     const { data: noms, error } = await anonClient.rpc('get_nominations', { p_project_id: TEST_PROJECT_ID });
     expect(error).toBeNull();
 
     const byType = new Map<string, number>();
-    for (const row of (noms ?? []) as Array<{ entity_type: string }>) {
+    for (const row of (noms ?? []) as Array<{ id: string; entity_type: string }>) {
+      if (!seededNomIds.has(row.id)) continue;
       byType.set(row.entity_type, (byType.get(row.entity_type) ?? 0) + 1);
     }
 
