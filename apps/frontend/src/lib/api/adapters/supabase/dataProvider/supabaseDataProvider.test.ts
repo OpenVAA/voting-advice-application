@@ -300,11 +300,70 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
+  describe('getPublicAnalyticsSettings', () => {
+    it('asks the public settings function for the project it is given, not its own, and answers the analytics member', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: {
+          access: { contestantApp: false, contestantEditing: null },
+          analytics: { trackEvents: true, enabled: false, consentMode: 'free', visitIdMode: null },
+          contestantApp: { servedEntityTypes: null }
+        },
+        error: null
+      };
+
+      await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({
+        trackEvents: true,
+        enabled: false,
+        consentMode: 'free'
+      });
+      expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', { p_project_id: 'p-2' });
+    });
+
+    it('answers {} when the project stores none of the analytics members', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: { analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null } },
+        error: null
+      };
+
+      await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({});
+    });
+
+    it('answers {} when a member is answered "invalid"', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: { analytics: { trackEvents: true, enabled: false, consentMode: null, visitIdMode: 'invalid' } },
+        error: null
+      };
+
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+
+      expect(result).toEqual({});
+    });
+
+    it('throws on an RPC error, naming the method', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: null, error: { message: 'rpc-boom' } };
+
+      await expect(provider.getPublicAnalyticsSettings('p-2')).rejects.toThrow(/^getPublicAnalyticsSettings: rpc-boom/);
+    });
+
+    it.each([
+      ['null', null],
+      ['a list', [{ analytics: {} }]],
+      ['a string', 'analytics']
+    ])('throws when the function answers %s', async (_label, answer) => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: answer, error: null };
+
+      await expect(provider.getPublicAnalyticsSettings('p-2')).rejects.toThrow(
+        'getPublicAnalyticsSettings: get_public_app_settings returned a non-object'
+      );
+    });
+  });
+
   describe('getAppSettings', () => {
-    // What `get_public_app_settings` answers for a project that declares none of its four values, has no settings row or does not exist.
+    // What `get_public_app_settings` answers for a project that declares none of its seven values, has no settings row or does not exist.
     const NOTHING_DECLARED = {
       access: { contestantApp: null, contestantEditing: null },
-      analytics: { trackEvents: null },
+      analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null },
       contestantApp: { servedEntityTypes: null }
     };
 
@@ -523,6 +582,46 @@ describe('SupabaseDataProvider', () => {
         expect(JSON.stringify(records[0])).not.toContain('yes');
       });
 
+      it('returns the stored analytics switch and modes beside the tracking switch', async () => {
+        const analytics = { trackEvents: true, enabled: false, consentMode: 'free', visitIdMode: 'none' };
+        mockClosedProject({ ...NOTHING_DECLARED, analytics });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(analytics);
+        expect(records).toHaveLength(0);
+      });
+
+      it('answers the shipped analytics root, with no mode key, when the switch and the modes are answered null', async () => {
+        mockClosedProject({
+          ...NOTHING_DECLARED,
+          analytics: { trackEvents: null, enabled: null, consentMode: null, visitIdMode: null }
+        });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(dynamicSettings.analytics);
+        expect(result.analytics).toEqual({ trackEvents: false, enabled: true });
+        expect(result.analytics).not.toHaveProperty('consentMode');
+        expect(result.analytics).not.toHaveProperty('visitIdMode');
+        expect(records).toHaveLength(0);
+      });
+
+      it('falls back to the shipped analytics root as a whole when a mode is answered "invalid", leaving the other roots as stored', async () => {
+        mockClosedProject({
+          access: { contestantApp: false, contestantEditing: null },
+          analytics: { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: 'none' },
+          contestantApp: { servedEntityTypes: { organization: { registrationModes: ['email'] } } }
+        });
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(dynamicSettings.analytics);
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.contestantApp?.servedEntityTypes).toEqual({ organization: { registrationModes: ['email'] } });
+        expect(records).toHaveLength(1);
+      });
+
       it('honours the stored gate and returns the stored modes deduplicated and in canonical order', async () => {
         mockClosedProject({
           access: { contestantApp: false },
@@ -604,7 +703,7 @@ describe('SupabaseDataProvider', () => {
         expect(records).toHaveLength(0);
       });
 
-      it('copies nothing but the four values, whatever else the answer carries', async () => {
+      it('copies nothing but the seven values, whatever else the answer carries', async () => {
         // The database function returns none of the other members. The provider does not rely on that.
         mockClosedProject({
           access: { contestantApp: false, voterApp: true, underMaintenance: true, contestantEditing: 'locked' },
