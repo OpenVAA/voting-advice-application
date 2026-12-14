@@ -38,12 +38,12 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 **Plans**: 6 plans
 
 Plans:
-- [ ] 250-01-PLAN.md — Schedule analysis in e2e-timing.mjs (phases, stragglers, utilisation) and the baseline measurement with candidate dispositions (wave 1)
-- [ ] 250-02-PLAN.md — Unit-suite and pgTAP measurement; frontend Vitest jsdom/node split if measurably faster (wave 1)
-- [ ] 250-03-PLAN.md — expected_workers honours --workers and E2E_SLOW_HOST; longest-first queue order in phases 2 and 3 (wave 2)
-- [ ] 250-04-PLAN.md — Deterministic results landing in the walk, the shared results-card step, the hydration wait in uploadPortrait (wave 3)
-- [ ] 250-05-PLAN.md — Admin session reuse in the two admin stragglers, only if measured to save at least 30 s (wave 4)
-- [ ] 250-06-PLAN.md — Identity-provider tail split if audited safe; the final full run judged against 250-baseline; todos closed (wave 5)
+- [x] 250-01-PLAN.md — Schedule analysis in e2e-timing.mjs (phases, stragglers, utilisation) and the baseline measurement with candidate dispositions (wave 1)
+- [x] 250-02-PLAN.md — Unit-suite and pgTAP measurement; frontend Vitest jsdom/node split if measurably faster (wave 1)
+- [x] 250-03-PLAN.md — expected_workers honours --workers and E2E_SLOW_HOST; longest-first queue order in phases 2 and 3 (wave 2)
+- [x] 250-04-PLAN.md — Deterministic results landing in the walk, the shared results-card step, the hydration wait in uploadPortrait (wave 3)
+- [x] 250-05-PLAN.md — Admin session reuse in the two admin stragglers, only if measured to save at least 30 s (wave 4)
+- [x] 250-06-PLAN.md — Identity-provider tail split if audited safe; the final full run judged against 250-baseline; todos closed (wave 5)
 
 ### Phase 251: CI Speed and Tooling
 
