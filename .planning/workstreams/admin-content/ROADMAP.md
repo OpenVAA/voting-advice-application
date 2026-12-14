@@ -197,7 +197,7 @@ Plans:
 - [x] 246-07-PLAN.md — writer: editor read, create, save; OV012 refusal key
 - [x] 246-08-PLAN.md — ChoiceEditor and TypeSettings components
 - [x] 246-09-PLAN.md — editor server logic: load, save, create with server-side confirm re-check
-- [ ] 246-10-PLAN.md — QuestionForm: sections, readiness, confirmation, conflict, refusals, leave guard
+- [x] 246-10-PLAN.md — QuestionForm: sections, readiness, confirmation, conflict, refusals, leave guard
 - [ ] 246-11-PLAN.md — edit route and its E2E coverage
 - [ ] 246-12-PLAN.md — answer-aware confirmation, OV012 refusal and leave guard E2E
 - [ ] 246-13-PLAN.md — create route, created banner and create E2E
@@ -263,6 +263,6 @@ Plans:
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
-| 246. Question Editor | v2.21 | 9/15 | In Progress|  |
+| 246. Question Editor | v2.21 | 10/15 | In Progress|  |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
