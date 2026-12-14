@@ -1,9 +1,10 @@
 import { contestantListAddress } from '../../fixtures/admin/adminContestants.fixture';
 import { expect, test } from '../../fixtures/contestant/invitation-landing';
-import { ADMIN_LOGIN_REDIRECT_TIMEOUT } from '../../helpers';
+import { ADMIN_LOGIN_REDIRECT_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { openMailedLink } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
 import { signedInAddress } from '../../utils/sessionCookie';
+import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { AdminContestantsListFixture } from '../../fixtures/admin/adminContestants.fixture';
 import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.fixture';
@@ -27,6 +28,8 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  * - A link fetched twice without a browser, as a mail scanner or a prefetcher does, before the user opens it: the link still signs the user in.
  * - A link opened in a browser signed in to another account: the page says that continuing signs that account out. Cancel leads back to that account's app, still signed in, and spends nothing; the link opened again and confirmed signs the first account out and the link's account in.
  * - A mailed link, followed by the browser, ends on the confirm page's address with the link's token and type, and Continue there signs the user in.
+- Continue pressed while the page's scripts are still held back, before it has hydrated, posts nothing; pressed once it has, it signs the user in.
+- In a browser without JavaScript the page shows one Continue, a plain submit of the same form, and pressing it signs the user in.
  *
  * Neither the Admin App's home nor its contestant list names an account, so the account a browser is signed in to is read from its session cookie.
  *
@@ -49,6 +52,28 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  * What the sign-in screen tells a user whose session carries none of the grants the app admits. Read from the English message source rather than copied.
  */
 const NO_PROFILE_MESSAGE = messageOf('contestantApp.login', 'noProfile');
+
+/** The label of the confirm page's Continue, read from the English message source. */
+const CONTINUE_LABEL = messageOf('authConfirm', 'continue');
+
+/** The confirm page's path, matched against a request's address without its query. */
+const CONFIRM_PATH_RE = /\/auth\/confirm$/;
+
+/** How long each of the page's scripts is held back while the early press is made, in milliseconds. */
+const SCRIPT_DELAY_MS = 4000;
+
+/**
+ * Whether the page has hydrated, read from the root layout's post-navigation focus reset, the sign `waitForNavigationFocusReset` waits for.
+ *
+ * @param page - The page under test.
+ * @returns Whether the reset has landed.
+ */
+async function hasHydrated(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const target = document.querySelector('[data-focus-on-nav]') ?? document.querySelector('h1');
+    return target !== null && document.activeElement === target;
+  });
+}
 
 /**
  * Assert that the browser shows the Admin App's home, signed in to the account with this address.
@@ -295,6 +320,79 @@ test.describe('a mailed link on the confirm page', () => {
 
     await expectContestantListSignedInAs(page, adminContestantsList, user.email);
     expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
+  });
+
+  test('a press of Continue before the page has hydrated posts nothing, and a press once it has signs in', async ({
+    page,
+    invitationFlow,
+    authConfirmPage,
+    adminContestantsList
+  }) => {
+    const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
+    await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
+    const request = await invitationFlow.askForLink({ email: user.email, locale: 'en' });
+    expect(request.outcome, 'the link request handed a mail over').toBe('sent');
+    const link = await invitationFlow.signInLinkToOpen(user.email, { locale: 'en' });
+
+    // Only a count is kept: the posted address holds the token.
+    let confirmPosts = 0;
+    page.on('request', (sent) => {
+      if (sent.method() === 'POST' && CONFIRM_PATH_RE.test(new URL(sent.url()).pathname)) confirmPosts += 1;
+    });
+    let delayScripts = true;
+    await page.route('**/*', async (route) => {
+      if (delayScripts && route.request().resourceType() === 'script') {
+        await new Promise((resolve) => setTimeout(resolve, SCRIPT_DELAY_MS));
+      }
+      await route.fallback();
+    });
+
+    // The page is shown as soon as its document arrives, while its scripts are held back.
+    await page.goto(link, { waitUntil: 'commit' });
+    const continueButton = page.getByTestId(testIds.auth.confirm.continue);
+    await expect(continueButton).toBeVisible();
+    expect(await hasHydrated(page), 'the page had hydrated when Continue was pressed').toBe(false);
+    // Dispatched rather than clicked, because a click waits until the button is enabled and a person's press does not.
+    await continueButton.dispatchEvent('click');
+    delayScripts = false;
+
+    await expect
+      .poll(async () => confirmPosts > 0 || (await hasHydrated(page)), {
+        message: 'a post was made or the page hydrated',
+        timeout: TIMEOUTS.slowPage
+      })
+      .toBe(true);
+    expect(confirmPosts, 'posts of the confirm form made before the page hydrated').toBe(0);
+
+    await authConfirmPage.expectShown('magiclink');
+    await authConfirmPage.pressContinue();
+
+    await expectContestantListSignedInAs(page, adminContestantsList, user.email);
+    expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
+  });
+
+  test.describe('in a browser without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the page shows one Continue, and pressing it signs in', async ({ page, invitationFlow }) => {
+      const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
+      await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
+      const request = await invitationFlow.askForLink({ email: user.email, locale: 'en' });
+      expect(request.outcome, 'the link request handed a mail over').toBe('sent');
+
+      await page.goto(await invitationFlow.signInLinkToOpen(user.email, { locale: 'en' }));
+      const continueButtons = page.getByRole('button', { name: CONTINUE_LABEL, exact: true });
+      await expect(continueButtons, 'the Continue buttons shown').toHaveCount(1);
+      await expect(continueButtons).toBeEnabled();
+
+      await continueButtons.click();
+
+      await expect(page).toHaveURL(new RegExp(`${contestantListAddress()}$`), {
+        timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT
+      });
+      expect(await signedInAddress(page), 'the account the browser is signed in to').toBe(user.email);
+      expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
+    });
   });
 });
 
