@@ -62,9 +62,9 @@ Date-of-birth wrinkle: `emitters/answers.ts:80` draws every `date` answer with `
 
 ### 8. getLinkText — dependency choice (D-07)
 `apps/frontend/src/lib/utils/links.ts` `getLinkText` splits the host and takes the second-to-last label. Used by `components/infoAnswer/InfoAnswer.svelte` (+ its test).
-- `tldts` 7.4.15 is already in `yarn.lock` (through `tough-cookie`), released 2026-09-23, so adding `"tldts": "^7.4.15"` to the frontend resolves to the locked version without a new download, and `npmMinimalAgeGate: 7d` is met. Latest is 7.6.8 (2026-12-12, 2 days old: refused by the gate). ESM, maintained, typed, `getDomainWithoutSuffix(url)` returns exactly the label `getLinkText` wants. Unpacked 3.2 MB (data for every runtime); the bundled cost is what plan 08 measures.
+- `tldts` 7.4.15 is already in `yarn.lock` (through `tough-cookie`), released 2026-09-23, and its lock key is `"tldts@npm:^7.0.5"`. Declaring that same descriptor (`^7.0.5`) in the frontend merges into the existing key and resolves to 7.4.15 with no new download; a new descriptor such as `^7.4.15` would be resolved against the registry, where the age gate admits a 7.6.x, adding a second resolution and failing `yarn dedupe --check`. Latest is 7.6.8 (2026-12-12, 2 days old: refused by the gate). ESM, maintained, typed, `getDomainWithoutSuffix(url)` returns exactly the label `getLinkText` wants. Unpacked 3.2 MB (data for every runtime); the bundled cost is what plan 08 measures.
 - `psl` 1.15.0 (2024-12, no release since), depends on `punycode`, CommonJS with the whole list inline.
-- Neither converts punycode to Unicode. `punycode` 2.3.1 is already in `yarn.lock`. In SSR, a bare `import 'punycode'` resolves to Node's deprecated built-in; import the userland module by its file path (`punycode/punycode.js`) and check the build warns of nothing.
+- Neither converts punycode to Unicode, and neither does the browser's WHATWG `URL` (it keeps the host in punycode); `node:url`'s `domainToUnicode` is not in the browser bundle. `punycode` 2.3.1 is already in `yarn.lock` and ships no types, so a local declaration is needed. In SSR, a bare `import 'punycode'` resolves to Node's deprecated built-in; import the userland module by its file path (`punycode/punycode.js`) and check the build warns of nothing.
 Choice: `tldts` + `punycode` (both locked). Plan 08 records the client bundle delta of the chunk holding `links.ts`.
 
 ### 9. ICU `TYPE`
@@ -106,9 +106,9 @@ All four are already resolved in `yarn.lock`; none is a new download. Metadata r
 
 | Package | Version used | Released | In yarn.lock through | Verdict |
 |---|---|---|---|---|
-| `tldts` | ^7.4.15 → 7.4.15 | 2026-09-23 | `tough-cookie` | [VERIFIED: npm registry; long-standing public-suffix parser, locked] |
+| `tldts` | ^7.0.5 (the lock's key) → 7.4.15 | 2026-09-23 | `tough-cookie` | [VERIFIED: npm registry; long-standing public-suffix parser, locked] |
 | `punycode` | ^2.3.1 → 2.3.1 | 2023 | `uri-js` and others | [VERIFIED: npm registry; locked] |
-| `@formatjs/icu-messageformat-parser` | ^3.5.23 → 3.5.23 | ≤ 2026-11-08 | `intl-messageformat` | [VERIFIED: npm registry; locked] |
+| `@formatjs/icu-messageformat-parser` | 3.5.23 (exact, the lock's key) → 3.5.23 | ≤ 2026-11-08 | `intl-messageformat` | [VERIFIED: npm registry; locked] |
 | `svelte-eslint-parser` | ≥1.10.1 (newest the age gate admits) | 1.10.1 2026-11-03 … 1.13.0 2026-11-28 | `eslint-plugin-svelte` (1.8.1 today) | [VERIFIED: npm registry; upgrade of a locked package] |
 
 No [ASSUMED], [SUS] or [SLOP] package, so no legitimacy checkpoint is required. `yarn dedupe --check` must stay clean after each change.
