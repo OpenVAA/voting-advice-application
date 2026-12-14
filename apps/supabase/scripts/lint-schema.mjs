@@ -26,11 +26,11 @@ import { resolveDatabaseUrl } from './lib/databaseUrl.mjs';
 // Config
 // ---------------------------------------------------------------------------
 
-const DB_URL = (() => {
+const { url: DB_URL, target: DB_TARGET } = (() => {
   try {
-    const { url, notice } = resolveDatabaseUrl(process.env);
-    console.error(notice);
-    return url;
+    const resolved = resolveDatabaseUrl(process.env);
+    console.error(resolved.notice);
+    return resolved;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
@@ -310,7 +310,7 @@ function ensurePostgresAvailable() {
   } catch {
     console.error(
       'ERROR: Cannot connect to local Supabase Postgres at ' +
-        DB_URL +
+        DB_TARGET +
         '.\n' +
         'Make sure the Supabase local dev stack is running:\n' +
         '  yarn db:start\n'
