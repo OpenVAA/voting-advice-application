@@ -30,7 +30,7 @@ decisions:
   - "219-03: a customization column that is not a JSON object answers all five members null (explicit jsonb_typeof guard before each `->`)"
   - "219-03: posters, translation overrides and the FAQ stay out (they may hold unpublished content); publisherName is in as the logo's accessible name"
 metrics:
-  duration: ~30 min of execution plus the E2E run
+  duration: ~30 min of execution plus the 53 min E2E run
   completed: 2026-12-14
   tasks: 2
   files: 10
@@ -97,25 +97,23 @@ Test 15, "no translation override, FAQ entry, poster or unknown customization ro
 
 ## E2E
 
-**BLOCKED: no green targeted run yet.** Baseline: `tests/e2e-runs/221-full-2` (1041/1041).
+**Green.** Targeted run `tests/e2e-runs/219-03-perm-closed-project-4`, at head `d1f704928` (the last code commit is 747ed56cb; d1f704928 touches only planning files, as does 9ff5a2984, which landed during the run), worktree clean: wrapper exit 0, no VOID marker, preflight 1 success and 0 failures, restore ok. Started 2026-12-14T06:20:43Z, ended 07:13:28Z (52 min 45 s; Playwright 52 min 7 s). **1041 passed, 0 failed, 0 flaky, 0 skipped, 0 did not run.** `voter-portrait-cache` passed.
 
-| Run dir | Result | Counts |
-|---------|--------|--------|
-| 219-03-perm-closed-project | killed by a container restart at 470/1041; not evidence | none |
-| 219-03-perm-closed-project-2 | exit 1, no VOID marker | 498 passed, 1 failed, 542 did not run |
-| 219-03-perm-closed-project-3 | exit 1, no VOID marker | 498 passed, 1 failed, 542 did not run |
+`perm-closed-project` is the terminal node of the suite, so its dependency closure is every project: the targeted run is the whole suite.
 
-In both runs the failure is `[voter-portrait-cache] results portraits are renditions served from the browser cache on a second load`. `waitForPortraits` timed out after 10 s with the 13 `<img>` elements still incomplete, and the 542 tests downstream did not run.
+Earlier attempts, none of them evidence:
 
-Root cause, environment rather than tree:
-- Storage logged every one of its 254 `render/image` requests during run 3 as `ABORTED REQ`, and none returned.
-- A fresh probe upload rendered with `000` after 60 s. On the idle host, `wget http://supabase_imgproxy_openvaa-local:5001/health` times out from both the storage and kong containers, but answers from the host.
-- The raw table still holds `-A PREROUTING -d 172.18.0.11/32 ! -i br-719f818502fe -j DROP` (and the same for .13). These rules are left over from a Docker bridge that no longer exists. imgproxy is now 172.18.0.11 on `br-05084346082d`, so the rule drops all container traffic to it: the nft counter shows 21,496 packets dropped.
-- The host is fresh after the restart. The 221-full-2 baseline ran with imgproxy reachable.
+| Run dir | Result | Cause |
+|---------|--------|-------|
+| 219-03-perm-closed-project | killed by a container restart at 470/1041 | host |
+| 219-03-perm-closed-project-2 | exit 1: 498 passed, 1 failed (`voter-portrait-cache`), 542 did not run | host network |
+| 219-03-perm-closed-project-3 | exit 1: same as -2 | host network |
 
-The fix is to delete the two stale raw PREROUTING rules. The auto-mode permission classifier denied it, so it needs the user's approval. Then the targeted run must be repeated under a new run dir, and its deltas recorded here.
+In runs -2 and -3, stale raw-table iptables rules were left over from a Docker bridge that had been removed (`-d 172.18.0.11/32 ! -i br-719f818502fe -j DROP`, and the same for .13). They dropped every container's traffic to imgproxy, so each Storage `render/image` request hung and the portraits never loaded. The container then restarted, which cleared those rules. Before run -4, the raw table held only rules for the live bridge `br-9974ba3af313`, and imgproxy's `/health` answered from the storage container. No firewall rule was edited by hand. No change to the tree was needed or made.
 
-Deltas against 221-full-2: none expected; this plan adds, renames and changes no spec or fixture.
+### Deltas against 221-full-2
+
+Baseline `tests/e2e-runs/221-full-2` (1041/1041 at 358deb2da). Per-project counts are identical for all 139 projects: the per-project `expected` tally of the two `results.json` files matches line for line. Total delta 0, every project delta 0. This plan adds, renames and changes no spec or fixture, so 0 is the expected delta.
 
 There are no new or rewritten E2E tests, so no red-first run applies. There are no title pins and no new storage keys (`privacyAllowlists.ts` is untouched).
 
@@ -135,3 +133,9 @@ None beyond the register:
 ## Requirements
 
 BRAND-01 and BRAND-03 stay open. This plan makes the pre-launch subset readable, and serving it (plan 04 onward) closes them.
+
+## Self-Check: PASSED
+
+- `apps/supabase/supabase/migrations/00027_public_branding.sql` and `38-get-public-app-settings.test.sql` exist.
+- Commits 806214e47, 9713d9cfb and 747ed56cb are on the branch.
+- `tests/e2e-runs/219-03-perm-closed-project-4/{exit,wrapper-exit}` both read 0, and `results.json` stats show 1041 expected, 0 unexpected, 0 flaky, 0 skipped.
