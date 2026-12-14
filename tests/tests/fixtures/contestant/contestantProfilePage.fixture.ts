@@ -891,11 +891,14 @@ export function createContestantProfilePage(page: Page) {
 
     /**
      * Assert the question matching `label` carries a required marker.
-     * Per `Input.svelte:135` the required marker is a screen-reader-only "Required" span sibling to the input; we match on its accessible text.
+     * The marker is the screen-reader-only span `Input.svelte` renders in its warning-coloured required badge. Its text is asserted whole against the English value of `common.required`, `Required`, so a different English value or a raw key fails it.
      */
     async expectRequiredBadge(label: string | RegExp): Promise<void> {
       const q = questionLocator(label).first();
-      await expect.soft(q).toContainText(/required/i);
+      // reason: Input.svelte gives the required badge no testid and no role; the badge's `.text-warning` container and its `.sr-only` text span are the only hooks. Structural and locale-stable — the selector names no user-facing string.
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      const marker = q.locator('.text-warning > .sr-only').first();
+      await expect(marker).toHaveText('Required');
     },
 
     /**
