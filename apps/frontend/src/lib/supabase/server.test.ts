@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { log } from '@openvaa/app-shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSupabaseCookieAdapter } from './server';
 import { resolveSupabaseCookiePrefix } from './universal';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -105,6 +106,85 @@ describe('createSupabaseCookieAdapter — the cache headers that come with auth 
 
     expect(set).toHaveBeenCalledTimes(2);
     expect(setHeaders).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The error SvelteKit throws from `cookies.set` or `setHeaders` once the response has been generated, as its message helper builds it.
+ * @param code - The error's code.
+ * @returns The error.
+ */
+function writeAfterResponseError(code: 'cookies_set_after_response' | 'set_headers_after_response'): Error {
+  const error = new Error(
+    `${code}\nCannot use it after the response has been generated\nhttps://svelte.dev/e/kit/${code}`
+  );
+  error.name = 'SvelteKit error';
+  return error;
+}
+
+describe('createSupabaseCookieAdapter — a write after the response is dropped, not thrown', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('does not throw when `cookies.set` refuses a write after the response, and logs the names but never the values', () => {
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    const { event, set } = eventWithCookieAndHeaderSpies();
+    set.mockImplementation(() => {
+      throw writeAfterResponseError('cookies_set_after_response');
+    });
+
+    expect(() =>
+      createSupabaseCookieAdapter(event).setAll(
+        [{ name: 'sb-127-auth-token', value: 'the-refreshed-session', options: {} }],
+        CACHE_HEADERS
+      )
+    ).not.toThrow();
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][1]).toEqual({ cookies: ['sb-127-auth-token'] });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('the-refreshed-session');
+  });
+
+  it('does not throw when `setHeaders` refuses a write after the response', () => {
+    vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    const { event, setHeaders } = eventWithCookieAndHeaderSpies();
+    setHeaders.mockImplementation(() => {
+      throw writeAfterResponseError('set_headers_after_response');
+    });
+
+    expect(() =>
+      createSupabaseCookieAdapter(event).setAll(
+        [{ name: 'sb-127-auth-token', value: 'the-session', options: {} }],
+        CACHE_HEADERS
+      )
+    ).not.toThrow();
+  });
+
+  it("logs a request's late writes once", () => {
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    const { event, set } = eventWithCookieAndHeaderSpies();
+    set.mockImplementation(() => {
+      throw writeAfterResponseError('cookies_set_after_response');
+    });
+    const adapter = createSupabaseCookieAdapter(event);
+
+    adapter.setAll([{ name: 'sb-127-auth-token', value: 'first', options: {} }]);
+    adapter.setAll([{ name: 'sb-127-auth-token', value: 'second', options: {} }]);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('rethrows any other error', () => {
+    const { event, set } = eventWithCookieAndHeaderSpies();
+    const other = new Error('cookies_set_after_response is not the code of this one');
+    set.mockImplementation(() => {
+      throw other;
+    });
+
+    expect(() =>
+      createSupabaseCookieAdapter(event).setAll([{ name: 'sb-127-auth-token', value: 'the-session', options: {} }])
+    ).toThrow(other);
   });
 });
 

@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { createServerClient } from '@supabase/ssr';
 import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
@@ -12,28 +13,56 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
  *
  * `setAll` also forwards the headers `@supabase/ssr` passes with the cookies. It passes `Cache-Control`, `Expires` and `Pragma` values that mark a response writing auth cookies as uncacheable, so no CDN or proxy serves one user's session to another. SvelteKit's `setHeaders` throws when a header is set twice in one request, so a header name is forwarded at most once per adapter, and an adapter belongs to one request.
  *
+ * A write can arrive after the response has been generated. Constructing the client starts a session load nobody awaits, which refreshes a session whose `expires_at` has passed and then calls `setAll`; on a request that reads no session, such as a voter page's data request, the response is generated first. SvelteKit then throws from `cookies.set` and `setHeaders`, and since the load is not awaited the rejection would be unhandled and end the Node process. `setAll` drops such a write and logs the cookie names once per request at `warn`, never the values, and rethrows any other error.
+ *
  * Kept separate from the client factory so the write path can be tested without constructing a client; see `server.test.ts`.
  * @param event - The request event whose cookie jar is read and written, and whose response headers are set.
  * @returns The `getAll`/`setAll` pair `createServerClient` expects.
  */
 export function createSupabaseCookieAdapter(event: RequestEvent) {
   const forwardedHeaders = new Set<string>();
+  let lateWriteLogged = false;
   return {
     getAll: () => event.cookies.getAll(),
     setAll: (cookiesToSet: Parameters<SetAllCookies>[0], headers: Parameters<SetAllCookies>[1] = {}) => {
-      cookiesToSet.forEach(({ name, value, options }) => {
-        event.cookies.set(name, value, { ...options, httpOnly: false, path: '/' });
-      });
-      const toForward: Record<string, string> = {};
-      for (const [name, value] of Object.entries(headers)) {
-        const key = name.toLowerCase();
-        if (forwardedHeaders.has(key)) continue;
-        forwardedHeaders.add(key);
-        toForward[name] = value;
+      try {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          event.cookies.set(name, value, { ...options, httpOnly: false, path: '/' });
+        });
+        const toForward: Record<string, string> = {};
+        for (const [name, value] of Object.entries(headers)) {
+          const key = name.toLowerCase();
+          if (forwardedHeaders.has(key)) continue;
+          forwardedHeaders.add(key);
+          toForward[name] = value;
+        }
+        if (Object.keys(toForward).length > 0) event.setHeaders(toForward);
+      } catch (error) {
+        if (!isWriteAfterResponse(error)) throw error;
+        if (lateWriteLogged) return;
+        lateWriteLogged = true;
+        log.warn('Auth cookies arrived after the response was generated and were not written.', {
+          cookies: cookiesToSet.map(({ name }) => name)
+        });
       }
-      if (Object.keys(toForward).length > 0) event.setHeaders(toForward);
     }
   };
+}
+
+/**
+ * The codes SvelteKit gives the errors `cookies.set` and `setHeaders` throw once the response has been generated. Each error's message begins with its code and a line break, in development and in production.
+ */
+const WRITE_AFTER_RESPONSE_CODES = ['cookies_set_after_response', 'set_headers_after_response'];
+
+/**
+ * Whether an error is SvelteKit refusing a cookie or header write because the response has already been generated.
+ * @param error - The thrown value.
+ * @returns `true` for those two errors only.
+ */
+function isWriteAfterResponse(error: unknown): boolean {
+  if (!(error instanceof Error) || error.name !== 'SvelteKit error') return false;
+  const code = error.message.split('\n', 1)[0];
+  return WRITE_AFTER_RESPONSE_CODES.includes(code);
 }
 
 /**
