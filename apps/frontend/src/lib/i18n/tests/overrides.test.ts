@@ -158,6 +158,21 @@ describe('A translation override that cannot be formatted', () => {
     expect(JSON.stringify(logged.warn.mock.calls)).not.toContain(secret);
   });
 
+  test('is logged once per locale, key and template, however often it is read', () => {
+    setOverrides(locale, { repeated: '{n, plural, one {x}' });
+    const logged = spyOnLog();
+
+    for (let i = 0; i < 3; i++) expect(getOverride('repeated')).toBeUndefined();
+    clearOverrides();
+    setOverrides(locale, { repeated: '{n, plural, one {x}' });
+    expect(getOverride('repeated')).toBeUndefined();
+    expect(logged.warn).toHaveBeenCalledTimes(1);
+
+    setOverrides(locale, { repeated: '{n, plural, other {y}' });
+    expect(getOverride('repeated')).toBeUndefined();
+    expect(logged.warn).toHaveBeenCalledTimes(2);
+  });
+
   test('leaves out the message of a format error, which may quote an argument value', () => {
     setOverrides(locale, { total: 'Total: {x, number}' });
     const logged = spyOnLog();
