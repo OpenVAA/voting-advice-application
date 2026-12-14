@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-01 complete (spike recorded); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
-last_updated: "2026-12-14T04:05:00.000Z"
+stopped_at: 219-02 complete (branding schemas and validator); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+last_updated: "2026-12-14T04:15:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 23
-  percent: 68
+  completed_plans: 24
+  percent: 71
 ---
 
 # Project State
@@ -27,19 +27,19 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 1 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2); next 219-02
+Plan: 2 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4); next 219-03
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
 Plan: 15 of 15
 Status: 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review. 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review pending
 Last activity: 2026-12-14
 
-Progress: [███████░░░] 68%
+Progress: [███████░░░] 71%
 
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-02 (Phase 219); Phase 221 at 221-14/221-15 user checkpoints
+**Current Plan:** 219-03 (Phase 219); Phase 221 at 221-14/221-15 user checkpoints
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Progress: [███████░░░] 68%
 - Phase 221 P13: 70 min, 3 tasks, 6 files
 - Phase 221 P15 (Tasks 1-3 of 5): 150 min, 3 tasks, 4 files
 - Phase 219 P01: 45 min, 3 tasks, 2 files (spike; no production code)
+- Phase 219 P02: 35 min, 3 tasks, 12 files
 
 ## Accumulated Context
 
@@ -83,6 +84,8 @@ Progress: [███████░░░] 68%
 
 - [Phase 219]: 219-01: runtime theme selectors :root:root / [data-theme='dark']:root / @media dark :root:root:not([data-theme]) confirmed 24/24 in dev and prod, JS off/on, first paint and after a client navigation; the runtime style sits before every app stylesheet, so specificity carries it; no @layer base fallback
 - [Phase 219]: 219-01: no culori; no memo (p95 0.26-0.37 ms); fallback constants Liberation Sans {2048, 1854, -434, 67, 915} and Serif {2048, 1825, -443, 87, 830} with the Lewand a-z + space-18 weighting; Storage serves `cache-control: max-age=31536000, immutable`; hosted CORS deferred to a post-deploy curl
+- [Phase 219]: 219-02: FontNameSchema and the safe-URL check live in packages/app-shared/src/settings/cssSafe.schema.ts (a leaf), because exporting them from staticSettings.schema.ts closes an import cycle through validateCustomization -> storedCustomization -> storedFont
+- [Phase 219]: 219-02: the read StoredCustomizationSchema checks theme shape only; StoredCustomizationWriteSchema / validateStoredCustomization add contrast; font faces may not overlap weight ranges within a style; normal style needs 400+700 static or one variable face covering 400-700
 
 ### Base Tips
 
@@ -102,5 +105,5 @@ Progress: [███████░░░] 68%
 
 ## Session Continuity
 
-**Stopped At:** 219-01 complete (next 219-02); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
-**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-01-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
+**Stopped At:** 219-02 complete (next 219-03); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-02-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)

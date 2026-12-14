@@ -93,7 +93,7 @@ Plans:
 - [x] 219-01-PLAN.md — Spike: SSR layering and CSS order (dev/prod, JS off/on), Storage CORS for fonts, `culori` decision, woff2 metrics and fallback constants; verdicts in 219-SPIKE.md
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 219-02-PLAN.md — app-shared: `theme`/`font`/`favicon` members, `StoredFontSchema`, `validateStoredCustomization`, fallback-font maths (no served change)
+- [x] 219-02-PLAN.md — app-shared: `theme`/`font`/`favicon` members, `StoredFontSchema`, `validateStoredCustomization`, fallback-font maths (no served change)
 - [ ] 219-03-PLAN.md — Migration 00027: `get_public_app_settings` returns the branding subset for pre-launch entry screens; pgTAP 38 pinned [db]
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -278,7 +278,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
-| 219. Runtime Per-Project Branding | v2.20 | 1/10 | In Progress | - |
+| 219. Runtime Per-Project Branding | v2.20 | 2/10 | In Progress | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
 | 221. Video Audit and Player Rework | v2.20 | 13/15 | In Progress|  |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
