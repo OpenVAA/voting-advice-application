@@ -220,11 +220,6 @@ describe('the questions list page', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('renders no action whose page or write does not exist yet', () => {
-    const target = render();
-    expect(byTestId(target, 'admin-questions-reorder')).toBeNull();
-  });
-
   it('offers Add category as the one main action, linking to the new-category page', async () => {
     const target = render();
     const add = byTestId(target, 'admin-questions-add-category') as HTMLAnchorElement;

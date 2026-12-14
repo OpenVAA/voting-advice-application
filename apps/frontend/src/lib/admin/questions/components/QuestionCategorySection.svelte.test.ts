@@ -293,8 +293,8 @@ describe('QuestionCategorySection in reorder mode', () => {
       headerActions: header
     });
     const [up, down] = moveButtons(target, 'categories');
-    expect(up.textContent?.trim()).toBe(`${Q}.reorder.moveCategoryUp{"category":"Talous"}`);
-    expect(down.textContent?.trim()).toBe(`${Q}.reorder.moveCategoryDown{"category":"Talous"}`);
+    expect(up.getAttribute('aria-label')).toBe(`${Q}.reorder.moveCategoryUp{"category":"Talous"}`);
+    expect(down.getAttribute('aria-label')).toBe(`${Q}.reorder.moveCategoryDown{"category":"Talous"}`);
     const heading = target.querySelector('h2')!;
     expect(up.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(headers(target)).not.toContain(`${Q}.columns.actions`);
@@ -309,7 +309,7 @@ describe('QuestionCategorySection in reorder mode', () => {
     expect(shown).toEqual(['q2-name', 'q1-name', 'q3-name']);
     for (const row of rows(target)) expect(row.hasAttribute('data-reorder-item')).toBe(true);
     const buttons = moveButtons(target, 'c1');
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       `${Q}.reorder.moveQuestionUp{"question":"Kysymys q2"}`,
       `${Q}.reorder.moveQuestionDown{"question":"Kysymys q2"}`,
       `${Q}.reorder.moveQuestionUp{"question":"Kysymys q1"}`,
