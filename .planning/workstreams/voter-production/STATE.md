@@ -4,7 +4,7 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-03 code committed, targeted E2E blocked by stale host iptables rules; 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+stopped_at: 219-03 code committed, targeted E2E blocked by stale host iptables rules; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
 last_updated: "2026-12-14T04:15:00.000Z"
 last_activity: 2026-12-14
 progress:
@@ -31,7 +31,7 @@ Plan: 2 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 ap
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
 Plan: 15 of 15
-Status: 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review. 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review pending
+Status: 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da). 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review approved by the user 2026-12-14
 Last activity: 2026-12-14
 
 Progress: [███████░░░] 71%
@@ -39,7 +39,7 @@ Progress: [███████░░░] 71%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-03 (Phase 219); Phase 221 at 221-14/221-15 user checkpoints
+**Current Plan:** 219-03 (Phase 219); Phase 221 at 221-15 Task 5 (CI webkit-video result)
 
 ## Performance Metrics
 
@@ -106,5 +106,5 @@ Progress: [███████░░░] 71%
 
 ## Session Continuity
 
-**Stopped At:** 219-03 Tasks 1-2 committed, targeted E2E blocked by stale host iptables rules (see Blockers); 221-15 awaiting the ci-evidence push; 221-14 awaiting UI review
+**Stopped At:** 219-03 Tasks 1-2 committed, targeted E2E blocked by stale host iptables rules (see Blockers); 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
 **Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-02-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
