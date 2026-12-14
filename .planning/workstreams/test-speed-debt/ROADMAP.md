@@ -21,7 +21,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 - [x] **Phase 250: Test Speed — Measure, Then Cut** - Where the full E2E run (~42 min at 3 workers under `E2E_SLOW_HOST`) and the unit suites spend their time is measured per project and per test, and the speed-ups that keep every test meaning what it meant are made
 - [x] **Phase 251: CI Speed and Tooling** - CI's Yarn cache works, the Supabase-hosting jobs stop each paying for their own start where that is safe, and the small lint, format, typecheck and repository-hygiene gaps are closed
 - [x] **Phase 252: Low-Attention Bug Fixes** - The dev-seed, Edge Function, frontend and E2E-helper bugs that existing or slightly extended tests can prove are fixed
-- [ ] **Phase 253: Tech Debt, Test Hardening and Milestone Close** - Small tech-debt and test-hardening todos are closed, the todo files are moved, and the milestone closes on one green full run
+- [x] **Phase 253: Tech Debt, Test Hardening and Milestone Close** - Small tech-debt and test-hardening todos are closed, the todo files are moved, and the milestone closes on one green full run
 
 ## Phase Details
 
@@ -103,12 +103,12 @@ Deferred by the branch check (SC6): election date and con_ ids (v2.20 changes th
 **Plans**: 6 plans
 
 Plans:
-- [ ] 253-01-PLAN.md — Reach proof on the pathname, exact required-badge assertion, start-from-group helpers written once (wave 1)
-- [ ] 253-02-PLAN.md — Portraits only for the candidates a write wrote; anon RLS guard scoped and error-checked (wave 2)
-- [ ] 253-03-PLAN.md — Entity read keeps the RPC's nullability; the closed-entry reason rule and the catalogue reader written once (wave 3)
-- [ ] 253-04-PLAN.md — Edge Functions tree lint-clean and inside lint:check (wave 4)
-- [ ] 253-05-PLAN.md — Voter context selectable flags after a document load: measured red first, fixed at the cause (wave 5)
-- [ ] 253-06-PLAN.md — akita merged if moved, all gates, the milestone's full E2E run, milestone todo ledger (wave 6)
+- [x] 253-01-PLAN.md — Reach proof on the pathname, exact required-badge assertion, start-from-group helpers written once (wave 1)
+- [x] 253-02-PLAN.md — Portraits only for the candidates a write wrote; anon RLS guard scoped and error-checked (wave 2)
+- [x] 253-03-PLAN.md — Entity read keeps the RPC's nullability; the closed-entry reason rule and the catalogue reader written once (wave 3)
+- [x] 253-04-PLAN.md — Edge Functions tree lint-clean and inside lint:check (wave 4)
+- [x] 253-05-PLAN.md — Voter context selectable flags after a document load: measured red first, fixed at the cause (wave 5)
+- [x] 253-06-PLAN.md — akita merged if moved, all gates, the milestone's full E2E run, milestone todo ledger (wave 6)
 
 Deferred by the branch check: the `no-useless-assignment` disables (fixed upstream in svelte-eslint-parser 1.10.1, installed 1.8.1; the bump touches `yarn.lock`, and two of the files are v2.20's), the 176 todo's prospective task state (v2.20 changes the question page and `taskState.ts`), and the literal non-empty prefix on `e2e/base` (v2.20 changes `base.ts`; its portrait hazard is closed in the writer).
 
@@ -121,4 +121,4 @@ Deferred by the branch check: the `no-useless-assignment` disables (fixed upstre
 | 250. Test Speed — Measure, Then Cut | 6/6 | Complete | 2026-12-13 |
 | 251. CI Speed and Tooling | 8/8 | Complete | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | 6/6 | Complete | 2026-12-14 |
-| 253. Tech Debt, Test Hardening and Milestone Close | 0/6 | Planned | - |
+| 253. Tech Debt, Test Hardening and Milestone Close | 6/6 | Complete | 2026-12-14 |

@@ -7,14 +7,14 @@ created: 2026-12-13
 # Project State
 
 ## Current Position
-**Status:** Phase 252 complete; phase 253 planned (6 plans)
-**Current Phase:** 253 (Tech Debt, Test Hardening and Milestone Close)
+**Status:** All four phases complete; milestone v2.22 ready for audit
+**Current Phase:** none (milestone close)
 **Last Activity:** 2026-12-14
-**Last Activity Description:** Phase 252 closed (verification passed; review fixed); phase 253 planned
+**Last Activity Description:** Phase 253 closed (verification passed; review clean apart from 4 info items, filed as a todo)
 
 ## Branch and Base
 **Branch:** `feat/test-speed-and-debt`
-**Base:** `akita-ship-wip` at `b300f161f` (contains `feat/v2.18-contestant-production` at `c70cfd001`, v2.19 and deployment)
+**Base:** `akita-ship-wip` at `cf200e601`, merged as `19b74a062` (a merge, never a rebase: the branch is published)
 **Restack note:** v2.20 (`feat/voter-production-readiness`) and v2.21 (`feat/admin-content-editing`) branch from `e74373e8` and will restack onto the akita tip; rebase this branch with `git rebase --onto <new-base> b300f161f` when akita moves, and record the new base here.
 
 ## Coordination
@@ -28,16 +28,17 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 `akita-ship-wip` moved to `42560169a` (48 commits, the retro review's fixes, 767 files) while plan 250-04 was mid-verification. Phase 250 stays on `b300f161f` so its final full run is judged against `250-baseline` on the same base. Right after phase 250 closes, rebase onto the then-current `akita-ship-wip` and make a full run there; that run is the reference for phases 251-253. A trial merge shows one conflict, `tests/tests/fixtures/voter/voter-journey.fixture.ts`: akita's A11Y fix turned the election accordion's `option` roles into `button`, which plan 250-04's walk pin must follow.
 
 ## Progress
-**Phases Complete:** 3/4
+**Phases Complete:** 4/4
 **Current Plan:** N/A
 
 ## Roadmap Evolution
 - 2026-12-13: Workstream created by `/gsd-progress --do` (new workstream route) with phases 250 (test speed), 251 (CI speed and tooling), 252 (bug fixes), 253 (debt, test hardening, close).
 
 ## Session Continuity
-**Stopped At:** Phase 252 closed; phase 253 plan 01 next
+**Stopped At:** Phase 253 closed; milestone audit next
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
 - 2026-12-13: Phase 251 complete. CI: shared yarn-install everywhere, supabase-tests and supabase-types-drift folded into sql-lint, only .planning Markdown skips CI, dedupe and link-check gates, per-package test typechecks, `--no-restore` on the two CI runs followed by a stack stop. Full E2E `251-final` 1029/1029, 48.2 min (ref 49.9). Owed by CI: yarn cache hits on two runs, first green sql-lint, e2e-visual within 15 min. SC6 accepted by override (chain-d-n1 and pre-commit-eslint kept pending with reasons). Phase 252 adds the pgTAP test 79 cross-project link-audit count.
 - 2026-12-14: Phase 252 complete. 10 bug todos closed (dev-seed external_id, SUPABASE_URL, multi-choice bounds; account-access unset-variable log and SMTP pre-check; pgTAP project scoping; selector sort order; Drawer isOpen; override warn; the cold /results server crash on an expired session; intro step list; confirm-page early press). 4 deferred for v2.20 overlap. Full E2E `252-final-2` 1033/1033, 49.0 min. Review: 7 of 9 fixed (confirm page now works when the bundle fails, +1 invitation-landing test); WR-02 (expired-session refresh, needs decision) and WR-05 (stale voter selectable flags) left as todos. The container restarted mid-phase; stale raw-table DROP rules for the old Docker bridge blocked storage/rest and were removed.
+- 2026-12-14: Phase 253 complete. Test hardening (reach proof on the pathname, exact required badge, anon RLS guard scoped and error-checked, dev-seed portraits only for written candidates), tech debt (dataWriter nullability, closedReasonOf, listedElections, one catalogue reader), the Edge Functions tree lint-clean and in lint:check. The voter selectable-flags bug did not reproduce. Merged akita-ship-wip cf200e601 (stack slots, VoiceOver opt-in). `253-rebased-ref` and `253-final` both 1034/1034, identical; against 252-final-2 only invitation-landing +1. Both runs took about 61 min (49.6 before); the slowdown predates the merge and followed the container restart. 39 todos closed across the milestone.
