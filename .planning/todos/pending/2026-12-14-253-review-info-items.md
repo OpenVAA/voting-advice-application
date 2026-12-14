@@ -37,3 +37,14 @@ The phase 253 review (`.planning/milestones/v2.22-phases/253-tech-debt-test-hard
 ## Solution
 
 Fix all four with unit tests red first. IN-02 and IN-03 need targeted E2E runs (a chain covering the contestant projects; `perm-closed-project` covers all 139).
+
+## Resolution (phase 254, 2026-12-14)
+
+Plan 254-04. Each item with its commit and its proof:
+
+- **IN-01** (`5269442df`): `closedReason.ts` types the no-nomination key and `closedReasonOf`'s parameter through `ServedEntityType` from `@openvaa/app-shared`; `ClosedReasonKey` and `ClosedReasonEntityType` are gone (a grep of `apps/`, `packages/` and `tests/` found no reader of either). Type-only, so no red test is possible: proved by `yarn workspace @openvaa/frontend check` (0 errors, 0 warnings) and the unchanged `closedReason.test.ts` green.
+- **IN-02** (`dce28299a`): `getEntityUserData` takes `firstName`, `lastName` and `order` from `COLUMN_MAP` as computed keys (literal-typed, no cast), keeping `?? ''` and `order !== null`. A new case pins the entity's names to `mapRow`'s output for `first_name`, `last_name`, `sort_order` and `subtype`; red against a temporary expected map renaming `firstName` to `givenName` (`expected { … } to match object { givenName: 'Test', … }`, reverted, not committed), green on the real code.
+- **IN-03** (`26dc49800`): both reach predicates anchored to the pathname's start after at most one locale segment (`/[a-z]{2}(?:-[A-Za-z]+)?`, admitting `en`, `fi`, `sv` and a region form). Negative cases `/api/contestant/identity-provider/x`, `/api/contestant/login` and `/fi/api/contestant/login` were red (3 failed of 599) before the change and are green; the positive cases, with `/contestant/`, `/en/contestant/x` and `/fi/contestant/login` added, keep their verdicts.
+- **IN-04** (`d483da192`): a group-first `listedElections` case with `regional` and `municipal` given and `region-1` chosen expects `[regional]`. Red against a temporary `listedElections` returning `[]` whenever `elections` is given under a group-first setting (only the new case failed, 1 of 49; the old `[]` case passed, which is the gap the review named), reverted, green on the real code.
+
+Served-project proof: `tests/e2e-runs/254-04-perm-closed-project` (its chain is the whole 1034-test suite).
