@@ -200,31 +200,11 @@ FROM
       (8, 'holding angle brackets', '<x>'),
       (9, 'holding a backslash', E'a\\b'),
       (10, 'holding DEL', U&'a\007Fb'),
-      (
-        11,
-        'holding the C1 control NEL',
-        U&'a\0085b'
-      ),
-      (
-        12,
-        'holding the C1 control CSI',
-        U&'a\009Bb'
-      ),
-      (
-        13,
-        'of no-break spaces alone',
-        U&'\00A0\00A0'
-      ),
-      (
-        14,
-        'of an ideographic space alone',
-        U&'\3000'
-      ),
-      (
-        15,
-        'of a line separator alone',
-        U&'\2028'
-      ),
+      (11, 'holding the C1 control NEL', U&'a\0085b'),
+      (12, 'holding the C1 control CSI', U&'a\009Bb'),
+      (13, 'of no-break spaces alone', U&'\00A0\00A0'),
+      (14, 'of an ideographic space alone', U&'\3000'),
+      (15, 'of a line separator alone', U&'\2028'),
       (
         16,
         'of a byte-order mark and a space',

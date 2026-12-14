@@ -680,8 +680,7 @@ SELECT
 
 -- A grant updated in place: an update that leaves it a project-admin grant on the project keeps the opt-in, one that turns it into another grant ends it.
 UPDATE public.grants
-SET
-  role = 'admin'
+SET role = 'admin'
 WHERE
   user_id = test_user_id ('admin_a')
   AND scope = 'project'
@@ -696,8 +695,7 @@ SELECT
   );
 
 UPDATE public.grants
-SET
-  role = 'editor'
+SET role = 'editor'
 WHERE
   user_id = test_user_id ('admin_a')
   AND scope = 'project'
@@ -712,8 +710,7 @@ SELECT
   );
 
 UPDATE public.grants
-SET
-  role = 'admin'
+SET role = 'admin'
 WHERE
   user_id = test_user_id ('admin_a')
   AND scope = 'project'

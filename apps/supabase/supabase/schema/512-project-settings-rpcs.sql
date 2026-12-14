@@ -298,5 +298,8 @@ FROM
   service_role;
 
 CREATE TRIGGER end_admin_contact_opt_in
-AFTER DELETE OR UPDATE OF user_id, scope, role, target_id ON public.grants FOR EACH ROW
+AFTER DELETE OR UPDATE OF user_id,
+scope,
+role,
+target_id ON public.grants FOR EACH ROW
 EXECUTE FUNCTION public.end_admin_contact_opt_in ();
