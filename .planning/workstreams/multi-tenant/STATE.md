@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: ready_to_plan
-stopped_at: "Phase 267 planned (9 plans, plan check passed on the second round); its operator round is open, plans written at the ★"
-last_updated: 2026-12-14T00:28:59.021Z
+status: executing
+stopped_at: Completed 267-01-PLAN.md; 267-02 next
+last_updated: "2026-12-14T10:15:59.095Z"
 last_activity: 2026-12-14
 progress:
-  total_phases: 15
-  completed_phases: 5
-  total_plans: 23
-  completed_plans: 23
-  percent: 33
+  total_phases: 16
+  completed_phases: 6
+  total_plans: 32
+  completed_plans: 24
+  percent: 38
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: Phase 267 — 9 plans in 7 waves, checked (`267-PLAN-CHECK.md`, passed on round 2); `267-OPERATOR-ROUND.md` open, every plan written at its ★
-Status: Ready to execute (after the operator round)
+Plan: 267-02 of 9 (267-01 complete)
+Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [██████████] 96%
+Progress: [████████░░] 75%
 
 ## Accumulated Context
 
@@ -60,12 +60,16 @@ Progress: [██████████] 96%
 - 2026-12-14: Phase 266 complete. Verification passed (5/5 criteria, ACC-01 to ACC-07, `266-VERIFICATION.md`). Code review (`266-REVIEW.md`, advisory) found 1 critical, 4 warnings and 6 info items, none fixed yet. Critical CR-01: an expired, unclaimed invitation still holds its address (`inviteProjectMember` answers `duplicate`), but `admin_project_people` lists only open invitations, so the blocking row cannot be found or deleted. Warnings: WR-01 `project_domains` trigger misses verification, move and host edits; WR-02 `grant.claim` row written with no new grant and no invitation id; WR-03 a project editor gets 42501, not P0002, for a missing grant; WR-04 every 23514 maps to `invalid-locales`. Fix with `/gsd-code-review 266 --fix --ws multi-tenant`. The verifier also saw pgTAP 66 #56 and 67 #78 fail on a database left by E2E runs (whole-table audit counts that meet leftover rows); both pass on a fresh reset.
 - 2026-12-14: Phase 267 researched and planned. The operator round's ★ narrows criterion 1 (the mail sender display name is stored and answered to the mail functions, not yet set on a message) and criterion 3 (reply-to likewise); Phase 270 (EDGE-03) sets them. Q2 ★ publishes opted-in admins as `cc=` on the `mailto:` links. A13 ★ ends an opt-in when the admin's last direct project-admin grant goes. Phase 267 needs nothing from `akita-ship-wip`. Phases 265 and 268 build on XC-56 and SRV-1 and wait for them.
 - 2026-12-14: Operator answered 267's Q2 differently: opt-ins are recorded but never published; they make the admin a recipient of support-ticket notifications. Phase 270.1 Support Tickets inserted (SUP-01 to SUP-10, after 270; database, queue and form waves can start once 265 to 267 are done); its research and feedback audit are `.planning/research/multi-tenant/SUPPORT-TICKETS-AUDIT.md`, open questions at ★, not yet planned. STATIC-01, EDGE-03 (reply-to never an opted-in admin), RES-02 (support writer), 267 criteria 3–4, 273 criterion 2 and 274's dependencies amended. Operator: every other 267 item at ★; fix all 266 review findings.
+- 2026-12-14: Phase 267 plan 01 executed (`267-01-SUMMARY.md`): `@openvaa/app-shared` gains `analyticsSettings.ts` (the consent and visit-id modes, re-exported by the frontend's `analytics/modes.ts`), `features.ts` (`FEATURE_KEYWORDS = ['llm']`, the keyword pattern, `FeatureListSchema`) and `mailSettings.ts` (`isMailSenderName`); `StoredSettingsSchema` and `DynamicSettings` gain `analytics.enabled` (shipped `true`), `consentMode`, `visitIdMode`, `mail.senderName` and the public contact `admin.email` (`admin?: { email: string }`, no `copyTo`). `storedSettings.parity.test.ts` holds schema and type equal under svelte-check; both planted drifts seen red in typecheck, (a) green in vitest. Targeted runs `267-01-voter-journey` 3/3 and `267-01-voter-prefs-tracking-2` 26/26 (854/854 with its chain), delta 0, titles pinned; `267-01-voter-prefs-tracking` was interrupted (exit 143, the executor's tool limit) and is not evidence. Only the known `labelWrap` unit red.
+- Decision (267-01): the stored `admin.email` is checked by zod 4's `z.email()`; plan 03's SQL address rule must be compared with it (plan check N2). `isMailSenderName` counts code points, so plan 04's SQL uses `char_length`.
+- Decision (267-01): with the shipped `analytics.enabled: true`, the closed-project answer of `SupabaseDataProvider` carries `enabled: true`; five exact expectations in `supabaseDataProvider.test.ts` were updated in 267-01 (outside its file list; plans 05 and 08 own that file next).
+- Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
 
-Last session: 2026-12-13T23:03:45.245Z
-Stopped at: Completed 266-07-PLAN.md; phase 266 verification next
+Last session: 2026-12-14T10:15:59.078Z
+Stopped at: Completed 267-01-PLAN.md; 267-02 next
 Resume file: None
