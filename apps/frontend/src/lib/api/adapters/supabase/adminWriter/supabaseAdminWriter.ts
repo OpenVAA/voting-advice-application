@@ -137,6 +137,9 @@ const ADMIN_ENTITY_TABLES = {
   organization: 'organizations'
 } as const satisfies Record<ServedEntityType, EntityImageTable>;
 
+/** The CHECK of `projects` that refuses a locale list: empty, with a repeat or a malformed code, or without the default locale. */
+const LOCALES_CHECK = 'projects_locales_check';
+
 /**
  * What a `contestant-admin` operation resolves to: its result spread into the `success` arm, a refusal with its reason, or a failure.
  *
@@ -455,7 +458,7 @@ export interface CreateProjectOptions {
 /**
  * The outcome of creating a project: `ok` with the new project's id, or a refusal.
  *
- * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the locales are empty, repeat or misspell a code, or do not hold the default locale.
+ * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take, or a row a CHECK constraint other than the locales check refuses. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the locales are empty, repeat or misspell a code, or do not hold the default locale.
  */
 export type CreateProjectOutcome =
   | { type: 'ok'; projectId: string }
@@ -1933,8 +1936,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
           return { type: 'no-tenant-zone' };
         case REFUSAL_CODES.duplicate:
           return { type: 'host-taken' };
-        case REFUSAL_CODES.invalidLocales:
-          return { type: 'invalid-locales' };
+        case REFUSAL_CODES.checkViolation:
+          return namesConstraint(error, LOCALES_CHECK) ? { type: 'invalid-locales' } : { type: 'invalid' };
         default:
           return rpcRefusalOf(error.code);
       }
@@ -2096,6 +2099,15 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     }
     return data.length === 1 ? { type: 'ok' } : { type: 'not-deleted' };
   }
+}
+
+/**
+ * Whether a PostgREST error names one constraint, in its message or its details, where PostgreSQL puts the name of a violated constraint.
+ * @param error - The error.
+ * @param constraint - The constraint's name.
+ */
+function namesConstraint(error: { message?: string; details?: string | null }, constraint: string): boolean {
+  return [error.message, error.details].some((text) => typeof text === 'string' && text.includes(`"${constraint}"`));
 }
 
 /**
