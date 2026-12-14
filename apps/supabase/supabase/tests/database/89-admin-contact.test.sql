@@ -6,7 +6,7 @@
 --
 -- Section 3 asserts the recipients, `private.project_contact_recipients`: no API role executes it; it lists the opted-in admins in the order they opted in, then by user id; the explicit contact is not one of them; a project's list is its own; an admin whose last project-admin grant is deleted leaves the list and loses the opt-in, so an admin granted again is listed only after opting in again, while deleting another grant of theirs leaves the opt-in; an unconfirmed or placeholder address is left out.
 --
--- Section 4 asserts the public contact, `public.project_admin_contact`: the project's explicit `admin.email` when it is well-formed, else NULL, whoever has opted in; an unknown and a NULL id answer NULL; the service role reads it.
+-- Section 4 asserts the public contact, `public.project_admin_contact`: the project's explicit `admin.email` when it passes the zod address rule, else NULL, a value that would inject mailto: parameters included, whoever has opted in; an unknown and a NULL id answer NULL; the service role reads it.
 --
 -- Section 5 is the leak test: with two admins opted in, nothing anon or a project editor reads (the settings rows, get_public_app_settings, project_admin_contact with and without an explicit contact) holds either address, and both are refused the recipients and admin_project_people.
 --
@@ -28,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (88);
+  plan (98);
 
 SELECT
   create_test_data ();
@@ -758,7 +758,7 @@ SELECT
 SELECT
   reset_role ();
 
--- Values the address rule refuses: no domain dot, whitespace, two @ and more than 254 characters.
+-- Values the address rule refuses: no domain dot, whitespace, two @, more than 254 characters, and every character that would add a parameter, a recipient or a fragment to a mailto: link or step outside the zod address rule.
 CREATE FUNCTION pg_temp.contact_of (p_value jsonb) RETURNS jsonb LANGUAGE plpgsql AS $fn$
 DECLARE
   v_answer jsonb;
@@ -804,10 +804,62 @@ FROM
         to_jsonb(repeat('a', 243) || '@example.org'),
         'longer than 254 characters'
       ),
-      (6, '42'::jsonb, 'that is a number')
+      (6, '42'::jsonb, 'that is a number'),
+      (
+        7,
+        '"help@example.org?bcc=collector%40evil.example&x="'::jsonb,
+        'carrying mailto query parameters'
+      ),
+      (
+        8,
+        '"help@example.org,other@example.com"'::jsonb,
+        'naming a second recipient'
+      ),
+      (
+        9,
+        '"help@example.org#x"'::jsonb,
+        'with a fragment'
+      ),
+      (
+        10,
+        '"<help@example.org>"'::jsonb,
+        'in angle brackets'
+      ),
+      (
+        11,
+        '"\"help\"@example.org"'::jsonb,
+        'with a double quote'
+      ),
+      (
+        12,
+        '"help%40x@example.org"'::jsonb,
+        'with a percent sign'
+      ),
+      (
+        13,
+        '"hélp@example.org"'::jsonb,
+        'with a non-ASCII local part'
+      ),
+      (
+        14,
+        '"help@example.c"'::jsonb,
+        'with a one-letter top-level domain'
+      ),
+      (
+        15,
+        '"help.@example.org"'::jsonb,
+        'whose local part ends with a dot'
+      )
   ) AS v (n, value, what)
 ORDER BY
   v.n;
+
+SELECT
+  is (
+    pg_temp.contact_of ('"o''brien+vaa_1@mail.example.org"'::jsonb),
+    '{"email": "o''brien+vaa_1@mail.example.org"}'::jsonb,
+    'CONTACT: a stored contact with an apostrophe, a plus, an underscore and a subdomain is answered'
+  );
 
 SELECT
   is (
