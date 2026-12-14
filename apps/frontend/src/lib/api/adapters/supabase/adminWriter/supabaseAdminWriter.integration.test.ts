@@ -301,6 +301,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
 
       const invitationIds = invitations.rows.map((row) => row.id);
       expect(invitationIds).toContain(editorInvitationId);
+      expect(invitations.rows.find((row) => row.id === editorInvitationId)?.expired).toBe(false);
       expect(invitationIds).not.toContain(adminInvitationId);
 
       expect(await writerOf(PE, P).listProjectPeople({ page: 1 })).toEqual({ type: 'forbidden' });

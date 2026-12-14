@@ -19,12 +19,12 @@ See the documentation for detailed information on how the Data API works and how
 
 Four methods act on the project the adapter was built for (`this.projectId`):
 
-| Method                                         | What it asks                                                                                     | Reaches                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `listProjectPeople({ scope?, page })`          | One page of the project's own grants, with their holders' addresses, and of its open invitations | `admin_project_people`                           |
-| `inviteProjectMember(role, email, expiresAt?)` | An invitation of an address to the project as an `editor` or an `admin`; nothing is mailed       | `create_invitations`                             |
-| `deleteInvitation(invitationId)`               | The deletion of one open invitation                                                              | a `DELETE` on `invitations` through `scopedFrom` |
-| `revokeGrant(grantId)`                         | The removal of one grant of the project                                                          | `admin_revoke_grant`                             |
+| Method                                         | What it asks                                                                                                                | Reaches                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `listProjectPeople({ scope?, page })`          | One page of the project's own grants, with their holders' addresses, and of its unclaimed invitations, expired ones flagged | `admin_project_people`                           |
+| `inviteProjectMember(role, email, expiresAt?)` | An invitation of an address to the project as an `editor` or an `admin`; nothing is mailed                                  | `create_invitations`                             |
+| `deleteInvitation(invitationId)`               | The deletion of one unclaimed invitation, expired or not                                                                    | a `DELETE` on `invitations` through `scopedFrom` |
+| `revokeGrant(grantId)`                         | The removal of one grant of the project                                                                                     | `admin_revoke_grant`                             |
 
 Four take the projects or the account they act on as arguments and never read `this.projectId`:
 
@@ -37,18 +37,18 @@ Four take the projects or the account they act on as arguments and never read `t
 
 The outcomes and the codes they stand for (each method's TSDoc lists which of them it returns):
 
-| Outcome                    | Code                                                      |
-| -------------------------- | --------------------------------------------------------- |
-| `forbidden`                | `42501`                                                   |
-| `invalid`                  | `22023`, or an address refused before any call            |
-| `not-found`                | `P0002`                                                   |
-| `duplicate` / `host-taken` | `23505` (an open invitation of the address; a taken host) |
-| `invalid-locales`          | `23514`                                                   |
-| `invalid-label`            | `OV101`                                                   |
-| `reserved-label`           | `OV102`                                                   |
-| `no-tenant-zone`           | `OV103`                                                   |
-| `own-authority`            | `OV106`                                                   |
-| `not-deleted`              | no code: the delete matched no row the caller may delete  |
-| `failure`                  | any other code, or a reply that does not match its schema |
+| Outcome                    | Code                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `forbidden`                | `42501`                                                                        |
+| `invalid`                  | `22023`, or an address refused before any call                                 |
+| `not-found`                | `P0002`                                                                        |
+| `duplicate` / `host-taken` | `23505` (an unclaimed invitation of the address, expired or not; a taken host) |
+| `invalid-locales`          | `23514`                                                                        |
+| `invalid-label`            | `OV101`                                                                        |
+| `reserved-label`           | `OV102`                                                                        |
+| `no-tenant-zone`           | `OV103`                                                                        |
+| `own-authority`            | `OV106`                                                                        |
+| `not-deleted`              | no code: the delete matched no row the caller may delete                       |
+| `failure`                  | any other code, or a reply that does not match its schema                      |
 
 `invitations` is a project-scoped table: `scopedFrom('invitations')` adds the adapter's project to every query on it, and `scripts/assert-project-scoped-queries.mjs` holds it to that. The writer's live proof against a local stack is `adapters/supabase/adminWriter/supabaseAdminWriter.integration.test.ts`.

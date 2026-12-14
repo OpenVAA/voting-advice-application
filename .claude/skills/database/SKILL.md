@@ -366,8 +366,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `admin_project_people(project_id, scope, offset, limit)` (`511-access-rpcs.sql`): a project's
      own grants (its project-scope grants, admins included, and its entities' grants; never an account
      or global grant that reaches it) with each holder's address, NULL on the placeholder domain, and
-     its open invitations under the invitation read map (a project admin's promise only to a holder of
-     `account.manage_admins` on the account), never a code hash, a pending address or a claimant.
+     its unclaimed invitations under the invitation read map (a project admin's promise only to a holder
+     of `account.manage_admins` on the account), an expired one listed with `expired: true` because it
+     still holds `invitations_email_target_key` until deleted; never a code hash, a pending address or a
+     claimant.
      Gate: `project.manage_editors` on the project, so a project editor and an entity editor are
      `42501`; a project that does not exist is `P0002` only for a global holder; `22023` for a NULL
      project or a scope other than `project`/`entity`. `scope` filters both lists, `limit` is clamped

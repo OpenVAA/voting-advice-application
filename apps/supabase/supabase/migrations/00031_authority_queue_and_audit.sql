@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Authority, queue and audit
 --
--- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its open invitations under the invitation read map, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row. One more read, admin_pending_tasks_across, answers one page of pending tasks over every project the caller reaches or a given list, each row naming its project, ordered and paged by one query under the rules of admin_pending_tasks, a project where the caller lacks `project.edit_entities` contributing nothing and raising nothing.
+-- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its unclaimed invitations under the invitation read map, an expired one flagged, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row. One more read, admin_pending_tasks_across, answers one page of pending tasks over every project the caller reaches or a given list, each row naming its project, ordered and paged by one query under the rules of admin_pending_tasks, a project where the caller lacks `project.edit_entities` contributing nothing and raising nothing.
 --
 -- WHAT IT LEAVES. public.grant_role_permissions, public.user_can, the invitation policies, public.admin_pending_tasks, the 24 contestant actions and the three writers of entity rows, private.audit_record, private.audit_record_as and private.audit_acting_write.
 --------------------------------------------------------------------------------
@@ -542,7 +542,7 @@ GRANT
 EXECUTE ON FUNCTION public.get_user_projects () TO authenticated;
 
 --------------------------------------------------------------------------------
--- admin_project_people: a project's own grants and its open invitations, for a caller who manages its people
+-- admin_project_people: a project's own grants and its unclaimed invitations, for a caller who manages its people
 --
 -- The caller must hold `project.manage_editors` on the project, which a project admin, an account admin and a global admin do. A project editor and an entity editor are refused with 42501, because the list names the project's admins and their addresses. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else. A NULL project, or a scope filter other than `project` or `entity`, is refused with 22023.
 --
@@ -550,7 +550,7 @@ EXECUTE ON FUNCTION public.get_user_projects () TO authenticated;
 --
 -- The grants are the project's own: its project-scope grants, admins included, and the editor and admin grants on its entities. A grant that reaches the project from an account or the deployment is never listed, so a project admin does not learn the addresses of the account's or the deployment's admins. Each row is `grant_id`, `user_id`, `email`, `scope`, `role`, `target_type`, `target_id` and `created_at`, ordered project before entity, admin before editor, then by `created_at` and id. `email` is the holder's address, NULL when it is on the placeholder domain an identity provider's account is given.
 --
--- The invitations are the open ones (private.invitation_is_open) the caller could read through the table, under the read map of 305-invitations.sql: an entity editor's promise with `project.read_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, so a project admin does not see an open project admin's invitation. Each row is `id`, `scope`, `role`, `target_type`, `target_id`, `email`, `expires_at` and `created_at`, ordered by `created_at` and id. No row carries the code hash, the pending address or its time, the creator or the claimant.
+-- The invitations are the unclaimed ones the caller could read through the table, under the read map of 305-invitations.sql: an entity editor's promise with `project.read_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, so a project admin does not see an unclaimed project admin's invitation. An expired invitation is listed too, because it holds its address and target in invitations_email_target_key until it is deleted, and a new invitation for them is refused until then. Each row is `id`, `scope`, `role`, `target_type`, `target_id`, `email`, `expires_at`, `expired` (whether `expires_at` has passed) and `created_at`, ordered by `created_at` and id. No row carries the code hash, the pending address or its time, the creator or the claimant.
 --
 -- `p_scope` filters both lists. `p_limit` is clamped to 1..200 with NULL read as 50, `p_offset` to 0 and up, and each `total` counts its filtered list before paging.
 --
@@ -649,10 +649,19 @@ BEGIN
   INTO v_grants;
 
   WITH listed AS (
-    SELECT i.id, i.scope, i.role, i.target_type, i.target_id, i.email, i.expires_at, i.created_at
+    SELECT
+      i.id,
+      i.scope,
+      i.role,
+      i.target_type,
+      i.target_id,
+      i.email,
+      i.expires_at,
+      (i.expires_at IS NOT NULL AND i.expires_at <= now()) AS expired,
+      i.created_at
     FROM public.invitations i
     WHERE i.project_id = p_project_id
-      AND private.invitation_is_open(i)
+      AND i.claimed_at IS NULL
       AND (p_scope IS NULL OR i.scope = p_scope)
       AND (
         (
@@ -677,6 +686,7 @@ BEGIN
             'target_id', pi.target_id,
             'email', pi.email,
             'expires_at', pi.expires_at,
+            'expired', pi.expired,
             'created_at', pi.created_at
           )
           ORDER BY pi.created_at, pi.id
