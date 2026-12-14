@@ -25,9 +25,14 @@ The base branch (`origin/akita-ship-wip`) rewrites every Edge Function mail call
 
 No server sends feedback or contact-support mail today: both are `mailto:` links built by `getEmailUrl`; `/api/feedback` writes a row.
 
-- [x] ★ **A `cc=` on the `mailto:` links.** An admin's opt-in is consent to be **published** as a project contact, so the opted-in addresses reach anonymous clients by design (as `admin.email` and `admin.copyTo`) and nothing else does (plans 267-03, 267-08).
+- [ ] ★ (research recommendation; **the operator changed it**, see the third box) **A `cc=` on the `mailto:` links.** An admin's opt-in is consent to be **published** as a project contact, so the opted-in addresses reach anonymous clients by design (as `admin.email` and `admin.copyTo`) and nothing else does (plans 267-03, 267-08).
 - [ ] **The copies must stay private.**
   - Change: a server-side contact form that sends the mail (a new route, a rate limit, an Edge Function or SMTP from the frontend server). New scope: **stop**.
+- [x] **Operator's answer (2026-12-14): the opt-in is recorded, but an opted-in admin's address is never displayed or sent to any anonymous or user-facing client.** A separate phase of this milestone ("support tickets", number to be set) replaces contact support's `mailto:` with a support form that files a ticket like a pending task, and mails each opted-in admin a notification of every new ticket. The `mailto:` links stay as a secondary fallback only and never carry an opted-in admin's address. **The plans are written at this answer:**
+  - Plan 267-03: `private.admin_contact_opt_ins`, `set_admin_contact_opt_in`, its `contact.opt_in` audit row and the A13 trigger stay. The opted-in admins are listed by `private.project_contact_recipients(p)`, which only definer code can execute (the support-ticket phase's notification sender); no API role can. `public.project_admin_contact(p)` answers only the project's explicit `admin.email`. pgTAP 89's leak test asserts that no opted-in admin's address reaches `anon` or a project editor through any public answer, seen red on a planted public reader that answers a recipient.
+  - Plan 267-04: `adminContact` in `account_access_mail_settings` is the public contact only (`{"email": <explicit>}` or null), never an opted-in admin.
+  - Plans 267-01 and 267-08: the public type is `admin?: { email: string }` (no `copyTo`, P3). `getEmailUrl`, `Feedback.svelte` and `ContactSupport.svelte` are not changed: they read `appSettings.admin.email`, which is the public contact.
+  - **This answer narrows criterion 3's and STATIC-01's own words.** Criterion 3 reads "the project's explicit setting, else a project admin's address after that admin opted in, else the static `admin.email`"; STATIC-01 reads "2. a project admin user's address, after that admin opts in" and "Mail sent to the contact (feedback, contact support) is copied to every project admin who has opted in". At this answer the public contact is the project's explicit `admin.email`, else the static `admin.email`; the middle step no longer publishes an admin. The opt-in instead marks the admin as a recipient of the project's support-ticket notifications, which the support-ticket phase delivers; this phase stores the opt-in and the definer-only recipient list, and copies no mail. Plan 267-09 records the narrowing in `REQUIREMENTS.md` against STATIC-01 and names the support-ticket phase as its carrier.
 
 ### Q3. Does "analytics off entirely" also stop client-error `$exception` events sent to the provider? (Open Question 3)
 
@@ -39,13 +44,13 @@ No server sends feedback or contact-support mail today: both are `mailto:` links
 
 - [x] ★ **`app_settings.settings.admin.email`**, the same path as the static key it overrides, so the settings merge reads it naturally and CFG-03's parity test covers it (plans 267-01, 267-03).
 - [ ] **`app_settings.customization.contactEmail`.**
-  - Change: plan 267-01 Task 2 adds no `admin` member to `StoredSettingsSchema` and adds `contactEmail` to `storedCustomization.schema.ts` instead, and its parity test (Task 3) drops the `admin` case; plan 267-03 Task 2 reads `customization #>> '{contactEmail}'` in `private.project_admin_contact` and its pgTAP stores the address there.
+  - Change: plan 267-01 Task 2 adds no `admin` member to `StoredSettingsSchema` and adds `contactEmail` to `storedCustomization.schema.ts` instead, and its parity test (Task 3) drops the `admin` case; plan 267-03 Task 2 reads `customization #>> '{contactEmail}'` in `public.project_admin_contact` and its pgTAP stores the address there.
 
 ### Q5. Is the anonymous leak test also an E2E HTML scan? (Open Question 5)
 
 Criterion 4 reads "a test reading the anon-visible settings and responses is seen failing on a planted leak".
 
-- [x] ★ **No E2E.** pgTAP reads every anon-reachable answer as `anon` and as a project editor (the `app_settings` rows, `get_public_app_settings`, `project_admin_contact`, `admin_project_people` refused), with a planted resolver that skips the opt-in seen red (plan 267-03 Task 2); and a data-provider unit test asserts the settings the root load serializes carry only the resolver's answer (plan 267-08 Task 1). The suite's delta stays 0.
+- [x] ★ **No E2E.** pgTAP reads every anon-reachable answer as `anon` and as a project editor with project admins opted in (the `app_settings` rows, `get_public_app_settings`, `project_admin_contact`, `private.project_contact_recipients` and `admin_project_people` refused), with a planted public reader that answers an opted-in recipient seen red (plan 267-03 Task 2); and a data-provider unit test asserts the settings the root load serializes carry only the public contact's answer (plan 267-08 Task 1). The suite's delta stays 0.
 - [ ] **Also an E2E spec.** One new leaf project fetches `/`, `/contestant/login` and `/contestant/help` as anon and asserts a non-opted-in project admin's address is absent.
   - Change: plan 267-08 gains a Task 3 (a new spec, a new project in `tests/playwright.config.ts`, red first against a planted leak), the delta becomes +1 to +3, and plan 267-09's expected total moves with it.
 
@@ -71,28 +76,28 @@ Criterion 4 reads "a test reading the anon-visible settings and responses is see
 - [ ] The deployment caps what a project may choose (for example forbids `free`).
   - Change: a new deployment-wide setting and its reader in `effectiveProjection`. New scope: **stop**.
 
-### A4. Who may opt in to be the contact
+### A4. Who may opt in to support-ticket notifications
 
-- [x] ★ Only a holder of a direct `(project, admin)` grant on that project. An account or global admin is not published for a project.
+- [x] ★ Only a holder of a direct `(project, admin)` grant on that project. An account or global admin is not a recipient for a project.
 - [ ] Account and global admins reaching the project may opt in too.
-  - Change: plan 267-03 Task 1 (`set_admin_contact_opt_in`'s authority asks `project.manage_editors` instead of the direct grant) and Task 2 (the resolver's live-grant join admits account and global grants that reach the project); `89-admin-contact.test.sql` flips two assertions.
+  - Change: plan 267-03 Task 1 (`set_admin_contact_opt_in`'s authority asks `project.manage_editors` instead of the direct grant) and Task 2 (`private.project_contact_recipients`' live-grant join admits account and global grants that reach the project); `89-admin-contact.test.sql` flips two assertions.
 
-### A5. The order of opted-in admins
+### A5. The order of opted-in admins (informational after the Q2 answer)
 
-- [x] ★ By `opted_in_at`, then user id. With no explicit contact, the first is `email` and the rest `copyTo`; with one, every opted-in admin is in `copyTo`.
+- [x] ★ By `opted_in_at`, then user id. After the operator's Q2 answer this orders only the notification recipients `private.project_contact_recipients` lists; no opted-in admin is ever the public contact, so the order decides nothing a visitor sees.
 - [ ] Another order (write it here): ______
-  - Change: plan 267-03 Task 2, the resolver's `ORDER BY` and two `89` assertions.
+  - Change: plan 267-03 Task 2, the recipients' `ORDER BY` and one `89` assertion.
 
 ### A13. An opt-in ends with the admin's last direct grant on the project (plan check W4)
 
-- [x] ★ **Deleted with the grant.** An AFTER DELETE trigger on `public.grants` deletes the user's `admin_contact_opt_ins` row for a project when the deleted row was a `(project, admin)` grant on it and the user holds no other `(project, admin)` grant there. A re-granted admin is not published until they opt in again (consent is given per grant, not per person). Plan 267-03 Task 2 adds the trigger and a re-grant assertion in `89`.
+- [x] ★ **Deleted with the grant.** An AFTER DELETE trigger on `public.grants` deletes the user's `admin_contact_opt_ins` row for a project when the deleted row was a `(project, admin)` grant on it and the user holds no other `(project, admin)` grant there. A re-granted admin is not a recipient until they opt in again (consent is given per grant, not per person). Plan 267-03 Task 2 adds the trigger and a re-grant assertion in `89`.
 - [ ] **Accept it**: consent persists across a re-grant; the opt-in row stays and the live-grant join alone hides a revoked admin.
-  - Change: plan 267-03 Task 2 drops the trigger, its function and its control, and flips the re-grant assertion in `89` (the re-granted admin is published again with no new opt-in); the threat register's T-267-27 becomes `accept`.
+  - Change: plan 267-03 Task 2 drops the trigger, its function and its control, and flips the re-grant assertion in `89` (the re-granted admin is a recipient again with no new opt-in); the threat register's T-267-27 becomes `accept`.
 
-### A6. Only confirmed, non-placeholder addresses are published
+### A6. Only confirmed, non-placeholder addresses are recipients
 
 - [x] ★ An opted-in admin whose address is unconfirmed or on the identity-provider placeholder domain (`private.is_placeholder_email`) is left out.
-- [ ] Any address is published once its holder opts in.
+- [ ] Any address is a recipient once its holder opts in.
   - Change: plan 267-03 Task 2 drops two predicates and flips two `89` assertions.
 
 ### A7. The two writes are audited
@@ -147,9 +152,9 @@ Criterion 4 reads "a test reading the anon-visible settings and responses is see
 - [ ] Other names (write them here): ______
   - Change: plans 267-02 Task 2 and 267-03 Task 1 (the constraint and the writers) and `83`.
 
-### P3. Where the resolved `copyTo` lives in the type
+### P3. Where the project's contact lives in the type
 
-- [x] ★ `DynamicSettings` gains an optional `admin?: { email: string; copyTo?: Array<string> }` with no shipped default. `email` is required whenever the member is present (the resolver always sets it, and an optional `email` would make `{ ...staticSettings, ...dynamicSettings }` unassignable to `AppSettings`). `copyTo` is documented as resolved and never stored, `StoredSettingsSchema.admin` accepts `email` alone, and the parity test compares the stored `admin` with `Partial<Omit<..., 'copyTo'>>` of the type's.
+- [x] ★ (revised for the operator's Q2 answer: no `copyTo`) `DynamicSettings` gains an optional `admin?: { email: string }` with no shipped default. `email` is required whenever the member is present (the public contact always sets it, and an optional `email` would make `{ ...staticSettings, ...dynamicSettings }` unassignable to `AppSettings`). `StoredSettingsSchema.admin` accepts `email` alone (an `admin.copyTo` is an unknown key and refused), and the parity test compares the stored `admin` with `Partial<NonNullable<DynamicSettings['admin']>>`.
 - [ ] A frontend-only intersection on `AppSettings`.
   - Change: plan 267-01 Tasks 2 and 3 and plan 267-08 Task 1 (`lib/types/global.d.ts` instead of `dynamicSettings.type.ts`).
 
