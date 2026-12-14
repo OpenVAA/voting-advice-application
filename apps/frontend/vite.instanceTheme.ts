@@ -1,5 +1,11 @@
 import { resolve } from 'node:path';
-import { deriveTheme, THEME_VARIABLES, themeDeclarations } from '@openvaa/app-shared';
+import {
+  deriveTheme,
+  EMOJI_FONT_STACK,
+  SERIF_FONT_STACK,
+  THEME_VARIABLES,
+  themeDeclarations
+} from '@openvaa/app-shared';
 import type { StaticSettings, ThemeScheme } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
 
@@ -12,11 +18,8 @@ const DAISYUI_PREFIX = '--color-';
 /** The selector of the rule holding the dark custom variables when the system prefers dark and no theme is set, the condition daisyUI's `prefersdark` theme applies under. */
 const PREFERS_DARK_ROOT = ':root:not([data-theme])';
 
-/** The fallback families written after the first family of `--font-base` for a serif font, before the emoji families. */
-const SERIF_FALLBACK = "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif, ";
-
 /** The first emoji family of `--font-base`, where its fallback list ends. */
-const FIRST_EMOJI_FAMILY = "'Apple Color Emoji'";
+const FIRST_EMOJI_FAMILY = EMOJI_FONT_STACK.split(',')[0];
 
 /** A span of text in a string. */
 type Span = { start: number; end: number };
@@ -217,7 +220,7 @@ function applyFont(css: string, font: ThemeSettings['font']): string {
     const emoji = rest.indexOf(FIRST_EMOJI_FAMILY);
     if (emoji === -1)
       throw new Error(`app.css --font-base must end with the emoji families from ${FIRST_EMOJI_FAMILY}`);
-    rest = `, ${SERIF_FALLBACK}${rest.slice(emoji)}`;
+    rest = `, ${SERIF_FONT_STACK}, ${rest.slice(emoji)}`;
   }
   const newValue = `${value.slice(0, family.index)}'${font.name}'${rest}`;
   if (newValue === value) return css;
