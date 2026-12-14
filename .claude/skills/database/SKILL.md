@@ -364,7 +364,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      it) and pinned equal to `user_can` per identity in `84-user-projects.test.sql`. `[]` for a caller
      who reaches nothing. Executable by `authenticated` alone (anon and the service role have no caller).
    - `admin_project_people(project_id, scope, offset, limit)` (`511-access-rpcs.sql`): a project's
-     own grants (its project-scope grants, admins included, and its entities' grants; never an account
+     own grants (its project-scope grants, admins included, and its entities' editor grants; never an
+     entity admin's grant, which the matrix makes inert and no one revokes, nor an account
      or global grant that reaches it) with each holder's address, NULL on the placeholder domain, and
      its unclaimed invitations under the invitation read map (a project admin's promise only to a holder
      of `account.manage_admins` on the account), an expired one listed with `expired: true` because it
