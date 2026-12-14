@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { AssetUrlSchema, FontNameSchema } from './cssSafe.schema';
-import { formatContrastFailure } from './theme/contrastPairs';
-import { deriveTheme, ThemeContrastError } from './theme/deriveTheme';
 import { ThemeInputSchema } from './theme/themeInput.schema';
-import type { ThemeInput } from './theme/themeKeys';
+import { reportThemeContrastFailures } from './theme/validateCustomization';
 
 /**
  * One element of `supportedLocales`.
@@ -85,7 +83,7 @@ export const StaticSettingsSchema = z
      *
      * Every palette must pass the WCAG 2.1 AA contrast pairs of `THEME_CONTRAST_PAIRS`; brand colours and overrides are never adjusted, so a failing pair fails validation, naming the scheme, the pair and the ratio.
      */
-    colors: ThemeInputSchema.superRefine(reportContrastFailures),
+    colors: ThemeInputSchema.superRefine(reportThemeContrastFailures),
     /**
      * The main font used in the application. Fallback sans-serif and emoji fonts will be added automatically.
      */
@@ -134,23 +132,3 @@ export const StaticSettingsSchema = z
       .optional()
   })
   .readonly();
-
-/**
- * Add one issue per contrast failure of the theme `colors` derive, at the path of the failing scheme. Colours that fail the shape or hex checks are left to those checks' own issues.
- * @param colors - The colour inputs.
- * @param context - The refinement context.
- */
-function reportContrastFailures(colors: ThemeInput, context: z.RefinementCtx): void {
-  if (!ThemeInputSchema.safeParse(colors).success) return;
-  try {
-    deriveTheme(colors);
-  } catch (error) {
-    if (!(error instanceof ThemeContrastError)) throw error;
-    for (const failure of error.failures)
-      context.addIssue({
-        code: 'custom',
-        path: [failure.scheme === 'light' ? 'light' : 'dark'],
-        message: formatContrastFailure(failure)
-      });
-  }
-}
