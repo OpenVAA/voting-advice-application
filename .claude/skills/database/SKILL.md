@@ -378,13 +378,18 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    - `get_public_app_settings(project_id)` (`106-app-settings.sql`) is the one of them **no policy
      reaches**. The frontend adapter calls it when the caller can read no `app_settings` row of a
      project that is closed for voters, which is the normal state while contestants register. It
-     answers one `jsonb` object holding exactly `access.contestantApp`, `access.contestantEditing`,
-     `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as stored when its shape is one
-     the frontend's parse accepts and otherwise the string `"invalid"`, and the same all-null object for a
-     project with no row, a project that declares nothing and an id that names no project.
+     answers one `jsonb` object holding exactly four settings values, `access.contestantApp`,
+     `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents`, each as
+     stored when its shape is one the frontend's parse accepts and otherwise the string `"invalid"`; and a
+     `customization` object holding exactly the five branding members of the `customization` column,
+     `theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, each as stored when it is an object
+     (the two images also when it is a JSON null) and otherwise `"invalid"`, so the entry screens of a
+     closed project can be branded. The translation overrides, the FAQ and the posters stay out: they may
+     hold unpublished content. It answers the same all-null object for a project with no row, a project
+     that declares nothing and an id that names no project.
      `anon_select_app_settings` is not widened by it. A later anon-readable value is added as a member
      of that object, at its storage path, never as a second function.
-     `38-get-public-app-settings.test.sql` pins the surface.
+     `38-get-public-app-settings.test.sql` pins the surface, the key set at every level included.
 
 5. **Standard 5-policy pattern** for project-scoped content tables:
    - `anon_select_{table}` -- USING (`project_open_for_voters(project_id)`) TO anon
