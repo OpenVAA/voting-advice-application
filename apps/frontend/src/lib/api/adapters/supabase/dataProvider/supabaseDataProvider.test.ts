@@ -312,9 +312,8 @@ describe('SupabaseDataProvider', () => {
       };
 
       await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({
-        trackEvents: true,
-        enabled: false,
-        consentMode: 'free'
+        settings: { trackEvents: true, enabled: false, consentMode: 'free' },
+        issues: []
       });
       expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
       expect(mockSupabase.rpc).toHaveBeenCalledWith('get_public_app_settings', { p_project_id: 'p-2' });
@@ -326,7 +325,7 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
 
-      await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({});
+      await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({ settings: {}, issues: [] });
     });
 
     it('answers {} when a member is answered "invalid" beside a switch that is on', async () => {
@@ -335,9 +334,11 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
 
-      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+      const { result, records } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
 
-      expect(result).toEqual({});
+      expect(result).toEqual({ settings: {}, issues: [{ path: 'analytics.visitIdMode' }] });
+      // The refusal is answered to the caller, which decides when to report it.
+      expect(records).toHaveLength(0);
     });
 
     it.each([
@@ -348,7 +349,7 @@ describe('SupabaseDataProvider', () => {
 
       const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
 
-      expect(result).toEqual({ enabled: false });
+      expect(result.settings).toEqual({ enabled: false });
     });
 
     it('answers the switch off when the switch itself is answered "invalid"', async () => {
@@ -359,7 +360,7 @@ describe('SupabaseDataProvider', () => {
 
       const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
 
-      expect(result).toEqual({ enabled: false });
+      expect(result.settings).toEqual({ enabled: false });
     });
 
     it('throws on an RPC error, naming the method', async () => {

@@ -476,7 +476,7 @@ describe("relay: the project's analytics switch", () => {
         locale: 'en',
         defaultLocale: 'en'
       });
-      return (project) => provider.getPublicAnalyticsSettings(project);
+      return async (project) => (await provider.getPublicAnalyticsSettings(project)).settings;
     }
 
     it.each([

@@ -6,7 +6,8 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProjectAnalyticsSource, DEFAULT_FIRST_READ_TIMEOUT_MS } from './projectAnalytics';
+import { createProjectAnalyticsSource, createReportingRead, DEFAULT_FIRST_READ_TIMEOUT_MS } from './projectAnalytics';
+import type { ParseIssue } from '#lib/api/adapters/supabase/utils/parseOutcome.type.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 
 let clock = 0;
@@ -168,5 +169,74 @@ describe('createProjectAnalyticsSource', () => {
       expect(await source.settingsFor('p1')).toEqual({ enabled: false });
       expect(read).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('createReportingRead', () => {
+  /** The issues of a refused consent mode. */
+  const MODE: Array<ParseIssue> = [{ path: 'analytics.consentMode' }];
+  /** The issues of a refused visit-id mode. */
+  const VISIT: Array<ParseIssue> = [{ path: 'analytics.visitIdMode' }];
+
+  /**
+   * A reporting read over a source that answers the given issues in turn, with the reports it made.
+   * @param answers - The issues of each read, in order; each read answers `{ enabled: false }`.
+   */
+  function reading(...answers: Array<Array<ParseIssue>>) {
+    const report = vi.fn<(project: string, issues: Array<ParseIssue>) => void>();
+    const queue = [...answers];
+    const read = createReportingRead(
+      async () => ({ settings: { enabled: false }, issues: queue.shift() ?? [] }),
+      report
+    );
+    return { read, report };
+  }
+
+  it('answers the settings the source read', async () => {
+    const { read } = reading([]);
+
+    await expect(read('p-1')).resolves.toEqual({ enabled: false });
+  });
+
+  it('reports a refusal once while it stays the same across reads', async () => {
+    const { read, report } = reading(MODE, MODE, MODE);
+
+    for (let i = 0; i < 3; i++) await read('p-1');
+
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith('p-1', MODE);
+  });
+
+  it('reports again when what is refused changes, and when a refusal returns after a clean read', async () => {
+    const { read, report } = reading(MODE, VISIT, [], VISIT);
+
+    for (let i = 0; i < 4; i++) await read('p-1');
+
+    expect(report.mock.calls).toEqual([
+      ['p-1', MODE],
+      ['p-1', VISIT],
+      ['p-1', VISIT]
+    ]);
+  });
+
+  it('reports nothing for a project whose settings are clean', async () => {
+    const { read, report } = reading([], []);
+
+    await read('p-1');
+    await read('p-1');
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("keeps each project's last refusal apart", async () => {
+    const { read, report } = reading(MODE, MODE);
+
+    await read('p-1');
+    await read('p-2');
+
+    expect(report.mock.calls).toEqual([
+      ['p-1', MODE],
+      ['p-2', MODE]
+    ]);
   });
 });

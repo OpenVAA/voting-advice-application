@@ -51,6 +51,7 @@ import type {
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type { ParseIssue } from '../utils/parseOutcome.type';
 import type {
   GetQuestionsPayload,
   InternalFlatNomination,
@@ -174,25 +175,31 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
-   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the whole answer `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
+   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the settings `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
    * A method of the Supabase provider alone, read by the server's analytics memo. It reads the project the caller names rather than this provider's own, because the memo is keyed by the project each request was stamped with.
+   *
+   * A refusal is not reported here: the memo reads each project once a minute for the life of the process, so it reports the returned `issues` itself, once for each change.
    * @param projectId - The project to read.
+   * @returns The settings, and the issues of what the parse refused, empty when nothing was.
    * @throws When the RPC fails or answers something that is not an object.
    */
-  async getPublicAnalyticsSettings(projectId: string): Promise<NonNullable<StoredSettings['analytics']>> {
+  async getPublicAnalyticsSettings(
+    projectId: string
+  ): Promise<{ settings: NonNullable<StoredSettings['analytics']>; issues: Array<ParseIssue> }> {
     const { data, error } = await this.supabase.rpc('get_public_app_settings', { p_project_id: projectId });
     if (error) throw new Error(`getPublicAnalyticsSettings: ${error.message}`);
     if (!isPlainObject(data)) {
       throw new Error('getPublicAnalyticsSettings: get_public_app_settings returned a non-object');
     }
     const analytics = storedPublicSettings(data).analytics;
-    const { value } = parseWithPartialPreserve<StoredSettings>(
+    const { value, issues = [] } = parseWithPartialPreserve<StoredSettings>(
       StoredSettingsSchema,
       { analytics },
       { column: 'app_settings.settings' },
-      SETTINGS_PARSE_FAILURE_MESSAGE
+      SETTINGS_PARSE_FAILURE_MESSAGE,
+      { report: false }
     );
-    return holdAnalyticsSwitch(analytics, value?.analytics) ?? {};
+    return { settings: holdAnalyticsSwitch(analytics, value?.analytics) ?? {}, issues };
   }
 
   /**
