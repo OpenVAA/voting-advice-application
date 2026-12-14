@@ -7,7 +7,14 @@ import {
   test
 } from '../../fixtures/admin/adminQuestions.fixture';
 import { TIMEOUTS } from '../../helpers';
-import { LIST_TEST_IDS, OWNED, OWNED_QUESTIONS, ownedCategory, ownedQuestion } from '../../utils/adminQuestionsData';
+import {
+  LIST_TEST_IDS,
+  OWNED,
+  OWNED_QUESTIONS,
+  ownedCategory,
+  ownedExternalId,
+  ownedQuestion
+} from '../../utils/adminQuestionsData';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { OwnedIds, Persona } from '../../fixtures/admin/adminQuestions.fixture';
@@ -24,11 +31,13 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - `filters:` the election, constituency, entity-type, category-type and status filters each narrow the list alone, the total line says how many are shown, the address keeps the filter across a reload, and Clear filters restores the whole list.
  * - `publish:` a draft question that is not ready has a Publish button marked disabled that stays focusable and is described by its readiness line; a ready draft in a draft category is published, reads as hidden by its category, and is unpublished back to Draft, the focus staying on the one toggle whose label flips and the banner stating each outcome; publishing a draft category opens a dialog stating how many questions it makes visible and how many drafts stay hidden, and Cancel changes nothing; a category whose questions are all drafts is published and unpublished through its dialogs; with the Status filter set, a question that leaves the list moves focus to its category heading and the banner says it is no longer listed.
  * - `admin-questions-publish-category-dialog` and `admin-questions-unpublish-category-dialog`: the two category dialogs open, scanned in both themes.
+ * - `delete:` the delete dialog of an answered base question names its candidate and party answers and their total, offers Unpublish instead and keeps its confirm disabled until the external id is typed, and Cancel changes nothing; an owned draft question is deleted after its external id is typed, focus moving to its category heading; Unpublish instead unpublishes an owned published question and closes the dialog; Delete category on a category that still holds questions explains why it cannot be deleted; an empty owned category is deleted through its dialog, focus moving to the next category heading.
+ * - `admin-questions-delete-question-dialog`, `admin-questions-delete-category-dialog` and `admin-questions-category-not-deletable-dialog`: the three delete dialogs open on owned rows, scanned in both themes.
  * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft, so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; categories a test creates through the page carry the `[admin-questions]` marker in their English name. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. The one write on base rows is their display order, which a saved reorder renumbers: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft, so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. The one write on base rows is their display order, which a saved reorder renumbers: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -402,6 +411,241 @@ test.describe("the Admin App's question list", () => {
       proveReach: async (page) => {
         await expect(createAdminQuestionsList(page).dialog()).toContainText(
           fillMessage(messageOf(MESSAGES, 'unpublish.categoryTitle'), { category: ownedCategory('cat-b').name.en })
+        );
+      }
+    },
+    test
+  );
+
+  test('delete: the dialog for an answered base question names its candidate and party answers, offers Unpublish instead, and Cancel changes nothing', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const answered = await adminQuestions.baseAnsweredQuestion();
+    const counts = await adminQuestions.answerCounts(answered.id);
+    expect(counts.candidates).toBeGreaterThan(0);
+    const draftBefore = await adminQuestions.storedDraft(answered.id);
+    expect(draftBefore).toBe(false);
+    const row = list.row(list.section(answered.categoryId), answered.name);
+    const opener = list.rowDelete(row);
+
+    const dialog = await list.openDelete(row);
+    await expect(dialog).toContainText(
+      fillMessage(messageOf(MESSAGES, 'delete.questionTitle'), { question: answered.name })
+    );
+    await expect(dialog).toContainText(
+      selectedMessageOf(MESSAGES, 'delete.questionAnswers', {
+        total: counts.candidates + counts.organizations,
+        candidates: counts.candidates,
+        parties: counts.organizations
+      })
+    );
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'delete.unpublishOffer'));
+    await expect(dialog.getByTestId(LIST_TEST_IDS.deleteUnpublishInstead)).toHaveAccessibleName(
+      messageOf(MESSAGES, 'delete.unpublishInstead')
+    );
+    const confirm = dialog.getByTestId(LIST_TEST_IDS.deleteConfirm);
+    await expect(confirm).toHaveAccessibleName(messageOf(MESSAGES, 'delete.questionConfirm'));
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await dialog.getByRole('textbox').fill(answered.externalId);
+    await expect(confirm).not.toHaveAttribute('aria-disabled', 'true');
+
+    await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await list.expectFocused(opener);
+    expect(await adminQuestions.questionExists(answered.id)).toBe(true);
+    expect(await adminQuestions.storedDraft(answered.id)).toBe(draftBefore);
+    expect(await adminQuestions.answerCounts(answered.id)).toEqual(counts);
+  });
+
+  test('delete: an owned draft question is deleted after its external id is typed', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const name = ownedQuestion('q-ready').name.en;
+    const id = owned.questions['q-ready'];
+    const categoryA = list.section(owned.categories['cat-a']);
+    const dialog = await list.openDelete(list.row(categoryA, name));
+    await expect(dialog).toContainText(fillMessage(messageOf(MESSAGES, 'delete.questionTitle'), { question: name }));
+    await expect(dialog).toContainText(
+      selectedMessageOf(MESSAGES, 'delete.questionAnswers', { total: 0, candidates: 0, parties: 0 })
+    );
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'delete.alreadyDraft'));
+    await expect(dialog.getByTestId(LIST_TEST_IDS.deleteUnpublishInstead)).toHaveCount(0);
+
+    const confirm = dialog.getByTestId(LIST_TEST_IDS.deleteConfirm);
+    const phrase = dialog.getByRole('textbox');
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await phrase.fill(`${ownedExternalId('q-ready')}-wrong`);
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await phrase.fill(ownedExternalId('q-ready'));
+    await expect(confirm).not.toHaveAttribute('aria-disabled', 'true');
+
+    await confirm.click();
+    await expect(dialog).toHaveCount(0, { timeout: TIMEOUTS.page });
+    await expect(list.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'delete.questionDone'), { question: name })
+    );
+    await expect(list.rowsNamed(name)).toHaveCount(0);
+    await list.expectFocused(list.heading(categoryA));
+    expect(await adminQuestions.questionExists(id)).toBe(false);
+  });
+
+  test('delete: Unpublish instead unpublishes an owned published question and closes the dialog', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const name = ownedQuestion('q-published-1').name.en;
+    const id = owned.questions['q-published-1'];
+    expect(await adminQuestions.storedDraft(id)).toBe(false);
+    const dialog = await list.openDelete(list.row(list.section(owned.categories['cat-a']), name));
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'delete.unpublishOffer'));
+    await dialog.getByTestId(LIST_TEST_IDS.deleteUnpublishInstead).click();
+    await expect(dialog).toHaveCount(0, { timeout: TIMEOUTS.page });
+    await expect(list.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'unpublish.questionDone'), { question: name })
+    );
+    await expect(await list.statusOf(list.rowsNamed(name))).toContainText(messageOf(MESSAGES, 'status.draft'));
+    expect(await adminQuestions.storedDraft(id)).toBe(true);
+    expect(await adminQuestions.questionExists(id)).toBe(true);
+  });
+
+  test('delete: a category that still holds questions cannot be deleted and the dialog says why', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const categoryId = owned.categories['cat-a'];
+    const category = ownedCategory('cat-a');
+    const opener = list.categoryDelete(categoryId);
+    await expect(opener).toHaveAccessibleName(messageOf(MESSAGES, 'category.delete'));
+    const dialog = await list.openCategoryDelete(categoryId);
+    await expect(dialog).toHaveAttribute('data-testid', LIST_TEST_IDS.categoryNotDeletable);
+    await expect(dialog).toContainText(
+      fillMessage(messageOf(MESSAGES, 'delete.categoryBlockedTitle'), { category: category.name.en })
+    );
+    await expect(dialog).toContainText(
+      selectedMessageOf(MESSAGES, 'delete.categoryBlockedBody', { count: category.questions.length })
+    );
+    // The kit's modal carries its own close-dialog icon button beside the action row, which holds the one Close.
+    const buttons = dialog.getByRole('button');
+    await expect(buttons).toHaveCount(2);
+    const close = dialog.getByTestId(LIST_TEST_IDS.categoryNotDeletableClose);
+    await expect(close).toHaveAccessibleName(messageOf('common', 'close'));
+    await expect(dialog.getByRole('button', { name: messageOf('common', 'closeDialog'), exact: true })).toHaveCount(1);
+
+    await close.click();
+    await expect(dialog).toHaveCount(0);
+    await list.expectFocused(opener);
+    expect(await adminQuestions.categoryExists(categoryId)).toBe(true);
+  });
+
+  test('delete: an empty owned category is deleted through its dialog', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+
+    const categoryId = owned.categories['cat-empty'];
+    const category = ownedCategory('cat-empty');
+    expect(category.questions).toHaveLength(0);
+    const dialog = await list.openCategoryDelete(categoryId);
+    await expect(dialog).toContainText(
+      fillMessage(messageOf(MESSAGES, 'delete.categoryTitle'), { category: category.name.en })
+    );
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'delete.categoryBody'));
+    const confirm = dialog.getByTestId(LIST_TEST_IDS.deleteCategoryConfirm);
+    await expect(confirm).toHaveAccessibleName(messageOf(MESSAGES, 'delete.categoryConfirm'));
+
+    await confirm.click();
+    await expect(dialog).toHaveCount(0, { timeout: TIMEOUTS.page });
+    await expect(list.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'delete.categoryDone'), { category: category.name.en })
+    );
+    await expect(list.section(categoryId)).toHaveCount(0);
+    await list.expectFocused(list.heading(list.section(owned.categories['cat-info'])));
+    expect(await adminQuestions.categoryExists(categoryId)).toBe(false);
+  });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-delete-question-dialog',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.deleteConfirm,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await list.goto();
+        await list.expectLoaded();
+        await list.openDelete(list.row(list.section(owned.categories['cat-a']), ownedQuestion('q-ready').name.en));
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionsList(page).dialog()).toContainText(
+          fillMessage(messageOf(MESSAGES, 'delete.questionTitle'), { question: ownedQuestion('q-ready').name.en })
+        );
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-delete-category-dialog',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.deleteCategoryConfirm,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await list.goto();
+        await list.expectLoaded();
+        await list.openCategoryDelete(owned.categories['cat-empty']);
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionsList(page).dialog()).toContainText(
+          fillMessage(messageOf(MESSAGES, 'delete.categoryTitle'), { category: ownedCategory('cat-empty').name.en })
+        );
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-category-not-deletable-dialog',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.categoryNotDeletable,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await list.goto();
+        await list.expectLoaded();
+        await list.openCategoryDelete(owned.categories['cat-a']);
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionsList(page).dialog()).toContainText(
+          fillMessage(messageOf(MESSAGES, 'delete.categoryBlockedTitle'), { category: ownedCategory('cat-a').name.en })
         );
       }
     },

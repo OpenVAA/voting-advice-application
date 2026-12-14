@@ -19,6 +19,7 @@
  *       - `baseAnsweredQuestion()` — the first base question by external id that a candidate has answered, with its candidate and party answer counts.
  *       - `answerCounts(questionId)` — how many candidates and parties of the project have answered a question.
  *       - `storedDraft(id)` — the stored `draft` flag of a question or category of the project.
+ *       - `questionExists(id)`, `categoryExists(id)` — whether the project holds a question or a category of this id.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
@@ -68,6 +69,7 @@ export interface AnswerCounts {
 export interface AnsweredQuestion extends AnswerCounts {
   readonly id: string;
   readonly categoryId: string;
+  readonly externalId: string;
   /** The question's English name, as the list shows it in English. */
   readonly name: string;
 }
@@ -416,6 +418,7 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
         return {
           id: question.id,
           categoryId: question.category_id,
+          externalId: String(question.external_id),
           name,
           candidates,
           organizations: sets.organizations.filter((keys) => keys.has(question.id)).length
@@ -438,6 +441,14 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
         if (row) return row.draft;
       }
       throw new Error(`${STEP}: no question or category ${id} in the project`);
+    },
+
+    async questionExists(id: string): Promise<boolean> {
+      return (await admin.rows<{ id: string }>('questions', 'id')).some((row) => row.id === id);
+    },
+
+    async categoryExists(id: string): Promise<boolean> {
+      return (await admin.rows<{ id: string }>('question_categories', 'id')).some((row) => row.id === id);
     }
   };
 }
@@ -603,6 +614,32 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
     /** Press a category's publish toggle and wait for the dialog it opens. */
     async toggleCategory(categoryId: string): Promise<Locator> {
       await this.categoryToggle(categoryId).click();
+      const dialog = this.dialog();
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      return dialog;
+    },
+
+    /** The Delete button of a row. */
+    rowDelete(row: Locator): Locator {
+      return row.getByTestId(LIST_TEST_IDS.rowDelete);
+    },
+
+    /** Press a row's Delete and wait for the dialog it opens. */
+    async openDelete(row: Locator): Promise<Locator> {
+      await this.rowDelete(row).click();
+      const dialog = this.dialog();
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      return dialog;
+    },
+
+    /** The Delete category button of a category. */
+    categoryDelete(categoryId: string): Locator {
+      return this.section(categoryId).getByTestId(LIST_TEST_IDS.categoryDelete);
+    },
+
+    /** Press a category's Delete category and wait for the dialog it opens. */
+    async openCategoryDelete(categoryId: string): Promise<Locator> {
+      await this.categoryDelete(categoryId).click();
       const dialog = this.dialog();
       await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
       return dialog;
