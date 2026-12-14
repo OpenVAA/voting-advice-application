@@ -28,7 +28,7 @@ import { effectiveModes } from '#lib/analytics/effectiveProjection.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
 import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
-import { readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
+import { isSameOriginRequest, readSameOriginJson } from '#lib/server/http/sameOriginJson.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { WireEvent } from '#lib/analytics/events.schema.ts';
@@ -68,7 +68,7 @@ export type RelayStatus = 204 | 400 | 403 | 413 | 415;
 /**
  * Judge one usage request and queue the events it carries.
  *
- * The steps run in order and each returns as soon as it decides: provider `none`, the project's analytics switch, `Sec-GPC`, same origin, media type and size, the batch, the rebuilt events, the queue.
+ * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, the project's analytics switch, media type and size, the batch, the rebuilt events, the queue. The two header checks come before the switch because they read no body and no project state, so a request they refuse waits on no settings read.
  *
  * @param input - The request, the server's own origin, and the project and host to stamp the events with.
  * @param deps - The configuration, the queue's `enqueue`, the project's stored analytics settings and an optional clock.
@@ -81,11 +81,13 @@ export async function relay(
   // Nothing is kept, so nothing of the request is read.
   if (config.provider === 'none') return 204;
 
-  // A project with analytics off, or whose settings are not known, keeps nothing, so nothing of the request is read.
+  if (request.headers.get('sec-gpc') !== null) return 204;
+  if (!isSameOriginRequest(request.headers, origin)) return 403;
+
+  // A project with analytics off, or whose settings are not known, keeps nothing, so nothing more of the request is read.
   const projectSettings = await settingsFor(project);
   if (projectSettings === undefined || projectSettings.enabled === false) return 204;
 
-  if (request.headers.get('sec-gpc') !== null) return 204;
   const body = await readSameOriginJson(request, origin, MAX_BODY_BYTES);
   if ('status' in body) return body.status;
   const batch = parseBatch(body.json);

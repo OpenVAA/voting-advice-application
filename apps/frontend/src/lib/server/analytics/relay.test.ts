@@ -381,7 +381,7 @@ describe("relay: the project's analytics switch", () => {
     expect(off.calls).toEqual([]);
   });
 
-  it('with the switch off, answers 204 and reads nothing of the request, its body included', async () => {
+  it('with the switch off, answers 204 and reads only the headers of the request, never its body', async () => {
     const { request, read } = watchedRequest();
     const enqueue = vi.fn(() => 0);
     const status = await relay(
@@ -390,7 +390,29 @@ describe("relay: the project's analytics switch", () => {
     );
     expect(status).toBe(204);
     expect(enqueue).not.toHaveBeenCalled();
-    expect(read).toEqual([]);
+    expect(read).toEqual(['headers']);
+  });
+
+  it('answers 403 to a cross-origin request whatever the project stores, without asking for its settings', async () => {
+    const settingsFor = vi.fn(storing({ enabled: false }));
+    const { status, calls } = await call(
+      validRequest({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }),
+      LOG_CONFIG,
+      relay,
+      STAMP,
+      settingsFor
+    );
+    expect(status).toBe(403);
+    expect(calls).toEqual([]);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it('answers a request that carries Sec-GPC without asking for the project settings', async () => {
+    const settingsFor = vi.fn(storing({ enabled: true }));
+    const { status, calls } = await call(validRequest({ 'sec-gpc': '1' }), LOG_CONFIG, relay, STAMP, settingsFor);
+    expect(status).toBe(204);
+    expect(calls).toEqual([]);
+    expect(settingsFor).not.toHaveBeenCalled();
   });
 
   it('control: the same watched request with the switch on is read and queued', async () => {
@@ -404,7 +426,7 @@ describe("relay: the project's analytics switch", () => {
     expect(read.some((name) => BODY_MEMBERS.includes(name))).toBe(true);
   });
 
-  it('treats a project whose settings were never read as off: 204, nothing queued, nothing read', async () => {
+  it('treats a project whose settings were never read as off: 204, nothing queued, nothing but the headers read', async () => {
     const { request, read } = watchedRequest();
     const enqueue = vi.fn(() => 0);
     const status = await relay(
@@ -413,7 +435,7 @@ describe("relay: the project's analytics switch", () => {
     );
     expect(status).toBe(204);
     expect(enqueue).not.toHaveBeenCalled();
-    expect(read).toEqual([]);
+    expect(read).toEqual(['headers']);
   });
 
   it('asks for the settings of the project it was handed, and asks nothing when the provider is none', async () => {
