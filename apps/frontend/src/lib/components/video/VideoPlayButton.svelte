@@ -32,7 +32,7 @@ The button has no visible text: `text` is its accessible name and tooltip. A dis
   {onclick}
   {...concatClass(
     restProps,
-    'absolute inset-0 z-20 m-auto flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-black/60 text-white shadow-lg transition-opacity hover:bg-black/75 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-50'
+    'absolute inset-0 z-20 m-auto flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-black/60 text-white shadow-lg ring-2 ring-white transition-opacity hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-default disabled:opacity-50'
   )}>
   <Icon name="play" size={null} class="h-[3rem] w-[3rem]" />
 </button>
