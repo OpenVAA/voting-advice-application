@@ -132,6 +132,10 @@
     {
       "file": "00032_merge_question_custom_data_locale.sql",
       "sha256": "84201adbca3cec9084ca5d0b29dcd62996199e531d8059261bcf57315708a366"
+    },
+    {
+      "file": "00033_public_branding.sql",
+      "sha256": "a595525abed4b1610d0c56f622cadbec2202d31803407e1c01a2e0e3261d03df"
     }
   ]
 }

@@ -258,7 +258,12 @@ SELECT
       FROM
         jsonb_object_keys(get_public_app_settings (test_id ('project_b'))) k
     ),
-    ARRAY['access', 'analytics', 'contestantApp', 'customization'],
+    ARRAY[
+      'access',
+      'analytics',
+      'contestantApp',
+      'customization'
+    ],
     'the answer has exactly the top-level keys access, analytics, contestantApp and customization, so no unrelated root is reachable'
   );
 
@@ -277,7 +282,13 @@ SELECT
           get_public_app_settings (test_id ('project_b')) -> 'customization'
         ) k
     ),
-    ARRAY['favicon', 'font', 'publisherLogo', 'publisherName', 'theme'],
+    ARRAY[
+      'favicon',
+      'font',
+      'publisherLogo',
+      'publisherName',
+      'theme'
+    ],
     'the customization member has exactly the keys favicon, font, publisherLogo, publisherName and theme'
   );
 
