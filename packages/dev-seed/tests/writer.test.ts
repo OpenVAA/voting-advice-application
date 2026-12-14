@@ -422,7 +422,10 @@ describe('Writer', () => {
           async (id: string, _ext: string, filename: string) => `test-project/candidates/${id}/${filename}`
         );
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         expect(instance.uploadPortrait).toHaveBeenCalledTimes(3);
         expect(instance.updateCandidateImage).toHaveBeenCalledTimes(3);
@@ -458,7 +461,10 @@ describe('Writer', () => {
           async (id: string, _ext: string, filename: string) => `test-project/candidates/${id}/${filename}`
         );
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         const filenames = instance.uploadPortrait.mock.calls.map((call: Array<unknown>) => call[2]);
         expect(filenames).toHaveLength(2);
@@ -474,7 +480,10 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValueOnce('test-path');
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         const updateCalls = instance.updateCandidateImage.mock.calls;
         expect(updateCalls[0][2].alt).toBe('seed_cand_edge');
@@ -490,7 +499,10 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValueOnce('p');
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
         const updateCalls = instance.updateCandidateImage.mock.calls;
         // Trim collapses leading/trailing whitespace; internal single space preserved.
         expect(updateCalls[0][2].alt.trim()).toBe(updateCalls[0][2].alt);
@@ -520,6 +532,7 @@ describe('Writer', () => {
 
         await expect(
           writer.write({
+            candidates: candidateRows(candidates),
             elections: [{ external_id: 'seed_e1', project_id: 'p' }],
             app_settings: [{ settings: { matching: { minimumAnswers: 1 } } }]
           })
@@ -542,6 +555,7 @@ describe('Writer', () => {
 
         await expect(
           writer.write({
+            candidates: candidateRows(candidates),
             elections: [{ external_id: 'seed_e1', project_id: 'p' }],
             app_settings: [{ settings: { matching: { minimumAnswers: 1 } } }]
           })
@@ -561,7 +575,10 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValue('test-path');
 
-        const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        const result = await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         expect(result).toEqual({ portraits: 2 });
       });
@@ -624,9 +641,11 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValue('test-path');
 
-        const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] }, 'seed_', {
-          portraits: false
-        });
+        const result = await writer.write(
+          { candidates: candidateRows(candidates), elections: [{ external_id: 'seed_e1', project_id: 'p' }] },
+          'seed_',
+          { portraits: false }
+        );
 
         expect(result).toEqual({ portraits: 0 });
         expect(instance.selectCandidatesForPortraitUpload).not.toHaveBeenCalled();

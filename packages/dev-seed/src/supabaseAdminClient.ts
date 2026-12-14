@@ -900,8 +900,8 @@ export class SupabaseAdminClient {
    *
    * `bulk_import` returns aggregate counts, not inserted rows. Portrait upload needs the Postgres-assigned UUIDs + plain-text names for alt-text.
    *
-   * Filters: `project_id = this.projectId AND external_id LIKE ${prefix}%`.
-   * Only touches generator-produced rows — never bootstrap / user-curated candidates. Deterministic order: sorted by `external_id` ascending so the portrait cycling (portraits[i % 30]) is stable across runs at a fixed seed.
+   * Filters: `project_id = this.projectId AND external_id LIKE ${prefix}%`. The prefix keeps the result, and the request, small; it does not by itself identify the rows a write wrote, since an empty prefix matches every candidate of the project. The writer therefore keeps only the returned rows whose `external_id` its write sent, and gives portraits to those alone.
+   * Deterministic order: sorted by `external_id` ascending so the portrait cycling (portraits[i % 30]) is stable across runs at a fixed seed.
    */
   async selectCandidatesForPortraitUpload(
     externalIdPrefix: string
