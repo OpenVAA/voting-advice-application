@@ -157,7 +157,8 @@ beforeEach(() => {
     locale: () => 'en'
   });
   appContextHolder.current = {
-    appSettings: { projectClosed: true, access: {} },
+    appSettings: { projectClosed: true, access: {}, header: { background: 'base-300' } },
+    appCustomization: { current: {} },
     t: (key: string) => key,
     setDataRoot: () => undefined,
     openFeedbackModal: { set: () => undefined },

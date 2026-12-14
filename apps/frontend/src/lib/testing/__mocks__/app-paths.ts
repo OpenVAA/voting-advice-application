@@ -36,3 +36,13 @@ export function resolve(route: string, params: Record<string, string | undefined
     .join('/');
   return `/${path}`;
 }
+
+/**
+ * The address of a file in the static directory, with no base path or assets prefix.
+ *
+ * @param file - The file's path relative to the static directory.
+ * @returns The path, beginning with a separator.
+ */
+export function asset(file: string): string {
+  return `/${file.replace(/^\//, '')}`;
+}
