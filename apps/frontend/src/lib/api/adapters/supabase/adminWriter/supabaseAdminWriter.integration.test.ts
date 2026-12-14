@@ -22,7 +22,7 @@
  *
  * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=… ADMIN_WRITER_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run supabaseAdminWriter.integration`.
  *
- * It creates its own project and users, under identifiers unique to the run, and leaves nothing behind: the teardown deletes every project the run created (their settings, invitations, audit rows and grants go with them), then the remaining grants of the run's users and the users, whether or not an assertion failed, and fails the run if any of them is still there.
+ * It creates its own project and users, under identifiers unique to the run, and leaves nothing behind but the `project.create` row the audit log keeps in the account for each project the run created, which no role may delete: the teardown deletes every project the run created (their settings, invitations, audit rows and grants go with them), then the remaining grants of the run's users and the users, whether or not an assertion failed, and fails the run if any of them is still there.
  *
  * Timeout: a hang guard only. Nothing in this file asserts on time.
  */
