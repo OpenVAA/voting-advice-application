@@ -20,6 +20,7 @@
   import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
   import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
+  import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import { afterNavigate, invalidate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
@@ -143,8 +144,13 @@
     if (questionsKey !== lastQuestionsKey) {
       lastQuestionsKey = questionsKey;
       setDataRoot((dr) => {
+        // Colours are adjusted for contrast on the project's own backgrounds; the updater runs untracked, so the theme is no dependency of this effect
+        const theme = contestantCtx.appCustomization.current.theme;
         dr.update(() => {
-          dr.provideQuestionData(snapshot.questionData);
+          dr.provideQuestionData({
+            ...snapshot.questionData,
+            categories: recolorForTheme(snapshot.questionData.categories, theme)
+          });
           // The data root is given the questions alone. The entity's nominations stay on `userData` as a flat list that carries its own names: it holds no entity graph for the data root to match a nomination to.
         });
       });

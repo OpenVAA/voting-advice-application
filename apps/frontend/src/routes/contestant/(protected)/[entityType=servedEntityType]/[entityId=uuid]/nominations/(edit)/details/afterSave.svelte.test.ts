@@ -126,6 +126,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
           return dataContext.dataRoot;
         },
         setDataRoot: dataContext.setDataRoot,
+        appCustomization: { current: {} },
         locale: 'en',
         t: (key: string) => key,
         getRoute: { current: (options: RouteOptions) => JSON.stringify(options) },
