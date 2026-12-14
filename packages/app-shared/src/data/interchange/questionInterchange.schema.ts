@@ -104,7 +104,7 @@ const JsonObjectSchema = /* @__PURE__ */ z.record(/* @__PURE__ */ z.string(), /*
 /** The optional values of the item keys, each shared by every key of its kind. */
 const OptionalLocalizedSchema = /* @__PURE__ */ LocalizedStringSchema.optional();
 const OptionalColorSchema = /* @__PURE__ */ ColorSchema.optional();
-const OptionalIntegerSchema = /* @__PURE__ */ z.number().int().optional();
+const OptionalFiniteNumberSchema = /* @__PURE__ */ z.number().optional();
 const OptionalTextSchema = /* @__PURE__ */ z.string().optional();
 const OptionalJsonObjectSchema = /* @__PURE__ */ JsonObjectSchema.optional();
 const OptionalBooleanSchema = /* @__PURE__ */ z.boolean().optional();
@@ -126,7 +126,7 @@ export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
   short_name: OptionalLocalizedSchema,
   info: OptionalLocalizedSchema,
   color: OptionalColorSchema,
-  sort_order: OptionalIntegerSchema,
+  sort_order: OptionalFiniteNumberSchema,
   subtype: OptionalTextSchema,
   custom_data: OptionalJsonObjectSchema,
   category_type: /* @__PURE__ */ z.enum(INTERCHANGE_CATEGORY_TYPES).optional(),
@@ -146,7 +146,7 @@ const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
   short_name: OptionalLocalizedSchema,
   info: OptionalLocalizedSchema,
   color: OptionalColorSchema,
-  sort_order: OptionalIntegerSchema,
+  sort_order: OptionalFiniteNumberSchema,
   subtype: OptionalTextSchema,
   custom_data: OptionalJsonObjectSchema,
   choices: /* @__PURE__ */ z.array(ChoiceSchema).optional(),
