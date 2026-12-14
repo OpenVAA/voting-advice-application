@@ -1319,15 +1319,206 @@ describe('SupabaseAdminWriter', () => {
 
     describe('reorderQuestions', () => {
       const ORDER = [{ category_id: CATEGORY_ID, question_ids: [QUESTION_ID] }];
+      const C1 = '33333333-3333-4333-8333-333333333331';
+      const C2 = '33333333-3333-4333-8333-333333333332';
+      const C3 = '33333333-3333-4333-8333-333333333333';
+      const Q1 = '44444444-4444-4444-8444-444444444441';
+      const Q2 = '44444444-4444-4444-8444-444444444442';
+      const Q3 = '44444444-4444-4444-8444-444444444443';
+      const Q4 = '44444444-4444-4444-8444-444444444444';
+      const Q5 = '44444444-4444-4444-8444-444444444445';
 
-      it("sends the whole order for the adapter's project and answers saved", async () => {
+      /**
+       * Store the keys the writer reads before it diffs: every category's and every question's `sort_order`.
+       * @param categories - The stored category keys.
+       * @param questions - The stored question keys, each with its category.
+       */
+      function storeKeys(
+        categories: Array<{ id: string; sort_order: number | null }>,
+        questions: Array<{ id: string; category_id: string; sort_order: number | null }>
+      ): void {
+        mockSupabase._mockResponses.question_categories = { data: categories, error: null };
+        mockSupabase._mockResponses.questions = { data: questions, error: null };
+      }
+
+      /**
+       * The `p_keys` argument of one call of `admin_reorder_questions`.
+       * @param call - The call's index.
+       * @returns The keys sent.
+       */
+      function keysSent(call: number): unknown {
+        const [name, args] = mockSupabase.rpc.mock.calls[call] as [string, { p_keys: unknown }];
+        expect(name).toBe('admin_reorder_questions');
+        return args.p_keys;
+      }
+
+      it("sends the whole order and the moved rows' keys for the adapter's project and answers saved", async () => {
+        storeKeys([{ id: CATEGORY_ID, sort_order: 0 }], [{ id: QUESTION_ID, category_id: CATEGORY_ID, sort_order: 0 }]);
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
         await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type: 'saved' });
         expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
         expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
           p_project_id: PROJECT_ID,
-          p_order: ORDER
+          p_order: ORDER,
+          p_keys: { categories: [], questions: [] }
         });
+        for (const [table, columns] of [
+          ['question_categories', 'id, sort_order'],
+          ['questions', 'id, category_id, sort_order']
+        ] as const) {
+          const [chain] = chainsOf(table);
+          expect(chain.select).toHaveBeenCalledWith(columns);
+          expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+          expect(chain.order.mock.calls).toEqual([['sort_order', { nullsFirst: false }], ['id']]);
+        }
+      });
+
+      it('sends one question key, and no category key, when one question moves within its category', async () => {
+        storeKeys(
+          [
+            { id: C1, sort_order: 0 },
+            { id: C2, sort_order: 1 }
+          ],
+          [
+            { id: Q1, category_id: C1, sort_order: 0 },
+            { id: Q2, category_id: C1, sort_order: 1 },
+            { id: Q3, category_id: C2, sort_order: 2 }
+          ]
+        );
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(
+          writer.reorderQuestions([
+            { category_id: C1, question_ids: [Q2, Q1] },
+            { category_id: C2, question_ids: [Q3] }
+          ])
+        ).resolves.toEqual({ type: 'saved' });
+        expect(keysSent(0)).toEqual({ categories: [], questions: [{ id: Q2, sort_order: -1 }] });
+      });
+
+      it('sends one category key when one category moves', async () => {
+        storeKeys(
+          [
+            { id: C1, sort_order: 0 },
+            { id: C2, sort_order: 1 },
+            { id: C3, sort_order: 2 }
+          ],
+          []
+        );
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await writer.reorderQuestions([
+          { category_id: C2, question_ids: [] },
+          { category_id: C1, question_ids: [] },
+          { category_id: C3, question_ids: [] }
+        ]);
+        expect(keysSent(0)).toEqual({ categories: [{ id: C2, sort_order: -1 }], questions: [] });
+      });
+
+      it('sends two category keys for a reversal of three categories', async () => {
+        storeKeys(
+          [
+            { id: C1, sort_order: 0 },
+            { id: C2, sort_order: 1 },
+            { id: C3, sort_order: 2 }
+          ],
+          []
+        );
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await writer.reorderQuestions([
+          { category_id: C3, question_ids: [] },
+          { category_id: C2, question_ids: [] },
+          { category_id: C1, question_ids: [] }
+        ]);
+        expect(keysSent(0)).toEqual({
+          categories: [
+            { id: C3, sort_order: -2 },
+            { id: C2, sort_order: -1 }
+          ],
+          questions: []
+        });
+      });
+
+      it('sends a category whose questions differ from the stored ones unkeyed, and answers stale without throwing', async () => {
+        storeKeys(
+          [
+            { id: C1, sort_order: 0 },
+            { id: C2, sort_order: 1 }
+          ],
+          [
+            { id: Q1, category_id: C1, sort_order: 0 },
+            { id: Q2, category_id: C1, sort_order: 1 },
+            { id: Q3, category_id: C2, sort_order: 2 },
+            { id: Q4, category_id: C2, sort_order: 3 }
+          ]
+        );
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'OV013', message: 'x' } });
+        await expect(
+          writer.reorderQuestions([
+            { category_id: C1, question_ids: [Q2, Q1, Q5] },
+            { category_id: C2, question_ids: [Q4, Q3] }
+          ])
+        ).resolves.toEqual({ type: 'stale' });
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(2);
+        expect(keysSent(0)).toEqual({ categories: [], questions: [{ id: Q4, sort_order: 1 }] });
+      });
+
+      it('sends no category key when the arranged categories differ from the stored ones', async () => {
+        storeKeys(
+          [
+            { id: C1, sort_order: 0 },
+            { id: C2, sort_order: 1 }
+          ],
+          []
+        );
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'OV013', message: 'x' } });
+        await writer.reorderQuestions([
+          { category_id: C3, question_ids: [] },
+          { category_id: C2, question_ids: [] },
+          { category_id: C1, question_ids: [] }
+        ]);
+        expect(keysSent(0)).toEqual({ categories: [], questions: [] });
+      });
+
+      it('reads the keys again after OV013 and answers saved when the second call succeeds', async () => {
+        mockSupabase._mockResponses.question_categories = { data: [{ id: C1, sort_order: 0 }], error: null };
+        mockSupabase._pages.questions = [
+          {
+            data: [
+              { id: Q1, category_id: C1, sort_order: 0 },
+              { id: Q2, category_id: C1, sort_order: 1 }
+            ],
+            error: null
+          },
+          {
+            data: [
+              { id: Q2, category_id: C1, sort_order: 1 },
+              { id: Q1, category_id: C1, sort_order: 5 }
+            ],
+            error: null
+          }
+        ];
+        mockSupabase.rpc
+          .mockResolvedValueOnce({ data: null, error: { code: 'OV013', message: 'x' } })
+          .mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.reorderQuestions([{ category_id: C1, question_ids: [Q2, Q1] }])).resolves.toEqual({
+          type: 'saved'
+        });
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(2);
+        expect(keysSent(0)).toEqual({ categories: [], questions: [{ id: Q2, sort_order: -1 }] });
+        expect(keysSent(1)).toEqual({ categories: [], questions: [] });
+        expect(chainsOf('questions')).toHaveLength(2);
+      });
+
+      it('answers failure without calling the function when the key read fails, logging the code only', async () => {
+        mockSupabase._mockResponses.question_categories = { data: [], error: null };
+        mockSupabase._mockResponses.questions = {
+          data: null,
+          error: { code: '57014', message: 'canceling statement for a secret reason' }
+        };
+        const { result, records } = await withCapturedLogs(() => writer.reorderQuestions(ORDER));
+        expect(result).toEqual({ type: 'failure' });
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+        expect(records).toHaveLength(1);
+        expect(JSON.stringify(records[0])).not.toContain('secret');
       });
 
       it.each([
@@ -1335,7 +1526,7 @@ describe('SupabaseAdminWriter', () => {
         ['42501', 'forbidden'],
         ['22023', 'invalid']
       ])('answers %s as %s', async (code, type) => {
-        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: 'x' } });
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
         await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type });
       });
 
@@ -1530,8 +1721,8 @@ describe('SupabaseAdminWriter', () => {
         entity_type: null
       } as const;
 
-      it('inserts a draft, last, with a generated external id and the project', async () => {
-        mockSupabase._mockResponses.question_categories = { data: [{ sort_order: 4 }], error: null };
+      it('inserts a draft, after the last key, with a generated external id and the project', async () => {
+        mockSupabase._mockResponses.question_categories = { data: [{ sort_order: 4.5 }], error: null };
         mockSupabase._inserts.question_categories = [{ data: { id: CATEGORY_ID }, error: null }];
         await expect(writer.createQuestionCategory({ ...FIELDS })).resolves.toEqual({
           type: 'created',
@@ -1546,7 +1737,7 @@ describe('SupabaseAdminWriter', () => {
         expect(payload).toEqual({
           ...FIELDS,
           draft: true,
-          sort_order: 5,
+          sort_order: 5.5,
           external_id: expect.stringMatching(CATEGORY_EXTERNAL_ID_PATTERN),
           project_id: PROJECT_ID
         });
