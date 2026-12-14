@@ -55,6 +55,8 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
   sessionStorage: {
     exact: [
       'voterContext-firstQuestionId',
+      // Whether the voter paused the video player's waiting loop.
+      'video-loopPaused',
       // SvelteKit's own navigation state.
       'sveltekit:snapshot',
       'sveltekit:navigation-snapshot',
