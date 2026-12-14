@@ -63,3 +63,12 @@ Phase 145 code review, finding WR-04.
 ## Deferred by phase 252 (2026-12-14)
 
 Not taken. The rename is in `packages/dev-seed/src/templates/default.ts`, which v2.20 (`origin/feat/voter-production-readiness`, `424d5744f`, `890145549`) changes. Take it up after the v2.20 restack.
+
+## Resolution (phase 254, 2026-12-14)
+
+Option 1 (semantic slugs), done in plan 254-06.
+
+- `default.ts`'s five rows are now `con_uudenmaa_north`, `con_uudenmaa_south`, `con_varsinais_suomi`, `con_satakunta_east` and `con_pirkanmaa`, in the same order (the order `nominations-override.ts` reads them in). The header's idiom paragraph now says why a hand-authored row never takes the zero-padded form: the generator's counter starts at 0 whatever `fixed[]` rows the collection holds. The comments in `defaults/alliances-override.ts` and `defaults/nominations-override.ts` name the new ids. `ALLIANCE_MEMBERSHIP` keys on organizations, not constituencies, so it did not move. `git grep -n "con_0[1-5]" -- ':!.planning'` returns 0.
+- Guard: `tests/templates/fixedIdNamespace.test.ts` over `BUILT_IN_TEMPLATES`. Red first (`5ccac1937`, `default: con_01` … `con_05`), green after the rename (`2c64ca5c5`). `default.test.ts` Test 31 pinned the `seed_con_\d{2}` form and now pins the semantic form.
+- Strand proof: the default template's pipeline output (1 election, 1 group, 5 constituencies, 8 organizations, 2 alliances, 5 categories, 29 questions, 327 candidates, 377 nominations, 1 settings row) before the rename, with the five ids mapped by text substitution, is byte-identical to the output after it (SHA-256 `3e2c7d1a…8655`). The derived alliance- and organization-nomination ids move with them, and no row is stranded.
+- Other collections, checked by hand against every generator's typecode (`alliance_`, `cand_`, `cg_`, `election_`, `faction_`, `nom_cand_`, `org_`, `cat_`, `q_`): no built-in template authors an id in another generator's namespace.
