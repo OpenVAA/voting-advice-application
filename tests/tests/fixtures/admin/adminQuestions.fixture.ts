@@ -34,13 +34,13 @@ import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS } from '../../helpers';
 import {
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
-  ADMIN_QUESTIONS_PATH,
   LIST_TEST_IDS,
   OWNED,
   OWNED_PREFIX,
   ownedExternalId,
   UI_NAME_MARKER
 } from '../../utils/adminQuestionsData';
+import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { fillMessage, messageOf, messagesOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -442,8 +442,10 @@ const MESSAGES = 'adminApp.questions';
  * The page object of the Admin App's question list. Every step waits for what it caused; none asserts the list's content.
  *
  * @param page - The page, signed in as whoever the test needs.
+ * @param locale - The locale the list's address is built for. @default 'en'
  */
-export function createAdminQuestionsList(page: Page) {
+export function createAdminQuestionsList(page: Page, locale = 'en') {
+  const listPath = buildRoute({ route: 'AdminAppQuestions', locale });
   const sections = page.getByTestId(LIST_TEST_IDS.category);
 
   /** The data columns a step reads, by their `columns.*` message key. */
@@ -466,7 +468,7 @@ export function createAdminQuestionsList(page: Page) {
   return {
     /** Open the list at its address, with an optional search part such as `?status=draft`. What the address then shows is the caller's to assert. */
     async goto(query = ''): Promise<void> {
-      await page.goto(`${ADMIN_QUESTIONS_PATH}${query}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${listPath}${query}`, { waitUntil: 'domcontentloaded' });
     },
 
     /** Wait until the list shows its total line, which it does whenever it has read the project's questions. */
@@ -556,7 +558,7 @@ export function createAdminQuestionsList(page: Page) {
     async expectQuery(expected: Partial<Record<QuestionListFilter, string>>): Promise<void> {
       await expect(page).toHaveURL(
         (url) =>
-          url.pathname === ADMIN_QUESTIONS_PATH &&
+          url.pathname === listPath &&
           (['election', 'constituency', 'entityType', 'categoryType', 'status'] as const).every(
             (key) => url.searchParams.get(key) === (expected[key] ?? null)
           ),

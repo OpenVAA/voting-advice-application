@@ -1,7 +1,15 @@
 import { staticSettings } from '@openvaa/app-shared';
-import { expect, selectedMessageOf, signInToAdminApp, test } from '../../fixtures/admin/adminQuestions.fixture';
-import { OWNED, OWNED_QUESTIONS, ownedQuestion } from '../../utils/adminQuestionsData';
+import {
+  createAdminQuestionsList,
+  expect,
+  selectedMessageOf,
+  signInToAdminApp,
+  test
+} from '../../fixtures/admin/adminQuestions.fixture';
+import { TIMEOUTS } from '../../helpers';
+import { LIST_TEST_IDS, OWNED, OWNED_QUESTIONS, ownedQuestion } from '../../utils/adminQuestionsData';
 import { fillMessage, messageOf } from '../../utils/messages';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { OwnedIds, Persona } from '../../fixtures/admin/adminQuestions.fixture';
 import type { QuestionListFilter } from '../../utils/adminQuestionsData';
 
@@ -14,6 +22,7 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  *
  * - `list:` the categories are listed in stored order, the owned ones after every base one, each with its name and a meta line saying it is a draft; an empty category says so; a draft question lacking names reads Draft with a readiness line naming the missing languages; a published question in a draft category reads as hidden by its category; a base question's answer cells equal the database's counts; the total line counts the whole project.
  * - `filters:` the election, constituency, entity-type, category-type and status filters each narrow the list alone, the total line says how many are shown, the address keeps the filter across a reload, and Clear filters restores the whole list.
+ * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
  *
  * ## What it writes
  *
@@ -178,4 +187,22 @@ test.describe("the Admin App's question list", () => {
     await expect(list.rowsNamed(nameOf('q-published-1'))).toHaveCount(0);
     await expect(list.total()).toHaveText(shown(totals.questions - OWNED_QUESTIONS.length));
   });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-list-states',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.total,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: (page) => createAdminQuestionsList(page).goto(),
+      proveReach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        const categoryA = list.section(owned.categories['cat-a']);
+        await expect(categoryA).toBeVisible({ timeout: TIMEOUTS.slowPage });
+        const unready = list.row(categoryA, ownedQuestion('q-unready').name.en);
+        await expect(list.readinessOf(unready, owned.questions['q-unready'])).toBeVisible();
+      }
+    },
+    test
+  );
 });
