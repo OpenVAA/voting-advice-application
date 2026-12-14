@@ -191,7 +191,7 @@ Plans:
 - [x] 246-01-PLAN.md — phase scripts, 245-full baseline, number check, editor catalogue in seven locales
 - [x] 246-02-PLAN.md — fractional order-key utility in app-shared; DataRoot orders questions category-first
 - [x] 246-03-PLAN.md — sort_order schemas loosened, editor row schema, interchange number codec
-- [ ] 246-04-PLAN.md — [db] migration 00037: double-precision keys and the keyed reorder RPC; writer moves only changed rows
+- [x] 246-04-PLAN.md — [db] migration 00037: double-precision keys and the keyed reorder RPC; writer moves only changed rows
 - [ ] 246-05-PLAN.md — question form model: field-name contract, parse, validate, diff, choice and external ids
 - [ ] 246-06-PLAN.md — semantic diff and the change-list component
 - [ ] 246-07-PLAN.md — writer: editor read, create, save; OV012 refusal key
@@ -263,6 +263,6 @@ Plans:
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
-| 246. Question Editor | v2.21 | 3/15 | In Progress|  |
+| 246. Question Editor | v2.21 | 4/15 | In Progress|  |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
