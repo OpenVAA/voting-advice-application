@@ -165,3 +165,13 @@ into whatever pass refreshes the dates, not worth a phase of its own.
 ## Deferred by phase 252 (2026-12-14)
 
 Not taken. v2.20 (`origin/feat/voter-production-readiness`) changes `packages/dev-seed/src/templates/default.ts`, `templates/e2e/base.ts` and `templates/e2e/perm/perm-question-video.ts`, three of the 28 sites under `templates/**`, and the value decision (Option A or B) is still open. Take it up after the v2.20 restack, once the decision is made.
+
+## Resolution (phase 254, 2026-12-14)
+
+Option B, taken by the operator's ruling D-01 and done in plan 254-06.
+
+- `packages/dev-seed/src/ctx.ts` exports `SEED_ELECTION_DATE` (`'2027-06-15'`), derived from `SEED_REF_DATE` by `seedElectionDate(refDate)` at a fixed 165-day offset. Both are exported from `src/index.ts`. A template that sets its own `refDate` does not move its fixed rows; it can derive them with `seedElectionDate`.
+- All 28 literal sites in 18 files (the 22 of this todo plus the perm templates added since) now read `election_date: SEED_ELECTION_DATE`. `grep -rn "election_date: '20" packages/dev-seed/src` returns 0.
+- The date-of-birth wrinkle: the `date` branch of `defaultRandomValidEmit` draws `faker.date.birthdate({ mode: 'age', min: 18, max: 80, refDate })`, still as an ISO timestamp.
+- Red first (`19b737444`): `tests/templates/seedDates.test.ts` failed with 46 offending fixed election rows (the 28 sites, multiplied through `buildMinimal`) and the missing constant; the new case in `tests/emitters/answers.test.ts` failed with 100/100 date answers days before refDate (for example `2026-12-31T08:59:19.892Z`). Green (`7d4f25b14`): dev-seed unit 83 files / 1370 tests, typecheck clean. No determinism or snapshot test changed.
+- The full E2E chain and the rendered info-page date are recorded in `254-06-SUMMARY.md`.
