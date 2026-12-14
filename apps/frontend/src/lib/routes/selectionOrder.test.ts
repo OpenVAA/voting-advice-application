@@ -542,6 +542,17 @@ describe('listedElections', () => {
     ).toStrictEqual([]);
   });
 
+  it('lists those of the elections given that are held in the chosen constituencies', () => {
+    expect(
+      listedElections({
+        appSettings: REGIONS_FIRST,
+        dataRoot,
+        constituencies: region1,
+        elections: electionsOf(dataRoot, 'regional', 'municipal')
+      })
+    ).toStrictEqual(electionsOf(dataRoot, 'regional'));
+  });
+
   it('lists every election given, whatever is chosen, while no group is chosen first', () => {
     expect(listedElections({ appSettings: NO_GROUP_FIRST, dataRoot, constituencies: region1 })).toStrictEqual(
       dataRoot.elections
