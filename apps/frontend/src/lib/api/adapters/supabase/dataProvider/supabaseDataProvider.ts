@@ -14,7 +14,7 @@ import {
 import { ENTITY_TYPE } from '@openvaa/data';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
-import { ensureColors } from '#lib/utils/color/ensureColors.ts';
+import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
@@ -53,6 +53,7 @@ import type {
   GetNominationsOptions,
   GetQuestionsOptions
 } from '#lib/api/base/getDataOptions.type.ts';
+import type { ContrastBackgrounds } from '#lib/utils/color/ensureColors.ts';
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
@@ -150,6 +151,9 @@ function deriveStoredTheme(input: ThemeInput): DPDataType['appCustomization']['t
  * Each public `getFoo` method calls its protected `_getFoo` reader and hands on the colours of elections, entities and question categories only after `ensureColors` has parsed them and adjusted them for contrast.
  */
 export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter) implements DataProvider {
+  /** The backgrounds of the project's theme, once `getAppCustomization` has read one; colours are adjusted for the build-time theme until then. */
+  #contrastBackgrounds?: ContrastBackgrounds;
+
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
    *
@@ -168,7 +172,10 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   getAppCustomization(options?: GetAppCustomizationOptions): DPReturnType<'appCustomization'> {
-    return this._getAppCustomization(options);
+    return this._getAppCustomization(options).then((customization) => {
+      this.#contrastBackgrounds = contrastBackgroundsOf(customization.theme);
+      return customization;
+    });
   }
 
   getElectionData(options?: GetElectionsOptions): DPReturnType<'elections'> {
@@ -198,12 +205,12 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
-   * Call `ensureColors` for all the objects in the array to ensure their contrast values.
+   * Call `ensureColors` for all the objects in the array to ensure their contrast values, on the project theme's backgrounds when `getAppCustomization` has read one.
    * @param objects - The objects whose colours to check.
    * @returns The objects, each one that has a colour copied with the checked colour.
    */
   ensureColors<TData extends DataObjectData>(objects: Array<TData>): Array<TData> {
-    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color) } : o));
+    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color, this.#contrastBackgrounds) } : o));
   }
 
   /////////////////////////////////////////////////////////////////////
