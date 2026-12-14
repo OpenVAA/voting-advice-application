@@ -43,6 +43,7 @@
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
       <NavItem href={getRoute.current('AdminAppContestants')} icon="list" text={t('adminApp.contestants.title')} />
       <NavItem href={getRoute.current('AdminAppPendingTasks')} icon="list" text={t('adminApp.pendingTasks.title')} />
+      <NavItem href={getRoute.current('AdminAppQuestions')} icon="list" text={t('adminApp.questions.title')} />
       <NavItem href={getRoute.current('AdminAppJobs')} icon="list" text={t('adminApp.jobs.title')} />
       <NavItem href={getRoute.current('AdminAppQuestionInfo')} icon="create" text={t('adminApp.questionInfo.title')} />
       <NavItem
