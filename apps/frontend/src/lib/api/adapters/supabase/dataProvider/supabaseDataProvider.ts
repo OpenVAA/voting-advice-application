@@ -283,31 +283,61 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. An invalid value that parses as absent on its own is dropped alone and reported with its path. The parse outcome stays inside this class: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
    *
-   * Notification titles and contents are returned as stored, as locale objects: the component that shows a notification picks the locale.
+   * Notification titles and contents are localized before return.
+   *
+   * The admin contact is the project's explicit published contact, which `project_admin_contact` answers for this provider's project; it is read in parallel with the row on every branch. When the function answers one, `admin` is `{ email }`, that address alone and nothing else of the answer, placed over everything else, so it replaces the static `admin.email` in the settings merge. When the project has none, no `admin` member is added and the static address stays in force (a readable row's own explicit `admin.email` is kept as stored). A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a non-empty string `email`, is reported once and leaves `admin` unset; it affects no other setting.
    */
-  protected async _getAppSettings(): Promise<DPDataType['appSettings']> {
+  protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
+    // Started before the row read and never rejects, so a failure costs only the contact.
+    const contactRead: Promise<{ email: string } | undefined> = Promise.resolve(
+      this.supabase.rpc('project_admin_contact', { p_project_id: this.projectId })
+    ).then(
+      ({ data: contact, error: contactError }) => {
+        if (contactError) {
+          log.error('getAppSettings: the project contact could not be read', { reason: contactError.message });
+          return undefined;
+        }
+        if (contact === null) return undefined;
+        if (isPlainObject(contact) && typeof contact.email === 'string' && contact.email !== '') {
+          return { email: contact.email };
+        }
+        log.error('getAppSettings: project_admin_contact answered something that is not a contact');
+        return undefined;
+      },
+      (reason: unknown) => {
+        log.error('getAppSettings: the project contact could not be read', {
+          reason: reason instanceof Error ? reason.message : String(reason)
+        });
+        return undefined;
+      }
+    );
+    /**
+     * Place the project's public contact on a settings answer, when there is one.
+     * @param answer - The settings answer of this read.
+     * @returns The same answer, with `admin` replaced by the contact when the project has one.
+     */
+    async function withContact<TAnswer extends object>(answer: TAnswer): Promise<TAnswer> {
+      const contact = await contactRead;
+      return contact ? { ...answer, admin: contact } : answer;
+    }
+
     const { data, error } = await this.scopedFrom('app_settings').select('settings').maybeSingle();
 
     if (error) throw new Error(`getAppSettings: ${error.message}`);
 
     if (!data) {
-      const answer = await this.#closedProjectAnswer('getAppSettings');
-      if (!answer) return {};
-
-      // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
-      const declared = this.#parseSettings(storedPublicSettings(answer));
-      const shipped = dynamicSettings.contestantApp;
-
-      return {
-        projectClosed: true,
-        // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
-        access: { ...dynamicSettings.access, ...declared.access },
-        // The whole root over the shipped default for the same reason as `access`: the tracking switch is the only member the function answers.
-        analytics: { ...dynamicSettings.analytics, ...declared.analytics },
-        // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
-        contestantApp: {
-          ...shipped,
-          servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
+      const { data: open, error: rpcError } = await this.supabase.rpc('project_open_for_voters', {
+        p_project_id: this.projectId
+      });
+      if (rpcError) throw new Error(`getAppSettings: ${rpcError.message}`);
+      if (open === true) return withContact({});
+      if (open === false) {
+        const { data: publicSettings, error: settingsError } = await this.supabase.rpc('get_public_app_settings', {
+          p_project_id: this.projectId
+        });
+        if (settingsError) throw new Error(`getAppSettings: ${settingsError.message}`);
+        if (!isPlainObject(publicSettings)) {
+          throw new Error('getAppSettings: get_public_app_settings returned a non-object');
         }
 
         // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
@@ -320,7 +350,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         const declared: StoredSettings = closedOutcome.value ?? {};
         const shipped = dynamicSettings.contestantApp;
 
-        return {
+        return withContact({
           projectClosed: true,
           // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
           access: { ...dynamicSettings.access, ...declared.access },
@@ -331,7 +361,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
             ...shipped,
             servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
           }
-        };
+        });
       }
       throw new Error('getAppSettings: project_open_for_voters returned a non-boolean');
     }
@@ -385,7 +415,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           true
         );
     }
-    return outcome.value ?? {};
+
+    // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
+    return withContact(settings as DPDataType['appSettings']);
   }
 
   /**
