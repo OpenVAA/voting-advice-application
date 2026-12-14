@@ -1,7 +1,7 @@
 import { ADMIN_QUESTIONS_ADDRESS_PREFIX } from './invitationConstants';
 
 /**
- * The rows the Admin App's question-management spec owns, the test ids of the pages it drives and the address it reaches the list at.
+ * The rows the Admin App's question-management spec owns and the test ids of the pages it drives.
  *
  * Every owned category is a draft, so no owned question reaches a voter whatever a test publishes inside it. Owned categories sort after every base category. The rows are written by the spec's hooks, never by the dataset template, and carry the external-id prefix {@link OWNED_PREFIX}; a category a test creates through the page carries {@link UI_NAME_MARKER} in its English name instead.
  *
@@ -15,9 +15,6 @@ export const OWNED_PREFIX = 'test-e2e-admin-questions-';
 
 /** The marker in the English name of every category a test creates through the page, by which the hooks find and remove it: such a category gets a generated external id, not the owned prefix. */
 export const UI_NAME_MARKER = '[admin-questions]';
-
-/** The question list's served path for the default locale, used until its route constant exists. */
-export const ADMIN_QUESTIONS_PATH = '/admin/questions';
 
 /** The locales the owned rows are written in: every locale the application ships messages for. */
 export const LOCALES: ReadonlyArray<string> = Object.freeze(['da', 'en', 'et', 'fi', 'fr', 'lb', 'sv']);
