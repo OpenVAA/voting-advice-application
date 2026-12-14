@@ -3,6 +3,8 @@
  *
  * The publish actions: each runs the admin gate before the form is read, refuses malformed input with 400 before any read, re-reads the row and re-checks readiness before a publish, writes with the version it just read, retries once after a `changed` and then refuses, and answers every outcome as a code.
  *
+ * The delete actions: each runs the admin gate before the form is read, refuses a malformed id with 400 before any write, and answers the writer's outcome as a code; a category that still holds questions is refused as `notEmpty` with 422.
+ *
  * @vitest-environment node
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +18,8 @@ const mocks = vi.hoisted(() => {
   const getQuestionCategory = vi.fn();
   const setQuestionDraft = vi.fn();
   const setCategoryDraft = vi.fn();
+  const deleteQuestion = vi.fn();
+  const deleteQuestionCategory = vi.fn();
   const requireAdminIdentity = vi.fn();
   return {
     readQuestionManagement,
@@ -26,6 +30,8 @@ const mocks = vi.hoisted(() => {
     getQuestionCategory,
     setQuestionDraft,
     setCategoryDraft,
+    deleteQuestion,
+    deleteQuestionCategory,
     requireAdminIdentity,
     createAdminWriter: vi.fn(() => ({
       readQuestionManagement,
@@ -33,7 +39,9 @@ const mocks = vi.hoisted(() => {
       getQuestion,
       getQuestionCategory,
       setQuestionDraft,
-      setCategoryDraft
+      setCategoryDraft,
+      deleteQuestion,
+      deleteQuestionCategory
     })),
     createDataProvider: vi.fn(() => ({ getElectionData, getConstituencyData }))
   };
@@ -97,6 +105,8 @@ beforeEach(() => {
     mocks.getQuestionCategory,
     mocks.setQuestionDraft,
     mocks.setCategoryDraft,
+    mocks.deleteQuestion,
+    mocks.deleteQuestionCategory,
     mocks.requireAdminIdentity
   ])
     mock.mockReset();
@@ -216,9 +226,9 @@ function storedQuestion(overrides: Record<string, unknown> = {}) {
   };
 }
 
-type ActionName = 'setQuestionDraft' | 'setCategoryDraft';
+type ActionName = 'setQuestionDraft' | 'setCategoryDraft' | 'deleteQuestion' | 'deleteCategory';
 
-/** Post one of the publish actions with the given fields, recording when the gate runs and when the form is read. */
+/** Post one of the actions with the given fields, recording when the gate runs and when the form is read. */
 async function post(name: ActionName, fields: Record<string, string>, order: Array<string> = []) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
@@ -432,5 +442,73 @@ describe('the publish actions', () => {
     });
     expect(mocks.getQuestionCategory).toHaveBeenCalledTimes(2);
     expect(mocks.setCategoryDraft).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the delete actions', () => {
+  it.each<[ActionName, string]>([
+    ['deleteQuestion', QUESTION_ID],
+    ['deleteCategory', CATEGORY_ID]
+  ])('%s runs the admin gate before the form is read and answers 401 without reading it', async (name, id) => {
+    const order: Array<string> = [];
+    mocks.requireAdminIdentity.mockImplementation(async () => {
+      order.push('gate');
+      return { outcome: 'unauthenticated' };
+    });
+    expect(await post(name, { id }, order)).toMatchObject({ status: 401 });
+    expect(order).toEqual(['gate']);
+    expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, ActionName, Record<string, string>]>([
+    ['no question id', 'deleteQuestion', {}],
+    ['a non-uuid question id', 'deleteQuestion', { id: 'q1' }],
+    ['no category id', 'deleteCategory', {}],
+    ['a non-uuid category id', 'deleteCategory', { id: 'c1' }]
+  ])('refuses %s with 400 before any write', async (_label, name, fields) => {
+    expect(await post(name, fields)).toMatchObject({ status: 400, data: { type: 'error' } });
+    expect(mocks.deleteQuestion).not.toHaveBeenCalled();
+    expect(mocks.deleteQuestionCategory).not.toHaveBeenCalled();
+  });
+
+  it('deletes a question and answers questionDeleted', async () => {
+    mocks.deleteQuestion.mockResolvedValue({ type: 'deleted' });
+    expect(await post('deleteQuestion', { id: QUESTION_ID })).toEqual({
+      type: 'done',
+      notice: 'questionDeleted',
+      id: QUESTION_ID
+    });
+    expect(mocks.deleteQuestion).toHaveBeenCalledWith(QUESTION_ID);
+  });
+
+  it('deletes a category and answers categoryDeleted', async () => {
+    mocks.deleteQuestionCategory.mockResolvedValue({ type: 'deleted' });
+    expect(await post('deleteCategory', { id: CATEGORY_ID })).toEqual({
+      type: 'done',
+      notice: 'categoryDeleted',
+      id: CATEGORY_ID
+    });
+    expect(mocks.deleteQuestionCategory).toHaveBeenCalledWith(CATEGORY_ID);
+  });
+
+  it('refuses a category that still holds questions with 422 notEmpty', async () => {
+    mocks.deleteQuestionCategory.mockResolvedValue({ type: 'notEmpty' });
+    expect(await post('deleteCategory', { id: CATEGORY_ID })).toMatchObject({
+      status: 422,
+      data: { type: 'refused', reason: 'notEmpty' }
+    });
+  });
+
+  it.each<[ActionName, string]>([
+    ['deleteQuestion', QUESTION_ID],
+    ['deleteCategory', CATEGORY_ID]
+  ])('%s answers 404 not-found, 403 forbidden and 500 failure', async (name, id) => {
+    const writerCall = name === 'deleteQuestion' ? mocks.deleteQuestion : mocks.deleteQuestionCategory;
+    writerCall.mockResolvedValueOnce({ type: 'not-found' });
+    expect(await post(name, { id })).toMatchObject({ status: 404, data: { type: 'refused', reason: 'not-found' } });
+    writerCall.mockResolvedValueOnce({ type: 'forbidden' });
+    expect(await post(name, { id })).toMatchObject({ status: 403 });
+    writerCall.mockResolvedValueOnce({ type: 'failure' });
+    expect(await post(name, { id })).toMatchObject({ status: 500 });
   });
 });
