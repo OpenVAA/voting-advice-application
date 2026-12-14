@@ -326,6 +326,7 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
         timeout: 15_000
       })
       .toBe(1);
+    await expect(video.playButton).toBeEnabled();
 
     await testInfo.attach('poster-rejected', {
       body: await page.getByTestId(testIds.shared.video).screenshot(),
@@ -353,6 +354,7 @@ test.describe('perm-question-video (playback — unauthenticated)', () => {
       .toBe(true);
     await expect.poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
     await expect(video.playButton).toBeVisible();
+    await expect(video.playButton).toBeEnabled();
     await testInfo.attach('loop', {
       body: await page.getByTestId(testIds.shared.video).screenshot(),
       contentType: 'image/png'
@@ -409,6 +411,7 @@ test.describe('perm-question-video (click start mode — unauthenticated)', () =
       .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.paused && element.currentTime === 0))
       .toBe(true);
     // The poster state is what the UI review looks at, so it is captured before the press.
+    await expect(video.playButton).toBeEnabled();
     await testInfo.attach('click-mode-poster', {
       body: await page.getByTestId(testIds.shared.video).screenshot(),
       contentType: 'image/png'
@@ -444,6 +447,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await expect(video.loop).toBeVisible({ timeout: 15_000 });
     await expect(video.loopToggle).toHaveAccessibleName(resumeLoop);
     await expect.poll(() => isPaused(video.loop)).toBe(true);
+    await expect(video.playButton).toBeEnabled();
     await attachPlayer(page, testInfo, 'loop-paused');
 
     await focusAfterNavigationFocus(page, video.loopToggle);
@@ -462,6 +466,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await expect(video.playButton).toBeVisible({ timeout: 15_000 });
     await expect(video.loop).toHaveCount(0);
     await expect(video.loopToggle).toHaveCount(0);
+    await expect(video.playButton).toBeEnabled();
     await attachPlayer(page, testInfo, 'reduced-motion-poster');
   });
 
@@ -476,6 +481,7 @@ test.describe('perm-question-video (waiting loop — unauthenticated)', () => {
     await expect(video.loop).toHaveCount(0);
     await expect(video.loopToggle).toHaveCount(0);
     await expect(mainVideoOf(page)).toHaveAttribute('preload', 'none');
+    await expect(video.playButton).toBeEnabled();
     await attachPlayer(page, testInfo, 'save-data-poster');
   });
 });
@@ -528,6 +534,7 @@ test.describe('perm-question-video (waiting loop on a phone — unauthenticated)
     await expect.poll(() => firstPlayWasRejected(page), { timeout: 15_000 }).toBe(true);
     await expect(video.playButton).toBeVisible({ timeout: 15_000 });
     await expect(video.loop).toHaveCount(0);
+    await expect(video.playButton).toBeEnabled();
     await attachPlayer(page, testInfo, 'phone-loop-rejected');
 
     await video.playButton.click();
