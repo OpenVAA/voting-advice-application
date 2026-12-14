@@ -29,7 +29,7 @@ FROM
 --
 -- A single row: the `singleton` key admits only `true`. `behind_cloudflare` states that every request reaches the API through Cloudflare, which sets `cf-connecting-ip` itself to the connecting client. Its two readers are `check_feedback_rate_limit` in 107-feedback.sql, which trusts `cf-connecting-ip` only when it is true, and `access_caller_take` in 506-invitation-rpcs.sql, which keys the anonymous account-access operations' per-caller limit on the address the Edge Function read from `cf-connecting-ip` only when it is true. `access_caller_max` is that limit: the takes one caller is admitted per project per ten minutes, 30 unless the bootstrap script sets another positive number.
 --
--- `tenant_zone` is the host under which each project of a multi-project deployment gets a subdomain, or NULL when the deployment has none. `reserved_subdomains` are the labels under that zone no project may take: it must hold the label of every deployment host inside the tenant zone, the central host's first. `default_served_entity_types` is the `contestantApp.servedEntityTypes` a new project's settings start with. The rules of public.project_domains (306-project-domains.sql) read the first two, and project creation reads the third.
+-- `tenant_zone` is the host under which each project of a multi-project deployment gets a subdomain, or NULL when the deployment has none. `reserved_subdomains` are the labels under that zone no project may take: it must hold the label of every deployment host inside the tenant zone, the central host's first. `default_served_entity_types` is the `contestantApp.servedEntityTypes` a new project's settings start with. The rules of public.project_domains (306-project-domains.sql) read the first two, and project creation reads the third. `default_features` is the feature keywords a project with no list of its own has enabled; its reader is public.project_features.
 --
 -- The migration ships `behind_cloudflare` false. Hosted Supabase is behind Cloudflare, so a hosted deployment needs it true. A self-hosted gateway qualifies only when its origin accepts connections from Cloudflare alone; otherwise a client can send its own `cf-connecting-ip`. A deployment's value is written by the bootstrap script `infra/scripts/bootstrap.sql`, and the local stack's by seed.sql.
 --
@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS private.deployment_settings (
         jsonb_build_object('servedEntityTypes', default_served_entity_types)
       )
     )
-  )
+  ),
+  -- The feature keywords of a project whose own list is NULL.
+  default_features text[] NOT NULL DEFAULT '{llm}' CONSTRAINT deployment_settings_default_features_check CHECK (private.feature_keywords_valid (default_features))
 );
 
 INSERT INTO
