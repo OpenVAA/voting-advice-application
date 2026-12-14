@@ -45,7 +45,7 @@ export type AppCustomization = {
 };
 
 /**
- * One `@font-face` of an uploaded project font.
+ * One face of an uploaded project font, as the page head declares it.
  */
 export interface ResolvedFontFace {
   /** The public URL of the woff2 file. */

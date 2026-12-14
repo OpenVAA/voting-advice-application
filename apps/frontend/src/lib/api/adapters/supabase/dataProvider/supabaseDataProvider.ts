@@ -1,12 +1,15 @@
 import {
   bySortOrderThenId,
+  deriveTheme,
   dynamicSettings,
   fetchAllRows,
   getCustomDataBounds,
   getLocalized,
   isPlainObject,
+  log,
   staticSettings,
-  StoredSettingsSchema
+  StoredSettingsSchema,
+  ThemeContrastError
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
@@ -16,13 +19,17 @@ import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
-import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
+import {
+  SETTINGS_PARSE_FAILURE_MESSAGE,
+  THEME_CONTRAST_FAILURE_MESSAGE,
+  THEME_DERIVATION_FAILURE_MESSAGE
+} from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
-import { parseStoredImage } from '../utils/storageUrl';
+import { parseStoredFont, parseStoredImage } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
-import type { LocalizedChoice, StoredImage, StoredSettings } from '@openvaa/app-shared';
+import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
   AnyNominationVariantPublicData,
@@ -87,6 +94,53 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
  */
 function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
   return (stored) => parseStoredImage(stored, supabaseUrl);
+}
+
+/**
+ * The customization members `get_public_app_settings` answers for a closed project: the branding a caller who can read no settings row of it still sees.
+ */
+const PUBLIC_CUSTOMIZATION_KEYS = ['theme', 'font', 'favicon', 'publisherLogo', 'publisherName'] as const;
+
+/**
+ * Copy the branding members of the `get_public_app_settings` answer, as a value for `StoredCustomizationSchema` to validate.
+ *
+ * Only `theme`, `font`, `favicon`, `publisherLogo` and `publisherName` are copied, whatever else the answer's `customization` carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional.
+ * @param answer - The function's answer, narrowed to an object.
+ * @returns The unvalidated stored customization, holding at most those five members.
+ */
+function storedPublicCustomization(answer: Record<string, unknown>): Record<string, unknown> {
+  const customization = isPlainObject(answer.customization) ? answer.customization : {};
+  const picked: Record<string, unknown> = {};
+  for (const key of PUBLIC_CUSTOMIZATION_KEYS) {
+    if (customization[key] != null) picked[key] = customization[key];
+  }
+  return picked;
+}
+
+/**
+ * Derive a stored theme, or report why it cannot be and return `undefined`, so that the build-time theme applies.
+ *
+ * Never throws, whatever `deriveTheme` throws: a stored theme must not break the page. A contrast failure is reported with the failing pairs' names; any other error with its name only. Neither record carries a colour value or the error's message, which may quote one.
+ * @param input - The schema-validated stored theme.
+ * @returns The derived theme, or `undefined` when it cannot be derived.
+ */
+function deriveStoredTheme(input: ThemeInput): DPDataType['appCustomization']['theme'] {
+  try {
+    return deriveTheme(input);
+  } catch (error) {
+    if (error instanceof ThemeContrastError) {
+      log.error(THEME_CONTRAST_FAILURE_MESSAGE, {
+        column: 'app_settings.customization',
+        pairs: error.failures.map(({ scheme, foreground, background }) => `${scheme}:${foreground}/${background}`)
+      });
+    } else {
+      log.error(THEME_DERIVATION_FAILURE_MESSAGE, {
+        column: 'app_settings.customization',
+        error: error instanceof Error ? error.name : typeof error
+      });
+    }
+    return undefined;
+  }
 }
 
 /**
@@ -264,16 +318,46 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Fetch application customization from the `app_settings.customization` JSONB column.
    *
-   * The column is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. The application shape is then derived from the validated value: string fields, translation overrides and FAQ entries are localized, and storage image paths become absolute URLs.
+   * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the branding subset `get_public_app_settings` answers (`theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
     const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
 
     if (error) throw new Error(`getAppCustomization: ${error.message}`);
-    if (!data) return {};
 
+    if (!data) {
+      const { data: open, error: rpcError } = await this.supabase.rpc('project_open_for_voters', {
+        p_project_id: this.projectId
+      });
+      if (rpcError) throw new Error(`getAppCustomization: ${rpcError.message}`);
+      if (open === true) return {};
+      if (open === false) {
+        const { data: publicSettings, error: settingsError } = await this.supabase.rpc('get_public_app_settings', {
+          p_project_id: this.projectId
+        });
+        if (settingsError) throw new Error(`getAppCustomization: ${settingsError.message}`);
+        if (!isPlainObject(publicSettings)) {
+          throw new Error('getAppCustomization: get_public_app_settings returned a non-object');
+        }
+        return this.resolveCustomization(storedPublicCustomization(publicSettings), options);
+      }
+      throw new Error('getAppCustomization: project_open_for_voters returned a non-boolean');
+    }
+
+    return this.resolveCustomization(data.customization, options);
+  }
+
+  /**
+   * Validate a stored customization and derive its application shape.
+   *
+   * The value is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. String fields, translation overrides and FAQ entries are then localized, storage image and font paths become absolute URLs, and the theme is derived in both schemes. A theme that fails its contrast check, or that `deriveTheme` cannot derive for any other reason, is dropped alone and reported once, so the build-time theme applies and every other member still loads.
+   * @param raw - The unvalidated stored customization.
+   * @param options - The locale to localize into.
+   * @returns The application customization.
+   */
+  protected resolveCustomization(raw: unknown, options?: GetAppCustomizationOptions): DPDataType['appCustomization'] {
     // The raw value is passed unchanged, so a `null` column parses as absent and emits no failure record.
-    const stored = parseStoredCustomization(data?.customization);
+    const stored = parseStoredCustomization(raw);
     const locale = options?.locale ?? this.locale;
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
 
@@ -288,6 +372,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     result.publisherLogo = parseStoredImage(stored.publisherLogo, supabaseUrl);
     result.poster = parseStoredImage(stored.poster, supabaseUrl);
     result.contestantPoster = parseStoredImage(stored.contestantPoster, supabaseUrl);
+    result.favicon = parseStoredImage(stored.favicon, supabaseUrl);
+    result.font = parseStoredFont(stored.font, supabaseUrl);
+    if (stored.theme) result.theme = deriveStoredTheme(stored.theme);
 
     // Localize translation overrides (each value is a LocalizedString)
     if (stored.translationOverrides) {
