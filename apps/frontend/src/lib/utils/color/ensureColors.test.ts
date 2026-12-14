@@ -181,7 +181,7 @@ describe('recolorForTheme', () => {
   });
 
   it("re-ensures each colour against the theme's backgrounds and leaves an object without a colour as it is", () => {
-    const uncoloured = { id: 'b' };
+    const uncoloured: { id: string; color?: Partial<Colors> } = { id: 'b' };
     const [coloured, plain] = recolorForTheme([{ id: 'a', color: { normal: '#000000' } }, uncoloured], INVERTED_THEME);
 
     expect(coloured.color).toEqual(ensureColors({ normal: '#000000' }, { light: '#000000', dark: '#ffffff' }));
