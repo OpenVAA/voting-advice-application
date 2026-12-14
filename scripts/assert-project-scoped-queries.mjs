@@ -299,6 +299,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * one project, and returns no row to a caller who does not hold `project.edit_questions` on it. It
  * takes the project as its one required argument, so it is held to check 4.
  *
+ * `admin_reorder_questions` writes a new order of the categories and questions of one project, and
+ * refuses a caller who does not hold `project.edit_questions` on it. It takes the project as a
+ * required argument and writes no row outside it, so it is held to check 4.
+ *
  * `update_entity_properties` writes the names, image, colour and confirmation of the one candidate
  * or organization named by its type and id. It takes no project: it runs with the caller's own
  * rights, and the entity tables' row-level security admits only an entity the caller edits or whose
@@ -320,6 +324,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_nomination_actions: 'requires p_project_id',
   admin_pending_tasks: 'requires p_project_id',
   admin_question_answer_counts: 'requires p_project_id',
+  admin_reorder_questions: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
