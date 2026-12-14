@@ -11,8 +11,8 @@ progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 25
-  percent: 74
+  completed_plans: 26
+  percent: 76
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: 15 of 15
 Status: 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da). 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review approved by the user 2026-12-14
 Last activity: 2026-12-14
 
-Progress: [███████░░░] 74%
+Progress: [████████░░] 76%
 
 ## Progress
 
