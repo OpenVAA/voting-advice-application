@@ -37,3 +37,7 @@ Finding IN-02 (info) of the phases 197-200 code review, `.planning/workstreams/c
 ## Solution
 
 `import { TYPE } from '@formatjs/icu-messageformat-parser'` (add it as a direct dependency of `@openvaa/frontend` if it is only transitive through `intl-messageformat`) and spell the sets with `TYPE.argument`, `TYPE.number`, `TYPE.date`, `TYPE.time`, `TYPE.select` and `TYPE.plural`.
+
+## Deferred by phase 252 (2026-12-14)
+
+Not taken. `TYPE` is exported only by `@formatjs/icu-messageformat-parser`; `intl-messageformat` 12.2.1 does not re-export it, so the fix adds a direct dependency to `apps/frontend/package.json`, which v2.20 (`origin/feat/voter-production-readiness`) changes. Take it up after the v2.20 restack.

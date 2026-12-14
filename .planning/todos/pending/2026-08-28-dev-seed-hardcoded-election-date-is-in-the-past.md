@@ -161,3 +161,7 @@ into whatever pass refreshes the dates, not worth a phase of its own.
   the constant has zero demo-visible impact
 - `.planning/WINDOWS.md` — entry 142, the correction establishing that dev-seed reaches E2E through
   the data rather than the dependency graph
+
+## Deferred by phase 252 (2026-12-14)
+
+Not taken. v2.20 (`origin/feat/voter-production-readiness`) changes `packages/dev-seed/src/templates/default.ts`, `templates/e2e/base.ts` and `templates/e2e/perm/perm-question-video.ts`, three of the 28 sites under `templates/**`, and the value decision (Option A or B) is still open. Take it up after the v2.20 restack, once the decision is made.

@@ -59,3 +59,7 @@ proof (`S1`…`S4`) is the template for showing a rename does not strand rows.
 ## Source
 
 Phase 145 code review, finding WR-04.
+
+## Deferred by phase 252 (2026-12-14)
+
+Not taken. The rename is in `packages/dev-seed/src/templates/default.ts`, which v2.20 (`origin/feat/voter-production-readiness`, `424d5744f`, `890145549`) changes. Take it up after the v2.20 restack.

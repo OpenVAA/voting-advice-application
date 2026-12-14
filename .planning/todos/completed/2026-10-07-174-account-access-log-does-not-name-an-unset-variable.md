@@ -11,6 +11,7 @@ files:
   - tests/IDURA-TEST-RUNBOOK.md
 tags: [supabase, bug]
 keywords: [account-access, logging, env-variables, smtp, edge-functions]
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -49,3 +50,9 @@ This was also the first time the "slot is given back" branch ran on a served fun
 - Let `describeFailure` keep `variable` when the error's code is `ERR_ENV_UNCONFIGURED` and the value is a short safe token: a variable's name is configuration, not user data. Extend `linkIssue.test.ts` (the log never receives an address) with the new field.
 - Read and validate the three SMTP variables when the link issue's dependencies are built, beside `SITE_URL`, so that an incomplete deployment logs `the link issue could not start; no link issued` and creates no user. Keep the no-`await`-before-the-return property the conformance test pins.
 - For whoever serves the functions with `--env-file` locally: the file is the whole function environment. The runbook's generated file and the bank-auth driver now carry the three SMTP lines for this reason.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-02, `ed55e7685`. `describeFailure` (`functions/_shared/failureDetail.ts`) keeps a `variable` field only for `ERR_ENV_UNCONFIGURED` and only when it is a short token. `requireSmtpEnv` (`_shared/envConfig.ts`) checks `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` where `account-access` builds its link-issue dependencies, beside `SITE_URL`, so an incomplete deployment logs the variable's name, issues no link and creates no user.
+
+Red, then green: 10 vitest cases red at HEAD in `_shared` and 2 in `flowConformance.test.ts`; after, 43 files, 1806/1806, and `deno check` exit 0. There is no `deno test` runner; the functions' tests run under vitest.

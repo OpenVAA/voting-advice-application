@@ -12,6 +12,7 @@ files:
   - apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte
   - packages/data/src/core/dataObject.ts
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -43,3 +44,9 @@ Constituencies carry an admin-set `sort_order` in Supabase (`apps/supabase/supab
 ## Solution
 
 Sort by `order` first (objects with an explicit order before those with `Infinity`), then alphabetically with locale-aware, accent-insensitive comparison (`Intl.Collator(locale, { sensitivity: 'base' })`) as the tiebreaker. Consider moving the comparison into `@openvaa/data` (e.g. a shared `compareByOrderThenName`) so other selectors reuse it. Keep `disableSorting` for callers that pre-sort.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-03, `a4fe1028f`. One comparator, `byOrderThenName` in `apps/frontend/src/lib/utils/sorting.ts`: `order` first (an explicit order before `Infinity`), then `byName`'s collator, then id. `MultiConstituencySelector` and `SingleGroupConstituencySelector` both use it; `disableSorting` is kept.
+
+Red, then green: `sorting.test.ts` failed at load at HEAD and `MultiConstituencySelector.svelte.test.ts` got `[Alpha, Beta, Gamma]` for `[Beta, Gamma, Alpha]`; after, 8/8. Moving the comparator into `@openvaa/data` is left for later; it is not needed for the fix.

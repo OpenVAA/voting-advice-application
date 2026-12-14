@@ -38,3 +38,7 @@ Converted from GitHub issue [#727 Improve Link Text Extraction for International
 ## Solution
 
 Use a public-suffix-aware parser (e.g. the `tldts` or `psl` package, mind bundle size and the dependency age rule) to get the registrable domain, convert punycode to Unicode (`URL` + `domainToUnicode` or a small library), strip trailing dots, and add unit tests for these cases.
+
+## Deferred by phase 252 (2026-12-14)
+
+Not taken. The fix needs a public-suffix and punycode dependency (`tldts` or `psl`): a package choice that needs a legitimacy check, plus a change to `apps/frontend/package.json` and `yarn.lock`, both of which v2.20 (`origin/feat/voter-production-readiness`) changes. Take it up after the v2.20 restack, with the dependency chosen.

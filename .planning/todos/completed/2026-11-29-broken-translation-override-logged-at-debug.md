@@ -7,6 +7,7 @@ keywords: [overrides, logging, icu, customization, log-level]
 source: "Phases 197-200 code review, IN-03"
 files:
   - apps/frontend/src/lib/i18n/overrides.ts
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -37,3 +38,11 @@ An override that an administrator saved with invalid ICU silently falls back to 
 ## Solution
 
 Log at `warn` and include the key, but not the params, which may carry user data. Consider whether the Admin App should validate ICU on save as well.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-03, `eee6ec4ed`. `getOverride` in `apps/frontend/src/lib/i18n/overrides.ts` logs at warn with the key. A parse error logs its message (it describes the template alone); a format error logs only its name and code, because its message may quote an argument value. Params are never logged.
+
+Red, then green: three cases in `i18n/tests/overrides.test.ts` (parse error, format error, a format error whose message carries the value) all red at HEAD, 21/21 after.
+
+Not done here: validating ICU when the Admin App saves an override. That is an Admin App feature and stays a note.

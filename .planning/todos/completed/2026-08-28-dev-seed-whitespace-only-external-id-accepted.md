@@ -1,7 +1,7 @@
 ---
 created: 2026-08-28
 source: Phase 154 (plan 154-02, whitespace boundary)
-resolves_phase: null
+resolves_phase: 252
 severity: low
 area: packages/dev-seed template validation
 tags: [dev-seed, bug]
@@ -114,3 +114,9 @@ it is a check nobody looked closely at.
   explaining that the case exists to make the boundary visible, not to endorse it
 - Phase 144 — the phase that introduced `assertFixedRowsCarryExternalId` and the `validateTemplate`
   seam this guard lives in
+
+## Resolution (phase 252, 2026-12-14)
+
+252-01, `fe07ed313`. Option A: `assertFixedRowsCarryExternalId` in `packages/dev-seed/src/template/schema.ts` trims before the emptiness check, so an id of spaces or tabs alone is refused with its field path. The characterization case in `tests/template.test.ts` is inverted, not deleted.
+
+Red, then green: `a whitespace-only external_id is refused (spaces | a tab)` was 2 red at HEAD and 2 green after; reverting only the source line made both red again.

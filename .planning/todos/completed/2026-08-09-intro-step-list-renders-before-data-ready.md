@@ -1,6 +1,7 @@
 ---
 tags: [voter, frontend, ui, contexts, bug]
 keywords: [intro, cls, data-ready, layout-shift, steps-list]
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -65,3 +66,11 @@ is more than a flake fix should decide.
 
 Not currently caught by any spec: the E2E flow clicks through the intro CTA at
 ~20 ms, well before the 529 ms correction, so the suite never observes the flip.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-05, test `37d9873a0`, fix `0e389a69f`. The `<ol data-testid="voter-intro-steps">` in `routes/(voters)/intro/+page.svelte` renders only once `voterCtx.dataRoot.elections.length > 0`, so a server render shows no list and the list renders once, after the data. The fix stays inside the intro page, so v2.20 FRONT-02 can reuse it.
+
+The measured defect differs from the observation: a client-side entry already showed the final list; a document load of `/intro` kept the empty data root's steps after hydration. Red, then green: `the intro step list is shown once, with the same steps on a client-side entry as on a document load` (`cold-entry-dataroot.spec.ts`) red in `tests/e2e-runs/252-05-intro-red` (the document load lacked `Select your constituency`), green in `252-05-intro-green` and `252-05-cold-entry-dataroot`.
+
+Why the voter context's two selectable flags stay stale after a document load was not diagnosed; filed as [[2026-12-14-voter-context-selectable-flags-stale-after-document-load]].

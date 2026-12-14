@@ -9,6 +9,7 @@ files:
   - packages/dev-seed/src/cli/seed.ts
 tags: [supabase, dev-seed, tooling, improvement]
 keywords: [supabase-url, silent-default, loopback, fail-loudly, env, database-url, lint-schema]
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -106,3 +107,11 @@ exercise these modules and will need the corresponding boundary cases (unset, em
 Add the site apps/supabase/scripts/lint-schema.mjs:28 (`process.env.DATABASE_URL || 'postgresql://...@127.0.0.1:54322/postgres'`). The two choices are throw or warn loudly. The embedded postgres:postgres credentials are the CLI defaults and are not a concern.
 
 The merged todo is kept at `.planning/todos/completed/2026-08-29-supabase-tooling-silent-database-url-defaults.md`.
+
+## Resolution (phase 252, 2026-12-14)
+
+The SUPABASE_URL part only. 252-01, `fe07ed313`. The `seed.ts` site was already gone. The module-level `process.env.SUPABASE_URL ?? 'http://localhost:54321'` in `packages/dev-seed/src/supabaseAdminClient.ts` is removed: the constructor reads `url ?? process.env.SUPABASE_URL` when it runs and throws naming `SUPABASE_URL` when the result is unset or blank. `cli/cliEnv.ts` `describeCliError` no longer invents a loopback URL, and the `teardown.ts` doc comments are corrected. Route (a), throw, as the roadmap chose.
+
+Red, then green: the unset, empty and blank constructor cases and the "reads SUPABASE_URL when the constructor runs" case were 4 red at HEAD and green after; `describeCliError`'s not-set case 1 red, then green.
+
+The DATABASE_URL site of `apps/supabase/scripts/lint-schema.mjs`, merged in above, is not part of this resolution: v2.21 (`feat/admin-content-editing`) changes `lint-schema.mjs`. It is split into [[2026-12-13-lint-schema-silent-database-url-default]].

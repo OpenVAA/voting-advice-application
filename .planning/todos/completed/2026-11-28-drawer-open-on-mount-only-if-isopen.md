@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/lib/components/modal/drawer/Drawer.svelte
   - apps/frontend/src/lib/components/modal/ModalContainer.svelte
   - apps/frontend/src/lib/components/modal/drawerHost/
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -41,3 +42,9 @@ Converted from GitHub issue [#855 fix: `Drawer` onMount open](https://github.com
 ## Solution
 
 Open on mount only if `isOpen` is true (default `isOpen` may need to become `true` for the existing usage, or consumers pass it). Consider moving the open-on-mount logic into `ModalContainer` so Modal and Drawer behave the same. Check all consumers (`components/modal/drawerHost`, results entity drawer) and the View Transition/modal invariants in CLAUDE.md.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-03, `eee6ec4ed`. `Drawer.svelte` opens on mount only when `isOpen` is true. No in-app consumer changes: `DrawerHost` renders its own dialog.
+
+Red, then green: in `Drawer.svelte.test.ts` the `isOpen: false` and default cases failed `expected true to be false` at HEAD (the `isOpen: true` case passed); green after.

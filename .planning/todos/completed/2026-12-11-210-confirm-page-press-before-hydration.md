@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/routes/auth/confirm/+page.svelte
   - tests/tests/fixtures/contestant/authConfirmPage.fixture.ts
 milestone: v2.19
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -47,3 +48,9 @@ cancel, or a page that, opened with a spent link and a session, sends the user o
 ## Queued for v2.19 (operator, 2026-12-12)
 
 Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).
+
+## Resolution (phase 252, 2026-12-14)
+
+252-05, tests `655787cd1`, fix `d70a3cec0`. Continue on `routes/auth/confirm/+page.svelte` is disabled until the page has mounted, so a press before hydration posts nothing and the link is not spent. A `<noscript>` submit for the same form keeps the no-script path.
+
+Red, then green (`invitation-landing.spec.ts`): `a press of Continue before the page has hydrated posts nothing, and a press once it has signs in` was red at HEAD and green after; `in a browser without JavaScript > the page shows one Continue, and pressing it signs in` passed at HEAD and guards the new markup. Green in `tests/e2e-runs/252-05-invitation-landing`.

@@ -8,6 +8,7 @@ files:
   - apps/frontend/src/hooks.server.ts
 tags: [voter, frontend, bug]
 keywords: [dev-server-crash, cookies, supabase-ssr, cold-navigation, auth-refresh]
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -122,3 +123,11 @@ Measured at HEAD `d7b6b0399` against a fresh `vite dev` and a fresh adapter-node
 Ready to close as done.
 
 Left over, not part of this fix: a refresh that lands late is still lost. The refresh rotated the token at the auth service, but the browser keeps the old cookie, which the service accepts again only inside its reuse interval. Awaiting the session in `supabaseHandle` before `resolve` would write it in time at the cost of a session read on every request; that is a design choice, not taken here.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-04, fixed. Reproduction `d5405b7a8`, test `1d252b210`, fix `6f3a77759`, todo `989c075d7` and `2366f30b6`. The trigger was an expired session, not a missing one; see the reproduction section above. `createSupabaseCookieAdapter`'s `setAll` (`apps/frontend/src/lib/supabase/server.ts`) drops only SvelteKit's after-response cookie and header errors, logs the cookie names at warn and rethrows anything else.
+
+Red, then green: `a data request carrying an expired session leaves the server answering` (`cold-entry-dataroot.spec.ts`) was red at HEAD (`tests/e2e-runs/252-04-red`, the dev server died) and green after (`tests/e2e-runs/252-04-cold-entry-dataroot`) and in the phase's full run `tests/e2e-runs/252-final-2`.
+
+The lost late refresh is filed as [[2026-12-14-expired-session-refresh-lost-after-response]].

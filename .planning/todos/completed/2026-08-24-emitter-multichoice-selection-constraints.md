@@ -8,6 +8,7 @@ files:
   - packages/dev-seed/src/templates/defaults/questions-override.ts
 tags: [dev-seed, bug]
 keywords: [seed-emitter, multi-choice, min-selections, max-selections, data-fidelity]
+resolves_phase: 252
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
@@ -82,3 +83,9 @@ regress the same way.
 Phase 145 code review, finding WR-01. Confirmed independently by the orchestrator: the
 constraint grep returns nothing, the template does declare 2/3, and the coin-flip distribution
 reproduces ~37% invalid over 100k trials.
+
+## Resolution (phase 252, 2026-12-14)
+
+252-01, `03ae30e93`. `pickMultipleChoiceIds` (`src/emitters/answers.ts`) and the latent `mapMultiCategorical` (`src/emitters/latent/project.ts`) draw a count within the effective bounds of `multiChoiceBoundsOf`, which reads `minSelections`/`maxSelections` as `MultipleChoiceCategoricalQuestion` of `@openvaa/data` does. The faker reads per question depend only on the choice count.
+
+Red, then green: 16 cases red at HEAD (for 2-3 bounds, 179/500 random and 242/500 latent answers out of bounds), all green after; dev-seed 1360/1360. Seeded output: only `default` changes (the `seed_q_025` answers of 16 of 327 candidates, which were out of bounds); no E2E template changes. `questions-override.ts` was not touched.
