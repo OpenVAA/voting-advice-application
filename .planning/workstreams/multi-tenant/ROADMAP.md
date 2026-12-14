@@ -178,7 +178,16 @@ A wave's phases have no dependency on each other and can run at the same time. A
   2. `StoredSettingsSchema` and the settings type agree for every added key (a type-level test fails on drift), and a project that stores none of the new keys behaves exactly like the deployment default: the full E2E run in `single` mode is green with no fixture change.
   3. Feedback, contact support and mail reply-to read one resolved admin contact: the project's explicit setting, else a project admin's address after that admin opted in, else the static `admin.email`.
   4. A project admin's address reaches no anonymous client unless it is the published contact; a test reading the anon-visible settings and responses is seen failing on a planted leak. The phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 9 plans (written at the ★ of `267-OPERATOR-ROUND.md`)
+- [ ] 267-01-PLAN.md — app-shared contract: the analytics switch and modes, `mail.senderName`, `admin.email` in the stored schema and the type; feature, display-name and mode vocabularies; the type-level parity test (wave 1)
+- [ ] 267-02-PLAN.md — `projects.features`, `default_features` `{llm}`, `set_project_features` and `project_features`, audited; migration 00032 created; pgTAP 88 (wave 2)
+- [ ] 267-03-PLAN.md — private contact opt-ins, `set_admin_contact_opt_in`, the contact resolver and `project_admin_contact`, with the anonymous leak test; pgTAP 89 (wave 3)
+- [ ] 267-04-PLAN.md — `get_public_app_settings` and `account_access_mail_settings` re-issued with the analytics members, the display name and the contact; two-project test of bank-ID modes and overrides; pgTAP 90; docs (wave 4)
+- [ ] 267-05-PLAN.md — `effectiveProjection` in the browser's send policy, the data provider's analytics read, the project-keyed server memo (wave 5)
+- [ ] 267-06-PLAN.md — admin-writer methods for the feature list and the opt-in; the server-side `llm` gate on both LLM actions and pages (wave 5)
+- [ ] 267-07-PLAN.md — the relay drops everything for a project with analytics off and applies its modes; client errors follow; analytics docs (wave 6)
+- [ ] 267-08-PLAN.md — the resolved contact on the settings; feedback and contact support copy the opted-in admins (wave 6)
+- [ ] 267-09-PLAN.md — orchestrator: migration-number re-check, targeted-run record, the phase-closing full run (wave 7)
 
 ### Phase 268: Per-Project Locale Subsets
 **Goal**: A visitor, a candidate and an admin of a project meet only that project's languages, with the project's default served at the unprefixed URL.
