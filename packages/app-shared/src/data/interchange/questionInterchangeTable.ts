@@ -9,7 +9,7 @@ import type { InterchangeIssue } from './questionInterchangeErrors';
 /**
  * The table form of the question interchange format, which CSV and spreadsheet files share: one header row, then one row per item, category rows before question rows, told apart by the `kind` column.
  *
- * Columns: the leading fixed columns, then one column `<field>.<locale>` per localized field and locale, then the trailing fixed columns. Cells: an empty cell is an absent key; every value that is not a scalar is one JSON cell; a boolean is `true` or `false` in any letter case; an integer is `-?\d+` only; ids and external ids stay text. Only the non-empty `format_version` cells carry the version, and they must agree. A table read back goes through the same strict parse as a JSON document, each issue carrying its 1-based data row and the header text of its column. The round trip is lossless on canonical documents; JSON stays the only lossless form of input that is not canonical.
+ * Columns: the leading fixed columns, then one column `<field>.<locale>` per localized field and locale, then the trailing fixed columns. Cells: an empty cell is an absent key; every value that is not a scalar is one JSON cell; a boolean is `true` or `false` in any letter case; a sort order is a finite decimal number, with an optional fraction and exponent (`0.5`, `.5`, `1e-7`); the format version is a whole number `-?\d+` only; ids and external ids stay text. Only the non-empty `format_version` cells carry the version, and they must agree. A table read back goes through the same strict parse as a JSON document, each issue carrying its 1-based data row and the header text of its column. The round trip is lossless on canonical documents; JSON stays the only lossless form of input that is not canonical.
  */
 
 /** The value of the `kind` cell of a row. */
@@ -63,7 +63,7 @@ type LocalizedField = (typeof QUESTION_TABLE_LOCALIZED_FIELDS)[number];
 const REQUIRED_COLUMNS = ['format_version', 'kind', 'external_id'] as const;
 
 /** How a cell is read and written. */
-type Codec = 'text' | 'boolean' | 'integer' | 'json';
+type Codec = 'text' | 'boolean' | 'number' | 'json';
 
 const BOTH: ReadonlyArray<QuestionTableKind> = ['category', 'question'];
 const CATEGORY: ReadonlyArray<QuestionTableKind> = ['category'];
@@ -79,7 +79,7 @@ const ITEM_COLUMNS: Record<
   type: { codec: 'text', kinds: QUESTION },
   category_type: { codec: 'text', kinds: CATEGORY },
   draft: { codec: 'boolean', kinds: BOTH },
-  sort_order: { codec: 'integer', kinds: BOTH },
+  sort_order: { codec: 'number', kinds: BOTH },
   choices: { codec: 'json', kinds: QUESTION },
   custom_data: { codec: 'json', kinds: BOTH },
   settings: { codec: 'json', kinds: QUESTION },
@@ -115,6 +115,7 @@ export type QuestionTableOptions = {
 };
 
 const INTEGER_PATTERN = /^-?\d+$/;
+const NUMBER_PATTERN = /^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 const BOOLEAN_PATTERN = /^(true|false)$/i;
 const LOCALIZED_COLUMN_PATTERN = /^(name|short_name|info)\.(.+)$/;
 
@@ -187,7 +188,7 @@ function encodeCell(value: unknown, codec: Codec): string {
 }
 
 /** A decoded cell, or the code that refuses it. */
-type Decoded = { value: unknown } | { code: 'invalid_json_cell' | 'invalid_boolean' | 'invalid_integer' };
+type Decoded = { value: unknown } | { code: 'invalid_json_cell' | 'invalid_boolean' | 'invalid_number' };
 
 /** The value of a non-empty cell. */
 function decodeCell(cell: string, codec: Codec): Decoded {
@@ -196,8 +197,10 @@ function decodeCell(cell: string, codec: Codec): Decoded {
       return { value: cell };
     case 'boolean':
       return BOOLEAN_PATTERN.test(cell) ? { value: cell.toLowerCase() === 'true' } : { code: 'invalid_boolean' };
-    case 'integer':
-      return INTEGER_PATTERN.test(cell) ? { value: parseInt(cell, 10) } : { code: 'invalid_integer' };
+    case 'number': {
+      const value = Number(cell);
+      return NUMBER_PATTERN.test(cell) && Number.isFinite(value) ? { value } : { code: 'invalid_number' };
+    }
     case 'json':
       try {
         return { value: JSON.parse(cell) as unknown };
@@ -220,7 +223,7 @@ type ItemSource = { row: number; columns: ReadonlyMap<string, string> };
 /**
  * Read the table form back into a question interchange document, through the same strict parse as a JSON document.
  *
- * The header is checked first: `missing_column` for a required column it lacks, `unknown_column`, `duplicate_column`, and `invalid_locale` for a localized column of a locale outside `options.locales`. Then every row: an all-empty row is skipped, a row of another length answers `ragged_row`, another kind `unknown_kind`, a filled cell of a column that does not apply to the row's kind `cell_not_allowed_for_kind`, and a cell its column cannot read `invalid_json_cell`, `invalid_boolean` or `invalid_integer`. The version comes from the non-empty `format_version` cells: none answers `missing_version`, several values `mixed_versions`. Every issue of a row carries its 1-based data row and, where a column caused it, the header text of that column.
+ * The header is checked first: `missing_column` for a required column it lacks, `unknown_column`, `duplicate_column`, and `invalid_locale` for a localized column of a locale outside `options.locales`. Then every row: an all-empty row is skipped, a row of another length answers `ragged_row`, another kind `unknown_kind`, a filled cell of a column that does not apply to the row's kind `cell_not_allowed_for_kind`, and a cell its column cannot read `invalid_json_cell`, `invalid_boolean` or `invalid_number`. The version comes from the non-empty `format_version` cells: a cell that is not a whole number answers `invalid_integer`, none answers `missing_version`, several values `mixed_versions`. Every issue of a row carries its 1-based data row and, where a column caused it, the header text of that column.
  * @param rows - The header row, then the data rows, e.g. the `rows` of `readCsv`.
  * @param options - The locales a column and a value may name.
  * @returns The canonical document, or the issues that refuse it.

@@ -13,7 +13,7 @@ import type { z } from 'zod';
  * - references: `uuid_reference`, `duplicate_external_id`, `duplicate_reference`
  * - per question type: `choices_required`, `choices_not_allowed`, `too_few_choices`, `duplicate_choice_id`, `blank_choice_id` (a ranking choice id that is not a non-blank string), `invalid_selection_bounds`, `missing_normalizable_value`
  * - stored rows: `missing_external_id`, `unresolved_reference`, `image_omitted` (a notice, not a refusal)
- * - table form: `missing_column`, `unknown_column`, `duplicate_column`, `ragged_row`, `unknown_kind`, `cell_not_allowed_for_kind`, `invalid_json_cell`, `invalid_boolean`, `invalid_integer`, `missing_version`, `mixed_versions`
+ * - table form: `missing_column`, `unknown_column`, `duplicate_column`, `ragged_row`, `unknown_kind`, `cell_not_allowed_for_kind`, `invalid_json_cell`, `invalid_boolean`, `invalid_integer`, `invalid_number`, `missing_version`, `mixed_versions`
  * - CSV: `not_utf8`, `unclosed_quote`
  */
 export const INTERCHANGE_ERROR_CODES = [
@@ -51,6 +51,7 @@ export const INTERCHANGE_ERROR_CODES = [
   'invalid_json_cell',
   'invalid_boolean',
   'invalid_integer',
+  'invalid_number',
   'missing_version',
   'mixed_versions',
   'not_utf8',

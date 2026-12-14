@@ -288,8 +288,8 @@ describe('QuestionInterchangeSchema', () => {
       });
     }
 
-    it('refuses an election_rounds of 1.5', () => {
-      const issues = schemaIssues(docWithCategory({ election_rounds: 1.5 }));
+    it('refuses an election round of 1.5', () => {
+      const issues = schemaIssues(docWithCategory({ election_rounds: [1.5] }));
       expect(issues.length).toBeGreaterThan(0);
       expect(issues[0].path.slice(0, 3)).toEqual(['question_categories', 0, 'election_rounds']);
     });
