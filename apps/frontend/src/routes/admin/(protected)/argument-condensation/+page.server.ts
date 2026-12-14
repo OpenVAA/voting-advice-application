@@ -25,7 +25,7 @@ export async function load({ fetch, locals, parent }) {
 export const actions = {
   default: async ({ fetch, request, locals }) => {
     try {
-      // THE ADMIN GATE, AND IT IS FIRST — before the form body is read, before the job is started. Order is the property here, not presence: a gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards. Byte-identical to the two lines its sibling `question-info/+page.server.ts` opens with, because two spellings of one authorization decision is the drift this phase exists to remove. The `llm` feature gate follows it, still before the form body is read and before any writer or job: a project whose enabled features lack `llm` is refused with 403, and one whose list cannot be read with 503.
+      // THE ADMIN GATE, AND IT IS FIRST — before the form body is read, before the job is started. Order is the property here, not presence: a gate placed after the writer call would let exactly the same work happen and would only change what is reported afterwards. This action and its sibling `question-info/+page.server.ts` open with the same four lines, the same admin gate and then the same `llm` gate, so the one authorization decision is spelled once. The `llm` feature gate follows the admin gate, still before the form body is read and before any writer or job: a project whose enabled features lack `llm` is refused with 403, and one whose list cannot be read with 503.
       const denied = await requireAdminAction({ fetch, locals });
       if (denied) return denied;
       const featureDenied = await requireFeatureAction({ fetch, locals }, 'llm');
