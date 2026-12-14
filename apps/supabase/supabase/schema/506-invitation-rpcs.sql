@@ -1664,11 +1664,11 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --
 -- WHAT IT MATCHES. The rows of p_project_id that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
 --
--- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per claimed invitation, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns in `details` and no address, through the audit writer of 511-access-rpcs.sql. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
+-- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per grant it writes, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns, the invitation's id and the new grant's id in `details` and no address, through the audit writer of 511-access-rpcs.sql; a claimed invitation whose grant the caller already held writes no grant and so no row. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
 --
 -- EACH ROW BY ITSELF. Rows are taken in the order they were created, and each is claimed or skipped on its own:
 -- - an entity-scope row whose target is no longer an entity of the row's project is skipped with the reason `target_not_in_project` and stays open (no foreign key holds the target, so it is asked again here);
--- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed and no second grant is written;
+-- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed, and no second grant and no audit row are written;
 -- - a unique violation on `idx_grants_one_candidate_editor` means another user edits that candidate: the row is skipped with the reason `candidate_has_editor` and stays open;
 -- - any other violation is raised and undoes the call.
 -- The grant's own key is the conflict target, rather than being told apart by the constraint a violation names, because PostgreSQL probes a table's unique indexes in the order of their OIDs: an exact duplicate of a candidate's editor grant violates both indexes, and which one it names would change when one of them is rebuilt.
@@ -1687,6 +1687,7 @@ DECLARE
   v_email text;
   v_row public.invitations%ROWTYPE;
   v_spec jsonb;
+  v_grant_id uuid;
   v_constraint text;
   v_skip_reason text;
   v_claimed jsonb := '[]'::jsonb;
@@ -1722,6 +1723,7 @@ BEGIN
       'role', v_row.role
     );
     v_skip_reason := NULL;
+    v_grant_id := NULL;
 
     IF v_row.scope = 'entity'
        AND private.entity_project_id(v_row.target_type, v_row.target_id) IS DISTINCT FROM v_row.project_id THEN
@@ -1730,7 +1732,8 @@ BEGIN
       BEGIN
         INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
         VALUES (v_uid, v_row.scope, v_row.target_type, v_row.target_id, v_row.role)
-        ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+        ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING
+        RETURNING id INTO v_grant_id;
       EXCEPTION
         WHEN unique_violation THEN
           GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
@@ -1748,7 +1751,17 @@ BEGIN
       UPDATE public.invitations i
       SET claimed_by = v_uid, claimed_at = now(), pending_email = NULL, pending_email_at = NULL
       WHERE i.id = v_row.id;
-      PERFORM private.audit_append(v_uid, v_row.project_id, NULL, 'grant.claim', '{}', v_spec, v_uid);
+      IF v_grant_id IS NOT NULL THEN
+        PERFORM private.audit_append(
+          v_uid,
+          v_row.project_id,
+          NULL,
+          'grant.claim',
+          '{}',
+          v_spec || jsonb_build_object('invitation_id', v_row.id, 'grant_id', v_grant_id),
+          v_uid
+        );
+      END IF;
       v_claimed := v_claimed || jsonb_build_array(v_spec);
     END IF;
   END LOOP;

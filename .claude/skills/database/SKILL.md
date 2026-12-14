@@ -1175,8 +1175,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys). So a
       project created through `create_project` leaves a `project.create` and a `settings.write` row, and
       so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
-      filter by `entity_id` or `action`. `claim_invitations` writes one `grant.claim` row per claimed
-      invitation, the claimer as actor and subject; `admin_revoke_grant` one `grant.revoke` row per
+      filter by `entity_id` or `action`. `claim_invitations` writes one `grant.claim` row per grant it
+      writes (none for an invitation whose grant the claimer already held), the claimer as actor and
+      subject, the invitation's and the grant's ids in `details`; `admin_revoke_grant` one `grant.revoke` row per
       revocation, the caller as actor and the grant's holder as subject.
     - **The actor** is `(SELECT auth.uid())`, never an argument or a row column: NULL for the service
       role and the owner (dev-seed, the E2E helpers, the bootstrap), and NULL when the session names a

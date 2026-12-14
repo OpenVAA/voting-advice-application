@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the writer, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
 --
--- Section 3 asserts one row per action, written by the write path itself: a project created and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
+-- Section 3 asserts one row per action, written by the write path itself: a project created and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim and a claim that writes no grant, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
 --
 -- Every assertion's description begins with `AUDIT-SCOPE: `.
 --
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (78);
+  plan (80);
 
 SELECT
   create_test_data ();
@@ -1019,9 +1019,13 @@ SELECT
   set_test_user ('authenticated', test_user_id ('admin_a'));
 
 SELECT
-  public.create_invitations (
-    test_id ('project_a'),
-    '[{"scope": "project", "role": "editor", "email": "audit-invitee@example.org"}]',
+  set_config(
+    'test.audit_claim_invitation',
+    public.create_invitations (
+      test_id ('project_a'),
+      '[{"scope": "project", "role": "editor", "email": "audit-invitee@example.org"}]',
+      false
+    ) -> 0 ->> 'id',
     false
   );
 
@@ -1060,10 +1064,24 @@ SELECT
         'target_id',
         test_id ('project_a'),
         'role',
-        'editor'
+        'editor',
+        'invitation_id',
+        current_setting('test.audit_claim_invitation')::uuid,
+        'grant_id',
+        (
+          SELECT
+            g.id
+          FROM
+            public.grants g
+          WHERE
+            g.user_id = 'cccccccc-cccc-cccc-cccc-000000000833'
+            AND g.scope = 'project'
+            AND g.target_id = test_id ('project_a')
+            AND g.role = 'editor'
+        )
       )
     ),
-    'AUDIT-SCOPE: claim_invitations writes one grant.claim row with the claimer as actor and subject'
+    'AUDIT-SCOPE: claim_invitations writes one grant.claim row with the claimer as actor and subject, naming the invitation and the grant written'
   );
 
 SELECT
@@ -1086,6 +1104,59 @@ SELECT
     pg_temp.count_since (),
     0,
     'AUDIT-SCOPE: a second claim writes no row'
+  );
+
+-- A second invitation promising the grant the invitee already holds: it is claimed, and no grant is written.
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  set_config(
+    'test.audit_held_invitation',
+    public.create_invitations (
+      test_id ('project_a'),
+      '[{"scope": "project", "role": "editor", "email": "audit-invitee@example.org"}]',
+      false
+    ) -> 0 ->> 'id',
+    false
+  );
+
+SELECT
+  pg_temp.as_owner ();
+
+SELECT
+  pg_temp.mark ();
+
+SELECT
+  set_test_user (
+    'authenticated',
+    'cccccccc-cccc-cccc-cccc-000000000833'
+  );
+
+SELECT
+  public.claim_invitations (test_id ('project_a'));
+
+SELECT
+  pg_temp.as_owner ();
+
+SELECT
+  ok (
+    (
+      SELECT
+        i.claimed_at IS NOT NULL
+      FROM
+        public.invitations i
+      WHERE
+        i.id = current_setting('test.audit_held_invitation')::uuid
+    ),
+    'AUDIT-SCOPE: an invitation of a grant the invitee already holds is claimed'
+  );
+
+SELECT
+  is (
+    pg_temp.rows_since ('grant.claim'),
+    '[]'::jsonb,
+    'AUDIT-SCOPE: claiming a grant the invitee already holds writes no grant.claim row'
   );
 
 -- Settings and customization of project A.
