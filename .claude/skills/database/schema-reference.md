@@ -388,16 +388,8 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
     answers no type.
   - `contestantApp.servedEntityTypes` is the registration-mode matrix (`registration_mode_allowed_in`).
   The row is written under `project.edit_app_settings`, which project editors hold. Every other key is
-  read by the frontend alone; `get_public_app_settings` answers four settings values and the nine
-  branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, and
-  the four poster images `poster`, `contestantPoster`, `adminPoster`, `shareImage`) as stored, for the
-  frontend's own reading. A branding member is answered as stored when it is an object (the six images
-  also when it is a JSON null) and as `"invalid"` otherwise, and no other member of either column is
-  reachable (translation overrides, the FAQ and `partnerLogos` stay private);
-  `38-get-public-app-settings.test.sql` pins the key set.
-  `customization.pages` holds the heroes of the voter app's content pages (stored shape
-  `StoredContentPagesSchema` in `storedContentPages.schema.ts`, validated by the frontend alone); it is not
-  answered by `get_public_app_settings`.
+  read by the frontend alone; `get_public_app_settings` answers seven values as stored, for the
+  frontend's own reading and the analytics relay's.
 
 ### Infrastructure
 
@@ -627,7 +619,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | project_open_for_voters(uuid)                                                | 301  | SECURITY DEFINER | The project-level anon visibility sub-rule: `open_for_voters AND status = 'active'`, false for a missing project |
 | project_default_locale(uuid)                                                 | 301  | SECURITY DEFINER | The project's `default_locale` for anon and authenticated (NULL for a missing project); the frontend's one source of the project's default locale |
 | project_for_host(text) -> uuid                                               | 306  | SECURITY DEFINER | The project a host serves, for anon and authenticated: the one host lookup. Normalises its argument (trim, lower-case, port and trailing dots stripped); NULL for an unknown host, an unverified host, a host of an archived project and a NULL or empty argument; a suspended project still resolves |
-| get_public_app_settings(uuid)                                                | 106  | SECURITY DEFINER | Four stored settings of a project for a reader with no row access (`access.contestantApp`, `access.contestantEditing`, the served entity types with their registration modes, `analytics.trackEvents`); no policy calls it |
+| get_public_app_settings(uuid)                                                | 106  | SECURITY DEFINER | Seven stored settings of a project for a reader with no row access (`access.contestantApp`, `access.contestantEditing`, the served entity types with their registration modes, `analytics.trackEvents`, `analytics.enabled`, `analytics.consentMode`, `analytics.visitIdMode`), each as stored when acceptable, else `"invalid"`; read by the closed project's sign-in pages and the analytics relay; no policy calls it |
 | private.entity_has_confirmed_nomination(entity_type, uuid, uuid)             | 301  | SECURITY DEFINER | The nomination-level anon visibility sub-rule                                                                      |
 | private.question_category_is_draft(uuid)                                     | 301  | SECURITY DEFINER, STABLE | Whether a question category is a draft; true for an id no category holds. Asked by `private.question_hidden_as_draft`; anon, authenticated and service_role hold EXECUTE |
 | private.question_hidden_as_draft(boolean, uuid)                              | 301  | STABLE | `(draft, category_id)`: the draft rule, a question's own flag or its category's (`private.question_category_is_draft`). Asked by the two question SELECT policies, `get_questions`, `private.question_is_draft` and `storage_path_is_public`; anon and authenticated hold EXECUTE |
