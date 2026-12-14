@@ -109,6 +109,37 @@ async function expectRefusedToLogin(page: Page, target: string): Promise<void> {
   await expect(page).toHaveURL(urlOf(LOGIN_ROUTE), { timeout: TIMEOUTS.slowPage });
 }
 
+// Declared before the serial describe below, whose `afterAll` reopens the project, so these tests read the branding a closed project serves, and outside it, so that a failure of one does not skip the rest.
+test.describe("an anonymous visitor sees the project's branding on the entry screens of a closed project", () => {
+  let urls: BrandingUrls;
+
+  test.beforeAll(async () => {
+    urls = brandingUrlsOf(await new SupabaseAdminClient().getAppCustomization());
+  });
+
+  for (const scheme of SCHEMES) {
+    test.describe(`${scheme}, with no script`, () => {
+      test.use({ javaScriptEnabled: false, colorScheme: scheme });
+
+      test(`the contestant login and the admin login paint the brand (${scheme})`, async ({ page }) => {
+        await page.goto(LOGIN_ROUTE);
+        await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible();
+        await expectPalettePainted(page, BRAND_THEME[scheme]);
+        await expectBrandFont(page, urls.fontFamily);
+        await expectHeaderLogo(page, urls.logo[scheme]);
+        await expectBrandFavicon(page, urls.favicon);
+
+        await page.goto(ADMIN_LOGIN_ROUTE);
+        await expect(page.getByTestId(testIds.shared.account.password.field)).toBeVisible();
+        await expectPalettePainted(page, BRAND_THEME[scheme]);
+        await expectBrandFont(page, urls.fontFamily);
+        await expectHeaderLogo(page, urls.logo[scheme]);
+        await expectBrandFavicon(page, urls.favicon);
+      });
+    });
+  }
+});
+
 test.describe('a project that is not open for voters', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -158,36 +189,6 @@ test.describe('a project that is not open for voters', () => {
     await expect(page).not.toHaveURL(/\/contestant\/login/, { timeout: SIGN_IN_REDIRECT_TIMEOUT });
     await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible();
     await expect(page.getByTestId(testIds.shared.errorMessage)).toBeHidden();
-  });
-
-  test.describe("an anonymous visitor sees the project's branding on the entry screens of a closed project", () => {
-    let urls: BrandingUrls;
-
-    test.beforeAll(async () => {
-      urls = brandingUrlsOf(await new SupabaseAdminClient().getAppCustomization());
-    });
-
-    for (const scheme of SCHEMES) {
-      test.describe(`${scheme}, with no script`, () => {
-        test.use({ javaScriptEnabled: false, colorScheme: scheme });
-
-        test(`the contestant login and the admin login paint the brand (${scheme})`, async ({ page }) => {
-          await page.goto(LOGIN_ROUTE);
-          await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible();
-          await expectPalettePainted(page, BRAND_THEME[scheme]);
-          await expectBrandFont(page, urls.fontFamily);
-          await expectHeaderLogo(page, urls.logo[scheme]);
-          await expectBrandFavicon(page, urls.favicon);
-
-          await page.goto(ADMIN_LOGIN_ROUTE);
-          await expect(page.getByTestId(testIds.shared.account.password.field)).toBeVisible();
-          await expectPalettePainted(page, BRAND_THEME[scheme]);
-          await expectBrandFont(page, urls.fontFamily);
-          await expectHeaderLogo(page, urls.logo[scheme]);
-          await expectBrandFavicon(page, urls.favicon);
-        });
-      });
-    }
   });
 
   test.describe('grant holder preview', () => {
