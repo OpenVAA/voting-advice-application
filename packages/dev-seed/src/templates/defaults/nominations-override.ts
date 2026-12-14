@@ -9,7 +9,7 @@
  *
  *   Row sums (organization totals) MUST equal ORGANIZATION_WEIGHTS in candidates-override: [61, 56, 49, 43, 38, 33, 26, 21] = 327 Column sums (constituency totals): [80, 74, 66, 59, 48] = 327
  *
- *   Constituencies in `ctx.refs.constituencies` are interpreted in ref order (largest first). The default template's fixed[] block is ordered con_01 → con_05 to align.
+ *   Constituencies in `ctx.refs.constituencies` are interpreted in ref order (largest first). The default template's fixed[] block is ordered con_uudenmaa_north → con_pirkanmaa to align.
  *
  * Each candidate-type nomination is wired via `parent_nomination` to an organization-type nomination of its organization in the same constituency. The validate_nomination DB trigger requires this constituency identity to hold; it does. With the matrix dense (every cell > 0), 8 × C org nominations are emitted (40 for C=5).
  *
@@ -129,7 +129,7 @@ export function nominationsOverride(_fragment: unknown, ctx: Ctx): Array<Record<
 
   // Emit 10 alliance-type nominations FIRST — 2 alliances × 5 constituencies.
   // These have NO parent_nomination per 011-validation-functions.sql:265 (validate_nomination trigger raises if an alliance nom has a parent).
-  // External_id is constituency-specific so org-noms in con_03 reference the alliance nom in con_03, not con_01. The alliance entity rows themselves are emitted upstream by `alliancesOverride` in `defaults/alliances-override.ts` (output.alliances → alliances table); the 10 nomination rows go to output.nominations → nominations table.
+  // External_id is constituency-specific so org-noms in con_varsinais_suomi reference the alliance nom in con_varsinais_suomi, not con_uudenmaa_north. The alliance entity rows themselves are emitted upstream by `alliancesOverride` in `defaults/alliances-override.ts` (output.alliances → alliances table); the 10 nomination rows go to output.nominations → nominations table.
   for (const allianceKey of ALLIANCE_KEYS) {
     for (const constituency of constituencies) {
       rows.push({
@@ -165,7 +165,7 @@ export function nominationsOverride(_fragment: unknown, ctx: Ctx): Array<Record<
         constituency: { external_id: constituencyExtId },
         election_round: 1,
         // Wire alliance parent if this organization belongs to an alliance.
-        // Standalone organizations (org_people, org_coast) get no parent and exercise the no-alliance UI path. The alliance nom external_id format MUST be constituency-specific — alliance nom in con_03 is the parent of org-noms in con_03, NOT alliance nom in con_01.
+        // Standalone organizations (org_people, org_coast) get no parent and exercise the no-alliance UI path. The alliance nom external_id format MUST be constituency-specific — alliance nom in con_varsinais_suomi is the parent of org-noms in con_varsinais_suomi, NOT alliance nom in con_uudenmaa_north.
         ...(allianceKey
           ? {
               parent_nomination: {

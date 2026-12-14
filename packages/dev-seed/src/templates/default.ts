@@ -18,7 +18,7 @@
  *
  * ## external_id idiom
  *
- * Every `external_id` in this file is `<typecode>_<discriminator>` in snake_case, where the typecode is the one emitted by the generator that owns that collection (`ConstituenciesGenerator` → `con`, `OrganizationsGenerator` → `org`, and so on) and the discriminator is semantic for hand-authored rows and zero-padded for generated ones. Derived identifiers — the organization- and alliance-nomination ids in `defaults/nominations-override.ts` — are interpolated from these values and follow the idiom without being written out.
+ * Every `external_id` in this file is `<typecode>_<discriminator>` in snake_case, where the typecode is the one emitted by the generator that owns that collection (`ConstituenciesGenerator` → `con`, `OrganizationsGenerator` → `org`, and so on) and the discriminator is semantic for hand-authored rows and zero-padded for generated ones. A hand-authored row never takes the zero-padded form: the generator's counter starts at 0 whatever `fixed[]` rows a collection holds, so the two would share an `external_id`, the upsert key, once the collection's `count` is raised. Derived identifiers — the organization- and alliance-nomination ids in `defaults/nominations-override.ts` — are interpolated from these values and follow the idiom without being written out.
  *
  * This idiom deliberately diverges from the `e2e/base` fixture in four ways.
  * Each is a choice, not an oversight:
@@ -73,11 +73,11 @@ export const defaultTemplate: Template = {
   constituencies: {
     count: 0,
     fixed: [
-      { external_id: 'con_01', name: { en: 'Uudenmaa North' }, sort_order: 0 },
-      { external_id: 'con_02', name: { en: 'Uudenmaa South' }, sort_order: 1 },
-      { external_id: 'con_03', name: { en: 'Varsinais-Suomi' }, sort_order: 2 },
-      { external_id: 'con_04', name: { en: 'Satakunta East' }, sort_order: 3 },
-      { external_id: 'con_05', name: { en: 'Pirkanmaa' }, sort_order: 4 }
+      { external_id: 'con_uudenmaa_north', name: { en: 'Uudenmaa North' }, sort_order: 0 },
+      { external_id: 'con_uudenmaa_south', name: { en: 'Uudenmaa South' }, sort_order: 1 },
+      { external_id: 'con_varsinais_suomi', name: { en: 'Varsinais-Suomi' }, sort_order: 2 },
+      { external_id: 'con_satakunta_east', name: { en: 'Satakunta East' }, sort_order: 3 },
+      { external_id: 'con_pirkanmaa', name: { en: 'Pirkanmaa' }, sort_order: 4 }
     ]
   },
 

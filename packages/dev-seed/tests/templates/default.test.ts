@@ -408,12 +408,12 @@ describe('defaultTemplate — shape & frontmatter constants', () => {
     }
   });
 
-  it('Test 31: constituency external_ids use the con_ idiom, not the retired c_0N one', () => {
+  it('Test 31: constituency external_ids use the con_ typecode with a semantic discriminator', () => {
     const rows = runPipeline(defaultTemplate, defaultOverrides);
     expect(rows.constituencies.length).toBe(5);
     for (const row of rows.constituencies) {
       const id = (row as { external_id: string }).external_id;
-      expect(id).toMatch(/^seed_con_\d{2}$/);
+      expect(id).toMatch(/^seed_con_[a-z]+(_[a-z]+)*$/);
       expect(id).not.toMatch(/^seed_c_\d/);
     }
   });
