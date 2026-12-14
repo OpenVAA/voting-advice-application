@@ -16,6 +16,7 @@ import type {
   NumberQuestion,
   Organization,
   OrganizationNomination,
+  PreferenceOrderQuestion,
   QuestionCategory,
   SingleChoiceCategoricalQuestion,
   SingleChoiceOrdinalQuestion,
@@ -44,6 +45,7 @@ export const OBJECT_TYPE = {
   NumberQuestion: 'numberQuestion',
   Organization: 'organization',
   OrganizationNomination: 'organizationNomination',
+  PreferenceOrderQuestion: 'preferenceOrderQuestion',
   QuestionCategory: 'questionCategory',
   SingleChoiceCategoricalQuestion: 'singleChoiceCategoricalQuestion',
   SingleChoiceOrdinalQuestion: 'singleChoiceOrdinalQuestion',
@@ -77,6 +79,7 @@ export type ObjectTypeMap = {
   [OBJECT_TYPE.NumberQuestion]: NumberQuestion;
   [OBJECT_TYPE.Organization]: Organization;
   [OBJECT_TYPE.OrganizationNomination]: OrganizationNomination;
+  [OBJECT_TYPE.PreferenceOrderQuestion]: PreferenceOrderQuestion;
   [OBJECT_TYPE.QuestionCategory]: QuestionCategory;
   [OBJECT_TYPE.SingleChoiceCategoricalQuestion]: SingleChoiceCategoricalQuestion;
   [OBJECT_TYPE.SingleChoiceOrdinalQuestion]: SingleChoiceOrdinalQuestion;

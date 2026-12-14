@@ -1,0 +1,48 @@
+{
+  "mouse_poolToTop": {
+    "cue": 1,
+    "value": [
+      "security",
+      "climate",
+      "economy"
+    ],
+    "said": "Added Security at rank 1 of 5. 2 more to rank.",
+    "focus": "Move Security down, rank 1 of 5, Policy priorities"
+  },
+  "mouse_lastToSecond": {
+    "cue": 1,
+    "value": [
+      "security",
+      "economy",
+      "climate"
+    ],
+    "said": "Moved Economy to rank 2 of 5.",
+    "focus": "Move Economy up, rank 2 of 5, Policy priorities"
+  },
+  "mouse_clickStillAdds": [
+    "security",
+    "economy",
+    "climate",
+    "health"
+  ],
+  "touch_poolToTop": {
+    "cue": 0,
+    "value": [
+      "climate",
+      "economy"
+    ],
+    "scrolledBy": 437
+  },
+  "touch_lastToFirst": {
+    "cue": 1,
+    "value": [
+      "economy",
+      "climate"
+    ],
+    "said": "Moved Economy to rank 1 of 5."
+  },
+  "touch_swipeOnPool": {
+    "scrolledBy": 335,
+    "rankingChanged": false
+  }
+}

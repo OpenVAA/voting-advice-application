@@ -1,5 +1,6 @@
 import type { Id } from '@openvaa/core';
 import type { AnyNominationVariant, AnyQuestionVariant, Image, QuestionCategory } from '@openvaa/data';
+import type { VideoAlignment } from '../settings/videoSettings';
 import type { ArgumentType } from './argumentType';
 
 /**
@@ -15,13 +16,17 @@ export type CustomData = {
      * A nomination can be marked as unconfirmed if the candidate registers in the app before the official electoral lists are published.
      */
     unconfirmed?: boolean;
+    /**
+     * The name of a parent organization or alliance that the nomination's editor typed in the Contestant App because the application does not list it.
+     */
+    requestedParentOrganization?: string;
   };
   /**
    * Typing of `customData` for any `Question` objects.
    */
   Question: {
     /**
-     * Whether an open answer can be added in the Candidate App.
+     * Whether an open answer can be added in the Contestant App.
      */
     allowOpen?: boolean;
     /**
@@ -41,7 +46,7 @@ export type CustomData = {
      */
     hero?: HeroContent;
     /**
-     * If `true`, the question will be hidden in the Voter App but still visible in the Candidate App. Default `false`.
+     * If `true`, the question will be hidden in the Voter App but still visible in the Contestant App. Default `false`.
      */
     hidden?: boolean;
     /**
@@ -53,13 +58,33 @@ export type CustomData = {
      */
     longText?: boolean;
     /**
+     * For number questions: the maximum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`.
+     */
+    max?: number;
+    /**
+     * For `MultipleTextInput`: the maximum number of value rows. Once reached, adding further rows is disabled.
+     */
+    maxItems?: number;
+    /**
      * For `QuestionInput`. If provided, will set the `maxlength` of text inputs.
      */
     maxlength?: number;
     /**
-     * Whether the question is required for the candidate to be listed in the Voter App.
+     * For multiple-choice questions, both multi-choice categorical (`multipleChoiceCategorical`) and ranking (`preferenceOrder`): the most choices a valid answer selects or ranks. With neither `minSelections` nor `maxSelections` set, a categorical answer selects at least one choice and a ranking ranks every choice. The database refuses a ranking bound outside 1 to the number of choices and a `minSelections` above the `maxSelections`. The Supabase data provider bridges both bounds into the question data's `minSelections`/`maxSelections`.
      */
-    required?: boolean;
+    maxSelections?: number;
+    /**
+     * For number questions: the minimum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`.
+     */
+    min?: number;
+    /**
+     * For `MultipleTextInput`: the minimum number of value rows. A value greater than 1 renders that many rows initially and prevents deletion below it.
+     */
+    minItems?: number;
+    /**
+     * For multiple-choice questions, both multi-choice categorical (`multipleChoiceCategorical`) and ranking (`preferenceOrder`): the fewest choices a valid answer selects or ranks. Zero selections is always treated as unanswered. With neither `minSelections` nor `maxSelections` set, a categorical answer selects at least one choice and a ranking ranks every choice. The database refuses a ranking bound outside 1 to the number of choices and a `minSelections` above the `maxSelections`. The Supabase data provider bridges both bounds into the question data's `minSelections`/`maxSelections`.
+     */
+    minSelections?: number;
     /**
      * Whether a multiple-choice question’s options should be displayed vertically instead of the default horizontal layout.
      */
@@ -206,9 +231,17 @@ export type VideoContent = {
    */
   poster: string;
   /**
-   * The aspect ratio of the video. This is needed so that the component can be sized correctly even before the data is loaded.
+   * The source URLs of an optional short, silent loop shown muted before the voter presses play. It is only played when the project's `video.waitingLoop` setting is on.
    */
-  aspectRatio: number;
+  waitingSources?: Array<string>;
+  /**
+   * The aspect ratio of the video's box. When given, the box keeps this ratio and the video is drawn inside it, letterboxed if its own ratio differs. When absent, the box fills its container and the video covers it, cropped as `alignment` sets.
+   */
+  aspectRatio?: number;
+  /**
+   * Which part of the video stays visible when it is cropped to fill its box. Only used when `aspectRatio` is absent. Default: `center`.
+   */
+  alignment?: VideoAlignment;
   /**
    * Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
    */

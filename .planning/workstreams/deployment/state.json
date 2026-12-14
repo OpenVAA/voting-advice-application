@@ -1,0 +1,58 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v2.17 — Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay",
+  "phases": [
+    {
+      "number": "181",
+      "name": "Deployability and Migration Model",
+      "status": "complete"
+    },
+    {
+      "number": "182",
+      "name": "Analytics Relay",
+      "status": "complete"
+    },
+    {
+      "number": "183",
+      "name": "Terraform Foundation and Supabase as Code",
+      "status": "complete"
+    },
+    {
+      "number": "184",
+      "name": "Hosted Supabase Measurement and Conformance Probe",
+      "status": "complete"
+    },
+    {
+      "number": "185",
+      "name": "AWS Frontend Stack, First Apply by Hand",
+      "status": "complete"
+    },
+    {
+      "number": "186",
+      "name": "Deployed Smoke Entry",
+      "status": "complete"
+    },
+    {
+      "number": "187",
+      "name": "Deploy Pipeline",
+      "status": "complete"
+    },
+    {
+      "number": "188",
+      "name": "Relay on the Deployed Stack, and the Per-Caller Limit",
+      "status": "complete"
+    },
+    {
+      "number": "189",
+      "name": "Documentation and Closure",
+      "status": "complete"
+    }
+  ],
+  "next": {
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
+  },
+  "updated_at": "2026-12-01T21:42:46.900Z"
+}

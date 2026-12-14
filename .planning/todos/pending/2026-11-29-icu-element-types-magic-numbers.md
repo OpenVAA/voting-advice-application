@@ -1,0 +1,24 @@
+---
+created: 2026-11-29
+title: Use the ICU parser's TYPE enum instead of magic numbers in the override formatter
+area: frontend
+tags: [frontend, translations, improvement]
+keywords: [icu, intl-messageformat, overrides, magic-numbers, type-enum]
+source: "Phases 197-200 code review, IN-02"
+files:
+  - apps/frontend/src/lib/i18n/overrides.ts
+---
+
+# Use the ICU parser's TYPE enum instead of magic numbers in the override formatter
+
+## Origin
+
+Finding IN-02 (info) of the phases 197-200 code review, `.planning/workstreams/contestant-production/phases/200-accessible-component-patterns-and-scan-coverage/197-200-REVIEW.md`, filed as a todo on 2026-11-29 rather than fixed in the review-fix pass.
+
+## Problem
+
+`ARGUMENT_TYPES = new Set([1, 2, 3, 4, 5, 6])` and `REQUIRED_TYPES = new Set([2, 3, 4, 6])` repeat the `TYPE` enum of `@formatjs/icu-messageformat-parser` as bare numbers, and would drift silently if the enum changed.
+
+## Solution
+
+`import { TYPE } from '@formatjs/icu-messageformat-parser'` (add it as a direct dependency of `@openvaa/frontend` if it is only transitive through `intl-messageformat`) and spell the sets with `TYPE.argument`, `TYPE.number`, `TYPE.date`, `TYPE.time`, `TYPE.select` and `TYPE.plural`.

@@ -1,0 +1,307 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "Sähköposti",
+      "emailConfirmed": "Osoite vahvistettu",
+      "emailUnconfirmed": "Osoitetta ei ole vahvistettu",
+      "identifier": "Tunniste",
+      "lastSignIn": "Viimeksi kirjautunut",
+      "locale": "Kieli",
+      "methods": {
+        "email": "Sähköposti",
+        "identityProvider": "Vahva tunnistautuminen"
+      },
+      "neverSignedIn": "Ei koskaan kirjautunut",
+      "noEmail": "Ei sähköpostiosoitetta",
+      "passwordNotSet": "Ei salasanaa",
+      "passwordSet": "Salasana asetettu",
+      "privileged": "Tällä tilillä on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, joten sitä ei voi muuttaa täällä.",
+      "signInMethod": "Kirjautumistapa"
+    },
+    "actions": {
+      "cancel": "Peruuta",
+      "changeAddress": "Vaihda osoite",
+      "confirm": "Vahvista",
+      "copy": "Kopioi",
+      "copyLink": "Kopioi kirjautumislinkki",
+      "createInvitation": "Kutsu",
+      "detach": "Poista oikeus",
+      "edit": "Muokkaa",
+      "hide": "Piilota tunniste",
+      "removeImage": "Poista kuva",
+      "replaceInvitation": "Uusi kutsu",
+      "reveal": "Näytä tunniste",
+      "save": "Tallenna",
+      "saveAgain": "Tallenna uudelleen",
+      "sendLink": "Lähetä kirjautumislinkki",
+      "unconfirm": "Poista vahvistus",
+      "uploadImage": "Lataa kuva"
+    },
+    "changed": "Joku muu muutti tätä ehdokasta muokkauksesi aikana. Sivulla näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen ja tallenna.",
+    "columns": {
+      "alliance": "Vaaliliitto",
+      "confirmed": "Vahvistettu",
+      "email": "Sähköposti",
+      "externalId": "Ulkoinen tunnus",
+      "identifier": "Tunniste",
+      "name": "Nimi",
+      "nominationsRegion": "Asettamiset vaaleittain",
+      "party": "Puolue",
+      "state": "Tili"
+    },
+    "confirmed": {
+      "no": "Ei vahvistettu",
+      "yes": "Vahvistettu"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "Ilmoitus lähetetään sekä vanhaan että uuteen osoitteeseen. Ehdokas kirjautuu sen jälkeen uudella osoitteella.",
+        "label": "Uusi osoite",
+        "title": "Vaihda osoite"
+      },
+      "confirm": {
+        "body": "Äänestäjät näkevät ehdokkaan {contestant} sovelluksessa, kun myös jokin hänen asettamisistaan on vahvistettu, eikä ehdokas voi enää muuttaa nimeään.",
+        "title": "Vahvista ehdokas"
+      },
+      "copyLink": {
+        "body": "Kuka tahansa, jolla on tämä linkki, voi kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
+        "label": "Kirjautumislinkki",
+        "show": "Näytä linkki",
+        "title": "Kopioi kirjautumislinkki"
+      },
+      "createInvitation": {
+        "body": "Kutsu luodaan osoitteelle. Lähetä kirjautumislinkki toimittaaksesi sen.",
+        "label": "Sähköpostiosoite",
+        "title": "Kutsu muokkaamaan"
+      },
+      "detach": {
+        "body": "{person} ei voi enää muokata ehdokasta {contestant}. Hänen tilinsä säilyy.",
+        "title": "Poista oikeus"
+      },
+      "replaceInvitation": {
+        "body": "Vanha kutsu lakkaa toimimasta ja uusi korvaa sen.",
+        "label": "Uusi osoite (valinnainen)",
+        "title": "Uusi kutsu"
+      },
+      "unconfirm": {
+        "body": "Äänestäjät eivät enää näe ehdokasta {contestant} sovelluksessa, ennen kuin hänet vahvistetaan uudelleen.",
+        "title": "Poista vahvistus"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "Tämän tyyppisiä ehdokkaita ei vielä ole.",
+    "fields": {
+      "color": "Väri",
+      "externalId": "Ulkoinen tunnus",
+      "firstName": "Etunimi",
+      "image": "Kuva",
+      "lastName": "Sukunimi",
+      "localized": "{field} ({language})",
+      "name": "Nimi",
+      "noImage": "Ei kuvaa",
+      "shortName": "Lyhyt nimi"
+    },
+    "filters": {
+      "any": "Kaikki",
+      "apply": "Käytä suodattimia",
+      "clear": "Tyhjennä suodattimet",
+      "confirmed": "Vahvistus",
+      "constituency": "Vaalipiiri",
+      "election": "Vaali",
+      "label": "Suodattimet",
+      "state": "Tili"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Osoite vaihdettu",
+        "answersWrite": "Vastauksia muokattu",
+        "editorDetach": "Oikeus poistettu",
+        "entityConfirm": "Vahvistettu",
+        "entityCreate": "Loi ehdokkaan",
+        "entityImage": "Kuva vaihdettu",
+        "entityUnconfirm": "Vahvistus poistettu",
+        "entityUpdate": "Nimiä muokattu",
+        "identifierReveal": "Tunniste näytetty",
+        "invitationAddress": "Kutsun osoite vaihdettu",
+        "invitationCreate": "Kutsu luotu",
+        "invitationReissue": "Kutsu uusittu",
+        "linkCopy": "Kirjautumislinkki kopioitu",
+        "linkSend": "Kirjautumislinkki lähetetty",
+        "nameReject": "Hylkäsi nimenmuutospyynnön",
+        "nominationConfirm": "Vahvisti ehdokkuuden",
+        "nominationDelete": "Poisti väliaikaisen puolueen",
+        "nominationMerge": "Yhdisti väliaikaisen puolueen",
+        "nominationParent": "Ratkaisi ehdokkuuden puolueen",
+        "nominationSymbol": "Muutti ehdokkuuden tunnusta",
+        "nominationUnconfirm": "Poisti ehdokkuuden vahvistuksen",
+        "nominationsWrite": "Asettamisia muokattu",
+        "profileWrite": "Profiilia muokattu"
+      },
+      "actor": "tekijä {actor}",
+      "fields": "Muutettu: {fields}",
+      "unknownActor": "tekijä ylläpitäjä"
+    },
+    "intro": "Etsi ehdokas tai puolue, katso heidän tilinsä tila ja auta heitä kirjautumaan.",
+    "invitation": {
+      "created": "Luotu",
+      "expires": "Vanhenee",
+      "kinds": {
+        "code": "Rekisteröintikoodi",
+        "email": "Sähköpostikutsu"
+      },
+      "noExpiry": "Ei vanhene",
+      "states": {
+        "claimed": "Käytetty",
+        "expired": "Vanhentunut",
+        "open": "Avoin"
+      }
+    },
+    "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
+    "noResults": "Mikään ehdokas ei vastaa hakua ja suodattimia.",
+    "nomination": {
+      "confirmed": "Asettaminen on vahvistettu",
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei asettamisia",
+            "count=1": "1 asettaminen",
+            "count=*": "{count} asettamista"
+          }
+        }
+      ],
+      "none": "Ei asetettu",
+      "symbol": "Nro {symbol}",
+      "unconfirmed": "Asettamista ei ole vahvistettu"
+    },
+    "nominations": {
+      "actions": {
+        "confirm": "Vahvista asettaminen",
+        "confirmAll": "Vahvista kaikki asettamiset",
+        "saveSymbol": "Tallenna numero",
+        "unconfirm": "Poista asettamisen vahvistus"
+      },
+      "changed": "Joku muu muutti asettamista muokkauksesi aikana. Asettamisissa näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokas on vahvistettu.",
+          "bodyVisible": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, heti kun asettaminen on vahvistettu.",
+          "title": "Vahvistetaanko tämä asettaminen?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Asettaminen, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+          "bodyVisible": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä heti. Asettaminen, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+          "title": "Vahvista kaikki asettamiset"
+        },
+        "unconfirm": {
+          "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen.",
+          "title": "Poistetaanko tämän asettamisen vahvistus?"
+        }
+      },
+      "editNominations": "Muokkaa asettamisia",
+      "empty": "Tällä ehdokkaalla ei ole asettamisia.",
+      "fields": {
+        "constituency": "Vaalipiiri",
+        "election": "Vaali",
+        "status": "Taustayhteisön tila",
+        "symbol": "Numero"
+      },
+      "loadFailed": "Asettamisia ei voitu ladata. Yritä uudelleen.",
+      "noParent": "Ei mitään",
+      "noSymbol": "Ei numeroa",
+      "notices": {
+        "nominationConfirmed": "Asettaminen vahvistettiin.",
+        "nominationUnconfirmed": "Asettamisen vahvistus poistettiin.",
+        "nominationsConfirmed": "Asettamiset vahvistettiin.",
+        "symbolSaved": "Numero tallennettiin."
+      },
+      "openPendingTasks": "Avaa Odottavat tehtävät",
+      "partial": "{total} asettamisesta vahvistettiin {done}. Muut olivat muuttuneet tai niitä ei voitu vahvistaa; asettamisissa näkyvät nyt nykyiset tiedot.",
+      "readOnly": "Voit katsoa näitä asettamisia, mutta sinulla ei ole oikeutta vahvistaa niitä tai muuttaa niiden numeroita.",
+      "refused": "Asettamista ei voitu muuttaa. Siihen voi liittyä käsittelemätön puoluepyyntö, tai sitä ei ehkä enää ole.",
+      "requestPending": "Puoluepyyntö on käsiteltävä ennen kuin tämän asettamisen voi vahvistaa.",
+      "status": {
+        "linked": "Linkitetty",
+        "none": "Ei taustayhteisöä",
+        "placeholder": "Ehdokkaan luoma, ei vielä vahvistettu",
+        "requested": "Pyydetty, odottaa käsittelyä"
+      },
+      "title": "Asettamiset"
+    },
+    "notices": {
+      "addressChanged": "Osoite vaihdettiin ja ilmoitus lähetettiin molempiin osoitteisiin.",
+      "addressChangedAuditFailed": "Osoite vaihdettiin, mutta muutosta ei voitu kirjata historiaan.",
+      "addressChangedNoticeFailed": "Osoite vaihdettiin, mutta ilmoitusta ei voitu lähettää.",
+      "codeShown": "Uusi rekisteröintikoodi on {code}. Se näytetään vain nyt.",
+      "detached": "Oikeus poistettiin.",
+      "invitationCreated": "Kutsu luotiin.",
+      "invitationReplaced": "Kutsu uusittiin.",
+      "linkCopied": "Linkki kopioitiin.",
+      "linkSent": "Kirjautumislinkki lähetettiin.",
+      "saved": "Tallennettu."
+    },
+    "page": {
+      "back": "Takaisin ehdokkaisiin",
+      "loadFailed": "Ehdokasta ei voitu ladata. Yritä uudelleen.",
+      "notFound": "Tällaista ehdokasta ei ole näissä vaaleissa.",
+      "openInContestantApp": "Avaa ehdokassovelluksessa"
+    },
+    "pager": {
+      "label": "Sivut",
+      "next": "Seuraava sivu",
+      "pageOf": "Sivu {page}/{pages}",
+      "previous": "Edellinen sivu",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ei ehdokkaita",
+            "total=1": "1 ehdokas",
+            "total=*": "{total} ehdokasta"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "Tällä osoitteella on jo avoin kutsu.",
+      "failure": "Jokin meni pieleen. Yritä uudelleen.",
+      "forbidden": "Sinulla ei ole oikeutta tehdä tätä.",
+      "invalid": "Arvoa ei hyväksytty.",
+      "noAddress": "Ei ole osoitetta, johon linkin voisi lähettää.",
+      "notFound": "Ehdokasta, tiliä tai kutsua ei löytynyt näistä vaaleista.",
+      "placeholder": "Osoite on paikkamerkki, eikä siihen voi lähettää sähköpostia.",
+      "privileged": "Tällä tilillä tai osoitteella on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, eikä sitä voi muuttaa täällä.",
+      "taken": "Osoite kuuluu toiselle tilille.",
+      "throttled": "Tähän osoitteeseen lähetettiin linkki viimeisen minuutin aikana. Odota hetki ja yritä uudelleen."
+    },
+    "search": {
+      "label": "Haku",
+      "placeholder": "Nimi, osoite, tunniste tai ulkoinen tunnus",
+      "submit": "Hae"
+    },
+    "states": {
+      "identityProvider": "Vahva tunnistautuminen",
+      "invited": "Kutsuttu",
+      "none": "Ei tiliä",
+      "signedIn": "Kirjautuu sähköpostilla"
+    },
+    "summary": {
+      "accounts": "Tilit",
+      "entity": "Tiedot",
+      "history": "Historia",
+      "invitations": "Kutsut",
+      "noAccounts": "Kukaan ei ole kirjautunut muokkaamaan tätä ehdokasta.",
+      "noHistory": "Ylläpitäjän toimia ei ole kirjattu.",
+      "noInvitations": "Ei kutsuja.",
+      "title": "Yhteenveto"
+    },
+    "tabs": {
+      "candidate": "Ehdokkaat",
+      "label": "Ehdokastyyppi",
+      "organization": "Puolueet"
+    },
+    "title": "Ehdokkaat"
+  }
+}

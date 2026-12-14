@@ -1,0 +1,97 @@
+---
+gsd_state_version: 1.0
+milestone: v2.20
+milestone_name: Voter App — Readiness for Production Release
+current_plan: 1
+status: executing
+stopped_at: 221-14 awaiting UI-review checkpoint
+last_updated: "2026-12-14T00:15:00.000Z"
+last_activity: 2026-12-14
+progress:
+  total_phases: 13
+  completed_phases: 2
+  total_plans: 34
+  completed_plans: 22
+  percent: 65
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
+
+**Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
+**Current focus:** Phase 221 — Video Audit and Player Rework
+
+## Current Position
+
+Phase: 221 (Video Audit and Player Rework) — EXECUTING
+Plan: 14 of 15
+Status: 221-14 awaiting UI-review checkpoint (Tasks 1-2 committed: b7bd19db6, ca18378d5; Task 3 PNGs listed in 221-14-SUMMARY.md)
+Last activity: 2026-12-14
+
+Progress: [██████░░░░] 65%
+
+## Progress
+
+**Phases Complete:** 2 of 13
+**Current Plan:** 1
+
+## Performance Metrics
+
+**Velocity:**
+
+- Total plans completed: 14
+- Phase 221 P02: 15 min, 2 tasks, 10 files
+- Phase 221 P03: 15 min, 3 tasks, 4 files
+- Phase 221 P04: 50 min, 3 tasks, 13 files
+- Phase 221 P05: 15 min, 3 tasks, 2 files
+- Phase 221 P06: 3 min, 2 tasks, 3 files
+- Phase 221 P07: 3 min, 2 tasks, 5 files
+- Phase 221 P08: 35 min, 3 tasks, 7 files
+- Phase 221 P09: 40 min, 3 tasks, 14 files
+- Phase 221 P10: 115 min, 3 tasks, 17 files
+- Phase 221 P11: 140 min, 3 tasks, 7 files
+- Phase 221 P12: 125 min, 3 tasks, 17 files
+- Phase 221 P13: 70 min, 3 tasks, 6 files
+
+## Accumulated Context
+
+### Decisions
+
+- Roadmap (2026-12-12): 13 phases. Weights (225) before live results (226). Video (221, 222) runs in parallel with branding (219, 220) after the top bar (218) and must finish before content pages (224), whose video block (D7) needs it. Small ports (227) can run at any point after 217. Analytics (228) follows weights and live results and opens with a privacy review. CLOSE-* in 229.
+- Phase 218 (header and banner) starts only when the v2.19 review base is stable enough; record the base tip at its start.
+- [Phase 221]: 221-02: Video.load() keeps the current aspectRatio when new content has none, until the fill-mode rework
+- [Phase 221]: 221-03: caught errors are reported under the existing kinds error/rejection via reportClientError; CLIENT_ERROR_KINDS stays closed; media errors are reported by code-derived name only
+- [Phase 221]: 221-08: VideoTracking.add() merges an updater's result into the event; the watchdog owns error dismissal and watches every requested play regardless of autoPlay
+- [Phase 221]: 221-09: VideoControls calls onTryUnmute before the caption, jump and play handlers, so the shell passes plain action handlers; the transcript region takes focus under an accepted a11y_no_noninteractive_tabindex warning
+- [Phase 221]: 221-10: startMain('auto' | 'press' | 'resume') is the only caller of the main element's play(); while the central button shows, 'resume' does nothing; the main element's paused state is read from its events, not bind:paused (which calls play() itself); load() runs its synchronous body untracked because callers load from effects
+- [Phase 221]: 221-12: VideoLoopToggle (an icon Button named by its action, pauseLoop/resumeLoop) renders in the loop phases only and writes loopPausedPreference on every press; load() recomputes textTracksHidden from the showCaptions it is given while the voter has made no caption choice; a test focuses a control in the Layout's player only after toBeInViewport, since the container stays collapsed and inert until load() settles
+- [Phase 221]: 221-13: the box is sized by sizingMode(aspectRatio) alone: in ratio mode width and min-width are both RATIO_MIN_WIDTH, so the video's intrinsic size never widens it, and the video is object-contain; in fitted mode it is w-full at min(36rem, 100cqw) with object-cover at objectPosition(alignment); load() takes no default aspectRatio, so a video without one never inherits the previous video's; the Layout's player wrapper is an @container
+- [Phase 221]: 221-11: Layout reads appCtx.appSettings.video.startMode/waitingLoop in markup and passes them to Video; the load-error status keeps its wording, drops aria-live, takes no focus, closes through a labelled icon Button and fades 0 ms under reduced motion
+- [Phase 221]: 221-04: route.fulfill({ path }) with a plain 200 is enough for Chromium to load fixture media; no Range/206 handling
+- [Phase 221]: 221-04: serveVideoMedia overrides and hold are keyed on the clip label (q1, q3-loop, q5) and apply to both the WebM and MP4 source
+- [Phase 221]: 221-05: Library decision is native; Video.js 10 (@videojs/html 10.9.0) met parity but captions are browser-rendered with no SRT parser, the question route gains 82.1 KB gzip (ceiling 50 KB) and 10.x is ten weeks old
+- [Phase 221]: 221-05: the 10.9.0 age-gate override stayed in the throwaway worktree's .yarnrc.yml (@videojs/* and video.js@10.9.0); the main tree's .yarnrc.yml and lockfile never changed
+
+### Base Tips
+
+| Date | Event | Base | Tip |
+|------|-------|------|-----|
+| 2026-12-12 | Branch cut | `ship/preference-order-8-planning` | `46183e4b2` |
+| 2026-12-12 | Phase 218 start | `ship/preference-order-8-planning` | `46183e4b2` (unchanged) |
+
+### Pending Todos
+
+- Before Phase 218: confirm the review base is stable enough (research open question 16).
+- Before Phase 220: check what the `contestant-production` workstream has landed for instance-branded account mail.
+
+### Blockers/Concerns
+
+- The moving review base: each restack invalidates the comparison with the last full E2E run.
+
+## Session Continuity
+
+**Stopped At:** 221-14 awaiting UI-review checkpoint
+**Resume File:** .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-14-SUMMARY.md

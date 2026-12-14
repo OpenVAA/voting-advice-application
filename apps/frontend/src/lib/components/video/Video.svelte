@@ -1,0 +1,853 @@
+<!--
+@component A video player that also includes a switcher between the video and a text transcript. The player also supports a variety of controls that mimic social media video controls.
+
+The player can be initialized without providing any content in which case it will be hidden until the content is provided using the `load` function.
+
+It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
+
+You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
+
+The player will try to unmute the video when the user first interacts with it. You can disable this by setting `autoUnmute` to `false`.
+
+User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
+
+### Content properties
+
+If not provided, the `video` element will be hidden until these properties are provided using the `load` function.
+
+- `title`: The title of the video for labelling.
+- `sources`: The source URLs of the video.
+- `captions`: The source URL for the video's captions.
+- `poster`: The poster image URL for the video.
+- `aspectRatio`: Optional aspect ratio of the player's box. The box keeps it, also once the video has loaded, and the video is letterboxed inside it if its own ratio differs. Without it the box fills its container at a height of `min(36rem, 100cqw)` and the video covers it.
+- `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
+- `waitingSources`: Optional source URLs of a short, silent loop that plays muted while the voter has not yet pressed play.
+- `alignment`: Optional part of the video that stays visible when it covers a box without an `aspectRatio`. Default: `center`
+
+### Starting playback
+
+The main video never starts by itself through the `autoplay` attribute: `load` decides how it starts. When the content has `waitingSources`, `waitingLoop` is on, and the voter neither prefers reduced motion nor saves data, the loop plays muted and hidden from assistive technology under a large play button. Otherwise, with `startMode` `'autoplay'` the main video starts muted, and with `'click'` its poster shows with the play button. When the browser refuses to play, the poster and the play button show; a refusal by the autoplay policy is logged at debug level only, and any other failure is reported to the client error relay.
+
+While the loop shows, a toggle in its bottom-left corner pauses and resumes it. Once the voter pauses a loop, every later loop starts paused for the rest of the tab's session, also after a reload.
+
+Pressing the play button starts the main video from the beginning with sound and removes the loop. While the button is shown, nothing else starts the main video. Resuming, replaying and the controls' play button keep the voter's mute choice.
+
+### Other properties
+
+- `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
+- `startMode`: How the main video of content without a waiting loop starts: `'autoplay'` (muted) or `'click'` (poster and play button). Default: `'autoplay'`
+- `waitingLoop`: Whether a video's waiting loop may play. Default: `true`
+- `autoUnmute`: Whether to automatically try to unmute the video when the user interacts with it. Default: `true`
+- `showCaptions`: Whether to show captions by default. Default: `true`
+- `showTranscript`: Whether to show the transcript instead of the video by default. Default: `false`
+- `skipByCue`: Whether to skip using the captions' cues. Default: `true`
+- `skipAmount`: The amount in seconds to skip if not using cues. Default: `10`
+
+### Callbacks
+
+- `onTrack`: A callback triggered when the video tracking event should be sent. Send to `TrackingService.track` to track.
+- `onEnded`: Forwarded from the `<video>` element.
+
+### Bindable properties
+
+- `atEnd`: Bindable: Whether the video is at the end (with a small margin)
+- `mode`: Bindable: Whether the video or the transcript is visible.
+
+### Bindable functions
+
+- `togglePlay`: Toggle video playback or replay.
+- `toggleSound`: Toggle sound
+- `toggleCaptions`: Show or hide captions.
+- `toggleTranscript`:  Toggle transcript visibility.
+- `jump`: Skip the video a number of steps based on text track cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
+- `gotoAndPlay`: Scroll the video to the given time and play.
+- `load`: Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
+
+### Tracking events
+
+- `video`: The video player creates an analytics event for each video viewed which combines a number of properties. See the `VideoTrackingEventData` in `Video.type.ts` for a complete description. The event is started and submitted when:
+  - the component is created/destroyed
+  - when the video shown is changed with `load`
+  - when the page's visibility changes to `hidden`.
+
+### Usage
+
+```tsx
+<Video
+  title="Video title"
+  sources={['https://openvaa.org/video.webm', 'https://openvaa.org/video.mp4']}
+  captions="https://openvaa.org/video.vtt"
+  poster="https://openvaa.org/video.jpg"
+  aspectRatio={4/5}
+  transcript="<p>Transcript text</p>"/>
+```
+-->
+
+<script lang="ts">
+  import { log } from '@openvaa/app-shared';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { reportClientError, toReportableMediaError } from '#lib/clientErrors/reporter.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { prefersReducedMotion } from '#lib/utils/motion.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { beforeNavigate } from '$app/navigation';
+  import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
+  import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
+  import { VideoTracking } from './useVideoTracking.svelte';
+  import VideoControls from './VideoControls.svelte';
+  import { buildTranscript, END_EPS, findCue, getVideoType, isAtEnd } from './videoCues';
+  import VideoLoopToggle from './VideoLoopToggle.svelte';
+  import {
+    classifyPlayRejection,
+    INITIAL_PLAYBACK_STATE,
+    loopEnvironmentAllowed,
+    readLoopEnvironment,
+    showsLoop,
+    showsPlayButton,
+    transition
+  } from './videoPlayback';
+  import VideoPlayButton from './VideoPlayButton.svelte';
+  import { FITTED_HEIGHT, objectPosition, RATIO_MAX_HEIGHT, RATIO_MIN_WIDTH, sizingMode } from './videoSizing';
+  import type { VideoContent } from '@openvaa/app-shared';
+  import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
+  import type { PlaybackEvent, PlaybackState } from './videoPlayback';
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // CONSTANTS
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The default skip amount
+   */
+  const DEFAULT_SKIP_AMOUNT = 10;
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // PUBLIC PROPERTIES
+  ////////////////////////////////////////////////////////////////////////////////
+
+  // Props that are reassigned in load() need $bindable() to allow internal mutation.
+  let {
+    title = $bindable(undefined),
+    sources = $bindable(undefined),
+    captions = $bindable(undefined),
+    poster = $bindable(undefined),
+    aspectRatio = $bindable(undefined),
+    transcript = $bindable<string | undefined>(''),
+    waitingSources = $bindable(undefined),
+    alignment = $bindable(undefined),
+    hideControls = $bindable(undefined),
+    startMode = 'autoplay',
+    waitingLoop = true,
+    autoUnmute = $bindable(true),
+    showCaptions = $bindable(true),
+    showTranscript = $bindable(false),
+    skipByCue = $bindable(true),
+    skipAmount = $bindable(DEFAULT_SKIP_AMOUNT),
+    onTrack = undefined,
+    onEnded = undefined,
+    // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
+    mode = $bindable(undefined),
+    atEnd = $bindable(undefined),
+    ...restProps
+  }: VideoProps = $props();
+
+  ////////////////////////////////////////////////////////////////////
+  // Get contexts
+  ////////////////////////////////////////////////////////////////////
+
+  // `locale` is the plain-string locale from the component context, not the app context's reactive accessor.
+  const ctx = getComponentContext();
+  const { t } = ctx;
+  const locale = ctx.locale;
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // CONTENT AVAILABLE
+  ////////////////////////////////////////////////////////////////////////////////
+
+  let hasContent = $derived(!!title && !!sources?.length && !!captions);
+
+  /**
+   * How the box is sized: at the configured `aspectRatio`, or fitted to the container. The video's own dimensions never size it, so nothing shifts when they load.
+   */
+  let sizing = $derived(sizingMode(aspectRatio));
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // TEXT TRACKS
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * Whether text tracks are shown
+   */
+  let textTracksHidden = $state(videoPreferences.current.textTracksHidden ?? !showCaptions);
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // BOUND PROPS OF <video>
+  ////////////////////////////////////////////////////////////////////////////////
+
+  let video: HTMLVideoElement | undefined;
+  let currentTime = $state(0);
+  let duration = $state<number>(0);
+  let muted = $state(true);
+
+  /**
+   * Whether the main video is paused, read from the element on its media events. It is not a `bind:paused`, which would call `play()` itself, outside the rejection handling below.
+   */
+  let boundPaused = $state<boolean>(true);
+
+  function syncPaused(): void {
+    boundPaused = video?.paused ?? true;
+  }
+
+  /**
+   * The waiting-loop `<video>`, while it is rendered.
+   */
+  let loopVideo = $state<HTMLVideoElement | undefined>(undefined);
+
+  /**
+   * Whether the browser asked to save data when the current video was loaded.
+   */
+  let saveData = $state(false);
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // PLAYBACK STATE
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The phase the voter sees and the token of the current load.
+   */
+  let playback = $state.raw<PlaybackState>(INITIAL_PLAYBACK_STATE);
+
+  /**
+   * Whether the current `load()` has finished. The play button is disabled until it has.
+   */
+  let loadSettled = $state(true);
+
+  function dispatch(event: PlaybackEvent): void {
+    const next = transition(playback, event);
+    if (next !== playback) playback = next;
+  }
+
+  /**
+   * Bindable: Whether the video is at the end (with a small margin)
+   */
+  $effect(() => {
+    atEnd = isAtEnd(currentTime, duration);
+  });
+
+  /**
+   * We need a custom `playing` property because the bound one from the video element does not always work.
+   * For more criteria, see https://stackoverflow.com/questions/6877403/how-to-tell-if-a-video-element-is-currently-playing
+   */
+  let playing = $derived(!!video && currentTime > 0 && !boundPaused && !video.ended && video.readyState > 2);
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // ERROR DETECTION
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * Notices a video that should be playing but is not, and shows an error message when it does.
+   */
+  const watchdog = new VideoErrorWatchdog(
+    () => ({ currentTime, transcriptVisible, hasContent }),
+    () => tracking.add({ error: true })
+  );
+
+  $effect(() => {
+    if (atEnd) watchdog.stop();
+  });
+  onDestroy(() => watchdog.stop());
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // TRANSCRIPT
+  ////////////////////////////////////////////////////////////////////////////////
+
+  let transcriptVisible = $state(videoPreferences.current.transcriptVisible ?? showTranscript);
+  $effect(() => {
+    mode = transcriptVisible ? 'text' : 'video';
+  });
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // CONTROLS
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The current action of the combined play/pause/replay button.
+   */
+  let playButtonAction = $derived<PlayButtonAction>(playing ? 'pause' : atEnd ? 'replay' : 'play');
+
+  /**
+   * Used to highlight the jump buttons when the corresponding invisible screen area is pressed
+   */
+  let jumpBackPressed = $state(false);
+
+  /**
+   * Used to highlight the jump buttons when the corresponding invisible screen area is pressed
+   */
+  let jumpForwardPressed = $state(false);
+
+  /**
+   * Used to highlight the toggle play button when the corresponding invisible screen area is pressed
+   */
+  let togglePlayPressed = $state(false);
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // EVENTS
+  ////////////////////////////////////////////////////////////////////////////////
+
+  function handleEnded(): void {
+    dispatch({ type: 'ended' });
+    tracking.add({ ended: true });
+    onEnded?.();
+  }
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // TRACKING
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The analytics event of the current video
+   */
+  const tracking = new VideoTracking(
+    () => ({
+      hasContent,
+      src: video?.currentSrc,
+      currentTime,
+      duration,
+      atEnd: !!atEnd,
+      muted,
+      transcriptVisible,
+      captionsShown: !textTracksHidden
+    }),
+    () => onTrack
+  );
+
+  beforeNavigate(() => tracking.end());
+  onMount(() => tracking.start());
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // CONTROL FUNCTIONS
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * On the first interaction, try to unmute the video
+   */
+  function tryUnmute(): void {
+    if (!muted || !autoUnmute || videoPreferences.current.muted) return;
+    muted = false;
+  }
+
+  /**
+   * Fired when the invisible jump areas of the screen are pressed. These clicks are treated as jumps only if the video is not paused.
+   * @param steps - Passed to `jump`
+   */
+  function screenJump(steps: number): void {
+    if (!playing || steps === 0) {
+      togglePlay();
+      togglePlayPressed = true;
+      setTimeout(() => (togglePlayPressed = false), 125);
+      return;
+    }
+    // Use the `jumpBack/ForwardPressed` variables to temporarily highlight the buttons doing the same action
+    if (steps < 0) {
+      jumpBackPressed = true;
+      setTimeout(() => (jumpBackPressed = false), 125);
+    } else {
+      jumpForwardPressed = true;
+      setTimeout(() => (jumpForwardPressed = false), 125);
+    }
+    jump(steps);
+  }
+
+  /**
+   * Toggle video playback or replay.
+   * @param action - The action to perform: `'play'`, `'pause'` or `'replay'`. Default: Toggle between `'play'` and `'pause'`.
+   */
+  export function togglePlay(action?: PlayButtonAction): void {
+    if (action == null) action = playButtonAction;
+    switch (action) {
+      case 'replay':
+        return gotoAndPlay(0);
+      case 'pause':
+        // Navigation pauses through here, and the player stays mounted, hidden, so the loop must not keep playing.
+        loopVideo?.pause();
+        return setPaused(true);
+      default:
+        return startMain('resume');
+    }
+  }
+
+  /**
+   * Toggle sound
+   * @param unmuted - If defined will define whether sounds are unmuted, otherwise sound will be toggled.
+   */
+  export function toggleSound(unmute?: boolean): void {
+    unmute ??= muted;
+    muted = !unmute;
+    videoPreferences.update((p) => ({ ...p, muted }));
+  }
+
+  /**
+   * Show or hide captions.
+   * @param show - If defined will define whether the captions should be shown, otherwise their visibility will be toggled.
+   */
+  export function toggleCaptions(show?: boolean): void {
+    const track = video?.textTracks?.[0];
+    if (!track) return;
+    if (show == null) show = track.mode !== 'showing';
+    track.mode = show ? 'showing' : 'hidden';
+    textTracksHidden = track.mode === 'hidden';
+    videoPreferences.update((p) => ({ ...p, textTracksHidden }));
+  }
+
+  /**
+   * Toggle transcript visibility.
+   * @param show - If defined will define whether the transcript should be shown, otherwise its visibility will be toggled.
+   */
+  export function toggleTranscript(show?: boolean): void {
+    if (!hasContent) return;
+    if (show == null) show = !transcriptVisible;
+    if (show === transcriptVisible) return;
+    if (show && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
+    transcriptVisible = show;
+    setPaused(show || !!atEnd);
+    tracking.add((data) => ({
+      toggleTranscript: `${data.toggleTranscript ?? ''}${show ? 'true' : 'false'},`
+    }));
+    videoPreferences.update((p) => ({ ...p, transcriptVisible }));
+  }
+
+  let seekTarget = $state<number | undefined>(undefined);
+
+  /**
+   * Skip the video a number of steps based on text track cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
+   * @param steps - A positive or negative number of steps to skip. If zero, the current cue will be rewound.
+   */
+  export function jump(steps: number): void {
+    if (!video || !hasContent || (steps > 0 && atEnd)) return;
+    let effectiveTime = video.currentTime;
+    const cues = video.textTracks?.[0]?.cues;
+    if (!skipByCue || cues == null) {
+      gotoAndPlay(effectiveTime + (skipAmount ?? DEFAULT_SKIP_AMOUNT) * steps);
+      return;
+    }
+    const cue = (atEnd ? cues.length : findCue(cues, effectiveTime)) + steps;
+    seekTarget = cue < 0 ? 0 : cue >= cues.length ? duration : cues[cue].startTime;
+    tracking.add((data) => ({ jump: `${data.jump ?? ''}${steps},` }));
+    gotoAndPlay(seekTarget);
+  }
+
+  /**
+   * Scroll the video to the given time and play.
+   * @param timepoint
+   */
+  export function gotoAndPlay(timepoint: number): void {
+    if (!video || !hasContent) return;
+    // On Safari, a timepoint that is not precise enough sometimes freezes the player. Therefore, we add a tiny fraction to the value.
+    // We also need to deduct a small margin from duration, bc otherwise the video will start again
+    video.currentTime = Math.max(0, Math.min(timepoint, duration - END_EPS)) + 1e-10;
+    setPaused(false);
+  }
+
+  /**
+   * Try to play or pause the video.
+   * @param paused - Whether to pause or play the video.
+   */
+  function setPaused(paused: boolean): void {
+    if (!video || !hasContent) return;
+    if (!paused) return startMain('resume');
+    video.pause();
+    watchdog.setShouldPlay(false);
+  }
+
+  /**
+   * Start the main video. Every `play()` of the main element goes through here, so that each rejection is handled once.
+   * @param source - `'press'` for the central play button, `'auto'` for the start after `load`, `'resume'` for every other path (the controls, `togglePlay`, `jump`, `gotoAndPlay` and closing the transcript).
+   */
+  function startMain(source: 'auto' | 'press' | 'resume'): void {
+    if (!video || !hasContent) return;
+    const leavingPrompt = showsPlayButton(playback.phase);
+    // While the play button is shown, only pressing it starts the main video.
+    if (source === 'resume' && leavingPrompt) return;
+    if (source === 'press' && leavingPrompt) {
+      // The press is the voter's gesture: the element is unmuted synchronously so that `play()` below starts with sound.
+      video.muted = false;
+      muted = false;
+      if (showsLoop(playback.phase)) video.currentTime = 0;
+      dispatch({ type: 'pressPlay' });
+    }
+    playMain(source);
+  }
+
+  /**
+   * Call `play()` on the main element and hand its outcome to the playback state.
+   */
+  function playMain(source: 'auto' | 'press' | 'resume'): void {
+    if (!video) return;
+    watchdog.setShouldPlay(true);
+    const token = playback.loadToken;
+    video.play().then(
+      () => dispatch({ type: 'playResolved', token }),
+      (error: unknown) => onPlayRejected(error, token, source)
+    );
+  }
+
+  /**
+   * Handle a rejected `play()` of the main element. A refusal by the autoplay policy is expected and only logged; an interrupted call, as from closely repeated pause and play, is ignored; anything else is reported.
+   */
+  function onPlayRejected(error: unknown, token: number, source: 'auto' | 'press' | 'resume'): void {
+    const kind = classifyPlayRejection(error);
+    const current = token === playback.loadToken;
+    if (kind === 'policy' && source === 'press' && current && video && !video.muted) {
+      // The browser refused sound even after the press: play muted instead.
+      video.muted = true;
+      muted = true;
+      return playMain('auto');
+    }
+    if (kind === 'policy') log.debug("Video playback was blocked by the browser's autoplay policy");
+    else if (kind === 'other') reportClientError(error, 'rejection');
+    if (kind !== 'abort' && current) watchdog.setShouldPlay(false);
+    dispatch({ type: 'playRejected', token, kind });
+  }
+
+  /**
+   * Handle a rejected `play()` of the waiting loop: the poster and the play button show instead.
+   */
+  function onLoopRejected(error: unknown, token: number): void {
+    const kind = classifyPlayRejection(error);
+    if (kind === 'abort') return;
+    if (kind === 'policy') log.debug("The video's waiting loop was blocked by the browser's autoplay policy");
+    else reportClientError(error, 'rejection');
+    dispatch({ type: 'loopRejected', token });
+  }
+
+  /**
+   * Pause or resume the waiting loop, and remember the choice for the tab's session.
+   */
+  function toggleLoop(): void {
+    dispatch({ type: 'toggleLoop' });
+    loopPausedPreference.set(playback.phase === 'loop-paused');
+  }
+
+  /**
+   * Play the waiting loop in the `loop` phase and pause it in `loop-paused`, again after every `load`.
+   */
+  $effect(() => {
+    const element = loopVideo;
+    const { phase, loadToken } = playback;
+    if (!element) return;
+    if (phase === 'loop') element.play().then(undefined, (error: unknown) => onLoopRejected(error, loadToken));
+    else if (phase === 'loop-paused') element.pause();
+  });
+
+  /**
+   * Report a failure of the main video's media by a name derived from its code.
+   * @param mediaError - The element's `error`, or `null` when every `<source>` failed.
+   */
+  function onMediaError(mediaError: MediaError | null | undefined): void {
+    watchdog.markPending();
+    reportClientError(toReportableMediaError(mediaError), 'error');
+  }
+
+  /**
+   * Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
+   * TODO: Consider converting to an init function which is always called, even on first use of the component
+   * @returns A `Promise` that resolves to `true` if the `video` element was present.
+   */
+  export function load(props: VideoContent & OptionalVideoProps): Promise<boolean> {
+    // Callers load from their own effects. The player's state read and written here must not become their dependencies, or each load would run their effect again.
+    return new Promise((resolve) =>
+      untrack(() => {
+        if (!video) return resolve(false);
+        loadSettled = false;
+        // End the current video tracking event if it exists
+        tracking.end();
+        // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
+        const track = video.textTracks?.[0];
+        if (track) track.mode = 'hidden';
+        ({
+          // Content props
+          title,
+          sources,
+          captions,
+          poster,
+          aspectRatio,
+          transcript,
+          waitingSources,
+          alignment,
+          // Optional props
+          skipAmount,
+          skipByCue,
+          showTranscript,
+          showCaptions,
+          autoUnmute,
+          hideControls
+        } = {
+          // Use the current values as defaults for optional props
+          transcript,
+          skipAmount,
+          skipByCue,
+          showTranscript,
+          showCaptions,
+          autoUnmute,
+          hideControls,
+          ...props
+        });
+        // Until the voter shows or hides the captions, the loaded content's `showCaptions` decides.
+        if (videoPreferences.current.textTracksHidden === undefined) textTracksHidden = !showCaptions;
+        // Likewise for the transcript, which also keeps the main video from starting.
+        if (videoPreferences.current.transcriptVisible === undefined) transcriptVisible = showTranscript;
+        const tracksShown = !textTracksHidden;
+        atEnd = false;
+        seekTarget = undefined;
+        watchdog.stop();
+        const environment = readLoopEnvironment();
+        saveData = environment.saveData;
+        dispatch({
+          type: 'load',
+          hasLoop: !!waitingSources?.length,
+          loopSetting: waitingLoop,
+          loopEnvironmentAllowed: loopEnvironmentAllowed(environment),
+          startMode,
+          loopPausedBySession: loopPausedPreference.current
+        });
+        const token = playback.loadToken;
+        setTimeout(() => {
+          // A newer load has started: it finishes the work and settles the play button.
+          if (playback.loadToken !== token) return resolve(true);
+          video?.load();
+          if (transcriptVisible && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
+          if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
+          if (track && tracksShown) track.mode = 'showing';
+          // Start a new video tracking event
+          tracking.start();
+          loadSettled = true;
+          resolve(true);
+        }, 225);
+      })
+    );
+  }
+</script>
+
+<!-- select-none and touch-manipulation avoid distracting text selection and gestures on touch devices -->
+<div
+  data-testid="video"
+  {...concatClass(
+    restProps,
+    `relative select-none touch-manipulation overflow-hidden rounded-b-md sm:rounded-t-md bg-accent ${
+      sizing === 'ratio' ? 'aspect-[var(--video-aspectRatio)]' : 'h-[var(--video-fittedHeight)] w-full'
+    }`
+  )}
+  class:hidden={!hasContent}
+  style:--video-aspectRatio={aspectRatio}
+  style:max-height={sizing === 'ratio' ? RATIO_MAX_HEIGHT : undefined}
+  style:width={sizing === 'ratio' ? RATIO_MIN_WIDTH : undefined}
+  style:min-width={sizing === 'ratio' ? RATIO_MIN_WIDTH : undefined}
+  style:--video-fittedHeight={sizing === 'fitted' ? FITTED_HEIGHT : undefined}>
+  <!-- Show video button if transcript visible -->
+  {#if !hideControls?.includes('transcript') && transcriptVisible}
+    <Button
+      variant="icon"
+      color="white"
+      icon="videoOff"
+      onclick={() => toggleTranscript(false)}
+      text={t('components.video.showVideo')}
+      class="left-sm bg-primary !absolute bottom-4 z-20 rounded-full" />
+  {/if}
+
+  <!-- Transcript -->
+  <!-- svelte-warning: accepted — a region that scrolls must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div
+    role="region"
+    tabindex="0"
+    aria-label={t('components.video.transcript')}
+    class="video-transcript bg-base-300 p-lg leading-lg relative h-full w-full overflow-scroll rounded-md sm:mt-0 sm:h-full"
+    class:pb-[4rem]={!hideControls?.includes('transcript')}
+    class:hidden={!transcriptVisible}>
+    <div class="w-full">
+      {@html sanitizeHtml(transcript)}
+    </div>
+  </div>
+
+  <!-- Video -->
+  <div class="h-full w-full" class:hidden={transcriptVisible}>
+    <!-- bind: keep — single ref; two-way DOM video props ($state) -->
+    <video
+      bind:this={video}
+      bind:currentTime
+      bind:duration
+      bind:muted
+      onplay={syncPaused}
+      onpause={() => {
+        syncPaused();
+        dispatch({ type: 'paused' });
+      }}
+      onemptied={syncPaused}
+      oncanplay={() => {
+        syncPaused();
+        watchdog.markNormal();
+      }}
+      onplaying={() => {
+        syncPaused();
+        watchdog.markNormal();
+        dispatch({ type: 'playing' });
+      }}
+      onwaiting={() => watchdog.markBuffering()}
+      onerror={() => onMediaError(video?.error)}
+      onended={handleEnded}
+      {poster}
+      crossorigin="anonymous"
+      disablepictureinpicture={true}
+      playsinline={true}
+      preload={saveData ? 'none' : 'metadata'}
+      aria-label={title}
+      style:object-position={sizing === 'fitted' ? objectPosition(alignment) : undefined}
+      class="relative h-full w-full {sizing === 'ratio' ? 'object-contain' : 'object-cover'}">
+      {#if sources}
+        {#each sources as src, i}
+          <!-- An error on the last source means that every source failed -->
+          <source
+            {src}
+            type={getVideoType(src)}
+            onerror={i === sources.length - 1 ? () => onMediaError(null) : undefined} />
+        {/each}
+      {/if}
+
+      <track
+        label={t('components.video.captions')}
+        kind="captions"
+        srclang={locale}
+        src={captions}
+        default={textTracksHidden ? undefined : true} />
+
+      <div class="bg-base-100 p-lg text-warning flex items-center text-center">
+        {t('components.video.unsupportedWarning')}
+      </div>
+    </video>
+
+    <!-- The decorative waiting loop, muted and hidden from assistive technology, over the idle main video -->
+    {#if showsLoop(playback.phase) && waitingSources?.length && !transcriptVisible}
+      <!-- bind: keep — single ref for play and pause -->
+      <video
+        bind:this={loopVideo}
+        data-testid="video-loop"
+        aria-hidden="true"
+        tabindex="-1"
+        muted
+        loop
+        playsinline
+        preload="auto"
+        crossorigin="anonymous"
+        {poster}
+        style:object-position={objectPosition(alignment)}
+        class="absolute inset-0 h-full w-full object-cover">
+        {#each waitingSources as src}
+          <source {src} type={getVideoType(src)} />
+        {/each}
+      </video>
+      <VideoLoopToggle paused={playback.phase === 'loop-paused'} onToggle={toggleLoop} />
+    {/if}
+
+    <!-- The play button over the poster or the waiting loop -->
+    {#if showsPlayButton(playback.phase) && !transcriptVisible}
+      <VideoPlayButton
+        text={t('components.video.playVideo')}
+        disabled={!loadSettled}
+        onclick={() => startMain('press')} />
+    {/if}
+
+    <!-- All controls. These must not overlap. -->
+    {#if !showsPlayButton(playback.phase)}
+      <VideoControls
+        {currentTime}
+        {duration}
+        atEnd={!!atEnd}
+        {muted}
+        {textTracksHidden}
+        {playButtonAction}
+        {hideControls}
+        {jumpBackPressed}
+        {jumpForwardPressed}
+        {togglePlayPressed}
+        onTranscript={() => toggleTranscript(true)}
+        onCaptions={() => toggleCaptions()}
+        onJump={jump}
+        onTogglePlay={() => togglePlay()}
+        onSound={() => toggleSound()}
+        onScreenJump={screenJump}
+        onTryUnmute={tryUnmute} />
+    {/if}
+
+    <!-- Loading spinner -->
+    <Loading
+      inline
+      size="md"
+      class="duration-sm absolute top-[3.1rem] right-[0.8rem] !text-white transition-all
+        {watchdog.status === 'buffering' || watchdog.status === 'error-pending' ? '' : 'opacity-0'}" />
+
+    <!-- Error message -->
+    {#if watchdog.status === 'error' && !watchdog.errorDismissed}
+      <div
+        role="status"
+        transition:fade={{ duration: prefersReducedMotion() ? 0 : 150 }}
+        class="bg-base-100 p-md text-warning absolute top-[3.1rem] right-[0.8rem] left-[0.8rem] grid justify-items-center rounded-md">
+        <Icon name="warning" />
+        <div class="mt-sm text-center">
+          {t('components.video.error')}
+        </div>
+        <Button onclick={() => toggleTranscript(true)} text={t('components.video.showTranscript')} />
+        <Button
+          onclick={() => watchdog.dismissError()}
+          variant="icon"
+          icon="close"
+          text={t('common.close')}
+          class="absolute top-2 right-2" />
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style lang="postcss">
+  @reference "../../../tailwind-theme.css";
+
+  /* Caption text: `::cue` is a browser-generated pseudo-element, which takes no class. */
+  :global(video::cue) {
+    @apply font-base sm:text-md text-[0.85rem];
+  }
+
+  /* Padding and corners of WebKit's generated caption box. */
+  :global(video::-webkit-media-text-track-display) {
+    @apply p-md box-border rounded-lg;
+  }
+
+  /* Lifts WebKit's generated caption container above the controls; `translate` works in both Chrome and Safari, where `bottom` has no effect in Safari. */
+  :global(video::-webkit-media-text-track-container) {
+    @apply relative translate-y-[-2.5rem];
+  }
+
+  /* The transcript is injected HTML, which takes no class, so its images, figures and headings are styled here. */
+  :global(.video-transcript img) {
+    @apply my-lg mx-auto max-h-[100cqw] rounded-sm;
+  }
+  :global(.video-transcript figure img) {
+    @apply mb-sm;
+  }
+  :global(.video-transcript figure) {
+    @apply text-secondary mb-lg text-center text-sm;
+  }
+  :global(.video-transcript figcaption) {
+    @apply text-secondary text-center text-sm;
+  }
+
+  :global(.video-transcript h1),
+  :global(.video-transcript h2),
+  :global(.video-transcript h3),
+  :global(.video-transcript h4) {
+    @apply mb-sm mt-lg text-md text-start;
+  }
+</style>

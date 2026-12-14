@@ -1,0 +1,53 @@
+{
+  "contestantApp.basicInfo": {
+    "colorInfo": "Väri näytetään puolueesi lyhenteen taustalla silloin, kun puolueella ei ole logoa, sekä puolueen tunnuksessa sen ehdokkaiden yhteydessä. Kirjoita heksakoodi, esimerkiksi #2546a8, tai käytä värivalitsinta. Jos et halua väriä, jätä kenttä tyhjäksi. Väriä voidaan säätää automaattisesti, jotta se pysyy luettavana; esikatselu näyttää lopputuloksen.",
+    "editableInfos": {
+      "title": "Profiilisi"
+    },
+    "instructions": {
+      "candidate": "Täytä ensin perustietosi ja lataa halutessasi valokuva. Tämän jälkeen sinulta kysytään poliittisia mielipiteitäsi.",
+      "organization": "Täytä ensin puolueesi perustiedot ja lataa halutessasi logo. Tämän jälkeen sinulta kysytään puolueen poliittisia mielipiteitä."
+    },
+    "instructionsNoQuestions": {
+      "candidate": "Täytä perustietosi ja lataa halutessasi valokuva.",
+      "organization": "Täytä puolueesi perustiedot ja lataa halutessasi logo."
+    },
+    "invalidField": "Kentän ”{field}” sisältöä ei voi tallentaa. Korjaa se tai tyhjennä kenttä, jotta voit tallentaa.",
+    "logoInfo": "Neliön muotoinen kuva toimii parhaiten: logo näytetään pienessä neliössä, ja sen ulkopuolelle jäävä osa rajataan pois.",
+    "nameRequest": {
+      "approved": "Nimenmuutos muotoon {names} hyväksyttiin.",
+      "blocked": {
+        "nameMissing": "Täytä pakolliset nimet lähettääksesi pyynnön.",
+        "unchanged": "Muuta nimeä lähettääksesi pyynnön."
+      },
+      "cancel": "Peruuta",
+      "dismiss": "Piilota",
+      "dismissFailed": "Ilmoitusta ei voitu piilottaa. Yritä uudelleen.",
+      "intro": {
+        "candidate": "Nimeäsi ei voi enää muuttaa täällä, koska profiilisi on vahvistettu. Kirjoita haluamasi nimi, niin ylläpitäjät käsittelevät pyyntösi.",
+        "organization": "Puolueesi nimeä ei voi enää muuttaa täällä, koska puolue on vahvistettu. Kirjoita haluamasi nimi ja lyhenne kullakin kielellä, niin ylläpitäjät käsittelevät pyyntösi."
+      },
+      "loadFailed": "Nimenmuutospyyntöjä ei voitu ladata.",
+      "open": "Pyydä nimenmuutosta",
+      "openReplace": "Muuta pyyntöä",
+      "pending": "Pyydetty: {names}. Odottaa ylläpitäjien käsittelyä.",
+      "reasonLabel": "Perustelu",
+      "refused": {
+        "failure": "Pyyntöä ei voitu lähettää. Yritä uudelleen.",
+        "locked": "Nimenmuutosta ei voi nyt pyytää, koska muokkaaminen on lukittu.",
+        "notConfirmed": "Pyyntöä ei tarvita: nimeä voi muokata suoraan tällä sivulla."
+      },
+      "rejected": "Nimenmuutosta muotoon {names} ei hyväksytty.",
+      "replaceNote": "Tämä pyyntö korvaa ylläpitäjien käsittelyä odottavan pyynnön.",
+      "submit": "Lähetä pyyntö",
+      "title": "Pyydä nimenmuutosta"
+    },
+    "removeImage": {
+      "candidate": "Poista omakuva",
+      "organization": "Poista logo"
+    },
+    "requiredInfo": "Sinun pitää täyttää tällä ikonilla merkityt kentät, jotta profiilisi näytetään vaalikoneessa. Voit kuitenkin tallentaa tähänastiset vastauksesi ja jatkaa täyttämistä myöhemmin.",
+    "shortNameInfo": "Nimen lyhyt muoto, esimerkiksi kirjainlyhenne. Se näytetään siellä, missä tilaa on vähän, esimerkiksi puolueesi ehdokkaiden yhteydessä. Vapaaehtoinen.",
+    "title": "Perustiedot"
+  }
+}

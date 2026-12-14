@@ -1,0 +1,218 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Tällä nimellä on useita puolueita, joten hyväksyminen vaatii valinnan, mihin liitetään.",
+      "create": "Hyväksyminen luo puolueen {party}.",
+      "link": "Hyväksyminen liittää nämä ehdokkuudet puolueeseen {party}."
+    },
+    "bulk": {
+      "accept": "Hyväksy ({count})",
+      "acceptTitle": "Hyväksytäänkö valitut tehtävät?",
+      "cancel": "Peruuta",
+      "confirmAccept": "Hyväksy",
+      "confirmReject": "Hylkää",
+      "counts": {
+        "approve": "Hyväksy nimenmuutos: {count}",
+        "confirm": "Vahvista: {count}",
+        "create": "Luo pyydetty puolue tai liitto: {count}",
+        "delete": "Poista vahvistamaton puolue: {count}",
+        "link": "Liitä olemassa olevaan puolueeseen tai liittoon: {count}",
+        "reject": "Hylkää: {count}"
+      },
+      "label": "Joukkotoiminnot",
+      "reason": "Perustelu (vapaaehtoinen, näytetään ehdokkaille)",
+      "reject": "Hylkää ({count})",
+      "rejectTitle": "Hylätäänkö valitut tehtävät?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei valittuja tehtäviä",
+            "count=1": "1 tehtävä valittu",
+            "count=*": "{count} tehtävää valittu"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Tällä nimellä on useita puolueita. Valitse puolue tehtävästä itsestään.",
+        "notApplicable": "Hylkääminen jättää vahvistamattoman ehdokkuuden ennalleen.",
+        "parentRequired": "Vaali edellyttää puoluetta. Liitä tai yhdistä tehtävästä itsestään."
+      },
+      "skippedHeading": "Jätetään pois: {count}"
+    },
+    "chooseFirst": "Valitse yksi yllä olevasta luettelosta jatkaaksesi.",
+    "columns": {
+      "actions": "Toiminnot",
+      "contestant": "Ehdokas",
+      "currentName": "Nykyinen nimi",
+      "details": "Tiedot",
+      "election": "Vaali",
+      "kind": "Laji",
+      "newName": "Pyydetty nimi",
+      "nomination": "Ehdokkuus",
+      "nominations": "Ehdokkuudet",
+      "party": "Puolue",
+      "requested": "Odottanut alkaen",
+      "requestedName": "Pyydetty nimi",
+      "subject": "Tehtävä"
+    },
+    "createParty": {
+      "close": "Sulje",
+      "invalidColor": "Väri ei ole heksakoodi, kuten #2546a8. Korjaa se tai tyhjennä kenttä jatkaaksesi.",
+      "logoFailed": "Puolue luotiin, mutta sen logoa ei tallennettu.",
+      "nameMissing": "Täytä pakolliseksi merkitty nimi jatkaaksesi.",
+      "openParty": "Avaa puolue lisätäksesi logon",
+      "submitAlliance": "Luo vaaliliitto ja liitä",
+      "submitParty": "Luo puolue ja liitä",
+      "titleAlliance": "Luo vaaliliitto",
+      "titleParty": "Luo puolue"
+    },
+    "description": "Ylläpitäjää odottavat pyynnöt ja ehdokkuudet, vanhimmat ensin.",
+    "empty": "Odottavia tehtäviä ei ole.",
+    "filters": {
+      "all": "Kaikki",
+      "apply": "Käytä",
+      "clear": "Tyhjennä suodattimet",
+      "election": "Vaali",
+      "kind": "Laji",
+      "label": "Suodattimet"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Ei ehdokkaita",
+            "count=1": "{name} · {election} · 1 ehdokas",
+            "count=*": "{name} · {election} · {count} ehdokasta"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Ei puolueita",
+            "count=1": "{name} · {election} · 1 puolue",
+            "count=*": "{name} · {election} · {count} puoluetta"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Nimenmuutos",
+      "placeholder": "Vahvistamaton puolue",
+      "requestedAlliance": "Pyydetty vaaliliitto",
+      "requestedParty": "Pyydetty puolue",
+      "unconfirmed": "Vahvistamaton ehdokkuus"
+    },
+    "loadFailed": "Odottavia tehtäviä ei voitu ladata. Yritä uudelleen.",
+    "noName": "Ei nimeä",
+    "noResults": "Mikään tehtävä ei vastaa hakua ja suodattimia.",
+    "outcomes": {
+      "ambiguous": "Tällä nimellä on useita puolueita. Valitse, mihin liitetään.",
+      "changed": "Joku muu muutti tätä sillä välin. Jono näyttää nyt nykyisen tilan.",
+      "done": "Valmis.",
+      "duplicate": "Tämänniminen puolue on jo olemassa.",
+      "failed": "Jokin meni vikaan. Yritä uudelleen.",
+      "forbidden": "Sinulla ei ole oikeutta tähän.",
+      "notFound": "Tehtävää ei löytynyt. Se on ehkä jo ratkaistu.",
+      "parentRequired": "Tässä vaalissa puolue on pakollinen, joten ehdokkuutta ei voi jättää ilman sitä."
+    },
+    "pager": {
+      "label": "Sivut",
+      "next": "Seuraava sivu",
+      "pageOf": "Sivu {page}/{pages}",
+      "previous": "Edellinen sivu",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ei tehtäviä",
+            "total=1": "1 tehtävä",
+            "total=*": "{total} tehtävää"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "Tässä vaalissa puolue on pakollinen: hylätylle ehdokkuudelle on annettava toinen.",
+      "placeholder": "Tässä vaalissa puolue on pakollinen: tämän puolueen voi poistaa vain yhdistämällä sen toiseen."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei ehdokkuuksia tämän puolueen alla",
+            "count=1": "1 ehdokkuus tämän puolueen alla",
+            "count=*": "{count} ehdokkuutta tämän puolueen alla"
+          }
+        }
+      ]
+    },
+    "readOnly": "Näet odottavat tehtävät, mutta niiden ratkaiseminen vaatii oikeuden, jota sinulla ei ole.",
+    "regionLabel": "Odottavien tehtävien taulukko",
+    "resolve": {
+      "alliance": "Liitä vaaliliittoon",
+      "choose": "Valitse…",
+      "createAlliance": "Luo uusi vaaliliitto…",
+      "createParty": "Luo uusi puolue…",
+      "limit": "Kerralla voi käsitellä enintään {max} ehdokasasettelua. Käsittele ryhmän loput sen jälkeen.",
+      "link": "Liitä",
+      "members": "Ehdokasasettelut",
+      "noneSelected": "Valitse vähintään yksi ehdokasasettelu.",
+      "parentsFailed": "Puolueita ei voitu ladata, joten mitään ei voi valita. Lataa sivu uudelleen.",
+      "party": "Liitä puolueeseen",
+      "reject": "Hylkää pyyntö",
+      "title": "Ratkaise pyyntö: {name} ({election})"
+    },
+    "result": {
+      "failed": "Tehtäviä ei voitu ratkaista. Yritä uudelleen.",
+      "forbidden": "Sinulla ei ole oikeutta ratkaista näitä tehtäviä.",
+      "heading": "Tulokset",
+      "invalid": "Tehtäviä ei voitu ratkaista lähetetyssä muodossa. Lataa sivu uudelleen ja yritä uudelleen.",
+      "noticeFailed": "Päätökset tallennettiin, mutta sähköpostia ei voitu lähettää kaikille ehdokkaille."
+    },
+    "row": {
+      "approve": "Hyväksy",
+      "approvePrompt": "Hyväksytäänkö nimenmuutos?",
+      "confirm": "Vahvista",
+      "confirmNominationBody": "Äänestäjät näkevät ehdokasasettelun, kun ehdokas ja sen puolue on vahvistettu.",
+      "confirmNominationPrompt": "Vahvistetaanko tämä ehdokasasettelu?",
+      "confirmPartyBody": "Puolueesta tulee projektin vahvistettu puolue.",
+      "confirmPartyPrompt": "Vahvistetaanko tämä puolue?",
+      "delete": "Poista",
+      "deleteBody": "Sen ehdokasasettelut jäävät ilman puoluetta.",
+      "deletePrompt": "Poistetaanko tämä puolue?",
+      "merge": "Yhdistä…",
+      "mergeBody": "Sen ehdokasasettelut siirtyvät valitsemasi puolueen alle, ja se poistetaan.",
+      "mergeConfirm": "Yhdistä",
+      "mergeParent": "Puolue, johon yhdistetään",
+      "mergeTitle": "Yhdistä {name} toiseen puolueeseen",
+      "reason": "Perustelu (valinnainen, näytetään ehdokkaalle)",
+      "rejectName": "Hylkää",
+      "rejectNamePrompt": "Hylätäänkö nimenmuutos?",
+      "resolve": "Ratkaise…"
+    },
+    "search": {
+      "label": "Haku",
+      "placeholder": "Nimi, puolue tai vaalipiiri",
+      "submit": "Hae"
+    },
+    "select": {
+      "all": "Valitse kaikki tällä sivulla",
+      "row": "Valitse {subject}"
+    },
+    "title": "Odottavat tehtävät",
+    "unconfirmed": {
+      "entityUnconfirmed": "Myöskään ehdokasta ei ole vahvistettu.",
+      "symbol": "Nro {symbol}"
+    }
+  }
+}

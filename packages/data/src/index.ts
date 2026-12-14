@@ -4,6 +4,7 @@
 
 export type {
   AllianceData,
+  AllowedParentTypes,
   Answer,
   Answers,
   AnswerValue,
@@ -42,6 +43,7 @@ export type {
   MultipleChoiceQuestionData,
   MultipleChoiceQuestionType,
   NominationData,
+  NominationShape,
   NominationVariant,
   NominationVariantData,
   NominationVariantPublicData,
@@ -49,6 +51,7 @@ export type {
   NumberQuestionData,
   ObjectType,
   OrganizationData,
+  PreferenceOrderQuestionData,
   PublicAllianceNominationData,
   PublicCandidateNominationData,
   PublicFactionNominationData,
@@ -90,6 +93,7 @@ export {
   NumberQuestion,
   Organization,
   OrganizationNomination,
+  PreferenceOrderQuestion,
   Question,
   QuestionCategory,
   SingleChoiceCategoricalQuestion,
@@ -98,6 +102,7 @@ export {
   TextQuestion
 } from './internal';
 export {
+  allowedParentTypes,
   createQuestion,
   ensureArray,
   ensureBoolean,
@@ -107,6 +112,8 @@ export {
   ensureNumber,
   ensureString,
   ensureUnique,
+  getEffectiveSelectionBounds,
+  isBooleanQuestion,
   isChoiceQuestion,
   isDataObject,
   isEmptyAnswer,
@@ -114,10 +121,14 @@ export {
   isEntity,
   isEntityType,
   isLocalizedValue,
-  isMultipleChoiceQuestion,
+  isMultipleChoiceCategoricalQuestion,
+  isNominableInShape,
   isNomination,
+  isNumberQuestion,
   isObjectType,
+  isPreferenceOrderQuestion,
   isQuestion,
+  isSelectionCountWithinBounds,
   isSingleChoiceQuestion,
   order,
   parseEntityTree,
@@ -127,8 +138,10 @@ export {
 } from './internal';
 export {
   CHOICE_QUESTION_TYPE,
+  DEFAULT_NOMINATION_SHAPE,
   ENTITY_TYPE,
   MULTIPLE_CHOICE_QUESTION_TYPE,
+  NOMINATION_SHAPE,
   OBJECT_TYPE,
   QUESTION_CATEGORY_TYPE,
   QUESTION_TYPE,
