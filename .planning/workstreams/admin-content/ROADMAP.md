@@ -170,7 +170,7 @@ Plans:
 - [x] 245-07-PLAN.md — status cell, category sections and the questions list page with filters and answer counts; green runs
 - [x] 245-08-PLAN.md — publish and unpublish of questions and categories with readiness refusals
 - [x] 245-09-PLAN.md — delete question (type-to-confirm, answer count, unpublish instead) and delete category
-- [ ] 245-10-PLAN.md — category form module and the create/edit routes' server side
+- [x] 245-10-PLAN.md — category form module and the create/edit routes' server side
 - [ ] 245-11-PLAN.md — category create and edit pages, list links and created banner
 - [ ] 245-12-PLAN.md — `admin_reorder_questions` RPC with row-count guard, migration 00036, pgTAP 83 [db]
 - [ ] 245-13-PLAN.md — reorder mode (keyboard and drag, one-transaction save, stale and leave paths)
@@ -246,7 +246,7 @@ Plans:
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
-| 245. Category and Question Management | v2.21 | 9/14 | In progress | - |
+| 245. Category and Question Management | v2.21 | 10/14 | In progress | - |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
