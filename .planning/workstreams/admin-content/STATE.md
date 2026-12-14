@@ -4,7 +4,7 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: Not started
 status: executing
-stopped_at: Phase 245 executing in /home/user/wt-245 (245-01..11 done; 245-12 running)
+stopped_at: Phase 245 executing in /home/user/wt-245 (245-01..12 done; 245-13 running; migration 00036 admin_reorder_questions landed)
 last_updated: "2026-12-13T23:43:45.555Z"
 last_activity: 2026-12-13 -- Phase 245 planning complete
 progress:
