@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-04 complete (targeted run 219-04-perm-closed-project-2 green, 1041/1041 at c1b06022c); next 219-05; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix (first run 49230280391 red: webkit-video, dependency-audit, supabase-types-drift, secret-scan; fixes 426949ace, d48b4a180, c1b06022c; the evidence tree must exclude .planning/)
-last_updated: "2026-12-14T10:50:00.000Z"
+stopped_at: 219-05 complete (dev-seed font metrics reader, branding assets, admin-client branding methods; no served change, no E2E run); next 219-06; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix (first run 49230280391 red: webkit-video, dependency-audit, supabase-types-drift, secret-scan; fixes 426949ace, d48b4a180, c1b06022c; the evidence tree must exclude .planning/)
+last_updated: "2026-12-14T11:05:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 27
-  percent: 79
+  completed_plans: 28
+  percent: 82
 ---
 
 # Project State
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 4 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); next 219-05
+Plan: 5 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; next 219-06
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
 Plan: 15 of 15
@@ -39,7 +39,7 @@ Progress: [████████░░] 79%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-05 (Phase 219); Phase 221 at 221-15 Task 5 (CI evidence rerun after the WebKit test fix)
+**Current Plan:** 219-06 (Phase 219); Phase 221 at 221-15 Task 5 (CI evidence rerun after the WebKit test fix)
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [████████░░] 79%
 - Phase 221 P15 (Tasks 1-3 of 5): 150 min, 3 tasks, 4 files
 - Phase 219 P01: 45 min, 3 tasks, 2 files (spike; no production code)
 - Phase 219 P02: 35 min, 3 tasks, 12 files
+- Phase 219 P05: 20 min, 3 tasks, 15 files
 
 ## Accumulated Context
 
@@ -86,6 +87,7 @@ Progress: [████████░░] 79%
 - [Phase 219]: 219-01: no culori; no memo (p95 0.26-0.37 ms); fallback constants Liberation Sans {2048, 1854, -434, 67, 915} and Serif {2048, 1825, -443, 87, 830} with the Lewand a-z + space-18 weighting; Storage serves `cache-control: max-age=31536000, immutable`; hosted CORS deferred to a post-deploy curl
 - [Phase 219]: 219-02: FontNameSchema and the safe-URL check live in packages/app-shared/src/settings/cssSafe.schema.ts (a leaf), because exporting them from staticSettings.schema.ts closes an import cycle through validateCustomization -> storedCustomization -> storedFont
 - [Phase 219]: 219-02: the read StoredCustomizationSchema checks theme shape only; StoredCustomizationWriteSchema / validateStoredCustomization add contrast; font faces may not overlap weight ranges within a style; normal style needs 400+700 static or one variable face covering 400-700
+- [Phase 219]: 219-05: the dev-seed branding asset set is 10 files (the plan said 11, a miscount of its own list); removeBrandingObjects has its own remove call so the E2E teardowns' portrait remover stays untouched
 
 ### Base Tips
 
@@ -105,5 +107,5 @@ Progress: [████████░░] 79%
 
 ## Session Continuity
 
-**Stopped At:** 219-04 complete (219-04-perm-closed-project-2 green, 1041/1041, delta 0); next 219-05; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix
-**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-04-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
+**Stopped At:** 219-05 complete (no served change, no E2E run); next 219-06; 221-14 approved; 221-15 awaiting a CI evidence rerun after the WebKit test fix
+**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-05-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
