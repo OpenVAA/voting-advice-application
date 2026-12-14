@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 267-03-PLAN.md; 267-04 next
-last_updated: "2026-12-14T11:46:00.000Z"
+stopped_at: Completed 267-04-PLAN.md; 267-05 next
+last_updated: "2026-12-14T14:40:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 26
+  completed_plans: 27
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-04 of 9 (267-01 to 267-03 complete)
+Plan: 267-05 of 9 (267-01 to 267-04 complete)
 Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [████████░░] 81%
+Progress: [████████░░] 84%
 
 ## Accumulated Context
 
@@ -69,6 +69,10 @@ Progress: [████████░░] 81%
 - 2026-12-14: Phase 267 plan 03 executed (`267-03-SUMMARY.md`). New table `private.admin_contact_opt_ins` (112): RLS on, no policy, every API role's privileges revoked. In `512`: `set_admin_contact_opt_in` (direct `(project, admin)` grant only; 22023/42501; one `contact.opt_in` audit row per change of state, no address); `private.project_contact_recipients` (invoker, no API role executes it, the only reader of an admin's address; the recipient list for the support-ticket phase 270.1); `project_admin_contact` (anon, authenticated, service_role; the explicit `settings.admin.email` when well-formed, else NULL; reads `app_settings` only); and the AFTER DELETE trigger `end_admin_contact_opt_in` on `public.grants`. The scope constraint gains `contact.opt_in` and `00032` is extended. pgTAP 97 files, 4614 tests green (89: 88 assertions). The authority, planted-leak, privilege, revoke and re-grant controls were each seen red. Schema-equivalence EQUAL; `lint:check` green. Targeted run `267-03-admin-account-flows` 25/25, delta 0, title pinned.
 - Decision (267-03): `private.project_contact_recipients` is SECURITY INVOKER, so a mistaken EXECUTE grant still meets the table privileges. `project_admin_contact` also requires the stored value to be a JSON string. The SQL address rule accepts every address `z.email()` accepts, except one longer than 254 characters.
 - Note for 267-04: `00032`'s `WHAT IT LEAVES.` names `get_public_app_settings` and `account_access_mail_settings`; rewrite that sentence when re-issuing them. Note for 267-08: `project_admin_contact` is typed `Returns: Json` (non-null) but answers NULL when no contact is stored. `07`'s censuses now hold 9 names (anon) and 32 (authenticated).
+- 2026-12-14: Phase 267 plan 04 executed (`267-04-SUMMARY.md`). `get_public_app_settings` answers `analytics.enabled`, `consentMode` and `visitIdMode` beside `trackEvents` (seven values in all), each as stored when acceptable or JSON null, else `"invalid"`. `account_access_mail_settings` answers `senderName` (stored `mail.senderName` under the display-name rule, else null) and `adminContact` (`project_admin_contact`'s answer, never an opted-in admin), and is now PL/pgSQL. Both are re-issued in `00032` (sha `81af65c9…`); `WHAT IT LEAVES.` is rewritten. pgTAP 98 files, 4650 tests green (38: 35; 90: 31 new, the two-project test; 63's key lock). Header-injection control seen red (nine refused vectors and a number). Docs: bank-ID enablement per project via `registrationModes` with its two caveats; per-project overrides, mails included. Schema-equivalence EQUAL; `lint:check` green; no Edge Function changed. Targeted runs, delta 0, titles pinned: `267-04-perm-closed-project` (1034/1034, the whole suite, at `f5c08786b`), `-contestant-email-registration` 17, `-contestant-password-recovery` 6, `-admin-contestants` 47, `-candidate-mail` 3, `-invitation-contract` 16.
+- Decision (267-04): `account_access_mail_settings` is PL/pgSQL, because 502 sorts before 512 (`project_admin_contact`) and a SQL body is checked at creation (42883 in the schema-files build). A later re-issue must keep it PL/pgSQL or move the contact reader earlier.
+- Note for 267-08: the scoped-query guard's docblock says `get_public_app_settings` "returns four stored settings values"; it is seven now. Note for Phase 270: `parseMailSettings` drops `senderName` and `adminContact`; a null `adminContact` means the static `admin.email`; parse the bare address out of `SMTP_FROM` before composing the From header.
+- Note for plans running `--project perm-closed-project`: its setup depends on every leaf, so the run is the whole suite (1034 tests, about 60 minutes here).
 - Note for plans running `--project admin-access`: it pulls the perm serial chain through `voter-prefs-tracking` (873 tests, about 47 minutes here).
 - Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
@@ -77,6 +81,6 @@ Progress: [████████░░] 81%
 
 ## Session Continuity
 
-Last session: 2026-12-14T11:46:00.000Z
-Stopped at: Completed 267-03-PLAN.md; 267-04 next
+Last session: 2026-12-14T14:40:00.000Z
+Stopped at: Completed 267-04-PLAN.md; 267-05 next
 Resume file: None
