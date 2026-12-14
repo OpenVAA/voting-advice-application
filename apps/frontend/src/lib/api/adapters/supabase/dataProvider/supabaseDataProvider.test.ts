@@ -8,12 +8,12 @@ import {
 } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SupabaseDataProvider } from './supabaseDataProvider';
 import {
   CUSTOMIZATION_PARSE_FAILURE_MESSAGE,
   THEME_CONTRAST_FAILURE_MESSAGE,
   THEME_DERIVATION_FAILURE_MESSAGE
 } from '../utils/parseFailureMessages';
-import { SupabaseDataProvider } from './supabaseDataProvider';
 import type * as AppShared from '@openvaa/app-shared';
 import type { DynamicSettings, LogRecord, StoredFont, ThemeColorInput, ThemeInput } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';

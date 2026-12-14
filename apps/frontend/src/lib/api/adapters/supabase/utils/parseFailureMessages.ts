@@ -8,3 +8,9 @@ export const CUSTOMIZATION_PARSE_FAILURE_MESSAGE = 'A stored app customization d
 
 /** Reported when `app_settings.settings` does not match its schema. */
 export const SETTINGS_PARSE_FAILURE_MESSAGE = 'Stored application settings did not match their schema.';
+
+/** Reported when a stored app theme fails its contrast check on read and is ignored, so the build-time theme applies. */
+export const THEME_CONTRAST_FAILURE_MESSAGE = 'A stored app theme failed its contrast check and was ignored.';
+
+/** Reported when deriving a stored app theme fails on read for any reason other than contrast, and the theme is ignored. */
+export const THEME_DERIVATION_FAILURE_MESSAGE = 'A stored app theme could not be derived and was ignored.';
