@@ -2083,7 +2083,8 @@ export const baseTemplate: Template = {
     fixed: [
       {
         external_id: 'test-e2e-base-app-settings-base',
-        settings: BASE_APP_SETTINGS
+        settings: BASE_APP_SETTINGS,
+        customization: {}
       }
     ]
   }
