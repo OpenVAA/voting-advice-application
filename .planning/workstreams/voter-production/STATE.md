@@ -4,12 +4,12 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-10 complete (branding docs, todo #844 closed, visual check green with no baseline change, focus-reset fix found by the red full run 219-full; full run 219-full-2 green 1059/1059 at 1c8f39366 = 221-full-2 1041 + 18); Phase 219 awaiting verification; Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
+stopped_at: 219-10 complete (branding docs, todo #844 closed, visual check green with no baseline change, focus-reset fix found by the red full run 219-full; full run 219-full-2 green 1059/1059 at 1c8f39366 = 221-full-2 1041 + 18); Phase 219 complete (219-VERIFICATION 5/5, no gaps; post-deploy hosted Storage CORS check open); Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
 last_updated: "2026-12-14T22:45:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 34
   completed_plans: 34
   percent: 100
@@ -22,11 +22,11 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 219 — Runtime Per-Project Branding (executing); Phase 221 — Video Audit and Player Rework complete; Phase 222 next for the video track
+**Current focus:** Phases 219 and 221 complete; next to plan: Phase 220 (branding editor and branded mail) and Phase 222 (video captions)
 
 ## Current Position
 
-Phase: 219 (Runtime Per-Project Branding) — ALL PLANS DONE, awaiting verification
+Phase: 219 (Runtime Per-Project Branding) — COMPLETE (219-VERIFICATION: 5/5, human_needed only for the post-deploy hosted Storage CORS check)
 Plan: 10 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; 219-07 logo by prefers-color-scheme and colours on the project's base-300, 3d9293bc8/8e24b786b/b4ddbc3fd/344913812, targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project; 219-08 dev-seed writer customization passes (validate before write, replace whole), perm-branding template, e2e/base customization {}, eae04b0cb/9e2dd7b4f/b41a3833f/d4fe5ccaf, targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project; 219-09 branded E2E proof (perm-branding triad second in PERM_CHAIN, 14 tests; setupFromTemplate step 3c; closed project branded, +2 tests), 5e0ec5b42/99090e502/ba6e6a8cd/898baae2d/48eb8127c/161a37952/5af2adb71/e017e533d, red runs 219-09-perm-branding-red-2/-red-contrast-drop/-red-axe-4 and 219-09-perm-closed-project-red-2, targeted run 219-09-perm-closed-project green 1059/1059 at 5af2adb71, delta +18 against 219-08-perm-closed-project; 219-10 docs (app-customization Branding section, styling/static-settings/publishers pointers, generated ProjectTheme/AppLogo pages) 114118c41, todo #844 closed 301ce8a38, visual check 219-10-visual-check exit 0 with no baseline written, focusNavigationTarget yields to a focus move or press before its first frame bcab5bf47/1c8f39366 (found by the red full run 219-full: 1 failed, 559 did not run), full run 219-full-2 green 1059/1059 at 1c8f39366, per-project counts = 219-09-perm-closed-project and = 221-full-2 + plan 09's +18; open post-deploy item: hosted Storage CORS curl check
 
 Phase: 221 (Video Audit and Player Rework) — COMPLETE
@@ -115,5 +115,5 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-**Stopped At:** 219-10 complete (full run 219-full-2 green 1059/1059 at 1c8f39366); Phase 219 awaiting verification; Phase 221 complete
+**Stopped At:** 219-10 complete (full run 219-full-2 green 1059/1059 at 1c8f39366); Phase 219 complete (219-VERIFICATION 5/5, no gaps; post-deploy hosted Storage CORS check open); Phase 221 complete
 **Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-10-SUMMARY.md (Phase 219)
