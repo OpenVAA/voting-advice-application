@@ -7,6 +7,8 @@
  *
  * The rows are read from the tables, not through `get_questions`, which leaves drafts out. The rows, the answer counts, and the elections and constituencies are read in parallel. The load returns the parsed query, the rows exactly as the writer read them, the counts keyed by question id, and the elections, each with the ids of its constituencies, and the constituencies, named in the request's locale. When the counts cannot be read, `counts` is null and the list is still returned; when the elections or constituencies cannot be read, both are empty and the list is still returned; when the rows cannot be read, `error` is true. It never returns any part of the session.
  *
+ * `created` names the category a create has just redirected here with `?created=<id>`, for the page's banner: the id is honoured only when it is one of the categories this load returned, and answered with the category's default-locale name; otherwise `created` is null.
+ *
  * Two form actions publish and unpublish, each an `adminFormAction`, which runs the admin gate before the form is read. Each takes `id` and `draft` (`'true'` or `'false'`), reads the row again, re-checks its readiness before a publish, and writes with the version it has just read, never one the page sent; a write refused as `changed` is retried once after a fresh read. They answer:
  *
  * - `setQuestionDraft`: `{ type: 'done', notice, id }` with `notice` `published`, `publishedHidden` (its category is a draft) or `unpublished`;
@@ -25,12 +27,10 @@ import { parseQuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
 import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { createDataProvider } from '#lib/api/dataProvider.ts';
-import { isValidResult } from '#lib/api/utils/isValidResult.ts';
-import { getLocale } from '#lib/paraglide/runtime.js';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import { readScopeChoices } from './scopeChoices.server';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
@@ -39,20 +39,7 @@ import type {
   DeleteCategoryOutcome,
   DeleteOutcome
 } from '#lib/api/adminWriter.ts';
-import type { DPDataType } from '#lib/api/base/dataTypes.ts';
-
-/** One election the list filters by, with the ids of the constituencies its constituency groups hold. */
-export interface QuestionListElection {
-  id: string;
-  name: string;
-  constituencyIds: Array<string>;
-}
-
-/** One constituency the list filters by. */
-export interface QuestionListConstituency {
-  id: string;
-  name: string;
-}
+import type { QuestionListConstituency, QuestionListElection } from './scopeChoices.server';
 
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App questions]';
@@ -75,19 +62,17 @@ export async function load({ fetch, locals, parent, url }) {
     counts: null as QuestionListCounts | null,
     elections: new Array<QuestionListElection>(),
     constituencies: new Array<QuestionListConstituency>(),
+    created: null as { id: string; name: string } | null,
     error: false
   };
   const { admitted } = await parent();
   if (!admitted) return empty;
 
-  const locale = getLocale();
   const writer = createAdminWriter({ fetch, locals });
-  const dataProvider = createDataProvider({ fetch, locals });
-  const [rows, counts, electionData, constituencyData] = await Promise.all([
+  const [rows, counts, choices] = await Promise.all([
     writer.readQuestionManagement(),
     writer.questionAnswerCounts(),
-    dataProvider.getElectionData({ locale }).catch(asError),
-    dataProvider.getConstituencyData({ locale }).catch(asError)
+    readScopeChoices({ fetch, locals })
   ]);
   if (rows.type !== 'success') return { ...empty, error: true };
 
@@ -96,7 +81,8 @@ export async function load({ fetch, locals, parent, url }) {
     categories: rows.categories,
     questions: rows.questions,
     counts: countsOf(counts),
-    ...filterChoicesOf(electionData, constituencyData)
+    ...choices,
+    created: createdOf(url.searchParams.get('created'), rows.categories)
   };
 }
 
@@ -215,28 +201,12 @@ function countsOf(outcome: AnswerCountsOutcome): QuestionListCounts | null {
   return outcome.type === 'success' ? Object.fromEntries(outcome.counts) : null;
 }
 
-/** The elections, each with the constituency ids of its groups, and the constituencies; both empty when either read failed. */
-function filterChoicesOf(
-  electionData: DPDataType['elections'] | Error,
-  constituencyData: DPDataType['constituencies'] | Error
-): { elections: Array<QuestionListElection>; constituencies: Array<QuestionListConstituency> } {
-  if (
-    !isValidResult(electionData, { allowEmpty: true, dataKey: 'elections' }) ||
-    !isValidResult(constituencyData, { allowEmpty: true, dataKey: 'constituencies' })
-  )
-    return { elections: [], constituencies: [] };
-  const groups = new Map(constituencyData.groups.map((group) => [group.id, group.constituencyIds]));
-  return {
-    elections: electionData.map((election) => ({
-      id: election.id,
-      name: election.name ?? '',
-      constituencyIds: [...new Set(election.constituencyGroupIds.flatMap((id) => groups.get(id) ?? []))]
-    })),
-    constituencies: constituencyData.constituencies.map(({ id, name }) => ({ id, name: name ?? '' }))
-  };
-}
-
-/** A rejected read as an `Error`, which `isValidResult` reports and refuses. */
-function asError(reason: unknown): Error {
-  return reason instanceof Error ? reason : new Error('Read failed');
+/** The category `?created=` names, when it is one of the loaded categories, with its default-locale name. */
+function createdOf(
+  id: string | null,
+  categories: ReadonlyArray<AdminQuestionCategoryRow>
+): { id: string; name: string } | null {
+  if (!isCanonicalUuid(id)) return null;
+  const category = categories.find((candidate) => candidate.id === id);
+  return category ? { id: category.id, name: category.name?.[LOCALES[0]] ?? '' } : null;
 }
