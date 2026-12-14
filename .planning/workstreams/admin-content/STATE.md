@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: N/A
-status: executing
-stopped_at: Restacked on akita-ship-wip (merge 0b56b57c9, pushed at 915e9d330); next: the review session's 8 deferred fixes, then Phase 245 (planning meanwhile)
-last_updated: 2026-12-13T21:00:31.788Z
-last_activity: 2026-12-13 -- Phase 241 planning complete
+current_plan: Not started
+status: ready-to-execute
+stopped_at: Phase 245 planned (13 plans, checker passed after 3 rounds); execution waits for the review session's 8 deferred fixes on origin
+last_updated: "2026-12-13T23:43:45.555Z"
+last_activity: 2026-12-13 -- Phase 245 planning complete
 progress:
   total_phases: 9
-  completed_phases: 2
-  total_plans: 23
+  completed_phases: 5
+  total_plans: 37
   completed_plans: 24
-  percent: 22
+  percent: 56
 ---
 
 # Project State
@@ -22,14 +22,14 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Restack on `akita-ship-wip` (see the restack todo), then Phase 245 — category and question management
+**Current focus:** Phase 245 — category and question management (planned; execution waits for the review session's 8 deferred fixes)
 
 ## Current Position
 
-Phase: between waves (Wave B complete; restack before Wave C / Phase 245)
+Phase: 245 (Wave C) — planned, 13 plans; restack done (merge `0b56b57c9`)
 Plan: none in flight
-Status: Restack pending
-Last activity: 2026-12-13
+Status: Ready to execute
+Last activity: 2026-12-13 -- Phase 245 planning complete
 
 Progress: [██░░░░░░░░] 22%
 
@@ -83,5 +83,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Phases 240 and 242 complete
-**Resume File:** .planning/workstreams/admin-content/phases/242-draft-questions-and-categories/242-VERIFICATION.md
+**Stopped At:** Phase 245 planned (13 plans); execution waits for the review session's 8 deferred fixes
+**Resume File:** .planning/workstreams/admin-content/phases/245-category-and-question-management/245-UI-SPEC.md
