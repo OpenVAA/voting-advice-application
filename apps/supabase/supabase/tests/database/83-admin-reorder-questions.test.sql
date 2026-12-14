@@ -1,6 +1,8 @@
--- 83-admin-reorder-questions.test.sql: storing a new order of a project's categories and questions, and what a question or category delete does
+-- 83-admin-reorder-questions.test.sql: storing a new order of a project's categories and questions with order keys, the category-first voter read, and what a question or category delete does
 --
--- `admin_reorder_questions(p_project_id, p_order)` stores, in one call, the order of every category of the project and of every question inside each category. Only a holder of `project.edit_questions` on the project may call it (42501); anon has no EXECUTE. An order that is not a JSON array of `{category_id, question_ids}` objects of uuids is refused with 22023, and an order whose set differs from the stored one -- a category or question missing, extra, duplicated, of another project, or listed under a category other than its own -- with OV013. Category `sort_order` is the 0-based position, question `sort_order` the 0-based position running across the project in the new category order, and only the rows whose position changes are written, so an unmoved row keeps its version. An UPDATE that affects fewer rows than must move is refused whole with 42501. Every refusal leaves every position of the project unchanged.
+-- `sort_order` of question_categories and questions is `double precision`; every other table keeps `integer`. A category's key orders it among the project's categories, a question's key orders it within its category, and get_questions returns the questions in category order first.
+--
+-- `admin_reorder_questions(p_project_id, p_order, p_keys)` stores, in one call, a new arrangement of the project's categories and of the questions inside each. `p_order` is the whole arrangement, a JSON array of `{category_id, question_ids}` objects of uuids; `p_keys` is `{categories: [{id, sort_order}], questions: [{id, sort_order}]}` and names only the rows that move. Only a holder of `project.edit_questions` on the project may call it (42501); anon has no EXECUTE. A malformed `p_order` or `p_keys` -- an id that is not a uuid, a key that is not a JSON number or is out of range, an id named twice, an id absent from `p_order` or named in the wrong role -- is refused with 22023. An arrangement whose set differs from the stored one, or keys whose resulting order is not the arrangement sent, is refused with OV013. Only rows whose key changes are written, so an unmoved row keeps its version. An UPDATE that affects fewer rows than must move is refused whole with 42501. Every refusal leaves every key of the project unchanged.
 --
 -- A question delete removes the question's key from every candidate's and organization's answers; a category that still holds a question cannot be deleted (23503), an empty one can.
 --
@@ -8,9 +10,10 @@
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
--- - 103-questions.sql (question_categories, questions, enforce_row_version, the category foreign key)
+-- - 101-elections.sql (elections.sort_order, which stays integer)
+-- - 103-questions.sql (question_categories, questions, their double precision sort_order, enforce_row_version, the category foreign key)
 -- - 105-answers.sql (cascade_question_delete_to_answers)
--- - 505-question-rpcs.sql (get_questions, admin_reorder_questions)
+-- - 505-question-rpcs.sql (get_questions, admin_reorder_questions(uuid, jsonb, jsonb))
 BEGIN;
 
 SET
@@ -20,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (25);
+  plan (44);
 
 SELECT
   create_test_data ();
@@ -28,7 +31,7 @@ SELECT
 -- =====================================================================
 -- Fixtures, as postgres
 --
--- Project A: CA (question_category_a) holding QA (question_a) and QA2 8301, C2 8311 holding Q2A 8302 and Q2B 8303, and the empty C3 8312, at positions CA 0, C2 1, C3 2 and QA 0, QA2 1, Q2A 2, Q2B 3. Project B: CB (question_category_b) holding QB (question_b). candidate_a and org_a answer QA2.
+-- Project A: CA (question_category_a) holding QA (question_a) and QA2 8301, C2 8311 holding Q2A 8302 and Q2B 8303, and the empty C3 8312, with keys CA 0, C2 1, C3 2 and QA 0, QA2 1, Q2A 2, Q2B 3. Project B: CB (question_category_b) holding QB (question_b). candidate_a and org_a answer QA2.
 -- =====================================================================
 SELECT
   reset_role ();
@@ -136,7 +139,7 @@ SET
 WHERE
   id = test_id ('org_a');
 
--- An order payload from a spec such as 'CA=QA,QA2; C2=Q2A,Q2B; C3=': categories in order, each with its questions in order.
+-- An arrangement from a spec such as 'CA=QA,QA2; C2=Q2A,Q2B; C3=': categories in order, each with its questions in order.
 CREATE FUNCTION pg_temp.payload (p_spec text) RETURNS jsonb LANGUAGE sql AS $fn$
   SELECT COALESCE(
     jsonb_agg(
@@ -157,7 +160,27 @@ CREATE FUNCTION pg_temp.payload (p_spec text) RETURNS jsonb LANGUAGE sql AS $fn$
   FROM unnest(string_to_array(replace(p_spec, ' ', ''), ';')) WITH ORDINALITY AS s(part, o);
 $fn$;
 
--- Every position of project A's fixture rows, as 'C2=1,C3=2,CA=0,Q2A=2,…'.
+-- A list of keys from a spec such as 'QA2=-1,Q2B=0.5': `[{"id", "sort_order"}, …]` in spec order, each number kept exactly as written. An empty spec is an empty list.
+CREATE FUNCTION pg_temp.keylist (p_spec text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', pg_temp.n(split_part(x.part, '=', 1)),
+        'sort_order', to_jsonb(split_part(x.part, '=', 2)::numeric)
+      )
+      ORDER BY x.o
+    ),
+    '[]'::jsonb
+  )
+  FROM unnest(string_to_array(NULLIF(replace(p_spec, ' ', ''), ''), ',')) WITH ORDINALITY AS x(part, o);
+$fn$;
+
+-- The p_keys object of two key lists.
+CREATE FUNCTION pg_temp.keys (p_categories jsonb, p_questions jsonb) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_build_object('categories', p_categories, 'questions', p_questions);
+$fn$;
+
+-- Every key of project A's fixture rows, as 'C2=1,C3=2,CA=0,Q2A=2,…'.
 CREATE FUNCTION pg_temp.order_a () RETURNS text LANGUAGE sql AS $fn$
   SELECT string_agg(m.name || '=' || COALESCE(r.sort_order::text, 'null'), ',' ORDER BY m.name)
   FROM (VALUES ('CA'), ('C2'), ('C3'), ('QA'), ('QA2'), ('Q2A'), ('Q2B')) AS m(name)
@@ -166,6 +189,20 @@ CREATE FUNCTION pg_temp.order_a () RETURNS text LANGUAGE sql AS $fn$
     UNION ALL
     SELECT id, sort_order FROM public.questions
   ) AS r ON r.id = pg_temp.n(m.name)::uuid;
+$fn$;
+
+-- Project A's categories by key, as 'C2,CA,C3', and the named category's questions by key; read after the write in the same assertion.
+CREATE FUNCTION pg_temp.categories_by_key () RETURNS text LANGUAGE sql AS $fn$
+  SELECT string_agg(m.name, ',' ORDER BY qc.sort_order NULLS LAST, qc.id)
+  FROM public.question_categories qc
+  JOIN (VALUES ('CA'), ('C2'), ('C3')) AS m(name) ON pg_temp.n(m.name)::uuid = qc.id;
+$fn$;
+
+CREATE FUNCTION pg_temp.questions_by_key (p_category text) RETURNS text LANGUAGE sql AS $fn$
+  SELECT string_agg(m.name, ',' ORDER BY q.sort_order NULLS LAST, q.id)
+  FROM public.questions q
+  JOIN (VALUES ('QA'), ('QA2'), ('Q2A'), ('Q2B')) AS m(name) ON pg_temp.n(m.name)::uuid = q.id
+  WHERE q.category_id = pg_temp.n(p_category)::uuid;
 $fn$;
 
 -- Runs one statement as the named user (or anon) and answers its SQLSTATE, '00000' when it succeeds; the role is back to postgres afterwards either way.
@@ -190,19 +227,24 @@ END;
 $fn$;
 
 -- admin_reorder_questions on project A as the named user: its SQLSTATE, or 'missing' while the function does not exist.
-CREATE FUNCTION pg_temp.reorder_as (p_user text, p_order jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
+CREATE FUNCTION pg_temp.reorder_as (p_user text, p_order jsonb, p_keys jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
 BEGIN
-  IF to_regprocedure('public.admin_reorder_questions(uuid,jsonb)') IS NULL THEN
+  IF to_regprocedure('public.admin_reorder_questions(uuid,jsonb,jsonb)') IS NULL THEN
     RETURN 'missing';
   END IF;
   RETURN pg_temp.sqlstate_as(
     p_user,
-    format('SELECT public.admin_reorder_questions(%L::uuid, %L::jsonb)', public.test_id('project_a'), p_order)
+    format(
+      'SELECT public.admin_reorder_questions(%L::uuid, %L::jsonb, %L::jsonb)',
+      public.test_id('project_a'),
+      p_order,
+      p_keys
+    )
   );
 END;
 $fn$;
 
--- The question ids and the category ids, in order, that get_questions returns to anon for project A.
+-- The category ids and the question ids, in order, that get_questions returns to anon for project A.
 CREATE FUNCTION pg_temp.voter_order () RETURNS text LANGUAGE plpgsql AS $fn$
 DECLARE
   v_result jsonb;
@@ -258,6 +300,17 @@ CREATE FUNCTION pg_temp.written_a () RETURNS text LANGUAGE sql AS $fn$
   WHERE r.updated_at <> now() - interval '1 hour';
 $fn$;
 
+-- The stored key of the named row as text, read after the write in the same assertion.
+CREATE FUNCTION pg_temp.key_of (p_name text) RETURNS text LANGUAGE sql AS $fn$
+  SELECT r.sort_order::text
+  FROM (
+    SELECT id, sort_order FROM public.question_categories
+    UNION ALL
+    SELECT id, sort_order FROM public.questions
+  ) AS r
+  WHERE r.id = pg_temp.n(p_name)::uuid;
+$fn$;
+
 -- Whether the named category exists, read after the write in the same assertion.
 CREATE FUNCTION pg_temp.category_exists (p_name text) RETURNS text LANGUAGE sql AS $fn$
   SELECT EXISTS (SELECT 1 FROM public.question_categories WHERE id = pg_temp.n(p_name)::uuid)::text;
@@ -272,21 +325,61 @@ SELECT
   pg_temp.order_a ();
 
 -- =====================================================================
+-- Section 0: the key columns and the signature
+-- =====================================================================
+SELECT
+  col_type_is (
+    'public',
+    'questions',
+    'sort_order',
+    'double precision',
+    'REORDER: questions.sort_order is double precision'
+  );
+
+SELECT
+  col_type_is (
+    'public',
+    'question_categories',
+    'sort_order',
+    'double precision',
+    'REORDER: question_categories.sort_order is double precision'
+  );
+
+SELECT
+  col_type_is (
+    'public',
+    'elections',
+    'sort_order',
+    'integer',
+    'REORDER: elections.sort_order stays integer'
+  );
+
+SELECT
+  ok (
+    to_regprocedure('public.admin_reorder_questions(uuid,jsonb)') IS NULL,
+    'REORDER: admin_reorder_questions(uuid, jsonb) does not exist'
+  );
+
+-- =====================================================================
 -- Section 1: who may call it
+--
+-- The payload reverses the categories and C2's and CA's questions with the keys C3 -2, C2 -1, Q2B 1, QA2 -1.
 -- =====================================================================
 SELECT
   is (
     CASE
-      WHEN to_regprocedure('public.admin_reorder_questions(uuid,jsonb)') IS NULL THEN NULL
+      WHEN to_regprocedure(
+        'public.admin_reorder_questions(uuid,jsonb,jsonb)'
+      ) IS NULL THEN NULL
       ELSE ARRAY[
         has_function_privilege(
           'anon',
-          'public.admin_reorder_questions(uuid,jsonb)',
+          'public.admin_reorder_questions(uuid,jsonb,jsonb)',
           'EXECUTE'
         ),
         has_function_privilege(
           'authenticated',
-          'public.admin_reorder_questions(uuid,jsonb)',
+          'public.admin_reorder_questions(uuid,jsonb,jsonb)',
           'EXECUTE'
         )
       ]
@@ -300,7 +393,11 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'candidate_a',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA')
+        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys (
+          pg_temp.keylist ('C3=-2,C2=-1'),
+          pg_temp.keylist ('Q2B=1,QA2=-1')
+        )
       ),
       pg_temp.order_a ()
     ],
@@ -323,7 +420,11 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'organization_a',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA')
+        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys (
+          pg_temp.keylist ('C3=-2,C2=-1'),
+          pg_temp.keylist ('Q2B=1,QA2=-1')
+        )
       ),
       pg_temp.order_a ()
     ],
@@ -346,7 +447,11 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_b',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA')
+        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys (
+          pg_temp.keylist ('C3=-2,C2=-1'),
+          pg_temp.keylist ('Q2B=1,QA2=-1')
+        )
       ),
       pg_temp.order_a ()
     ],
@@ -365,12 +470,18 @@ SELECT
   );
 
 -- =====================================================================
--- Section 2: an order of the wrong shape, as admin_a
+-- Section 2: an arrangement or keys of the wrong shape, as admin_a
+--
+-- The key cases send the stored arrangement, so only the keys are wrong.
 -- =====================================================================
 SELECT
   is (
     ARRAY[
-      pg_temp.reorder_as ('admin_a', '{"order": []}'::jsonb),
+      pg_temp.reorder_as (
+        'admin_a',
+        '{"order": []}'::jsonb,
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
       pg_temp.order_a ()
     ],
     ARRAY[
@@ -384,7 +495,7 @@ SELECT
           name = 'stored'
       )
     ],
-    'REORDER: an order that is a JSON object is refused with 22023'
+    'REORDER: an arrangement that is a JSON object is refused with 22023'
   );
 
 SELECT
@@ -394,7 +505,8 @@ SELECT
         'admin_a',
         pg_temp.payload ('C2=Q2A,Q2B; C3=') || jsonb_build_array(
           jsonb_build_object('category_id', pg_temp.n ('CA'))
-        )
+        ),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
       ),
       pg_temp.order_a ()
     ],
@@ -424,7 +536,8 @@ SELECT
             'question_ids',
             jsonb_build_array(pg_temp.n ('Q2A'), 'not-a-uuid')
           )
-        )
+        ),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
       ),
       pg_temp.order_a ()
     ],
@@ -442,20 +555,18 @@ SELECT
     'REORDER: an id that is not a uuid is refused with 22023'
   );
 
--- =====================================================================
--- Section 3: an order built from a stale view, as admin_a
--- =====================================================================
 SELECT
   is (
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA')
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        NULL
       ),
       pg_temp.order_a ()
     ],
     ARRAY[
-      'OV013',
+      '22023',
       (
         SELECT
           v
@@ -465,7 +576,7 @@ SELECT
           name = 'stored'
       )
     ],
-    'REORDER: an order missing a question is refused with OV013'
+    'REORDER: keys that are NULL are refused with 22023'
   );
 
 SELECT
@@ -473,12 +584,13 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A,UNKNOWN; CA=QA2,QA')
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        '[]'::jsonb
       ),
       pg_temp.order_a ()
     ],
     ARRAY[
-      'OV013',
+      '22023',
       (
         SELECT
           v
@@ -488,7 +600,7 @@ SELECT
           name = 'stored'
       )
     ],
-    'REORDER: an order with a question the project does not have is refused with OV013'
+    'REORDER: keys that are a JSON array are refused with 22023'
   );
 
 SELECT
@@ -496,12 +608,13 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA,QA')
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        '{"categories": []}'::jsonb
       ),
       pg_temp.order_a ()
     ],
     ARRAY[
-      'OV013',
+      '22023',
       (
         SELECT
           v
@@ -511,7 +624,7 @@ SELECT
           name = 'stored'
       )
     ],
-    'REORDER: an order naming a question twice is refused with OV013'
+    'REORDER: keys without a questions list are refused with 22023'
   );
 
 SELECT
@@ -519,12 +632,13 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('C3=; C2=Q2B,Q2A,QA2; CA=QA')
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        '{"categories": {}, "questions": []}'::jsonb
       ),
       pg_temp.order_a ()
     ],
     ARRAY[
-      'OV013',
+      '22023',
       (
         SELECT
           v
@@ -534,7 +648,7 @@ SELECT
           name = 'stored'
       )
     ],
-    'REORDER: an order listing a question under another category of the project is refused with OV013'
+    'REORDER: a categories list that is not an array is refused with 22023'
   );
 
 SELECT
@@ -542,147 +656,403 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('C3=QB; C2=Q2B,Q2A; CA=QA2,QA')
-      ),
-      pg_temp.order_a ()
-    ],
-    ARRAY[
-      'OV013',
-      (
-        SELECT
-          v
-        FROM
-          outcomes
-        WHERE
-          name = 'stored'
-      )
-    ],
-    'REORDER: an order with another project''s question is refused with OV013'
-  );
-
-SELECT
-  is (
-    ARRAY[
-      pg_temp.reorder_as (
-        'admin_a',
-        pg_temp.payload ('C2=Q2B,Q2A; CA=QA2,QA')
-      ),
-      pg_temp.order_a ()
-    ],
-    ARRAY[
-      'OV013',
-      (
-        SELECT
-          v
-        FROM
-          outcomes
-        WHERE
-          name = 'stored'
-      )
-    ],
-    'REORDER: an order missing a category is refused with OV013'
-  );
-
-SELECT
-  is (
-    ARRAY[
-      pg_temp.reorder_as (
-        'admin_a',
-        pg_temp.payload ('C3=; CB=; C2=Q2B,Q2A; CA=QA2,QA')
-      ),
-      pg_temp.order_a ()
-    ],
-    ARRAY[
-      'OV013',
-      (
-        SELECT
-          v
-        FROM
-          outcomes
-        WHERE
-          name = 'stored'
-      )
-    ],
-    'REORDER: an order with another project''s category is refused with OV013'
-  );
-
--- =====================================================================
--- Section 4: positions, as admin_a
---
--- The categories reversed and C2's questions reversed: C3 0, C2 1, CA 2; Q2B 0, Q2A 1, QA 2, QA2 3.
--- =====================================================================
-SELECT
-  is (
-    pg_temp.reorder_as (
-      'admin_a',
-      pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA,QA2')
-    ),
-    '00000',
-    'REORDER: an admin who edits the project''s questions stores a new order'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
-        array_agg(
-          sort_order
-          ORDER BY
-            array_position(
-              ARRAY[
-                pg_temp.n ('C3'),
-                pg_temp.n ('C2'),
-                pg_temp.n ('CA')
-              ],
-              id::text
-            )
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        pg_temp.keys (
+          '[]'::jsonb,
+          '[{"id": "not-a-uuid", "sort_order": 1}]'::jsonb
         )
-      FROM
-        question_categories
-      WHERE
-        project_id = test_id ('project_a')
-    ),
-    ARRAY[0, 1, 2],
-    'REORDER: category sort_order is the 0-based position in the new order'
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      '22023',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: a key whose id is not a uuid is refused with 22023'
   );
 
 SELECT
   is (
-    (
-      SELECT
-        array_agg(
-          sort_order
-          ORDER BY
-            array_position(
-              ARRAY[
-                pg_temp.n ('Q2B'),
-                pg_temp.n ('Q2A'),
-                pg_temp.n ('QA'),
-                pg_temp.n ('QA2')
-              ],
-              id::text
-            )
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        pg_temp.keys (
+          '[]'::jsonb,
+          jsonb_build_array(
+            jsonb_build_object('id', pg_temp.n ('QA2'), 'sort_order', '5')
+          )
         )
-      FROM
-        questions
-      WHERE
-        project_id = test_id ('project_a')
-    ),
-    ARRAY[0, 1, 2, 3],
-    'REORDER: question sort_order runs 0-based across the project in the new category order'
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      '22023',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: a key whose sort_order is a string is refused with 22023'
   );
 
 SELECT
   is (
-    pg_temp.voter_order (),
-    'C3,C2,CA | Q2B,Q2A,QA,QA2',
-    'REORDER: the voter read path returns the categories and questions in the new order'
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        pg_temp.keys ('[]'::jsonb, pg_temp.keylist ('QA2=5,QA2=6'))
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      '22023',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: keys naming the same id twice are refused with 22023'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        pg_temp.keys ('[]'::jsonb, pg_temp.keylist ('UNKNOWN=5'))
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      '22023',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: a key whose id the arrangement does not name is refused with 22023'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        pg_temp.keys ('[]'::jsonb, pg_temp.keylist ('C2=5'))
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      '22023',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: a category id listed among the question keys is refused with 22023'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA,QA2; C2=Q2A,Q2B; C3='),
+        pg_temp.keys ('[]'::jsonb, pg_temp.keylist ('QA2=1e400'))
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      '22023',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: a key out of double precision range is refused with 22023'
   );
 
 -- =====================================================================
--- Section 5: only moved rows are written
+-- Section 3: an arrangement built from a stale view, as admin_a
+-- =====================================================================
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement missing a question is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=; C2=Q2B,Q2A,UNKNOWN; CA=QA2,QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement with a question the project does not have is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA,QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement naming a question twice is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=; C2=Q2B,Q2A,QA2; CA=QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement listing a question under another category of the project is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=QB; C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement with another project''s question is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement missing a category is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=; CB=; C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement with another project''s category is refused with OV013'
+  );
+
+-- =====================================================================
+-- Section 4: keys whose resulting order is not the arrangement sent, as admin_a
+-- =====================================================================
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA2,QA; C2=Q2A,Q2B; C3='),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement swapping two questions sent without keys is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('CA=QA2,QA; C2=Q2A,Q2B; C3='),
+        pg_temp.keys ('[]'::jsonb, pg_temp.keylist ('QA2=5'))
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: a key placing a moved question after its desired successor is refused with OV013'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C2=Q2A,Q2B; CA=QA,QA2; C3='),
+        pg_temp.keys ('[]'::jsonb, '[]'::jsonb)
+      ),
+      pg_temp.order_a ()
+    ],
+    ARRAY[
+      'OV013',
+      (
+        SELECT
+          v
+        FROM
+          outcomes
+        WHERE
+          name = 'stored'
+      )
+    ],
+    'REORDER: an arrangement swapping two categories sent without keys is refused with OV013'
+  );
+
+-- =====================================================================
+-- Section 5: one move writes one row, as admin_a
 --
--- Every row of project A is backdated an hour; swapping Q2B and Q2A back moves those two and no other row.
+-- Every row of project A is backdated an hour before each move. Q2B goes before Q2A with the key 0.30000000000000004, lower than CA's QA2 at 1: a question's key orders it only within its category. Then C3 goes to the top with the key -1.
 -- =====================================================================
 SELECT
   pg_temp.backdate_project_a ();
@@ -692,18 +1062,101 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('C3=; C2=Q2A,Q2B; CA=QA,QA2')
+        pg_temp.payload ('CA=QA,QA2; C2=Q2B,Q2A; C3='),
+        pg_temp.keys (
+          '[]'::jsonb,
+          pg_temp.keylist ('Q2B=0.30000000000000004')
+        )
+      ),
+      pg_temp.written_a (),
+      pg_temp.key_of ('Q2B')
+    ],
+    ARRAY['00000', 'Q2B', '0.30000000000000004'],
+    'REORDER: moving one question writes that row alone and stores its key exactly'
+  );
+
+SELECT
+  pg_temp.backdate_project_a ();
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.reorder_as (
+        'admin_a',
+        pg_temp.payload ('C3=; CA=QA,QA2; C2=Q2B,Q2A'),
+        pg_temp.keys (pg_temp.keylist ('C3=-1'), '[]'::jsonb)
       ),
       pg_temp.written_a ()
     ],
-    ARRAY['00000', 'Q2A,Q2B'],
-    'REORDER: only the rows whose position changes are written'
+    ARRAY['00000', 'C3'],
+    'REORDER: moving one category writes that row alone'
   );
 
 -- =====================================================================
--- Section 6: an UPDATE that row-level security silently narrows refuses the whole order
+-- Section 6: relative order after a reversal, as admin_a
 --
--- A restrictive UPDATE policy, created inside this transaction, hides QA2 from authenticated writers. The caller still reads QA2, so the set comparison passes and the categories' UPDATE lands; the questions' UPDATE then skips QA2 without an error, and only the row-count check can refuse.
+-- From C3, CA, C2 to C2, CA, C3 (C2 -2, C3 1; CA keeps 0), and CA's questions from QA, QA2 to QA2, QA (QA2 -1).
+-- =====================================================================
+SELECT
+  is (
+    pg_temp.reorder_as (
+      'admin_a',
+      pg_temp.payload ('C2=Q2B,Q2A; CA=QA2,QA; C3='),
+      pg_temp.keys (
+        pg_temp.keylist ('C2=-2,C3=1'),
+        pg_temp.keylist ('QA2=-1')
+      )
+    ),
+    '00000',
+    'REORDER: an admin who edits the project''s questions stores a new arrangement'
+  );
+
+SELECT
+  is (
+    pg_temp.categories_by_key (),
+    'C2,CA,C3',
+    'REORDER: the stored category keys order the categories as arranged'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.questions_by_key ('CA'),
+      pg_temp.questions_by_key ('C2')
+    ],
+    ARRAY['QA2,QA', 'Q2B,Q2A'],
+    'REORDER: the stored question keys order each category''s questions as arranged'
+  );
+
+SELECT
+  is (
+    pg_temp.voter_order (),
+    'C2,CA,C3 | Q2B,Q2A,QA2,QA',
+    'REORDER: the voter read path returns the categories and questions in the new arrangement'
+  );
+
+-- =====================================================================
+-- Section 7: get_questions orders the questions by their category first
+--
+-- QA, in the second category CA, gets a key lower than every key of the first category C2's questions.
+-- =====================================================================
+UPDATE questions
+SET
+  sort_order = -100
+WHERE
+  id = pg_temp.n ('QA')::uuid;
+
+SELECT
+  is (
+    pg_temp.voter_order (),
+    'C2,CA,C3 | Q2B,Q2A,QA,QA2',
+    'REORDER: get_questions lists the first category''s questions before a lower-keyed question of the second'
+  );
+
+-- =====================================================================
+-- Section 8: an UPDATE that row-level security silently narrows refuses the whole call
+--
+-- A restrictive UPDATE policy, created inside this transaction, hides QA2 from authenticated writers. The caller still reads QA2, so the set and order checks pass and the categories' UPDATE lands; the questions' UPDATE then skips QA2 without an error, and only the row-count check can refuse.
 -- =====================================================================
 INSERT INTO
   outcomes (name, v)
@@ -722,7 +1175,11 @@ SELECT
     ARRAY[
       pg_temp.reorder_as (
         'admin_a',
-        pg_temp.payload ('CA=QA2,QA; C2=Q2A,Q2B; C3=')
+        pg_temp.payload ('C3=; C2=Q2B,Q2A; CA=QA2,QA'),
+        pg_temp.keys (
+          pg_temp.keylist ('C3=-3'),
+          pg_temp.keylist ('QA2=-101')
+        )
       ),
       pg_temp.order_a ()
     ],
@@ -737,13 +1194,13 @@ SELECT
           name = 'before_skip'
       )
     ],
-    'REORDER: an order whose UPDATE row-level security narrows is refused with 42501 and nothing moves'
+    'REORDER: a call whose UPDATE row-level security narrows is refused with 42501 and nothing moves'
   );
 
 DROP POLICY test_hide_question_update ON public.questions;
 
 -- =====================================================================
--- Section 7: deleting a question and a category, as admin_a
+-- Section 9: deleting a question and a category, as admin_a
 -- =====================================================================
 SELECT
   is (
