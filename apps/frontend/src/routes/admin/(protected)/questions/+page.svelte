@@ -56,9 +56,11 @@ The project's question categories in stored order, each with its questions, thei
   import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+  import type { Attachment } from 'svelte/attachments';
   import type { ReorderDirection } from '#lib/admin/questions/components/index.ts';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+  import type { ZoneSortable } from '#lib/admin/questions/reorderDrag.svelte.ts';
   import type { Arrangement } from '#lib/admin/questions/reorderModel.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -478,21 +480,39 @@ The project's question categories in stored order, each with its questions, thei
   /** The ids of the project's categories, which key the question sortables. */
   const categoryKey = $derived(data.categories.map(({ id }) => id).join(','));
 
-  /** Pointer dragging of each category's questions, by category id. */
+  /**
+   * Each attachment is made once and handed out again, by item id. A handle attachment made anew while its item is dragged would end the drag, since a handle's removal ends the drag that started from it, and the section's `reorder` object is rebuilt each time the drag's gap moves.
+   */
+  function memoizedHandles(sortable: ZoneSortable): (id: string) => Attachment<HTMLElement> {
+    const handles = new Map<string, Attachment<HTMLElement>>();
+    return (id) => {
+      let handle = handles.get(id);
+      if (!handle) {
+        handle = sortable.handle(id);
+        handles.set(id, handle);
+      }
+      return handle;
+    };
+  }
+
+  const categoryHandle = memoizedHandles(categorySortable);
+  const categoryZone = categorySortable.zone();
+
+  /** Pointer dragging of each category's questions, with its zone and handle attachments, by category id. */
   const questionSortables = $derived.by(() => {
     const ids = categoryKey ? categoryKey.split(',') : [];
     return new Map(
-      ids.map((categoryId) => [
-        categoryId,
-        createZoneSortable({
+      ids.map((categoryId) => {
+        const sortable = createZoneSortable({
           ids: () => arrangement.categories.find(({ id }) => id === categoryId)?.questionIds ?? [],
           move: (questionId, toIndex) => {
             arrangement = moveQuestion(arrangement, categoryId, questionId, toIndex) ?? arrangement;
           },
           onDrop: (questionId, toIndex) => afterQuestionMove(categoryId, questionId, toIndex, 'up'),
           disabled: () => saving
-        })
-      ])
+        });
+        return [categoryId, { sortable, zone: sortable.zone(), handle: memoizedHandles(sortable) }];
+      })
     );
   });
 
@@ -804,10 +824,10 @@ The project's question categories in stored order, each with its questions, thei
       </div>
 
       <!-- bind: keep — reorderRoot is a $state single ref; the Move buttons to focus after a move are found inside it -->
-      <div class="gap-xxl flex flex-col" bind:this={reorderRoot} {@attach categorySortable.zone()}>
+      <div class="gap-xxl flex flex-col" bind:this={reorderRoot} {@attach categoryZone}>
         {#each arrangement.categories as arranged, index (index)}
           {@const category = categoryById.get(arranged.id)}
-          {@const questionSortable = questionSortables.get(arranged.id)}
+          {@const questionDrag = questionSortables.get(arranged.id)}
           {#if category}
             <QuestionCategorySection
               section={{
@@ -823,11 +843,11 @@ The project's question categories in stored order, each with its questions, thei
                 questionOrder: arranged.questionIds,
                 onmoveCategory: (direction) => moveCategoryOneStep(category.id, direction),
                 onmoveQuestion: (questionId, direction) => moveQuestionOneStep(category.id, questionId, direction),
-                categoryHandle: categorySortable.handle(category.id),
-                questionHandle: questionSortable ? (questionId) => questionSortable.handle(questionId) : undefined,
-                questionZone: questionSortable?.zone(),
-                draggingQuestionId: questionSortable?.draggingId,
-                questionGap: questionSortable?.gap,
+                categoryHandle: categoryHandle(category.id),
+                questionHandle: questionDrag?.handle,
+                questionZone: questionDrag?.zone,
+                draggingQuestionId: questionDrag?.sortable.draggingId,
+                questionGap: questionDrag?.sortable.gap,
                 disabled: saving
               }}
               class={sectionDragClass(category.id, index)}
