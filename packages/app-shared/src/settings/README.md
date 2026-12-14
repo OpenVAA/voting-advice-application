@@ -28,7 +28,7 @@ A project stores these in its `app_settings.settings`, checked by `StoredSetting
 - `analytics.enabled` - `false` switches the project's analytics off entirely. Default: `true` (shipped in `dynamicSettings.ts`).
 - `analytics.consentMode` - `gated` or `free`. Default: the deployment's environment value.
 - `analytics.visitIdMode` - `memory` or `none`. Default: the deployment's environment value.
-- `mail.senderName` - The display name the project's mail is sent under: 1 to 64 characters, no control character, none of `<`, `>`, `"` and backslash, and not blank. The address stays the deployment's sender. Default: none, so the sender is the address alone.
+- `mail.senderName` - The display name the project's mail is to be sent under, stored and answered to the mail functions but not yet set on outgoing messages: 1 to 64 characters, no control character, none of `<`, `>`, `"` and backslash, and not blank. The address stays the deployment's sender. Default: none, so the sender is the address alone.
 - `admin.email` - The project's public contact, which replaces the static `admin.email` for the project. Anyone who reads the project's settings can read it. Default: none, so the static `admin.email` applies. A project admin's opt-in to support notifications is recorded elsewhere and never publishes their address.
 
 See the documentation links above for detailed information on how to use and customize these settings.
