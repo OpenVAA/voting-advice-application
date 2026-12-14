@@ -222,7 +222,12 @@ test.describe('cold-entry-dataroot', () => {
         .headersArray()
         .filter(({ name }) => name.toLowerCase() === 'set-cookie')
         .map(({ value }) => value.split('=')[0]);
-      expect(written).toContain(sessionCookieName());
+      // A session too long for one cookie is written in chunks named `<name>.0`, `<name>.1`, ….
+      const sessionCookie = sessionCookieName();
+      expect(
+        written.filter((name) => name === sessionCookie || name.startsWith(`${sessionCookie}.`)),
+        'session cookies written on the response'
+      ).not.toHaveLength(0);
 
       const home = await request.get('/');
       expect(home.status()).toBe(200);
