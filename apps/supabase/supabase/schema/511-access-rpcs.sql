@@ -393,7 +393,7 @@ EXECUTE ON FUNCTION public.get_user_projects () TO authenticated;
 --
 -- It returns `{ "grants": { "rows", "total" }, "invitations": { "rows", "total" } }`.
 --
--- The grants are the project's own: its project-scope grants, admins included, and the editor and admin grants on its entities. A grant that reaches the project from an account or the deployment is never listed, so a project admin does not learn the addresses of the account's or the deployment's admins. Each row is `grant_id`, `user_id`, `email`, `scope`, `role`, `target_type`, `target_id` and `created_at`, ordered project before entity, admin before editor, then by `created_at` and id. `email` is the holder's address, NULL when it is on the placeholder domain an identity provider's account is given.
+-- The grants are the project's own: its project-scope grants, admins included, and the editor grants on its entities. An admin grant on an entity is not listed: the matrix gives it no permission, and admin_revoke_grant revokes no such grant, so a list that showed it would offer a control that always fails. A grant that reaches the project from an account or the deployment is never listed, so a project admin does not learn the addresses of the account's or the deployment's admins. Each row is `grant_id`, `user_id`, `email`, `scope`, `role`, `target_type`, `target_id` and `created_at`, ordered project before entity, admin before editor, then by `created_at` and id. `email` is the holder's address, NULL when it is on the placeholder domain an identity provider's account is given.
 --
 -- The invitations are the unclaimed ones the caller could read through the table, under the read map of 305-invitations.sql: an entity editor's promise with `project.read_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, so a project admin does not see an unclaimed project admin's invitation. An expired invitation is listed too, because it holds its address and target in invitations_email_target_key until it is deleted, and a new invitation for them is refused until then. Each row is `id`, `scope`, `role`, `target_type`, `target_id`, `email`, `expires_at`, `expired` (whether `expires_at` has passed) and `created_at`, ordered by `created_at` and id. No row carries the code hash, the pending address or its time, the creator or the claimant.
 --
@@ -459,7 +459,11 @@ BEGIN
     LEFT JOIN auth.users u ON u.id = g.user_id
     WHERE (
         (g.scope = 'project' AND g.target_id = p_project_id)
-        OR (g.scope = 'entity' AND private.entity_project_id(g.target_type, g.target_id) = p_project_id)
+        OR (
+          g.scope = 'entity'
+          AND g.role = 'editor'
+          AND private.entity_project_id(g.target_type, g.target_id) = p_project_id
+        )
       )
       AND (p_scope IS NULL OR g.scope = p_scope)
   )

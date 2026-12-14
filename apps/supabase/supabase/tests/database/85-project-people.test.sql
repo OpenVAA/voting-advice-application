@@ -1,6 +1,6 @@
 -- 85-project-people.test.sql: admin_project_people, who holds or is promised access to one project
 --
--- Asserts who may call it and who is refused, the codes of a bad argument and of a project that does not exist, the grants it lists (the project's own project-scope grants and its entities' editor grants, never one that reaches the project from an account or the deployment), the addresses it shows and hides, the unclaimed invitations it lists under the invitation read map, an expired one flagged, the columns it never returns, and its scope filter and paging.
+-- Asserts who may call it and who is refused, the codes of a bad argument and of a project that does not exist, the grants it lists (the project's own project-scope grants and its entities' editor grants, never an entity admin's grant nor one that reaches the project from an account or the deployment), the addresses it shows and hides, the unclaimed invitations it lists under the invitation read map, an expired one flagged, the columns it never returns, and its scope filter and paging.
 --
 -- Every assertion's description begins with `PROJECT-PEOPLE: `.
 --
@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (33);
+  plan (34);
 
 SELECT
   create_test_data ();
@@ -25,7 +25,7 @@ SELECT
 SELECT
   test_seed_fixture_grants ();
 
--- Identities the fixture lacks: a project editor of project A, a second project admin of A, an admin of account B, a user with no grant, and a user whose address is on the placeholder domain and who edits org_a.
+-- Identities the fixture lacks: a project editor of project A, a second project admin of A, an admin of account B, a user with no grant, a user whose address is on the placeholder domain and who edits org_a, and an entity admin of candidate_a, a grant the matrix gives no permission.
 CREATE FUNCTION pg_temp.local_user (p_id uuid, p_email text) RETURNS void LANGUAGE sql AS $fn$
   INSERT INTO auth.users (
     id, instance_id, email, encrypted_password, aud, role, email_confirmed_at,
@@ -44,6 +44,7 @@ CREATE FUNCTION pg_temp.uid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
     WHEN 'account_admin_b' THEN 'cccccccc-cccc-cccc-cccc-000000000853'::uuid
     WHEN 'no_grant' THEN 'cccccccc-cccc-cccc-cccc-000000000854'::uuid
     WHEN 'placeholder_editor' THEN 'cccccccc-cccc-cccc-cccc-000000000855'::uuid
+    WHEN 'entity_admin_a' THEN 'cccccccc-cccc-cccc-cccc-000000000856'::uuid
     ELSE test_user_id (p_name)
   END;
 $fn$;
@@ -57,6 +58,7 @@ FROM
       ('admin_a2', 'admin_a2@test.com'),
       ('account_admin_b', 'account_admin_b@test.com'),
       ('no_grant', 'no_grant@test.com'),
+      ('entity_admin_a', 'entity_admin_a@test.com'),
       (
         'placeholder_editor',
         '010190-123x@bank-auth.placeholder'
@@ -93,6 +95,13 @@ VALUES
     'organization',
     test_id ('org_a'),
     'editor'
+  ),
+  (
+    pg_temp.uid ('entity_admin_a'),
+    'entity',
+    'candidate',
+    test_id ('candidate_a'),
+    'admin'
   );
 
 -- Invitations of project A, written as the owner: three open email invitations, one claimed, one expired, and an open code invitation with a pending address.
@@ -368,6 +377,23 @@ SELECT
     ),
     0::bigint,
     'PROJECT-PEOPLE: no grant that reaches the project from an account or the deployment is listed'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        jsonb_array_elements(
+          pg_temp.people_of ('super_admin') -> 'grants' -> 'rows'
+        ) r
+      WHERE
+        r ->> 'scope' = 'entity'
+        AND r ->> 'role' = 'admin'
+    ),
+    0::bigint,
+    'PROJECT-PEOPLE: an entity admin''s grant, which confers nothing and no one may revoke, is not listed'
   );
 
 SELECT
