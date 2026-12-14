@@ -4,8 +4,10 @@ import {
   ADMIN_QUESTION_COLUMNS,
   ADMIN_QUESTION_EDITOR_COLUMNS,
   ADMIN_QUESTION_INTERCHANGE_COLUMNS,
-  configureLogger
+  configureLogger,
+  GRANT_PERMISSIONS
 } from '@openvaa/app-shared';
+import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORY_EXTERNAL_ID_PATTERN, QUESTION_EXTERNAL_ID_PATTERN } from '#lib/admin/questions/externalId.ts';
 import { pickQuestionFields, QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
@@ -14,6 +16,7 @@ import type {
   AdminQuestionEditorRow,
   AdminQuestionFields,
   AdminQuestionRow,
+  GrantPermission,
   LogRecord,
   NominationAction
 } from '@openvaa/app-shared';
@@ -2862,5 +2865,13 @@ describe('SupabaseAdminWriter', () => {
         expect(logged).not.toContain(INVITATION);
       });
     });
+  });
+});
+
+describe('GRANT_PERMISSIONS', () => {
+  it('is the generated grant_permission enum, member for member and in order', () => {
+    const declared: ReadonlyArray<Database['public']['Enums']['grant_permission']> = GRANT_PERMISSIONS;
+    const generated: ReadonlyArray<GrantPermission> = Constants.public.Enums.grant_permission;
+    expect(declared).toEqual(generated);
   });
 });
