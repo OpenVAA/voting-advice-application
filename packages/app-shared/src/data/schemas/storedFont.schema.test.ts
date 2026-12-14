@@ -11,7 +11,9 @@ const PROJECT = '00000000-0000-0000-0000-000000000001';
 const FILE_A = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
 const FILE_B = '6fa459ea-ee8a-3ca4-894e-db77e160355e';
 const FILE_C = 'a8098c1a-f86e-11da-bd1a-00112444be1e';
-const pathOf = (file: string) => `${PROJECT}/project/branding/${file}.woff2`;
+function pathOf(file: string): string {
+  return `${PROJECT}/project/branding/${file}.woff2`;
+}
 
 const METRICS = { unitsPerEm: 2048, ascent: 1984, descent: -494, lineGap: 0, xWidthAvg: 984 };
 
@@ -92,7 +94,7 @@ describe('StoredFontSchema: uploads', () => {
     ['a closing parenthesis', `${PROJECT}/project/branding/${FILE_A}).woff2`],
     ['a double quote', `${PROJECT}/project/branding/${FILE_A}".woff2`],
     ['another project folder', `${PROJECT}/project/images/${FILE_A}.woff2`],
-    ['upper-case hex', `${PROJECT.toUpperCase()}/project/branding/${FILE_A}.woff2`]
+    ['upper-case hex', `${PROJECT}/project/branding/${FILE_A.toUpperCase()}.woff2`]
   ])('refuses a face path with %s', (_case, path) => {
     const issues = issuesOf(upload([{ path, weight: 400 }, BOLD]));
     expect(issues.some((issue) => issue.path.join('.') === 'faces.0.path')).toBe(true);
@@ -100,12 +102,9 @@ describe('StoredFontSchema: uploads', () => {
 });
 
 describe('StoredFontSchema: stylesheets', () => {
-  const stylesheet = (stylesheetUrl: string) => ({
-    source: 'stylesheet',
-    family: 'Brand Sans',
-    style: 'serif',
-    stylesheetUrl
-  });
+  function stylesheet(stylesheetUrl: string) {
+    return { source: 'stylesheet', family: 'Brand Sans', style: 'serif', stylesheetUrl };
+  }
 
   it('accepts an https stylesheet URL', () => {
     const input = stylesheet('https://fonts.example.org/css?family=X');
@@ -127,7 +126,9 @@ describe('StoredFontSchema: stylesheets', () => {
   });
 
   it('refuses a value carrying both `stylesheetUrl` and `faces`', () => {
-    expect(issuesOf({ ...stylesheet('https://fonts.example.org/css'), faces: [REGULAR, BOLD] }).length).toBeGreaterThan(0);
+    expect(issuesOf({ ...stylesheet('https://fonts.example.org/css'), faces: [REGULAR, BOLD] }).length).toBeGreaterThan(
+      0
+    );
     expect(
       issuesOf({ ...upload([REGULAR, BOLD]), stylesheetUrl: 'https://fonts.example.org/css' }).length
     ).toBeGreaterThan(0);

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { StoredFontSchema } from './storedFont.schema';
 import { StoredImageSchema } from './storedImage.schema';
+import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
 
 /**
  * The stored shape of the `app_settings.customization` JSONB column.
@@ -9,18 +11,25 @@ import { StoredImageSchema } from './storedImage.schema';
  *
  * The APPLICATION type is `AppCustomization`, declared in the FRONTEND at `apps/frontend/src/lib/contexts/app/appCustomization.type.ts`, and it deliberately stays there: it depends on the generated frontend translation-key union, and moving it would drag the i18n catalog into this shared package. The prohibition grep that guards this is a literal search for that union's name, so the name is described here rather than spelled. `AppCustomization` is the OUTPUT of the derive step in `SupabaseDataProvider._getAppCustomization`, not the output of the parse step this schema performs.
  *
- * Four measured divergences between the two:
+ * Seven measured divergences between the two:
  *
  * 1. `publisherName` is a LOCALE OBJECT in storage and a `string` in the type.
  * 2. `publisherLogo`, `poster` and `contestantPoster` are {@link StoredImageSchema}-shaped — a storage **path** — in storage, and `Image` — a resolved **URL** — in the type.
  * 3. `translationOverrides` values are locale objects in storage and plain strings in the type.
  * 4. `contestantAppFAQ[].question` and `.answer` are locale objects in storage and strings in the type.
+ * 5. `theme` is the brand INPUT (per-scheme brand colours, optional tint and overrides) in storage, and the derived, contrast-checked `ResolvedTheme` in the type.
+ * 6. `font` holds storage **paths** and the regular face's metrics in storage, and resolved **URLs** plus the computed fallback face in the type.
+ * 7. `favicon` is a {@link StoredImageSchema}-shaped storage **path** in storage, and an `Image` in the type.
  *
  * Every field is optional: the column is `DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppCustomization` reads the row with `maybeSingle` and returns `{}` when there is none, so `{}` MUST parse.
  *
  * ## Strict at every level
  *
- * Strictness is per-object and does not descend, including into array elements. The FAQ entry object and the image object therefore carry their own strict setting, and `storedCustomization.schema.test.ts` holds a rejection case for each.
+ * Strictness is per-object and does not descend, including into array elements. The FAQ entry object, the image object and every level of the theme and font members therefore carry their own strict setting, and `storedCustomization.schema.test.ts` holds a rejection case for each.
+ *
+ * ## Branding members stay top-level
+ *
+ * `theme`, `font` and `favicon` are separate top-level members, so the read side's partial preserve drops a failing one alone and keeps the rest. This schema checks the theme's shape only, not its contrast: the read side keeps a parseable theme and drops it when `deriveTheme` refuses it, and the write side refuses it up front through `validateStoredCustomization`.
  */
 export const StoredCustomizationSchema = z.strictObject({
   /** The name of the VAA publisher, stored as a locale object. */
@@ -41,7 +50,13 @@ export const StoredCustomizationSchema = z.strictObject({
         answer: LocalizedStringSchema
       })
     )
-    .optional()
+    .optional(),
+  /** The project's brand colours, stored as theme input; `deriveTheme` resolves and checks them. */
+  theme: ThemeInputSchema.optional(),
+  /** The project's font: uploaded woff2 faces or an https stylesheet. */
+  font: StoredFontSchema.optional(),
+  /** The favicon, stored as a storage path, with an optional dark-scheme variant. */
+  favicon: StoredImageSchema.nullable().optional()
 });
 
 /**

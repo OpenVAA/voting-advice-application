@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { StoredCustomizationSchema } from './storedCustomization.schema';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
-const brandingPath = (file: string) => `${PROJECT}/project/branding/${file}.woff2`;
+function brandingPath(file: string): string {
+  return `${PROJECT}/project/branding/${file}.woff2`;
+}
 
 const THEME = {
   light: {
@@ -47,7 +49,10 @@ describe('StoredCustomizationSchema', () => {
       contestantAppFAQ: [{ question: { en: 'How?' }, answer: { en: 'Like this.' } }],
       theme: THEME,
       font: FONT,
-      favicon: { path: `${PROJECT}/project/branding/favicon.png`, pathDark: `${PROJECT}/project/branding/favicon-dark.png` }
+      favicon: {
+        path: `${PROJECT}/project/branding/favicon.png`,
+        pathDark: `${PROJECT}/project/branding/favicon-dark.png`
+      }
     };
     const result = StoredCustomizationSchema.safeParse(input);
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
@@ -109,7 +114,11 @@ describe('StoredCustomizationSchema', () => {
       ['theme', { theme: { ...THEME, bogus: 1 } }, ['theme']],
       ['theme.light', { theme: { light: { ...THEME.light, bogus: 1 } } }, ['theme', 'light']],
       ['font', { font: { ...FONT, bogus: 1 } }, ['font']],
-      ['a font face', { font: { ...FONT, faces: [{ ...FONT.faces[0], bogus: 1 }, FONT.faces[1]] } }, ['font', 'faces', 0]],
+      [
+        'a font face',
+        { font: { ...FONT, faces: [{ ...FONT.faces[0], bogus: 1 }, FONT.faces[1]] } },
+        ['font', 'faces', 0]
+      ],
       ['font.metrics', { font: { ...FONT, metrics: { ...FONT.metrics, bogus: 1 } } }, ['font', 'metrics']],
       ['favicon', { favicon: { path: 'a.png', bogus: 1 } }, ['favicon']]
     ])('inside %s', (_level, value, path) => {
