@@ -31,7 +31,7 @@ export function clearOverrides(): void {
  *
  * The override is an ICU message formatted with intl-messageformat; HTML tags in it are kept as literal text and ICU quoting is resolved, so `It''s` renders as `It's`. A plain or select argument the template names but `params` omits, or gives as `null` or `undefined`, renders as an empty string.
  *
- * A template that cannot be parsed or formatted, or whose number, date, time or plural argument is missing, returns undefined, so the caller falls back to the compiled message.
+ * A template that cannot be parsed or formatted, or whose number, date, time or plural argument is missing, returns undefined, so the caller falls back to the compiled message. One that cannot be parsed or formatted is also logged at warn with its key, never with the params.
  */
 export function getOverride(key: string, params?: Record<string, unknown>): string | undefined {
   const locale = getLocale();
@@ -39,8 +39,14 @@ export function getOverride(key: string, params?: Record<string, unknown>): stri
   if (!overrides || !(key in overrides)) return undefined;
 
   const template = overrides[key];
+  let format: IntlMessageFormat;
   try {
-    const format = new IntlMessageFormat(template, locale, undefined, { ignoreTag: true });
+    format = new IntlMessageFormat(template, locale, undefined, { ignoreTag: true });
+  } catch (err) {
+    // A parse error describes the template alone, which is configuration, so its message is logged.
+    return warnUnformattable(key, err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+  }
+  try {
     const args = collectArguments(format.getAst());
     if (args.size === 0) return String(format.format());
 
@@ -51,9 +57,29 @@ export function getOverride(key: string, params?: Record<string, unknown>): stri
     const filled = { ...Object.fromEntries([...args.keys()].map((name) => [name, ''])), ...given };
     return String(format.format(filled));
   } catch (err) {
-    log.debug('Translation override could not be formatted; falling back to the compiled message', { key, err });
-    return undefined;
+    // A format error's message may quote an argument's value, so only its name and code are logged.
+    return warnUnformattable(key, describeWithoutMessage(err));
   }
+}
+
+/**
+ * Log at warn that the override of `key` could not be formatted.
+ * @param key - The overridden message key.
+ * @param error - A description of the error that carries no argument value.
+ * @returns `undefined`, so that the caller falls back to the compiled message.
+ */
+function warnUnformattable(key: string, error: string): undefined {
+  log.warn('Translation override could not be formatted; falling back to the compiled message', { key, error });
+  return undefined;
+}
+
+/**
+ * Describe an error by its name and, for an intl-messageformat error, its code, leaving out its message.
+ */
+function describeWithoutMessage(err: unknown): string {
+  if (!(err instanceof Error)) return typeof err;
+  const code = 'code' in err && typeof err.code === 'string' ? ` ${err.code}` : '';
+  return `${err.name}${code}`;
 }
 
 /**

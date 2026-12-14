@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { log } from '@openvaa/app-shared';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getLocale, locales } from '#lib/paraglide/runtime.js';
 import { clearOverrides, getOverride, setOverrides } from '../overrides';
 
@@ -117,5 +118,59 @@ describe('Runtime override wrapper', () => {
     setOverrides(locale, { dynamic: { appName: 'Current Custom' } });
     setOverrides(otherLocale, { dynamic: { appName: 'Other Custom' } });
     expect(getOverride('dynamic.appName')).toBe('Current Custom');
+  });
+});
+
+describe('A translation override that cannot be formatted', () => {
+  const secret = 'p@x-secret';
+
+  beforeEach(() => {
+    clearOverrides();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Spy on the log levels an unformattable override may reach. */
+  function spyOnLog() {
+    return {
+      warn: vi.spyOn(log, 'warn').mockImplementation(() => undefined),
+      debug: vi.spyOn(log, 'debug').mockImplementation(() => undefined)
+    };
+  }
+
+  test.each([
+    ['cannot be parsed', '{count, plural, one {x}', { secret }],
+    ['cannot be formatted with the params given', '{when, date}', { when: secret }]
+  ])('is logged at warn naming the key, without the params, when it %s', (_, template, params) => {
+    setOverrides(locale, { broken: { key: template } });
+    const logged = spyOnLog();
+
+    expect(getOverride('broken.key', params)).toBeUndefined();
+
+    expect(logged.warn).toHaveBeenCalledTimes(1);
+    expect(logged.debug).not.toHaveBeenCalled();
+    const [message, context] = logged.warn.mock.calls[0];
+    expect(message).toEqual(expect.any(String));
+    expect(context).toEqual(expect.objectContaining({ key: 'broken.key' }));
+    expect(context).not.toHaveProperty('params');
+    expect(JSON.stringify(logged.warn.mock.calls)).not.toContain(secret);
+  });
+
+  test('leaves out the message of a format error, which may quote an argument value', () => {
+    setOverrides(locale, { total: 'Total: {x, number}' });
+    const logged = spyOnLog();
+    const throwing = {
+      valueOf(): number {
+        throw new TypeError(`Cannot read ${secret}`);
+      }
+    };
+
+    expect(getOverride('total', { x: throwing })).toBeUndefined();
+
+    expect(logged.warn).toHaveBeenCalledTimes(1);
+    expect(logged.warn.mock.calls[0][1]).toEqual({ key: 'total', error: 'TypeError' });
+    expect(JSON.stringify(logged.warn.mock.calls)).not.toContain(secret);
   });
 });
