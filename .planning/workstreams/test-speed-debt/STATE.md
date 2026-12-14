@@ -1,21 +1,21 @@
 ---
 workstream: test-speed-debt
-milestone: v2.22
+milestone: v2.22.1
 created: 2026-12-13
-status: milestone_complete
+status: executing
 ---
 
 # Project State
 
 ## Current Position
-**Status:** Milestone complete — v2.22 completed and archived
-**Current Phase:** none (awaiting next milestone)
+**Status:** v2.22.1 follow-up: phase 254 planning
+**Current Phase:** 254
 **Last Activity:** 2026-12-14
 **Last Activity Description:** Milestone v2.22 completed and archived (audit `passed`; `.planning/milestones/v2.22-ROADMAP.md`, `v2.22-MILESTONE-AUDIT.md`, `v2.22-phases/`; entry at the top of `.planning/MILESTONES.md`)
 
 ## Branch and Base
 **Branch:** `feat/test-speed-and-debt`
-**Base:** `akita-ship-wip` at `cf200e601`, merged as `19b74a062` (a merge, never a rebase: the branch is published)
+**Base:** `akita-ship-wip` at `cf200e601`, rebased onto it 2026-12-14 on the operator's request (no merge commits; tree byte-identical to the pre-rebase tip, which is kept locally as `backup/test-speed-pre-rebase`)
 **Restack note:** v2.20 (`feat/voter-production-readiness`) and v2.21 (`feat/admin-content-editing`) branch from `e74373e8` and will restack onto the akita tip; rebase this branch with `git rebase --onto <new-base> b300f161f` when akita moves, and record the new base here.
 
 ## Coordination
@@ -34,6 +34,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
+- 2026-12-14: v2.22.1 follow-up opened on the operator's request: phases 254 (code debt) and 255 (planning-reference sweep and close). Phase numbers 260-267 are taken by `feat/multi-tenant-foundations`; 254-259 are free.
 - 2026-12-13: Workstream created by `/gsd-progress --do` (new workstream route) with phases 250 (test speed), 251 (CI speed and tooling), 252 (bug fixes), 253 (debt, test hardening, close).
 
 ## Session Continuity

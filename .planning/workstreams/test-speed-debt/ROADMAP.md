@@ -4,6 +4,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 ## Milestones
 
+- 🚧 **v2.22.1 Milestone Debt Follow-up** — Phases 254-255 (in progress)
 - ✅ **v2.22 Faster Tests, CI Tooling and Low-Attention Debt** — Phases 250-253 (shipped 2026-12-14; Phase 251's CI-only proofs owed by the first CI runs)
 
 ## Phases
@@ -20,6 +21,33 @@ Full details: `.planning/milestones/v2.22-ROADMAP.md` · audit: `.planning/miles
 
 </details>
 
+### 🚧 v2.22.1 Milestone Debt Follow-up (Phases 254-255)
+
+The tech debt and todos v2.22 deferred or filed, taken up on the operator's request of 2026-12-14 with these rulings: the dev-seed dates anchor to `SEED_REF_DATE` (option B); the server awaits the session in `handle` before `resolve` (WR-02, option 1); the pre-commit ESLint hook is re-measured under ESLint 10 and aligned with the workspaces' own lint if they still disagree; the planning-reference comment sweep (chain-d-n1) is in scope; parallel perm projects (D1/D2) stay deferred, with the option of generating several test projects to run in parallel added, to be evaluated after the multi-tenant milestone completes. `voter-app-embeddable` stays pending (needs a decision not asked).
+
+- [ ] **Phase 254: Milestone Code Debt** — the deferred and filed code, tooling and test items of v2.22
+- [ ] **Phase 255: Planning-Reference Comment Sweep and Close** — chain-d-n1, then the follow-up's full run
+
+### Phase 254: Milestone Code Debt
+**Goal**: Every v2.22 tech-debt item and todo that needs no further decision is fixed, verified and its todo closed
+**Depends on**: Phase 253
+**Success Criteria** (what must be TRUE):
+  1. The 253 review info items (IN-01..IN-04), the lint-schema `DATABASE_URL` default, the edge-runtime log CI step, the typecheck of `examples/` and `tools/` in data and matching, and the stale Turbo paraglide cache entry are fixed, each with a test or a recorded measurement
+  2. The dev-seed hardcoded dates derive from `SEED_REF_DATE`, the hand-authored `con_` ids cannot collide with the generator's, and `e2e/base`'s external-id prefix is no longer a literal; seeding stays deterministic
+  3. `getLinkText` uses a public-suffix-aware parser and shows IDNs in Unicode; the override formatter uses the parser's `TYPE` enum; the `no-useless-assignment` disables are gone after a parser bump that obeys the dependency-age rule; the prospective task state is built once
+  4. A late session refresh always lands on the response (WR-02), proven by a test; the pre-commit hook and the repo-wide lint agree on `.mjs` and `apps/docs` files, or the measurement shows they already do
+  5. The cause of the full run's slowdown from about 49 to 61 minutes is diagnosed (or ruled the host's with evidence), and the `voter-journey` category-intro red under load is diagnosed and fixed or reproduced-and-ruled with evidence
+  6. Targeted E2E runs of every touched project are green, and the phase's full run is green against `253-final` with the summed deltas
+**Plans**: TBD
+
+### Phase 255: Planning-Reference Comment Sweep and Close
+**Goal**: No comment under `apps/`, `packages/`, `tests/` or `infra/` cites a planning path, plan number, decision id or milestone tag beyond the bare `see phase N` / `see spike N` form
+**Depends on**: Phase 254
+**Success Criteria** (what must be TRUE):
+  1. `hygiene-grep-report.sh --assert-clean` (or the chain-d-n1 scan) reports zero planning references beyond the bare form
+  2. Only comments change: build, typecheck and unit gates are green, and the follow-up's full E2E run is green against phase 254's
+**Plans**: TBD
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -28,3 +56,5 @@ Full details: `.planning/milestones/v2.22-ROADMAP.md` · audit: `.planning/miles
 | 251. CI Speed and Tooling | v2.22 | 8/8 | Complete (SC6 by override; CI-only proofs owed) | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
+| 254. Milestone Code Debt | v2.22.1 | 0/? | Not started | - |
+| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 0/? | Not started | - |
