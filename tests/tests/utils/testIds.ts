@@ -734,8 +734,10 @@ export const testIds = {
     },
     // Used in image-type Hero and necessary because the img tag cannot be located by role due to empty alt text
     image: 'image-img',
-    // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element is class:hidden-not-destroyed (hidden when !hasContent), so expectVideo(true) asserts toBeVisible() and expectVideo(false) asserts not.toBeVisible() — NOT mount/unmount churn.
+    // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element stays attached across questions: its `hidden` class applies only before the first load().
     video: 'video',
+    // The main Layout's `@container` wrapper around the Video. It hides the player by collapsing to `max-height: 0` and turning `inert`, so expectVideo(false) asserts on it rather than on the Video root.
+    videoContainer: 'video-container',
     // The play control over the video (VideoPlayButton).
     videoPlayButton: 'video-play-button',
     // The control that pauses and resumes the waiting loop (VideoLoopToggle).
