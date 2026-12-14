@@ -55,8 +55,8 @@ created: 2026-12-14
 | 254-06-01 | 06 | 6 | SC-2 | T-254-14 | N/A | unit | `yarn workspace @openvaa/dev-seed test:unit` (seedDates, answers, determinism) | ✅ (created red first) | ✅ green (46 rows and 100/100 date answers red, then 1370/1370) |
 | 254-06-02 | 06 | 6 | SC-2 | T-254-13 | no upsert-key collision | unit | `yarn workspace @openvaa/dev-seed test:unit` (fixedIdNamespace) | ✅ (created red first) | ✅ green (5 ids red, then 1372/1372; default rows byte-identical under the id mapping) |
 | 254-06-03 | 06 | 6 | SC-6 | — | N/A | E2E chain | format/lint, `254-06-perm-closed-project` | ✅ | ✅ green (1034/1034, 139 projects, deltas 0; info page renders 06/15/2027) |
-| 254-07-01 | 07 | 7 | SC-2 | T-254-15 | emitted rows unchanged | unit | `yarn workspace @openvaa/dev-seed test:unit -- basePrefixEquivalence` | ❌ W0 (created red first in the task) | ⬜ pending |
-| 254-07-02 | 07 | 7 | SC-6 | T-254-16 | N/A | E2E chain | `254-07-perm-closed-project` | ✅ | ⬜ pending |
+| 254-07-01 | 07 | 7 | SC-2 | T-254-15 | emitted rows unchanged | unit | `yarn workspace @openvaa/dev-seed test:unit -- basePrefixEquivalence` | ✅ (created red first) | ✅ green (2 structural cases red, then 4/4 and 1376/1376; digest `66342fc5…6deb` unchanged) |
+| 254-07-02 | 07 | 7 | SC-6 | T-254-16 | N/A | E2E chain | `254-07-perm-closed-project` | ✅ | ✅ green (1034/1034, 139 projects, deltas 0, titles unchanged) |
 | 254-08-01 | 08 | 8 | SC-3 | T-254-17, T-254-18 | one lock entry per package | unit + lock | `yarn workspace @openvaa/frontend test:unit -- links InfoAnswer`, lock assertions, `yarn dedupe --check` | ✅ | ⬜ pending |
 | 254-08-02 | 08 | 8 | SC-3 | T-254-18 | N/A | unit + lock | `yarn workspace @openvaa/frontend test:unit -- overrides`, lock assertion | ✅ | ⬜ pending |
 | 254-08-03 | 08 | 8 | SC-6 | — | N/A | E2E targeted | `254-08-*` runs, D-16a check | ✅ | ⬜ pending |
