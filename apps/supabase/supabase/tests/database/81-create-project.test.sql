@@ -324,9 +324,11 @@ SELECT
       'open_for_voters',
       false,
       'status',
-      'active'
+      'active',
+      'features',
+      NULL::text[]
     ),
-    'CREATE-PROJECT: the project row holds the given values, is active and is closed to voters'
+    'CREATE-PROJECT: the project row holds the given values, is active, is closed to voters and follows the deployment''s feature list'
   );
 
 SELECT
@@ -827,9 +829,11 @@ SELECT
       'status',
       'active',
       'open_for_voters',
-      false
+      false,
+      'features',
+      NULL::text[]
     ),
-    'CREATE-PROJECT: the created project is in the account with the given name and locales, active and closed to voters'
+    'CREATE-PROJECT: the created project is in the account with the given name and locales, active, closed to voters and follows the deployment''s feature list'
   );
 
 SELECT

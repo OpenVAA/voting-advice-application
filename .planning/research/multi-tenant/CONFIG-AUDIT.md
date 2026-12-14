@@ -77,6 +77,7 @@ A name whose parts differ is classed by what the variable itself holds. `SMTP_FR
 | `dataAdapter.supportsAdminApp` | static | b | The key leaves the settings with the adapter choice (ruling 1, SRV-1) | `apps/frontend/src/routes/admin/+layout.svelte:54` | - | - | - |
 | `dataAdapter.supportsContestantApp` | static | b | The key leaves the settings with the adapter choice (ruling 1, SRV-1) | `apps/frontend/src/routes/contestant/+layout.svelte:95` | - | - | - |
 | `dataAdapter.type` | static | b | The key leaves the settings; only Supabase is supported in `host` mode (ruling 1, SRV-1) | `apps/frontend/src/lib/server/api/dataProvider.ts:6` | - | - | - |
+| `default_features` | deployment-settings | b | The deployment's default feature list; a project overrides it in `projects.features` | unread | - | - | - |
 | `default_served_entity_types` | deployment-settings | b | What a new project's settings start with; the value is per project once seeded, in its own `contestantApp.servedEntityTypes` | `apps/supabase/supabase/schema/510-tenancy-rpcs.sql:91` | - | - | - |
 | `DEPLOYMENT_DIAGNOSTICS` | frontend-env, other-env, task-env | b | Operator switch for checking the proxy setup; reports the server's own forwarding headers | `apps/frontend/src/routes/api/diagnostics/+server.ts:41` | - | - | - |
 | `E2E_PROJECT_ID` | other-env | b | Test harness only: the project the E2E suite seeds | `packages/dev-seed/src/supabaseAdminClient.ts:70` | - | - | - |
@@ -298,7 +299,7 @@ The script has no dependencies and no hard-coded name list. It reads each surfac
 | `edge-env` | the literal argument of every `Deno.env.get('NAME')` in non-test `.ts` files under `apps/supabase/supabase/functions/`, comments stripped | 21 |
 | `task-env` | `variables[].name` of every `task-environment.json` under `infra/` | 29 |
 | `static` | keys of `StaticSettingsSchema`, two levels deep; a key that names another schema is a leaf; the members of the `dataAdapter` union contribute the union of their keys | 16 |
-| `deployment-settings` | columns of `CREATE TABLE private.deployment_settings` and of any `ALTER TABLE ... ADD COLUMN`, in `schema/` and `migrations/` | 6 |
+| `deployment-settings` | columns of `CREATE TABLE private.deployment_settings` and of any `ALTER TABLE ... ADD COLUMN`, in `schema/` and `migrations/` || 7 |
 | `instance` | every `instance/<segment>` in the build files and non-test source of `apps/frontend` (top level and `src/lib`) and `packages/app-shared`, the root `turbo.json`, and the layout block of `instance/README.md` | 4 |
 | `other-env` | names assigned in `.env.example`, commented-out ones included, and `process.env.NAME` reads in non-test files directly under `apps/frontend/` | 44 |
 

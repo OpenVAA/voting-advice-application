@@ -171,7 +171,11 @@
     },
     {
       "file": "00031_authority_queue_and_audit.sql",
-      "sha256": "8201d49637accbce8996a093bac3634434dc75c0021d569028c26d4ba385693a"
+      "sha256": "4fbf78a675e169804e2758ca0e7d6b9f75402cb377e8b36dada3f3f79a68339a"
+    },
+    {
+      "file": "00032_per_project_settings.sql",
+      "sha256": "7827be67972eff7ebd94c3a773f486c8fb6ee050386554d60cef106f35849a61"
     }
   ]
 }

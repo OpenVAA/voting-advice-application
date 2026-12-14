@@ -1173,6 +1173,7 @@ export type Database = {
           account_id: string;
           created_at: string;
           default_locale: string;
+          features: string[] | null;
           id: string;
           locales: string[] | null;
           name: string;
@@ -1185,6 +1186,7 @@ export type Database = {
           account_id: string;
           created_at?: string;
           default_locale?: string;
+          features?: string[] | null;
           id?: string;
           locales?: string[] | null;
           name: string;
@@ -1196,6 +1198,7 @@ export type Database = {
           account_id?: string;
           created_at?: string;
           default_locale?: string;
+          features?: string[] | null;
           id?: string;
           locales?: string[] | null;
           name?: string;

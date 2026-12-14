@@ -50,6 +50,40 @@ EXECUTE ON FUNCTION private.project_locales_valid (text[], text) TO anon,
 authenticated,
 service_role;
 
+--------------------------------------------------------------------------------
+-- feature_keywords_valid: is this a feature list a project or a deployment may store?
+--
+-- True when the list has no NULL entry and no repeat and every entry is a keyword of one lower-case letter followed by at most 31 lower-case letters, digits, underscores and hyphens, the rule `FEATURE_KEYWORD_PATTERN` states in @openvaa/app-shared. An empty list is valid; a NULL list is not, so a nullable column states its own NULL case. It is the CHECK of public.projects.features and of private.deployment_settings.default_features.
+--
+-- Only the shape of a keyword is checked here. Which keywords the application knows is decided outside the database, so a new keyword needs no schema change.
+--
+-- A CHECK runs its function as the role that writes the row, and `authenticated` and `service_role` both write public.projects through the table, so the API roles hold EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.feature_keywords_valid (p_features text[]) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    p_features IS NOT NULL
+    AND (cardinality(p_features) = 0 OR array_ndims(p_features) = 1)
+    AND NOT EXISTS (
+      SELECT 1 FROM unnest(p_features) AS f (keyword)
+      WHERE f.keyword IS NULL OR f.keyword !~ '^[a-z][a-z0-9_-]{0,31}$'
+    )
+    AND (SELECT count(DISTINCT f.keyword) FROM unnest(p_features) AS f (keyword)) = cardinality(p_features),
+    false
+  );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.feature_keywords_valid (text[])
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION private.feature_keywords_valid (text[]) TO anon,
+authenticated,
+service_role;
+
 CREATE TABLE public.projects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id uuid NOT NULL REFERENCES public.accounts (id) ON DELETE CASCADE,
@@ -65,8 +99,14 @@ CREATE TABLE public.projects (
   status public.project_status NOT NULL DEFAULT 'active',
   -- The locales the project offers, out of those the application supports. NULL stores no subset, and every supported locale is offered. A stored list always holds `default_locale`. No API role writes it through the table: it is outside the UPDATE column grant.
   locales text[],
+  -- The project's enabled feature keywords. NULL follows the deployment's `default_features`. Its only writer is public.set_project_features: it is outside the UPDATE column grant.
+  features text[],
   CONSTRAINT projects_locales_check CHECK (
     private.project_locales_valid (locales, default_locale)
+  ),
+  CONSTRAINT projects_features_check CHECK (
+    features IS NULL
+    OR private.feature_keywords_valid (features)
   )
 );
 
