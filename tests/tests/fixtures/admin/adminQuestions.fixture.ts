@@ -18,6 +18,7 @@
  *       - `projectCounts()` — how many categories and questions the project holds, and how many questions are in categories of each type.
  *       - `baseAnsweredQuestion()` — the first base question by external id that a candidate has answered, with its candidate and party answer counts.
  *       - `answerCounts(questionId)` — how many candidates and parties of the project have answered a question.
+ *       - `storedDraft(id)` — the stored `draft` flag of a question or category of the project.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
@@ -429,6 +430,14 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
         candidates: sets.candidates.filter((keys) => keys.has(questionId)).length,
         organizations: sets.organizations.filter((keys) => keys.has(questionId)).length
       };
+    },
+
+    async storedDraft(id: string): Promise<boolean> {
+      for (const table of ['questions', 'question_categories'] as const) {
+        const row = (await admin.rows<{ id: string; draft: boolean }>(table, 'id, draft')).find((r) => r.id === id);
+        if (row) return row.draft;
+      }
+      throw new Error(`${STEP}: no question or category ${id} in the project`);
     }
   };
 }
@@ -574,6 +583,39 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
     /** The page banner. */
     banner(): Locator {
       return page.getByTestId(LIST_TEST_IDS.status);
+    },
+
+    /** The publish toggle of the question whose row header begins with the name. */
+    questionToggle(name: string): Locator {
+      return this.rowsNamed(name).getByTestId(LIST_TEST_IDS.rowVisibility);
+    },
+
+    /** Press the publish toggle of the question whose row header begins with the name. What it causes is the caller's to assert. */
+    async toggleQuestion(name: string): Promise<void> {
+      await this.questionToggle(name).click();
+    },
+
+    /** The publish toggle of a category. */
+    categoryToggle(categoryId: string): Locator {
+      return this.section(categoryId).getByTestId(LIST_TEST_IDS.categoryVisibility);
+    },
+
+    /** Press a category's publish toggle and wait for the dialog it opens. */
+    async toggleCategory(categoryId: string): Promise<Locator> {
+      await this.categoryToggle(categoryId).click();
+      const dialog = this.dialog();
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      return dialog;
+    },
+
+    /** The open dialog. A closed native dialog is not rendered, so it is never matched. */
+    dialog(): Locator {
+      return page.getByRole('dialog');
+    },
+
+    /** Wait until the locator's element has focus. */
+    async expectFocused(locator: Locator): Promise<void> {
+      await expect(locator).toBeFocused({ timeout: TIMEOUTS.page });
     }
   };
 }
