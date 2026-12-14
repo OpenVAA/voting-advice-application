@@ -150,9 +150,9 @@ describe('AdminQuestionEditorRowSchema', () => {
   });
 
   it('parses a row with null custom data and a fractional sort order', () => {
-    expect(
-      AdminQuestionEditorRowSchema.safeParse({ ...EDITOR_ROW, custom_data: null, sort_order: 0.5 }).success
-    ).toBe(true);
+    expect(AdminQuestionEditorRowSchema.safeParse({ ...EDITOR_ROW, custom_data: null, sort_order: 0.5 }).success).toBe(
+      true
+    );
   });
 
   it('refuses an unknown key', () => {
