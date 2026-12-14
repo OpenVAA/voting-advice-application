@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Ändra typ"
+      "typeChangeBodyUnknown": "Antalet svar på dess frågor kunde inte läsas, så de kan ha svar. Åsiktsfrågor används i jämförelsen och informationsfrågor inte, så ändringen påverkar vad väljarnas resultat bygger på.",
+      "typeChangeConfirm": "Ändra typ",
+      "errors": {
+        "nameMissing": "Skriv namnet på språket: {language}.",
+        "tooLong": "Korta texten: högst {max} tecken på varje språk.",
+        "invalidType": "Välj Åsikt eller Bakgrundsinformation.",
+        "unknownScope": "Några av de valda valen, valkretsarna eller svarandena hör inte till det här projektet. Ladda om sidan och välj igen."
+      }
     },
     "publish": {
       "question": "Publicera",

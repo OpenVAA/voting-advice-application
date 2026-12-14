@@ -162,7 +162,7 @@ describe('CategoryForm', () => {
     const form = target.querySelector('form')!;
     expect(form.getAttribute('method')?.toUpperCase()).toBe('POST');
     expect(form.getAttribute('action')).toBe('?/save');
-    expect([...target.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
+    expect([...form.querySelectorAll('h2')].map((heading) => heading.textContent?.trim())).toEqual([
       `${Q}.category.sections.names`,
       `${Q}.category.sections.scope`
     ]);
@@ -221,10 +221,11 @@ describe('CategoryForm', () => {
     expect(externalId.readOnly).toBe(true);
     expect(externalId.name).toBe('');
     expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(VERSION);
-    const checked = (name: string) =>
-      [...target.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)]
+    function checked(name: string): Array<string> {
+      return [...target.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)]
         .filter((box) => box.checked)
         .map((box) => box.value);
+    }
     expect(checked('election_ids')).toEqual([EL_2]);
     expect(checked('constituency_ids')).toEqual([]);
     expect(checked('entity_type')).toEqual(['organization']);

@@ -1,3 +1,5 @@
+export { default as CategoryForm } from './CategoryForm.svelte';
+export * from './CategoryForm.type';
 export { default as DeleteQuestionBody } from './DeleteQuestionBody.svelte';
 export * from './DeleteQuestionBody.type';
 export { default as QuestionCategorySection } from './QuestionCategorySection.svelte';
