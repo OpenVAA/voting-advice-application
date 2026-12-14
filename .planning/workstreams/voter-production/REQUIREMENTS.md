@@ -96,6 +96,7 @@
 - [ ] **PORT-03**: When only one election has nominations, it is selected automatically (D10).
 - [ ] **PORT-04**: A project can always show the overall question number n/N by setting (D11).
 - [ ] **PORT-05**: A project can show the pros and cons in the basic question info as well, by setting (F4).
+- [ ] **PORT-06**: A preference-order (ranking) question can carry optional, translatable range labels, shown at the top and bottom of the ranked list in the small-label text style when present (user request, 2026-12-14).
 
 ### Analytics and research (ANLT)
 
@@ -181,6 +182,7 @@
 | PORT-03 | Phase 227 | Pending |
 | PORT-04 | Phase 227 | Pending |
 | PORT-05 | Phase 227 | Pending |
+| PORT-06 | Phase 227 | Pending |
 | ANLT-01 | Phase 228 | Pending |
 | ANLT-02 | Phase 228 | Pending |
 | ANLT-03 | Phase 228 | Pending |
@@ -188,4 +190,4 @@
 | CLOSE-02 | Phase 229 | Pending |
 | CLOSE-03 | Phase 229 | Pending |
 
-**Coverage:** 53 v1 requirements, 53 mapped to a phase, 0 unmapped.
+**Coverage:** 54 v1 requirements, 54 mapped to a phase, 0 unmapped.

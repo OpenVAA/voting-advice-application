@@ -24,7 +24,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 - [ ] **Phase 224: Content Pages** - After a model spike, a project sets the About, Info, Privacy and results-page content per locale, including video blocks
 - [ ] **Phase 225: Question Weights** - Voters weight opinion questions 0.5/1/2, and the weights move overall and category match scores
 - [ ] **Phase 226: Live Top Results** - The question flow can show the voter's live top matches, without breaking the results-navigation invariants
-- [ ] **Phase 227: Small Ports and Settings** - Euclidean metric, few-candidates warning, single-election auto-select, n/N question number, and pros/cons in basic info
+- [ ] **Phase 227: Small Ports and Settings** - Euclidean metric, few-candidates warning, single-election auto-select, n/N question number, pros/cons in basic info, and range labels on ranking questions
 - [ ] **Phase 228: Analytics and Research Hooks** - Privacy-reviewed weight and live-results events, test conditions, and tracking-id survey placeholders
 - [ ] **Phase 229: Milestone Close** - One full green E2E run, the accessibility sign-off of the changed voter flows, and docs and skills
 
@@ -240,12 +240,13 @@ Plans:
 ### Phase 227: Small Ports and Settings
 **Goal**: The remaining field-proven DUF and Luxembourg behaviours are per-project settings any deployment can turn on
 **Depends on**: Phase 217. Independent of the other feature phases and can run in parallel with them
-**Requirements**: PORT-01, PORT-02, PORT-03, PORT-04, PORT-05
+**Requirements**: PORT-01, PORT-02, PORT-03, PORT-04, PORT-05, PORT-06
 **Success Criteria** (what must be TRUE):
   1. A project that chooses the Euclidean distance metric by setting gets Euclidean match scores instead of Manhattan (L12)
   2. A voter who picks an election with fewer candidates than the project's threshold sees a warning (D9)
   3. When only one election has nominations, it is selected for the voter automatically (D10)
   4. A project can always show the overall question number n/N, and can show the pros and cons in the basic question info as well (D11, F4)
+  5. A preference-order question with range labels shows them, in the voter's locale and the small-label text style, at the top and bottom of the ranked list; a question without them looks as before (PORT-06)
 **Plans**: TBD
 **UI hint**: yes
 
