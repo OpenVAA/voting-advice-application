@@ -67,7 +67,10 @@ export const LIST_TEST_IDS = Object.freeze({
   dragHandle: 'admin-questions-drag-handle',
   reorderSave: 'admin-questions-reorder-save',
   reorderDiscard: 'admin-questions-reorder-discard',
-  reorderAnnouncer: 'admin-questions-reorder-announcer'
+  reorderAnnouncer: 'admin-questions-reorder-announcer',
+  reorderReload: 'admin-questions-reorder-reload',
+  reorderLeaveConfirm: 'admin-questions-reorder-leave-confirm',
+  refused: 'admin-questions-refused'
 });
 
 /** A filter of the question list, by the key its value takes in the address. */
