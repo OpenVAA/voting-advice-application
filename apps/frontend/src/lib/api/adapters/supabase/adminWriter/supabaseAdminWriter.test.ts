@@ -1478,6 +1478,24 @@ describe('SupabaseAdminWriter', () => {
         expect(keysSent(0)).toEqual({ categories: [], questions: [] });
       });
 
+      it('sends no key for the questions of a category the order names twice', async () => {
+        storeKeys(
+          [{ id: C1, sort_order: 0 }],
+          [
+            { id: Q1, category_id: C1, sort_order: 0 },
+            { id: Q2, category_id: C1, sort_order: 1 }
+          ]
+        );
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: 'OV013', message: 'x' } });
+        await expect(
+          writer.reorderQuestions([
+            { category_id: C1, question_ids: [Q2, Q1] },
+            { category_id: C1, question_ids: [Q2, Q1] }
+          ])
+        ).resolves.toEqual({ type: 'stale' });
+        expect(keysSent(0)).toEqual({ categories: [], questions: [] });
+      });
+
       it('reads the keys again after OV013 and answers saved when the second call succeeds', async () => {
         mockSupabase._mockResponses.question_categories = { data: [{ id: C1, sort_order: 0 }], error: null };
         mockSupabase._pages.questions = [

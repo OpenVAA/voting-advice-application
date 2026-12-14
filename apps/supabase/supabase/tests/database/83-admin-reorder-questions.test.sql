@@ -300,9 +300,9 @@ CREATE FUNCTION pg_temp.written_a () RETURNS text LANGUAGE sql AS $fn$
   WHERE r.updated_at <> now() - interval '1 hour';
 $fn$;
 
--- The stored key of the named row as text, read after the write in the same assertion.
-CREATE FUNCTION pg_temp.key_of (p_name text) RETURNS text LANGUAGE sql AS $fn$
-  SELECT r.sort_order::text
+-- Whether the stored key of the named row equals p_key exactly, as text, read after the write in the same assertion. The comparison is of doubles, so it does not depend on how many digits the session prints.
+CREATE FUNCTION pg_temp.key_equals (p_name text, p_key double precision) RETURNS text LANGUAGE sql AS $fn$
+  SELECT (r.sort_order = p_key)::text
   FROM (
     SELECT id, sort_order FROM public.question_categories
     UNION ALL
@@ -1052,7 +1052,7 @@ SELECT
 -- =====================================================================
 -- Section 5: one move writes one row, as admin_a
 --
--- Every row of project A is backdated an hour before each move. Q2B goes before Q2A with the key 0.30000000000000004, lower than CA's QA2 at 1: a question's key orders it only within its category. Then C3 goes to the top with the key -1.
+-- Every row of project A is backdated an hour before each move. Q2B goes before Q2A with the key 0.30000000000000004, lower than CA's QA2 at 1: a question's key orders it only within its category. Then C3 goes to the top with the key -1, sent beside CA's unchanged key 0.
 -- =====================================================================
 SELECT
   pg_temp.backdate_project_a ();
@@ -1069,9 +1069,9 @@ SELECT
         )
       ),
       pg_temp.written_a (),
-      pg_temp.key_of ('Q2B')
+      pg_temp.key_equals ('Q2B', '0.30000000000000004')
     ],
-    ARRAY['00000', 'Q2B', '0.30000000000000004'],
+    ARRAY['00000', 'Q2B', 'true'],
     'REORDER: moving one question writes that row alone and stores its key exactly'
   );
 
@@ -1084,12 +1084,12 @@ SELECT
       pg_temp.reorder_as (
         'admin_a',
         pg_temp.payload ('C3=; CA=QA,QA2; C2=Q2B,Q2A'),
-        pg_temp.keys (pg_temp.keylist ('C3=-1'), '[]'::jsonb)
+        pg_temp.keys (pg_temp.keylist ('C3=-1,CA=0'), '[]'::jsonb)
       ),
       pg_temp.written_a ()
     ],
     ARRAY['00000', 'C3'],
-    'REORDER: moving one category writes that row alone'
+    'REORDER: moving one category writes that row alone, and a key equal to the stored one writes nothing'
   );
 
 -- =====================================================================

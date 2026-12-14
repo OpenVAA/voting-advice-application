@@ -14,7 +14,9 @@ import {
   ContestantLinkCopySchema,
   ContestantLinkSentSchema,
   ContestantListPageSchema,
+  diffToMoves,
   fetchAllRows,
+  keyBetween,
   log,
   NominationActionsReplySchema,
   NominationPanelSchema,
@@ -46,6 +48,8 @@ import type {
   ContestantAdminResults,
   ContestantLinkMail,
   ContestantListPage,
+  KeyedRow,
+  KeyMove,
   LocalizedString,
   NominationAction,
   NominationActionResult,
@@ -327,7 +331,7 @@ const AdminQuestionRowsSchema = AdminQuestionRowSchema.array();
  * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
- * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes
+ * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
@@ -1144,8 +1148,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       reportRpcFailure('question_categories.select', lastError.code);
       return { type: 'failure' };
     }
-    const max = last[0]?.sort_order;
-    const sortOrder = typeof max === 'number' ? max + 1 : 0;
+    const sortOrder = keyBetween(last[0]?.sort_order, undefined);
+    if (sortOrder === undefined) {
+      reportRpcFailure('question_categories.insert', 'key');
+      return { type: 'failure' };
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await this.scopedFrom('question_categories')
         .insert({
@@ -1219,20 +1226,29 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   /**
    * Store a new order of the project's categories and of every category's questions through `admin_reorder_questions`, on the admin's own session. The project is this adapter's, never a caller's.
    *
+   * The stored keys are read first, and each sibling list -- the categories, and each category's questions -- is diffed with `diffToMoves`, so only the rows that move are sent a new key. A list whose ids differ from the stored ones is sent without keys, and the function refuses the call as stale. On a stale refusal the keys are read and diffed again and the call is made once more, so an order built from a view whose set is unchanged still lands after a concurrent reorder.
+   *
    * The order is written in one transaction and refused whole: a refusal leaves the stored order as it was.
    * @param order - Every category of the project in its new order, each with every one of its questions' ids in their new order.
-   * @returns `saved`; `stale` (OV013) when the order does not name exactly the stored categories and questions; `forbidden` (42501); `invalid` (22023) for a payload the function does not take; or a failure for any other error, which is reported.
+   * @returns `saved`; `stale` (OV013) when the order does not name exactly the stored categories and questions, or its keys no longer give that order, twice; `forbidden` (42501); `invalid` (22023) for a payload the function does not take; or a failure for a failed key read or any other error, which is reported.
    */
   async reorderQuestions(order: QuestionReorderPayload): Promise<AdminReorderOutcome> {
-    let error: { code?: string } | null;
-    try {
-      ({ error } = await this.supabase.rpc('admin_reorder_questions', {
-        p_project_id: this.projectId,
-        p_order: order
-      }));
-    } catch {
-      reportRpcFailure('admin_reorder_questions', 'threw');
-      return { type: 'failure' };
+    let error: { code?: string } | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const stored = await this.#readOrderKeys();
+      if (!stored) return { type: 'failure' };
+      try {
+        ({ error } = await this.supabase.rpc('admin_reorder_questions', {
+          p_project_id: this.projectId,
+          p_order: order,
+          p_keys: orderKeyMoves(order, stored)
+        }));
+      } catch {
+        reportRpcFailure('admin_reorder_questions', 'threw');
+        return { type: 'failure' };
+      }
+      if (!error) return { type: 'saved' };
+      if (!isRefusal(error, 'questionSetChanged')) break;
     }
     if (!error) return { type: 'saved' };
     if (isRefusal(error, 'questionSetChanged')) return { type: 'stale' };
@@ -1240,6 +1256,36 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (isRefusal(error, 'invalid')) return { type: 'invalid' };
     reportRpcFailure('admin_reorder_questions', error.code);
     return { type: 'failure' };
+  }
+
+  /** Read the stored order keys of every category and every question of the project; `undefined`, reported by code, when a read fails. */
+  async #readOrderKeys(): Promise<StoredOrderKeys | undefined> {
+    try {
+      const [categories, questions] = await Promise.all([
+        fetchAllRows<KeyedRow>(
+          (from, to) =>
+            this.scopedFrom('question_categories')
+              .select('id, sort_order')
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readOrderKeys' }
+        ),
+        fetchAllRows<KeyedRow & { category_id: string }>(
+          (from, to) =>
+            this.scopedFrom('questions')
+              .select('id, category_id, sort_order')
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readOrderKeys' }
+        )
+      ]);
+      return { categories, questions };
+    } catch {
+      reportRpcFailure('questions.select', 'read');
+      return undefined;
+    }
   }
 
   /** Read one category of the project, draft or not; `not-found` when none is visible. */
@@ -1349,6 +1395,40 @@ function httpStatusOf(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null || !('context' in error)) return undefined;
   const { context } = error;
   return typeof Response !== 'undefined' && context instanceof Response ? context.status : undefined;
+}
+
+/** The stored order keys of a project's categories and questions. */
+type StoredOrderKeys = {
+  categories: Array<KeyedRow>;
+  questions: Array<KeyedRow & { category_id: string }>;
+};
+
+/**
+ * The new keys of the rows an order moves, one sibling list at a time: the categories, and each category's questions. A list whose ids are not exactly the stored ones, or a category the order names twice, contributes no key, so the function refuses the order as stale.
+ * @param order - The arranged categories, each with its questions.
+ * @param stored - The stored keys.
+ * @returns The `p_keys` argument of `admin_reorder_questions`.
+ */
+function orderKeyMoves(
+  order: QuestionReorderPayload,
+  stored: StoredOrderKeys
+): { categories: Array<KeyMove>; questions: Array<KeyMove> } {
+  const categoryIds = order.map((entry) => entry.category_id);
+  const categories = sameIds(stored.categories, categoryIds) ? diffToMoves(stored.categories, categoryIds) : [];
+  const repeated = categoryIds.filter((id, index) => categoryIds.indexOf(id) !== index);
+  const questions = order.flatMap((entry) => {
+    if (repeated.includes(entry.category_id)) return [];
+    const siblings = stored.questions.filter((row) => row.category_id === entry.category_id);
+    return sameIds(siblings, entry.question_ids) ? diffToMoves(siblings, entry.question_ids) : [];
+  });
+  return { categories, questions };
+}
+
+/** Whether `ids` names every stored row exactly once and nothing else. */
+function sameIds(rows: ReadonlyArray<KeyedRow>, ids: ReadonlyArray<string>): boolean {
+  if (rows.length !== ids.length || new Set(ids).size !== ids.length) return false;
+  const stored = new Set(rows.map((row) => row.id));
+  return ids.every((id) => stored.has(id));
 }
 
 /** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */

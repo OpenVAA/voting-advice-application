@@ -653,7 +653,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        organization answer invalid (`validate_question_type_change`, for every writer; for
        multiple-choice bounds only an answer that fitted the old effective bounds counts), and `OV013`
        an order of the categories and questions built from a stale view: the set `admin_reorder_questions`
-       is given differs from the stored one (enters `REFUSAL_CODES` as `questionSetChanged` with its
+       is given differs from the stored one, or the order its keys give is not the arrangement sent (enters `REFUSAL_CODES` as `questionSetChanged` with its
        first frontend caller). The
        frontend names them in `REFUSAL_CODES`, exported from
        `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
@@ -663,8 +663,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
-       `admin_reorder_questions` does: before each of its two UPDATEs it counts the rows that must move,
-       and a smaller `ROW_COUNT` refuses the whole order (`83-admin-reorder-questions.test.sql` hides
+       `admin_reorder_questions` does: before each of its two UPDATEs it counts the rows whose key changes,
+       and a smaller `ROW_COUNT` refuses the whole call (`83-admin-reorder-questions.test.sql` hides
        one question with a restrictive UPDATE policy to prove it). The comparison of the set reads plain
        SELECTs, not the locked rows: `SELECT … FOR UPDATE` applies the UPDATE policies, so a set read from
        the lock would turn an RLS-hidden row into a false `OV013` instead.
@@ -1855,6 +1855,28 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-14** (Phase 246, plan 246-04): question order keys. Migration
+`00037_question_order_keys.sql` makes `sort_order` of `question_categories` and `questions`
+`double precision` (every stored value carries over; every other table keeps `integer`), drops
+`admin_reorder_questions(uuid, jsonb)` and adds `admin_reorder_questions(uuid, jsonb, jsonb)`: the
+whole arrangement plus the new keys of the rows that move, refused with 22023 for a malformed key
+list and with `OV013` when the order the keys give is not the arrangement, writing only the rows
+whose key changes. `get_questions` orders the questions by their category first. The admin writer
+diffs each sibling list with `@openvaa/app-shared`'s `diffToMoves` and places a new category with
+`keyBetween`. `83-admin-reorder-questions.test.sql` is rewritten for keys (44 assertions).
+`schema-reference.md` (the two columns, "Question order" and the function row), `rls-policy-map.md`
+and this file's refusal-code and row-count notes are updated. Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 91, 90 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 4074 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| pgTAP run | `Files=91, Tests=4083`, PASS | `yarn workspace @openvaa/supabase test:db` on a freshly reset database |
+| lines of the pgTAP files | 85,685 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 37, 37 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; the census line of `yarn assert:migrations-frozen` |
+
+No other count was re-measured.
 
 **Updated 2026-12-14** (Phase 245, plan 245-12): the question order. Migration
 `00036_admin_reorder_questions.sql` adds `public.admin_reorder_questions(uuid, jsonb)` (plpgsql,

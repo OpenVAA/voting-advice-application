@@ -148,6 +148,10 @@
     {
       "file": "00036_admin_reorder_questions.sql",
       "sha256": "b0201d465db79c8a434faf37f3570da230292af9ad6fc5f50c41bed5a0be0226"
+    },
+    {
+      "file": "00037_question_order_keys.sql",
+      "sha256": "3fe8eaaa4a1d41ea2d25b387d2615c9729d58ad677801e339114c6bf38b7deb8"
     }
   ]
 }
