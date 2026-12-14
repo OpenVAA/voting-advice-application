@@ -98,7 +98,7 @@ function buildSettingsBaseSchema(invalidTolerant: 'absent' | 'fails') {
     })
     .optional(),
   /**
-   * `mail.senderName` is the display name every mail of the project is sent under, checked by `isMailSenderName`. The address stays the deployment's one sender; absent, the sender is that address alone.
+   * `mail.senderName` is the display name the project's mail is to be sent under, checked by `isMailSenderName`. It is stored and answered to the mail functions by `account_access_mail_settings`, which do not yet set it on outgoing messages (see phase 270). The address stays the deployment's one sender; absent, the sender is that address alone.
    */
   mail: z
     .strictObject({
