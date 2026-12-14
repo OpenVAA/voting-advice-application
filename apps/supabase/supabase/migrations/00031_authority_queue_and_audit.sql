@@ -202,7 +202,8 @@ EXECUTE ON FUNCTION public.record_project_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR UPDATE OF status ON public.projects FOR EACH ROW
@@ -267,7 +268,8 @@ EXECUTE ON FUNCTION public.record_project_domain_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR DELETE OR UPDATE ON public.project_domains FOR EACH ROW
@@ -315,7 +317,8 @@ EXECUTE ON FUNCTION public.record_invitation_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR DELETE ON public.invitations FOR EACH ROW
@@ -383,7 +386,8 @@ EXECUTE ON FUNCTION public.record_app_settings_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR UPDATE OF settings,
