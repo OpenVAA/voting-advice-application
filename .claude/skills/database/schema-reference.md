@@ -131,7 +131,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - id: uuid PK DEFAULT gen_random_uuid()
 - project_id: uuid NOT NULL FK projects(id) ON DELETE CASCADE
 - name: jsonb, short_name: jsonb, info: jsonb, color: jsonb, image: jsonb
-- sort_order: integer, subtype: text, custom_data: jsonb
+- sort_order: double precision (00037), subtype: text, custom_data: jsonb
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - category_type: category_type NOT NULL DEFAULT 'opinion' (`info` or `opinion`)
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
@@ -143,7 +143,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - id: uuid PK DEFAULT gen_random_uuid()
 - project_id: uuid NOT NULL FK projects(id) ON DELETE CASCADE
 - name: jsonb, short_name: jsonb, info: jsonb, color: jsonb, image: jsonb
-- sort_order: integer, subtype: text, custom_data: jsonb
+- sort_order: double precision (00037; orders the question within its category), subtype: text, custom_data: jsonb
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - type: question_type NOT NULL
 - category_id: uuid NOT NULL FK question_categories(id)
@@ -167,14 +167,17 @@ one (`enforce_row_version`, OV007; 22023 for NULL); a writer that does not name 
 writer sends the exact string its read returned, never through a JavaScript `Date` (microseconds vs
 milliseconds).
 
-**Question order.** `sort_order` of a category is its 0-based position among the project's
-categories, and `sort_order` of a question its 0-based position running across the whole project in
-category order (the first category's questions first), so a reader sorting categories and then
-questions, and one sorting every question of the project, see the same order. `admin_reorder_questions`
-(00036) writes both in one call and writes only the rows whose position changes; it never names
-`updated_at`, so the version guard does not apply and a moved row gets a new version: an edit page open
-on a moved question meets OV007 on save and reads again. A writer that numbers questions per category
-would interleave them in the project-wide list.
+**Question order.** A category's `sort_order` orders it among the project's categories, and a
+question's `sort_order` orders it within its category only; `get_questions` returns the questions in
+their category's order first. Both keys are `double precision` (00037), and every other table's
+`sort_order` stays `integer`. A new key is the midpoint of its neighbours' keys, `first − 1` before the
+first row, `last + 1` after the last, and `0` in an empty list; when a gap is exhausted, that one list
+is re-keyed `0 … n − 1`. The writers compute keys with `@openvaa/app-shared`'s `orderKeys`
+(`keyBetween`, `diffToMoves`, `evenKeys`); the database does no key arithmetic.
+`admin_reorder_questions(p_project_id, p_order, p_keys)` takes the whole arrangement and the new keys
+of the rows that move, and writes only those rows; it never names `updated_at`, so the version guard
+does not apply and a moved row gets a new version, while an edit page open on an unmoved question keeps
+its version and saves without OV007.
 
 `custom_data` keeps a number question's value range in `min` and `max`, and the bounds on how many
 choices a multiple-choice or ranking (`preferenceOrder`) question selects or ranks in `minSelections` and
@@ -586,7 +589,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | get_nominations(uuid, uuid, uuid, boolean, integer)                          | 503  | SECURITY INVOKER | Nominations with entity data; `p_project_id` required                                                              |
 | get_questions(uuid, uuid, uuid, integer) -> jsonb                            | 505  | SECURITY INVOKER | `{ categories, questions }` of one project, filtered on election, constituency and round; draft categories, draft questions and every question of a draft category are excluded for every caller, so an administrator's voter app shows what anon sees |
 | admin_question_answer_counts(uuid) -> TABLE (question_id, candidate_count, organization_count) | 505 | SECURITY INVOKER, STABLE | One row per question of the project, drafts included; `project.edit_questions` evaluated once, no row (never an error) otherwise; EXECUTE authenticated only. A count is the number of entities holding an answer entry for the question — the key is present, so an empty-array entry counts, unlike the data model's `isAnswered`; assumption A4 (whether that is the count an administrator expects) is open for the operator |
-| admin_reorder_questions(uuid, jsonb) -> void | 505 | SECURITY INVOKER, VOLATILE | `(p_project_id, p_order)`, `p_order` = `[{category_id, question_ids: [...]}, ...]`: every category of the project once and, in each, every question of that category once, in the new order. Category `sort_order` = 0-based position, question `sort_order` = 0-based position running across the project in the new category order; only moved rows are written. Refusals, all before any write: 42501 without `project.edit_questions`; 22023 for a payload of another shape or an id that is not a uuid; OV013 (`question set changed`) when the set differs from the stored one (missing, extra, duplicated, another project's, or under another category). Rows are locked FOR UPDATE before the comparison; a `ROW_COUNT` shortfall on either UPDATE (an RLS-hidden row) refuses the whole order with 42501. EXECUTE authenticated only |
+| admin_reorder_questions(uuid, jsonb, jsonb) -> void | 505 | SECURITY INVOKER, VOLATILE | `(p_project_id, p_order, p_keys)` (00037). `p_order` = `[{category_id, question_ids: [...]}, ...]`: every category of the project once and, in each, every question of that category once, in the new order. `p_keys` = `{categories: [{id, sort_order}], questions: [{id, sort_order}]}`, only the rows that move, both lists present. Refusals, all before any write: 42501 without `project.edit_questions`; 22023 for a `p_order` of another shape or an id that is not a uuid, and for a `p_keys` of another shape, a key that is not a JSON number or is out of `double precision` range, an id named twice in one list, or an id `p_order` does not name in that role; OV013 (`question set changed`) when the set differs from the stored one (missing, extra, duplicated, another project's, or under another category), and OV013 when the order the keys give (new key, else stored; `sort_order NULLS LAST, id`; questions within each category) is not `p_order`. Rows are locked FOR UPDATE before the comparisons; only rows whose key changes are written, and a `ROW_COUNT` shortfall on either UPDATE (an RLS-hidden row) refuses the whole call with 42501. EXECUTE authenticated only |
 | get_entity_basic_data(entity_type, uuid)                                     | 503  | SECURITY DEFINER | Basic data of an entity the caller holds nomination.read on; probes only the named table                           |
 | get_user_entities(uuid)                                                      | 503  | SECURITY INVOKER | One `jsonb` object whose `entities` array lists every candidate and organization the caller holds an editor grant on in the given project, and `organization`, only when the caller's identity registered one there, from `private.caller_registered_organization`; one row with an empty array for a caller with none |
 | get_caller_account_state() -> jsonb                                          | 503  | SECURITY INVOKER | `{password_set, pending_email_taken}` of the caller's own account, from `private.caller_password_set()` and `private.caller_pending_email_taken()`. EXECUTE: `authenticated` only |
