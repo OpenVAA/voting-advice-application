@@ -68,6 +68,8 @@ CREATE TABLE public.admin_audit_log (
       'project.status',
       'domain.insert',
       'domain.primary',
+      'domain.verify',
+      'domain.unverify',
       'domain.delete',
       'settings.write',
       'customization.write'

@@ -3,7 +3,7 @@
 -- Functions:
 -- - private.audit_append() - write one row of public.admin_audit_log that names no entity
 -- - record_project_audit() - record a project's creation and its status changes
--- - record_project_domain_audit() - record a host inserted, promoted to primary or deleted
+-- - record_project_domain_audit() - record a host inserted, moved, verified, unverified, promoted to primary or deleted
 -- - record_invitation_audit() - record an invitation created or deleted
 -- - record_app_settings_audit() - record a write of a project's settings or customization
 -- - get_user_projects() - the projects the caller reaches, with the widest grant and the permissions in each
@@ -12,7 +12,7 @@
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
 --
--- The triggers record every write, whichever path it takes: an RPC, a direct table write under row-level security, the service role or the owner. Each takes its actor from the session's user, which is NULL for the service role and the owner. Each builds `details` from named columns, and none copies a row whole, so no address enters the log.
+-- The triggers record every write of what they audit, whichever path it takes: an RPC, a direct table write under row-level security, the service role or the owner. Each trigger's own comment names the writes it records and the ones it leaves out. Each takes its actor from the session's user, which is NULL for the service role and the owner. Each builds `details` from named columns, and none copies a row whole, so no address enters the log.
 --
 -- Depends on:
 -- - 100-tenancy.sql (public.projects)
@@ -101,9 +101,9 @@ AFTER INSERT OR UPDATE OF status ON public.projects FOR EACH ROW
 EXECUTE FUNCTION public.record_project_audit ();
 
 --------------------------------------------------------------------------------
--- record_project_domain_audit: record a host inserted, promoted to primary or deleted
+-- record_project_domain_audit: record a host inserted, moved, verified, unverified, promoted to primary or deleted
 --
--- One `domain.insert` row after an INSERT, one `domain.primary` row after an UPDATE that turned `is_primary` from false to true, and one `domain.delete` row after a DELETE, each with the host, its kind and whether it is primary in `details`. The demotion of the old primary, which validate_project_domain writes when another host is promoted, is not a row. The actor is the session's user, NULL for the service role and the owner.
+-- One `domain.insert` row after an INSERT and one `domain.delete` row after a DELETE. An UPDATE that changes the host's project, the host or its kind is recorded as the old row deleted and the new one inserted: a `domain.delete` row on the old project and a `domain.insert` row on the new one, so each project's log, read under its own arm of the read policy, shows the host leaving or arriving. Any other UPDATE writes one `domain.verify` row when `verified_at` turned from NULL to a time, which is when the host starts to resolve to the project, one `domain.unverify` row when it turned back to NULL, and one `domain.primary` row when `is_primary` turned from false to true, in that order; it writes nothing when none of these changed. Each row has the host, its kind and whether it is primary in `details`. The demotion of the old primary, which validate_project_domain writes when another host is promoted, is not a row, and neither is a change of one verification time to another. The actor is the session's user, NULL for the service role and the owner.
 --
 -- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
 --------------------------------------------------------------------------------
@@ -111,36 +111,51 @@ CREATE OR REPLACE FUNCTION public.record_project_domain_audit () RETURNS trigger
 SET
   search_path = '' AS $$
 DECLARE
+  -- Each entry is the row it describes, `old` or `new`, a colon and the action.
+  v_events text[] := '{}';
+  v_event text;
   v_row public.project_domains%ROWTYPE;
-  v_action text;
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    v_row := OLD;
-    v_action := 'domain.delete';
+    v_events := ARRAY['old:domain.delete'];
   ELSIF TG_OP = 'INSERT' THEN
-    v_row := NEW;
-    v_action := 'domain.insert';
-  ELSIF NOT OLD.is_primary AND NEW.is_primary THEN
-    v_row := NEW;
-    v_action := 'domain.primary';
+    v_events := ARRAY['new:domain.insert'];
+  ELSIF OLD.project_id IS DISTINCT FROM NEW.project_id
+     OR OLD.host IS DISTINCT FROM NEW.host
+     OR OLD.kind IS DISTINCT FROM NEW.kind THEN
+    v_events := ARRAY['old:domain.delete', 'new:domain.insert'];
   ELSE
-    RETURN NULL;
+    IF OLD.verified_at IS NULL AND NEW.verified_at IS NOT NULL THEN
+      v_events := v_events || 'new:domain.verify'::text;
+    ELSIF OLD.verified_at IS NOT NULL AND NEW.verified_at IS NULL THEN
+      v_events := v_events || 'new:domain.unverify'::text;
+    END IF;
+
+    IF NOT OLD.is_primary AND NEW.is_primary THEN
+      v_events := v_events || 'new:domain.primary'::text;
+    END IF;
   END IF;
 
-  -- A project's cascade deletes its hosts after the project row, and recording them would violate the log's foreign key.
-  IF NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = v_row.project_id) THEN
-    RETURN NULL;
-  END IF;
+  FOREACH v_event IN ARRAY v_events LOOP
+    IF split_part(v_event, ':', 1) = 'old' THEN
+      v_row := OLD;
+    ELSE
+      v_row := NEW;
+    END IF;
 
-  PERFORM private.audit_append(
-    (SELECT auth.uid()),
-    v_row.project_id,
-    NULL,
-    v_action,
-    '{}',
-    jsonb_build_object('host', v_row.host, 'kind', v_row.kind, 'is_primary', v_row.is_primary),
-    NULL
-  );
+    -- A project's cascade deletes its hosts after the project row, and recording them would violate the log's foreign key.
+    CONTINUE WHEN NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = v_row.project_id);
+
+    PERFORM private.audit_append(
+      (SELECT auth.uid()),
+      v_row.project_id,
+      NULL,
+      split_part(v_event, ':', 2),
+      '{}',
+      jsonb_build_object('host', v_row.host, 'kind', v_row.kind, 'is_primary', v_row.is_primary),
+      NULL
+    );
+  END LOOP;
 
   RETURN NULL;
 END;
@@ -155,7 +170,7 @@ FROM
   authenticated;
 
 CREATE TRIGGER record_audit
-AFTER INSERT OR DELETE OR UPDATE OF is_primary ON public.project_domains FOR EACH ROW
+AFTER INSERT OR DELETE OR UPDATE ON public.project_domains FOR EACH ROW
 EXECUTE FUNCTION public.record_project_domain_audit ();
 
 --------------------------------------------------------------------------------

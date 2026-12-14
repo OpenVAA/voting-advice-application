@@ -1155,7 +1155,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
       `507`. `fields` holds column names.
     - **A row without an entity** records an action on a project's people, the project, its hosts or its
-      settings, one of the twelve actions of `admin_audit_log_scope_action_check` (`grant.*`,
+      settings, one of the fourteen actions of `admin_audit_log_scope_action_check` (`grant.*`,
       `invitation.insert` / `.delete`, `project.create` / `.status`, `domain.*`, `settings.write`,
       `customization.write`). Its one writer is `private.audit_append(p_actor, p_project_id,
       p_account_id, p_action, p_fields, p_details, p_subject_user_id)`, SECURITY DEFINER with no
@@ -1169,7 +1169,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
       every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
       `projects` (`project.create`, `project.status`), `project_domains` (`domain.insert`,
-      `domain.primary`, `domain.delete`), `invitations` (`invitation.insert`, `invitation.delete`) and
+      `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`; a move to another project, a
+      new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
+      `invitations` (`invitation.insert`, `invitation.delete`) and
       `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys). So a
       project created through `create_project` leaves a `project.create` and a `settings.write` row, and
       so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
