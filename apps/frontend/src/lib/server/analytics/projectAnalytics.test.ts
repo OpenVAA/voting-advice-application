@@ -1,0 +1,172 @@
+/**
+ * The server's project-keyed memo of each project's analytics settings: one read per project per window, per-project in-flight de-duplication, a bounded first read, and the last good value kept.
+ *
+ * @vitest-environment node
+ */
+
+import { log } from '@openvaa/app-shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createProjectAnalyticsSource, DEFAULT_FIRST_READ_TIMEOUT_MS } from './projectAnalytics';
+import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
+
+let clock = 0;
+function now(): number {
+  return clock;
+}
+
+/** A promise with its settle functions exposed. */
+function deferred<TValue>() {
+  let resolve!: (value: TValue) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<TValue>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+/** Let the background read started by the last call settle. */
+async function flush(): Promise<void> {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
+beforeEach(() => {
+  clock = 0;
+  vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe('createProjectAnalyticsSource', () => {
+  it('awaits the first read of a project and answers it; a second call inside the window makes no read', async () => {
+    const read = vi.fn(async (): Promise<ProjectAnalyticsSettings> => ({ enabled: false }));
+    const source = createProjectAnalyticsSource({ read, now });
+
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    clock = 59_999;
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith('p1');
+  });
+
+  it('answers each project its own value when two reads settle out of order, and goes on doing so with no further read', async () => {
+    const p1 = deferred<ProjectAnalyticsSettings>();
+    const p2 = deferred<ProjectAnalyticsSettings>();
+    const read = vi.fn((project: string) => (project === 'p1' ? p1.promise : p2.promise));
+    const source = createProjectAnalyticsSource({ read, now });
+
+    const first = source.settingsFor('p1');
+    const second = source.settingsFor('p2');
+    p2.resolve({ enabled: true, consentMode: 'free' });
+    await flush();
+    p1.resolve({ enabled: false });
+
+    expect(await first).toEqual({ enabled: false });
+    expect(await second).toEqual({ enabled: true, consentMode: 'free' });
+
+    for (const [project, expected] of [
+      ['p1', { enabled: false }],
+      ['p2', { enabled: true, consentMode: 'free' }],
+      ['p1', { enabled: false }],
+      ['p2', { enabled: true, consentMode: 'free' }]
+    ] as const) {
+      expect(await source.settingsFor(project)).toEqual(expected);
+    }
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes one read for two concurrent first calls of one project', async () => {
+    const answer = deferred<ProjectAnalyticsSettings>();
+    const read = vi.fn(() => answer.promise);
+    const source = createProjectAnalyticsSource({ read, now });
+
+    const calls = [source.settingsFor('p1'), source.settingsFor('p1')];
+    answer.resolve({ visitIdMode: 'none' });
+
+    expect(await Promise.all(calls)).toEqual([{ visitIdMode: 'none' }, { visitIdMode: 'none' }]);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the window answers the cached value at once, refreshes in the background, and keeps the last good value when the refresh fails', async () => {
+    const refreshed = deferred<ProjectAnalyticsSettings>();
+    const read = vi
+      .fn<(project: string) => Promise<ProjectAnalyticsSettings>>()
+      .mockResolvedValueOnce({ enabled: false })
+      .mockReturnValueOnce(refreshed.promise)
+      .mockRejectedValueOnce(new Error('db down'));
+    const source = createProjectAnalyticsSource({ read, now });
+
+    await source.settingsFor('p1');
+    clock = 60_000;
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    expect(read).toHaveBeenCalledTimes(2);
+
+    refreshed.resolve({ enabled: true });
+    await flush();
+    expect(await source.settingsFor('p1')).toEqual({ enabled: true });
+
+    clock = 120_000;
+    expect(await source.settingsFor('p1')).toEqual({ enabled: true });
+    await flush();
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(await source.settingsFor('p1')).toEqual({ enabled: true });
+  });
+
+  it('answers undefined for a project whose first read fails, and reads it again on the next call', async () => {
+    const read = vi
+      .fn<(project: string) => Promise<ProjectAnalyticsSettings>>()
+      .mockRejectedValueOnce(new Error('db down'))
+      .mockResolvedValueOnce({ enabled: false });
+    const source = createProjectAnalyticsSource({ read, now });
+
+    expect(await source.settingsFor('p1')).toBeUndefined();
+    expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('never rejects, even when the read throws synchronously', async () => {
+    const read = vi.fn((): Promise<ProjectAnalyticsSettings> => {
+      throw new Error('sync boom');
+    });
+    const source = createProjectAnalyticsSource({ read, now });
+
+    await expect(source.settingsFor('p1')).resolves.toBeUndefined();
+  });
+
+  describe('the first-read bound', () => {
+    /** A read that answers `value` after `delayMs` of the fake clock. */
+    function slowRead(delayMs: number, value: ProjectAnalyticsSettings) {
+      return vi.fn(() => new Promise<ProjectAnalyticsSettings>((resolve) => setTimeout(() => resolve(value), delayMs)));
+    }
+
+    it('is 10 000 ms by default, and a first read that answers at 9 999 ms is answered to the waiting caller', async () => {
+      vi.useFakeTimers();
+      expect(DEFAULT_FIRST_READ_TIMEOUT_MS).toBe(10_000);
+      const read = slowRead(9_999, { enabled: false });
+      const source = createProjectAnalyticsSource({ read });
+
+      const pending = source.settingsFor('p1');
+      await vi.advanceTimersByTimeAsync(9_999);
+
+      expect(await pending).toEqual({ enabled: false });
+    });
+
+    it('answers undefined to a caller whose first read answers at 10 001 ms, and its late value to the next call with no new read', async () => {
+      vi.useFakeTimers();
+      const read = slowRead(10_001, { enabled: false });
+      const source = createProjectAnalyticsSource({ read });
+
+      const pending = source.settingsFor('p1');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await pending).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await source.settingsFor('p1')).toEqual({ enabled: false });
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+  });
+});
