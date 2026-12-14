@@ -5,7 +5,7 @@
  *
  * What this file holds:
  *
- * 1. **The form** — one form, holding the link's token, type and next path in hidden fields, and a Continue button outside it that is tied to it.
+ * 1. **The form** — one form, holding the link's token, type and next path in hidden fields, and a Continue button outside it that is tied to it and enabled once the page has mounted.
  * 2. **A browser with no session** — no notice and no Cancel.
  * 3. **A browser that is signed in** — the notice that continuing signs that account out, and Cancel, a link to the route the load named, beside Continue. The notice names no account.
  */
@@ -104,6 +104,14 @@ describe('the form', () => {
     expect(button?.type).toBe('submit');
     expect(button?.getAttribute('form')).toBe(form.id);
     expect(root.textContent).toContain('authConfirm.intro.recovery');
+  });
+
+  it('enables Continue once the page has mounted', () => {
+    const root = render(SIGNED_OUT);
+
+    const button = root.querySelector<HTMLButtonElement>(CONTINUE);
+    expect(button?.disabled).toBe(false);
+    expect(root.querySelectorAll('button[type="submit"]')).toHaveLength(1);
   });
 
   it('holds no next field for a link that names none', () => {

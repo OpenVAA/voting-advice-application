@@ -8,10 +8,12 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
 - The sentence under the title says what Continue does for the link's type.
 - In a browser that is signed in, a notice says so and that continuing signs that account out, and Cancel, a link beside Continue, leads back to that account's app. The notice names no account: the page cannot know whose the link is until it is verified.
 - A second press while a post runs sends nothing.
+- Continue is disabled until the page has hydrated, so a press the browser would post itself spends nothing. Without JavaScript it is hidden, and a plain submit of the same form, rendered only for such a browser, takes its place.
 
 -->
 
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { t } from '#lib/i18n/index.ts';
@@ -32,6 +34,12 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   const formId = $props.id();
 
   let submitting = $state(false);
+
+  /** Whether the page has hydrated, so that a submit goes through `enhance`. */
+  let hydrated = $state(false);
+  onMount(() => {
+    hydrated = true;
+  });
 
   /**
    * Called with a submit of the form before it is posted. Cancels a post made while another runs, and otherwise lets the action's redirect be followed.
@@ -71,8 +79,13 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
         form={formId}
         variant="main"
         text={t('authConfirm.continue')}
+        disabled={!hydrated}
         loading={submitting}
+        class="noscript:hidden"
         data-testid="auth-confirm-continue" />
+      <noscript>
+        <Button type="submit" form={formId} variant="main" text={t('authConfirm.continue')} />
+      </noscript>
       {#if data.signedIn}
         <Button href={data.cancelRoute} text={t('authConfirm.cancel')} data-testid="auth-confirm-cancel" />
       {/if}
