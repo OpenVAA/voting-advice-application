@@ -23,13 +23,71 @@
  * ## Budget of the first data-dependent wait
  *
  * A cold entry is a full document load, then hydration, then the data root's provide. Each case's FIRST data-dependent wait runs to the test's own budget (`TIMEOUTS.testMax`) rather than a fixed 10s window: it asserts the state renders, and how long a cold load takes is the runner's speed, not the contract. Measured in CI run 36463977144: cold `/en/elections` and `/en/info` 8.5s (1.1s locally), and the located `/en/results` election picker missed a 10s wait. A stale data root still fails, at the test budget, because the region never renders.
+ *
+ * ## A returning visitor's expired session
+ *
+ * The server builds a Supabase client for every request, and building it starts a task nobody awaits: it loads the session from the cookies and, when the session's `expires_at` has passed, refreshes it and writes the refreshed cookies through the request's cookie adapter. A data request answers before that refresh returns, so the write arrives after the response has been generated. The case sends the data request a client-side navigation to `/results` makes, carrying a real session whose `expires_at` lies in the past, and then asks the server for two more answers. Signing in the second session between the requests leaves the late write ample time to land first.
+ *
+ * The second request goes to the contestant login page, whose session gate awaits the session and so writes its refresh on the response. That `Set-Cookie` proves the cookie name the case derives is the one the server reads: with a wrong name the case would pass without any refresh.
  */
 
 import { expect, test } from '@playwright/test';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { RUN_ADDRESS_TAG, runScopedAddress } from '../../utils/runAddressTag';
+import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
+import { supabaseUrl } from '../../utils/supabaseUrl';
+import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
+
+/** The address prefix of the user the expired-session case signs in as. */
+const EXPIRED_SESSION_ADDRESS_PREFIX = 'cold-entry-expired-';
+
+/** The longest value `@supabase/ssr` writes into one cookie before it splits the session into `.0`, `.1`, … chunks. */
+const SESSION_COOKIE_CHUNK = 3180;
+
+/**
+ * The name of the session cookie the application reads: `sb-`, the first label of its Supabase host, then `-auth-token`.
+ *
+ * @returns The cookie name.
+ * @throws Error when `PUBLIC_SUPABASE_URL` is unset, because no name can be derived without it.
+ */
+function sessionCookieName(): string {
+  const url = process.env.PUBLIC_SUPABASE_URL;
+  if (!url) throw new Error('PUBLIC_SUPABASE_URL is unset; the session cookie name cannot be derived');
+  return `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+}
+
+/**
+ * Sign in with a password and return a `Cookie` header carrying that session as `@supabase/ssr` stores it, with `expires_at` an hour in the past, so the server refreshes the session before using it.
+ *
+ * The header holds credentials: it goes into no log, title or assertion message.
+ *
+ * @param email - The user's address.
+ * @returns The `Cookie` header value.
+ * @throws Error naming the status when the auth service issues no session.
+ */
+async function expiredSessionCookieHeader(email: string): Promise<string> {
+  const key = supabasePublishableKey();
+  const response = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ email, password: TEST_PASSWORD })
+  });
+  if (!response.ok) throw new Error(`password sign-in failed with status ${response.status}`);
+  const session = (await response.json()) as Record<string, unknown>;
+  const expired = { ...session, expires_at: Math.floor(Date.now() / 1000) - 3600 };
+  const value = `base64-${Buffer.from(JSON.stringify(expired)).toString('base64url')}`;
+  const name = sessionCookieName();
+  if (value.length <= SESSION_COOKIE_CHUNK) return `${name}=${value}`;
+  const chunks: Array<string> = [];
+  for (let start = 0; start < value.length; start += SESSION_COOKIE_CHUNK) {
+    chunks.push(`${name}.${chunks.length}=${value.slice(start, start + SESSION_COOKIE_CHUNK)}`);
+  }
+  return chunks.join('; ');
+}
 
 test.describe('cold-entry-dataroot', () => {
   test('cold direct-URL entry to /en/elections renders the populated elections list', async ({ page }) => {
@@ -74,6 +132,37 @@ test.describe('cold-entry-dataroot', () => {
     await expect(coldPage.getByTestId(testIds.voter.results.ingress)).toBeVisible({ timeout: TIMEOUTS.element });
 
     await coldContext.close();
+  });
+
+  test('a data request carrying an expired session leaves the server answering', async ({ request }) => {
+    const admin = new SupabaseAdminClient();
+    const email = runScopedAddress(EXPIRED_SESSION_ADDRESS_PREFIX, RUN_ADDRESS_TAG);
+    await admin.removeUsersByEmailPrefix(EXPIRED_SESSION_ADDRESS_PREFIX);
+    await admin.forceRegisterUser(email, TEST_PASSWORD, { acceptTermsOfUse: false });
+    try {
+      // The data request of a client-side navigation to /results: its server loads read no session, so the response is generated before the refresh returns.
+      const data = await request.get('/results/__data.json', {
+        headers: { cookie: await expiredSessionCookieHeader(email) }
+      });
+      expect(data.status()).toBe(200);
+
+      // The session gate awaits the session, so this refresh is written on the response.
+      const gate = await request.get('/contestant/login', {
+        headers: { cookie: await expiredSessionCookieHeader(email) },
+        maxRedirects: 0
+      });
+      expect(gate.status()).toBeLessThan(400);
+      const written = gate
+        .headersArray()
+        .filter(({ name }) => name.toLowerCase() === 'set-cookie')
+        .map(({ value }) => value.split('=')[0]);
+      expect(written).toContain(sessionCookieName());
+
+      const home = await request.get('/');
+      expect(home.status()).toBe(200);
+    } finally {
+      await admin.unregisterUser(email);
+    }
   });
 });
 
