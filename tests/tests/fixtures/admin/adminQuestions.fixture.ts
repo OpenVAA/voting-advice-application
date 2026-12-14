@@ -20,7 +20,14 @@
  *       - `answerCounts(questionId)` — how many candidates and parties of the project have answered a question.
  *       - `storedDraft(id)` — the stored `draft` flag of a question or category of the project.
  *       - `questionExists(id)`, `categoryExists(id)` — whether the project holds a question or a category of this id.
+ *       - `categoryRow(id)` — a category of the project as stored, as {@link StoredCategory}.
+ *       - `categoryIdNamed(name)` — the id of the one category of the project whose English name is this.
+ *       - `categorySortOrders()` — the `sort_order` of every category of the project, by id.
+ *       - `bumpCategoryVersion(id)` — write a category's Danish name as another writer would, without naming `updated_at`, and assert its stored version moved on.
+ *       - `categoryAnswerTotal(id)` — how many candidate and party answers the questions of a category have, in all.
+ *       - `electionNames()` — the project's elections in stored order, each with its English name.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
+ *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
  *   - `expect` — re-exported from @playwright/test.
@@ -36,6 +43,7 @@ import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS } from '../../helpers';
 import {
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
+  CATEGORY_PAGE_TEST_IDS,
   LIST_TEST_IDS,
   OWNED,
   OWNED_PREFIX,
@@ -47,7 +55,7 @@ import { freshInvitationAddress, freshPassword } from '../../utils/invitationCon
 import { fillMessage, messageOf, messagesOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Locator, Page } from '@playwright/test';
-import type { QuestionListFilter } from '../../utils/adminQuestionsData';
+import type { CategoryPageField, CategoryScopeGroup, QuestionListFilter } from '../../utils/adminQuestionsData';
 import type { Persona } from './adminContestants.fixture';
 
 export { signInToAdminApp };
@@ -82,6 +90,26 @@ export interface ProjectCounts {
   readonly questionsByCategoryType: Readonly<Record<'opinion' | 'info', number>>;
 }
 
+/** A category as stored, with the columns the category page edits and the ones it must not. */
+export interface StoredCategory {
+  readonly id: string;
+  readonly external_id: string | null;
+  readonly name: Record<string, string> | null;
+  readonly short_name: Record<string, string> | null;
+  readonly info: Record<string, string> | null;
+  readonly category_type: 'opinion' | 'info';
+  readonly draft: boolean;
+  readonly sort_order: number;
+  readonly entity_type: Array<string> | null;
+  readonly election_ids: Array<string> | null;
+  readonly constituency_ids: Array<string> | null;
+  readonly updated_at: string;
+}
+
+/** The columns of {@link StoredCategory}. */
+const STORED_CATEGORY_COLUMNS =
+  'id, external_id, name, short_name, info, category_type, draft, sort_order, entity_type, election_ids, constituency_ids, updated_at';
+
 /** The two tables whose display order the spec protects. */
 type OrderedTable = 'question_categories' | 'questions';
 
@@ -93,7 +121,7 @@ interface RecordedOrder {
 }
 
 export const test = base.extend<
-  { adminQuestionsList: AdminQuestionsListFixture },
+  { adminQuestionsList: AdminQuestionsListFixture; adminQuestionCategoryPage: AdminQuestionCategoryPageFixture },
   { adminQuestions: AdminQuestionsFixture }
 >({
   adminQuestions: [
@@ -104,6 +132,9 @@ export const test = base.extend<
   ],
   adminQuestionsList: async ({ page }, use) => {
     await use(createAdminQuestionsList(page));
+  },
+  adminQuestionCategoryPage: async ({ page }, use) => {
+    await use(createAdminQuestionCategoryPage(page));
   }
 });
 
@@ -176,6 +207,39 @@ class AdminQuestionsClient extends SupabaseAdminClient {
       .in('id', categoryIds);
     if (categories.error)
       throw new Error(`${STEP}: deleting the marked categories failed: ${categories.error.message}`);
+  }
+
+  /**
+   * One category of the project as stored.
+   *
+   * @throws Error if the read fails or finds no such category.
+   */
+  async categoryRow(id: string): Promise<StoredCategory> {
+    const { data, error } = await this.client
+      .from('question_categories')
+      .select(STORED_CATEGORY_COLUMNS)
+      .eq('project_id', this.projectId)
+      .eq('id', id);
+    if (error) throw new Error(`${STEP}: reading the category ${id} failed: ${error.message}`);
+    if (data.length !== 1) throw new Error(`${STEP}: the project holds ${data.length} categories ${id}`);
+    return data[0] as unknown as StoredCategory;
+  }
+
+  /**
+   * Write a category's name and nothing else.
+   *
+   * @throws Error if the write fails or names no row.
+   */
+  async writeCategoryName(id: string, name: Record<string, string>): Promise<void> {
+    const { data, error } = await this.client
+      .from('question_categories')
+      .update({ name })
+      .eq('id', id)
+      .eq('project_id', this.projectId)
+      .select('id');
+    if (error) throw new Error(`${STEP}: writing the name of the category ${id} failed: ${error.message}`);
+    if (data.length !== 1)
+      throw new Error(`${STEP}: writing the name of the category ${id} reached ${data.length} rows`);
   }
 
   /**
@@ -449,6 +513,56 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
 
     async categoryExists(id: string): Promise<boolean> {
       return (await admin.rows<{ id: string }>('question_categories', 'id')).some((row) => row.id === id);
+    },
+
+    categoryRow(id: string): Promise<StoredCategory> {
+      return admin.categoryRow(id);
+    },
+
+    async categoryIdNamed(name: string): Promise<string> {
+      const rows = (
+        await admin.rows<{ id: string; name: Record<string, string> | null }>('question_categories', 'id, name')
+      ).filter((row) => row.name?.en === name);
+      if (rows.length !== 1) throw new Error(`${STEP}: the project holds ${rows.length} categories named ${name}`);
+      return rows[0].id;
+    },
+
+    async categorySortOrders(): Promise<Map<string, number>> {
+      return new Map((await ordered('question_categories')).map((row) => [row.id, row.sort_order]));
+    },
+
+    async bumpCategoryVersion(id: string): Promise<void> {
+      const before = await admin.categoryRow(id);
+      const name = { ...(before.name ?? {}) };
+      name.da = `${name.da ?? ''} (changed elsewhere)`;
+      await admin.writeCategoryName(id, name);
+      const after = await admin.categoryRow(id);
+      expect(after.updated_at).not.toBe(before.updated_at);
+    },
+
+    async categoryAnswerTotal(id: string): Promise<number> {
+      const questions = (await admin.rows<{ id: string; category_id: string }>('questions', 'id, category_id')).filter(
+        (row) => row.category_id === id
+      );
+      const sets = await answerSets();
+      let total = 0;
+      for (const question of questions) {
+        total += sets.candidates.filter((keys) => keys.has(question.id)).length;
+        total += sets.organizations.filter((keys) => keys.has(question.id)).length;
+      }
+      return total;
+    },
+
+    async electionNames(): Promise<Array<{ id: string; name: string }>> {
+      const elections = await admin.rows<{ id: string; sort_order: number; name: Record<string, string> | null }>(
+        'elections',
+        'id, sort_order, name'
+      );
+      return elections.sort(byStoredOrder).map((row) => {
+        const name = row.name?.en;
+        if (!name) throw new Error(`${STEP}: the election ${row.id} has no English name`);
+        return { id: row.id, name };
+      });
     }
   };
 }
@@ -645,6 +759,16 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return dialog;
     },
 
+    /** The toolbar's Add category link. */
+    addCategory(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.addCategory);
+    },
+
+    /** The Edit category link of a category. */
+    categoryEdit(categoryId: string): Locator {
+      return this.section(categoryId).getByTestId(LIST_TEST_IDS.categoryEdit);
+    },
+
     /** The open dialog. A closed native dialog is not rendered, so it is never matched. */
     dialog(): Locator {
       return page.getByRole('dialog');
@@ -658,6 +782,150 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
 }
 
 export type AdminQuestionsListFixture = ReturnType<typeof createAdminQuestionsList>;
+
+/** The legend of each scope group of the category page, by its `fields.*` message key. */
+const SCOPE_LEGEND_KEYS: Readonly<Record<CategoryScopeGroup, string>> = {
+  elections: 'fields.elections',
+  constituencies: 'fields.constituencies',
+  entityTypes: 'fields.entityTypes'
+};
+
+/** The test-id prefix of each localized field of the category page. */
+const FIELD_PREFIXES: Readonly<Record<CategoryPageField, string>> = {
+  name: CATEGORY_PAGE_TEST_IDS.namePrefix,
+  shortName: CATEGORY_PAGE_TEST_IDS.shortNamePrefix,
+  info: CATEGORY_PAGE_TEST_IDS.infoPrefix
+};
+
+/**
+ * The page object of the Admin App's category create and edit pages. Every step waits for what it caused; none asserts the page's content.
+ *
+ * @param page - The page, signed in as whoever the test needs.
+ * @param locale - The locale the pages' addresses are built for. @default 'en'
+ */
+export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
+  const save = page.getByTestId(CATEGORY_PAGE_TEST_IDS.save);
+
+  return {
+    /** The address of the new-category page. */
+    newPath(): string {
+      return buildRoute({ route: 'AdminAppQuestionCategoryNew', locale });
+    },
+
+    /** The address of a category's page. */
+    editPath(id: string): string {
+      return buildRoute({ route: 'AdminAppQuestionCategory', locale, params: { categoryId: id } });
+    },
+
+    /** Open the new-category page and wait for its form. */
+    async gotoNew(): Promise<void> {
+      await page.goto(this.newPath(), { waitUntil: 'domcontentloaded' });
+      await this.expectLoaded();
+    },
+
+    /** Open a category's page and wait for its form. */
+    async gotoEdit(id: string): Promise<void> {
+      await page.goto(this.editPath(id), { waitUntil: 'domcontentloaded' });
+      await this.expectLoaded();
+    },
+
+    /** Wait until the page shows its form's Save button. */
+    async expectLoaded(): Promise<void> {
+      await expect(save).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /** The input of a localized field in one locale. */
+    input(field: CategoryPageField, code: string): Locator {
+      return page.getByTestId(`${FIELD_PREFIXES[field]}-${code}`);
+    },
+
+    /** Write texts into a localized field's inputs, by locale code; the other locales' inputs are left as they are. */
+    async fillLocalized(field: CategoryPageField, values: Readonly<Record<string, string>>): Promise<void> {
+      for (const [code, text] of Object.entries(values)) await this.input(field, code).fill(text);
+    },
+
+    /** The radio of a category type. */
+    typeRadio(type: 'opinion' | 'info'): Locator {
+      return page
+        .getByTestId(CATEGORY_PAGE_TEST_IDS.type)
+        .getByRole('radio', { name: messageOf(MESSAGES, `categoryTypes.${type}`), exact: true });
+    },
+
+    /** Choose a category type. */
+    async chooseType(type: 'opinion' | 'info'): Promise<void> {
+      await this.typeRadio(type).check();
+    },
+
+    /** The checkbox of a scope group's option, by its label. */
+    scopeOption(group: CategoryScopeGroup, label: string): Locator {
+      return page
+        .getByRole('group', { name: messageOf(MESSAGES, SCOPE_LEGEND_KEYS[group]), exact: true })
+        .getByRole('checkbox', { name: label, exact: true });
+    },
+
+    /** Check a scope group's option, by its label. */
+    async checkScope(group: CategoryScopeGroup, label: string): Promise<void> {
+      await this.scopeOption(group, label).check();
+    },
+
+    /** The Save button, whose label changes after a conflict. */
+    saveButton(): Locator {
+      return save;
+    },
+
+    /** Press Save. What it causes is the caller's to assert. */
+    async save(): Promise<void> {
+      await save.click();
+    },
+
+    /** The error summary a refused save shows. */
+    errorSummary(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.errors);
+    },
+
+    /** The banner a save over a newer version shows. */
+    conflictBanner(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.conflict);
+    },
+
+    /** The page's outcome banner. */
+    banner(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.status);
+    },
+
+    /** The Reload category button of the conflict banner. */
+    reloadButton(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.reload);
+    },
+
+    /** Press Reload category. */
+    async reload(): Promise<void> {
+      await this.reloadButton().click();
+    },
+
+    /** The read-only external id field of a category's page. */
+    externalId(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.externalId);
+    },
+
+    /** The Back to questions link. */
+    back(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.back);
+    },
+
+    /** The page's title. */
+    title(): Locator {
+      return page.getByRole('heading', { level: 1 });
+    },
+
+    /** The open dialog. A closed native dialog is not rendered, so it is never matched. */
+    dialog(): Locator {
+      return page.getByRole('dialog');
+    }
+  };
+}
+
+export type AdminQuestionCategoryPageFixture = ReturnType<typeof createAdminQuestionCategoryPage>;
 
 /**
  * A catalogue message that varies with one or more of its inputs, filled for them: the first variant each of whose conditions names the input's value or `*`.

@@ -77,11 +77,23 @@ export type QuestionListFilter = keyof typeof LIST_TEST_IDS.filter;
 export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
   back: 'admin-question-category-back',
   save: 'admin-question-category-save',
+  reload: 'admin-question-category-reload',
+  status: 'admin-question-category-status',
+  conflict: 'admin-question-category-conflict',
+  errors: 'admin-question-category-errors',
+  externalId: 'admin-question-category-external-id',
+  typeChangeConfirm: 'admin-question-category-type-change-confirm',
   type: 'admin-question-category-type',
   namePrefix: 'admin-question-category-name',
   shortNamePrefix: 'admin-question-category-short-name',
   infoPrefix: 'admin-question-category-info'
 });
+
+/** A localized field of the category page. */
+export type CategoryPageField = 'name' | 'shortName' | 'info';
+
+/** A scope group of the category page. */
+export type CategoryScopeGroup = 'elections' | 'constituencies' | 'entityTypes';
 
 /** The scope an owned question is restricted to, resolved by the hooks against the base dataset when they seed. */
 export type OwnedScope =
