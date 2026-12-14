@@ -101,7 +101,7 @@ Plans:
 - [x] 219-05-PLAN.md — dev-seed: woff2 metrics reader, branding assets (Inter bytes under a brand name), admin-client storage methods (no served change)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 219-06-PLAN.md — SSR emission: `projectThemeCss`, `ProjectTheme`, root head (theme-color from `header.background`, favicon, font links); targeted runs
+- [x] 219-06-PLAN.md — SSR emission: `projectThemeCss`, `ProjectTheme`, root head (theme-color from `header.background`, favicon, font links); targeted runs
 - [ ] 219-07-PLAN.md — `AppLogo` on `<picture>`, `ensureColors` against the project's base-300; targeted runs
 - [ ] 219-08-PLAN.md — dev-seed writer customization passes, `perm-branding` template, `e2e/base` empty customization; targeted runs
 
@@ -279,7 +279,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
-| 219. Runtime Per-Project Branding | v2.20 | 5/10 | In Progress | - |
+| 219. Runtime Per-Project Branding | v2.20 | 6/10 | In Progress | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
 | 221. Video Audit and Player Rework | v2.20 | 14/15 | In Progress|  |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
