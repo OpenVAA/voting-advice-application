@@ -1,6 +1,7 @@
-import { ensureColors } from '#lib/utils/color/ensureColors.ts';
+import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { UniversalAdapter } from './universalAdapter';
 import type { DataObjectData } from '@openvaa/data';
+import type { ContrastBackgrounds } from '#lib/utils/color/ensureColors.ts';
 import type { DataProvider, DPReturnType } from './dataProvider.type';
 import type { DPDataType } from './dataTypes';
 import type {
@@ -19,6 +20,9 @@ import type {
  * The subclasses must implement the protected `_getFoo` methods paired with each public `getFoo` method.
  */
 export abstract class UniversalDataProvider extends UniversalAdapter implements DataProvider {
+  /** The backgrounds of the project's theme, once `getAppCustomization` has read one; colours are adjusted for the build-time theme until then. */
+  #contrastBackgrounds?: ContrastBackgrounds;
+
   /////////////////////////////////////////////////////////////////////
   // PUBLIC DATA GETTERS
   /////////////////////////////////////////////////////////////////////
@@ -29,7 +33,10 @@ export abstract class UniversalDataProvider extends UniversalAdapter implements 
   }
 
   getAppCustomization(options?: GetAppCustomizationOptions): DPReturnType<'appCustomization'> {
-    return this._getAppCustomization(options);
+    return this._getAppCustomization(options).then((customization) => {
+      this.#contrastBackgrounds = contrastBackgroundsOf(customization.theme);
+      return customization;
+    });
   }
 
   getElectionData(options?: GetElectionsOptions): DPReturnType<'elections'> {
@@ -63,11 +70,11 @@ export abstract class UniversalDataProvider extends UniversalAdapter implements 
   /////////////////////////////////////////////////////////////////////
 
   /**
-   * Call `ensureColors` for all the objects in the array to ensure their contrast values.
+   * Call `ensureColors` for all the objects in the array to ensure their contrast values, on the project theme's backgrounds when `getAppCustomization` has read one.
    * @param objects
    */
   ensureColors<TData extends DataObjectData>(objects: Array<TData>): Array<TData> {
-    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color) } : o));
+    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color, this.#contrastBackgrounds) } : o));
   }
 
   /////////////////////////////////////////////////////////////////////
