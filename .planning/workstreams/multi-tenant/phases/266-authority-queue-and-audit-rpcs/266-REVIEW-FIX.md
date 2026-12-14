@@ -192,3 +192,24 @@ E2E was not run. The orchestrator runs it.
 _Fixed: 2026-12-14_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Targeted E2E after the fixes
+
+Run after `yarn db:reset` on `1d3ed0d0c`, one `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/266fix-<project> --no-db-reset --no-watch --project <project>` per project. Every run exited 0 with no `VOID-host-suspend.txt`; every count equals `266-full` (delta 0, no title changes).
+
+| Project | Passed | 266-full |
+|---|---|---|
+| invitation-contract | 16 | 16 |
+| admin-account-flows | 25 | 25 |
+| contestant-email-registration | 17 | 17 |
+| contestant-code-registration | 6 | 6 |
+| admin-contestants | 47 | 47 |
+| admin-nomination-review | 47 | 47 |
+| candidate-mail | 3 | 3 |
+| storage-cleanup | 3 | 3 |
+| voter-journey | 3 | 3 |
+| invitation-landing | 8 | 8 |
+| contestant-identity-provider | 48 | 48 |
+| bank-auth | 14 | 14 |
+
+The `contestant-identity-provider` run also ran its dependency chain (the contestant, permutation and voter projects), all passing with no failed or skipped test.
