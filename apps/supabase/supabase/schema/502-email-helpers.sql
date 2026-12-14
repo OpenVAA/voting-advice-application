@@ -9,10 +9,11 @@
 -- - 106-app-settings.sql (app_settings)
 -- - 300-auth-tables.sql (grants)
 -- - 301-auth-functions.sql (private.entity_project_id)
+-- - 512-project-settings-rpcs.sql (project_admin_contact)
 --
 -- Functions:
 -- - resolve_email_variables: the recipients, locales and template variables of a send-email request
--- - account_access_mail_settings: the default locale and mail translation overrides the account-access mails read
+-- - account_access_mail_settings: the default locale, mail translation overrides, display name and public contact the account-access mails read
 --------------------------------------------------------------------------------
 -- resolve_email_variables: resolve template variables for a set of users
 --
@@ -204,47 +205,68 @@ EXECUTE ON FUNCTION public.resolve_email_variables (uuid, uuid[], text, text) TO
 --------------------------------------------------------------------------------
 -- account_access_mail_settings: the settings the account-access mails read
 --
--- Answers `{"defaultLocale": <projects.default_locale>, "overrides": {<key>: {<locale>: <text>}}}` for a project, or NULL for an unknown project. `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. Nothing else of the customisation is answered. A project with no settings row or no overrides answers an empty `overrides` object.
+-- Answers `{"defaultLocale": <projects.default_locale>, "overrides": {<key>: {<locale>: <text>}}, "senderName": <text or null>, "adminContact": {"email": <address>} or null}` for a project, or NULL for an unknown project.
 --
--- Its one caller is the account-access Edge Function's service-role client, which reads it in the background work of an anonymous request. No API role needs it, so EXECUTE is the service role's alone; it runs with its caller's rights, which read both tables past row-level security.
+-- `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. Nothing else of the customisation is answered. A project with no settings row or no overrides answers an empty `overrides` object.
+--
+-- `senderName` and `adminContact` are what a mail of the project may carry as its sender's display name and its reply-to address; the sending address is the deployment's own. `senderName` is the stored `mail.senderName` when it is a JSON string of 1 to 64 characters, holding no control character (so no CR, LF or tab) and none of `<`, `>`, `"` and backslash, and not blank: the rule `isMailSenderName` in @openvaa/app-shared applies to the same value. Any other value is answered null, so a stored value that could break out of a From header never reaches one. `adminContact` is the answer of public.project_admin_contact: the project's explicit public contact, else null, on which the sender falls back to the deployment's static `admin.email`. It is never a project admin who opted in to support-request notifications: that function reads no address of a user.
+--
+-- Its one caller is the account-access Edge Function's service-role client, which reads it in the background work of an anonymous request. No API role needs it, so EXECUTE is the service role's alone, and the service role executes public.project_admin_contact; it runs with its caller's rights, which read both tables past row-level security.
+--
+-- PL/pgSQL rather than SQL because public.project_admin_contact is defined in 512-project-settings-rpcs.sql, after this file: a PL/pgSQL body resolves the call when it runs, where a SQL body would need the function to exist when this one is created.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.account_access_mail_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE
+CREATE OR REPLACE FUNCTION public.account_access_mail_settings (p_project_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE
 SET
   search_path = '' AS $$
-  SELECT
-    jsonb_build_object(
-      'defaultLocale', pr.default_locale,
-      'overrides', COALESCE(
-        (
-          SELECT jsonb_object_agg(o.key, o.strings)
-          FROM (
-            SELECT
-              t.key,
-              (
-                SELECT jsonb_object_agg(m.key, m.value)
-                FROM jsonb_each(t.value) m
-                WHERE jsonb_typeof(m.value) = 'string'
-              ) AS strings
-            FROM
-              public.app_settings s,
-              jsonb_each(
-                CASE
-                  WHEN jsonb_typeof(s.customization -> 'translationOverrides') = 'object' THEN s.customization -> 'translationOverrides'
-                  ELSE '{}'::jsonb
-                END
-              ) t
-            WHERE
-              s.project_id = pr.id
-              AND (t.key = 'dynamic.appName' OR t.key LIKE 'accountAccess.%')
-              AND jsonb_typeof(t.value) = 'object'
-          ) o
-          WHERE o.strings IS NOT NULL
+BEGIN
+  RETURN (
+    SELECT
+      jsonb_build_object(
+        'defaultLocale', pr.default_locale,
+        'overrides', COALESCE(
+          (
+            SELECT jsonb_object_agg(o.key, o.strings)
+            FROM (
+              SELECT
+                t.key,
+                (
+                  SELECT jsonb_object_agg(m.key, m.value)
+                  FROM jsonb_each(t.value) m
+                  WHERE jsonb_typeof(m.value) = 'string'
+                ) AS strings
+              FROM
+                public.app_settings s,
+                jsonb_each(
+                  CASE
+                    WHEN jsonb_typeof(s.customization -> 'translationOverrides') = 'object' THEN s.customization -> 'translationOverrides'
+                    ELSE '{}'::jsonb
+                  END
+                ) t
+              WHERE
+                s.project_id = pr.id
+                AND (t.key = 'dynamic.appName' OR t.key LIKE 'accountAccess.%')
+                AND jsonb_typeof(t.value) = 'object'
+            ) o
+            WHERE o.strings IS NOT NULL
+          ),
+          '{}'::jsonb
         ),
-        '{}'::jsonb
+        'senderName', (
+          SELECT n.sender_name
+          FROM public.app_settings s, LATERAL (SELECT s.settings #>> '{mail,senderName}' AS sender_name) n
+          WHERE
+            s.project_id = pr.id
+            AND jsonb_typeof(s.settings #> '{mail,senderName}') = 'string'
+            AND char_length(n.sender_name) BETWEEN 1 AND 64
+            AND n.sender_name !~ '[[:cntrl:]<>"\\]'
+            AND btrim(n.sender_name) <> ''
+        ),
+        'adminContact', public.project_admin_contact(p_project_id)
       )
-    )
-  FROM public.projects pr
-  WHERE pr.id = p_project_id;
+    FROM public.projects pr
+    WHERE pr.id = p_project_id
+  );
+END;
 $$;
 
 -- service_role only: Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.

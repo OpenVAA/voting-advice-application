@@ -423,8 +423,13 @@ SELECT
           public.account_access_mail_settings (test_id ('project_a'))
         ) k
     ),
-    ARRAY['defaultLocale', 'overrides'],
-    'CANDIDATE-MAIL: the answer has exactly the keys defaultLocale and overrides'
+    ARRAY[
+      'adminContact',
+      'defaultLocale',
+      'overrides',
+      'senderName'
+    ],
+    'CANDIDATE-MAIL: the answer has exactly the keys adminContact, defaultLocale, overrides and senderName'
   );
 
 SELECT
@@ -473,8 +478,8 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_b')),
-    '{"defaultLocale": "sv", "overrides": {}}'::jsonb,
-    'CANDIDATE-MAIL: a project with no settings row answers its own default locale and empty overrides'
+    '{"defaultLocale": "sv", "overrides": {}, "senderName": null, "adminContact": null}'::jsonb,
+    'CANDIDATE-MAIL: a project with no settings row answers its own default locale, empty overrides, and no display name or contact'
   );
 
 SELECT
