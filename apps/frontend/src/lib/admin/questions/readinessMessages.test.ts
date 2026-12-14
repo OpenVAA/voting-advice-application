@@ -30,14 +30,20 @@ describe('readinessReasonList', () => {
     expect(readinessReasonList([{ code: 'fieldMissing', field: 'short_name', locales: ['sv'] }], options())).toBe(
       `${R}.fieldMissing{"field":"adminApp.questions.fields.shortName","languages":"Svenska"}`
     );
-    const labelled = { ...options(), t: (key: string, params?: Record<string, unknown>) => (params ? t(key, params) : 'Description') };
+    const labelled = {
+      ...options(),
+      t: (key: string, params?: Record<string, unknown>) => (params ? t(key, params) : 'Description')
+    };
     expect(readinessReasonList([{ code: 'fieldMissing', field: 'info', locales: ['fi'] }], labelled)).toBe(
       `${R}.fieldMissing{"field":"description","languages":"Suomi"}`
     );
   });
 
   it('keeps a field label capitalised in a locale that capitalises nouns', () => {
-    const labelled = { ...options('lb'), t: (key: string, params?: Record<string, unknown>) => (params ? t(key, params) : 'Beschreiwung') };
+    const labelled = {
+      ...options('lb'),
+      t: (key: string, params?: Record<string, unknown>) => (params ? t(key, params) : 'Beschreiwung')
+    };
     expect(readinessReasonList([{ code: 'fieldMissing', field: 'info', locales: ['fi'] }], labelled)).toBe(
       `${R}.fieldMissing{"field":"Beschreiwung","languages":"Suomi"}`
     );

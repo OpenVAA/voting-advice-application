@@ -237,9 +237,6 @@ describe('QuestionCategorySection', () => {
     }));
     const target = render({ headerActions, nameCell });
     expect(target.querySelector('[data-testid="header-action"]')?.textContent).toBe('c1');
-    expect([...target.querySelectorAll('[data-testid="name-cell"]')].map((el) => el.textContent)).toEqual([
-      'q1',
-      'q2'
-    ]);
+    expect([...target.querySelectorAll('[data-testid="name-cell"]')].map((el) => el.textContent)).toEqual(['q1', 'q2']);
   });
 });
