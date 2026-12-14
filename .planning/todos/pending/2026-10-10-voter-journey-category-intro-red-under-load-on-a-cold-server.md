@@ -101,3 +101,30 @@ debug file records that as the one guardrail signal not run.
 ## Checked in phase 250 (2026-12-13)
 
 Checked in phase 250: not a cold-server effect (its own diagnosis names a host idle sleep and a client reload); a warm-up before the first spec does not address it; the remaining items need operator decisions.
+
+## Resolution (phase 254, 2026-12-14)
+
+Plan 254-02. **Not reproducible under induced load on a cold dev server on this host.**
+
+- Five runs, one at a time, each a fresh wrapper with its own cold dev server:
+  `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/254-02-load-<1..5> --no-db-reset --no-watch --vite-debug --project voter-journey`,
+  under eight `node -e 'for(;;){}'` busy loops on the 4-CPU host (started 60 s before the wrapper, pids
+  recorded, stopped by pid after it exited; none left). None void, all green under D-16a: 5 of 5 tests each
+  (`data-setup-base` 1, `voter-journey` 3, `data-teardown-base` 1, equal to `253-final`'s `byProject`).
+- Load while voter-journey ran (host-state.log, min / mean / max): load1 10.17-11.10 / 11.77-12.12 /
+  12.60-14.14, above 2 x nproc = 8 in every sample; psi_cpu_some_avg10 80.9-82.5 / 84.1-85.0 / 88.1-89.9.
+  Heartbeat max lateness 85-122 ms. The full journey started 21.4-22.9 s into Playwright, on the cold server,
+  and passed in 78.4-83.5 s (40-60 % slower than unloaded, 52.4 s in `254-01-A1-voter-journey`).
+- Console search, as the 2026-10-11 diagnosis did it (every `console.log` page-console attachment of each
+  run's `results.json`): 15 page consoles, `[vite] server connection lost` in none; `[vite] connecting` 24
+  times per run, the same count as the unloaded `254-01-A1-voter-journey`, so no extra reconnect; no
+  `page reload`, `server restarted` or `optimized dependencies changed` line in any `devserver.log`.
+- The slice the red run had (`--project perm-no-nomination`, beside four cold sign-ins) no longer exists in
+  `tests/playwright.config.ts`; the project chain alone was used.
+
+Consistent with the 2026-10-11 diagnosis: the red was a reload by the Vite client after a host sleep
+transition closed its socket, not load and not a cold server. The wrapper's sleep assertion covers an idle
+sleep on macOS; this Linux host has none to take (`sleep_assertion=none`) and a paused VM is voided by the
+heartbeat. The open items 1-4 above moved to
+[`2026-12-14-voter-journey-reload-operator-questions.md`](./2026-12-14-voter-journey-reload-operator-questions.md)
+(`needs_decision: yes`). This todo is closed by plan 13.
