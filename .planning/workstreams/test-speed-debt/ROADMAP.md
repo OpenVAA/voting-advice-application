@@ -38,7 +38,22 @@ The tech debt and todos v2.22 deferred or filed, taken up on the operator's requ
   4. A late session refresh always lands on the response (WR-02), proven by a test; the pre-commit hook and the repo-wide lint agree on `.mjs` and `apps/docs` files, or the measurement shows they already do
   5. The cause of the full run's slowdown from about 49 to 61 minutes is diagnosed (or ruled the host's with evidence), and the `voter-journey` category-intro red under load is diagnosed and fixed or reproduced-and-ruled with evidence
   6. Targeted E2E runs of every touched project are green, and the phase's full run is green against `253-final` with the summed deltas
-**Plans**: TBD
+**Plans**: 13 plans (sequential: one checkout, one stack)
+
+Plans:
+- [ ] 254-01-PLAN.md — diagnose the full run's slowdown (A/B on today's host); fix it if it is in the tree
+- [ ] 254-02-PLAN.md — voter-journey category-intro red: loaded cold-server runs, fix or rule with evidence
+- [ ] 254-03-PLAN.md — lint-schema names its database; examples/tools typechecked; CI prints the run's functions log
+- [ ] 254-04-PLAN.md — the 253 review info items IN-01..IN-04
+- [ ] 254-05-PLAN.md — Turbo paraglide entry: reproduce the empty catalogue, guard the build and compile
+- [ ] 254-06-PLAN.md — dev-seed dates anchored to SEED_REF_DATE (with date of birth); semantic constituency ids
+- [ ] 254-07-PLAN.md — e2e/base declares its prefix, emitted rows byte-identical
+- [ ] 254-08-PLAN.md — getLinkText through tldts with Unicode IDNs; ICU TYPE enum
+- [ ] 254-09-PLAN.md — svelte-eslint-parser bump; the no-useless-assignment disables removed
+- [ ] 254-10-PLAN.md — the prospective task state built once (taskStateWith)
+- [ ] 254-11-PLAN.md — WR-02: the handle awaits the session; unit and cold-entry E2E red first
+- [ ] 254-12-PLAN.md — pre-commit ESLint re-measured; the hook follows the workspaces' lint scopes if needed
+- [ ] 254-13-PLAN.md — records, D1/D2 todo, CI check, gates, the full run against 253-final, ledger
 
 ### Phase 255: Planning-Reference Comment Sweep and Close
 **Goal**: No comment under `apps/`, `packages/`, `tests/` or `infra/` cites a planning path, plan number, decision id or milestone tag beyond the bare `see phase N` / `see spike N` form
@@ -56,5 +71,5 @@ The tech debt and todos v2.22 deferred or filed, taken up on the operator's requ
 | 251. CI Speed and Tooling | v2.22 | 8/8 | Complete (SC6 by override; CI-only proofs owed) | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
-| 254. Milestone Code Debt | v2.22.1 | 0/? | Not started | - |
+| 254. Milestone Code Debt | v2.22.1 | 0/13 | Planned | - |
 | 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 0/? | Not started | - |
