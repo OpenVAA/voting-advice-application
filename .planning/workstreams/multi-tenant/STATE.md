@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 267-07-PLAN.md; 267-08 next
-last_updated: "2026-12-14T17:40:00.000Z"
+stopped_at: Completed 267-08-PLAN.md; 267-09 next
+last_updated: "2026-12-14T19:30:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 30
+  completed_plans: 31
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-08 of 9 (267-01 to 267-07 complete)
+Plan: 267-09 of 9 (267-01 to 267-08 complete)
 Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [█████████░] 94%
+Progress: [█████████░] 97%
 
 ## Accumulated Context
 
@@ -77,6 +77,8 @@ Progress: [█████████░] 94%
 - Decision (267-06): the feature page loads read `admitted` from `parent()`, because the `(protected)` layout answers a non-admin `{ admitted: false }` instead of throwing.
 - 2026-12-14: Phase 267 plan 07 executed (`267-07-SUMMARY.md`). `relay()` gains `RelayDeps.settingsFor`: after provider `none` it awaits the project's settings and answers 204 with nothing of the request read (headers included) when they are `undefined` or `enabled === false`; `buildEvent`/`keptVisitId` use `{ ...config, ...effectiveModes(config, projectSettings) }`; `runtime.ts` passes `settingsFor: projectAnalytics.settingsFor`. `clientErrors/runtime.ts`: provider `posthog` only, the forward reads the memo after the answer (detached, never rejects) and enqueues `$exception` only when defined and on; the error-stream line is unchanged. Docs: analytics § Per-project settings, env modes as defaults, `SMTP_FROM` + `mail.senderName`, four keys in the app-settings reference. Removed-gate (3 red) and client-error (1 red) controls seen. Only the known `labelWrap` unit red; lint, format, typechecks green. Targeted runs at `ff278e2ff`, delta 0, titles pinned: `267-07-voter-pageview-only` 1, `267-07-client-error-reporting` 5, `267-07-analytics-consent-free` 5 (7 in the run), `267-07-voter-prefs-tracking` 26 (854/854).
 - Rebase note (267-07): the base's `readSameOriginJson` preamble in `relay.ts` must come after the `settingsFor` gate; the "reads nothing of the request" unit case pins it.
+- 2026-12-14: Phase 267 plan 08 executed (`267-08-SUMMARY.md`). `SupabaseDataProvider._getAppSettings` reads `project_admin_contact` for `this.projectId` beside the row on all three branches; a valid answer sets `admin: { email }` (that member alone) last, NULL adds nothing (a readable row's stored `admin.email` stays), an error, rejection or malformed answer is logged once and leaves `admin` unset with every other member intact. Feedback, ContactSupport, `getEmailUrl` and `email.ts` unchanged. Guard: `project_admin_contact: 'requires p_project_id'`, docblock says seven values. Docs: publishers' app-settings § `admin`, static `admin.email` as fallback. 22 new/updated unit cases seen red; whole-answer-copy and guard controls red. Deviation: `supabaseAdapter.concurrency.test.ts`'s fake client gained an `rpc` (`13e714f07`). Only the known `labelWrap` unit red after it; lint, format, typechecks green. Targeted runs at `13e714f07`, delta 0, titles pinned: `267-08-voter-journey` 3, `-perm-show-feedback-survey` 6 (457/457), `-perm-closed-project` 22 (1034/1034, whole suite), `-contestant-a11y-scan` 45, `-a11y-smoke` 24.
+- Note for 267-09: every root load makes one more anonymous RPC (`project_admin_contact`); no fixture stores `admin.email`, so the full run exercises the NULL path only.
 - Deferred (267-06): a whole-repo `yarn test:unit` saw one red in `packages/dev-seed/tests/assertEnvPairRegistryGate.test.ts` (green alone), suspected race of the env-pair guard's recursive walk of `apps/frontend/src` with the frontend's parallel run; see the phase's `deferred-items.md`. Plan 267-09 should check it in its unit gate.
 - Note for 267-07: `await projectAnalytics.settingsFor(stampedProject)`; `undefined` = drop (fail closed); otherwise `effectiveProjection(deployment, settings)`, also for the client-error handler's `enabled` check. Rebase: the base changes `trackingService.svelte.ts` +21/-1 elsewhere; the `effectiveProjection(...)` member must survive.
 - Note for plans running `--project perm-closed-project`: its setup depends on every leaf, so the run is the whole suite (1034 tests, about 60 minutes here).
@@ -88,6 +90,6 @@ Progress: [█████████░] 94%
 
 ## Session Continuity
 
-Last session: 2026-12-14T17:40:00.000Z
-Stopped at: Completed 267-07-PLAN.md; 267-08 next
+Last session: 2026-12-14T19:30:00.000Z
+Stopped at: Completed 267-08-PLAN.md; 267-09 next
 Resume file: None
