@@ -129,6 +129,8 @@ The database and the admin writer carry everything an admin UI needs to administ
 - **Revoking a grant.** `revokeGrant` removes one grant of the project. A contestant editor's grant may be revoked by anyone who edits the project's contestants, a project editor's by a project admin and up, a project admin's only by an account or global admin. Nobody revokes the grant that authorises the call: such a revocation is refused with `OV106` and the grant is kept.
 - **The combined pending tasks.** `listPendingTasksAcross` reads one page of the pending tasks of many projects at once, oldest first, the same rows Pending tasks shows for one project, each with its project. It reads only the projects where the caller edits contestants; any other project, named or not, contributes nothing and is not refused. Each project in the reply says whether the caller may resolve its tasks.
 - **Creating a project and setting its status.** `createProject` creates a project in an account, closed to voters, and `setProjectStatus` makes a project active, suspended or archived. Both are for the holders of `account.manage_projects` on the account: an account admin and a global admin. A subdomain given to a new project needs the deployment's tenant zone; without one it is refused.
+- **Enabled features.** Each project has a list of enabled feature keywords. `getEnabledFeatures` reads the list of the writer's project for anyone who reads the project's structure (its editors and admins, and account and global admins); a project with no list of its own answers the deployment's default, `{llm}`, kept in the deployment's `default_features` setting. `setProjectFeatures` writes the list of a named project, or resets it to the default with `null`, and is for account and global admins alone; a project admin is refused. The keyword `llm` gates argument condensation and question info on the server: without it both form actions refuse with 403 before any work is done, and both pages answer 404.
+- **Support-ticket notifications.** `setAdminContactOptIn` lets a project admin, and only one holding a direct admin grant on the project, opt in to or out of the project's support-ticket notifications. There is no screen for it. Opting in never publishes the admin's address: it is not shown to voters or contestants and is not sent to any client. The project's public contact is its explicit `admin.email` setting, else the deployment's static one.
 
 ### The audit log
 
@@ -147,7 +149,7 @@ No user writes, changes or deletes a row.
 
 The home page, `/admin`, links to the contestants, to Pending tasks, to the questions and to the tools.
 
-Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call OpenAI through `@openvaa/llm`, with the API key from the `LLM_OPENAI_API_KEY` server variable; without it a job fails.
+Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call OpenAI through `@openvaa/llm`, with the API key from the `LLM_OPENAI_API_KEY` server variable; without it a job fails. Both tools need the `llm` keyword among the project's enabled features (see Project administration above): without it the pages answer 404 and the server refuses to start a job, and when the list cannot be read the server refuses too.
 
 ### Argument condensation
 
