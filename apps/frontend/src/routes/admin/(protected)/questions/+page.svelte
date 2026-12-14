@@ -245,6 +245,12 @@ The project's question categories in stored order, each with its questions, thei
     target?.focus();
   }
 
+  /** A toggle's action address: the list's own query followed by the action, so a submission, with or without JavaScript, lands on the list as it is filtered. */
+  const questionAction = $derived.by(() => {
+    const search = new URLSearchParams(page.url.search).toString();
+    return `?${search ? `${search}&` : ''}/setQuestionDraft`;
+  });
+
   /** The address of the list for `query`. */
   function hrefOf(query: QuestionListQuery): string {
     return listHref(page.url.pathname, serializeQuestionListQuery(query));
@@ -260,7 +266,7 @@ The project's question categories in stored order, each with its questions, thei
 
 {#snippet questionToggle(question: AdminQuestionRow)}
   {@const notReady = isQuestionNotReady(question)}
-  <form method="POST" action="?/setQuestionDraft" use:enhance={submitQuestion(question.id)} class="contents">
+  <form method="POST" action={questionAction} use:enhance={submitQuestion(question.id)} class="contents">
     <input type="hidden" name="id" value={question.id} />
     <input type="hidden" name="draft" value={question.draft ? 'false' : 'true'} />
     <Button

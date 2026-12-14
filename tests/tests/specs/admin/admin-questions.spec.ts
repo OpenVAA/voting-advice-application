@@ -353,6 +353,7 @@ test.describe("the Admin App's question list", () => {
     await expect(list.rowsNamed(name)).toHaveCount(1);
     await list.toggleQuestion(name);
     await expect(list.rowsNamed(name)).toHaveCount(0, { timeout: TIMEOUTS.page });
+    await list.expectQuery({ status: 'draft' });
     await list.expectFocused(list.heading(list.section(owned.categories['cat-a'])));
     await expect(list.banner()).toContainText(
       `${fillMessage(messageOf(MESSAGES, 'publish.questionDoneHidden'), { question: name })} ${messageOf(MESSAGES, 'list.leftFilter')}`

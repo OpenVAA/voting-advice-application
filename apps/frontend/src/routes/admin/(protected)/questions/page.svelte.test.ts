@@ -27,6 +27,7 @@ const context = {
 
 const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
+  url: new URL('http://localhost/admin/questions'),
   invalidateAll: vi.fn(async () => undefined),
   /** The enhance callback of each enhanced form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
@@ -39,7 +40,13 @@ vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto, invalidateAll: mocks.invalidateAll }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/questions') } }));
+vi.mock('$app/state', () => ({
+  page: {
+    get url() {
+      return mocks.url;
+    }
+  }
+}));
 vi.mock('$app/forms', () => ({
   applyAction: vi.fn(),
   deserialize: (text: string) => JSON.parse(text),
@@ -131,6 +138,7 @@ afterEach(() => {
   mocks.goto.mockClear();
   mocks.invalidateAll.mockClear();
   mocks.enhanced.length = 0;
+  mocks.url = new URL('http://localhost/admin/questions');
   vi.unstubAllGlobals();
 });
 
@@ -445,6 +453,16 @@ describe('publishing on the questions list page', () => {
     expect(rowToggle(target, 'q2')).toBe(toggle);
     expect(toggle.textContent?.trim()).toBe(`${Q}.unpublish.question`);
     expect(document.activeElement).toBe(toggle);
+  });
+
+  it('posts a toggle to an action address that keeps the filters, so the list it lands on is the filtered one', () => {
+    const plain = render();
+    expect(rowToggle(plain, 'q2').closest('form')?.getAttribute('action')).toBe('?/setQuestionDraft');
+    mocks.url = new URL('http://localhost/admin/questions?status=draft&categoryType=opinion');
+    const filtered = render({ query: { status: 'draft', categoryType: 'opinion' } });
+    expect(rowToggle(filtered, 'q2').closest('form')?.getAttribute('action')).toBe(
+      '?status=draft&categoryType=opinion&/setQuestionDraft'
+    );
   });
 
   it('moves focus to the category heading and says so when a filter takes the question out of the list', async () => {
