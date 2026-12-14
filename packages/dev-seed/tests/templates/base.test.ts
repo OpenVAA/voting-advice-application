@@ -20,12 +20,34 @@ import { baseTemplate } from '../../src/templates/e2e/base';
 
 type FragmentView = { fixed?: Array<Record<string, unknown>>; count?: number };
 
+const seededFragments = new Map<string, FragmentView>();
+
+/** The fragment with each fixed row under the id it is seeded with: the template's prefix followed by the row's own `external_id`. Built once per table, so a row is the same object on every read. */
 function fragmentOf(table: string): FragmentView | undefined {
+  const cached = seededFragments.get(table);
+  if (cached) return cached;
   const val = (baseTemplate as unknown as Record<string, unknown>)[table];
   if (val && typeof val === 'object' && !Array.isArray(val) && 'fixed' in (val as object)) {
-    return val as FragmentView;
+    const fragment = val as FragmentView;
+    const seeded = {
+      ...fragment,
+      fixed: fragment.fixed?.map((row) =>
+        typeof row.external_id === 'string'
+          ? { ...row, external_id: `${baseTemplate.externalIdPrefix ?? ''}${row.external_id}` }
+          : row
+      )
+    };
+    seededFragments.set(table, seeded);
+    return seeded;
   }
   return undefined;
+}
+
+/** The template with every fixed row under the id it is seeded with. */
+function seededTemplate(): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.keys(baseTemplate).map((key) => [key, fragmentOf(key) ?? baseTemplate[key as keyof typeof baseTemplate]])
+  );
 }
 
 function fixedOf(table: string): Array<Record<string, unknown>> {
@@ -126,8 +148,8 @@ describe('baseTemplate — shape + schema validation', () => {
     expect(baseTemplate.generateTranslationsForAllLocales).toBe(false);
   });
 
-  it('sets externalIdPrefix: "" so literal test- ids pass through unchanged', () => {
-    expect(baseTemplate.externalIdPrefix).toBe('');
+  it('sets externalIdPrefix: "test-e2e-base-", which the generators prepend to every fixed row id', () => {
+    expect(baseTemplate.externalIdPrefix).toBe('test-e2e-base-');
   });
 
   it('sets a numeric seed for determinism', () => {
@@ -480,7 +502,7 @@ describe("baseTemplate — the six rows reserved for the registration, recovery 
   it.each(RESERVED_ROWS)(
     '$id is named once in the whole template, so no nomination, answer or other row refers to it and it can never be public',
     ({ id }) => {
-      expect(JSON.stringify(baseTemplate).split(`"${id}"`).length - 1).toBe(1);
+      expect(JSON.stringify(seededTemplate()).split(`"${id}"`).length - 1).toBe(1);
     }
   );
 
