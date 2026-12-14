@@ -156,6 +156,8 @@ The frontend server reads these when it starts; none is `PUBLIC_`, so none reach
 | `ANALYTICS_POSTHOG_HOST`      | The PostHog host events are forwarded to, an `https` origin.                                                                                               | The PostHog EU cloud, `https://eu.i.posthog.com` | Task environment, `value`     |
 | `ANALYTICS_FLUSH_INTERVAL_MS` | How often queued events are handed to the provider, in milliseconds, an integer from 500 to 600000. An invalid value refuses start and names the variable. | `2000`                                           | Task environment, `value`     |
 
+`ANALYTICS_CONSENT_MODE` and `ANALYTICS_VISIT_ID_MODE` are the deployment's defaults. A project that stores `analytics.consentMode` or `analytics.visitIdMode` in its [app settings](/developers-guide/configuration/app-settings) uses its own value instead, and a project that stores `analytics.enabled` as `false` sends nothing to the provider, whatever the provider is. A project cannot turn analytics on where `ANALYTICS_PROVIDER` is `none`. See [Per-project settings](/developers-guide/configuration/analytics#per-project-settings).
+
 ## Logging and diagnostics
 
 | Variable                 | What it does                                                                                                                                                                                                                            | Read by                              | When unset                                               | Set in a deployment                        |
@@ -181,7 +183,7 @@ On the AWS path these are off until the AWS root sets `identity_provider_type` a
 The functions read these from the secrets of the Supabase project, which the Supabase Terraform module writes, and locally from their own `.env`. The root `.env` carries them too, for serving a function directly against the root file, as the comments in `.env.example` describe.
 
 - `SITE_URL`: the site origin of the sign-in links `account-access` mails. There is no fallback. The module sets it to the deployment's public origin.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`: the mail server and sender that `send-email` and `account-access` use (the local email testing server in the template). Each is required; a function without one refuses to send.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`: the mail server and sender that `send-email` and `account-access` use (the local email testing server in the template). Each is required; a function without one refuses to send. `SMTP_FROM` is the one sender address of every project. A project's display name for it is not an environment variable: it is stored in the project's settings as `mail.senderName` (see [App settings](/developers-guide/configuration/app-settings)) and answered by `account_access_mail_settings` with the project's other mail settings.
 - `SMTP_USER`, `SMTP_PASS`: the mail server's user name and password, sent when set.
 - `PUBLIC_PROJECT_ID`: read by `account-access` and `send-email`; see [`PUBLIC_PROJECT_ID`](#public_project_id).
 
