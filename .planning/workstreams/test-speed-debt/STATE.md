@@ -1,44 +1,65 @@
 ---
 workstream: test-speed-debt
+gsd_state_version: 1.0
 milestone: v2.22.1
+milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
+current_phase: 254
+current_plan: 254-02
 status: executing
+stopped_at: Completed 254-01-PLAN.md
+last_updated: "2026-12-14T19:01:54.365Z"
+last_activity: 2026-12-14
+progress:
+  total_phases: 2
+  completed_phases: 0
+  total_plans: 13
+  completed_plans: 1
+  percent: 8
 ---
 
 # Project State
 
 ## Current Position
-**Status:** v2.22.1 follow-up: phase 254 planned (13 plans, sequential), ready to execute
+
+**Status:** v2.22.1 follow-up: phase 254 executing, plan 01 of 13 complete
 **Current Phase:** 254
 **Last Activity:** 2026-12-14
-**Last Activity Description:** Milestone v2.22 completed and archived (audit `passed`; `.planning/milestones/v2.22-ROADMAP.md`, `v2.22-MILESTONE-AUDIT.md`, `v2.22-phases/`; entry at the top of `.planning/MILESTONES.md`)
+**Last Activity Description:** Plan 254-01 complete: the full-run slowdown is the host's (A-B-A, see below)
 
 ## Branch and Base
+
 **Branch:** `feat/test-speed-and-debt`
 **Base:** `akita-ship-wip` at `cf200e601`, rebased onto it 2026-12-14 on the operator's request (no merge commits; tree byte-identical to the pre-rebase tip, which is kept locally as `backup/test-speed-pre-rebase`)
 **Restack note:** v2.20 (`feat/voter-production-readiness`) and v2.21 (`feat/admin-content-editing`) branch from `e74373e8` and will restack onto the akita tip; rebase this branch with `git rebase --onto <new-base> b300f161f` when akita moves, and record the new base here.
 
 ## Coordination
+
 - Claimed elsewhere, not taken here: the 12 todos v2.20 and v2.21 claim, and the 7 the akita review claims or partly covers (see the prioritisation Sheet's "Worked on elsewhere" column).
 - No migration is planned; any that becomes necessary re-checks its number against v2.20, v2.21 and akita.
 
 ## Base update (done 2026-12-13)
+
 Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so the published branch was not rewritten; the tree equals the rebased one). Reference full run: `tests/e2e-runs/250-rebased-ref`, 1029/1029, 49.9 min.
 
 ### Before the merge
+
 `akita-ship-wip` moved to `42560169a` (48 commits, the retro review's fixes, 767 files) while plan 250-04 was mid-verification. Phase 250 stays on `b300f161f` so its final full run is judged against `250-baseline` on the same base. Right after phase 250 closes, rebase onto the then-current `akita-ship-wip` and make a full run there; that run is the reference for phases 251-253. A trial merge shows one conflict, `tests/tests/fixtures/voter/voter-journey.fixture.ts`: akita's A11Y fix turned the election accordion's `option` roles into `button`, which plan 250-04's walk pin must follow.
 
 ## Progress
+
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** N/A
+**Current Plan:** 254-02
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
+
 - 2026-12-14: v2.22.1 follow-up opened on the operator's request: phases 254 (code debt) and 255 (planning-reference sweep and close). Phase numbers 260-267 are taken by `feat/multi-tenant-foundations`; 254-259 are free.
 - 2026-12-13: Workstream created by `/gsd-progress --do` (new workstream route) with phases 250 (test speed), 251 (CI speed and tooling), 252 (bug fixes), 253 (debt, test hardening, close).
 
 ## Session Continuity
-**Stopped At:** Milestone v2.22 completed and archived
+
+**Stopped At:** Completed 254-01-PLAN.md
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -46,7 +67,9 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-14: Phase 252 complete. 10 bug todos closed (dev-seed external_id, SUPABASE_URL, multi-choice bounds; account-access unset-variable log and SMTP pre-check; pgTAP project scoping; selector sort order; Drawer isOpen; override warn; the cold /results server crash on an expired session; intro step list; confirm-page early press). 4 deferred for v2.20 overlap. Full E2E `252-final-2` 1033/1033, 49.0 min. Review: 7 of 9 fixed (confirm page now works when the bundle fails, +1 invitation-landing test); WR-02 (expired-session refresh, needs decision) and WR-05 (stale voter selectable flags) left as todos. The container restarted mid-phase; stale raw-table DROP rules for the old Docker bridge blocked storage/rest and were removed.
 - 2026-12-14: Phase 253 complete. Test hardening (reach proof on the pathname, exact required badge, anon RLS guard scoped and error-checked, dev-seed portraits only for written candidates), tech debt (dataWriter nullability, closedReasonOf, listedElections, one catalogue reader), the Edge Functions tree lint-clean and in lint:check. The voter selectable-flags bug did not reproduce. Merged akita-ship-wip cf200e601 (stack slots, VoiceOver opt-in). `253-rebased-ref` and `253-final` both 1034/1034, identical; against 252-final-2 only invitation-landing +1. Both runs took about 61 min (49.6 before); the slowdown predates the merge and followed the container restart. 39 todos closed across the milestone.
 - 2026-12-14: Milestone v2.22 completed and archived. Audit `passed` (21/21 success criteria; 27 tech-debt items, none blocking). Roadmap, audit and phase directories moved to `.planning/milestones/`; the `MILESTONES.md` entry and a `PROJECT.md` section added; this roadmap collapsed to its milestone line. Owed by CI: Phase 251's four CI-only proofs. No tag.
+- 2026-12-14: Plan 254-01 complete. Slowdown verdict: host. A-B-A `--project` runs (contestant-journey, voter-journey, admin-access with its 872-test chain), head vs `6b3445e76`: B / A mean 1.044, 1.022, 0.937 on project busy time, all within 10 %, none noisy. The old tree itself runs 1.09-1.19x slower per test today than in `252-final-2` at the same load; both slow full runs and every run since fall in the boot that followed the container restart. Read the phase's full run against about 1.2 x 49.0 min; repeat the host snapshot first.
 
 ## Operator Next Steps
+
 - Watch the first CI runs of this branch for Phase 251's owed proofs (Yarn cache saved then restored, a green consolidated sql-lint, e2e-visual inside 15 min with `--no-restore`, the dedupe and link-check steps green on a pull request).
 - Start the next milestone of this workstream with /gsd-new-milestone, if any.

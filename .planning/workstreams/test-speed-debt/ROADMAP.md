@@ -41,7 +41,7 @@ The tech debt and todos v2.22 deferred or filed, taken up on the operator's requ
 **Plans**: 13 plans (sequential: one checkout, one stack)
 
 Plans:
-- [ ] 254-01-PLAN.md — diagnose the full run's slowdown (A/B on today's host); fix it if it is in the tree
+- [x] 254-01-PLAN.md — diagnose the full run's slowdown (A/B on today's host); fix it if it is in the tree
 - [ ] 254-02-PLAN.md — voter-journey category-intro red: loaded cold-server runs, fix or rule with evidence
 - [ ] 254-03-PLAN.md — lint-schema names its database; examples/tools typechecked; CI prints the run's functions log
 - [ ] 254-04-PLAN.md — the 253 review info items IN-01..IN-04
@@ -71,5 +71,5 @@ Plans:
 | 251. CI Speed and Tooling | v2.22 | 8/8 | Complete (SC6 by override; CI-only proofs owed) | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
-| 254. Milestone Code Debt | v2.22.1 | 0/13 | Planned | - |
+| 254. Milestone Code Debt | v2.22.1 | 1/13 | In Progress | - |
 | 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 0/? | Not started | - |
