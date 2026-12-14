@@ -46,7 +46,9 @@ function render(props: Partial<ReorderControlsProps> = {}) {
     unmount(component);
     target.remove();
   });
-  const button = (direction: 'up' | 'down') => target.querySelector<HTMLButtonElement>(`[data-move="${direction}"]`)!;
+  function button(direction: 'up' | 'down'): HTMLButtonElement {
+    return target.querySelector<HTMLButtonElement>(`[data-move="${direction}"]`)!;
+  }
   return { target, onmove, up: button('up'), down: button('down') };
 }
 
