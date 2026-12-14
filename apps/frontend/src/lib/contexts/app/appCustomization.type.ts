@@ -1,3 +1,4 @@
+import type { FontFallbackFace, FontStyle, ResolvedTheme } from '@openvaa/app-shared';
 import type { Image } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -29,4 +30,55 @@ export type AppCustomization = {
    * An `Array` of FAQs for the Contestant App.
    */
   contestantAppFAQ?: Array<{ question: string; answer: string }>;
+  /**
+   * The project's palette in both schemes, derived on read from the stored theme. Absent when none is stored or the stored one failed its schema or contrast check, in which case the build-time theme applies.
+   */
+  theme?: ResolvedTheme;
+  /**
+   * The project's font, its storage paths resolved to URLs. Absent when none is stored or the stored one failed its schema.
+   */
+  font?: ResolvedFont;
+  /**
+   * The project's favicon, with an optional dark-scheme variant.
+   */
+  favicon?: Image;
 };
+
+/**
+ * One `@font-face` of an uploaded project font.
+ */
+export interface ResolvedFontFace {
+  /** The public URL of the woff2 file. */
+  url: string;
+  /** The static weight, or the range of a variable face. */
+  weight: number | { min: number; max: number };
+  /** Whether the face is italic. */
+  italic: boolean;
+}
+
+/**
+ * A project font ready for the page head: either uploaded faces with the URL to preload and a size-matched local fallback face, or a third-party stylesheet to link.
+ */
+export type ResolvedFont =
+  | {
+      source: 'upload';
+      /** The family name the faces are declared under. */
+      family: string;
+      /** Whether the font is a sans or a serif. */
+      style: FontStyle;
+      /** The faces to declare. */
+      faces: Array<ResolvedFontFace>;
+      /** The URL of the normal-style regular face, preloaded. */
+      preloadUrl: string;
+      /** The local fallback face sized to the font's metrics. */
+      fallback: FontFallbackFace;
+    }
+  | {
+      source: 'stylesheet';
+      /** The family name the stylesheet declares. */
+      family: string;
+      /** Whether the font is a sans or a serif. */
+      style: FontStyle;
+      /** The `https:` URL of the stylesheet. */
+      stylesheetUrl: string;
+    };
