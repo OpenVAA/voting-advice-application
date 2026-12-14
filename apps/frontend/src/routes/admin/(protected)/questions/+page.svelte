@@ -10,17 +10,20 @@ The project's question categories in stored order, each with its questions, thei
 - A project with no category says so; filters that match nothing say so with Clear filters; a list that could not be read says so instead of the filters and the list; answer counts that could not be read are said to be unavailable and the list is still shown.
 - Each question row has one publish toggle, Publish while the question is a draft and Unpublish otherwise; the label and icon flip on the same element, so focus stays on it. A draft that is not ready keeps its Publish focusable but disabled, described by its readiness line. The toggle posts to `?/setQuestionDraft`, which works without JavaScript; with it, the list reloads and the outcome is announced.
 - Each category header has one toggle, Publish category or Unpublish category, disabled with the category's readiness line while the category is a draft that is not ready. It opens a dialog stating the consequence: how many questions publishing makes visible and how many drafts stay hidden, or that voters stop seeing the category. A refusal stays inside the dialog.
+- Each question row has Delete. When the answer counts are known it opens a danger dialog naming how many answers the delete removes, offering Unpublish instead for a published question, and asking for the question's external id, or its name in the default locale when it has none, before Delete question can be pressed. When the counts are unknown it opens a dialog that says so and can only unpublish the question or close: no delete can be confirmed without the counts.
+- Each category header has Delete category, always enabled. For an empty category it opens a danger dialog that deletes it; for a category that still holds questions it opens a dialog explaining why it cannot be deleted, with one Close. A category that gained a question after the page was loaded is refused by the database, and the refusal is explained in the alert banner.
+- After a question is deleted focus moves to its category heading, and after a category is deleted to the next category's heading; in either case to the total line when that heading is not listed.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
 -->
 
 <script lang="ts">
   import { tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
-  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
+  import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
   import { buildQuestionList } from '#lib/admin/questions/listModel.ts';
   import {
@@ -104,6 +107,29 @@ The project's question categories in stored order, each with its questions, thei
   let focusAfterDialog: HTMLElement | undefined;
   /** The questions whose toggle has posted and not yet been answered. */
   const sending = new Set<string>();
+
+  /** The question whose delete dialog is open: its name, the phrase to type, its answer counts (null when unknown), whether it is a draft and its category. */
+  let pendingDelete = $state<{
+    id: string;
+    name: string;
+    phrase: string;
+    counts: { candidates: number; organizations: number } | null;
+    isDraft: boolean;
+    categoryId: string;
+  } | null>(null);
+  let deleteDialog = $state<ConfirmDialog | undefined>();
+  let countsUnknownDialog = $state<AdminDialog | undefined>();
+  /** A refusal of a write made from a delete dialog, shown inside it. */
+  let deleteError = $state('');
+  /** Whether Unpublish instead has posted and not yet been answered. */
+  let unpublishing = $state(false);
+
+  /** The category whose delete dialog, or not-deletable dialog, is open, with how many questions it holds. */
+  let pendingCategoryDelete = $state<{ id: string; name: string; count: number } | null>(null);
+  let deleteCategoryDialog = $state<ConfirmDialog | undefined>();
+  let notDeletableDialog = $state<AdminDialog | undefined>();
+
+  const countsUnknownReasonId = $props.id();
 
   const questionById = $derived(new Map(data.questions.map((question) => [question.id, question])));
 
@@ -238,7 +264,122 @@ The project's question categories in stored order, each with its questions, thei
     focusAfterDialog = left ? totalLine : undefined;
   }
 
-  /** Once a category dialog has closed: focus the total line when the category left the list, its opener being gone. */
+  /** Post a form action through `fetch`, answering null when the request itself failed. */
+  async function postAction(action: string, fields: Record<string, string>): Promise<ActionResult | null> {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.set(key, value);
+    try {
+      const response = await fetch(`?/${action}`, { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } });
+      return deserialize(await response.text());
+    } catch {
+      return null;
+    }
+  }
+
+  /** The heading of a category when it is listed, else the total line. */
+  function headingOrTotal(categoryId: string | undefined): HTMLElement | undefined {
+    return (
+      (categoryId && isCategoryListed(categoryId) && document.getElementById(`${categoryId}-heading`)) || totalLine
+    );
+  }
+
+  /** Open a question's delete dialog, or, when its answer counts are unknown, the dialog that says it cannot be deleted now. */
+  async function openDelete(id: string): Promise<void> {
+    const question = questionById.get(id);
+    if (!question) return;
+    const counts = data.counts?.[id] ?? null;
+    pendingDelete = {
+      id,
+      name: questionNameOf(question),
+      phrase:
+        question.external_id ||
+        displayName(question.name, locales[0], locales[0]) ||
+        t('adminApp.questions.question.untitled'),
+      counts,
+      isDraft: question.draft,
+      categoryId: question.category_id
+    };
+    deleteError = '';
+    focusAfterDialog = undefined;
+    status = null;
+    await tick();
+    (counts ? deleteDialog : countsUnknownDialog)?.openModal();
+  }
+
+  /** Delete the question of the open dialog. A refusal is returned, which keeps the dialog open and shows it. */
+  async function confirmDelete(): Promise<string | void> {
+    const pending = pendingDelete;
+    if (!pending) return;
+    const result = await postAction('deleteQuestion', { id: pending.id });
+    if (!result || result.type !== 'success' || result.data?.type !== 'done')
+      return t('adminApp.questions.errors.writeFailed');
+    await invalidateAll();
+    await tick();
+    status = { text: t('adminApp.questions.delete.questionDone', { question: pending.name }), error: false };
+    focusAfterDialog = headingOrTotal(pending.categoryId);
+  }
+
+  /** Unpublish the question of the open delete dialog instead of deleting it, then close the dialog. A refusal is shown inside the dialog. */
+  async function unpublishInstead(): Promise<void> {
+    const pending = pendingDelete;
+    if (!pending || unpublishing) return;
+    unpublishing = true;
+    deleteError = '';
+    try {
+      const result = await postAction('setQuestionDraft', { id: pending.id, draft: 'true' });
+      if (!result || result.type !== 'success' || result.data?.type !== 'done') {
+        deleteError = result ? refusalOf(result, pending.name) : t('adminApp.questions.errors.writeFailed');
+        return;
+      }
+      await invalidateAll();
+      await tick();
+      const left = filtered && !isQuestionListed(pending.id);
+      status = {
+        text: outcomeText(t('adminApp.questions.unpublish.questionDone', { question: pending.name }), left),
+        error: false
+      };
+      focusAfterDialog = left ? headingOrTotal(pending.categoryId) : undefined;
+    } finally {
+      unpublishing = false;
+    }
+    (pending.counts ? deleteDialog : countsUnknownDialog)?.closeModal();
+  }
+
+  /** Open an empty category's delete dialog, or, for one that still holds questions, the dialog that explains why it cannot be deleted. */
+  async function openCategoryDelete(id: string): Promise<void> {
+    const category = data.categories.find((candidate) => candidate.id === id);
+    if (!category) return;
+    const count = (questionsByCategory.get(id) ?? []).length;
+    pendingCategoryDelete = { id, name: categoryNameOf(category), count };
+    focusAfterDialog = undefined;
+    status = null;
+    await tick();
+    (count > 0 ? notDeletableDialog : deleteCategoryDialog)?.openModal();
+  }
+
+  /** Delete the category of the open dialog. A `notEmpty` refusal closes the dialog and is explained in the alert banner; any other refusal is returned and shown inside the dialog. */
+  async function confirmCategoryDelete(): Promise<string | void> {
+    const pending = pendingCategoryDelete;
+    if (!pending) return;
+    const ids = list.sections.map((section) => section.category.id);
+    const nextId = ids[ids.indexOf(pending.id) + 1];
+    const result = await postAction('deleteCategory', { id: pending.id });
+    if (result?.type === 'failure' && result.status === 422 && result.data?.reason === 'notEmpty') {
+      await invalidateAll();
+      await tick();
+      const count = (questionsByCategory.get(pending.id) ?? []).length;
+      status = { text: t('adminApp.questions.delete.categoryBlockedBody', { count }), error: true };
+      return;
+    }
+    if (!result || result.type !== 'success' || result.data?.type !== 'done')
+      return t('adminApp.questions.errors.writeFailed');
+    await invalidateAll();
+    await tick();
+    status = { text: t('adminApp.questions.delete.categoryDone', { category: pending.name }), error: false };
+    focusAfterDialog = headingOrTotal(nextId);
+  }
+
+  /** Once a dialog has closed: focus the element a write chose, its opener being gone or no longer the place to be. */
   function handleDialogClose(): void {
     const target = focusAfterDialog;
     focusAfterDialog = undefined;
@@ -264,7 +405,7 @@ The project's question categories in stored order, each with its questions, thei
   }
 </script>
 
-{#snippet questionToggle(question: AdminQuestionRow)}
+{#snippet rowActions(question: AdminQuestionRow)}
   {@const notReady = isQuestionNotReady(question)}
   <form method="POST" action={questionAction} use:enhance={submitQuestion(question.id)} class="contents">
     <input type="hidden" name="id" value={question.id} />
@@ -281,9 +422,18 @@ The project's question categories in stored order, each with its questions, thei
       aria-describedby="{question.id}-name"
       data-testid="admin-questions-row-visibility" />
   </form>
+  <Button
+    type="button"
+    color="warning"
+    class="w-auto"
+    icon="trash"
+    text={t('adminApp.questions.delete.question')}
+    aria-describedby="{question.id}-name"
+    onclick={() => openDelete(question.id)}
+    data-testid="admin-questions-row-delete" />
 {/snippet}
 
-{#snippet categoryToggle(category: AdminQuestionCategoryRow)}
+{#snippet headerActions(category: AdminQuestionCategoryRow)}
   {@const notReady = isCategoryNotReady(category)}
   <Button
     id="{category.id}-visibility"
@@ -295,6 +445,14 @@ The project's question categories in stored order, each with its questions, thei
     aria-describedby="{category.id}-heading"
     onclick={() => openCategoryDialog(category.id)}
     data-testid="admin-questions-category-visibility" />
+  <Button
+    color="warning"
+    class="w-auto"
+    icon="trash"
+    text={t('adminApp.questions.category.delete')}
+    aria-describedby="{category.id}-heading"
+    onclick={() => openCategoryDelete(category.id)}
+    data-testid="admin-questions-category-delete" />
 {/snippet}
 
 {#snippet clearFilters()}
@@ -423,8 +581,8 @@ The project's question categories in stored order, each with its questions, thei
               {section}
               categoryQuestions={questionsByCategory.get(section.category.id) ?? []}
               counts={data.counts}
-              headerActions={categoryToggle}
-              rowActions={questionToggle} />
+              {headerActions}
+              {rowActions} />
           {/each}
         </div>
       {/if}
@@ -455,4 +613,93 @@ The project's question categories in stored order, each with its questions, thei
     confirmTestId="admin-questions-unpublish-category-confirm">
     <p>{t('adminApp.questions.unpublish.categoryBody', { count: pendingCategory?.count ?? 0 })}</p>
   </ConfirmDialog>
+
+  <!-- bind: keep — deleteDialog is a $state single ref; opened from a row's Delete -->
+  <ConfirmDialog
+    bind:this={deleteDialog}
+    tone="danger"
+    title={t('adminApp.questions.delete.questionTitle', { question: pendingDelete?.name ?? '' })}
+    confirmLabel={t('adminApp.questions.delete.questionConfirm')}
+    typeToConfirm={pendingDelete?.phrase}
+    pending={unpublishing}
+    error={deleteError}
+    onConfirm={confirmDelete}
+    onClose={handleDialogClose}
+    confirmTestId="admin-questions-delete-confirm">
+    {#if pendingDelete}
+      <DeleteQuestionBody
+        counts={pendingDelete.counts}
+        isDraft={pendingDelete.isDraft}
+        reasonId={countsUnknownReasonId}
+        pending={unpublishing}
+        onUnpublishInstead={unpublishInstead} />
+    {/if}
+  </ConfirmDialog>
+
+  <!-- bind: keep — countsUnknownDialog is a $state single ref; opened from a row's Delete while the answer counts are unknown -->
+  <AdminDialog
+    bind:this={countsUnknownDialog}
+    title={t('adminApp.questions.delete.questionTitle', { question: pendingDelete?.name ?? '' })}
+    pending={unpublishing}
+    error={deleteError}
+    onClose={handleDialogClose}
+    data-testid="admin-questions-delete-counts-unknown">
+    {#if pendingDelete}
+      <DeleteQuestionBody
+        counts={null}
+        isDraft={pendingDelete.isDraft}
+        reasonId={countsUnknownReasonId}
+        showUnpublishButton={false}
+        onUnpublishInstead={unpublishInstead} />
+    {/if}
+    {#snippet actions()}
+      <div class="gap-sm flex w-full flex-col items-center">
+        {#if pendingDelete && !pendingDelete.isDraft}
+          <Button
+            type="button"
+            icon="hide"
+            text={t('adminApp.questions.delete.unpublishInstead')}
+            loading={unpublishing}
+            onclick={unpublishInstead}
+            data-testid="admin-questions-delete-unpublish-instead" />
+        {/if}
+        <Button
+          type="button"
+          variant="main"
+          text={t('common.close')}
+          onclick={() => countsUnknownDialog?.closeModal()}
+          data-testid="admin-questions-delete-counts-unknown-close" />
+      </div>
+    {/snippet}
+  </AdminDialog>
+
+  <!-- bind: keep — deleteCategoryDialog is a $state single ref; opened from an empty category's Delete category -->
+  <ConfirmDialog
+    bind:this={deleteCategoryDialog}
+    tone="danger"
+    title={t('adminApp.questions.delete.categoryTitle', { category: pendingCategoryDelete?.name ?? '' })}
+    confirmLabel={t('adminApp.questions.delete.categoryConfirm')}
+    onConfirm={confirmCategoryDelete}
+    onClose={handleDialogClose}
+    confirmTestId="admin-questions-delete-category-confirm">
+    <p>{t('adminApp.questions.delete.categoryBody')}</p>
+  </ConfirmDialog>
+
+  <!-- bind: keep — notDeletableDialog is a $state single ref; opened from the Delete category of a category that holds questions -->
+  <AdminDialog
+    bind:this={notDeletableDialog}
+    title={t('adminApp.questions.delete.categoryBlockedTitle', { category: pendingCategoryDelete?.name ?? '' })}
+    data-testid="admin-questions-category-not-deletable">
+    <p>{t('adminApp.questions.delete.categoryBlockedBody', { count: pendingCategoryDelete?.count ?? 0 })}</p>
+    {#snippet actions()}
+      <div class="flex w-full flex-col items-center">
+        <Button
+          type="button"
+          variant="main"
+          text={t('common.close')}
+          onclick={() => notDeletableDialog?.closeModal()}
+          data-testid="admin-questions-category-not-deletable-close" />
+      </div>
+    {/snippet}
+  </AdminDialog>
 </MainContent>
