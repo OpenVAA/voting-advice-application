@@ -6,8 +6,11 @@
  * A project's settings are read at most once per window. The first call for a project waits for its first read up to a bound, later calls answer the cached value at once and refresh it in the background, and a failed refresh keeps the last good value.
  */
 import { log } from '@openvaa/app-shared';
+import { SETTINGS_PARSE_FAILURE_MESSAGE } from '#lib/api/adapters/supabase/utils/parseFailureMessages.ts';
+import { reportParseFailure } from '#lib/api/adapters/supabase/utils/parseOutcome.ts';
 import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
+import type { ParseIssue } from '#lib/api/adapters/supabase/utils/parseOutcome.type.ts';
 
 /**
  * How long the first call for a project waits for that project's first read. A slow first read on a loaded host delays the project's first batch rather than dropping it; only a read that exceeds this bound is treated as failed for the waiting caller, and its late answer serves the next call.
@@ -113,8 +116,34 @@ export function createProjectAnalyticsSource({
   };
 }
 
+/**
+ * Wrap a read that answers a project's settings with the issues of what its parse refused, so that each project's refusal is reported once for each change rather than on every read.
+ *
+ * A read whose issues equal the last ones reported for the project reports nothing; a clean read forgets them, so a refusal that comes back is reported again.
+ * @param readSettings - Read one project's settings and the issues of what was refused.
+ * @param report - Report one project's refusal. Default: a parse-failure record under the settings message, which carries the refused paths and never a stored value.
+ * @returns A read that answers the settings alone.
+ */
+export function createReportingRead(
+  readSettings: (project: string) => Promise<{ settings: ProjectAnalyticsSettings; issues: Array<ParseIssue> }>,
+  report: (project: string, issues: Array<ParseIssue>) => void = (_project, issues) =>
+    reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false)
+): (project: string) => Promise<ProjectAnalyticsSettings> {
+  const lastReported = new Map<string, string>();
+  return async (project) => {
+    const { settings, issues } = await readSettings(project);
+    const signature = JSON.stringify(issues);
+    if (signature !== (lastReported.get(project) ?? '[]')) {
+      if (issues.length > 0) report(project, issues);
+      lastReported.set(project, signature);
+    }
+    return settings;
+  };
+}
+
 /** This server's memo of each project's analytics settings, read with the anonymous client. */
 export const projectAnalytics = createProjectAnalyticsSource({
-  read: (project) =>
+  read: createReportingRead((project) =>
     createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }) }).getPublicAnalyticsSettings(project)
+  )
 });
