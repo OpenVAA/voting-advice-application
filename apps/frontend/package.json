@@ -54,6 +54,7 @@
   },
   "type": "module",
   "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@inlang/paraglide-js": "^2.15.0",
     "@openvaa/app-shared": "workspace:^",
     "@openvaa/argument-condensation": "workspace:^",

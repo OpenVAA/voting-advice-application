@@ -1677,6 +1677,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openvaa/frontend@workspace:apps/frontend"
   dependencies:
+    "@formatjs/icu-messageformat-parser": "npm:3.5.23"
     "@inlang/paraglide-js": "npm:^2.15.0"
     "@openvaa/app-shared": "workspace:^"
     "@openvaa/argument-condensation": "workspace:^"

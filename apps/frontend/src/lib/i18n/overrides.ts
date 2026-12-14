@@ -1,3 +1,4 @@
+import { TYPE } from '@formatjs/icu-messageformat-parser';
 import { log } from '@openvaa/app-shared';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -5,10 +6,17 @@ import { currentI18nScope } from './scope';
 
 type MessageElement = ReturnType<IntlMessageFormat['getAst']>[number];
 
-/** The `type` of an ICU message element that names an argument: argument, number, date, time, select, plural. */
-const ARGUMENT_TYPES = new Set([1, 2, 3, 4, 5, 6]);
+/** The `type` of an ICU message element that names an argument. */
+export const ARGUMENT_TYPES: ReadonlySet<TYPE> = new Set([
+  TYPE.argument,
+  TYPE.number,
+  TYPE.date,
+  TYPE.time,
+  TYPE.select,
+  TYPE.plural
+]);
 /** The `type` of an ICU number, date, time or plural (including selectordinal) element, which cannot be formatted from an empty string. */
-const REQUIRED_TYPES = new Set([2, 3, 4, 6]);
+export const REQUIRED_TYPES: ReadonlySet<TYPE> = new Set([TYPE.number, TYPE.date, TYPE.time, TYPE.plural]);
 
 /** The locale, key and template of each override already logged as unformattable, so that `t()`, called on every render, logs each one once per process. */
 const reportedUnformattable = new Set<string>();
@@ -93,10 +101,7 @@ function describeWithoutMessage(err: unknown): string {
 /**
  * The name and element type of every argument in an ICU message, including those nested in select and plural options and in tags.
  */
-function collectArguments(
-  elements: ReadonlyArray<MessageElement>,
-  found = new Map<string, number>()
-): Map<string, number> {
+function collectArguments(elements: ReadonlyArray<MessageElement>, found = new Map<string, TYPE>()): Map<string, TYPE> {
   for (const element of elements) {
     if (ARGUMENT_TYPES.has(element.type) && 'value' in element && typeof element.value === 'string') {
       if (!found.has(element.value) || REQUIRED_TYPES.has(element.type)) found.set(element.value, element.type);
