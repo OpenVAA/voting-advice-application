@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: Not started
-status: ready-to-execute
-stopped_at: Phase 245 planned (14 plans, checker passed after 3 rounds); execution waits for the review session's 8 deferred fixes on origin
+status: executing
+stopped_at: Phase 245 executing in /home/user/wt-245 (245-01..05 done; 245-06 running)
 last_updated: "2026-12-13T23:43:45.555Z"
 last_activity: 2026-12-13 -- Phase 245 planning complete
 progress:
