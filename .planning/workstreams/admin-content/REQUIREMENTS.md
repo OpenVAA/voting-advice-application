@@ -39,12 +39,12 @@
 
 ### Category and question management (MANAGE)
 
-- [ ] **MANAGE-01**: An admin lists the project's questions grouped by category, with filters by election, constituency, entity type, category type and draft state, and each question's answer count.
-- [ ] **MANAGE-02**: An admin creates, edits and deletes question categories, with every localized field in every project locale.
-- [ ] **MANAGE-03**: An admin reorders categories and questions by drag and by keyboard, and the new order is saved in one transaction.
-- [ ] **MANAGE-04**: An admin publishes and unpublishes a question or a category; publishing is refused with a reason until the item is ready (names, choices and translations present), and publishing a draft category states how many questions it makes public.
-- [ ] **MANAGE-05**: Deleting a question names how many answers it removes, requires type-to-confirm, and offers unpublishing instead; a category that still holds questions cannot be deleted, and the dialog says why.
-- [ ] **MANAGE-06**: The Admin App's navigation and front page link to question management.
+- [x] **MANAGE-01**: An admin lists the project's questions grouped by category, with filters by election, constituency, entity type, category type and draft state, and each question's answer count.
+- [x] **MANAGE-02**: An admin creates, edits and deletes question categories, with every localized field in every project locale.
+- [x] **MANAGE-03**: An admin reorders categories and questions by drag and by keyboard, and the new order is saved in one transaction.
+- [x] **MANAGE-04**: An admin publishes and unpublishes a question or a category; publishing is refused with a reason until the item is ready (names, choices and translations present), and publishing a draft category states how many questions it makes public.
+- [x] **MANAGE-05**: Deleting a question names how many answers it removes, requires type-to-confirm, and offers unpublishing instead; a category that still holds questions cannot be deleted, and the dialog says why.
+- [x] **MANAGE-06**: The Admin App's navigation and front page link to question management.
 
 ### Question editor (EDIT)
 
@@ -110,12 +110,12 @@
 | MODEL-04 | Phase 242 | Complete |
 | MODEL-05 | Phase 243 | Complete |
 | MODEL-06 | Phase 243 | Complete |
-| MANAGE-01 | Phase 245 | Pending |
-| MANAGE-02 | Phase 245 | Pending |
-| MANAGE-03 | Phase 245 | Pending |
-| MANAGE-04 | Phase 245 | Pending |
-| MANAGE-05 | Phase 245 | Pending |
-| MANAGE-06 | Phase 245 | Pending |
+| MANAGE-01 | Phase 245 | Complete |
+| MANAGE-02 | Phase 245 | Complete |
+| MANAGE-03 | Phase 245 | Complete |
+| MANAGE-04 | Phase 245 | Complete |
+| MANAGE-05 | Phase 245 | Complete |
+| MANAGE-06 | Phase 245 | Complete |
 | EDIT-01 | Phase 246 | Pending |
 | EDIT-02 | Phase 246 | Pending |
 | EDIT-03 | Phase 246 | Pending |

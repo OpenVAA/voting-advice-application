@@ -46,7 +46,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 - [x] **Phase 242: Draft Questions and Categories** - Questions and categories carry a draft flag that hides them, and every question under a draft category, from voters, candidates and organization editors on every read path, while question editors still read them (MODEL-01, MODEL-02, MODEL-03, MODEL-04)
 - [x] **Phase 243: Question Integrity Guards** - A question cannot name another project's category, multiple-choice bounds cannot be tightened past stored answers, answer counts are readable, and a stale save is refused as a conflict (MODEL-05, MODEL-06) (completed 2026-12-13)
 - [x] **Phase 244: Question Interchange Format** - One versioned zod format in `@openvaa/app-shared` describes categories and questions by external id, `bulk_import` accepts its election and constituency references, and dev-seed loads a file in it (IO-01) (completed 2026-12-13)
-- [ ] **Phase 245: Category and Question Management** - An admin lists questions by category with filters and answer counts, manages categories, reorders, publishes and unpublishes, and deletes with stated consequences, reached from the Admin navigation and front page (MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06)
+- [x] **Phase 245: Category and Question Management** - An admin lists questions by category with filters and answer counts, manages categories, reorders, publishes and unpublishes, and deletes with stated consequences, reached from the Admin navigation and front page (MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06) (completed 2026-12-14)
 - [ ] **Phase 246: Question Editor** - An admin creates and edits a question of every type in every locale, with stable choice ids, answer-aware confirmations, localised refusals, conflict handling and an unsaved-changes guard (EDIT-01, EDIT-02, EDIT-03, EDIT-04, EDIT-05, EDIT-06)
 - [ ] **Phase 247: Question Import and Export** - An admin exports JSON and CSV (and XLSX as the final, separable plan), previews an import's changes and errors, and commits it all-or-nothing with merge semantics and missing categories created as drafts (IO-02, IO-03, IO-04, IO-05, IO-06, IO-07, IO-08)
 - [ ] **Phase 248: Question Management End to End — Sign-off and Docs** - E2E drives management, the editor and a CSV/JSON round trip and proves drafts never reach voters or candidates; strings, docs and skills are complete; the milestone closes on a green full run (CLOSE-01, CLOSE-02, CLOSE-03, CLOSE-04)
@@ -246,7 +246,7 @@ Plans:
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
-| 245. Category and Question Management | v2.21 | 14/14 | Verifying | - |
+| 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |

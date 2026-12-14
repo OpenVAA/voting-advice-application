@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: Not started
-status: executing
-stopped_at: Phase 245 executing in /home/user/wt-245 (245-01..14 done; full run 245-full 1088/1088; verification running)
-last_updated: "2026-12-13T23:43:45.555Z"
-last_activity: 2026-12-13 -- Phase 245 planning complete
+status: ready_to_plan
+stopped_at: Phase 245 complete (14/14) — ready to discuss Phase 246
+last_updated: 2026-12-14T16:24:11.843Z
+last_activity: 2026-12-14 -- Phase 245 complete (verification passed, 245-full 1088/1088)
 progress:
   total_phases: 9
-  completed_phases: 5
-  total_plans: 37
-  completed_plans: 24
-  percent: 56
+  completed_phases: 6
+  total_plans: 38
+  completed_plans: 38
+  percent: 67
 ---
 
 # Project State
@@ -22,16 +22,16 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 245 — category and question management (planned; execution waits for the review session's 8 deferred fixes)
+**Current focus:** Phase 246 — question editor
 
 ## Current Position
 
-Phase: 245 (Wave C) — planned, 14 plans; restack done (merge `0b56b57c9`)
+Phase: 246
 Plan: none in flight
-Status: Ready to execute
-Last activity: 2026-12-13 -- Phase 245 planning complete
+Status: Ready to plan
+Last activity: 2026-12-14
 
-Progress: [██░░░░░░░░] 22%
+Progress: [███████░░░] 67% (6 of 9 phases)
 
 ## Progress
 
