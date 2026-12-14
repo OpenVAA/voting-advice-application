@@ -225,3 +225,89 @@ I read the revised plans and the tree. Three things were executed: `gsd-sdk quer
 ```yaml
 issues: []
 ```
+
+## Round 3
+
+**Result: ISSUES FOUND, 0 blockers and 2 warnings.** Both warnings are text or roadmap edits; neither stops execution. Plans checked: 9, at `5b16a7d3d` (the operator's Q2 answer; `git diff 784769656 5b16a7d3d` over the phase directory and ROADMAP.md).
+
+Executed: `verify.plan-structure` on each plan (all 9 valid, task counts 3, 2, 2, 2, 3, 2, 2, 2, 2) and the per-wave `files_modified` overlap check (no file shared within a wave). Everything else was read from the plans and the tree: the committed 266 fixes `66e0e15c8` and `67509d58c`, and the in-progress, uncommitted edits to `511`, `86` and `00031` in the working tree. Nothing was run against a database.
+
+### Q2's narrowing is explicit
+
+- **The operator round.** Q2 marks the research's ★ box as replaced and ticks the operator's box. It quotes criterion 3's and STATIC-01's own words (step 2, and "copied to every project admin who has opted in") and says what holds instead: the public contact is the explicit `admin.email`, else the static one, and the opt-in only marks a recipient for support-ticket notifications.
+- **Plan 01 Task 1** says the ticked non-★ box is the operator's answer, not a stop, so the executor does not hand back on it.
+- **Plan 09 Task 2** writes the narrowing into STATIC-01's REQUIREMENTS.md entry, the SUMMARY and the STATE.md hand-over, naming `private.project_contact_recipients` as the support-ticket phase's recipient list.
+- **The cascade.** A4, A5, A6, A13 and P3 are reworded to match. The ROADMAP plan lines for 03, 04 and 08 are updated.
+- **Q1** is still consistent: the reply-to that Phase 270 sets is the public contact. Plan 04 tells Phase 270 that a null `adminContact` means the static `admin.email`.
+
+### Plan 03: the recipients are unreachable by API roles
+
+- `private.project_contact_recipients` is defined in `512`, which sorts after `301-auth-functions.sql:916`'s blanket `GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA private`, so that grant does not reach it. Its EXECUTE is also revoked by name from `PUBLIC, anon, authenticated, service_role`. `private` is not an exposed schema, so PostgREST cannot reach it either way.
+- No function of the phase calls it. `public.project_admin_contact` reads `app_settings` only, and an acceptance grep checks that it names neither `project_contact_recipients` nor `auth.users`. The address gate places every `auth.users` read inside the recipients function. Neither `07` census lists it (the plan asserts this).
+- The API roles hold USAGE on `private` (`301:50`), so the privilege control's `GRANT EXECUTE ... TO anon` does make the refused call succeed. The control is therefore a real negative control; the plan's "USAGE only if needed" hedge will not be needed.
+- **Leak test.** It runs with two admins opted in, as `anon` and as `project_editor_a`, over the readable `app_settings` rows, `get_public_app_settings`, and `project_admin_contact` with and without an explicit contact. The recipients call and `admin_project_people` are refused. The temp table carries its own grant.
+- **Controls.** The planted reader (a public contact that answers recipient 1) turns red both the "does not contain" assertions and the "still NULL with admins opted in" one. The privilege, revoke and re-grant controls each name the assertion they turn red. All five are listed in the verification section and the SUMMARY list.
+- **Opt-out on revoke.** The A13 trigger is unchanged, and it is sound with the in-progress `admin_revoke_grant` edit. A self-revocation that raises OV106 rolls back the whole statement, so the trigger's delete of the opt-in rolls back with it.
+
+### No leftover `copyTo` / `cc`
+
+A grep of the nine plans and the operator round finds `copyTo` only where it is refused or absent:
+- plan 01's schema case refusing `admin.copyTo` as an unknown key;
+- acceptance greps that require 0 code hits in `dynamicSettings.type.ts`, `storedSettings.schema.ts` and `supabaseDataProvider.ts`;
+- plan 01 Task 1's v2.20/v2.21 key check;
+- plan 08's unit case asserting that an extra `copyTo` in an answer is not copied;
+- the research references, which are explicitly overridden;
+- the unticked ★ box of Q2.
+
+No `cc` parameter, `getEmailUrl` change or component change remains. Plan 08 has an acceptance criterion that `email.ts`, `feedback/` and `contactSupport/` are untouched. The parity line is `Partial<NonNullable<DynamicSettings['admin']>>` against `admin?: { email: string }`, which keeps blocker 1's fix (a required `email`).
+
+### Plan 08's dropped runs
+
+`voter-journey-mobile` and `contestant-journey` were added in round 2 for the `Feedback.svelte` change, which this revision drops. The plan says so. What remains is the data-provider call that feeds every page and the two consumers of `admin.email`, which are unchanged. That is covered by `voter-journey`, `perm-show-feedback-survey` (the feedback form), `perm-closed-project` (the closed branch, and contact support on both logins) and the two axe projects. The justification holds under the ruling.
+
+Task 2 is now docs only (`type="auto"`, no tdd). It keeps `read_first`, an `<automated>` verify, acceptance criteria and done. The targeted runs still follow Task 1's code commit.
+
+### Waves and file ownership
+
+- **Waves.** Unchanged: 1, 2, 3, 4, 5, 5, 6, 6, 7. No same-wave overlap. Plan 08 dropped five files and added none. Plan 07's `developers-guide/configuration/app-settings` and plan 08's `publishers-guide/app-settings` are different pages.
+- **Phase 265's files** are still untouched.
+- **Plan 04's `90`** inserts an opt-in row as the owner and asserts that `adminContact` stays null and the address is absent from the whole mail answer. Plan 03, which creates that table, precedes it.
+
+### Phase 266 code fix: anchors in the 267 plans
+
+No anchor goes stale in a way that misleads the executor. Every reference below is by function or constraint name, and the line ranges are still right today.
+
+- **`110-admin-audit-log.sql`.** `domain.verify` and `domain.unverify` are inserted into the second constraint, between `domain.primary` and `domain.delete`. Plans 02 and 03 append after the last name and re-state the constraint by `DROP`/`ADD` in `00032`, so the executor must copy the full current list, including the two new names. Nothing in the plans names the list's length. Note N6 below.
+- **`511-access-rpcs.sql`.** `record_project_audit` and its trigger, which plan 02 re-issues, are unchanged by both commits and by the in-progress edit; they are now at 63 to 101, inside plan 02's "lines 60 to 110". `admin_project_people` keeps its signature `(uuid, grant_scope_type, integer, integer)` and its `project.manage_editors` authority, so plan 03's refused-call assertions (anon has no EXECUTE; the editor gets 42501) still hold. The new `expired` member and the dropped entity-scope admin grants touch nothing 267 asserts. The in-progress `admin_revoke_grant` edit (P0002 to three arms) does not touch 267.
+- **`506-invitation-rpcs.sql` 925 to 940** (plan 03's read-only pattern source) is unchanged at this point (`private.email_holds_grant_in_project`). If the in-progress `claim_invitations` fix moves it, the pattern is found by that function's name.
+- **`supabaseAdminWriter.ts`.** `ADMIN_RPC_CODES` at 107 (`invalidLocales: '23514'` at 127), `setProjectStatus` at 1023, `listMyProjects` at 1035, `listProjectPeople` at 1051 and `rpcRefusalOf` at 1216 are all inside plan 06's ranges. The committed fix changed only TSDoc wording. If the in-progress error-mapping change moves `rpcRefusalOf` or changes what 23514 maps to, plan 06 Task 1 already maps 23514 and 22023 before it, and its rebase note covers a move to `utils/refusalCodes.ts`.
+- **`83-audit-scope.test.sql`** grew by 127 lines. Plans 02 and 03 each add one assertion and keep `plan(n)` right, by reading the file as it is.
+- **`00031`** was edited in place with its manifest sha refreshed. `00032` stays next, and plan 09 re-checks the number.
+
+### Warnings
+
+**W9. [requirement tracking] The narrowed half of STATIC-01 has no owner in the roadmap.** The operator round and plan 09 hand mail to opted-in admins to "the support-ticket phase … number to be set". No phase, requirement or STATE.md todo exists in `ROADMAP.md`, `REQUIREMENTS.md` or `STATE.md` (grep "support ticket": only the 267-03 plan line). Unlike Q1, whose carrier is EDGE-03 in Phase 270, Q2's carrier is untracked, so STATIC-01 would close Complete with its copy-to-opted-in-admins half owned by nothing. Before plan 09 runs, the orchestrator or the operator adds a requirement and a roadmap phase (or at least a STATE.md pending todo naming `private.project_contact_recipients` as its input). Plan 09 Task 2 should then cite that id instead of its fallback wording.
+
+**W10. [verification wording] Plan 03 overstates the leak guarantee.** The `<done>` says "no opted-in admin's address reaches an anonymous or signed-in client", and the success criteria say "no project admin's address, opted in or not, reaches an anonymous or signed-in client". A signed-in project, account or global admin does read the project's admins' addresses through `admin_project_people` (ACC-02, Phase 266, by design), and the leak test covers `anon` and a project editor only. Reword both to "an anonymous client or a project editor, through any public answer" (truth 6 already says this), so the phase verifier does not measure 267 against a claim 266 contradicts.
+
+### Notes (no revision needed)
+
+- **N6, plan 02 Task 2 / plan 03 Task 1.** When re-stating `admin_audit_log_scope_action_check` in `00032`, copy the list from `schema/110` as it stands at execution, `domain.verify` and `domain.unverify` included. The schema-equivalence check would catch a dropped name, but only after a reset.
+- **N7, plan 03.** "List them in the Functions header" now covers four objects: the writer, the recipients, the public reader and the trigger function.
+- **N8, the support-ticket sender.** The recipients are callable only by definer code. If the later phase sends from an Edge Function as the service role, it needs a service-role definer wrapper there. That is that phase's design; it is recorded here so the A4 to A6 rules are not reopened.
+
+```yaml
+issues:
+  - plan: "267-09"
+    dimension: requirement_coverage
+    severity: warning
+    task: 2
+    description: "Q2 narrows STATIC-01 (no publication or copying to opted-in admins) and hands it to a support-ticket phase that exists in no ROADMAP, REQUIREMENTS or STATE entry; STATIC-01 would close Complete with that half untracked."
+    fix_hint: "Orchestrator or operator adds a requirement and a roadmap phase (or a STATE.md pending todo) for support-ticket notifications fed by private.project_contact_recipients; plan 09 cites its id."
+  - plan: "267-03"
+    dimension: verification_derivation
+    severity: warning
+    task: 2
+    description: "<done> and success criteria claim no admin address reaches a signed-in client, but admin_project_people (266, ACC-02) shows admins' addresses to project, account and global admins; the leak test covers anon and a project editor only."
+    fix_hint: "Reword to 'an anonymous client or a project editor, through any public answer', as truth 6 already does."
+```
