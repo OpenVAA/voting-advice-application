@@ -34,7 +34,7 @@
  *
  * - `externalIdPrefix: string` — prefix prepended to every emitted `external_id`,
  *   **including hand-authored `fixed[]` rows** — every generator emits ``external_id: `${externalIdPrefix}${fx.external_id}` `` (e.g.
- *   `ElectionsGenerator.ts:43-45`). Default `'seed_'`. Teardown (`seed:teardown`) filters on this prefix. Author `fixed[]` ids WITHOUT the prefix; `templates/e2e/base.ts:15` takes the other route and sets the prefix to `''` with the ids pre-written.
+ *   `ElectionsGenerator.ts:43-45`). Default `'seed_'`. Teardown (`seed:teardown`) filters on this prefix. Author `fixed[]` ids WITHOUT the prefix.
  *
  * - `projectId: string` — UUID of the project under which rows are created.
  *   Default: the seed.sql bootstrap project (`00000000-0000-0000-0000-000000000001`). Most templates should not override — the bootstrap project is what the frontend reads in local dev.
