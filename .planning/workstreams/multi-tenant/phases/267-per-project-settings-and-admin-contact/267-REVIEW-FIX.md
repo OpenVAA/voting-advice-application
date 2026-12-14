@@ -149,3 +149,7 @@ E2E was not run here; the orchestrator runs it.
 _Fixed: 2026-12-14_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Full E2E after the fixes (orchestrator)
+
+After `yarn build` and `yarn db:reset` on `4995f9a59`: `tests/e2e-runs/267fix-full` 1034/1034 (0 failed, 0 skipped, 0 flaky, exit 0, no void marker), every one of 138 projects at its `266-full` count; `tests/e2e-runs/267fix-full-consent-free` 7/7 (exit 0, no void). Delta 0. A full run was made rather than targeted runs because the fixes reach `getAppSettings`, which serves nearly every page.
