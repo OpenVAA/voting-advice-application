@@ -4,8 +4,8 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-03 complete (targeted run 219-03-perm-closed-project-4 green, 1041/1041); next 219-04; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
-last_updated: "2026-12-14T07:30:00.000Z"
+stopped_at: 219-04 code committed (c523f05ef), unit-green; its targeted E2E blocked by stale host iptables rules after a container restart; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
+last_updated: "2026-12-14T08:15:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 3 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); next 219-04
+Plan: 3 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder committed (df2e2c081/5f3301ef6/da19607a3/c523f05ef), unit and check gates green, targeted perm-closed-project run BLOCKED by the host (see Blockers)
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
 Plan: 15 of 15
@@ -102,8 +102,9 @@ Progress: [████████░░] 76%
 ### Blockers/Concerns
 
 - The moving review base: each restack invalidates the comparison with the last full E2E run.
+- 219-04 BLOCKED on the host, not the tree: Tasks 1-2 committed (df2e2c081, 5f3301ef6, da19607a3, c523f05ef), every unit/lint/format/check/hygiene gate green. Its targeted `perm-closed-project` run (219-04-perm-closed-project) was killed at 644/1041 by a container restart, with no failure before it. After the restart local Supabase cannot start: the raw table holds stale rules from a removed Docker bridge (`-d 172.18.0.10/32 ! -i br-d864f6bc82e2 -j DROP`, same for .6), so auth and storage time out reaching Postgres. Removing the two rules (or another container restart) needs the user; then `openvaa-stack-up`, `yarn build` and the run under `tests/e2e-runs/219-04-perm-closed-project-2`.
 
 ## Session Continuity
 
-**Stopped At:** 219-03 complete (targeted run 219-03-perm-closed-project-4 green, 1041/1041, delta 0); next 219-04; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
-**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-03-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
+**Stopped At:** 219-04 code committed, targeted E2E blocked by stale host iptables rules (see Blockers); 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
+**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-04-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
