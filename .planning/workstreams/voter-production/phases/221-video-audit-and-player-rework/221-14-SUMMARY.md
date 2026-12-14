@@ -49,7 +49,7 @@ The video player's WebKit evidence is declared as a CI-only Playwright project b
 
 - **Task 1 (done):** `b7bd19db6` feat(221-14): declare a CI-only WebKit video project, its CI job and a wiring guard
 - **Task 2 (done):** `ca18378d5` docs(221-14): regenerate the component docs for the split video player
-- **Task 3 (checkpoint:human-verify, PENDING):** the PNGs are collected and pre-checked below. No approval is recorded. The audit's § Decisions does not yet record a confirmed fitted height; that follows the user's reply.
+- **Task 3 (checkpoint:human-verify, APPROVED 2026-12-14):** the user reviewed all 14 PNGs of `tests/e2e-runs/221-contrast-perm-question-video-2` and replied "approved". The open design notes (the theme-coloured letterbox bars, the play button's 4.5rem size, the buffering spinner) are accepted as they are. The fitted height `min(36rem, 100cqw)` is confirmed; the audit's § Decisions item 5 records it.
 
 ## Task 1: WebKit project, CI job and guard
 
@@ -95,7 +95,7 @@ The video player's WebKit evidence is declared as a CI-only Playwright project b
 
 No served code, spec or fixture changed, so no targeted run was made. Local test-count deltas against the last full run: 0 for every project; `perm-question-video-webkit` is not declared locally. Its first evidence is the CI run plan 15 reads.
 
-## UI review (pending user approval)
+## UI review (approved by the user, 2026-12-14)
 
 The PNGs were extracted from each run's `results.json` (embedded bodies) into an `attachments/` folder per run. The set to review is the newest green run at the current head, `tests/e2e-runs/221-contrast-perm-question-video-2` (head `545a94886`, 496 passed, 0 failed; `perm-question-video` 18 of 18, the same titles as the last full run), which carries all 14 states with findings 1-3 below fixed. Each was opened and checked against its name.
 
