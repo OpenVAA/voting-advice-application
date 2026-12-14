@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-03 code committed, targeted E2E blocked by stale host iptables rules; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
-last_updated: "2026-12-14T04:15:00.000Z"
+stopped_at: 219-03 complete (targeted run 219-03-perm-closed-project-4 green, 1041/1041); next 219-04; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
+last_updated: "2026-12-14T07:30:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 13
   completed_phases: 2
   total_plans: 34
-  completed_plans: 24
-  percent: 71
+  completed_plans: 25
+  percent: 74
 ---
 
 # Project State
@@ -27,19 +27,19 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 ## Current Position
 
 Phase: 219 (Runtime Per-Project Branding) — EXECUTING
-Plan: 2 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4); next 219-03
+Plan: 3 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); next 219-04
 
 Phase: 221 (Video Audit and Player Rework) — EXECUTING
 Plan: 15 of 15
 Status: 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da). 221-15 Tasks 1-3 done (audit closed 11eb786c2; visual green, no baseline changed; full run 221-full-2 green, 1041/1041 at 358deb2da); Task 4 (push to ci-evidence/221-webkit-video) and Task 5 (CI webkit-video result) pending the user. 221-14 Tasks 1-2 committed (b7bd19db6, ca18378d5), its UI review approved by the user 2026-12-14
 Last activity: 2026-12-14
 
-Progress: [███████░░░] 71%
+Progress: [███████░░░] 74%
 
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 219-03 (Phase 219); Phase 221 at 221-15 Task 5 (CI webkit-video result)
+**Current Plan:** 219-04 (Phase 219); Phase 221 at 221-15 Task 5 (CI webkit-video result)
 
 ## Performance Metrics
 
@@ -102,9 +102,8 @@ Progress: [███████░░░] 71%
 ### Blockers/Concerns
 
 - The moving review base: each restack invalidates the comparison with the last full E2E run.
-- 219-03 BLOCKED on the host, not the tree: Tasks 1-2 committed (806214e47, 9713d9cfb, 747ed56cb), all DB/lint/check gates green, but its targeted `perm-closed-project` run is red twice (219-03-perm-closed-project-2 and -3: 498 passed, 1 failed `voter-portrait-cache`, 542 did not run). Cause: stale raw-table iptables rules from a removed Docker bridge (`-d 172.18.0.11 ! -i br-719f818502fe -j DROP`, same for .13) drop every container's traffic to imgproxy (172.18.0.11), so every Storage render request hangs. Removing the two rules needs the user's permission; then rerun the targeted run under a new run dir.
 
 ## Session Continuity
 
-**Stopped At:** 219-03 Tasks 1-2 committed, targeted E2E blocked by stale host iptables rules (see Blockers); 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
-**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-02-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
+**Stopped At:** 219-03 complete (targeted run 219-03-perm-closed-project-4 green, 1041/1041, delta 0); next 219-04; 221-14 approved; 221-15 awaiting the CI webkit-video result (pushed to ci-evidence/221-webkit-video-2 at 358deb2da)
+**Resume File:** .planning/workstreams/voter-production/phases/219-runtime-per-project-branding/219-03-SUMMARY.md (Phase 219); .planning/workstreams/voter-production/phases/221-video-audit-and-player-rework/221-15-SUMMARY.md (Phase 221)
