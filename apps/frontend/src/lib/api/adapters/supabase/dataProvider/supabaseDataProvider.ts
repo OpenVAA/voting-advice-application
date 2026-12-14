@@ -19,6 +19,7 @@ import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColo
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
+import { holdAnalyticsSwitch } from '../utils/holdAnalyticsSwitch';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
 import { localizeRangeLabels } from '../utils/localizeRangeLabels';
 import {
@@ -250,7 +251,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
-   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the whole answer `{}`, so the deployment's values apply.
+   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the whole answer `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
    * A method of the Supabase provider alone, read by the server's analytics memo. It reads the project the caller names rather than this provider's own, because the memo is keyed by the project each request was stamped with.
    * @param projectId - The project to read.
    * @throws When the RPC fails or answers something that is not an object.
@@ -261,13 +262,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     if (!isPlainObject(data)) {
       throw new Error('getPublicAnalyticsSettings: get_public_app_settings returned a non-object');
     }
+    const analytics = storedPublicSettings(data).analytics;
     const { value } = parseWithPartialPreserve<StoredSettings>(
       StoredSettingsSchema,
-      { analytics: storedPublicSettings(data).analytics },
+      { analytics },
       { column: 'app_settings.settings' },
       SETTINGS_PARSE_FAILURE_MESSAGE
     );
-    return value?.analytics ?? {};
+    return holdAnalyticsSwitch(analytics, value?.analytics) ?? {};
   }
 
   /**
@@ -277,11 +279,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Seven stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults. An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Seven stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
-   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. An invalid value that parses as absent on its own is dropped alone and reported with its path. The parse outcome stays inside this class: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
+   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. A stored analytics switch that is not on answers `enabled: false` even when the parse refused the `analytics` root it is in. The parse outcome stays inside this method: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
    *
    * Notification titles and contents are localized before return.
    *
@@ -341,9 +343,10 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         }
 
         // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
+        const answered = storedPublicSettings(publicSettings);
         const closedOutcome = parseWithPartialPreserve<StoredSettings>(
           StoredSettingsSchema,
-          storedPublicSettings(publicSettings),
+          answered,
           { column: 'app_settings.settings' },
           SETTINGS_PARSE_FAILURE_MESSAGE
         );
@@ -355,7 +358,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
           access: { ...dynamicSettings.access, ...declared.access },
           // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
-          analytics: { ...dynamicSettings.analytics, ...declared.analytics },
+          analytics: { ...dynamicSettings.analytics, ...holdAnalyticsSwitch(answered.analytics, declared.analytics) },
           // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
           contestantApp: {
             ...shipped,
@@ -405,15 +408,32 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       source,
       SETTINGS_PARSE_FAILURE_MESSAGE
     );
-    if (outcome.status === 'ok') {
-      const discarded = discardedSettingsPaths(raw, outcome.value);
-      if (discarded.length > 0)
-        reportParseFailure(
-          SETTINGS_PARSE_FAILURE_MESSAGE,
-          source,
-          discarded.map((path) => ({ path })),
-          true
-        );
+
+    // An absent column and a malformed value with nothing preserved both continue as the empty stored value. The helper has already reported the malformed case.
+    const stored: StoredSettings = outcome.value ?? {};
+    const settings: Record<string, unknown> = { ...stored };
+    const analytics = holdAnalyticsSwitch(
+      isPlainObject(data.settings) ? data.settings.analytics : undefined,
+      stored.analytics
+    );
+    if (analytics) settings.analytics = analytics;
+    const locale = options?.locale ?? this.locale;
+
+    // Localize notification titles and contents.
+    // `notifications` is optional in the schema, so this guard is still needed after the parse.
+    if (settings.notifications && typeof settings.notifications === 'object') {
+      const notifications: Record<string, unknown> = { ...stored.notifications };
+      for (const key of ['contestantApp', 'voterApp'] as const) {
+        const notif = stored.notifications?.[key];
+        if (notif && typeof notif === 'object') {
+          notifications[key] = {
+            ...notif,
+            title: getLocalized(notif.title, locale, this.defaultLocale),
+            content: getLocalized(notif.content, locale, this.defaultLocale)
+          };
+        }
+      }
+      settings.notifications = notifications;
     }
 
     // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.

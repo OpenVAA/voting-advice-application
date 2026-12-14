@@ -17,6 +17,7 @@ import {
 import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
 import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { uuidv7 } from '#lib/analytics/uuidv7.ts';
+import { SupabaseDataProvider } from '#lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts';
 import { ROUTE } from '#lib/routes/route.ts';
 import { createLogProvider } from './providers/log';
 import { createPostHogProvider } from './providers/posthog';
@@ -28,6 +29,14 @@ import type { EventName } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsConfig } from './config';
 import type { AnalyticsProvider } from './providers';
 import type { RelayDeps, RelayInput, RelayStatus } from './relay';
+
+vi.mock('#lib/utils/publicEnv.ts', () => ({
+  env: {
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+  }
+}));
 
 /** The server's own origin, as the route passes it in. */
 const ORIGIN = 'https://vaa.example.org';
@@ -450,6 +459,53 @@ describe("relay: the project's analytics switch", () => {
     ]);
     const deploymentDefault = await call(validRequest());
     expect(queued).toEqual(deploymentDefault.queued);
+  });
+
+  describe('as the provider reads the stored settings', () => {
+    /**
+     * The project's settings as the server's memo reads them: through the data provider, from what `get_public_app_settings` answers.
+     *
+     * @param analytics - The `analytics` member the function answers.
+     */
+    function answering(analytics: Record<string, unknown>): RelayDeps['settingsFor'] {
+      const client = { rpc: vi.fn(async () => ({ data: { analytics }, error: null })) };
+      const provider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        // reason: the provider's settings read calls `rpc` alone, so a client with only that member stands in for the whole one.
+        client: client as unknown as ConstructorParameters<typeof SupabaseDataProvider>[0]['client'],
+        locale: 'en',
+        defaultLocale: 'en'
+      });
+      return (project) => provider.getPublicAnalyticsSettings(project);
+    }
+
+    it.each([
+      [
+        'a mode answered "invalid" beside it',
+        { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: null }
+      ],
+      [
+        'the switch itself answered "invalid"',
+        { trackEvents: true, enabled: 'invalid', consentMode: null, visitIdMode: null }
+      ]
+    ])('keeps nothing for a project whose stored switch is off, with %s', async (_label, analytics) => {
+      const { status, calls } = await call(validRequest(), LOG_CONFIG, relay, STAMP, answering(analytics));
+
+      expect(status).toBe(204);
+      expect(calls).toEqual([]);
+    });
+
+    it('keeps the events of a project whose stored switch is on, with a mode answered "invalid" beside it (control)', async () => {
+      const { queued } = await call(
+        validRequest(),
+        LOG_CONFIG,
+        relay,
+        STAMP,
+        answering({ trackEvents: true, enabled: true, consentMode: 'invalid', visitIdMode: null })
+      );
+
+      expect(queued.map(({ name }) => name)).toEqual(['pageview', 'answer', 'menu_open']);
+    });
   });
 
   describe('the modes', () => {
