@@ -1,35 +1,11 @@
 import { z } from 'zod';
+import { AssetUrlSchema, FontNameSchema } from './cssSafe.schema';
 import { formatContrastFailure } from './theme/contrastPairs';
 import { deriveTheme, ThemeContrastError } from './theme/deriveTheme';
 import { ThemeInputSchema } from './theme/themeInput.schema';
 import type { DeepRequired, Expect, MutuallyAssignable } from './schemaParity.type';
 import type { StaticSettings } from './staticSettings.type';
 import type { ThemeInput } from './theme/themeKeys';
-
-/**
- * Characters that may not appear in an asset URL, because the URL is written into HTML attributes and CSS `url()` values.
- */
-const UNSAFE_URL_CHARACTERS = /[\s"'<>()\\]/;
-
-/**
- * A `..` path segment.
- */
-const PARENT_SEGMENT = /(^|\/)\.\.(\/|$)/;
-
-/**
- * An asset URL: either a same-origin absolute path (a single leading `/`, no `..` segment) or an `https:` URL, in both cases free of whitespace, quotes, angle brackets, parentheses and backslashes.
- */
-const AssetUrlSchema = z
-  .string()
-  .refine(isSafeAssetUrl, 'Expected a same-origin path starting with a single / or an https: URL');
-
-/**
- * A plain font family name: letters, digits, spaces, `_` and `-`, unquoted and without surrounding whitespace.
- */
-const FontNameSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9 _-]+$/, 'Expected an unquoted font family name of letters, digits, spaces, _ and -')
-  .refine((name) => name.trim() === name, 'Expected no leading or trailing whitespace');
 
 /**
  * One element of `supportedLocales`.
@@ -131,18 +107,5 @@ function reportContrastFailures(colors: ThemeInput, context: z.RefinementCtx): v
         path: [failure.scheme === 'light' ? 'light' : 'dark'],
         message: formatContrastFailure(failure)
       });
-  }
-}
-
-/**
- * Whether `url` is a same-origin absolute path or an `https:` URL containing none of {@link UNSAFE_URL_CHARACTERS}.
- */
-function isSafeAssetUrl(url: string): boolean {
-  if (UNSAFE_URL_CHARACTERS.test(url)) return false;
-  if (url.startsWith('/')) return !url.startsWith('//') && !PARENT_SEGMENT.test(url);
-  try {
-    return new URL(url).protocol === 'https:';
-  } catch {
-    return false;
   }
 }

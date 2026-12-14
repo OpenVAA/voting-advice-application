@@ -3,5 +3,6 @@ export * from './nominationReview.schema';
 export * from './sendEmailResult.schema';
 export * from './storedAnswers.schema';
 export * from './storedCustomization.schema';
+export * from './storedFont.schema';
 export * from './storedImage.schema';
 export * from './storedSettings.schema';
