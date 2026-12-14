@@ -40,3 +40,11 @@ At `6af02a29e`, a document load of `/intro` on the `e2e/base` dataset kept the s
 ## Suspected cause
 
 The derived reads `this.#dataRoot`, an alias of the data context's identity-stable `dataRoot`. That is the read-alias trap of CLAUDE.md § Context Destructuring Rule: the reference does not change when the data context's `#version` bumps, so the derived is not notified. Read `ctx.dataRoot.<prop>` through the data context inside the derived, prove it with an E2E case that loads `/intro` (and the nav menu) by document, red first, and then consider dropping the intro page's gate.
+
+## Code review WR-05 (2026-12-14)
+
+The phase 252 code review (`252-REVIEW.md` WR-05) raised this as a warning and left it here, not fixed.
+
+**Reviewer's evidence:** the intro gate (`apps/frontend/src/routes/(voters)/intro/+page.svelte:42`) fixes the intro page by ordering, not by tracking: it delays the list's first read of `voterCtx.constituenciesSelectable` until after the data. `VoterNav.svelte:57-60` and the results page read the same two derived values (`voterContext.svelte.ts:126-130`) with no gate, so the step menu can still show the empty data root's steps after a document load. The comment at the intro page's line 41 gives a reason (the server render has no elections) that does not explain why the derived stayed stale on the client.
+
+**Reviewer's suggested fix:** diagnose why `#constituenciesSelectable` / `#electionsSelectable` do not re-run on the data root's version bump, and make them read a tracked version (for example `this.#dataRoot.elections` through an accessor that reads `#version`). Then drop the intro gate, or keep it with an accurate comment. Add the `VoterNav` document-load case to the E2E project (`cold-entry-dataroot`).

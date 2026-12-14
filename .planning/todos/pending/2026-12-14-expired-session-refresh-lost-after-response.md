@@ -44,3 +44,11 @@ A decision is needed between the per-request cost and the occasional sign-out.
 - `.planning/workstreams/test-speed-debt/phases/252-low-attention-bug-fixes/252-04-SUMMARY.md` (Reproduction, Known residue).
 - `completed/2026-08-24-cold-results-navigation-crashes-dev-server.md` (the crash this residue is left over from).
 - E2E: `a data request carrying an expired session leaves the server answering` in `tests/tests/specs/voter/cold-entry-dataroot.spec.ts` pins the survival, not the refresh.
+
+## Code review WR-02 (2026-12-14)
+
+The phase 252 code review (`252-REVIEW.md` WR-02) raised this as a warning and left it here, not fixed, pending the decision above.
+
+**Reviewer's evidence:** `apps/supabase/supabase/config.toml` sets `enable_refresh_token_rotation = true` and `refresh_token_reuse_interval = 10`. The auth service has already rotated the refresh token when the late `setAll` is dropped, so the browser keeps the old cookie. The next request more than 10 s later presents a revoked refresh token, and reuse detection revokes the session family. A user carrying a session on voter routes (typically a contestant browsing voter pages) is then signed out with only a server-side warn as the trace (`apps/frontend/src/lib/supabase/server.ts:39-47`; root cause `apps/frontend/src/hooks.server.ts:85-111`). As shipped, the crash has become a silent session loss.
+
+**Reviewer's suggested fix:** option 1 above. In `handle`, await the session load before `resolve` (for example `await event.locals.supabase.auth.getSession()`), so that a refresh's `setAll` always lands on the response, and keep the narrow swallow in `createSupabaseCookieAdapter` only as a backstop.
