@@ -7,10 +7,10 @@ created: 2026-12-13
 # Project State
 
 ## Current Position
-**Status:** Phase 251 complete; phase 252 ready to plan
-**Current Phase:** 252 (Low-Attention Bug Fixes)
-**Last Activity:** 2026-12-13
-**Last Activity Description:** Phase 251 closed (verification human_needed: CI-only proofs owed; review fixed)
+**Status:** Phase 252 complete; phase 253 planned (6 plans)
+**Current Phase:** 253 (Tech Debt, Test Hardening and Milestone Close)
+**Last Activity:** 2026-12-14
+**Last Activity Description:** Phase 252 closed (verification passed; review fixed); phase 253 planned
 
 ## Branch and Base
 **Branch:** `feat/test-speed-and-debt`
@@ -28,15 +28,16 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 `akita-ship-wip` moved to `42560169a` (48 commits, the retro review's fixes, 767 files) while plan 250-04 was mid-verification. Phase 250 stays on `b300f161f` so its final full run is judged against `250-baseline` on the same base. Right after phase 250 closes, rebase onto the then-current `akita-ship-wip` and make a full run there; that run is the reference for phases 251-253. A trial merge shows one conflict, `tests/tests/fixtures/voter/voter-journey.fixture.ts`: akita's A11Y fix turned the election accordion's `option` roles into `button`, which plan 250-04's walk pin must follow.
 
 ## Progress
-**Phases Complete:** 2/4
+**Phases Complete:** 3/4
 **Current Plan:** N/A
 
 ## Roadmap Evolution
 - 2026-12-13: Workstream created by `/gsd-progress --do` (new workstream route) with phases 250 (test speed), 251 (CI speed and tooling), 252 (bug fixes), 253 (debt, test hardening, close).
 
 ## Session Continuity
-**Stopped At:** Phase 251 closed
+**Stopped At:** Phase 252 closed; phase 253 plan 01 next
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
 - 2026-12-13: Phase 251 complete. CI: shared yarn-install everywhere, supabase-tests and supabase-types-drift folded into sql-lint, only .planning Markdown skips CI, dedupe and link-check gates, per-package test typechecks, `--no-restore` on the two CI runs followed by a stack stop. Full E2E `251-final` 1029/1029, 48.2 min (ref 49.9). Owed by CI: yarn cache hits on two runs, first green sql-lint, e2e-visual within 15 min. SC6 accepted by override (chain-d-n1 and pre-commit-eslint kept pending with reasons). Phase 252 adds the pgTAP test 79 cross-project link-audit count.
+- 2026-12-14: Phase 252 complete. 10 bug todos closed (dev-seed external_id, SUPABASE_URL, multi-choice bounds; account-access unset-variable log and SMTP pre-check; pgTAP project scoping; selector sort order; Drawer isOpen; override warn; the cold /results server crash on an expired session; intro step list; confirm-page early press). 4 deferred for v2.20 overlap. Full E2E `252-final-2` 1033/1033, 49.0 min. Review: 7 of 9 fixed (confirm page now works when the bundle fails, +1 invitation-landing test); WR-02 (expired-session refresh, needs decision) and WR-05 (stale voter selectable flags) left as todos. The container restarted mid-phase; stale raw-table DROP rules for the old Docker bridge blocked storage/rest and were removed.

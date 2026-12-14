@@ -20,7 +20,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 - [x] **Phase 250: Test Speed — Measure, Then Cut** - Where the full E2E run (~42 min at 3 workers under `E2E_SLOW_HOST`) and the unit suites spend their time is measured per project and per test, and the speed-ups that keep every test meaning what it meant are made
 - [x] **Phase 251: CI Speed and Tooling** - CI's Yarn cache works, the Supabase-hosting jobs stop each paying for their own start where that is safe, and the small lint, format, typecheck and repository-hygiene gaps are closed
-- [ ] **Phase 252: Low-Attention Bug Fixes** - The dev-seed, Edge Function, frontend and E2E-helper bugs that existing or slightly extended tests can prove are fixed
+- [x] **Phase 252: Low-Attention Bug Fixes** - The dev-seed, Edge Function, frontend and E2E-helper bugs that existing or slightly extended tests can prove are fixed
 - [ ] **Phase 253: Tech Debt, Test Hardening and Milestone Close** - Small tech-debt and test-hardening todos are closed, the todo files are moved, and the milestone closes on one green full run
 
 ## Phase Details
@@ -82,12 +82,12 @@ Plans:
 **Plans**: 6 plans
 
 Plans:
-- [ ] 252-01-PLAN.md — dev-seed: whitespace external_id refused, unset SUPABASE_URL throws, multi-choice emitters honour their bounds (wave 1)
-- [ ] 252-02-PLAN.md — account-access names the unset variable and checks SMTP before issuing; pgTAP 79 scoped to its project (wave 2)
-- [ ] 252-03-PLAN.md — Frontend: constituency sort_order, Drawer opens only when isOpen, broken override logged at warn (wave 3)
-- [ ] 252-04-PLAN.md — Cold /results reproduced on dev and production builds; fixed red-first or closed as done (wave 4)
-- [ ] 252-05-PLAN.md — Intro step list gated on data; confirm-page Continue disabled before hydration; two red-first E2E tests (wave 5)
-- [ ] 252-06-PLAN.md — All gates, the phase's full E2E run against 251-final, todo ledger (wave 6)
+- [x] 252-01-PLAN.md — dev-seed: whitespace external_id refused, unset SUPABASE_URL throws, multi-choice emitters honour their bounds (wave 1)
+- [x] 252-02-PLAN.md — account-access names the unset variable and checks SMTP before issuing; pgTAP 79 scoped to its project (wave 2)
+- [x] 252-03-PLAN.md — Frontend: constituency sort_order, Drawer opens only when isOpen, broken override logged at warn (wave 3)
+- [x] 252-04-PLAN.md — Cold /results reproduced on dev and production builds; fixed red-first or closed as done (wave 4)
+- [x] 252-05-PLAN.md — Intro step list gated on data; confirm-page Continue disabled before hydration; two red-first E2E tests (wave 5)
+- [x] 252-06-PLAN.md — All gates, the phase's full E2E run against 251-final, todo ledger (wave 6)
 
 Deferred by the branch check (SC6): election date and con_ ids (v2.20 changes the templates), getLinkText and the ICU TYPE enum (apps/frontend/package.json, changed by v2.20), the lint-schema DATABASE_URL site (v2.21).
 
@@ -120,5 +120,5 @@ Deferred by the branch check: the `no-useless-assignment` disables (fixed upstre
 |-------|----------------|--------|-----------|
 | 250. Test Speed — Measure, Then Cut | 6/6 | Complete | 2026-12-13 |
 | 251. CI Speed and Tooling | 8/8 | Complete | 2026-12-13 |
-| 252. Low-Attention Bug Fixes | 0/6 | Planned | - |
+| 252. Low-Attention Bug Fixes | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | 0/6 | Planned | - |
