@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Phase 246 context gathered
-last_updated: "2026-12-14T22:44:33.960Z"
+last_updated: "2026-12-14T22:58:56.361Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 53
-  completed_plans: 47
+  completed_plans: 48
   percent: 67
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 246 (Question Editor) — EXECUTING
-Plan: 10 of 15
+Plan: 11 of 15
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 91%
 
 ## Progress
 
@@ -53,6 +53,9 @@ Progress: [█████████░] 89%
 - [Phase 246]: 246-06: bounds semantic change carries the question type so ranking limits are named Fewest/Most ranked
 - [Phase 246]: 246-06: choiceLabel fires on a translation filled in (UI-SPEC D1 as written); operator item open
 - [Phase ?]: 246-07: createQuestion requires category_id and type (invalid otherwise); P0001/23514/22023 map to invalid via a writer-local list; saveQuestion answers not-found on no row
+- [Phase 246]: ChoiceEditor and TypeSettings take an optional id base so QuestionForm's error summary links to their controls
+- [Phase 246]: QuestionForm keeps the newer row of a changed reply in state until remount, so Save question again keeps the newer version after a confirm reply
+- [Phase 246]: A server confirm reply opens D1 once per reply object
 
 ### Coordination with v2.20
 
