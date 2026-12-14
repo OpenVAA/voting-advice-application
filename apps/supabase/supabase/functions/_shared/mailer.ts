@@ -31,6 +31,17 @@ export function smtpEnv(): SmtpEnv {
 }
 
 /**
+ * The options of the configured transport and the sender, read from the environment. A flow that mails calls it before its first effect, and `sendMail` builds its transport from it, so the check and the send read the same values.
+ *
+ * @returns The transport options and the `SMTP_FROM` sender
+ * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` naming the first of `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` that is unset or empty
+ */
+export function requireSmtpTransport(): { config: Record<string, unknown>; from: string } {
+  const smtp = smtpEnv();
+  return { config: smtpTransportConfig(smtp), from: configuredSender(smtp) };
+}
+
+/**
  * Hand one mail to the configured transport, from the configured sender, with its locale as its `Content-Language`.
  *
  * @param mail - The rendered mail and its recipient
@@ -38,10 +49,10 @@ export function smtpEnv(): SmtpEnv {
  * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` when `SMTP_HOST`, `SMTP_PORT` or `SMTP_FROM` is unset; and whatever the transport rejects with
  */
 export async function sendMail({ to, locale, subject, text, html }: OutgoingMail): Promise<void> {
-  const smtp = smtpEnv();
-  const transport = nodemailer.createTransport(smtpTransportConfig(smtp));
+  const { config, from } = requireSmtpTransport();
+  const transport = nodemailer.createTransport(config);
   await transport.sendMail({
-    from: configuredSender(smtp),
+    from,
     to,
     subject,
     text,

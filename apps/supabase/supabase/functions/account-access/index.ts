@@ -56,8 +56,8 @@ import {
 import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
 import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
-import { requireEnv, requireSmtpEnv } from '../_shared/envConfig.ts';
-import { sendMail, smtpEnv } from '../_shared/mailer.ts';
+import { requireEnv } from '../_shared/envConfig.ts';
+import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure, makeLog } from '../_shared/failureDetail.ts';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
@@ -426,13 +426,7 @@ function configuredSiteUrl(): string {
 
 /** Throws naming the first of `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` that is unset, so a flow that cannot mail makes no account and mints no token. */
 function configuredMailTransport(): void {
-  const smtp = smtpEnv();
-  const required: Record<string, string | undefined> = {
-    SMTP_HOST: smtp.host,
-    SMTP_PORT: smtp.port,
-    SMTP_FROM: smtp.sender
-  };
-  requireSmtpEnv((name) => required[name]);
+  requireSmtpTransport();
 }
 
 Deno.serve(handleRequest);
