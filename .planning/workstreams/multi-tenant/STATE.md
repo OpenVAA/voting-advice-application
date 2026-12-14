@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 267-04-PLAN.md; 267-05 next
-last_updated: "2026-12-14T14:40:00.000Z"
+stopped_at: Completed 267-05-PLAN.md; 267-06 next
+last_updated: "2026-12-14T15:25:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 27
+  completed_plans: 28
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-05 of 9 (267-01 to 267-04 complete)
+Plan: 267-06 of 9 (267-01 to 267-05 complete)
 Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [████████░░] 84%
+Progress: [█████████░] 88%
 
 ## Accumulated Context
 
@@ -72,6 +72,8 @@ Progress: [████████░░] 84%
 - 2026-12-14: Phase 267 plan 04 executed (`267-04-SUMMARY.md`). `get_public_app_settings` answers `analytics.enabled`, `consentMode` and `visitIdMode` beside `trackEvents` (seven values in all), each as stored when acceptable or JSON null, else `"invalid"`. `account_access_mail_settings` answers `senderName` (stored `mail.senderName` under the display-name rule, else null) and `adminContact` (`project_admin_contact`'s answer, never an opted-in admin), and is now PL/pgSQL. Both are re-issued in `00032` (sha `81af65c9…`); `WHAT IT LEAVES.` is rewritten. pgTAP 98 files, 4650 tests green (38: 35; 90: 31 new, the two-project test; 63's key lock). Header-injection control seen red (nine refused vectors and a number). Docs: bank-ID enablement per project via `registrationModes` with its two caveats; per-project overrides, mails included. Schema-equivalence EQUAL; `lint:check` green; no Edge Function changed. Targeted runs, delta 0, titles pinned: `267-04-perm-closed-project` (1034/1034, the whole suite, at `f5c08786b`), `-contestant-email-registration` 17, `-contestant-password-recovery` 6, `-admin-contestants` 47, `-candidate-mail` 3, `-invitation-contract` 16.
 - Decision (267-04): `account_access_mail_settings` is PL/pgSQL, because 502 sorts before 512 (`project_admin_contact`) and a SQL body is checked at creation (42883 in the schema-files build). A later re-issue must keep it PL/pgSQL or move the contact reader earlier.
 - Note for 267-08: the scoped-query guard's docblock says `get_public_app_settings` "returns four stored settings values"; it is seven now. Note for Phase 270: `parseMailSettings` drops `senderName` and `adminContact`; a null `adminContact` means the static `admin.email`; parse the bare address out of `SMTP_FROM` before composing the From header.
+- 2026-12-14: Phase 267 plan 05 executed (`267-05-SUMMARY.md`). `effectiveProjection` / `effectiveModes` (`apps/frontend/src/lib/analytics/effectiveProjection.ts`): the deployment projection with the project's stored `consentMode` / `visitIdMode`, `active` only when the deployment is active and `enabled !== false`; `trackingService`'s `#policyValue` feeds it (one member, plus import and comment). `storedPublicSettings` copies all four analytics members, so the closed-project answer carries them; `SupabaseDataProvider.getPublicAnalyticsSettings(projectId)` reads the named project (`{}` when refused, throws on RPC error or non-object). `createProjectAnalyticsSource` / `projectAnalytics` (`apps/frontend/src/lib/server/analytics/projectAnalytics.ts`): one `Map` per project, 60 s window, `DEFAULT_FIRST_READ_TIMEOUT_MS = 10_000`, last good value kept, `undefined` when never read, never rejects. Single-slot interleave control seen red. Only the known `labelWrap` unit red; `lint:check`, `format:check`, typechecks green. Targeted runs at `4e319e2b3`, delta 0, titles pinned: `267-05-voter-pageview-only` 1, `267-05-voter-prefs-tracking` 26 (854/854), `267-05-perm-closed-project` 22 (1034/1034, whole suite).
+- Note for 267-07: `await projectAnalytics.settingsFor(stampedProject)`; `undefined` = drop (fail closed); otherwise `effectiveProjection(deployment, settings)`, also for the client-error handler's `enabled` check. Rebase: the base changes `trackingService.svelte.ts` +21/-1 elsewhere; the `effectiveProjection(...)` member must survive.
 - Note for plans running `--project perm-closed-project`: its setup depends on every leaf, so the run is the whole suite (1034 tests, about 60 minutes here).
 - Note for plans running `--project admin-access`: it pulls the perm serial chain through `voter-prefs-tracking` (873 tests, about 47 minutes here).
 - Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
