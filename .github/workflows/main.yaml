@@ -729,6 +729,83 @@ jobs:
         working-directory: apps/supabase
         run: supabase stop
 
+  # WebKit evidence for the video player. The `perm-question-video-webkit` project runs the
+  # `perm-question-video` spec in Desktop Safari after the Chromium project, and is declared only when
+  # PLAYWRIGHT_WEBKIT is set, because WebKit cannot be installed in every development environment;
+  # `yarn playwright install --with-deps` provides it here. Blocking. It runs on every event this
+  # workflow runs on, `ci-evidence/**` pushes included. `scripts/assert-video-webkit-wiring.mjs`, a link
+  # of `lint:check`, fails if the project loses its gate or this step stops running it.
+  webkit-video:
+    name: webkit-video
+    runs-on: ubuntu-latest
+    # No CI run observed yet. `--project` pulls in the perm chain before the video dataset, close to
+    # the whole suite (the e2e-tests job's ceiling is 70).
+    timeout-minutes: 70
+
+    steps:
+      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
+      - name: "Checkout source code"
+        uses: actions/checkout@v7
+
+      - name: "Configure environment"
+        run: cp .env.example .env
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.3.0
+
+      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
+      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
+      - name: Setup Node.js 24.21.0
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+
+      - name: "Install the dependencies"
+        uses: ./.github/actions/yarn-install
+
+      - name: "Install playwright"
+        run: yarn playwright install --with-deps
+
+      - name: "Build all packages"
+        run: yarn build
+
+      # The edge runtime reads this file when the stack starts and does not inherit the root env;
+      # the tracked template holds the local stack's values.
+      - name: "Configure the Edge Functions' environment"
+        run: cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
+
+      - name: "Start Supabase"
+        working-directory: apps/supabase
+        run: supabase start
+
+      # Reads the running stack's publishable and secret keys into `.env` and $GITHUB_ENV, masked;
+      # see the script's header.
+      - name: "Write the local Supabase keys into .env"
+        run: tests/scripts/ci-write-local-keys.sh
+
+      # The same wrapper and flags as `e2e-tests`, restricted to the WebKit video project; Playwright
+      # runs the projects it depends on, the Chromium `perm-question-video` among them.
+      # `--no-restore`: the job's last step stops the stack.
+      - name: "Run the WebKit video tests (blocking)"
+        run: PLAYWRIGHT_WEBKIT=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-webkit-video --no-db-reset --no-watch --project perm-question-video-webkit --no-restore
+
+      - name: "Upload the WebKit video run directory"
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-run-webkit-video
+          path: tests/e2e-runs/ci-webkit-video/
+          retention-days: 30
+
+      - name: "Stop Supabase"
+        if: always()
+        working-directory: apps/supabase
+        run: supabase stop
+
   # A standing negative control over the node-engine guard.
   #
   # scripts/assert-node-engine.mjs makes the root manifest's engines.node range bind: it runs from
