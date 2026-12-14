@@ -10,6 +10,7 @@
 
 import { expect, test } from '@playwright/test';
 import { buildEntityLessRoute } from './contestantEntityUrl';
+import { isContestantLogin, isInsideContestantApp } from './contestantReachUrl';
 import { declareLightAndDarkScans } from './themedAxeScans';
 import { TIMEOUTS } from '../helpers';
 import type { Page } from '@playwright/test';
@@ -30,11 +31,6 @@ export interface ContestantAxeRoute extends Omit<RawAxeRoute, 'settle'> {
    */
   reach?: (page: Page) => Promise<void>;
 }
-
-/** Any URL inside the contestant application, with or without a locale prefix. */
-const CONTESTANT_APP_URL = /\/contestant(\/|$|\?|#)/;
-/** The contestant login route — the surface a lost session silently lands on. */
-const CONTESTANT_LOGIN_URL = /\/contestant\/login(\/|$|\?|#)/;
 
 /**
  * Declare the two scans of one entry: the light scan and its dark twin.
@@ -64,7 +60,7 @@ export function declareScans(entry: ContestantAxeRoute): void {
  * Assert — and attach — the proof that THIS scan is about to read an authenticated contestant document.
  *
  * Two independent readings, because either alone is weak:
- *   - the SETTLED URL is inside `/contestant` and is not `/contestant/login`. This catches `(protected)/+layout.server.ts`'s `redirect(307, ContestantAppLogin)`, the exact way a scan would end up reporting a confident zero about a login form.
+ *   - the SETTLED URL's pathname is inside `/contestant` and is not `/contestant/login`; a path in its query or hash does not count. This catches `(protected)/+layout.server.ts`'s `redirect(307, ContestantAppLogin)`, the exact way a scan would end up reporting a confident zero about a login form.
  *   - a per-entry marker only the authenticated surface renders. A URL alone would still pass against an error or empty state served at the same path.
  *
  * Both are attached to the test's own output before they are asserted, so the evidence survives on the failing path too — that is the point of taking the proof from the scan's own run rather than from the fixture's exit code.
@@ -106,14 +102,15 @@ export async function assertContestantReach(
     contentType: 'application/json'
   });
 
-  expect(settledUrl, `"${label}" settled outside the contestant application: ${settledUrl}`).toMatch(
-    CONTESTANT_APP_URL
-  );
   expect(
-    settledUrl,
+    isInsideContestantApp(settledUrl),
+    `"${label}" settled outside the contestant application: ${settledUrl}`
+  ).toBe(true);
+  expect(
+    isContestantLogin(settledUrl),
     `"${label}" settled on the candidate LOGIN route — the stored session did not survive, so this scan ` +
       `would have reported a verdict about a login form: ${settledUrl}`
-  ).not.toMatch(CONTESTANT_LOGIN_URL);
+  ).toBe(false);
   expect(
     markerCount,
     `"${label}" rendered no "${route.postLoginTestId}" node, so nothing on the scanned document proves it ` +
