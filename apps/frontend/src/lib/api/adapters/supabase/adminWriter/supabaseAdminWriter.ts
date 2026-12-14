@@ -284,7 +284,7 @@ export type QuestionCategoryFields = {
   category_type: 'opinion' | 'info';
   election_ids: Array<string> | null;
   constituency_ids: Array<string> | null;
-  entity_type: Array<'candidate' | 'organization'> | null;
+  entity_type: AdminQuestionCategoryRow['entity_type'];
 };
 
 /** The outcome of creating a question category: its id, or a refusal for the caller, or a failure. */
