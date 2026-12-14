@@ -36,14 +36,14 @@ decisions:
   - "The component docs are produced by generate:docs (generate + move + navigation + link validation + format); generate:component-docs alone writes only to the gitignored apps/docs/scripts/.temp"
 metrics:
   duration: "~15 min to the checkpoint"
-  completed: pending (Task 3 checkpoint)
-  tasks: "2 of 3 (Task 3 awaiting the user's UI review)"
+  completed: 2026-12-14
+  tasks: "3 of 3 (Task 3 approved by the user)"
   files: 12
 ---
 
 # Phase 221 Plan 14: WebKit CI project, wiring guard, component docs and UI review Summary
 
-The video player's WebKit evidence is declared as a CI-only Playwright project behind `PLAYWRIGHT_WEBKIT`, run by a blocking `webkit-video` CI job and held in place by a `lint:check` guard proven to fail when the gate or the CI step goes; the split player's four components have regenerated docs pages and the docs site builds. The UI review of the player's states (Task 3) awaits the user.
+The video player's WebKit evidence is declared as a CI-only Playwright project behind `PLAYWRIGHT_WEBKIT`, run by a blocking `webkit-video` CI job and held in place by a `lint:check` guard proven to fail when the gate or the CI step goes; the split player's four components have regenerated docs pages and the docs site builds. The user approved the UI review of the player's states (Task 3).
 
 ## Status
 
