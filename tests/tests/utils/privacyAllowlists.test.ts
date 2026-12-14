@@ -32,6 +32,7 @@ function allowedState(): DeviceState {
     ],
     sessionStorage: [
       'voterContext-firstQuestionId',
+      'video-loopPaused',
       'sveltekit:snapshot',
       'sveltekit:navigation-snapshot',
       'sveltekit:history-info'
