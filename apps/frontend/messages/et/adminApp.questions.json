@@ -286,6 +286,196 @@
     },
     "errors": {
       "writeFailed": "Muudatust ei õnnestunud salvestada. Laadi leht uuesti ja proovi uuesti."
+    },
+    "editor": {
+      "addQuestion": "Lisa küsimus",
+      "newTitle": "Küsimuse lisamine",
+      "editTitle": "Muuda küsimust: {question}",
+      "summary": {
+        "status": "Olek",
+        "answers": "Vastused",
+        "answerCounts": "kandidaatidelt {candidates}, erakondadelt {parties}"
+      },
+      "liveNote": "Valijad näevad seda küsimust. Salvestatud muudatused jõuavad nendeni kohe.",
+      "sections": {
+        "text": "Küsimuse tekst",
+        "answers": "Tüüp ja vastused",
+        "scope": "Kategooria ja ulatus"
+      },
+      "fields": {
+        "name": "Küsimus",
+        "nameHint": "Väide või küsimus, millele valijad vastavad. Täida see enne avaldamist kõigis keeltes.",
+        "shortNameHint": "Mõni sõna kitsastesse kohtadesse, näiteks tulemuste tabelitesse. Valikuline.",
+        "infoHint": "Taustteave, mida näidatakse valijatele koos küsimusega. Valikuline.",
+        "type": "Vastuse tüüp",
+        "typePlaceholder": "Vali tüüp",
+        "allowOpen": "Luba selgitus",
+        "allowOpenHint": "Kandidaadid ja erakonnad saavad oma vastusele lisada kirjaliku selgituse.",
+        "required": "Vastus on kohustuslik",
+        "requiredHint": "Kandidaatidel ja erakondadel palutakse sellele vastata enne lõpetamist.",
+        "category": "Kategooria",
+        "categoryPlaceholder": "Vali kategooria",
+        "categoryHint": "Arvamuskategooriaid kasutatakse sobitamisel, teabekategooriaid mitte.",
+        "categoryOption": "{category} ({type})",
+        "categoryOptionDraft": "{category} ({type}, mustand)"
+      },
+      "translations": {
+        "missing": "Puudub keeltes: {languages}."
+      },
+      "typeHints": {
+        "text": "Kirjalik vastus.",
+        "number": "Arv. Määra selle väikseim ja suurim väärtus, et kasutada seda sobitamisel.",
+        "boolean": "Jah või ei.",
+        "image": "Pilt, mille kandidaat või erakond üles laadib.",
+        "date": "Kuupäev.",
+        "multipleText": "Mitu lühikest kirjalikku vastust, igaüks eraldi real.",
+        "singleChoiceOrdinal": "Üks punkt skaalal, näiteks täiesti nõus kuni üldse mitte nõus. Sobitamisel kasutatakse selle väärtust.",
+        "singleChoiceCategorical": "Üks mitmest valikust, millel pole omavahelist järjekorda.",
+        "multipleChoiceCategorical": "Mitu valikutest.",
+        "preferenceOrder": "Valikud eelistuse järjekorras."
+      },
+      "typeAnsweredHint": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Vastuseid pole veel salvestatud.",
+            "total=1": "Salvestatud on 1 vastus. Tüübimuudatus, mis muudaks selle kehtetuks, keelatakse, ja muudatus, mille järel see jääb kehtima, muudab selle tähendust.",
+            "total=*": "Salvestatud on {total} vastust. Tüübimuudatus, mis muudaks need kehtetuks, keelatakse, ja muudatus, mille järel need jäävad kehtima, muudab nende tähendust."
+          }
+        }
+      ],
+      "typeAnsweredHintUnknown": "Salvestatud vastuste arvu ei õnnestunud lugeda. Tüübimuudatus, mis muudaks vastused kehtetuks, keelatakse.",
+      "settings": {
+        "legend": "Selle tüübi seaded",
+        "none": "Sellel tüübil pole oma seadeid.",
+        "longText": "Pikk vastus",
+        "longTextHint": "Näita vastuse jaoks mitmerealist välja.",
+        "maxlength": "Suurim pikkus (märki)",
+        "min": "Väikseim väärtus",
+        "max": "Suurim väärtus",
+        "rangeHint": "Määra mõlemad, et kasutada küsimust sobitamisel.",
+        "minItems": "Vähim ridade arv",
+        "maxItems": "Suurim ridade arv",
+        "minSelections": "Vähim valikute arv",
+        "minSelectionsHint": "Jäta tühjaks, et nõuda vähemalt ühte.",
+        "maxSelections": "Suurim valikute arv",
+        "maxSelectionsHint": "Jäta tühjaks, et lubada kõiki valikuid.",
+        "minRanked": "Vähim järjestatute arv",
+        "maxRanked": "Suurim järjestatute arv",
+        "rankedHint": "Jäta mõlemad tühjaks, et nõuda kõigi valikute järjestamist.",
+        "rankingAddRefused": "Salvestatud vastused järjestavad kõik {count} senist valikut, seega keelatakse valiku lisamine seni, kuni need on olemas. Määra Suurim järjestatute arv väärtusele {count}, et need jääksid kehtima.",
+        "setMaxRanked": "Määra Suurim järjestatute arv väärtusele {count}"
+      },
+      "choices": {
+        "legend": "Valikud",
+        "hint": "Valiku liigutamine muudab ainult valijatele nähtavat järjekorda; selle tunnus jääb samaks.",
+        "ordinalHint": "Iga valiku väärtus paigutab vastused sobitamisel kasutatavale skaalale. Valiku liigutamine muudab ainult valijatele nähtavat järjekorda; selle väärtus ja tunnus jäävad samaks.",
+        "heading": "Valik {position}",
+        "id": "Tunnus: {id}",
+        "label": "Silt",
+        "value": "Väärtus",
+        "valueHint": "Kus see valik skaalal asub.",
+        "moveUp": "Liiguta valikut {position} üles",
+        "moveDown": "Liiguta valikut {position} alla",
+        "remove": "Eemalda valik",
+        "add": "Lisa valik",
+        "added": "Valik {position} on lisatud.",
+        "removed": "Valik {position} on eemaldatud.",
+        "moved": "{label}: koht {position}/{count}.",
+        "minimum": "Selle tüübi küsimusel peab olema vähemalt kaks valikut.",
+        "scaleOrder": "Väärtused ei ole valikute järjekorras, seega erinevad valijatele nähtav skaala ja sobitamisel kasutatav skaala.",
+        "scaleDuplicate": "Kahel valikul on sama väärtus, seega ei saa sobitamine nende vastuseid eristada."
+      },
+      "scope": {
+        "categoryLimits": "Kategooria kehtib: {scope}.",
+        "categoryAll": "Kategooria kehtib kõikjal.",
+        "hint": "Kehtib oma kategooria piires. Jäta kõik märkimata, et see kehtiks kõikjal, kus kategooria kehtib.",
+        "outside": "Osa märgitust jääb kategooria ulatusest välja, seega küsimust seal ei näidata: {values}."
+      },
+      "create": "Lisa küsimus",
+      "save": "Salvesta küsimus",
+      "saveAgain": "Salvesta küsimus uuesti",
+      "created": "Küsimus {question} lisati mustandina. Täida puuduv ja avalda see siis küsimuste loendist.",
+      "saved": "Küsimus {question} on salvestatud.",
+      "movedCategory": "See on nüüd kategoorias {category} viimane.",
+      "conflict": "Seda küsimust muudeti pärast seda, kui sa selle avasid – kas mõni teine administraator või taustatöö. Laadi uuesti, et näha praegust versiooni, mis tühistab sinu muudatused, või salvesta uuesti, et see asendada.",
+      "reload": "Laadi küsimus uuesti",
+      "reloaded": "Praegune versioon on laaditud.",
+      "confirm": {
+        "title": "Kas muuta salvestatud vastuste tähendust?",
+        "counts": [
+          {
+            "declarations": ["input candidates", "input parties"],
+            "selectors": ["candidates", "parties"],
+            "match": {
+              "candidates=0, parties=0": "Kandidaadid ei ole sellele küsimusele vastanud, erakonnad samuti mitte.",
+              "candidates=0, parties=1": "Kandidaadid ei ole sellele küsimusele vastanud, erakonnad 1.",
+              "candidates=0, parties=*": "Kandidaadid ei ole sellele küsimusele vastanud, erakonnad {parties}.",
+              "candidates=1, parties=0": "Kandidaadid on andnud sellele küsimusele 1 vastuse, erakonnad samuti mitte.",
+              "candidates=1, parties=1": "Kandidaadid on andnud sellele küsimusele 1 vastuse, erakonnad 1.",
+              "candidates=1, parties=*": "Kandidaadid on andnud sellele küsimusele 1 vastuse, erakonnad {parties}.",
+              "candidates=*, parties=0": "Kandidaadid on andnud sellele küsimusele {candidates} vastust, erakonnad samuti mitte.",
+              "candidates=*, parties=1": "Kandidaadid on andnud sellele küsimusele {candidates} vastust, erakonnad 1.",
+              "candidates=*, parties=*": "Kandidaadid on andnud sellele küsimusele {candidates} vastust, erakonnad {parties}."
+            }
+          }
+        ],
+        "countsUnknown": "Vastuste arvu ei õnnestunud lugeda, seega võib sellel olla vastuseid.",
+        "listIntro": "See salvestamine muudab:",
+        "consequence": "Vastused säilivad, kuid need ei pruugi enam öelda seda, mida kandidaadid ja erakonnad mõtlesid. Muudatus, mis muudaks vastuse kehtetuks, keelatakse.",
+        "confirm": "Salvesta muudatused"
+      },
+      "changes": {
+        "type": "Vastuse tüüp, {from} → {to}.",
+        "categoryType": "Kategooria tüüp, {from} → {to}: arvamusküsimusi kasutatakse sobitamisel, teabeküsimusi mitte.",
+        "choiceLabel": "Valiku {position} silt ({label}).",
+        "choiceValue": "Valiku {position} väärtus, {from} → {to}.",
+        "choiceRemoved": "Valik {label} eemaldatakse.",
+        "choiceAdded": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Valikuid ei lisata.",
+              "count=1": "Lisatakse üks valik.",
+              "count=*": "Lisatakse {count} valikut."
+            }
+          }
+        ],
+        "bounds": "Vastuste piirid ({limits}).",
+        "scope": "Kus see kehtib: {parts}.",
+        "scopeElections": "valimised",
+        "scopeConstituencies": "valimisringkonnad",
+        "scopeEntityTypes": "kes sellele vastavad"
+      },
+      "leave": {
+        "title": "Kas lahkuda salvestamata?",
+        "body": "Sinu muudatusi selles küsimuses ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
+        "confirm": "Lahku salvestamata"
+      },
+      "refused": {
+        "answers": "Muudatust ei salvestatud: mõned juba antud vastused ei oleks enam kehtivad. Jäta alles valikud, millele on vastatud, määra piirid, millesse vastused mahuvad, või jäta tüüp samaks ja salvesta siis uuesti.",
+        "invalid": "Muudatust ei salvestatud, sest küsimuse valikud, piirid või kategooria ei ole kehtivad. Kontrolli neid ja salvesta uuesti.",
+        "forbidden": "Sul pole enam õigust selle projekti küsimusi muuta. Küsi projekti administraatorilt juurdepääsu või mine tagasi küsimuste loendisse.",
+        "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada."
+      },
+      "errors": {
+        "nameMissing": "Kirjuta küsimus keeles {language}.",
+        "tooLong": "Kasuta kõige rohkem {max} märki.",
+        "typeMissing": "Vali vastuse tüüp.",
+        "categoryMissing": "Vali kategooria.",
+        "choicesTooFew": "Lisa vähemalt kaks valikut.",
+        "choiceLabelMissing": "Kirjuta valiku {position} silt keeles {language}.",
+        "choiceValueMissing": "Anna valikule {position} väärtus.",
+        "wholeNumber": "Kasuta täisarvu.",
+        "atLeast": "Kasuta väärtust {min} või suuremat.",
+        "atMost": "Kasuta väärtust {max} või väiksemat.",
+        "minAboveMax": "Väiksem piir ei tohi olla suuremast suurem.",
+        "unknownScope": "Üht märgitud üksust ei ole enam olemas. Laadi leht uuesti.",
+        "rangeEmpty": "Väikseim ja suurim väärtus peavad erinema.",
+        "scaleFlat": "Anna valikutele vähemalt kaks erinevat väärtust."
+      }
     }
   }
 }
