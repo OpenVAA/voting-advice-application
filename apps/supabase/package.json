@@ -12,6 +12,7 @@
     "lint:sql": "../../scripts/stack-slot.sh exec supabase db lint --schema public --fail-on warning",
     "lint:schema": "../../scripts/stack-slot.sh exec node scripts/lint-schema.mjs",
     "lint:all": "yarn lint:sql && yarn lint:schema",
+    "lint": "eslint supabase/functions",
     "test:unit": "vitest run",
     "test:db": "../../scripts/stack-slot.sh exec supabase test db",
     "typecheck": "cd supabase/functions && deno check ."

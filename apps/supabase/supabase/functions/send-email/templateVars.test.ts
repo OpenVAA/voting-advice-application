@@ -8,7 +8,7 @@
  * No mocks and no network: `renderTemplate` is a pure string function.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars';
 
 /**

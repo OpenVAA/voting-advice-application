@@ -282,11 +282,12 @@ export function renderAddressChangeNotice({
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const shipped = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[resolved];
-  const part = (name: AddressChangeNoticePart): string =>
-    (settings.sentences[`accountAccess.addressChangeNotice.${name}`]?.[resolved] ?? shipped[name]).replace(
+  function part(name: AddressChangeNoticePart): string {
+    return (settings.sentences[`accountAccess.addressChangeNotice.${name}`]?.[resolved] ?? shipped[name]).replace(
       /\{appName\}/g,
       () => appName
     );
+  }
   const [subject, body, unexpected] = [part('subject'), part('body'), part('unexpected')];
   return {
     locale: resolved,
@@ -318,8 +319,9 @@ export function renderRequestOutcomeNotice({
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
   const shipped = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[resolved];
-  const sentence = (name: RequestOutcomeNoticePart): string =>
-    settings.sentences[`accountAccess.requestOutcomeNotice.${name}`]?.[resolved] ?? shipped[name];
+  function sentence(name: RequestOutcomeNoticePart): string {
+    return settings.sentences[`accountAccess.requestOutcomeNotice.${name}`]?.[resolved] ?? shipped[name];
+  }
   function fill(text: string, values: Readonly<Record<string, string>> = {}): string {
     return text.replace(/\{(appName|requested|party|reason)\}/g, (placeholder, name: string) =>
       name === 'appName' ? appName : (values[name] ?? placeholder)
@@ -409,11 +411,12 @@ function render(
 ): RenderedMail {
   const resolved = resolveMailLocale(locale);
   const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
-  const part = (name: MailPart): string =>
-    (settings.sentences[`accountAccess.${mail}.${name}`]?.[resolved] ?? shipped[resolved][name]).replace(
+  function part(name: MailPart): string {
+    return (settings.sentences[`accountAccess.${mail}.${name}`]?.[resolved] ?? shipped[resolved][name]).replace(
       /\{appName\}/g,
       () => appName
     );
+  }
   const [intro, linkLabel, once, ignore] = [part('intro'), part('linkLabel'), part('once'), part('ignore')];
   return {
     locale: resolved,

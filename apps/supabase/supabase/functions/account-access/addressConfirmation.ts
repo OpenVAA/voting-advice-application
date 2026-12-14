@@ -16,15 +16,15 @@
  * WHY THE PROJECT MUST BE THE ACCOUNT'S. The mail and the change of address are the same whatever project a request names, so a project the caller could choose freely would bound nothing. `public.email_confirmation_request` takes the slot only for a project the account's identity registration names, and keys neither slot on the project; a request for any other project is answered `refused`.
  */
 
-import { isPlainObject } from '../_shared/guards.ts';
-import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure, say } from '../_shared/failureDetail.ts';
+import { isPlainObject } from '../_shared/guards.ts';
 import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
-import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 
 /** What the operation reads of the account the caller's access token names. */
 export interface CallerAccount {

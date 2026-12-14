@@ -38,16 +38,10 @@
  */
 
 import * as jose from 'npm:jose@6.2.18';
-import { actionLinkToken } from '../_shared/actionLink.ts';
-import { secretClient, type SupabaseClient } from '../_shared/clients.ts';
-import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
-import { requireEnv } from '../_shared/envConfig.ts';
-import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
 import { identityAppMetadata } from './appMetadata.ts';
 import { extractIdentityClaims, resolveProviderConfig } from './claimConfig.ts';
 import { findOrCreateOutcome } from './ownEntity.ts';
 import { existingAccountSetup, identityAccountOf } from './placeholderAccount.ts';
-import type { IdentityAccount } from './placeholderAccount.ts';
 import { allowedEntityTypes, resolveEntityType } from './registrationMatrix.ts';
 import {
   IDENTITY_CALLBACK_INTENT,
@@ -56,10 +50,17 @@ import {
   resultBody,
   resultStatus
 } from './requestContract.ts';
-import type { IdentityCallbackResult } from './requestContract.ts';
 import { presentsServerCredential, SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
 import { signInExistingAccount } from './signIn.ts';
 import { requireVerifyClaimBinding } from './verifyConfig.ts';
+import { actionLinkToken } from '../_shared/actionLink.ts';
+import { secretClient } from '../_shared/clients.ts';
+import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
+import { requireEnv } from '../_shared/envConfig.ts';
+import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
+import type { SupabaseClient } from '../_shared/clients.ts';
+import type { IdentityAccount } from './placeholderAccount.ts';
+import type { IdentityCallbackResult } from './requestContract.ts';
 
 const corsHeaders = Object.freeze({
   ...BASE_CORS_HEADERS,
@@ -276,7 +277,7 @@ function isJweToken(token: string): boolean {
  */
 async function decryptJweToken(jweToken: string): Promise<string> {
   // Read through requireEnv rather than a non-null assertion so an unset value throws ERR_ENV_UNCONFIGURED naming the variable, the way the other required reads in this function do. Unchecked, `JSON.parse(undefined)` would throw a bare SyntaxError ('unexpected token u') that names neither the variable nor configuration as the cause.
-  const privateJWKSet: jose.JWK[] = JSON.parse(
+  const privateJWKSet: Array<jose.JWK> = JSON.parse(
     requireEnv('IDENTITY_PROVIDER_DECRYPTION_JWKS', Deno.env.get('IDENTITY_PROVIDER_DECRYPTION_JWKS')?.trim())
   );
 

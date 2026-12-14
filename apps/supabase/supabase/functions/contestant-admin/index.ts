@@ -18,8 +18,8 @@
 import { CONTESTANT_ADMIN_ERROR_STATUS, parseContestantAdminRequest } from './contract.ts';
 import { contestantAdminDeps, log } from './deps.ts';
 import { runContestantAdminOperation } from './operations.ts';
-import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { callerMayOnProject } from '../_shared/callerAuthority.ts';
+import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';

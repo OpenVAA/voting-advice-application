@@ -27,10 +27,6 @@
  * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 
-import { actionLinkToken } from '../_shared/actionLink.ts';
-import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
-import { authServiceAccess, publishableClient, secretClient, type SupabaseClient } from '../_shared/clients.ts';
-import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
   callerTokenRefused,
@@ -39,6 +35,7 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
+import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
 import {
   ACCEPTED_BODY,
   addressConfirmationAnswer,
@@ -53,21 +50,25 @@ import {
   signedInBody,
   TOO_MANY_REQUESTS_BODY
 } from './contract.ts';
-import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
+import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
+import { actionLinkToken } from '../_shared/actionLink.ts';
+import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { authServiceAccess, publishableClient, secretClient } from '../_shared/clients.ts';
+import { jsonAnswer } from '../_shared/cors.ts';
 import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
-import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
-import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure, makeLog } from '../_shared/failureDetail.ts';
-import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
 import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
+import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
+import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
+import type { SupabaseClient } from '../_shared/clients.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type {
-  AddressConfirmationOutcome,
   AccountAccessRequest,
+  AddressConfirmationOutcome,
   CheckCodeRequest,
   CodeSignInRequest,
   ConfirmAddressRequest,
@@ -329,7 +330,9 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
   configuredMailTransport();
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   let adminClient: SupabaseClient | null = null;
-  const admin = () => (adminClient ??= secretClient());
+  function admin() {
+    return (adminClient ??= secretClient());
+  }
 
   return {
     siteUrl: configuredSiteUrl(),

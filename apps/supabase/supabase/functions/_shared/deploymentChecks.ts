@@ -48,7 +48,9 @@ export interface ExpiringPositive {
  */
 export function createExpiringPositive(ttlMs: number, now: () => number): ExpiringPositive {
   const rememberedAt = new Map<string, number>();
-  const isWithinLifetime = (at: number, current: number) => current >= at && current - at < ttlMs;
+  function isWithinLifetime(at: number, current: number): boolean {
+    return current >= at && current - at < ttlMs;
+  }
 
   return {
     isFresh(key) {

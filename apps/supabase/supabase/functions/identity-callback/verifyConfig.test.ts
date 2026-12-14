@@ -8,8 +8,8 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { describe, it, expect } from 'vitest';
 import * as jose from 'jose';
+import { describe, expect, it } from 'vitest';
 import { requireVerifyClaimBinding } from './verifyConfig';
 
 const EXPECTED_AUDIENCE = 'our-client-id';

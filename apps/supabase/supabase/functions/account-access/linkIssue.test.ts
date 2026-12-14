@@ -12,10 +12,10 @@ import {
   renderRecoveryMail,
   renderSignInMail
 } from '../_shared/mailTemplates.ts';
-import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
-import type { LinkIssueDeps, LinkIssueOutcome } from './linkIssue.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
+import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
+import type { LinkIssueDeps, LinkIssueOutcome } from './linkIssue.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const WITNESS = '11111111-2222-3333-4444-555555555555';

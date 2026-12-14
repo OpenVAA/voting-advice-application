@@ -6,8 +6,9 @@
  * Each client is made against `SUPABASE_URL` with the key `apiKeys.ts` reads, and keeps no session: a worker serves many requests, and no caller's session may outlive the one it came with.
  */
 
-import { createClient, type SupabaseClient, type SupabaseClientOptions } from 'npm:@supabase/supabase-js@2.119.2';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { publishableKey, secretKey } from './apiKeys.ts';
+import type { SupabaseClient, SupabaseClientOptions } from 'npm:@supabase/supabase-js@2.119.2';
 import type { AuthServiceAccess } from './deploymentChecks.ts';
 
 export type { SupabaseClient };

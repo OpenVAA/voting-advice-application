@@ -1,16 +1,16 @@
 import nodemailer from 'npm:nodemailer@10.6.1';
+import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
+import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { smtpEnv } from '../_shared/mailer.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
-import { callerMayOnProject } from '../_shared/callerAuthority.ts';
-import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
 
 interface SendEmailRequest {
   templates: Record<string, { subject: string; body: string }>;
-  recipient_user_ids: string[];
+  recipient_user_ids: Array<string>;
   /** The project whose candidate, organization and nomination names may be rendered into these messages. Required, and honoured only when it names the project this deployment serves. */
   project_id: string;
   from?: string;
@@ -181,7 +181,7 @@ async function handleRequest(req: Request): Promise<Response> {
     // 5. Dry-run: return rendered content without sending
     // -------------------------------------------------------------------------
     if (dry_run === true) {
-      const dryResults: RecipientResult[] = renderedEmails.map((r) => ({
+      const dryResults: Array<RecipientResult> = renderedEmails.map((r) => ({
         user_id: r.user_id,
         email: r.email,
         subject: r.subject,
@@ -206,7 +206,7 @@ async function handleRequest(req: Request): Promise<Response> {
 
     // The sender is always the configured one: a request's `from` is accepted only when it names it, and refused above otherwise.
     const senderAddress = configuredSender(smtp);
-    const results: RecipientResult[] = [];
+    const results: Array<RecipientResult> = [];
     let sentCount = 0;
     let failedCount = 0;
 

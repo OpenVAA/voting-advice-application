@@ -8,8 +8,8 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
 import { SERVER_CREDENTIAL_HEADER } from './serverCredential.ts';
+import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
 
 const RAW_INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const ENUM_SOURCE = readFileSync(new URL('../../schema/000-enums.sql', import.meta.url), 'utf8');
