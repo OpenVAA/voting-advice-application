@@ -11,6 +11,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above the form, which takes focus and links to each field.
 - Editing, the form carries the version the question was loaded with. A save over a newer version is refused: an alert offers Reload question, the form keeps what the admin wrote, carries the newer version, and its button reads Save question again.
 - A refused write shows one alert naming why; a question deleted meanwhile, or a permission lost, also offers Back to questions.
+- **Semantic changes:** editing a question with answers, or whose answers could not be counted, a save that changes what the stored answers mean first asks in a danger dialog naming the candidate and party answer counts and listing each change. Cancel sends nothing and returns focus to Save question; Save changes sends the form confirmed. After a conflict the changes are judged against the newer question and its counts. The server's own `confirm` reply opens the same dialog with its counts and changes.
+- **Leaving:** while the form differs from what it was mounted with, a navigation away is held by a danger dialog. Cancel keeps everything and focuses Save question; Leave without saving goes on. A navigation while a save is pending is not held. Closing or reloading the tab uses the browser's own prompt.
 
 ### Properties
 
@@ -36,6 +38,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
@@ -55,15 +58,17 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { projectLocaleNames, projectLocales, readinessMessage } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES } from '#lib/admin/questions/scopeFields.ts';
+  import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import { enhance } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
   import ChoiceEditor from './ChoiceEditor.svelte';
   import QuestionStatus from './QuestionStatus.svelte';
+  import SemanticChanges from './SemanticChanges.svelte';
   import TypeSettings from './TypeSettings.svelte';
   import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
@@ -74,6 +79,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     QuestionFormModel,
     QuestionType
   } from '#lib/admin/questions/questionForm.ts';
+  import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { AnswerCounts, QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
@@ -163,8 +169,47 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     if (next) newer = next;
   });
 
+  let confirmDialog = $state<ConfirmDialog | undefined>();
+  /** Set once the semantic changes have been confirmed, for the one submission that follows. */
+  let confirmed = $state(false);
+  /** The changes and counts the confirmation names. */
+  let confirmChanges = $state<Array<SemanticChange>>([]);
+  let confirmCounts = $state<AnswerCounts>(null);
+  /** The server's last `confirm` reply the confirmation was opened for, so each reply opens it once. */
+  let confirmReplyShown: QuestionFormActionResult | null = null;
+
+  $effect(() => {
+    const reply = form;
+    if (reply?.type !== 'confirm' || reply === confirmReplyShown) return;
+    confirmReplyShown = reply;
+    untrack(() => openConfirmation(reply.changes, reply.counts));
+  });
+
+  /** Where a navigation held by the leave guard was going. */
+  let pendingLeave = $state<URL | null>(null);
+  /** Whether the admin chose to leave without saving, which releases the guard. */
+  let leaving = false;
+  let leaveDialog = $state<ConfirmDialog | undefined>();
+
+  beforeNavigate((navigation) => {
+    if (leaving || saving || !dirty || navigation.type === 'leave') return;
+    navigation.cancel();
+    if (!navigation.to) return;
+    pendingLeave = navigation.to.url;
+    leaveDialog?.openModal();
+  });
+
+  $effect(() => {
+    if (!dirty) return;
+    function holdUnload(event: BeforeUnloadEvent): void {
+      event.preventDefault();
+    }
+    window.addEventListener('beforeunload', holdUnload);
+    return () => window.removeEventListener('beforeunload', holdUnload);
+  });
+
   const expectedVersion = $derived(newer?.row.updated_at ?? question?.updated_at ?? '');
-  const answerTotal = $derived(counts === null ? null : counts.candidates + counts.parties);
+  const answerTotal = $derived(totalOf(counts));
 
   const isChoiceType = $derived(model.type !== '' && CHOICE_TYPES.includes(model.type));
   const hasTypeSettings = $derived(model.type !== '' && !SINGLE_CHOICE_TYPES.includes(model.type));
@@ -481,6 +526,25 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       return;
     }
     browserErrors = null;
+    const stored = newer?.row ?? question;
+    if (mode === 'edit' && stored && !confirmed) {
+      const activeCounts = newer ? newer.counts : counts;
+      const storedCategoryType = categoryTypeOf(stored.category_id) ?? 'opinion';
+      const changes = semanticDiff({
+        stored,
+        storedCategoryType,
+        model,
+        targetCategoryType: categoryTypeOf(model.category_id) ?? storedCategoryType,
+        locales: LOCALE_CODES,
+        defaultLocale: DEFAULT_LOCALE
+      });
+      if (needsConfirmation(changes, totalOf(activeCounts))) {
+        cancel();
+        openConfirmation(changes, activeCounts);
+        return;
+      }
+    }
+    confirmed = false;
     saving = true;
     return async ({ result, update }) => {
       try {
@@ -491,6 +555,39 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         answered += 1;
       }
     };
+  }
+
+  function openConfirmation(changes: Array<SemanticChange>, answerCounts: AnswerCounts): void {
+    confirmChanges = changes;
+    confirmCounts = answerCounts;
+    confirmDialog?.openModal();
+  }
+
+  async function confirmSave(): Promise<void> {
+    confirmed = true;
+    await tick();
+    formElement?.requestSubmit();
+  }
+
+  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save question. */
+  function handleLeaveClose(): void {
+    const target = pendingLeave;
+    pendingLeave = null;
+    if (leaving && target) {
+      if (target.origin === window.location.origin) goto(target);
+      else window.location.assign(target);
+      return;
+    }
+    leaving = false;
+    focusSave();
+  }
+
+  function categoryTypeOf(categoryId: string): CategoryType | undefined {
+    return categories.find(({ id }) => id === categoryId)?.category_type;
+  }
+
+  function totalOf(answerCounts: AnswerCounts): number | null {
+    return answerCounts === null ? null : answerCounts.candidates + answerCounts.parties;
   }
 
   async function reload(): Promise<void> {
@@ -608,6 +705,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     data-testid="admin-question-editor-form">
     {#if mode === 'edit'}
       <input type="hidden" name="expectedVersion" value={expectedVersion} />
+    {/if}
+    {#if confirmed}
+      <input type="hidden" name="confirmed" value="true" />
     {/if}
 
     <section class="gap-md flex flex-col" aria-labelledby="{uid}-text">
@@ -795,3 +895,39 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       data-testid="admin-question-editor-save" />
   </form>
 </div>
+
+<!-- bind: keep — confirmDialog is a $state single ref; opened from the form's submit and on the server's confirm reply -->
+<ConfirmDialog
+  bind:this={confirmDialog}
+  tone="danger"
+  title={t('adminApp.questions.editor.confirm.title')}
+  confirmLabel={t('adminApp.questions.editor.confirm.confirm')}
+  onConfirm={confirmSave}
+  onClose={focusSave}
+  confirmTestId="admin-question-editor-confirm">
+  <p>
+    {confirmCounts === null
+      ? t('adminApp.questions.editor.confirm.countsUnknown')
+      : t('adminApp.questions.editor.confirm.counts', {
+          candidates: confirmCounts.candidates,
+          parties: confirmCounts.parties
+        })}
+  </p>
+  <p>{t('adminApp.questions.editor.confirm.listIntro')}</p>
+  <SemanticChanges changes={confirmChanges} />
+  <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
+</ConfirmDialog>
+
+<!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the form has unsaved changes -->
+<ConfirmDialog
+  bind:this={leaveDialog}
+  tone="danger"
+  title={t('adminApp.questions.editor.leave.title')}
+  confirmLabel={t('adminApp.questions.editor.leave.confirm')}
+  onConfirm={() => {
+    leaving = true;
+  }}
+  onClose={handleLeaveClose}
+  confirmTestId="admin-question-editor-leave-confirm">
+  <p>{t('adminApp.questions.editor.leave.body')}</p>
+</ConfirmDialog>
