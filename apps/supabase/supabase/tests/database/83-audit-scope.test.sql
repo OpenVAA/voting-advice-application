@@ -2,7 +2,7 @@
 --
 -- Section 1 asserts the table's shape: the project and the entity pair are nullable, the account, the subject and the details columns exist, the entity actions are admitted only on rows with an entity and the access actions only on rows without one, and no API role writes the table.
 --
--- Section 2 asserts the writer, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
+-- Section 2 asserts the writer and the four audit trigger functions, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
 --
 -- Section 3 asserts one row per action, written by the write path itself: a project created and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim and a claim that writes no grant, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
 --
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (80);
+  plan (92);
 
 SELECT
   create_test_data ();
@@ -303,6 +303,23 @@ SELECT
   )
 FROM
   unnest(ARRAY['anon', 'authenticated', 'service_role']) AS r;
+
+SELECT
+  is (
+    has_function_privilege(r, f, 'EXECUTE'),
+    false,
+    format('AUDIT-SCOPE: %s cannot execute %s', r, f)
+  )
+FROM
+  unnest(ARRAY['anon', 'authenticated', 'service_role']) AS r,
+  unnest(
+    ARRAY[
+      'public.record_project_audit()',
+      'public.record_project_domain_audit()',
+      'public.record_invitation_audit()',
+      'public.record_app_settings_audit()'
+    ]
+  ) AS f;
 
 -- The four rows the readers are counted against lie between these two ids.
 SELECT

@@ -88,13 +88,14 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_project_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR UPDATE OF status ON public.projects FOR EACH ROW
@@ -161,13 +162,14 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_project_domain_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR DELETE OR UPDATE ON public.project_domains FOR EACH ROW
@@ -217,13 +219,14 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_invitation_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR DELETE ON public.invitations FOR EACH ROW
@@ -293,13 +296,14 @@ BEGIN
 END;
 $$;
 
--- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from every API role by name.
 REVOKE
 EXECUTE ON FUNCTION public.record_app_settings_audit ()
 FROM
   PUBLIC,
   anon,
-  authenticated;
+  authenticated,
+  service_role;
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR UPDATE OF settings,
