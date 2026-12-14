@@ -1,7 +1,7 @@
 /**
  * Unit tests for the restore decision of `tests/scripts/e2e-run.sh`.
  *
- * At teardown the wrapper restores the shared stack (`yarn db:stop`, then `yarn db:start`) only when `restore_wanted` prints `yes`: the identity provider's function server was started, which replaced the stack's edge runtime, and `--no-restore` was not given. The function is taken out of the script with `sed` and run in `bash` with every variable it reads passed explicitly. The last case asks the wrapper's own usage text for the flag.
+ * At teardown the wrapper restores the checkout's stack (`yarn db:stop`, then `yarn db:start`) only when `restore_wanted` prints `yes`: the identity provider's function server was started, which replaced the stack's edge runtime, and `--no-restore` was not given. The function is taken out of the script with `sed` and run in `bash` with every variable it reads passed explicitly. The last case asks the wrapper's own usage text for the flag.
  *
  * Run: yarn test:unit:tests e2eRunRestore
  */
