@@ -12,12 +12,13 @@ The project's question categories in stored order, each with its questions, thei
 - Each category header has one toggle, Publish category or Unpublish category, disabled with the category's readiness line while the category is a draft that is not ready. It opens a dialog stating the consequence: how many questions publishing makes visible and how many drafts stay hidden, or that voters stop seeing the category. A refusal stays inside the dialog.
 - Each question row has Delete. When the answer counts are known it opens a danger dialog naming how many answers the delete removes, offering Unpublish instead for a published question, and asking for the question's external id, or its name in the default locale when it has none, before Delete question can be pressed. When the counts are unknown it opens a dialog that says so and can only unpublish the question or close: no delete can be confirmed without the counts.
 - Each category header has Delete category, always enabled. For an empty category it opens a danger dialog that deletes it; for a category that still holds questions it opens a dialog explaining why it cannot be deleted, with one Close. A category that gained a question after the page was loaded is refused by the database, and the refusal is explained in the alert banner.
-- After a question is deleted focus moves to its category heading, and after a category is deleted to the next category's heading; in either case to the total line when that heading is not listed.
+- Add category, the page's focal action, opens the new-category page; it is shown whenever the list was read, and again in the empty state of a project with no category. After a category is created the page says so. Each category header has Edit category, which opens the category's page.
+- After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
 -->
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
@@ -49,9 +50,9 @@ The project's question categories in stored order, each with its questions, thei
 
   let { data }: { data: PageData } = $props();
 
-  // `t` is a stable reference.
+  // `t` and `getRoute` are stable references.
   const ctx = getAdminContext();
-  const { t } = ctx;
+  const { t, getRoute } = ctx;
 
   const list = $derived(
     buildQuestionList({ categories: data.categories, questions: data.questions, query: data.query })
@@ -130,6 +131,18 @@ The project's question categories in stored order, each with its questions, thei
   let notDeletableDialog = $state<AdminDialog | undefined>();
 
   const countsUnknownReasonId = $props.id();
+  const addCategoryId = `${countsUnknownReasonId}-add-category`;
+
+  /** The category a create has just named, announced once per category. */
+  let announcedCreated: string | undefined;
+  $effect(() => {
+    const created = data.created;
+    if (!created || created.id === announcedCreated) return;
+    announcedCreated = created.id;
+    untrack(() => {
+      status = { text: t('adminApp.questions.category.created', { category: created.name }), error: false };
+    });
+  });
 
   const questionById = $derived(new Map(data.questions.map((question) => [question.id, question])));
 
@@ -376,7 +389,10 @@ The project's question categories in stored order, each with its questions, thei
     await invalidateAll();
     await tick();
     status = { text: t('adminApp.questions.delete.categoryDone', { category: pending.name }), error: false };
-    focusAfterDialog = headingOrTotal(nextId);
+    focusAfterDialog =
+      (nextId && isCategoryListed(nextId) && document.getElementById(`${nextId}-heading`)) ||
+      document.getElementById(addCategoryId) ||
+      totalLine;
   }
 
   /** Once a dialog has closed: focus the element a write chose, its opener being gone or no longer the place to be. */
@@ -436,6 +452,13 @@ The project's question categories in stored order, each with its questions, thei
 {#snippet headerActions(category: AdminQuestionCategoryRow)}
   {@const notReady = isCategoryNotReady(category)}
   <Button
+    href={getRoute.current({ route: 'AdminAppQuestionCategory', categoryId: category.id })}
+    class="w-auto"
+    icon="create"
+    text={t('adminApp.questions.category.edit')}
+    aria-describedby="{category.id}-heading"
+    data-testid="admin-questions-category-edit" />
+  <Button
     id="{category.id}-visibility"
     class="w-auto"
     text={t(category.draft ? 'adminApp.questions.category.publish' : 'adminApp.questions.category.unpublish')}
@@ -453,6 +476,14 @@ The project's question categories in stored order, each with its questions, thei
     aria-describedby="{category.id}-heading"
     onclick={() => openCategoryDelete(category.id)}
     data-testid="admin-questions-category-delete" />
+{/snippet}
+
+{#snippet addCategory()}
+  <Button
+    href={getRoute.current('AdminAppQuestionCategoryNew')}
+    class="w-auto"
+    icon="create"
+    text={t('adminApp.questions.actions.addCategory')} />
 {/snippet}
 
 {#snippet clearFilters()}
@@ -479,6 +510,17 @@ The project's question categories in stored order, each with its questions, thei
         message={t('adminApp.questions.list.loadFailed')}
         data-testid="admin-questions-load-failed" />
     {:else}
+      <div class="gap-sm flex flex-wrap items-center">
+        <Button
+          id={addCategoryId}
+          href={getRoute.current('AdminAppQuestionCategoryNew')}
+          variant="main"
+          icon="create"
+          class="w-auto"
+          text={t('adminApp.questions.actions.addCategory')}
+          data-testid="admin-questions-add-category" />
+      </div>
+
       <form method="GET" class="gap-sm flex flex-col" onsubmit={handleSubmit} data-testid="admin-questions-filters">
         <fieldset class="gap-sm flex flex-wrap items-end">
           <legend class="font-bold">{t('adminApp.common.filters.label')}</legend>
@@ -568,7 +610,11 @@ The project's question categories in stored order, each with its questions, thei
       </p>
 
       {#if list.categoryCount === 0}
-        <EmptyState icon="list" message={t('adminApp.questions.list.empty')} data-testid="admin-questions-empty" />
+        <EmptyState
+          icon="list"
+          message={t('adminApp.questions.list.empty')}
+          action={addCategory}
+          data-testid="admin-questions-empty" />
       {:else if list.sections.length === 0}
         <EmptyState
           message={t('adminApp.questions.list.noResults')}

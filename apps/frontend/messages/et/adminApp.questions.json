@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Muuda tüüpi"
+      "typeChangeBodyUnknown": "Selle küsimuste vastuste arvu ei õnnestunud lugeda, seega võib neil olla vastuseid. Arvamusküsimusi kasutatakse võrdlemisel ja taustaküsimusi mitte, seega muudab see, millel valijate tulemused põhinevad.",
+      "typeChangeConfirm": "Muuda tüüpi",
+      "errors": {
+        "nameMissing": "Kirjuta nimi keeles: {language}.",
+        "tooLong": "Lühenda teksti: igas keeles kuni {max} märki.",
+        "invalidType": "Vali Arvamus või Taustateave.",
+        "unknownScope": "Mõned valitud valimised, valimisringkonnad või vastajad ei kuulu sellesse projekti. Laadi leht uuesti ja vali uuesti."
+      }
     },
     "publish": {
       "question": "Avalda",

@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Typ änneren"
+      "typeChangeBodyUnknown": "D’Zuel vun den Äntwerten op hir Froe konnt net gelies ginn, also kënnen et Äntwerten ginn. Meenungsfroe ginn beim Vergläich benotzt an Informatiounsfroen net, also ännert d’Ännerung, op wat d’Resultater vun de Wieler baséieren.",
+      "typeChangeConfirm": "Typ änneren",
+      "errors": {
+        "nameMissing": "Schreift den Numm an der Sprooch: {language}.",
+        "tooLong": "Kierzt den Text: héchstens {max} Zeechen a all Sprooch.",
+        "invalidType": "Wielt Meenung oder Hannergrondinformatioun.",
+        "unknownScope": "E puer vun de gewielte Walen, Walbezierker oder Äntwerter gehéieren net zu dësem Projet. Luet d’Säit nei a wielt nach eng Kéier."
+      }
     },
     "publish": {
       "question": "Publizéieren",

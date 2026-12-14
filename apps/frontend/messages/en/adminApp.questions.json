@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Change type"
+      "typeChangeBodyUnknown": "The number of answers to its questions could not be read, so they may have answers. Opinion questions are used in matching and Information questions are not, so the change alters what voters' results are based on.",
+      "typeChangeConfirm": "Change type",
+      "errors": {
+        "nameMissing": "Write the name in {language}.",
+        "tooLong": "Shorten the text: at most {max} characters in each language.",
+        "invalidType": "Choose Opinion or Information.",
+        "unknownScope": "Some of the chosen elections, constituencies or answerers are not in this project. Reload the page and choose again."
+      }
     },
     "publish": {
       "question": "Publish",

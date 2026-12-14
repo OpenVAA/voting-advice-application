@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Muuta tyyppi"
+      "typeChangeBodyUnknown": "Sen kysymysten vastausten määrää ei voitu lukea, joten niihin voi olla vastauksia. Mielipidekysymyksiä käytetään vertailussa ja taustatietokysymyksiä ei, joten muutos vaikuttaa siihen, mihin äänestäjien tulokset perustuvat.",
+      "typeChangeConfirm": "Muuta tyyppi",
+      "errors": {
+        "nameMissing": "Kirjoita nimi kielellä: {language}.",
+        "tooLong": "Lyhennä tekstiä: enintään {max} merkkiä kullakin kielellä.",
+        "invalidType": "Valitse Mielipide tai Taustatieto.",
+        "unknownScope": "Osa valituista vaaleista, vaalipiireistä tai vastaajista ei kuulu tähän projektiin. Lataa sivu uudelleen ja valitse uudestaan."
+      }
     },
     "publish": {
       "question": "Julkaise",

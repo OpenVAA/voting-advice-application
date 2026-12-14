@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Skift type"
+      "typeChangeBodyUnknown": "Antallet af svar på dens spørgsmål kunne ikke læses, så de kan have svar. Holdningsspørgsmål bruges i matchningen, og baggrundsspørgsmål gør ikke, så ændringen påvirker, hvad vælgernes resultater bygger på.",
+      "typeChangeConfirm": "Skift type",
+      "errors": {
+        "nameMissing": "Skriv navnet på sproget: {language}.",
+        "tooLong": "Gør teksten kortere: højst {max} tegn på hvert sprog.",
+        "invalidType": "Vælg Holdning eller Baggrundsoplysninger.",
+        "unknownScope": "Nogle af de valgte valg, valgkredse eller besvarere hører ikke til dette projekt. Genindlæs siden, og vælg igen."
+      }
     },
     "publish": {
       "question": "Udgiv",

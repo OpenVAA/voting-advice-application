@@ -146,7 +146,14 @@
           }
         }
       ],
-      "typeChangeConfirm": "Changer le type"
+      "typeChangeBodyUnknown": "Le nombre de réponses à ses questions n’a pas pu être lu : elles ont peut-être des réponses. Les questions de prise de position servent à la comparaison et les questions d’information non, si bien que le changement modifie ce sur quoi reposent les résultats des électeurs.",
+      "typeChangeConfirm": "Changer le type",
+      "errors": {
+        "nameMissing": "Saisissez le nom dans la langue : {language}.",
+        "tooLong": "Raccourcissez le texte : {max} caractères au plus dans chaque langue.",
+        "invalidType": "Choisissez Prise de position ou Informations générales.",
+        "unknownScope": "Certaines des élections, circonscriptions ou répondants choisis n’appartiennent pas à ce projet. Rechargez la page et choisissez à nouveau."
+      }
     },
     "publish": {
       "question": "Publier",
