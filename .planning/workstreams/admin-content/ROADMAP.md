@@ -161,11 +161,11 @@ Plans:
   5. Deleting a question names how many answers it removes, requires type-to-confirm and offers unpublishing instead; deleting a category that still holds questions is impossible and the dialog says why. An `admin-questions` E2E project covers these flows, mutating only rows it owns, and the phase closes on a green full E2E run.
 **Plans**: 14 plans
 Plans:
-- [ ] 245-01-PLAN.md — precondition, phase scripts and fixed baseline (`restack-full` + review-session deltas), the `adminApp.questions` catalogue in 7 locales
-- [ ] 245-02-PLAN.md — app-shared row/payload schemas, external id, list query, readiness and list model (TDD)
-- [ ] 245-03-PLAN.md — PostgREST OV007 probe, admin writer reads and writes for questions and categories
-- [ ] 245-04-PLAN.md — `admin-questions` E2E project, data, fixture by literal path, red `list:`/`filters:` tests, plan gates
-- [ ] 245-05-PLAN.md — reorder model, zone drag attachment and ReorderControls
+- [x] 245-01-PLAN.md — precondition, phase scripts and fixed baseline (`restack-full` + review-session deltas), the `adminApp.questions` catalogue in 7 locales
+- [x] 245-02-PLAN.md — app-shared row/payload schemas, external id, list query, readiness and list model (TDD)
+- [x] 245-03-PLAN.md — PostgREST OV007 probe, admin writer reads and writes for questions and categories
+- [x] 245-04-PLAN.md — `admin-questions` E2E project, data, fixture by literal path, red `list:`/`filters:` tests, plan gates
+- [x] 245-05-PLAN.md — reorder model, zone drag attachment and ReorderControls
 - [ ] 245-06-PLAN.md — the questions list load with `ROUTE.AdminAppQuestions` and its pageview entry; list scans and a11y-scan entry seen red; plan gates
 - [ ] 245-07-PLAN.md — status cell, category sections and the questions list page with filters and answer counts; green runs
 - [ ] 245-08-PLAN.md — publish and unpublish of questions and categories with readiness refusals
@@ -246,7 +246,7 @@ Plans:
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
-| 245. Category and Question Management | v2.21 | 0/14 | Planned | - |
+| 245. Category and Question Management | v2.21 | 5/14 | In progress | - |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
