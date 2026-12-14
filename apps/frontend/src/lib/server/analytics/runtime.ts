@@ -4,6 +4,7 @@
  * This is the only analytics module that touches the process's own output stream and the global `fetch`; the provider and the queue take them from here. With provider `none` nothing is built at all, so no timer runs and no shutdown listener is attached.
  */
 import { analyticsConfig } from './env';
+import { projectAnalytics } from './projectAnalytics';
 import { createProvider } from './providers';
 import { createQueue, registerShutdownFlush } from './queue';
 import { relay } from './relay';
@@ -43,12 +44,15 @@ export const enqueueClientErrorEvents: (events: ReadonlyArray<ExceptionEvent>) =
   analyticsConfig.provider === 'posthog' ? enqueue : () => 0;
 
 /**
- * Judge one usage request with the relay and queue what it carries, stamped with the project and host asked for on this request.
+ * Judge one usage request with the relay and queue what it carries, stamped with the project and host asked for on this request, under that project's stored analytics settings.
  *
  * @param request - The incoming request; its body is read by the relay, never before.
  * @param origin - The server's own origin.
  * @returns The status the endpoint answers with.
  */
 export async function handleUsageRequest(request: Request, origin: string): Promise<number> {
-  return relay({ request, origin, ...requestStamp(origin) }, { config: analyticsConfig, enqueue });
+  return relay(
+    { request, origin, ...requestStamp(origin) },
+    { config: analyticsConfig, enqueue, settingsFor: projectAnalytics.settingsFor }
+  );
 }

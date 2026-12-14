@@ -23,6 +23,7 @@ import { createPostHogProvider } from './providers/posthog';
 import { createQueue } from './queue';
 import { relay } from './relay';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { EventName } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsConfig } from './config';
 import type { AnalyticsProvider } from './providers';
@@ -50,6 +51,11 @@ const LOG_CONFIG: AnalyticsConfig = {
   visitIdMode: 'memory',
   flushIntervalMs: 2000
 };
+
+/** The project settings of every case that does not give its own: a project that stores no analytics setting. */
+async function nothingStored(): Promise<ProjectAnalyticsSettings | undefined> {
+  return {};
+}
 
 /** A value placed in a rejected event, so that its absence from the log can be checked. */
 const REJECTED_MARKER = 'zz9plural-rejected-value';
@@ -149,18 +155,21 @@ type Stamp = Pick<RelayInput, 'project' | 'host'>;
  * @param config - The configuration; provider `log` in the default modes unless given.
  * @param run - The relay or a variant of it.
  * @param stamp - The project and host handed to the relay.
+ * @param settingsFor - The project's stored analytics settings; nothing stored unless given.
  */
 async function call(
   request: Request,
   config: AnalyticsConfig = LOG_CONFIG,
   run: Relay = relay,
-  stamp: Stamp = STAMP
+  stamp: Stamp = STAMP,
+  settingsFor: RelayDeps['settingsFor'] = nothingStored
 ): Promise<Outcome> {
   const calls: Array<Array<AnalyticsEvent>> = [];
   const status = await run(
     { request, origin: ORIGIN, ...stamp },
     {
       config,
+      settingsFor,
       now: () => NOW,
       enqueue: (events) => {
         calls.push([...events]);
@@ -236,6 +245,7 @@ async function answersBeforeProviderResolves(makeRelay: (provider: AnalyticsProv
     { request: validRequest(), origin: ORIGIN, ...STAMP },
     {
       config: LOG_CONFIG,
+      settingsFor: nothingStored,
       now: () => NOW,
       enqueue: (events) => {
         const kept = queue.enqueue(events);
@@ -274,7 +284,7 @@ describe('relay: provider none', () => {
     const enqueue = vi.fn(() => 0);
     const status = await relay(
       { request: untouchable, origin: ORIGIN, ...STAMP },
-      { config: { ...LOG_CONFIG, provider: 'none' }, enqueue, now: () => NOW }
+      { config: { ...LOG_CONFIG, provider: 'none' }, settingsFor: nothingStored, enqueue, now: () => NOW }
     );
     expect(status).toBe(204);
     expect(enqueue).not.toHaveBeenCalled();
@@ -301,6 +311,185 @@ describe('relay: provider none', () => {
   it('keeps nothing with provider none; control: the same request with provider log is kept', async () => {
     expect(await reachesQueue(validRequest(), { ...LOG_CONFIG, provider: 'none' })).toBe(false);
     expect(await reachesQueue(validRequest(), LOG_CONFIG)).toBe(true);
+  });
+});
+
+describe("relay: the project's analytics switch", () => {
+  /** The members of a `Request` that read its body. */
+  const BODY_MEMBERS = ['body', 'text', 'arrayBuffer', 'json', 'blob', 'formData', 'bytes', 'clone'];
+
+  /**
+   * A valid request wrapped so that every member read of it is recorded, and reading its body throws.
+   *
+   * @returns The wrapped request and the names of the members read of it.
+   */
+  function watchedRequest(): { request: Request; read: Array<string> } {
+    const real = validRequest();
+    const read = new Array<string>();
+    const request = new Proxy(real, {
+      get(target, name) {
+        read.push(String(name));
+        if (BODY_MEMBERS.includes(String(name))) throw new Error('the body was read');
+        const value: unknown = Reflect.get(target, name, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      }
+    });
+    return { request, read };
+  }
+
+  /**
+   * Answer the given settings for every project.
+   *
+   * @param settings - The project's stored analytics settings, or `undefined` when none was ever read.
+   */
+  function storing(settings: ProjectAnalyticsSettings | undefined): RelayDeps['settingsFor'] {
+    return async () => settings;
+  }
+
+  /** The fields of a queued event the switch and the modes decide, with the pageview's attributes. */
+  function summary(queued: Array<AnalyticsEvent>): Array<Record<string, unknown>> {
+    return queued.map(({ name, time, app, project, host, visitId, attributes }) => ({
+      name,
+      time,
+      app,
+      project,
+      host,
+      visitId,
+      attributes
+    }));
+  }
+
+  it('queues the pageview and the event with the switch on, and nothing with it off, answering 204 both times', async () => {
+    function request(): Request {
+      return post(batch([VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.menu_open)]));
+    }
+    const on = await call(request(), LOG_CONFIG, relay, STAMP, storing({ enabled: true }));
+    expect(on.status).toBe(204);
+    expect(on.queued.map(({ name }) => name)).toEqual(['pageview', 'menu_open']);
+
+    const off = await call(request(), LOG_CONFIG, relay, STAMP, storing({ enabled: false }));
+    expect(off.status).toBe(204);
+    expect(off.calls).toEqual([]);
+  });
+
+  it('with the switch off, answers 204 and reads nothing of the request, its body included', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    const status = await relay(
+      { request, origin: ORIGIN, ...STAMP },
+      { config: LOG_CONFIG, settingsFor: storing({ enabled: false }), enqueue, now: () => NOW }
+    );
+    expect(status).toBe(204);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(read).toEqual([]);
+  });
+
+  it('control: the same watched request with the switch on is read and queued', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    await relay(
+      { request, origin: ORIGIN, ...STAMP },
+      { config: LOG_CONFIG, settingsFor: storing({ enabled: true }), enqueue, now: () => NOW }
+    ).catch(() => undefined);
+    expect(read).toContain('headers');
+    expect(read.some((name) => BODY_MEMBERS.includes(name))).toBe(true);
+  });
+
+  it('treats a project whose settings were never read as off: 204, nothing queued, nothing read', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    const status = await relay(
+      { request, origin: ORIGIN, ...STAMP },
+      { config: LOG_CONFIG, settingsFor: storing(undefined), enqueue, now: () => NOW }
+    );
+    expect(status).toBe(204);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(read).toEqual([]);
+  });
+
+  it('asks for the settings of the project it was handed, and asks nothing when the provider is none', async () => {
+    const settingsFor = vi.fn<RelayDeps['settingsFor']>(async () => ({}));
+    await call(validRequest(), LOG_CONFIG, relay, STAMP, settingsFor);
+    expect(settingsFor.mock.calls).toEqual([[STAMP.project]]);
+
+    settingsFor.mockClear();
+    await call(validRequest(), { ...LOG_CONFIG, provider: 'none' }, relay, STAMP, settingsFor);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['nothing', {}],
+    ['only the tracking switch', { trackEvents: false }]
+  ])('a project storing %s is relayed exactly as the deployment default', async (_, settings) => {
+    const { queued } = await call(validRequest(), LOG_CONFIG, relay, STAMP, storing(settings));
+    expect(summary(queued)).toEqual([
+      {
+        name: 'pageview',
+        time: NOW - VALID_EVENTS.pageview.ago,
+        app: 'voter',
+        ...STAMP,
+        visitId: undefined,
+        attributes: queued[0].attributes
+      },
+      {
+        name: 'answer',
+        time: NOW - VALID_EVENTS.answer.ago,
+        app: 'voter',
+        ...STAMP,
+        visitId: VISIT_ID,
+        attributes: { ...VALID_EVENTS.answer.attributes }
+      },
+      {
+        name: 'menu_open',
+        time: NOW - VALID_EVENTS.menu_open.ago,
+        app: 'voter',
+        ...STAMP,
+        visitId: VISIT_ID,
+        attributes: { ...VALID_EVENTS.menu_open.attributes }
+      }
+    ]);
+    const deploymentDefault = await call(validRequest());
+    expect(queued).toEqual(deploymentDefault.queued);
+  });
+
+  describe('the modes', () => {
+    /** The visit id each queued event kept, by name. */
+    async function visitIds(
+      config: AnalyticsConfig,
+      settings: ProjectAnalyticsSettings
+    ): Promise<Record<string, string | undefined>> {
+      const request = post(batch([withVisitId(VALID_EVENTS.answer), withVisitId(VALID_EVENTS.menu_open)]));
+      const { queued } = await call(request, config, relay, STAMP, storing(settings));
+      expect(queued).toHaveLength(2);
+      return Object.fromEntries(queued.map(({ name, visitId }) => [name, visitId]));
+    }
+
+    it('memory and gated, nothing stored: both events keep the visit id', async () => {
+      expect(await visitIds(LOG_CONFIG, {})).toEqual({ answer: VISIT_ID, menu_open: VISIT_ID });
+    });
+
+    it("the project's visit-id mode none removes the visit id from every event", async () => {
+      expect(await visitIds(LOG_CONFIG, { visitIdMode: 'none' })).toEqual({
+        answer: undefined,
+        menu_open: undefined
+      });
+    });
+
+    it("the project's consent mode free removes the visit id from the sensitive event only", async () => {
+      expect(isSensitiveEvent('answer')).toBe(true);
+      expect(isSensitiveEvent('menu_open')).toBe(false);
+      expect(await visitIds(LOG_CONFIG, { consentMode: 'free' })).toEqual({
+        answer: undefined,
+        menu_open: VISIT_ID
+      });
+    });
+
+    it("the project's visit-id mode memory keeps the visit id where the deployment's is none", async () => {
+      expect(await visitIds({ ...LOG_CONFIG, visitIdMode: 'none' }, { visitIdMode: 'memory' })).toEqual({
+        answer: VISIT_ID,
+        menu_open: VISIT_ID
+      });
+    });
   });
 });
 
@@ -624,7 +813,7 @@ describe('relay: the stamp across requests that share one batch', () => {
       const request = post(batch(EVENTS_PER_REQUEST), { 'sec-fetch-site': undefined, origin }, origin);
       const status = await run(
         { request, origin, project, host: new URL(origin).host },
-        { config: LOG_CONFIG, now: () => NOW, enqueue: queue.enqueue }
+        { config: LOG_CONFIG, settingsFor: nothingStored, now: () => NOW, enqueue: queue.enqueue }
       );
       expect(status).toBe(204);
     }
