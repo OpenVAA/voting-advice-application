@@ -33,7 +33,7 @@ FROM
 --
 -- The migration ships `behind_cloudflare` false. Hosted Supabase is behind Cloudflare, so a hosted deployment needs it true. A self-hosted gateway qualifies only when its origin accepts connections from Cloudflare alone; otherwise a client can send its own `cf-connecting-ip`. A deployment's value is written by the bootstrap script `infra/scripts/bootstrap.sql`, and the local stack's by seed.sql.
 --
--- Only the owner reads or writes it: the SECURITY DEFINER trigger `check_feedback_rate_limit` and the SECURITY DEFINER function `access_caller_take` read it, seed.sql writes the local stack's row, and the bootstrap script writes a deployment's. RLS is enabled with no policy and every API role's privileges are revoked.
+-- Only the owner reads or writes it: the SECURITY DEFINER trigger `check_feedback_rate_limit` and the SECURITY DEFINER functions `access_caller_take` and `project_features` (512-project-settings-rpcs.sql) read it, seed.sql writes the local stack's row, and the bootstrap script writes a deployment's. RLS is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS private.deployment_settings (
   -- The primary key, which only `true` passes, so the table holds at most one row.

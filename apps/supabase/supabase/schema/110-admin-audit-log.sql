@@ -72,7 +72,8 @@ CREATE TABLE public.admin_audit_log (
       'domain.unverify',
       'domain.delete',
       'settings.write',
-      'customization.write'
+      'customization.write',
+      'project.features'
     )
   ),
   -- The entity pair is both set or both unset, an entity row has a project, and details is a JSON object.
