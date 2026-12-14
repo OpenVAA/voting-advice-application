@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: executing
-stopped_at: Completed 267-08-PLAN.md; 267-09 next
+status: verifying
+stopped_at: Completed 267-09-PLAN.md; Phase 267 code review and verification next
 last_updated: "2026-12-14T19:30:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 31
+  completed_plans: 32
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-09 of 9 (267-01 to 267-08 complete)
-Status: Executing phase 267
+Plan: 9 of 9 complete
+Status: Phase 267 executed; code review and verification next
 Last activity: 2026-12-14
 
-Progress: [█████████░] 97%
+Progress: [██████████] 100% of planned plans
 
 ## Accumulated Context
 
@@ -39,7 +39,7 @@ Progress: [█████████░] 97%
 - 2026-12-13: Phase 260 plan 01 executed (CONFIG-AUDIT.md and its completeness check; 86 inputs: 21 per project, 64 deployment-wide, 1 per project and secret); plan 02 waits on the operator's choice of what Phase 267 moves. Phase 261 executed (GLOBAL-CONTESTANT-USERS.md, recommending a cross-project contestant home after v2.22); operator review pending.
 - Rulings of 2026-12-13 on Phases 260 and 261: Phase 267 also adds an analytics-off switch (CFG-04) and an enabled-features keyword list, first keyword `llm`, written by account and global admins only (CFG-05); the cross-project contestant home is accepted for the milestone after v2.22; session cookies stay per host; the follow-up also covers joining invitation and bank-ID accounts, careful one-identification sign-up across grouped projects (same or stronger method only), shared election and constituency definitions, and possibly global entities with answers filtered per project.
 - Rulings of 2026-12-13 on the review: one central host serves the Admin App and the bank-ID callback; admin contact with opt-in and copies; a project admin sees fellow admins; one shared mail sender; full admin is the global grant; per-project figures from logs (OBS-01); `host` mode is Supabase only.
-- Last full E2E run: `tests/e2e-runs/266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
+- Last full E2E run: `tests/e2e-runs/267-full`, 1034/1034 on the integrated tip `534fa3e26` (Phase 267 merged, delta 0, every project's count equal to `266-full`), with `267-full-consent-free` 7/7. Before it: `266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
 - Migration `00029_tenancy_data_model.sql` must be renumbered at the next rebase: `origin/feat/admin-content-editing` now has its own `00029`.
 - Known red on the base: `apps/frontend/src/lib/components/labelWrap.test.ts` fails on the unchanged branch (two admin formField components); not this workstream's.
 - Earlier full E2E run on record (base branch): `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`. Phase 262 re-confirms the baseline on this branch's tip before its first code commit if the base has moved.
@@ -57,7 +57,7 @@ Progress: [█████████░] 97%
 - 2026-12-13: Phase 266 plan 06 executed (`266-06-SUMMARY.md`): `supabaseAdminWriter.integration.test.ts` drives all eight project administration methods through signed-in sessions against the local stack, 9/9 green, teardown clean; every refusal an API session can provoke observed live (OV101/OV102/OV106 and `host-taken` proven by pgTAP 81/86 and the unit tests). The CI job `dev-seed-integration` runs it under `ADMIN_WRITER_INTEGRATION_REQUIRED=1`; the argument-name control and the flag control were each seen failing. API README, the Admin App developer guide and the database skill document the calls, their authority and the audit log. Only the known `labelWrap` red. For 266-07: the header of pgTAP file 64 still says audit rows are written only through `private.audit_record` (out of 06's files).
 - Decision (266-06): the integration test creates its own project with `createProject` and removes it by deleting the project, which cascades its settings, invitations and audit rows and fires the grant cleanup trigger.
 - 2026-12-14: Phase 266 plan 07 executed by the orchestrator (`266-07-SUMMARY.md`): reset on `487fa2765` (probe `t|t|4`), nine targeted runs green with delta 0 and titles pinned, `266-full` 1034/1034 and `266-full-consent-free` 7/7, no void. Migration `00031` kept; `00029` to `00031` renumber at the `akita-ship-wip` rebase. `claim_invitations` is untouched by that branch.
-- 2026-12-14: Phase 266 complete. Verification passed (5/5 criteria, ACC-01 to ACC-07, `266-VERIFICATION.md`). Code review (`266-REVIEW.md`, advisory) found 1 critical, 4 warnings and 6 info items, none fixed yet. Critical CR-01: an expired, unclaimed invitation still holds its address (`inviteProjectMember` answers `duplicate`), but `admin_project_people` lists only open invitations, so the blocking row cannot be found or deleted. Warnings: WR-01 `project_domains` trigger misses verification, move and host edits; WR-02 `grant.claim` row written with no new grant and no invitation id; WR-03 a project editor gets 42501, not P0002, for a missing grant; WR-04 every 23514 maps to `invalid-locales`. Fix with `/gsd-code-review 266 --fix --ws multi-tenant`. The verifier also saw pgTAP 66 #56 and 67 #78 fail on a database left by E2E runs (whole-table audit counts that meet leftover rows); both pass on a fresh reset.
+- 2026-12-14: Phase 266 complete. Verification passed (5/5 criteria, ACC-01 to ACC-07, `266-VERIFICATION.md`). Code review (`266-REVIEW.md`, advisory) found 1 critical, 4 warnings and 6 info items; all fixed on the operator's instruction (`266-REVIEW-FIX.md`, twelve targeted runs green with delta 0). Critical CR-01: an expired, unclaimed invitation still holds its address (`inviteProjectMember` answers `duplicate`), but `admin_project_people` lists only open invitations, so the blocking row cannot be found or deleted. Warnings: WR-01 `project_domains` trigger misses verification, move and host edits; WR-02 `grant.claim` row written with no new grant and no invitation id; WR-03 a project editor gets 42501, not P0002, for a missing grant; WR-04 every 23514 maps to `invalid-locales`. Fix with `/gsd-code-review 266 --fix --ws multi-tenant`. The verifier also saw pgTAP 66 #56 and 67 #78 fail on a database left by E2E runs (whole-table audit counts that meet leftover rows); both pass on a fresh reset.
 - 2026-12-14: Phase 267 researched and planned. The operator round's ★ narrows criterion 1 (the mail sender display name is stored and answered to the mail functions, not yet set on a message) and criterion 3 (reply-to likewise); Phase 270 (EDGE-03) sets them. Q2 ★ publishes opted-in admins as `cc=` on the `mailto:` links. A13 ★ ends an opt-in when the admin's last direct project-admin grant goes. Phase 267 needs nothing from `akita-ship-wip`. Phases 265 and 268 build on XC-56 and SRV-1 and wait for them.
 - 2026-12-14: Operator answered 267's Q2 differently: opt-ins are recorded but never published; they make the admin a recipient of support-ticket notifications. Phase 270.1 Support Tickets inserted (SUP-01 to SUP-10, after 270; database, queue and form waves can start once 265 to 267 are done); its research and feedback audit are `.planning/research/multi-tenant/SUPPORT-TICKETS-AUDIT.md`, open questions at ★, not yet planned. STATIC-01, EDGE-03 (reply-to never an opted-in admin), RES-02 (support writer), 267 criteria 3–4, 273 criterion 2 and 274's dependencies amended. Operator: every other 267 item at ★; fix all 266 review findings.
 - 2026-12-14: Phase 267 plan 01 executed (`267-01-SUMMARY.md`): `@openvaa/app-shared` gains `analyticsSettings.ts` (the consent and visit-id modes, re-exported by the frontend's `analytics/modes.ts`), `features.ts` (`FEATURE_KEYWORDS = ['llm']`, the keyword pattern, `FeatureListSchema`) and `mailSettings.ts` (`isMailSenderName`); `StoredSettingsSchema` and `DynamicSettings` gain `analytics.enabled` (shipped `true`), `consentMode`, `visitIdMode`, `mail.senderName` and the public contact `admin.email` (`admin?: { email: string }`, no `copyTo`). `storedSettings.parity.test.ts` holds schema and type equal under svelte-check; both planted drifts seen red in typecheck, (a) green in vitest. Targeted runs `267-01-voter-journey` 3/3 and `267-01-voter-prefs-tracking-2` 26/26 (854/854 with its chain), delta 0, titles pinned; `267-01-voter-prefs-tracking` was interrupted (exit 143, the executor's tool limit) and is not evidence. Only the known `labelWrap` unit red.
@@ -84,6 +84,11 @@ Progress: [█████████░] 97%
 - Note for plans running `--project perm-closed-project`: its setup depends on every leaf, so the run is the whole suite (1034 tests, about 60 minutes here).
 - Note for plans running `--project admin-access`: it pulls the perm serial chain through `voter-prefs-tracking` (873 tests, about 47 minutes here).
 - Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
+- 2026-12-14: Phase 267 plan 09 executed by the orchestrator (`267-09-SUMMARY.md`): reset on `534fa3e26` (probe `t|t|1`), pgTAP 98 files / 4650 tests green, migrations frozen, schema-equivalence EQUAL; no fixture change on the tip; every plan's targeted runs on record; `267-full` 1034/1034 and `267-full-consent-free` 7/7, no void, delta 0. CFG-02, CFG-03, CFG-04, CFG-05 and STATIC-01 complete with the Q1 and Q2 narrowings.
+- Orchestrator fix (`00e4c6f38`): the env-pair guard's walk tolerates a directory or file removed mid-walk (the 267-06 deferred unit red); the scan root still fails closed.
+- Migration `00032_per_project_settings.sql` (Phase 267) joins `00029` to `00031` in the renumbering at the `akita-ship-wip` rebase; that branch now has its own `00030` to `00032`.
+- Hand-over to Phase 270 (EDGE-03): `account_access_mail_settings` answers `senderName` and `adminContact` (null = the static `admin.email`); `parseMailSettings` drops both today; parse the bare address out of `SMTP_FROM` before composing the From header. Hand-over to Phase 270.1: `private.project_contact_recipients(p)` is the recipient list, called only from owner-owned definer code that sends the notification itself.
+- 2026-12-14: `akita-ship-wip` fast-forwarded by the test-speed-debt session to `6896a4cbf` (its own milestone labelled v2.22, phases 250–253, full E2E 1034/1034). Expect rebase conflicts in MILESTONES.md, `tests/scripts/e2e-run.sh`, `playwright.config.ts`, `main.yaml`, `yarn.lock`, 18 Edge Function files (new `@openvaa/supabase` lint), `apps/frontend/src/lib/supabase/server.ts`, dev-seed and test helpers; phases 254–255 there will add more (lint-schema, seed dates and `con_` ids, a repo-wide comment sweep).
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
@@ -91,5 +96,5 @@ Progress: [█████████░] 97%
 ## Session Continuity
 
 Last session: 2026-12-14T19:30:00.000Z
-Stopped at: Completed 267-08-PLAN.md; 267-09 next
+Stopped at: Completed 267-09-PLAN.md; Phase 267 code review and verification next
 Resume file: None

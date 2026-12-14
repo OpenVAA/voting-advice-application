@@ -59,7 +59,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [ ] **Phase 264: Wildcard Tenant Zone Infrastructure** - Terraform serves a wildcard tenant zone, forwards the viewer host, and admits every tenant subdomain's confirm page with one wildcard redirect entry (INFRA-01, INFRA-02, INFRA-03)
 - [ ] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
 - [x] **Phase 266: Authority, Queue and Audit RPCs** - Projects I reach, a project's people, revoke, a cross-project pending-task page, a wider audit log, and typed admin-writer methods for every TEN and ACC RPC (ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06, ACC-07) (completed 2026-12-14)
-- [ ] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01)
+- [x] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01) (completed 2026-12-14)
 - [ ] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
 - [ ] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
@@ -181,15 +181,15 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. Feedback, contact support and mail reply-to read one resolved admin contact: the project's explicit setting, else the static `admin.email`. A project admin's opt-in is recorded and makes the admin a recipient of support-ticket notifications (Phase 270.1); their address is never published (operator, 2026-12-14).
   4. No project admin's address, opted in or not, reaches an anonymous client or a project editor through any public answer; a test reading the anon-visible settings and responses is seen failing on a planted leak. The phase closes on a green full E2E run.
 **Plans**: 9 plans (written at the ★ of `267-OPERATOR-ROUND.md`)
-- [ ] 267-01-PLAN.md — app-shared contract: the analytics switch and modes, `mail.senderName`, `admin.email` in the stored schema and the type; feature, display-name and mode vocabularies; the type-level parity test (wave 1)
-- [ ] 267-02-PLAN.md — `projects.features`, `default_features` `{llm}`, `set_project_features` and `project_features`, audited; migration 00032 created; pgTAP 88 (wave 2)
-- [ ] 267-03-PLAN.md — private admin opt-ins (support-ticket notification recipients, readable by definer code only), `set_admin_contact_opt_in`, the explicit-only `project_admin_contact`, with the anonymous leak test; pgTAP 89 (wave 3)
-- [ ] 267-04-PLAN.md — `get_public_app_settings` and `account_access_mail_settings` re-issued with the analytics members, the display name and the public contact; two-project test of bank-ID modes and overrides; pgTAP 90; docs (wave 4)
-- [ ] 267-05-PLAN.md — `effectiveProjection` in the browser's send policy, the data provider's analytics read, the project-keyed server memo (wave 5)
-- [ ] 267-06-PLAN.md — admin-writer methods for the feature list and the opt-in; the server-side `llm` gate on both LLM actions and pages (wave 5)
-- [ ] 267-07-PLAN.md — the relay drops everything for a project with analytics off and applies its modes; client errors follow; analytics docs (wave 6)
-- [ ] 267-08-PLAN.md — the project's public contact (explicit, else static) on the settings, no opted-in admin's address in them; docs (wave 6)
-- [ ] 267-09-PLAN.md — orchestrator: migration-number re-check, targeted-run record, the phase-closing full run (wave 7)
+- [x] 267-01-PLAN.md — app-shared contract: the analytics switch and modes, `mail.senderName`, `admin.email` in the stored schema and the type; feature, display-name and mode vocabularies; the type-level parity test (wave 1)
+- [x] 267-02-PLAN.md — `projects.features`, `default_features` `{llm}`, `set_project_features` and `project_features`, audited; migration 00032 created; pgTAP 88 (wave 2)
+- [x] 267-03-PLAN.md — private admin opt-ins (support-ticket notification recipients, readable by definer code only), `set_admin_contact_opt_in`, the explicit-only `project_admin_contact`, with the anonymous leak test; pgTAP 89 (wave 3)
+- [x] 267-04-PLAN.md — `get_public_app_settings` and `account_access_mail_settings` re-issued with the analytics members, the display name and the public contact; two-project test of bank-ID modes and overrides; pgTAP 90; docs (wave 4)
+- [x] 267-05-PLAN.md — `effectiveProjection` in the browser's send policy, the data provider's analytics read, the project-keyed server memo (wave 5)
+- [x] 267-06-PLAN.md — admin-writer methods for the feature list and the opt-in; the server-side `llm` gate on both LLM actions and pages (wave 5)
+- [x] 267-07-PLAN.md — the relay drops everything for a project with analytics off and applies its modes; client errors follow; analytics docs (wave 6)
+- [x] 267-08-PLAN.md — the project's public contact (explicit, else static) on the settings, no opted-in admin's address in them; docs (wave 6)
+- [x] 267-09-PLAN.md — orchestrator: migration-number re-check, targeted-run record, the phase-closing full run (wave 7)
 
 ### Phase 268: Per-Project Locale Subsets
 **Goal**: A visitor, a candidate and an admin of a project meet only that project's languages, with the project's default served at the unprefixed URL.
@@ -359,7 +359,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
 | 265. Request-Scoped Project Resolution | v2.22 | 0/TBD | Not started | - |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
-| 267. Per-Project Settings and Admin Contact | v2.22 | 0/TBD | Not started | - |
+| 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
