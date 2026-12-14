@@ -15,7 +15,7 @@
  *
  * Restore layers: the last describe's `afterAll` empties the `customization` column, the teardown project empties it and removes the branding objects, and `setupFromTemplate` empties it for every later dataset that declares no customization. The hook sits on the last describe, which holds the last test, so it runs once that test has run; a worker started after a failure re-reads the brand in `beforeAll`, which writes nothing.
  *
- * Rigidity contract: every assertion is HARD — no expect.soft, no try/catch wrapping expect(), no .catch fallbacks. The one soft assertion that can fire here is not this file's: `assertAxeScan` reports its raw-i18n-key verdict softly on its own account.
+ * Rigidity contract: every assertion is HARD — no soft expectations, no try/catch wrapping an expectation, no catch fallbacks on a promise. The one soft assertion that can fire here is not this file's: `assertAxeScan` reports its raw-i18n-key verdict softly on its own account.
  *
  * Every test is declared through one test type, so the tests run in the order they are declared, in one worker until a test fails.
  */
