@@ -1,0 +1,182 @@
+# Phase 267 plan check: ISSUES FOUND
+
+**Phase:** 267 Per-Project Settings and Admin Contact (workstream multi-tenant)
+**Plans checked:** 9
+**Issues:** 1 blocker, 8 warnings
+
+The evidence comes from reading the tree at `7f6089c70` and the two baseline runs' `results.json`. Two things were executed: `gsd-sdk query verify.plan-structure` on each plan, and a `tsc --strict` reproduction (in the scratchpad) of the settings type that plan 01 Task 2 writes. No stack, SQL, pgTAP, unit test or E2E run was made. Where a finding predicts a test outcome, it says what the prediction is based on.
+
+## Blocker (must fix)
+
+### 1. [task_completeness / scope] The `admin` member of `DynamicSettings` makes the frontend typecheck red in six test files outside plan 01 (267-01, Task 2; operator round P3)
+
+Plan 01 adds `admin?: { email?: string; copyTo?: Array<string> }` to `DynamicSettings`. `AppSettings = StaticSettings & DynamicSettings` (`apps/frontend/src/lib/types/global.d.ts:60`), and `StaticSettings.admin` is `{ readonly email: string }`. A spread `{ ...staticSettings, ...dynamicSettings }` gives `admin` the type `{ email: string } | { email?: string; copyTo?: string[] }`, which cannot be assigned to `AppSettings` (TS2322, "Type 'string | undefined' is not assignable to type 'string'"). This was reproduced with `tsc --strict`.
+
+Six frontend test files are typed that way. `svelte-check` checks them (`apps/frontend/tsconfig.json` includes `src`, and plan 01 itself relies on svelte-check checking `.test.ts` files):
+- `apps/frontend/src/lib/routes/selectionOrder.test.ts:57`
+- `apps/frontend/src/lib/routes/impliedParams.test.ts:45`
+- `routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations/(edit)/stepLoads.test.ts:999`
+- `.../nominations/(edit)/details/afterSave.svelte.test.ts:61`
+- `.../nominations/(edit)/details/page.svelte.test.ts:144`
+- `.../nominations/(edit)/constituencies/page.svelte.test.ts:85`
+
+Task 2's `yarn typecheck` (turbo, which includes the frontend's svelte-check) fails. The action then tells the executor to hand back, because the files are outside the plan. If the executor did not hand back, Task 3's `yarn workspace @openvaa/frontend typecheck` would still be red. As written, the plan stalls at Task 2.
+
+Fix (recommended, no new files): make the resolved contact's address required, `admin?: { email: string; copyTo?: Array<string> }`. This matches the resolver: whenever plan 03 answers an object, `email` is set, and plan 08 sets `admin` only from a valid answer with a string `email`. With that type the spread compiles (also reproduced). Then:
+- Plan 01 Task 3: the parity line becomes `expectTypeOf<NonNullable<StoredSettings['admin']>>().toEqualTypeOf<Partial<Omit<NonNullable<DynamicSettings['admin']>, 'copyTo'>>>()`. The interfaces block and must_haves truth 3 change to match.
+- Operator round P3: the ★ text changes to `admin?: { email: string; copyTo?: Array<string> }`.
+- Plan 08's interfaces block: the same change.
+
+The other fix is to add the six files to plan 01's `files_modified` and Task 2 `<files>`, each with a typed cast. That costs six edits in files that Phase 265 and the rebase base also touch, so the type change is better.
+
+Also add to Task 2's acceptance criteria: `yarn workspace @openvaa/frontend typecheck` is green at this task's commit. Today only Task 3 checks it.
+
+## Warnings (should fix)
+
+### W1. [CLAUDE.md E2E rule] Plan 04 skips the project that tests the function it re-issues (267-04, Task 2)
+
+`candidate-mail` (3 tests) asserts that "the `account-access` recovery mail carries the project's app name and translation overrides" (the `tests/playwright.config.ts` comment at about line 718). Those values are read through `account_access_mail_settings`, which plan 04 re-issues. `invitation-contract` (16) drives the same function's sign-in mails, and the 266 precedent ran both. The ruling requires a run of every project whose tests drive a route or helper the change serves. Add `candidate-mail` (3) and `invitation-contract` (16) to the table, with pins taken from `266-full`.
+
+### W2. [CLAUDE.md E2E rule] Plan 08 skips a project that drives the Feedback component (267-08, Task 2)
+
+`contestant-journey.spec.ts:138,148` drives "Send feedback" in the Contestant App, and plan 08 changes `Feedback.svelte`. Add `contestant-journey` (3) to the table.
+
+### W3. [verification soundness] A slow first settings read silently drops the first pageview (267-05 Task 3, 267-07 Task 1)
+
+Research Pitfall 2 settles `voter-pageview-only` by awaiting the memo's first read. The plan adds `firstReadTimeoutMs: 2000`, and a first read slower than that answers `undefined`, which the relay drops (operator round A10). On this 4-CPU host, under three E2E workers, that turns into an intermittent red in a one-test project that reads the dev-server log, which is exactly what the cardinal rule forbids. Raise the first-read bound well above the relay's worst case (for example 10 s; the browser's batch does not wait on the relay's answer). Alternatively, state in A10 that a timed-out first read is treated like a failed one, and add a unit case at the bound. In either case, name the trade-off in operator round A10.
+
+### W4. [privacy / consent] An opt-in survives revocation, so a re-granted admin is published again without consenting again (267-03, Task 2)
+
+The resolver hides a revoked admin through the live-grant join (Pitfall 8), but the `admin_contact_opt_ins` row stays. If the same user is later given a `(project, admin)` grant on that project again, their address is published, and copied on contact mail, without a new opt-in. Pick one and state it in operator round A4 or A6:
+- (a) Delete the opt-in when the last direct `(project, admin)` grant of that user on that project is deleted (an AFTER DELETE trigger on `public.grants`, or the same statement in `admin_revoke_grant`, which plan 03 forbids re-issuing; the trigger is cleaner), and pin it in `89` with a re-grant assertion.
+- (b) Accept it explicitly as "consent persists across re-grant".
+
+### W5. [fixture check soundness] Plan 09's "no fixture change" diff is not scoped to Phase 267 (267-09, Task 1)
+
+`git diff --stat 976329ec6..HEAD -- tests/tests tests/playwright.config.ts packages/dev-seed/src/templates` covers every commit since the research. That includes wave-B siblings (265 and 268) merged into the same tip, which may legitimately change specs or fixtures. The check then fails on their work, or a reader takes their changes for 267's. Restrict the check to 267's commits, for example `git log --format=%H 976329ec6..HEAD --grep='(267-' | xargs -r git show --stat --format= -- tests/tests tests/playwright.config.ts packages/dev-seed/src/templates` is empty. Record the other phases' fixture changes and deltas separately in the summed-delta judgement.
+
+### W6. [test count] The consent-free baseline count mixes two meanings (267-07 Task 2, 267-09 Task 2)
+
+In `266-full-consent-free`, `analytics-consent-free` has 5 tests; 7 is the run's total with `data-setup-analytics-standalone` and its teardown. The execution constraints compare "the project's own test count", and the plan-07 table says 7. Write "7 in the run (5 in the project, plus setup and teardown)" in both places so the executor does not see a false delta.
+
+### W7. [gate order] The new page loads run beside the admin layout's gate, not after it (267-06, Task 2)
+
+SvelteKit runs a `+page.server.ts` load in parallel with its layouts' loads unless it awaits `parent()`. So for a GET from a signed-out or non-admin caller, `featureEnabled` makes a `project_features` call under that caller's session while the `(protected)` layout is turning them away. Nothing is disclosed (a refusal becomes `unknown`, and the load returns `{}`), but T-267-52's "the admin gate runs first" does not hold for the loads. Add `await parent()` as the first line of each new `load`, and a case asserting that no `project_features` call is made when the parent rejects. Alternatively, narrow T-267-52's wording to the actions.
+
+### W8. [small correctness items] Three one-line gaps
+
+- **267-08 Task 2, `getEmailUrl`.** The existing trim loop (`while (!mailto || mailto.length > 1900)`) never ends once `start` + `cc` + metadata alone exceed 1900 characters: the description is already empty, and trimming it again changes nothing. A long `cc` list makes that reachable. Add a termination guard (stop when the description is empty) and a unit case with a `cc` list long enough to need it. The truth "the `cc` is whole" stays.
+- **267-05 or 267-08, `scripts/assert-project-scoped-queries.mjs:219`.** The docblock says `get_public_app_settings` "returns four stored settings values". After plan 04 it answers seven. Plan 08 already edits this docblock, so add that sentence to Task 1's action.
+- **267-03 Task 2, the leak test.** `v_addr` is held in a temp table that the owner creates. `anon` and `authenticated` can read it only with a `GRANT SELECT` on that table (or with `__tcache__`, as the helpers use). Name the grant in the behaviour block, so a 42501 on the temp table is not mistaken for the assertion going red.
+
+## Operator-round items that narrow a requirement's own words
+
+These are not defects under this project's convention (plans are written at the ★). Each narrowing is stated explicitly, and plan 09 writes it into REQUIREMENTS.md and the SUMMARY:
+
+- **Q1** narrows criterion 1 (the display name is stored, validated and answered to every mail function's read through `account_access_mail_settings`, but no mail carries it yet; the sender stays `SMTP_FROM`). It also narrows criterion 3 (the reply-to is answered as `adminContact` but not set on a message). Both are carried by EDGE-03 in Phase 270. Stated in operator round Q1, plan 04's objective and success criteria, and plan 09 Task 2.
+- **Q5** narrows criterion 4's "test reading the anon-visible settings and responses" to pgTAP `89` (as `anon` and as an editor, with a planted resolver seen red) plus plan 08's data-provider unit test, with no E2E spec. Stated in Q5 and plan 09 Task 2.
+- **Q2** makes an opted-in admin's address public by design (as `cc=` on `mailto:`). This is consistent with STATIC-01's "unless it is the published contact" only if being copied counts as being published. The operator round says so; the operator confirms it by leaving the ★.
+- **CFG-02's fifth bullet** (`instance/` texts) is met by CONFIG-AUDIT § 4's finding that none remain. It appears only in the operator round's informational list. Plan 09's REQUIREMENTS.md entry for CFG-02 should cite it too (one clause).
+
+## Checked and sound
+
+- **Coverage.** CFG-02: plans 01 (keys), 04 (SQL answers, two-project test of bank-ID modes and overrides, docs), 05 (browser), 07 (relay, docs). CFG-03: plans 01 (parity test with two controls), 05 and 07 ("nothing stored = default" unit cases), 09 (full run, no fixture change). CFG-04: plans 01, 04, 05 and 07 (relay on/off with the body unread, removed-gate control, client errors). CFG-05: plans 01 (vocabulary, pattern-based keyword, so a new keyword needs no schema change), 02 (column outside the UPDATE grant, writer as `account.manage_projects`, reader as `project.read_structure`, default `{llm}`, audit, authority and default controls) and 06 (typed methods, server gate before `formData()`, removed-check control). STATIC-01: plans 03 (order, live grant, confirmed and non-placeholder addresses, leak test with planted resolver), 04 (`adminContact` for mail), 06 (opt-in method, no UI) and 08 (settings, `cc`). Every requirement id is in at least one plan's frontmatter, and every roadmap criterion (1, 1a, 1b, 2, 3, 4) reaches a task with a negative control.
+- **Structure.** `verify.plan-structure` reports all nine valid, with no errors or warnings; task counts are 3, 2, 2, 2, 3, 2, 2, 2, 2. Every auto task has files, action, an `<automated>` verify, acceptance criteria and done. Plan 09's two tasks are orchestrator-owned `checkpoint:human-action`, `autonomous: false`, as in 266-07.
+- **Dependencies and waves.** The graph is acyclic with no forward references: 01→02→03→04; 05 after 01 and 04; 06 after 01 to 03 (wave 5, one later than the minimum, which is harmless); 07 after 05; 08 after 03, 05 and 06; 09 after all. Same-wave plans share no file (05 and 06; 07 and 08), checked by comparing the `files_modified` lists. `supabaseDataProvider.ts` (05, then 08) and the scoped-query guard (06, then 08) are each edited in later waves only.
+- **Phase 265 ownership.** No plan lists `hooks.server.ts`, `routes/+layout.server.ts`, `routes/+layout.ts`, `lib/api/dataProvider.ts`, `supabaseAdapter.ts`, `stamp.ts` or `lib/server/i18n/*`. `supabaseDataProvider.ts` is limited to named hunks (`storedPublicSettings`, the new method, the body of `_getAppSettings`), with acceptance criteria that the constructor and the project id are untouched. `projectAnalytics.ts` imports `dataProvider.ts` read-only, as `projectDefaultLocale.ts` does, never reads `PUBLIC_PROJECT_ID`, and keys every field by project from the start, with an interleave control.
+- **Anchors and facts.** These were read in the tree: migrations end at `00031`; the next pgTAP numbers are 88 to 90; `private.deployment_settings` has a singleton row (seed and `109` insert it), so the default control is meaningful; `projects` has a table-level UPDATE revoke and a column grant of `(name, default_locale, open_for_voters)` (`303-column-grants.sql` 240 to 245); `record_project_audit` and its trigger `record_audit` are at `511` 60 to 102; only the second audit constraint needs the two actions, because the first admits any entity-less row; `account_access_mail_settings` is invoker, service role only, and `parseMailSettings` ignores unknown members; `identity_provider_entity_types` and `registration_mode_allowed_in` exist with the signatures plan 04 uses; `createAdminWriter`, `rpcRefusalOf` (with 23514 mapped to locales) and `setProjectStatus` exist where plan 06 says; the LLM spend happens only inside the two form actions (`/api/admin/jobs/start` writes a job record and calls no model); `07-rpc-security`'s anon and authenticated censuses are the lists plans 02 and 03 extend.
+- **Targeted runs.** All 23 project names and title pins exist in `266-full` (or `266-full-consent-free`), and each count matches the project's count there, except the consent-free 5-or-7 wording in W6. The baseline is 1034 at `487fa2765`, which matches `266-full/head`.
+- **Standing rules.** One migration (`00032`, provisional) is created in 02 and extended in 03 and 04, with the sha refreshed each time; the number is re-checked in 09. There is no new user-facing string (A11; the 404 is SvelteKit's own). The axe gate covers the two touched consumers (`contestant-a11y-scan`, `a11y-smoke`). Comment hygiene and the destructuring rule are in every plan's constraints. Docs are updated beside each surface. The v2.20 and v2.21 key check is in 01 Task 1. No file under `apps/supabase/supabase/functions/` changes.
+- **Architectural tier.** Every capability sits in the tier the research map assigns: analytics enforcement in the relay, `llm` enforcement in the server actions, the address read only in `private.project_admin_contact`, and the feature-list authority in the database.
+- **Not applicable here, by the workstream's convention:** no VALIDATION.md (the Validation Architecture is in the research), no CONTEXT.md, PATTERNS.md or UI-SPEC. The research's Open Questions carry no RESOLVED marker; the operator round answers each at the ★.
+
+## Notes (no revision needed)
+
+- **N1, plan sizes.** Plan 02 lists 14 files and plans 01, 03, 04 and 06 list 11 to 13. Most of them are the migration, manifest, generated types, pgTAP and docs files that recur in every SQL plan. As in 266's N5, have the executor write each red output and control into the SUMMARY as it is produced.
+- **N2, two validators of the explicit contact.** The stored `admin.email` is checked by zod's address schema in the browser parse and by a regex in `private.project_admin_contact`. An address one accepts and the other refuses gives two answers. On an open project the resolver's answer is applied last (plan 08), so the visible result follows SQL. Name the rule in the resolver's header so the two can be compared.
+
+## Coverage
+
+| Requirement | Plans | Status |
+|---|---|---|
+| CFG-02 | 01, 04, 05, 07, 09 | covered at the ★ (Q1 narrowing named) |
+| CFG-03 | 01, 05, 07, 08, 09 | covered once blocker 1 is fixed |
+| CFG-04 | 01, 04, 05, 07, 09 | covered |
+| CFG-05 | 01, 02, 06, 09 | covered |
+| STATIC-01 | 01, 03, 04, 06, 08, 09 | covered at the ★ (Q1, Q2 and Q5 named) |
+
+| Plan | Tasks | Files | Wave | Status |
+|---|---|---|---|---|
+| 01 | 3 | 13 | 1 | blocker 1 |
+| 02 | 2 | 14 | 2 | valid |
+| 03 | 2 | 12 | 3 | W4, W8 |
+| 04 | 2 | 12 | 4 | W1 |
+| 05 | 3 | 8 | 5 | W3 |
+| 06 | 2 | 11 | 5 | W7 |
+| 07 | 2 | 9 | 6 | W3, W6 |
+| 08 | 2 | 10 | 6 | W2, W8 |
+| 09 | 2 | 4 | 7 | W5, W6 |
+
+## Structured issues
+
+```yaml
+issues:
+  - plan: "267-01"
+    dimension: task_completeness
+    severity: blocker
+    task: 2
+    description: "DynamicSettings.admin?: { email?: string; copyTo? } makes { ...staticSettings, ...dynamicSettings } unassignable to AppSettings (TS2322, reproduced). Six svelte-checked test files outside the plan break (selectionOrder.test.ts:57, impliedParams.test.ts:45, stepLoads.test.ts:999, afterSave.svelte.test.ts:61, details/page.svelte.test.ts:144, constituencies/page.svelte.test.ts:85); Task 2 hands back on the red yarn typecheck."
+    fix_hint: "Type it admin?: { email: string; copyTo?: Array<string> }; the parity line becomes Partial<Omit<NonNullable<DynamicSettings['admin']>, 'copyTo'>>; update operator round P3 and plan 08's interfaces; add the frontend typecheck to Task 2's acceptance criteria."
+  - plan: "267-04"
+    dimension: claude_md_compliance
+    severity: warning
+    task: 2
+    description: "candidate-mail (which asserts the overrides read through account_access_mail_settings) and invitation-contract are not in the targeted runs, although the plan re-issues that function."
+    fix_hint: "Add candidate-mail (3) and invitation-contract (16) with pins from 266-full."
+  - plan: "267-08"
+    dimension: claude_md_compliance
+    severity: warning
+    task: 2
+    description: "contestant-journey drives the Contestant App's Feedback ('Send feedback'), which the plan changes, and is not run."
+    fix_hint: "Add contestant-journey (3) to the targeted runs."
+  - plan: "267-05"
+    dimension: verification_derivation
+    severity: warning
+    task: 3
+    description: "firstReadTimeoutMs 2000 plus A10 drops a pageview whenever the first settings read is slow: a possible intermittent red in voter-pageview-only on this host, contrary to research Pitfall 2."
+    fix_hint: "Raise the first-read bound (for example 10 s) or name the trade-off in A10 with a unit case at the bound; the same in plan 07's relay notes."
+  - plan: "267-03"
+    dimension: context_compliance
+    severity: warning
+    task: 2
+    description: "An opt-in row outlives revocation; a re-granted project admin is republished and copied without opting in again."
+    fix_hint: "Delete the opt-in when the user's last direct (project, admin) grant on the project is deleted (trigger on public.grants) with an 89 re-grant assertion, or accept it explicitly in operator round A4 or A6."
+  - plan: "267-09"
+    dimension: verification_derivation
+    severity: warning
+    task: 1
+    description: "The fixture-diff check covers every commit since 976329ec6, including wave-B siblings merged into the same tip."
+    fix_hint: "Restrict it to commits whose subject carries (267-; record other phases' fixture changes and deltas separately."
+  - plan: "267-07"
+    dimension: verification_derivation
+    severity: warning
+    task: 2
+    description: "analytics-consent-free has 5 tests in 266-full-consent-free; 7 is the run total with setup and teardown, while the constraints compare the project's own count."
+    fix_hint: "Write '7 in the run (5 in the project)' in plans 07 and 09."
+  - plan: "267-06"
+    dimension: key_links_planned
+    severity: warning
+    task: 2
+    description: "The new page loads run in parallel with the (protected) layout's admin gate, so a non-admin GET makes a project_features call; T-267-52's 'admin gate first' holds only for the actions."
+    fix_hint: "await parent() first in each load and assert no project_features call when the parent rejects, or narrow T-267-52's wording."
+  - plan: "267-08"
+    dimension: task_completeness
+    severity: warning
+    task: 2
+    description: "getEmailUrl's trim loop never ends once the start, the cc and the metadata exceed 1900 characters; the guard docblock still says get_public_app_settings returns four values; plan 03's leak test reads a temp table as anon without naming its grant."
+    fix_hint: "Add a termination guard and a long-cc unit case; update scripts/assert-project-scoped-queries.mjs:219 in plan 08 Task 1; name GRANT SELECT on the temp table (or __tcache__) in plan 03 Task 2."
+```
+
+## Recommendation
+
+One blocker requires revision. It is a type-shape edit in plan 01, in its interfaces block and parity line, in operator round P3 and in plan 08's interfaces block; no re-planning is needed. The warnings are text edits in plans 03 to 09.
