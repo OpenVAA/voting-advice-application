@@ -63,8 +63,8 @@
 
 ### Video (VIDEO)
 
-- [ ] **VIDEO-01**: An audit of `Video.svelte` is recorded. It covers accessibility, mobile and iOS behaviour, autoplay policy, performance, and the library-versus-native decision. Every finding is fixed or dispositioned.
-- [ ] **VIDEO-02**: The player is split into smaller components with unit tests. Its public API is kept, or its consumers are migrated in the same phase.
+- [x] **VIDEO-01**: An audit of `Video.svelte` is recorded. It covers accessibility, mobile and iOS behaviour, autoplay policy, performance, and the library-versus-native decision. Every finding is fixed or dispositioned.
+- [x] **VIDEO-02**: The player is split into smaller components with unit tests. Its public API is kept, or its consumers are migrated in the same phase.
 - [x] **VIDEO-03**: The player sizes itself in one of two modes, and in neither does the page shift on load. With a configured aspect ratio, the box keeps that ratio before and after load, and the video is drawn inside it (object-fit contain, letterboxed when its own ratio differs); its measured ratio never resizes the box. Without a configured ratio, the box fills its container and the video covers it (object-fit cover) at the configured nine-point alignment, so the box never depends on the video.
 - [x] **VIDEO-04**: Before the voter presses play, a muted, looping, inline "waiting" video can play. Under reduced motion, data saving or a blocked autoplay it shows the poster instead, and the voter can always pause it (WCAG 2.2.2).
 - [x] **VIDEO-05**: When `play()` is rejected, the voter sees a usable play control. The error is never swallowed.
@@ -158,8 +158,8 @@
 | PAGES-03 | Phase 224 | Pending |
 | PAGES-04 | Phase 224 | Pending |
 | PAGES-05 | Phase 224 | Pending |
-| VIDEO-01 | Phase 221 | Pending |
-| VIDEO-02 | Phase 221 | Pending |
+| VIDEO-01 | Phase 221 | Complete |
+| VIDEO-02 | Phase 221 | Complete |
 | VIDEO-03 | Phase 221 | Complete |
 | VIDEO-04 | Phase 221 | Complete |
 | VIDEO-05 | Phase 221 | Complete |
