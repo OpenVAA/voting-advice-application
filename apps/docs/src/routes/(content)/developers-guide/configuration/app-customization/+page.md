@@ -30,6 +30,8 @@ The Supabase data provider reads the column for the configured project, validate
 
 The root layout loads the customization before anything else, because its translation overrides replace the matching built-in translations. [Translations and overrides](/developers-guide/localization/translations-and-overrides) covers the overrides.
 
+Every message is overridable per project through `customization.translationOverrides`: the app looks a message up in the project's overrides first and in the built-in translations second, and the deployment's own message layer only changes the built-in translations. The account mails, sent by the `account-access` Edge Function, read their texts from the same place. They take the app name (`dynamic.appName`) and every override whose key starts with `accountAccess.` from the project's `translationOverrides`, through the database function `account_access_mail_settings`.
+
 ## Editing it
 
 ### The branding editor
