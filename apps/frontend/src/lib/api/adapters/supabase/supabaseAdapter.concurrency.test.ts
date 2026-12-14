@@ -77,12 +77,14 @@ type TaggedClient = {
   /** Every table this client was asked for, in order. It stays empty on a client whose request never reached it, which is the observation the `#supabase` vector reads. */
   tables: Array<string>;
   from: (table: string) => unknown;
+  /** Answers every rpc with nothing, as `project_admin_contact` does for a project with no explicit contact. */
+  rpc: (fnName: string) => Promise<{ data: null; error: null }>;
 };
 
 /**
  * Build a fake Supabase client that reports its own identity through the data it returns.
  *
- * It needs only the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, plus `.single()` for the direct client read below. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
+ * It needs only the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, `.single()` for the direct client read below, and an `rpc` answering nothing for the project contact `_getAppSettings` reads beside the row. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
  * @param tag - The logical request's identity.
  * @returns The tagged fake.
  */
@@ -101,7 +103,8 @@ function taggedClient(tag: string): TaggedClient {
     from: vi.fn((table: string) => {
       tables.push(table);
       return chain;
-    })
+    }),
+    rpc: vi.fn(() => Promise.resolve({ data: null, error: null }))
   };
 }
 
