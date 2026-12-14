@@ -329,15 +329,37 @@ describe('SupabaseDataProvider', () => {
       await expect(provider.getPublicAnalyticsSettings('p-2')).resolves.toEqual({});
     });
 
-    it('answers {} when a member is answered "invalid"', async () => {
+    it('answers {} when a member is answered "invalid" beside a switch that is on', async () => {
       mockSupabase._mockRpcResponses['get_public_app_settings'] = {
-        data: { analytics: { trackEvents: true, enabled: false, consentMode: null, visitIdMode: 'invalid' } },
+        data: { analytics: { trackEvents: true, enabled: true, consentMode: null, visitIdMode: 'invalid' } },
         error: null
       };
 
       const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
 
       expect(result).toEqual({});
+    });
+
+    it.each([
+      ['a mode', { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: null }],
+      ['the tracking switch', { trackEvents: 'invalid', enabled: false, consentMode: 'free', visitIdMode: null }]
+    ])('keeps a stored switch that is off when %s beside it is answered "invalid"', async (_label, analytics) => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = { data: { analytics }, error: null };
+
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+
+      expect(result).toEqual({ enabled: false });
+    });
+
+    it('answers the switch off when the switch itself is answered "invalid"', async () => {
+      mockSupabase._mockRpcResponses['get_public_app_settings'] = {
+        data: { analytics: { trackEvents: true, enabled: 'invalid', consentMode: 'free', visitIdMode: null } },
+        error: null
+      };
+
+      const { result } = await withCapturedLogs(() => provider.getPublicAnalyticsSettings('p-2'));
+
+      expect(result).toEqual({ enabled: false });
     });
 
     it('throws on an RPC error, naming the method', async () => {
@@ -611,7 +633,7 @@ describe('SupabaseDataProvider', () => {
         expect(records).toHaveLength(0);
       });
 
-      it('falls back to the shipped analytics root as a whole when a mode is answered "invalid", leaving the other roots as stored', async () => {
+      it('falls back to the shipped analytics root when a mode is answered "invalid", keeping a stored switch that is off and the other roots as stored', async () => {
         mockClosedProject({
           access: { contestantApp: false, contestantEditing: null },
           analytics: { trackEvents: true, enabled: false, consentMode: 'invalid', visitIdMode: 'none' },
@@ -620,10 +642,33 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(result.analytics).toEqual(dynamicSettings.analytics);
+        expect(result.analytics).toEqual({ ...dynamicSettings.analytics, enabled: false });
         expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
         expect(result.contestantApp?.servedEntityTypes).toEqual({ organization: { registrationModes: ['email'] } });
         expect(records).toHaveLength(1);
+      });
+
+      it('falls back to the shipped analytics root with a stored switch that is on when a mode is answered "invalid"', async () => {
+        mockClosedProject({
+          ...NOTHING_DECLARED,
+          analytics: { trackEvents: true, enabled: true, consentMode: 'invalid', visitIdMode: null }
+        });
+
+        const { result } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual(dynamicSettings.analytics);
+        expect(result.analytics?.enabled).toBe(true);
+      });
+
+      it('answers the analytics switch off when the switch itself is answered "invalid"', async () => {
+        mockClosedProject({
+          ...NOTHING_DECLARED,
+          analytics: { trackEvents: null, enabled: 'invalid', consentMode: null, visitIdMode: null }
+        });
+
+        const { result } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(result.analytics).toEqual({ ...dynamicSettings.analytics, enabled: false });
       });
 
       it('honours the stored gate and returns the stored modes deduplicated and in canonical order', async () => {
@@ -863,6 +908,20 @@ describe('SupabaseDataProvider', () => {
       expect(records[0].severityText).toBe('ERROR');
       expect(records[0].attributes?.issues).toEqual(['contestantApp.servedEntityTypes.candidate.registrationModes.0']);
       expect(JSON.stringify(records[0])).not.toContain('sms');
+    });
+
+    it.each([
+      ['a refused sibling', { enabled: false, consentMode: 'Gated' }],
+      ['a refused value of its own', { enabled: 'no', trackEvents: true }]
+    ])('keeps the analytics switch of a readable row off beside %s', async (_label, analytics) => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { matching: { minimumAnswers: 1 }, analytics } },
+        error: null
+      };
+
+      const { result } = await withCapturedLogs(() => provider.getAppSettings());
+
+      expect(result).toEqual({ matching: { minimumAnswers: 1 }, analytics: { enabled: false } });
     });
 
     it('drops the whole analytics member of a readable row that still stores a provider object, keeps its sibling and reports once', async () => {
