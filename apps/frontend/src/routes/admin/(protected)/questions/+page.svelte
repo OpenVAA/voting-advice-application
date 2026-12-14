@@ -8,15 +8,20 @@ The project's question categories in stored order, each with its questions, thei
 - The filters form is a GET form, which works without JavaScript; with it, it navigates without reloading. The Election filter is shown only when the project has more than one election and the Constituency filter only when it has constituencies, whose options are narrowed to the chosen election's.
 - The total line says how many questions the project holds, or how many of them the filters show.
 - A project with no category says so; filters that match nothing say so with Clear filters; a list that could not be read says so instead of the filters and the list; answer counts that could not be read are said to be unavailable and the list is still shown.
-- The page banner is always mounted, so an outcome written into it is announced.
+- Each question row has one publish toggle, Publish while the question is a draft and Unpublish otherwise; the label and icon flip on the same element, so focus stays on it. A draft that is not ready keeps its Publish focusable but disabled, described by its readiness line. The toggle posts to `?/setQuestionDraft`, which works without JavaScript; with it, the list reloads and the outcome is announced.
+- Each category header has one toggle, Publish category or Unpublish category, disabled with the category's readiness line while the category is a draft that is not ready. It opens a dialog stating the consequence: how many questions publishing makes visible and how many drafts stay hidden, or that voters stop seeing the category. A refusal stays inside the dialog.
+- The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
+  import { displayName } from '#lib/admin/questions/labels.ts';
   import { buildQuestionList } from '#lib/admin/questions/listModel.ts';
   import {
     EMPTY_QUESTION_LIST_QUERY,
@@ -24,13 +29,19 @@ The project's question categories in stored order, each with its questions, thei
     parseQuestionListQuery,
     serializeQuestionListQuery
   } from '#lib/admin/questions/listQuery.ts';
+  import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
+  import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { goto } from '$app/navigation';
+  import { applyAction, deserialize, enhance } from '$app/forms';
+  import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { AdminQuestionRow } from '@openvaa/app-shared';
+  import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
+  import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+  import type { TranslationKey } from '#types/index.ts';
+  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -68,6 +79,172 @@ The project's question categories in stored order, each with its questions, thei
     constituencies.some(({ id }) => id === data.query.constituency) ? (data.query.constituency ?? '') : ''
   );
 
+  const locales = projectLocales();
+  const localeNames = projectLocaleNames();
+
+  /** The message of each outcome a publish action answers. */
+  const QUESTION_NOTICE_KEYS: Readonly<Record<'published' | 'publishedHidden' | 'unpublished', TranslationKey>> = {
+    published: 'adminApp.questions.publish.questionDone',
+    publishedHidden: 'adminApp.questions.publish.questionDoneHidden',
+    unpublished: 'adminApp.questions.unpublish.questionDone'
+  };
+
+  /** A form action's answer, as `deserialize` and `enhance` give it. */
+  type ActionResult = ReturnType<typeof deserialize>;
+
+  /** The latest outcome, as the page banner or, for a refusal, the alert banner shows it. */
+  let status = $state<{ text: string; error: boolean } | null>(null);
+
+  /** The category whose publish or unpublish dialog is open, with the counts its dialog states. */
+  let pendingCategory = $state<{ id: string; name: string; count: number; drafts: number } | null>(null);
+  let publishDialog = $state<ConfirmDialog | undefined>();
+  let unpublishDialog = $state<ConfirmDialog | undefined>();
+  let totalLine = $state<HTMLElement | undefined>();
+  /** Where focus goes once a category dialog has closed, when its opener is no longer listed. */
+  let focusAfterDialog: HTMLElement | undefined;
+  /** The questions whose toggle has posted and not yet been answered. */
+  const sending = new Set<string>();
+
+  const questionById = $derived(new Map(data.questions.map((question) => [question.id, question])));
+
+  function questionNameOf(question: AdminQuestionRow): string {
+    return displayName(question.name, ctx.locale, locales[0]) || t('adminApp.questions.question.untitled');
+  }
+
+  function categoryNameOf(category: AdminQuestionCategoryRow): string {
+    return displayName(category.name, ctx.locale, locales[0]) || t('adminApp.questions.category.untitled');
+  }
+
+  function isQuestionNotReady(question: AdminQuestionRow): boolean {
+    return question.draft && questionReadiness(question, locales).length > 0;
+  }
+
+  function isCategoryNotReady(category: AdminQuestionCategoryRow): boolean {
+    return (
+      category.draft && categoryReadiness(category, questionsByCategory.get(category.id) ?? [], locales).length > 0
+    );
+  }
+
+  function isQuestionListed(id: string): boolean {
+    return list.sections.some((section) => section.questions.some((question) => question.id === id));
+  }
+
+  function isCategoryListed(id: string): boolean {
+    return list.sections.some((section) => section.category.id === id);
+  }
+
+  /** The refusal of an item that is not ready, naming it and what it lacks. */
+  function refusedText(item: string, reasons: Array<ReadinessReason>): string {
+    return t('adminApp.questions.publish.refused', {
+      item,
+      reasons: readinessReasonList(reasons, {
+        t,
+        locale: ctx.locale,
+        localeNames,
+        questionName: (id) => {
+          const question = questionById.get(id);
+          return question ? questionNameOf(question) : id;
+        }
+      })
+    });
+  }
+
+  /** The text of a refusal the publish actions answer: what the item lacks, or that the change was not saved. */
+  function refusalOf(result: ActionResult, item: string): string {
+    if (result.type === 'failure' && result.status === 422 && result.data?.type === 'notReady')
+      return refusedText(item, result.data.reasons as Array<ReadinessReason>);
+    return t('adminApp.questions.errors.writeFailed');
+  }
+
+  /** The outcome sentence, followed by the left-the-list sentence when the item is no longer listed. */
+  function outcomeText(text: string, left: boolean): string {
+    return left ? `${text} ${t('adminApp.questions.list.leftFilter')}` : text;
+  }
+
+  /** The enhance callback of a question's toggle: once the list has reloaded, the outcome is announced and focus is placed. */
+  function submitQuestion(id: string): SubmitFunction {
+    return ({ cancel }) => {
+      if (sending.has(id)) return cancel();
+      sending.add(id);
+      status = null;
+      const question = questionById.get(id);
+      const name = question ? questionNameOf(question) : '';
+      const categoryId = question?.category_id;
+      return async ({ result, update }) => {
+        try {
+          if (result.type === 'redirect') return applyAction(result);
+          if (result.type !== 'success' || result.data?.type !== 'done') {
+            status = { text: refusalOf(result, name), error: true };
+            return;
+          }
+          const notice = result.data.notice as keyof typeof QUESTION_NOTICE_KEYS;
+          await update({ reset: false });
+          await tick();
+          const left = filtered && !isQuestionListed(id);
+          status = { text: outcomeText(t(QUESTION_NOTICE_KEYS[notice], { question: name }), left), error: false };
+          const target = !left
+            ? document.getElementById(`${id}-visibility`)
+            : categoryId && isCategoryListed(categoryId)
+              ? document.getElementById(`${categoryId}-heading`)
+              : totalLine;
+          target?.focus();
+        } finally {
+          sending.delete(id);
+        }
+      };
+    };
+  }
+
+  /** Open the publish or unpublish dialog of a category, with the counts it states. */
+  async function openCategoryDialog(id: string): Promise<void> {
+    const category = data.categories.find((candidate) => candidate.id === id);
+    if (!category) return;
+    const questions = questionsByCategory.get(id) ?? [];
+    const count = questions.filter((question) => !question.draft).length;
+    pendingCategory = { id, name: categoryNameOf(category), count, drafts: questions.length - count };
+    focusAfterDialog = undefined;
+    status = null;
+    await tick();
+    (category.draft ? publishDialog : unpublishDialog)?.openModal();
+  }
+
+  /** Post a category's publish or unpublish. A refusal is returned, which keeps the dialog open and shows it. */
+  async function confirmCategory(publish: boolean): Promise<string | void> {
+    const pending = pendingCategory;
+    if (!pending) return;
+    const body = new FormData();
+    body.set('id', pending.id);
+    body.set('draft', publish ? 'false' : 'true');
+    let result: ActionResult;
+    try {
+      const response = await fetch('?/setCategoryDraft', {
+        method: 'POST',
+        body,
+        headers: { 'x-sveltekit-action': 'true' }
+      });
+      result = deserialize(await response.text());
+    } catch {
+      return t('adminApp.questions.errors.writeFailed');
+    }
+    if (result.type !== 'success' || result.data?.type !== 'done') return refusalOf(result, pending.name);
+    const count = Number(result.data.count);
+    await invalidateAll();
+    await tick();
+    const left = filtered && !isCategoryListed(pending.id);
+    const text = publish
+      ? t('adminApp.questions.publish.categoryDone', { category: pending.name, count })
+      : t('adminApp.questions.unpublish.categoryDone', { category: pending.name });
+    status = { text: outcomeText(text, left), error: false };
+    focusAfterDialog = left ? totalLine : undefined;
+  }
+
+  /** Once a category dialog has closed: focus the total line when the category left the list, its opener being gone. */
+  function handleDialogClose(): void {
+    const target = focusAfterDialog;
+    focusAfterDialog = undefined;
+    target?.focus();
+  }
+
   /** The address of the list for `query`. */
   function hrefOf(query: QuestionListQuery): string {
     return listHref(page.url.pathname, serializeQuestionListQuery(query));
@@ -81,6 +258,39 @@ The project's question categories in stored order, each with its questions, thei
   }
 </script>
 
+{#snippet questionToggle(question: AdminQuestionRow)}
+  {@const notReady = isQuestionNotReady(question)}
+  <form method="POST" action="?/setQuestionDraft" use:enhance={submitQuestion(question.id)} class="contents">
+    <input type="hidden" name="id" value={question.id} />
+    <input type="hidden" name="draft" value={question.draft ? 'false' : 'true'} />
+    <Button
+      type="submit"
+      id="{question.id}-visibility"
+      color="secondary"
+      class="w-auto"
+      text={t(question.draft ? 'adminApp.questions.publish.question' : 'adminApp.questions.unpublish.question')}
+      icon={question.draft ? 'show' : 'hide'}
+      disabled={notReady}
+      disabledReasonId={notReady ? `${question.id}-readiness` : undefined}
+      aria-describedby="{question.id}-name"
+      data-testid="admin-questions-row-visibility" />
+  </form>
+{/snippet}
+
+{#snippet categoryToggle(category: AdminQuestionCategoryRow)}
+  {@const notReady = isCategoryNotReady(category)}
+  <Button
+    id="{category.id}-visibility"
+    class="w-auto"
+    text={t(category.draft ? 'adminApp.questions.category.publish' : 'adminApp.questions.category.unpublish')}
+    icon={category.draft ? 'show' : 'hide'}
+    disabled={notReady}
+    disabledReasonId={notReady ? `${category.id}-readiness` : undefined}
+    aria-describedby="{category.id}-heading"
+    onclick={() => openCategoryDialog(category.id)}
+    data-testid="admin-questions-category-visibility" />
+{/snippet}
+
 {#snippet clearFilters()}
   <Button href={clearHref} text={t('adminApp.common.filters.clear')} class="w-auto" />
 {/snippet}
@@ -89,7 +299,14 @@ The project's question categories in stored order, each with its questions, thei
   <p class="mb-md text-center">{t('adminApp.questions.intro')}</p>
 
   <div class="gap-md flex w-full flex-col">
-    <StatusBanner mode="live" data-testid="admin-questions-status" />
+    <StatusBanner
+      mode="live"
+      tone="success"
+      message={status && !status.error ? status.text : ''}
+      data-testid="admin-questions-status" />
+    {#if status?.error}
+      <StatusBanner mode="alert" tone="error" message={status.text} data-testid="admin-questions-refused" />
+    {/if}
 
     {#if data.error}
       <StatusBanner
@@ -179,7 +396,8 @@ The project's question categories in stored order, each with its questions, thei
           data-testid="admin-questions-counts-failed" />
       {/if}
 
-      <p aria-live="polite" data-testid="admin-questions-total">
+      <!-- bind: keep — totalLine is a $state single ref; focused when a write takes an item and its category out of the list -->
+      <p aria-live="polite" tabindex="-1" bind:this={totalLine} data-testid="admin-questions-total">
         {filtered
           ? t('adminApp.questions.list.shown', { shown: list.shown, total: list.total })
           : t('adminApp.questions.list.total', { count: list.total, categories: list.categoryCount })}
@@ -198,10 +416,37 @@ The project's question categories in stored order, each with its questions, thei
             <QuestionCategorySection
               {section}
               categoryQuestions={questionsByCategory.get(section.category.id) ?? []}
-              counts={data.counts} />
+              counts={data.counts}
+              headerActions={categoryToggle}
+              rowActions={questionToggle} />
           {/each}
         </div>
       {/if}
     {/if}
   </div>
+
+  <!-- bind: keep — publishDialog is a $state single ref; opened from a category toggle's handler -->
+  <ConfirmDialog
+    bind:this={publishDialog}
+    title={t('adminApp.questions.publish.categoryTitle', { category: pendingCategory?.name ?? '' })}
+    confirmLabel={t('adminApp.questions.publish.categoryConfirm')}
+    onConfirm={() => confirmCategory(true)}
+    onClose={handleDialogClose}
+    confirmTestId="admin-questions-publish-category-confirm">
+    <p>{t('adminApp.questions.publish.categoryBody', { count: pendingCategory?.count ?? 0 })}</p>
+    {#if pendingCategory && pendingCategory.drafts > 0}
+      <p>{t('adminApp.questions.publish.categoryDraftsStay', { drafts: pendingCategory.drafts })}</p>
+    {/if}
+  </ConfirmDialog>
+
+  <!-- bind: keep — unpublishDialog is a $state single ref; opened from a category toggle's handler -->
+  <ConfirmDialog
+    bind:this={unpublishDialog}
+    title={t('adminApp.questions.unpublish.categoryTitle', { category: pendingCategory?.name ?? '' })}
+    confirmLabel={t('adminApp.questions.unpublish.categoryConfirm')}
+    onConfirm={() => confirmCategory(false)}
+    onClose={handleDialogClose}
+    confirmTestId="admin-questions-unpublish-category-confirm">
+    <p>{t('adminApp.questions.unpublish.categoryBody', { count: pendingCategory?.count ?? 0 })}</p>
+  </ConfirmDialog>
 </MainContent>
