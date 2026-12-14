@@ -30,9 +30,7 @@ describe('parseQuestionListQuery', () => {
 
   it('reads every filter', () => {
     expect(
-      parse(
-        `election=${ELECTION}&constituency=${CONSTITUENCY}&entityType=organization&categoryType=info&status=hidden`
-      )
+      parse(`election=${ELECTION}&constituency=${CONSTITUENCY}&entityType=organization&categoryType=info&status=hidden`)
     ).toEqual(FULL);
   });
 

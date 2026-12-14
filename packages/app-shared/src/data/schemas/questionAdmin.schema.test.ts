@@ -61,9 +61,7 @@ describe('AdminQuestionCategoryRowSchema', () => {
   });
 
   it('refuses a category type outside the enum', () => {
-    expect(AdminQuestionCategoryRowSchema.safeParse({ ...CATEGORY_ROW, category_type: 'default' }).success).toBe(
-      false
-    );
+    expect(AdminQuestionCategoryRowSchema.safeParse({ ...CATEGORY_ROW, category_type: 'default' }).success).toBe(false);
   });
 
   it('refuses a fractional sort order', () => {
@@ -154,9 +152,9 @@ describe('QuestionReorderPayloadSchema', () => {
 
   it('refuses a non-uuid id', () => {
     expect(QuestionReorderPayloadSchema.safeParse([{ category_id: 'x', question_ids: [] }]).success).toBe(false);
-    expect(
-      QuestionReorderPayloadSchema.safeParse([{ category_id: CATEGORY_ID, question_ids: ['nope'] }]).success
-    ).toBe(false);
+    expect(QuestionReorderPayloadSchema.safeParse([{ category_id: CATEGORY_ID, question_ids: ['nope'] }]).success).toBe(
+      false
+    );
   });
 
   it('refuses an extra key', () => {
@@ -169,8 +167,8 @@ describe('QuestionReorderPayloadSchema', () => {
     const categories = Array.from({ length: 1001 }, () => ({ category_id: CATEGORY_ID, question_ids: [] }));
     expect(QuestionReorderPayloadSchema.safeParse(categories).success).toBe(false);
     const questions = Array.from({ length: 5001 }, () => QUESTION_ID);
-    expect(QuestionReorderPayloadSchema.safeParse([{ category_id: CATEGORY_ID, question_ids: questions }]).success).toBe(
-      false
-    );
+    expect(
+      QuestionReorderPayloadSchema.safeParse([{ category_id: CATEGORY_ID, question_ids: questions }]).success
+    ).toBe(false);
   });
 });
