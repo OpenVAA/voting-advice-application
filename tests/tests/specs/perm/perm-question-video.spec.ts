@@ -100,6 +100,12 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     await categoryStart.dispatchEvent('click');
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
     await video.expectVideo(true);
+
+    // --- Back from q5: the player that showed q5's fitted video is hidden again. ---
+    const q5Url = page.url();
+    await page.getByTestId(testIds.voter.questions.previousButton).click();
+    await expect(page).not.toHaveURL(q5Url, { timeout: 15_000 });
+    await video.expectVideo(false);
   });
 
   test('q1 main video loads its metadata from the served media', async ({ page }) => {
