@@ -31,6 +31,7 @@
 
 <script lang="ts">
   import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { closedReasonOf } from '#lib/contestant/tasks/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { listedRegistrationModes } from '#lib/contestant/utils/registrationOffer.ts';
   import { userEntityDisplayName } from '#lib/contestant/utils/userEntityDisplayName.ts';
@@ -51,30 +52,15 @@
   /**
    * What the items of the entity the URL names show of its tasks, read from the context's task state inside this scope: which items are closed, whether the questions item is offered, the figure of its badge, and the reason a closed item shows.
    *
-   * The reason is the one the entity's home gives: the entity has no nomination, or the preview is not open yet. While the state is not known no reason is given.
+   * The reason is the one the entity's home gives, decided by `closedReasonOf`: the entity has no nomination, or the preview is not open yet. While the state is not known no reason is given.
    */
   const entityItems = $derived.by(() => {
     const taskState = contestantCtx.taskState;
-    const nomination = taskState.tasks.find((task) => task.id === 'nomination');
     const profile = taskState.tasks.find((task) => task.id === 'profile');
     const questions = taskState.tasks.find((task) => task.id === 'questions');
     const previewClosed = !taskState.previewOpen;
-    let reason: { reason: 'noNomination' | 'previewNotReady'; sentence: string } | undefined;
-    if (nomination?.status === 'incomplete') {
-      reason = {
-        reason: 'noNomination',
-        sentence: t(
-          `contestantApp.common.closedReason.noNomination.${servedEntityTypeOf(contestantCtx.selectedEntity?.type)}`
-        )
-      };
-    } else if (taskState.known && previewClosed) {
-      reason = {
-        reason: 'previewNotReady',
-        sentence: questions
-          ? t('contestantApp.common.closedReason.preview')
-          : t('contestantApp.common.closedReason.previewNoQuestions')
-      };
-    }
+    const closed = closedReasonOf(taskState, servedEntityTypeOf(contestantCtx.selectedEntity?.type));
+    const reason = closed ? { reason: closed.reason, sentence: t(closed.key) } : undefined;
     return {
       profileClosed: profile?.status === 'blocked',
       questionsClosed: questions?.status === 'blocked',
