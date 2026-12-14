@@ -62,6 +62,8 @@ export const LIST_TEST_IDS = Object.freeze({
   publishCategoryConfirm: 'admin-questions-publish-category-confirm',
   unpublishCategoryConfirm: 'admin-questions-unpublish-category-confirm',
   categoryNotDeletable: 'admin-questions-category-not-deletable',
+  categoryNotDeletableClose: 'admin-questions-category-not-deletable-close',
+  deleteCategoryConfirm: 'admin-questions-delete-category-confirm',
   dragHandle: 'admin-questions-drag-handle',
   reorderSave: 'admin-questions-reorder-save',
   reorderDiscard: 'admin-questions-reorder-discard',
