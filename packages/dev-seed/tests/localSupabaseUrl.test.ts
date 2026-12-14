@@ -255,6 +255,10 @@ describe('repository wiring drift gate', () => {
       read('packages/dev-seed/src/supabaseAdminClient.ts'),
       /the local stack is (http[^)\s]+)\)/g
     ),
+    'tests supabaseUrl unset hint': capture(
+      read('tests/tests/utils/supabaseUrl.ts'),
+      /the local stack is (http[^)\s]+)\)/g
+    ),
     'visual-container forward': capture(read('tests/scripts/visual-container.sh'), /"54321:([^:"]+):54321"/g).map(
       (host) => `http://${host}:54321`
     ),

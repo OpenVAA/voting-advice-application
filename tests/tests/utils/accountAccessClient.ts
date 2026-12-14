@@ -11,7 +11,9 @@ import { supabaseSecretKey } from './supabaseSecretKey';
 import { supabaseUrl } from './supabaseUrl';
 
 /** The endpoint of the function. */
-const ACCOUNT_ACCESS_URL = `${supabaseUrl()}/functions/v1/account-access`;
+function accountAccessUrl(): string {
+  return `${supabaseUrl()}/functions/v1/account-access`;
+}
 
 /** What the function answered: its status and its JSON body, as received. */
 export interface AccountAccessAnswer {
@@ -35,7 +37,7 @@ async function post(
   bearer?: string
 ): Promise<AccountAccessAnswer> {
   const key = supabasePublishableKey();
-  const response = await fetch(ACCOUNT_ACCESS_URL, {
+  const response = await fetch(accountAccessUrl(), {
     method: 'POST',
     headers: {
       ...headers,
