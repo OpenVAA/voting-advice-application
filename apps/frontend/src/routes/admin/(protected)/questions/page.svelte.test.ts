@@ -1,7 +1,7 @@
 /**
- * The questions list page, mounted for real against fake contexts: the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
+ * The questions list page, mounted for real against fake contexts: Add category as the one main action and in the empty state, Edit category per header, the created banner; the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
  *
- * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
+ * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
  *
  * Publishing: one toggle per question row and per category header whose label and icon follow the state; a draft that is not ready keeps a focusable, disabled Publish described by its readiness line; a question's outcome announced after the list reloads with focus kept on the toggle, or moved to the category heading when a filter takes the question out of the list; refusals in an alert banner; the category dialogs stating their consequence, posting the change, and keeping a refusal inside the dialog; axe clean with the toggles and with each dialog open.
  */
@@ -21,7 +21,10 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const context = {
   t,
-  getRoute: { current: () => '/admin/questions' },
+  getRoute: {
+    current: (options: string | { route: string; categoryId?: string }) =>
+      typeof options === 'string' ? `/route/${options}` : `/route/${options.route}/${options.categoryId}`
+  },
   get locale() {
     return 'en';
   }
@@ -123,6 +126,7 @@ interface PageInput {
   elections?: Array<{ id: string; name: string; constituencyIds: Array<string> }>;
   constituencies?: Array<{ id: string; name: string }>;
   error?: boolean;
+  created?: { id: string; name: string } | null;
 }
 
 let teardown: Array<() => void> = [];
@@ -153,6 +157,7 @@ function dataOf(input: PageInput = {}) {
     counts: input.counts === undefined ? { q1: { candidates: 1, organizations: 2 } } : input.counts,
     elections: input.elections ?? [{ id: EL_1, name: 'Election one', constituencyIds: [CO_1] }],
     constituencies: input.constituencies ?? [],
+    created: input.created ?? null,
     error: input.error ?? false
   };
 }
@@ -207,8 +212,47 @@ describe('the questions list page', () => {
 
   it('renders no action whose page or write does not exist yet', () => {
     const target = render();
-    for (const id of ['admin-questions-add-category', 'admin-questions-reorder', 'admin-questions-category-edit'])
-      expect(byTestId(target, id)).toBeNull();
+    expect(byTestId(target, 'admin-questions-reorder')).toBeNull();
+  });
+
+  it('offers Add category as the one main action, linking to the new-category page', async () => {
+    const target = render();
+    const add = byTestId(target, 'admin-questions-add-category') as HTMLAnchorElement;
+    expect(add.tagName).toBe('A');
+    expect(add.getAttribute('href')).toBe('/route/AdminAppQuestionCategoryNew');
+    expect(add.textContent?.trim()).toBe(`${Q}.actions.addCategory`);
+    expect(
+      add.compareDocumentPosition(byTestId(target, 'admin-questions-filters')!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    await expectNoAxeViolations(target);
+  });
+
+  it('gives each category header Edit category, described by its heading, before its publish toggle', async () => {
+    const target = render();
+    const section = target.querySelector<HTMLElement>('[data-category-id="cb"]')!;
+    const edit = byTestId(section, 'admin-questions-category-edit') as HTMLAnchorElement;
+    expect(edit.tagName).toBe('A');
+    expect(edit.getAttribute('href')).toBe('/route/AdminAppQuestionCategory/cb');
+    expect(edit.textContent?.trim()).toBe(`${Q}.category.edit`);
+    expect(edit.getAttribute('aria-describedby')).toBe('cb-heading');
+    const toggle = byTestId(section, 'admin-questions-category-visibility')!;
+    expect(edit.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(target.querySelectorAll('[data-testid="admin-questions-category-edit"]').length).toBe(2);
+    await expectNoAxeViolations(target);
+  });
+
+  it('announces a category a create has just named', async () => {
+    const target = render({ created: { id: 'ca', name: 'Category ca' } });
+    await tick();
+    flushSync();
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.category.created{"category":"Category ca"}`
+    );
+  });
+
+  it('offers neither Add category nor the filters when the list could not be read', () => {
+    const target = render({ error: true });
+    expect(byTestId(target, 'admin-questions-add-category')).toBeNull();
   });
 
   it('offers the answered-by, category-type and status filters, each with Any first, and Apply', () => {
@@ -304,9 +348,15 @@ describe('the questions list page', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('says the project has no categories yet', async () => {
+  it('says the project has no categories yet, with Add category', async () => {
     const target = render({ categories: [], questions: [] });
-    expect(byTestId(target, 'admin-questions-empty')?.textContent).toContain(`${Q}.list.empty`);
+    const empty = byTestId(target, 'admin-questions-empty');
+    expect(empty?.textContent).toContain(`${Q}.list.empty`);
+    const action = [...empty!.querySelectorAll('a')].find(
+      (link) => link.textContent?.trim() === `${Q}.actions.addCategory`
+    );
+    expect(action?.getAttribute('href')).toBe('/route/AdminAppQuestionCategoryNew');
+    expect(byTestId(target, 'admin-questions-add-category')).not.toBeNull();
     expect(sectionIds(target)).toEqual([]);
     expect(byTestId(target, 'admin-questions-total')).not.toBeNull();
     await expectNoAxeViolations(target);
@@ -853,7 +903,7 @@ describe('deleting on the questions list page', () => {
     expect(document.activeElement).toBe(target.querySelector('[id="cb-heading"]'));
   });
 
-  it('moves focus to the total line after deleting the last category', async () => {
+  it('moves focus to Add category after deleting the last category', async () => {
     const target = render({ counts: ALL_COUNTS, categories: [...CATEGORIES, category('cc', 3)] });
     stubFetch({ type: 'success', status: 200, data: { type: 'done', notice: 'categoryDeleted', id: 'cc' } });
     reloadWith({ counts: ALL_COUNTS });
@@ -861,7 +911,7 @@ describe('deleting on the questions list page', () => {
     await settle();
     byTestId(openDialog()!, 'admin-questions-delete-category-confirm')!.click();
     await settle();
-    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-total'));
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-add-category'));
   });
 
   it('closes the dialog and explains in the alert banner when the category gained a question meanwhile', async () => {
