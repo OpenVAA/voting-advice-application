@@ -318,6 +318,8 @@ const PERM_CHAIN_ANCHOR = [
  */
 const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   { name: 'perm-1e1cg1co' },
+  // Branded first paint with no script, the brand font from storage, the per-scheme assets and axe in light and dark; its `afterAll` restores an empty customization.
+  { name: 'perm-branding' },
   { name: 'perm-2e-shared' },
   { name: 'perm-2e-asymmetric' },
   // A voter's walk and a contestant's nomination editor under "start from the constituency"; its setup stores one contestant session.
