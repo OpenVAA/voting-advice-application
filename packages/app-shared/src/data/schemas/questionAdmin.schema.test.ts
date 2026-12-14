@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   ADMIN_QUESTION_CATEGORY_COLUMNS,
   ADMIN_QUESTION_COLUMNS,
+  ADMIN_QUESTION_EDITOR_COLUMNS,
+  AdminChoiceSchema,
   AdminQuestionCategoryRowSchema,
+  AdminQuestionEditorRowSchema,
   AdminQuestionRowSchema,
   QuestionAnswerCountsSchema,
   QuestionReorderPayloadSchema
@@ -64,8 +67,12 @@ describe('AdminQuestionCategoryRowSchema', () => {
     expect(AdminQuestionCategoryRowSchema.safeParse({ ...CATEGORY_ROW, category_type: 'default' }).success).toBe(false);
   });
 
-  it('refuses a fractional sort order', () => {
-    expect(AdminQuestionCategoryRowSchema.safeParse({ ...CATEGORY_ROW, sort_order: 1.5 }).success).toBe(false);
+  it.each([1.5, -0.25, 1e-7, 3, null])('accepts the sort order %s', (sortOrder) => {
+    expect(AdminQuestionCategoryRowSchema.safeParse({ ...CATEGORY_ROW, sort_order: sortOrder }).success).toBe(true);
+  });
+
+  it.each([NaN, Infinity, -Infinity])('refuses the sort order %s', (sortOrder) => {
+    expect(AdminQuestionCategoryRowSchema.safeParse({ ...CATEGORY_ROW, sort_order: sortOrder }).success).toBe(false);
   });
 
   it('refuses an empty version', () => {
@@ -110,8 +117,55 @@ describe('AdminQuestionRowSchema', () => {
     expect(AdminQuestionRowSchema.safeParse({ ...QUESTION_ROW, category_type: 'opinion' }).success).toBe(false);
   });
 
+  it.each([1.5, -0.25, 1e-7, 3, null])('accepts the sort order %s', (sortOrder) => {
+    expect(AdminQuestionRowSchema.safeParse({ ...QUESTION_ROW, sort_order: sortOrder }).success).toBe(true);
+  });
+
+  it.each([NaN, Infinity, -Infinity])('refuses the sort order %s', (sortOrder) => {
+    expect(AdminQuestionRowSchema.safeParse({ ...QUESTION_ROW, sort_order: sortOrder }).success).toBe(false);
+  });
+
   it('selects exactly the columns it parses', () => {
     expect(ADMIN_QUESTION_COLUMNS.split(',').sort()).toEqual(Object.keys(QUESTION_ROW).sort());
+  });
+});
+
+describe('AdminChoiceSchema', () => {
+  it('parses a numeric id and keeps an unknown key', () => {
+    const choice = { id: 3, label: { en: 'Maybe' }, color: 'blue' };
+    expect(AdminChoiceSchema.parse(choice)).toEqual(choice);
+  });
+});
+
+describe('AdminQuestionEditorRowSchema', () => {
+  const EDITOR_ROW = {
+    ...QUESTION_ROW,
+    custom_data: { allowOpen: false, infoSections: { en: [{ title: 'Background', content: 'Text' }] } },
+    allow_open: true,
+    required: null
+  };
+
+  it('parses a row with custom data, allow_open and required', () => {
+    expect(AdminQuestionEditorRowSchema.parse(EDITOR_ROW)).toEqual(EDITOR_ROW);
+  });
+
+  it('parses a row with null custom data and a fractional sort order', () => {
+    expect(
+      AdminQuestionEditorRowSchema.safeParse({ ...EDITOR_ROW, custom_data: null, sort_order: 0.5 }).success
+    ).toBe(true);
+  });
+
+  it('refuses an unknown key', () => {
+    expect(AdminQuestionEditorRowSchema.safeParse({ ...EDITOR_ROW, color: null }).success).toBe(false);
+  });
+
+  it('refuses custom data that is not an object', () => {
+    expect(AdminQuestionEditorRowSchema.safeParse({ ...EDITOR_ROW, custom_data: [1, 2] }).success).toBe(false);
+  });
+
+  it('selects the list columns plus the three editor columns', () => {
+    expect(ADMIN_QUESTION_EDITOR_COLUMNS).toBe(`${ADMIN_QUESTION_COLUMNS},custom_data,allow_open,required`);
+    expect(ADMIN_QUESTION_EDITOR_COLUMNS.split(',').sort()).toEqual(Object.keys(EDITOR_ROW).sort());
   });
 });
 
