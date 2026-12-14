@@ -28,15 +28,35 @@ One question's editor: its texts in every project locale, its type, choices and 
   /** The reply Reload question was pressed under; the reload is announced until another reply replaces it. */
   let reloadedUnder = $state.raw<{ reply: ActionData } | null>(null);
 
+  /** The last reply and the question version the page held when it arrived. Not reactive: it is only a memo of the derivation below. */
+  let replyArrival: { reply: ActionData | undefined; version: string | undefined } = {
+    reply: undefined,
+    version: undefined
+  };
+
+  let formHost = $state<HTMLElement | undefined>();
+
   const questionName = $derived(
     (data.question && displayName(data.question.name, ctx.locale, DEFAULT_LOCALE)) ||
       t('adminApp.questions.question.untitled')
   );
 
-  /** The reply as the form takes it: a refusal by the admin gate reads as a lost permission. */
-  const editorForm = $derived<QuestionFormActionResult | null | undefined>(
-    form?.type === 'error' ? { type: 'refused', reason: 'forbidden' } : form
-  );
+  /**
+   * The reply as the form takes it. A refusal by the admin gate reads as a lost permission. A `changed` reply speaks of the version the page held when it arrived: a save that lands refreshes the page's data before its own reply replaces the `changed` one, and the form remounted on the saved version must not take the older refusal for a new conflict.
+   */
+  const editorForm = $derived.by<QuestionFormActionResult | null | undefined>(() => {
+    const version = data.question?.updated_at;
+    if (form !== replyArrival.reply) replyArrival = { reply: form, version };
+    if (form?.type === 'error') return { type: 'refused', reason: 'forbidden' };
+    if (form?.type === 'changed' && replyArrival.version !== version) return null;
+    return form;
+  });
+
+  // A save that lands remounts the form before its reply arrives, so focus is returned to Save question once the reply is shown.
+  $effect(() => {
+    if (form?.type !== 'saved') return;
+    tick().then(() => formHost?.querySelector<HTMLElement>('form button[type="submit"]')?.focus());
+  });
 
   const outcome = $derived.by(() => {
     if (reloadedUnder && reloadedUnder.reply === form) return t('adminApp.questions.editor.reloaded');
@@ -66,19 +86,22 @@ One question's editor: its texts in every project locale, its type, choices and 
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-editor-back" />
     <StatusBanner mode="live" tone="success" message={outcome} data-testid="admin-question-editor-status" />
-    {#if data.question}
-      {#key data.question.updated_at}
-        <QuestionForm
-          mode="edit"
-          question={data.question}
-          categories={data.categories}
-          counts={data.counts}
-          initialCategoryId={null}
-          elections={data.elections}
-          constituencies={data.constituencies}
-          form={editorForm}
-          onreload={announceReload} />
-      {/key}
-    {/if}
+    <!-- bind: keep — formHost is a $state single ref; Save question is found in it to return focus after a save -->
+    <div bind:this={formHost}>
+      {#if data.question}
+        {#key data.question.updated_at}
+          <QuestionForm
+            mode="edit"
+            question={data.question}
+            categories={data.categories}
+            counts={data.counts}
+            initialCategoryId={null}
+            elections={data.elections}
+            constituencies={data.constituencies}
+            form={editorForm}
+            onreload={announceReload} />
+        {/key}
+      {/if}
+    </div>
   </div>
 </MainContent>
