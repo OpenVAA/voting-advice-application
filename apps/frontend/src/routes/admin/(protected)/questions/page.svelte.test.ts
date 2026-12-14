@@ -989,11 +989,14 @@ function pointer(type: string, target: EventTarget, y: number): void {
   );
 }
 
-/** Drag `handle` from `fromY` and release at `toY`, through the window as the sortable hears it. */
+/** Drag `handle` from `fromY` and release at `toY`, through the window as the sortable hears it, letting the page update after each event as a browser does. */
 function drag(handle: Element, fromY: number, toY: number): void {
   pointer('pointerdown', handle, fromY);
+  flushSync();
   pointer('pointermove', window, fromY + 10);
+  flushSync();
   pointer('pointermove', window, toY);
+  flushSync();
   pointer('pointerup', window, toY);
   flushSync();
 }
