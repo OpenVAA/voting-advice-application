@@ -28,6 +28,7 @@
  *   - `defaultTemplate` / `defaultOverrides` — the `default` built-in and its non-uniform candidate / question-type shaping.
  *   - `baseTemplate` — the `e2e/base` canonical Playwright dataset.
  *   - `BASE_APP_SETTINGS` — the `app_settings` object `e2e/base` seeds, exported so specs assert against one copy rather than a hand-maintained second.
+ *   - `PERM_BRANDING_THEME` / `PERM_BRANDING_FONT_FAMILY` / `PERM_BRANDING_CUSTOMIZATION` — the brand `perm-branding` writes, exported so specs derive their expected values from the template's own inputs.
  *
  * CLI surface (exported so `tests/` drives the same code the CLIs do):
  *   - `resolveTemplate(arg, builtIns)` — built-in-name-first, filesystem-path fallback resolution, validating whatever it returns.
@@ -106,7 +107,10 @@ export {
   BUILT_IN_OVERRIDES,
   BUILT_IN_TEMPLATES,
   defaultOverrides,
-  defaultTemplate
+  defaultTemplate,
+  PERM_BRANDING_CUSTOMIZATION,
+  PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_THEME
 } from './templates';
 export { Writer } from './writer';
 
