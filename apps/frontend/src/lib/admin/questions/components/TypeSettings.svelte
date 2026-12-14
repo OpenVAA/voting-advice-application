@@ -18,6 +18,7 @@ The settings of one question type in the Admin App's question editor, each poste
 - `settings`: each setting's initial value, by key, read once on mount.
 - `errors`: the form's errors; a `settings:<key>` error is shown on its field. Default: `[]`
 - `choiceCount`: the current number of choices, the most a ranking limit may be.
+- `id`: the base of the ids: each setting's control is `{id}-setting-{key}`. Default: `$props.id()`
 - `rankingNote`: the stored choice count to offer as Most ranked, or `null`. Default: `null`
 - Any valid attributes of a `<div>` element.
 
@@ -42,10 +43,19 @@ The settings of one question type in the Admin App's question editor, each poste
   import type { TranslationKey } from '#types/index.ts';
   import type { TypeSettingsProps } from './TypeSettings.type';
 
-  let { type, settings, errors = [], choiceCount, rankingNote = null, ...restProps }: TypeSettingsProps = $props();
+  const uid = $props.id();
+
+  let {
+    id = uid,
+    type,
+    settings,
+    errors = [],
+    choiceCount,
+    rankingNote = null,
+    ...restProps
+  }: TypeSettingsProps = $props();
 
   const { t } = getAppContext();
-  const uid = $props.id();
 
   /** A numeric setting's field. */
   type NumberSetting = { key: string; label: TranslationKey; min?: number; max?: number; hint?: TranslationKey };
@@ -66,7 +76,7 @@ The settings of one question type in the Admin App's question editor, each poste
   let longText = $state(untrack(() => settings.longText === true));
 
   const hasSettings = $derived(TYPE_SETTING_KEYS[type].length > 0);
-  const rowHintId = `${uid}-settings-hint`;
+  const rowHintId = $derived(`${id}-settings-hint`);
 
   const boundRow = $derived.by((): BoundRow | undefined => {
     switch (type) {
@@ -117,7 +127,7 @@ The settings of one question type in the Admin App's question editor, each poste
   });
 
   function idOf(key: string): string {
-    return `${uid}-setting-${key}`;
+    return `${id}-setting-${key}`;
   }
 
   function errorOn(key: string): string | undefined {

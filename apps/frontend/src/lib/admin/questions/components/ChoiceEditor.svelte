@@ -20,6 +20,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
 - `defaultLocale`: the locale each label is required in.
 - `errors`: the form's errors; those on `choices` and on a choice's label or value are shown. Default: `[]`
 - `missingLines`: a missing-translation sentence per form-local key, shown after that choice's label. Default: `{}`
+- `id`: the base of the ids: a choice's label inputs are `{id}-choice-{key}-label-{locale}`, its value `{id}-choice-{key}-value`, and Add choice `{id}-choice-add`. Default: `$props.id()`
 - `onstructurechange`: called after a choice is added, removed or moved and the page shows it.
 - Any valid attributes of a `<fieldset>` element.
 
@@ -44,7 +45,10 @@ The choices of a choice question in the Admin App's question editor, as a list o
   import type { QuestionFormField } from '#lib/admin/questions/questionForm.ts';
   import type { ChoiceEditorProps } from './ChoiceEditor.type';
 
+  const uid = $props.id();
+
   let {
+    id = uid,
     type,
     choices,
     locales,
@@ -60,7 +64,6 @@ The choices of a choice question in the Admin App's question editor, as a list o
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const uid = $props.id();
   const announcer = createLiveAnnouncer();
 
   /** One choice as the editor holds it. The labels are only the initial texts: the inputs own what is typed. */
@@ -78,9 +81,9 @@ The choices of a choice question in the Admin App's question editor, as a list o
   const order = $derived(JSON.stringify(cards.map(({ key, id }) => ({ key, id }))));
   const atMinimum = $derived(cards.length <= 2);
 
-  const hintId = `${uid}-choices-hint`;
-  const errorId = `${uid}-choices-error`;
-  const minimumId = `${uid}-choices-min`;
+  const hintId = $derived(`${id}-choices-hint`);
+  const errorId = $derived(`${id}-choices-error`);
+  const minimumId = $derived(`${id}-choices-min`);
 
   const listError = $derived(errorOn('choices'));
   const describedBy = $derived([hintId, listError ? errorId : undefined].filter(Boolean).join(' '));
@@ -97,7 +100,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
   });
 
   function headingId(key: string): string {
-    return `${uid}-choice-${key}`;
+    return `${id}-choice-${key}`;
   }
 
   function labelId(key: string): string {
@@ -298,6 +301,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
     icon="addToList"
     class="w-auto self-start"
     text={t('adminApp.questions.editor.choices.add')}
+    id="{id}-choice-add"
     data-testid="admin-question-editor-choice-add"
     onclick={add} />
 
