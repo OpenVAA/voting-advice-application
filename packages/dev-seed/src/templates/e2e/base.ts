@@ -2084,7 +2084,8 @@ export const baseTemplate: Template = {
     fixed: [
       {
         external_id: 'app-settings-base',
-        settings: BASE_APP_SETTINGS
+        settings: BASE_APP_SETTINGS,
+        customization: {}
       }
     ]
   }

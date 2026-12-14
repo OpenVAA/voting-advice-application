@@ -17,6 +17,7 @@ import { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 import { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 import { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 import { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+import { permBrandingTemplate } from './e2e/perm/perm-branding';
 import { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 import { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 import { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
@@ -115,6 +116,9 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
+  // Branded perm: a non-default theme, an uploaded font, logo, favicon and poster with dark variants, written to the project's customization. Distinct externalIdPrefix 'e2e-perm-branding-'.
+  'perm-branding': permBrandingTemplate,
+
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
 
@@ -145,6 +149,12 @@ export { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 export { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 export { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 export { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+export {
+  PERM_BRANDING_CUSTOMIZATION,
+  PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_THEME,
+  permBrandingTemplate
+} from './e2e/perm/perm-branding';
 export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
