@@ -12,6 +12,12 @@
  * - `setQuestionDraft`: `{ type: 'done', notice, id }` with `notice` `published`, `publishedHidden` (its category is a draft) or `unpublished`;
  * - `setCategoryDraft`: `{ type: 'done', notice, id, count }` with `notice` `categoryPublished` or `categoryUnpublished` and `count` the category's non-draft questions;
  * - and either of them `fail(400)` for malformed input, `fail(404, { type: 'refused', reason: 'not-found' })`, `fail(422, { type: 'notReady', reasons })` with the readiness reason codes, `fail(409, { type: 'changed' })` after a second `changed`, 401 or 403 from the gate or a forbidden write, and 500 for a failed read or write.
+ *
+ * Two form actions delete, each an `adminFormAction` taking `id`. The database decides what a delete takes with it: a question's answers are removed by its delete trigger, and a category's foreign key refuses the delete while questions still belong to it. They answer:
+ *
+ * - `deleteQuestion`: `{ type: 'done', notice: 'questionDeleted', id }`;
+ * - `deleteCategory`: `{ type: 'done', notice: 'categoryDeleted', id }`, or `fail(422, { type: 'refused', reason: 'notEmpty' })` while questions belong to the category;
+ * - and either of them `fail(400)` for a malformed id, `fail(404, { type: 'refused', reason: 'not-found' })`, 401 or 403 from the gate or a forbidden delete, and 500 for a failed delete.
  */
 
 import { fail } from '@sveltejs/kit';
@@ -27,7 +33,12 @@ import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
-import type { AdminEntityUpdateOutcome, AnswerCountsOutcome } from '#lib/api/adminWriter.ts';
+import type {
+  AdminEntityUpdateOutcome,
+  AnswerCountsOutcome,
+  DeleteCategoryOutcome,
+  DeleteOutcome
+} from '#lib/api/adminWriter.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 
 /** One election the list filters by, with the ids of the constituencies its constituency groups hold. */
@@ -134,6 +145,29 @@ export const actions = {
       }
       if (outcome.type !== 'changed' || attempt >= WRITE_ATTEMPTS) return writeRefusal(outcome, 'setCategoryDraft');
     }
+  }),
+
+  /**
+   * Delete a question. Its answers go with it: the `cascade_question_delete_to_answers` trigger removes them from every candidate and party in the same statement.
+   */
+  deleteQuestion: adminFormAction(async (_event, form, writer) => {
+    const id = uuidOf(form.get('id'));
+    if (!id) return badInput();
+    const outcome = await writer.deleteQuestion(id);
+    if (outcome.type === 'deleted') return { type: 'done' as const, notice: 'questionDeleted' as const, id };
+    return deleteRefusal(outcome, 'deleteQuestion');
+  }),
+
+  /**
+   * Delete a question category. The foreign key from its questions is the authority on whether it is empty: a delete while questions belong to it is refused with `notEmpty`, never checked by a count first.
+   */
+  deleteCategory: adminFormAction(async (_event, form, writer) => {
+    const id = uuidOf(form.get('id'));
+    if (!id) return badInput();
+    const outcome = await writer.deleteQuestionCategory(id);
+    if (outcome.type === 'deleted') return { type: 'done' as const, notice: 'categoryDeleted' as const, id };
+    if (outcome.type === 'notEmpty') return fail(422, { type: 'refused' as const, reason: 'notEmpty' as const });
+    return deleteRefusal(outcome, 'deleteCategory');
   })
 };
 
@@ -150,6 +184,16 @@ function notReady(reasons: Array<ReadinessReason>) {
 /** The answer to a write that did not save. */
 function writeRefusal(outcome: Exclude<AdminEntityUpdateOutcome, { type: 'saved' }>, call: string) {
   if (outcome.type === 'changed') return fail(409, { type: 'changed' as const });
+  if (outcome.type === 'forbidden') return forbidden();
+  return internalError(LOG_PREFIX, call);
+}
+
+/** The answer to a delete that did not delete. */
+function deleteRefusal(
+  outcome: Exclude<DeleteOutcome | DeleteCategoryOutcome, { type: 'deleted' | 'notEmpty' }>,
+  call: string
+) {
+  if (outcome.type === 'not-found') return notFound();
   if (outcome.type === 'forbidden') return forbidden();
   return internalError(LOG_PREFIX, call);
 }
