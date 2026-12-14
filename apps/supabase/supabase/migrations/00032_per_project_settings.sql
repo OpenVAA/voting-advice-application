@@ -1,9 +1,9 @@
 --------------------------------------------------------------------------------
 -- Per-project settings
 --
--- WHAT IT ADDS. private.feature_keywords_valid answers whether a list of feature keywords is one a project or a deployment may store: no NULL entry, no repeat, every entry one lower-case letter followed by at most 31 lower-case letters, digits, underscores and hyphens, the empty list included; the keywords themselves are not fixed in the database. public.projects gains `features text[]`, appended last and NULL by default, a NULL list following the deployment's default, with projects_features_check refusing a malformed list with 23514. private.deployment_settings gains `default_features text[] NOT NULL DEFAULT '{llm}'`, appended last, with deployment_settings_default_features_check, so the existing row and every project with no list of its own keep `llm` enabled. public.set_project_features, the only writer of the column for an API role, `authenticated` alone executing it, sets a project's list or resets it to the default with NULL for a caller who holds `account.manage_projects` on the project's account, an account admin or a global admin: 42501 for every other caller, P0002 for a project that does not exist only to a global holder, 22023 for a NULL project id, 23514 for a malformed list. public.project_features, `authenticated` alone executing it, answers the project's list, else the deployment's `default_features`, else `{llm}` when the deployment has no settings row, to a caller who holds `project.read_structure` on the project: 42501 for every other caller, P0002 for a project that does not exist only to a global holder, 22023 for a NULL project id. admin_audit_log_scope_action_check admits `project.features` on a row without an entity, its other fourteen actions kept. public.record_project_audit is re-issued and its trigger re-created to fire after an UPDATE of `features` as well: one `project.features` row with `fields` `{features}` and the old and the new list in `details` when the list changed, independently of the `project.status` row, so an UPDATE that changed both writes both. private.admin_contact_opt_ins, keyed by project and user with the time of the first opt-in, records the project admins who ask to be notified of the project's support requests, and holds no address; row-level security is on with no policy and every API role's privileges are revoked. public.set_admin_contact_opt_in, `authenticated` alone executing it, writes or deletes the caller's own row for a caller who holds a direct `(project, admin)` grant on the project: 42501 for every other caller, an account or a global admin included, 22023 for a NULL argument; each change of the state writes one `contact.opt_in` audit row naming the caller as actor and subject, with `{opted_in}` in its details, which admin_audit_log_scope_action_check admits after `project.features`.
+-- WHAT IT ADDS. private.feature_keywords_valid answers whether a list of feature keywords is one a project or a deployment may store: no NULL entry, no repeat, every entry one lower-case letter followed by at most 31 lower-case letters, digits, underscores and hyphens, the empty list included; the keywords themselves are not fixed in the database. public.projects gains `features text[]`, appended last and NULL by default, a NULL list following the deployment's default, with projects_features_check refusing a malformed list with 23514. private.deployment_settings gains `default_features text[] NOT NULL DEFAULT '{llm}'`, appended last, with deployment_settings_default_features_check, so the existing row and every project with no list of its own keep `llm` enabled. public.set_project_features, the only writer of the column for an API role, `authenticated` alone executing it, sets a project's list or resets it to the default with NULL for a caller who holds `account.manage_projects` on the project's account, an account admin or a global admin: 42501 for every other caller, P0002 for a project that does not exist only to a global holder, 22023 for a NULL project id, 23514 for a malformed list. public.project_features, `authenticated` alone executing it, answers the project's list, else the deployment's `default_features`, else `{llm}` when the deployment has no settings row, to a caller who holds `project.read_structure` on the project: 42501 for every other caller, P0002 for a project that does not exist only to a global holder, 22023 for a NULL project id. admin_audit_log_scope_action_check admits `project.features` on a row without an entity, its other fourteen actions kept. public.record_project_audit is re-issued and its trigger re-created to fire after an UPDATE of `features` as well: one `project.features` row with `fields` `{features}` and the old and the new list in `details` when the list changed, independently of the `project.status` row, so an UPDATE that changed both writes both. private.admin_contact_opt_ins, keyed by project and user with the time of the first opt-in, records the project admins who ask to be notified of the project's support requests, and holds no address; row-level security is on with no policy and every API role's privileges are revoked. public.set_admin_contact_opt_in, `authenticated` alone executing it, writes or deletes the caller's own row for a caller who holds a direct `(project, admin)` grant on the project: 42501 for every other caller, an account or a global admin included, 22023 for a NULL argument; each change of the state writes one `contact.opt_in` audit row naming the caller as actor and subject, with `{opted_in}` in its details, which admin_audit_log_scope_action_check admits after `project.features`. private.project_contact_recipients, which no API role executes, lists for the owner's code the trimmed addresses of the opted-in users who still hold a direct `(project, admin)` grant on the project, with a confirmed, non-blank address off the placeholder domain, in the order of their first opt-in, then by user id; it is the only reader of an admin's address for the opt-in. public.project_admin_contact, executed by anon, authenticated and the service role, answers `{"email": ...}` for the project's explicit `admin.email` when it is a string matching `^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$` of at most 254 characters, else NULL, a NULL id and an id naming no project included; it reads public.app_settings alone, never an opted-in admin. The AFTER DELETE trigger end_admin_contact_opt_in on public.grants, through the definer function of the same name, deletes a user's opt-in for a project when their last `(project, admin)` grant there is deleted.
 --
--- WHAT IT LEAVES. The UPDATE column grant on public.projects, which does not name `features`, so no API role writes the column through the table; public.set_project_status; public.create_project and private.project_create, which do not write the column, so a new project follows the deployment's default. The `project.create` and `project.status` rows of public.record_project_audit, written as before; private.audit_append; the 23 contestant actions of admin_audit_log_action_check. public.grants and its triggers; public.admin_project_people and public.admin_revoke_grant.
+-- WHAT IT LEAVES. The UPDATE column grant on public.projects, which does not name `features`, so no API role writes the column through the table; public.set_project_status; public.create_project and private.project_create, which do not write the column, so a new project follows the deployment's default. The `project.create` and `project.status` rows of public.record_project_audit, written as before; private.audit_append; the 23 contestant actions of admin_audit_log_action_check. public.grants and its other triggers; public.admin_project_people and public.admin_revoke_grant; public.get_public_app_settings and public.account_access_mail_settings, so no published answer holds an opted-in admin's address.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.feature_keywords_valid (p_features text[]) RETURNS boolean LANGUAGE sql IMMUTABLE
 SET
@@ -288,3 +288,85 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean) TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.project_contact_recipients (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(btrim(u.email) ORDER BY o.opted_in_at, o.user_id), '{}'::text[])
+  FROM private.admin_contact_opt_ins o
+  JOIN auth.users u ON u.id = o.user_id
+  WHERE o.project_id = p_project_id
+    AND u.email_confirmed_at IS NOT NULL
+    AND btrim(COALESCE(u.email, '')) <> ''
+    AND NOT private.is_placeholder_email(u.email)
+    AND EXISTS (
+      SELECT 1
+      FROM public.grants g
+      WHERE g.user_id = o.user_id
+        AND g.scope = 'project'
+        AND g.role = 'admin'
+        AND g.target_id = o.project_id
+    );
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.project_contact_recipients (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.project_admin_contact (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('email', s.settings #>> '{admin,email}')
+  FROM public.app_settings s
+  WHERE s.project_id = p_project_id
+    AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
+    AND (s.settings #>> '{admin,email}') ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    AND length(s.settings #>> '{admin,email}') <= 254;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.project_admin_contact (uuid)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.project_admin_contact (uuid) TO anon,
+authenticated,
+service_role;
+
+CREATE OR REPLACE FUNCTION public.end_admin_contact_opt_in () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF OLD.scope = 'project' AND OLD.role = 'admin' AND NOT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = OLD.user_id
+      AND g.scope = 'project'
+      AND g.role = 'admin'
+      AND g.target_id = OLD.target_id
+  ) THEN
+    DELETE FROM private.admin_contact_opt_ins o
+    WHERE o.project_id = OLD.target_id
+      AND o.user_id = OLD.user_id;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.end_admin_contact_opt_in ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE TRIGGER end_admin_contact_opt_in
+AFTER DELETE ON public.grants FOR EACH ROW
+EXECUTE FUNCTION public.end_admin_contact_opt_in ();

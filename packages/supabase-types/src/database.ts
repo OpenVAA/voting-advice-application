@@ -1752,6 +1752,7 @@ export type Database = {
         };
         Returns: Database['public']['Enums']['nomination_admission'];
       };
+      project_admin_contact: { Args: { p_project_id: string }; Returns: Json };
       project_default_locale: { Args: { p_project_id: string }; Returns: string };
       project_features: { Args: { p_project_id: string }; Returns: string[] };
       project_for_host: { Args: { p_host: string }; Returns: string };

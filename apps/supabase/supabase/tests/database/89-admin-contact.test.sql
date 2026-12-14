@@ -1,8 +1,14 @@
--- 89-admin-contact.test.sql: a project admin's opt-in to the project's support notifications, and the project's public contact
+-- 89-admin-contact.test.sql: a project admin's opt-in to the project's support notifications, its recipients, and the project's public contact
 --
 -- Section 1 asserts the opt-in table and its writer: `private.admin_contact_opt_ins` is out of every API role's reach, and `public.set_admin_contact_opt_in` writes only the caller's own row, only for a holder of a direct project-admin grant on the project; a project editor, an account admin, a global admin, an admin of another project and anon are refused with 42501 and write nothing, and a NULL argument is 22023.
 --
 -- Section 2 asserts the audit row: each opt-in or opt-out that changes the state writes one `contact.opt_in` row naming the caller, with `{opted_in}` in its details and no address anywhere in the rows this file writes.
+--
+-- Section 3 asserts the recipients, `private.project_contact_recipients`: no API role executes it; it lists the opted-in admins in the order they opted in, then by user id; the explicit contact is not one of them; a project's list is its own; an admin whose last project-admin grant is deleted leaves the list and loses the opt-in, so an admin granted again is listed only after opting in again, while deleting another grant of theirs leaves the opt-in; an unconfirmed or placeholder address is left out.
+--
+-- Section 4 asserts the public contact, `public.project_admin_contact`: the project's explicit `admin.email` when it is well-formed, else NULL, whoever has opted in; an unknown and a NULL id answer NULL; the service role reads it.
+--
+-- Section 5 is the leak test: with two admins opted in, nothing anon or a project editor reads (the settings rows, get_public_app_settings, project_admin_contact with and without an explicit contact) holds either address, and both are refused the recipients and admin_project_people.
 --
 -- Every assertion's description begins with `CONTACT: `.
 --
@@ -10,7 +16,9 @@
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
--- - 512-project-settings-rpcs.sql (set_admin_contact_opt_in)
+-- - 106-app-settings.sql (public.app_settings, get_public_app_settings)
+-- - 511-access-rpcs.sql (admin_project_people)
+-- - 512-project-settings-rpcs.sql (set_admin_contact_opt_in, private.project_contact_recipients, project_admin_contact, end_admin_contact_opt_in)
 BEGIN;
 
 SET
@@ -20,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (33);
+  plan (88);
 
 SELECT
   create_test_data ();
@@ -425,6 +433,528 @@ SELECT
     ),
     0::bigint,
     'CONTACT: no row of the log this file wrote holds an address'
+  );
+
+-- =====================================================================
+-- Section 3: the recipients of the project's support notifications
+-- =====================================================================
+SELECT
+  is (
+    has_function_privilege(
+      r.role,
+      'private.project_contact_recipients(uuid)',
+      'EXECUTE'
+    ),
+    false,
+    format(
+      'CONTACT: %s cannot execute private.project_contact_recipients',
+      r.role
+    )
+  )
+FROM
+  (
+    VALUES
+      (1, 'anon'),
+      (2, 'authenticated'),
+      (3, 'service_role')
+  ) AS r (n, role)
+ORDER BY
+  r.n;
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    '{}'::text[],
+    'CONTACT: with nobody opted in, project A has no recipient'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  public.set_admin_contact_opt_in (test_id ('project_a'), true);
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['admin_a@test.com'],
+    'CONTACT: the opted-in project admin is project A''s one recipient'
+  );
+
+SELECT
+  set_test_user ('authenticated', pg_temp.uid ('admin_a2'));
+
+SELECT
+  public.set_admin_contact_opt_in (test_id ('project_a'), true);
+
+SELECT
+  reset_role ();
+
+-- One transaction has one now(), so the opt-in times are set by hand: the first admin opted in first.
+CREATE FUNCTION pg_temp.opted_in_at (p_user_id uuid, p_at timestamptz) RETURNS void LANGUAGE sql AS $fn$
+  UPDATE private.admin_contact_opt_ins SET opted_in_at = p_at WHERE project_id = test_id ('project_a') AND user_id = p_user_id;
+$fn$;
+
+SELECT
+  pg_temp.opted_in_at (test_user_id ('admin_a'), '2020-01-01T00:00:00Z'),
+  pg_temp.opted_in_at (pg_temp.uid ('admin_a2'), '2020-01-02T00:00:00Z');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['admin_a@test.com', 'contact_admin_a2@test.com'],
+    'CONTACT: the recipients are listed in the order they opted in'
+  );
+
+SELECT
+  pg_temp.opted_in_at (test_user_id ('admin_a'), '2020-01-03T00:00:00Z');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['contact_admin_a2@test.com', 'admin_a@test.com'],
+    'CONTACT: the opt-in time orders the recipients before the user id does'
+  );
+
+SELECT
+  pg_temp.opted_in_at (test_user_id ('admin_a'), '2020-01-02T00:00:00Z');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['admin_a@test.com', 'contact_admin_a2@test.com'],
+    'CONTACT: recipients who opted in at the same time are listed by user id'
+  );
+
+SELECT
+  pg_temp.opted_in_at (pg_temp.uid ('admin_a2'), '2020-01-03T00:00:00Z');
+
+UPDATE app_settings
+SET
+  settings = settings || '{"admin": {"email": "contact@example.org"}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['admin_a@test.com', 'contact_admin_a2@test.com'],
+    'CONTACT: the project''s explicit contact is not a recipient'
+  );
+
+UPDATE app_settings
+SET
+  settings = settings - 'admin'
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  is (
+    private.project_contact_recipients (NULL),
+    '{}'::text[],
+    'CONTACT: a NULL project has no recipient'
+  );
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_b')),
+    '{}'::text[],
+    'CONTACT: project B''s recipients are its own, not project A''s'
+  );
+
+-- A grant of admin_a on project A that is not a project-admin grant: deleting it leaves the opt-in.
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('admin_a'),
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'editor'
+  );
+
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('admin_a')
+  AND scope = 'project'
+  AND target_id = test_id ('project_a')
+  AND role = 'editor';
+
+SELECT
+  is (
+    pg_temp.opt_ins (test_id ('project_a'), test_user_id ('admin_a')),
+    1::bigint,
+    'CONTACT: deleting a project admin''s editor grant on the project leaves the opt-in'
+  );
+
+-- The project-admin grant revoked.
+DELETE FROM public.grants
+WHERE
+  user_id = test_user_id ('admin_a')
+  AND scope = 'project'
+  AND target_id = test_id ('project_a')
+  AND role = 'admin';
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['contact_admin_a2@test.com'],
+    'CONTACT: a project admin whose grant is revoked is no longer a recipient'
+  );
+
+SELECT
+  is (
+    pg_temp.opt_ins (test_id ('project_a'), test_user_id ('admin_a')),
+    0::bigint,
+    'CONTACT: the opt-in ends with the last project-admin grant on the project'
+  );
+
+-- The grant given again.
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    test_user_id ('admin_a'),
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'admin'
+  );
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['contact_admin_a2@test.com'],
+    'CONTACT: a project admin granted again is not a recipient until they opt in again'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  public.set_admin_contact_opt_in (test_id ('project_a'), true);
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['contact_admin_a2@test.com', 'admin_a@test.com'],
+    'CONTACT: after opting in again, the project admin is a recipient again'
+  );
+
+-- The second admin's address unconfirmed, then on the placeholder domain.
+UPDATE auth.users
+SET
+  email_confirmed_at = NULL
+WHERE
+  id = pg_temp.uid ('admin_a2');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['admin_a@test.com'],
+    'CONTACT: an opted-in admin whose address is unconfirmed is not a recipient'
+  );
+
+UPDATE auth.users
+SET
+  email = '010190-123x@bank-auth.placeholder',
+  email_confirmed_at = now()
+WHERE
+  id = pg_temp.uid ('admin_a2');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['admin_a@test.com'],
+    'CONTACT: an opted-in admin whose address is on the placeholder domain is not a recipient'
+  );
+
+UPDATE auth.users
+SET
+  email = 'contact_admin_a2@test.com'
+WHERE
+  id = pg_temp.uid ('admin_a2');
+
+SELECT
+  is (
+    private.project_contact_recipients (test_id ('project_a')),
+    ARRAY['contact_admin_a2@test.com', 'admin_a@test.com'],
+    'CONTACT: both project admins are recipients for the sections below'
+  );
+
+-- =====================================================================
+-- Section 4: the public contact
+-- =====================================================================
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    public.project_admin_contact (test_id ('project_a')),
+    NULL::jsonb,
+    'CONTACT: with two admins opted in and no explicit contact, project A answers NULL'
+  );
+
+SELECT
+  is (
+    public.project_admin_contact ('00000000-0000-0000-0000-00000000dead'),
+    NULL::jsonb,
+    'CONTACT: an id that names no project answers NULL'
+  );
+
+SELECT
+  is (
+    public.project_admin_contact (NULL),
+    NULL::jsonb,
+    'CONTACT: a NULL id answers NULL'
+  );
+
+SELECT
+  reset_role ();
+
+UPDATE app_settings
+SET
+  settings = settings || '{"admin": {"email": "contact@example.org"}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    public.project_admin_contact (test_id ('project_a')),
+    '{"email": "contact@example.org"}'::jsonb,
+    'CONTACT: anon reads project A''s explicit contact, and nothing else'
+  );
+
+SELECT
+  is (
+    public.project_admin_contact (test_id ('project_b')),
+    NULL::jsonb,
+    'CONTACT: project B, with no explicit contact, answers NULL'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    public.project_admin_contact (test_id ('project_a')),
+    '{"email": "contact@example.org"}'::jsonb,
+    'CONTACT: the service role reads project A''s explicit contact'
+  );
+
+SELECT
+  reset_role ();
+
+-- Values the address rule refuses: no domain dot, whitespace, two @ and more than 254 characters.
+CREATE FUNCTION pg_temp.contact_of (p_value jsonb) RETURNS jsonb LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_answer jsonb;
+BEGIN
+  UPDATE public.app_settings SET settings = jsonb_set(settings, '{admin}', jsonb_build_object('email', p_value)) WHERE project_id = test_id ('project_a');
+  PERFORM set_test_user ('anon');
+  v_answer := public.project_admin_contact (test_id ('project_a'));
+  PERFORM reset_role ();
+  RETURN v_answer;
+END;
+$fn$;
+
+SELECT
+  is (
+    pg_temp.contact_of (v.value),
+    NULL::jsonb,
+    format(
+      'CONTACT: a stored contact %s answers NULL',
+      v.what
+    )
+  )
+FROM
+  (
+    VALUES
+      (
+        1,
+        '"not an address"'::jsonb,
+        'that is not an address'
+      ),
+      (
+        2,
+        '"contact@example"'::jsonb,
+        'without a dot in its domain'
+      ),
+      (
+        3,
+        '"contact @example.org"'::jsonb,
+        'with a space'
+      ),
+      (4, '"a@b@example.org"'::jsonb, 'with two @ signs'),
+      (
+        5,
+        to_jsonb(repeat('a', 243) || '@example.org'),
+        'longer than 254 characters'
+      ),
+      (6, '42'::jsonb, 'that is a number')
+  ) AS v (n, value, what)
+ORDER BY
+  v.n;
+
+SELECT
+  is (
+    pg_temp.contact_of (to_jsonb(repeat('a', 242) || '@example.org')),
+    jsonb_build_object('email', repeat('a', 242) || '@example.org'),
+    'CONTACT: a stored contact of 254 characters is answered'
+  );
+
+UPDATE app_settings
+SET
+  settings = settings - 'admin'
+WHERE
+  project_id = test_id ('project_a');
+
+-- =====================================================================
+-- Section 5: no public answer holds an opted-in admin's address
+-- =====================================================================
+-- The two opted-in admins' addresses, readable by both API roles so that reading them is never what fails.
+CREATE TEMP TABLE leak_addr (addr text) ON
+COMMIT
+DROP;
+
+GRANT
+SELECT
+  ON leak_addr TO anon,
+  authenticated;
+
+INSERT INTO
+  leak_addr (addr)
+SELECT
+  u.email
+FROM
+  auth.users u
+  JOIN private.admin_contact_opt_ins o ON o.user_id = u.id
+WHERE
+  o.project_id = test_id ('project_a');
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        leak_addr
+    ),
+    2::bigint,
+    'CONTACT: two opted-in admins of project A are under test'
+  );
+
+-- The checks of one reader, one line per assertion: the settings rows it reads, get_public_app_settings and project_admin_contact for each address, then the two refusals.
+CREATE FUNCTION pg_temp.leak_checks (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_addr text;
+BEGIN
+  IF p_user_id IS NULL THEN
+    PERFORM set_test_user ('anon');
+  ELSE
+    PERFORM set_test_user ('authenticated', p_user_id);
+  END IF;
+
+  RETURN NEXT ok (
+    (SELECT count(*) FROM public.app_settings s WHERE s.project_id = test_id ('project_a')) = 1,
+    format('CONTACT: %s reads project A''s settings row, so the scan below reads something', p_who)
+  );
+
+  FOR v_addr IN SELECT a.addr FROM leak_addr a ORDER BY a.addr LOOP
+    RETURN NEXT is (
+      (
+        SELECT count(*)
+        FROM public.app_settings s
+        WHERE s.settings::text ILIKE '%' || v_addr || '%'
+          OR s.customization::text ILIKE '%' || v_addr || '%'
+      ),
+      0::bigint,
+      format('CONTACT: no settings row %s reads holds %s', p_who, v_addr)
+    );
+    RETURN NEXT ok (
+      strpos(public.get_public_app_settings (test_id ('project_a'))::text, v_addr) = 0,
+      format('CONTACT: get_public_app_settings read by %s does not hold %s', p_who, v_addr)
+    );
+    RETURN NEXT ok (
+      strpos(COALESCE(public.project_admin_contact (test_id ('project_a'))::text, ''), v_addr) = 0,
+      format('CONTACT: project_admin_contact read by %s does not hold %s', p_who, v_addr)
+    );
+  END LOOP;
+
+  RETURN NEXT throws_ok (
+    format($$SELECT private.project_contact_recipients (%L)$$, test_id ('project_a')),
+    '42501',
+    NULL,
+    format('CONTACT: %s is refused private.project_contact_recipients', p_who)
+  );
+  RETURN NEXT throws_ok (
+    format($$SELECT public.admin_project_people (%L)$$, test_id ('project_a')),
+    '42501',
+    NULL,
+    format('CONTACT: %s is refused admin_project_people', p_who)
+  );
+
+  PERFORM reset_role ();
+END;
+$fn$;
+
+SELECT
+  pg_temp.leak_checks (NULL, 'anon');
+
+SELECT
+  pg_temp.leak_checks (
+    pg_temp.uid ('project_editor_a'),
+    'a project editor of project A'
+  );
+
+-- With an explicit contact stored, the public contact answers it and still no opted-in admin.
+UPDATE app_settings
+SET
+  settings = settings || '{"admin": {"email": "contact@example.org"}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
+CREATE FUNCTION pg_temp.contact_checks (p_user_id uuid, p_who text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_addr text;
+BEGIN
+  IF p_user_id IS NULL THEN
+    PERFORM set_test_user ('anon');
+  ELSE
+    PERFORM set_test_user ('authenticated', p_user_id);
+  END IF;
+
+  FOR v_addr IN SELECT a.addr FROM leak_addr a ORDER BY a.addr LOOP
+    RETURN NEXT ok (
+      strpos(COALESCE(public.project_admin_contact (test_id ('project_a'))::text, ''), v_addr) = 0,
+      format('CONTACT: with an explicit contact, project_admin_contact read by %s does not hold %s', p_who, v_addr)
+    );
+  END LOOP;
+
+  PERFORM reset_role ();
+END;
+$fn$;
+
+SELECT
+  pg_temp.contact_checks (NULL, 'anon');
+
+SELECT
+  pg_temp.contact_checks (
+    pg_temp.uid ('project_editor_a'),
+    'a project editor of project A'
   );
 
 SELECT
