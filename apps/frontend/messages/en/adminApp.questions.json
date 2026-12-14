@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Write the label of choice {position} in {language}.",
         "choiceValueMissing": "Give choice {position} a value.",
         "wholeNumber": "Use a whole number.",
+        "notNumber": "Use a number.",
         "atLeast": "Use {min} or more.",
         "atMost": "Use {max} or less.",
         "minAboveMax": "The smaller limit must not be above the larger.",

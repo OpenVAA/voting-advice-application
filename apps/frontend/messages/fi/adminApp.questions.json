@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Kirjoita vaihtoehdon {position} nimike kielellä {language}.",
         "choiceValueMissing": "Anna vaihtoehdolle {position} arvo.",
         "wholeNumber": "Käytä kokonaislukua.",
+        "notNumber": "Käytä lukua.",
         "atLeast": "Käytä arvoa {min} tai suurempaa.",
         "atMost": "Käytä arvoa {max} tai pienempää.",
         "minAboveMax": "Pienempi raja ei saa olla suurempaa suurempi.",

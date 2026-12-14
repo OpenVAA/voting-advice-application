@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Skriv etiketten for valgmulighed {position} på {language}.",
         "choiceValueMissing": "Giv valgmulighed {position} en værdi.",
         "wholeNumber": "Brug et heltal.",
+        "notNumber": "Brug et tal.",
         "atLeast": "Brug {min} eller mere.",
         "atMost": "Brug {max} eller mindre.",
         "minAboveMax": "Den mindste grænse må ikke være over den største.",

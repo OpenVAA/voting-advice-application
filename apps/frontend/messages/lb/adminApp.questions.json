@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Schreift d’Bezeechnung vun der Wielméiglechkeet {position} op {language}.",
         "choiceValueMissing": "Gitt der Wielméiglechkeet {position} e Wäert.",
         "wholeNumber": "Benotzt eng ganz Zuel.",
+        "notNumber": "Benotzt eng Zuel.",
         "atLeast": "Benotzt {min} oder méi.",
         "atMost": "Benotzt {max} oder manner.",
         "minAboveMax": "Déi kleng Grenz däerf net iwwer der grousser leien.",

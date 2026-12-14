@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Kirjuta valiku {position} silt keeles {language}.",
         "choiceValueMissing": "Anna valikule {position} väärtus.",
         "wholeNumber": "Kasuta täisarvu.",
+        "notNumber": "Kasuta arvu.",
         "atLeast": "Kasuta väärtust {min} või suuremat.",
         "atMost": "Kasuta väärtust {max} või väiksemat.",
         "minAboveMax": "Väiksem piir ei tohi olla suuremast suurem.",
