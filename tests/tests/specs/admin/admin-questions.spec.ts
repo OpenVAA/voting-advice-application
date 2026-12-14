@@ -7,6 +7,7 @@ import {
   signInToAdminApp,
   test
 } from '../../fixtures/admin/adminQuestions.fixture';
+import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
   CATEGORY_PAGE_TEST_IDS,
@@ -18,6 +19,8 @@ import {
   ownedQuestion,
   UI_NAME_MARKER
 } from '../../utils/adminQuestionsData';
+import { buildRoute } from '../../utils/buildRoute';
+import { routeUntilEnded } from '../../utils/endableRoute';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { OwnedIds, Persona } from '../../fixtures/admin/adminQuestions.fixture';
@@ -39,10 +42,12 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - `category:` Add category on the list opens the new-category page, where a category is created with its name, short name and description in every project locale and its type, as a draft placed last, and the list says it was added; Edit category opens a category's page, whose external id is read-only, and a save of one locale's name and of its scope keeps every other stored locale, and Back to questions returns to the list; a save over a version written meanwhile is refused with a conflict banner, Reload category and Save category again, which then lands; changing the type of a base category whose questions are answered asks first, naming the answer total, and Cancel writes nothing; a save without the default locale's name shows the error summary, focused, and creates nothing.
  * - `admin-question-category-page-errors`: the new-category page after a save without a name, scanned in both themes.
  * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
+ * - `reorder:` Reorder questions enters reorder mode with focus on the first category's Move down; Move up and Move down, pressed from the keyboard, move an owned category and an owned question one place, each move announced with its position, and Save order stores the order, which stands after a reload; a question dragged by its handle moves within its category, a question released over another category drops nothing, and the saved order is stored; a category dragged by its handle is dropped in another's place, announced, focus on its Move up, and the saved order stands after a reload; a save the server fails leaves the stored order whole and the arrangement on screen, and a second save lands; a save after another question was added is refused as stale, and Reload questions ends reorder mode and lists the added question; a navigation away with an unsaved order asks first, and Cancel keeps the arrangement with focus on Save order; with a filter set, Reorder questions is disabled and says why.
+ * - The reorder-mode scan: the list in reorder mode after one move, scanned in both themes.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft, so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. The one write on base rows is their display order, which a saved reorder renumbers: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -60,6 +65,14 @@ function randomToken(): string {
 /** A text for every project locale, by locale code. */
 function textsFor(text: (code: string) => string): Record<string, string> {
   return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
+}
+
+/** The list's address, as the reorder action is posted to it. */
+const LIST_PATH = buildRoute({ route: 'AdminAppQuestions', locale: 'en' });
+
+/** Whether a request is a post to the list's `reorder` action. */
+function isReorderAction(url: URL): boolean {
+  return url.pathname === LIST_PATH && url.search === '?/reorder';
 }
 
 /** The name of the project's default locale, as the project's locale settings give it. */
@@ -911,6 +924,294 @@ test.describe("the Admin App's question list", () => {
         await expect(categoryA).toBeVisible({ timeout: TIMEOUTS.slowPage });
         const unready = list.row(categoryA, ownedQuestion('q-unready').name.en);
         await expect(list.readinessOf(unready, owned.questions['q-unready'])).toBeVisible();
+      }
+    },
+    test
+  );
+
+  /** The owned categories' ids in seeded order. */
+  function ownedCategoryIds(): Array<string> {
+    return OWNED.map((category) => owned.categories[category.key]);
+  }
+
+  /** The ids of the owned categories of keys, in that order. */
+  function ownedIdsInOrder(keys: ReadonlyArray<string>): Array<string> {
+    return keys.map((key) => owned.categories[key]);
+  }
+
+  /** The ids of the owned questions of keys, in that order. */
+  function questionIds(keys: ReadonlyArray<string>): Array<string> {
+    return keys.map((key) => owned.questions[key]);
+  }
+
+  test('reorder: Move up and Move down reorder owned categories and questions, each move is announced, and the saved order stands after a reload', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    const ownedIds = ownedCategoryIds();
+    const before = await adminQuestions.categoryOrder();
+    const baseIds = before.filter((id) => !ownedIds.includes(id));
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+
+    const firstName = (await list.heading(list.sections().first()).textContent())?.trim() ?? '';
+    expect(firstName).not.toBe('');
+    await list.expectFocused(list.moveButton('category', firstName, 'down'));
+
+    const catB = ownedCategory('cat-b').name.en;
+    const catBUp = list.moveButton('category', catB, 'up');
+    await catBUp.focus();
+    await page.keyboard.press('Enter');
+    await expect(list.announcer()).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'reorder.movedCategory'), {
+        category: catB,
+        position: before.indexOf(owned.categories['cat-b']),
+        count: before.length
+      }),
+      { timeout: TIMEOUTS.page }
+    );
+    await list.expectFocused(catBUp);
+
+    const catA = ownedCategory('cat-a').name.en;
+    const ready = ownedQuestion('q-ready').name.en;
+    const readyDown = list.moveButton('question', ready, 'down');
+    await readyDown.focus();
+    await page.keyboard.press('Enter');
+    await expect(list.announcer()).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'reorder.movedQuestion'), {
+        question: ready,
+        position: 3,
+        count: 4,
+        category: catA
+      }),
+      { timeout: TIMEOUTS.page }
+    );
+    await list.expectFocused(readyDown);
+
+    const expectedCategories = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
+    const expectedCatA = questionIds(['q-unready', 'q-published-1', 'q-ready', 'q-published-2']);
+    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
+    expect(await list.rowQuestionIds(list.section(owned.categories['cat-a']))).toEqual(expectedCatA);
+
+    await list.saveOrder();
+    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
+    await list.expectFocused(list.reorderButton());
+    await expect(list.saveOrderButton()).toHaveCount(0);
+
+    const stored = await adminQuestions.storedOrder(ownedIds);
+    expect(stored.map(({ id }) => id)).toEqual(expectedCategories);
+    expect(stored.find(({ id }) => id === owned.categories['cat-a'])?.questionIds).toEqual(expectedCatA);
+    expect((await adminQuestions.categoryOrder()).filter((id) => !ownedIds.includes(id))).toEqual(baseIds);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await list.expectLoaded();
+    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
+    expect(await list.rowQuestionIds(list.section(owned.categories['cat-a']))).toEqual(expectedCatA);
+  });
+
+  test('reorder: dragging a question by its handle reorders it within its category and saves', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+
+    const catBId = owned.categories['cat-b'];
+    const catAId = owned.categories['cat-a'];
+    const catB = ownedCategory('cat-b').name.en;
+    const b1 = ownedQuestion('q-b1').name.en;
+    const b2 = ownedQuestion('q-b2').name.en;
+
+    await list.dragQuestion(b1, list.section(catAId));
+    expect(await list.rowQuestionIds(list.section(catBId))).toEqual(questionIds(['q-b1', 'q-b2']));
+    expect(await list.rowQuestionIds(list.section(catAId))).toEqual(
+      questionIds(['q-unready', 'q-ready', 'q-published-1', 'q-published-2'])
+    );
+    await expect(list.saveOrderButton()).toBeDisabled();
+    await expect(list.saveOrderButton()).toHaveAccessibleDescription(messageOf(MESSAGES, 'reorder.unchanged'));
+
+    await list.dragQuestion(b2, b1);
+    await expect.poll(() => list.rowQuestionIds(list.section(catBId))).toEqual(questionIds(['q-b2', 'q-b1']));
+    await expect(list.announcer()).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'reorder.movedQuestion'), {
+        question: b2,
+        position: 1,
+        count: 2,
+        category: catB
+      }),
+      { timeout: TIMEOUTS.page }
+    );
+    await list.expectFocused(list.moveButton('question', b2, 'down'));
+    await expect(list.saveOrderButton()).toBeEnabled();
+
+    await list.saveOrder();
+    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
+    const [stored] = await adminQuestions.storedOrder([catBId]);
+    expect(stored.questionIds).toEqual(questionIds(['q-b2', 'q-b1']));
+  });
+
+  test('reorder: dragging a category by its handle reorders the categories and the saved order stands after a reload', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    const ownedIds = ownedCategoryIds();
+    const before = await adminQuestions.categoryOrder();
+    const baseIds = before.filter((id) => !ownedIds.includes(id));
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+
+    const catInfo = ownedCategory('cat-info').name.en;
+    await list.dragCategory(owned.categories['cat-info'], owned.categories['cat-b']);
+    const expectedCategories = ownedIdsInOrder(['cat-a', 'cat-info', 'cat-b', 'cat-empty', 'cat-scope']);
+    await expect.poll(async () => (await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
+    await expect(list.announcer()).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'reorder.movedCategory'), {
+        category: catInfo,
+        position: before.indexOf(owned.categories['cat-b']) + 1,
+        count: before.length
+      }),
+      { timeout: TIMEOUTS.page }
+    );
+    await list.expectFocused(list.moveButton('category', catInfo, 'up'));
+
+    await list.saveOrder();
+    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
+    expect((await adminQuestions.storedOrder(ownedIds)).map(({ id }) => id)).toEqual(expectedCategories);
+    expect((await adminQuestions.categoryOrder()).filter((id) => !ownedIds.includes(id))).toEqual(baseIds);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await list.expectLoaded();
+    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(expectedCategories);
+  });
+
+  test('reorder: a failed save leaves the stored order whole and keeps the new arrangement on screen', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    const ownedIds = ownedCategoryIds();
+    const storedBefore = await adminQuestions.storedOrder(ownedIds);
+    const endFailure = await routeUntilEnded(page, isReorderAction, (route) =>
+      route.fulfill({ status: 500, body: '' })
+    );
+
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
+    const moved = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
+
+    await list.saveOrder();
+    await expect(list.refused()).toContainText(messageOf(MESSAGES, 'reorder.failed'), { timeout: TIMEOUTS.page });
+    await expect(list.refused()).toHaveAttribute('role', 'alert');
+    await expect(list.saveOrderButton()).toBeVisible();
+    await list.expectFocused(list.saveOrderButton());
+    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(moved);
+    expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
+
+    endFailure();
+    await list.saveOrder();
+    await expect(list.banner()).toContainText(messageOf(MESSAGES, 'reorder.saved'), { timeout: TIMEOUTS.page });
+    await expect(list.refused()).toHaveCount(0);
+    expect((await adminQuestions.storedOrder(ownedIds)).map(({ id }) => id)).toEqual(moved);
+  });
+
+  test('reorder: a save after a question was added is refused as stale, and Reload questions shows the current list', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    const ownedIds = ownedCategoryIds();
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+    const late = await adminQuestions.insertDraftQuestionAfterLoad('cat-b');
+    const storedBefore = await adminQuestions.storedOrder(ownedIds);
+    expect(storedBefore.find(({ id }) => id === owned.categories['cat-b'])?.questionIds).toContain(late.id);
+
+    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
+    await list.saveOrder();
+    await expect(list.refused()).toContainText(messageOf(MESSAGES, 'reorder.stale'), { timeout: TIMEOUTS.page });
+    await expect(list.reloadQuestionsButton()).toHaveAccessibleName(messageOf(MESSAGES, 'reorder.reload'));
+    expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
+
+    await list.reloadQuestionsButton().click();
+    await expect(list.saveOrderButton()).toHaveCount(0, { timeout: TIMEOUTS.page });
+    await expect(list.rowsNamed(late.name)).toHaveCount(1);
+    await list.expectFocused(list.reorderButton());
+    expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
+  });
+
+  test('reorder: leaving with an unsaved order asks first, and Cancel keeps the arrangement', async ({
+    page,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    const ownedIds = ownedCategoryIds();
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
+    const moved = ownedIdsInOrder(['cat-b', 'cat-a', 'cat-empty', 'cat-info', 'cat-scope']);
+
+    const menu = createNavMenu(page);
+    await menu.openMobileNav();
+    await menu.menu.getByRole('link', { name: messageOf('adminApp.jobs', 'title'), exact: true }).click();
+    const dialog = page.getByRole('dialog').filter({ hasText: messageOf(MESSAGES, 'reorder.leaveTitle') });
+    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'reorder.leaveBody'));
+    await expect(dialog.getByTestId(LIST_TEST_IDS.reorderLeaveConfirm)).toHaveAccessibleName(
+      messageOf(MESSAGES, 'reorder.leaveConfirm')
+    );
+
+    await dialog.getByRole('button', { name: messageOf('common', 'cancel'), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await list.expectQuery({});
+    await expect(list.saveOrderButton()).toBeVisible();
+    await list.expectFocused(list.saveOrderButton());
+    expect((await list.sectionIds()).slice(-ownedIds.length)).toEqual(moved);
+  });
+
+  test('reorder: Reorder questions is disabled while a filter is set', async ({ page, adminQuestionsList: list }) => {
+    await signInToAdminApp(page, persona);
+    await list.goto();
+    await list.expectLoaded();
+    await expect(list.reorderButton()).toBeEnabled();
+    await list.filter('status', 'draft');
+    await list.apply({ status: 'draft' });
+    await list.expectLoaded();
+
+    await expect(list.reorderButton()).toHaveAccessibleName(messageOf(MESSAGES, 'actions.reorder'));
+    await expect(list.reorderButton()).toBeDisabled();
+    await expect(list.reorderButton()).toHaveAccessibleDescription(messageOf(MESSAGES, 'reorder.filtersActive'));
+  });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-questions-reorder-mode',
+      routeId: 'AdminAppQuestions',
+      contentTestId: LIST_TEST_IDS.reorderSave,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const list = createAdminQuestionsList(page);
+        await list.goto();
+        await list.expectLoaded();
+        await list.enterReorder();
+        await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionsList(page).saveOrderButton()).toBeEnabled({ timeout: TIMEOUTS.page });
       }
     },
     test

@@ -26,6 +26,8 @@
  *       - `bumpCategoryVersion(id)` — write a category's Danish name as another writer would, without naming `updated_at`, and assert its stored version moved on.
  *       - `categoryAnswerTotal(id)` — how many candidate and party answers the questions of a category have, in all.
  *       - `electionNames()` — the project's elections in stored order, each with its English name.
+ *       - `storedOrder(categoryIds)` — these categories in stored order, each with its questions' ids in stored order (`sort_order`, then id), as {@link StoredCategoryOrder}.
+ *       - `insertDraftQuestionAfterLoad(categoryKey)` — write one more owned draft question, named with the UI name marker, into an owned category, as another admin would after the list was loaded, and answer its id and English name.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
@@ -45,6 +47,7 @@ import {
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
   CATEGORY_PAGE_TEST_IDS,
   LIST_TEST_IDS,
+  LOCALES,
   OWNED,
   OWNED_PREFIX,
   ownedExternalId,
@@ -104,6 +107,12 @@ export interface StoredCategory {
   readonly election_ids: Array<string> | null;
   readonly constituency_ids: Array<string> | null;
   readonly updated_at: string;
+}
+
+/** A category's place in the stored order, with its questions' ids in stored order. */
+export interface StoredCategoryOrder {
+  readonly id: string;
+  readonly questionIds: ReadonlyArray<string>;
 }
 
 /** The columns of {@link StoredCategory}. */
@@ -553,6 +562,46 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       return total;
     },
 
+    async storedOrder(categoryIds: ReadonlyArray<string>): Promise<Array<StoredCategoryOrder>> {
+      const wanted = new Set(categoryIds);
+      const questions = (
+        await admin.rows<{ id: string; category_id: string; sort_order: number }>(
+          'questions',
+          'id, category_id, sort_order'
+        )
+      ).sort(byStoredOrder);
+      return (await ordered('question_categories'))
+        .filter((row) => wanted.has(row.id))
+        .map((row) => ({
+          id: row.id,
+          questionIds: questions.filter((question) => question.category_id === row.id).map((question) => question.id)
+        }));
+    },
+
+    async insertDraftQuestionAfterLoad(categoryKey: string): Promise<{ id: string; name: string }> {
+      const token = Math.random().toString(36).slice(2, 10);
+      const externalId = ownedExternalId(`q-late-${token}`);
+      const name = `${UI_NAME_MARKER} Late ${token}`;
+      await admin.bulkImport({
+        questions: [
+          {
+            external_id: externalId,
+            project_id: admin.project,
+            type: 'boolean',
+            name: Object.fromEntries(LOCALES.map((locale) => [locale, name])),
+            category: { external_id: ownedExternalId(categoryKey) },
+            sort_order: 1000,
+            draft: true
+          }
+        ]
+      });
+      const row = (await admin.rows<{ id: string; external_id: string | null }>('questions', 'id, external_id')).find(
+        (candidate) => candidate.external_id === externalId
+      );
+      if (!row) throw new Error(`${STEP}: the late question ${externalId} was not written`);
+      return { id: row.id, name };
+    },
+
     async electionNames(): Promise<Array<{ id: string; name: string }>> {
       const elections = await admin.rows<{ id: string; sort_order: number; name: Record<string, string> | null }>(
         'elections',
@@ -777,8 +826,110 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
     /** Wait until the locator's element has focus. */
     async expectFocused(locator: Locator): Promise<void> {
       await expect(locator).toBeFocused({ timeout: TIMEOUTS.page });
+    },
+
+    /** The toolbar's Reorder questions button. */
+    reorderButton(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.reorder);
+    },
+
+    /** Press Reorder questions and wait until reorder mode shows Save order. */
+    async enterReorder(): Promise<void> {
+      await this.reorderButton().click();
+      await expect(this.saveOrderButton()).toBeVisible({ timeout: TIMEOUTS.page });
+    },
+
+    /** The Save order button of reorder mode. */
+    saveOrderButton(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.reorderSave);
+    },
+
+    /** The Discard new order button of reorder mode. */
+    discardButton(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.reorderDiscard);
+    },
+
+    /** Press Save order. What it causes is the caller's to assert. */
+    async saveOrder(): Promise<void> {
+      await this.saveOrderButton().click();
+    },
+
+    /** Press Discard new order. What it causes is the caller's to assert. */
+    async discard(): Promise<void> {
+      await this.discardButton().click();
+    },
+
+    /** The live region that announces each reorder move. */
+    announcer(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.reorderAnnouncer);
+    },
+
+    /** The alert banner of a refused write. */
+    refused(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.refused);
+    },
+
+    /** The Reload questions button a stale reorder save offers. */
+    reloadQuestionsButton(): Locator {
+      return page.getByTestId(LIST_TEST_IDS.reorderReload);
+    },
+
+    /** The Move up or Move down button of a category or a question in reorder mode, by the item's displayed name. */
+    moveButton(kind: 'category' | 'question', name: string, direction: 'up' | 'down'): Locator {
+      const key = `reorder.move${kind === 'category' ? 'Category' : 'Question'}${direction === 'up' ? 'Up' : 'Down'}`;
+      return page.getByRole('button', {
+        name: fillMessage(messageOf(MESSAGES, key), kind === 'category' ? { category: name } : { question: name }),
+        exact: true
+      });
+    },
+
+    /** The ids of the questions a section's rows show, in the order shown. */
+    async rowQuestionIds(section: Locator): Promise<Array<string>> {
+      await expect(section.getByTestId(LIST_TEST_IDS.row).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      return section
+        .getByTestId(LIST_TEST_IDS.row)
+        .evaluateAll((rows) =>
+          rows.map((row) => row.querySelector('th[scope="row"] [id$="-name"]')?.id.replace(/-name$/, '') ?? '')
+        );
+    },
+
+    /**
+     * Drag the question whose row header begins with `name` by its handle: press on the handle, move past the drag threshold in steps, then release over the upper quarter of the row of the question named `to`, which drops it in that row's place, or over the centre of a `to` locator.
+     */
+    async dragQuestion(name: string, to: string | Locator): Promise<void> {
+      const target = typeof to === 'string' ? this.rowsNamed(to) : to;
+      await dragTo(this.rowsNamed(name).getByTestId(LIST_TEST_IDS.dragHandle), target, typeof to === 'string');
+    },
+
+    /** Drag a category by its header's handle and release it over the upper quarter of another category's section, which drops it in that section's place. */
+    async dragCategory(categoryId: string, toCategoryId: string): Promise<void> {
+      await dragTo(
+        this.section(categoryId).getByTestId(LIST_TEST_IDS.dragHandle).first(),
+        this.section(toCategoryId),
+        true
+      );
     }
   };
+
+  /** Press on `handle`, move past the drag threshold in steps, bring `target` into view and release over its upper quarter, or its centre. */
+  async function dragTo(handle: Locator, target: Locator, upperQuarter: boolean): Promise<void> {
+    await handle.scrollIntoViewIfNeeded();
+    const from = await handle.boundingBox();
+    if (!from) throw new Error('adminQuestionsList: the drag handle has no box');
+    const x = from.x + from.width / 2;
+    const y = from.y + from.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 4, y + 4, { steps: 2 });
+    await page.mouse.move(x + 12, y + 12, { steps: 4 });
+    await target.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const box = await target.boundingBox();
+    if (!box) throw new Error('adminQuestionsList: the drop target has no box');
+    const toX = box.x + box.width / 2;
+    const toY = upperQuarter ? box.y + Math.min(box.height / 4, 12) : box.y + box.height / 2;
+    await page.mouse.move(toX, toY, { steps: 12 });
+    await page.mouse.up();
+  }
 }
 
 export type AdminQuestionsListFixture = ReturnType<typeof createAdminQuestionsList>;
