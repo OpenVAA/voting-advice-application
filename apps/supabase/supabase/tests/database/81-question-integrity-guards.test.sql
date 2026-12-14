@@ -1,6 +1,6 @@
 -- 81-question-integrity-guards.test.sql: the category tenancy of a question, stored-answer protection for multiple-choice bounds, answer counts and the question version guard
 --
--- A question names a category of its own project, whoever writes it: an insert or an update naming another project's category, by UUID or through bulk_import's bare-UUID reference, is refused with SQLSTATE 23514, a bulk_import reference by external id resolves only within the item's project, and a category holding questions cannot move to another project. Tightening a multiple-choice question's selection bounds is refused with OV012 when a stored candidate or organization answer that fitted the old effective bounds no longer fits the new ones; loosening is accepted, an answer already outside the old bounds and an empty-array answer never refuse, and every other "stored answers would break" refusal of a question edit carries OV012 too. `public.multiple_choice_selection_fits` states the effective-bounds rule of the data model. `admin_question_answer_counts` answers, to a holder of `project.edit_questions` only, the number of candidates and of organizations holding an answer entry for each question of the project, drafts included. An update of a question or a category that names `updated_at` must name the stored one, or it is refused with OV007; an update that does not name it is not checked. Every write a guard decides runs as dynamic SQL inside an assertion, or through pg_temp.sqlstate_of, which answers the SQLSTATE and never raises; every "accepted" fact is asserted together with a refusal fact, and the two new functions are reached only through `to_regprocedure` guards or dynamic SQL, so before the guards exist each assertion fails on its own rather than aborting the file. Every assertion's description begins with `GUARD: `.
+-- A question names a category of its own project, whoever writes it: an insert or an update naming another project's category, by UUID or through bulk_import's bare-UUID reference, is refused with SQLSTATE 23514, a bulk_import reference by external id resolves only within the item's project, and a category holding questions cannot move to another project. Tightening a multiple-choice question's selection bounds is refused with OV012 when a stored candidate or organization answer that fitted the old effective bounds no longer fits the new ones; loosening is accepted, an answer already outside the old bounds and an empty-array answer never refuse, every other "stored answers would break" refusal of a question edit carries OV012 too, and relabelling an answered question's choices, every id kept, is accepted and keeps its answers. `public.multiple_choice_selection_fits` states the effective-bounds rule of the data model. `admin_question_answer_counts` answers, to a holder of `project.edit_questions` only, the number of candidates and of organizations holding an answer entry for each question of the project, drafts included. An update of a question or a category that names `updated_at` must name the stored one, or it is refused with OV007; an update that does not name it is not checked. Every write a guard decides runs as dynamic SQL inside an assertion, or through pg_temp.sqlstate_of, which answers the SQLSTATE and never raises; every "accepted" fact is asserted together with a refusal fact, and the two new functions are reached only through `to_regprocedure` guards or dynamic SQL, so before the guards exist each assertion fails on its own rather than aborting the file. Every assertion's description begins with `GUARD: `.
 --
 -- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file. pg_temp.backdate moves a row's version an hour back with that trigger and the version guard disabled, so the version read after it is the stored one and the version from before it is a stale one.
 --
@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (37);
+  plan (39);
 
 SELECT
   create_test_data ();
@@ -500,6 +500,112 @@ SELECT
     NULL,
     'GUARD: removing a choice a stored answer selects is refused with OV012'
   );
+
+-- QS's stored answers by owner, its choices, and its choices with every label changed and every id kept, in order.
+CREATE FUNCTION pg_temp.qs_answers () RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT
+    jsonb_object_agg(owner, entry)
+  FROM
+    (
+      SELECT
+        'candidate:' || id AS owner,
+        answers -> 'eeeeeeee-eeee-eeee-eeee-000000007908' AS entry
+      FROM
+        candidates
+      WHERE
+        answers ? 'eeeeeeee-eeee-eeee-eeee-000000007908'
+      UNION ALL
+      SELECT
+        'organization:' || id,
+        answers -> 'eeeeeeee-eeee-eeee-eeee-000000007908'
+      FROM
+        organizations
+      WHERE
+        answers ? 'eeeeeeee-eeee-eeee-eeee-000000007908'
+    ) AS stored;
+$fn$;
+
+CREATE TEMP TABLE qs_relabel AS
+SELECT
+  pg_temp.qs_answers () AS answers,
+  q.choices AS choices,
+  (
+    SELECT
+      jsonb_agg(
+        choice || jsonb_build_object(
+          'label',
+          jsonb_build_object('en', 'Relabelled ' || (choice ->> 'id'))
+        )
+        ORDER BY
+          position
+      )
+    FROM
+      jsonb_array_elements(q.choices) WITH ORDINALITY AS listed (choice, position)
+  ) AS relabelled
+FROM
+  questions q
+WHERE
+  q.id = 'eeeeeeee-eeee-eeee-eeee-000000007908';
+
+SELECT
+  is (
+    pg_temp.sqlstate_of (
+      format(
+        $$UPDATE questions SET choices = %L::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
+        (
+          SELECT
+            relabelled
+          FROM
+            qs_relabel
+        )
+      )
+    ),
+    '00000',
+    'GUARD: relabelling the choices of an answered question, keeping every id, is accepted'
+  );
+
+SELECT
+  is (
+    jsonb_build_object(
+      'answers',
+      pg_temp.qs_answers (),
+      'choices',
+      (
+        SELECT
+          choices
+        FROM
+          questions
+        WHERE
+          id = 'eeeeeeee-eeee-eeee-eeee-000000007908'
+      )
+    ),
+    (
+      SELECT
+        jsonb_build_object('answers', answers, 'choices', relabelled)
+      FROM
+        qs_relabel
+      WHERE
+        (
+          SELECT
+            count(*)
+          FROM
+            jsonb_object_keys(answers)
+        ) = 3
+    ),
+    'GUARD: relabelling the choices of an answered question keeps every stored answer and every choice id'
+  );
+
+-- QS takes back its fixture choices, which Sections 4 to 7 read.
+UPDATE questions
+SET
+  choices = (
+    SELECT
+      choices
+    FROM
+      qs_relabel
+  )
+WHERE
+  id = 'eeeeeeee-eeee-eeee-eeee-000000007908';
 
 SELECT
   throws_ok (
