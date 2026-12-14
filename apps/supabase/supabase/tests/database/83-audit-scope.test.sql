@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the writer and the four audit trigger functions, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
 --
--- Section 3 asserts one row per action, written by the write path itself: a project created and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim and a claim that writes no grant, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
+-- Section 3 asserts one row per action, written by the write path itself: a project created, with a row of the project and one of its account that outlives it, and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim and a claim that writes no grant, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
 --
 -- Every assertion's description begins with `AUDIT-SCOPE: `.
 --
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (92);
+  plan (95);
 
 SELECT
   create_test_data ();
@@ -607,8 +607,18 @@ SELECT
       NULL,
       '{}',
       '{}'
+    ) || pg_temp.expected (
+      NULL,
+      test_id ('account_a'),
+      test_user_id ('account_admin_a'),
+      NULL,
+      '{}',
+      jsonb_build_object(
+        'project_id',
+        current_setting('test.audit_project')::uuid
+      )
     ),
-    'AUDIT-SCOPE: create_project writes one project.create row with the account and the caller as actor'
+    'AUDIT-SCOPE: create_project writes a project.create row of the project and one of the account naming the project, the caller as actor of both'
   );
 
 -- Its status changed by a global admin, then set to the same status again.
@@ -1384,6 +1394,62 @@ SELECT
     0,
     'AUDIT-SCOPE: no audit row names the deleted project'
   );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.admin_audit_log
+      WHERE
+        action = 'project.create'
+        AND project_id IS NULL
+        AND account_id = test_id ('account_a')
+        AND details = '{"project_id": "aaaaaaaa-aaaa-aaaa-aaaa-000000000830"}'
+    ),
+    1,
+    'AUDIT-SCOPE: the account''s project.create row outlives the deleted project'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('account_admin_a'));
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.admin_audit_log
+      WHERE
+        action = 'project.create'
+        AND details ->> 'project_id' = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000830'
+    ),
+    1,
+    'AUDIT-SCOPE: the account''s admin reads that row'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.admin_audit_log
+      WHERE
+        action = 'project.create'
+        AND details ->> 'project_id' = 'aaaaaaaa-aaaa-aaaa-aaaa-000000000830'
+    ),
+    0,
+    'AUDIT-SCOPE: a project admin of the account does not read that row'
+  );
+
+SELECT
+  pg_temp.as_owner ();
 
 -- Who reads this section's rows.
 SELECT

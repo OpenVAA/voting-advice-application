@@ -137,7 +137,7 @@ Beside the entity rows the contestant history lists, `admin_audit_log` records w
 Who reads which rows:
 
 - **A project's rows** are read by the holders of `project.manage_editors` on it: a project admin, an account admin and a global admin. A project editor reads none of them. A project admin therefore reads that an open invitation of a project admin exists, though the people list does not show it; no row holds the address.
-- **An account's rows** are read by the admins of that account.
+- **An account's rows** are read by the admins of that account. The creation of each of its projects is recorded there too, so it stays readable after the project is deleted.
 - **Rows with neither** (a global admin's grant, for example) are read by a global admin alone.
 - **Entity rows** keep their own rule: the holders of `project.edit_entities` on the project.
 

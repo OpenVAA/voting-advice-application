@@ -62,7 +62,7 @@ FROM
 --------------------------------------------------------------------------------
 -- record_project_audit: record a project's creation and its status changes
 --
--- After an INSERT, one `project.create` row naming the project and its account. After an UPDATE of `status` that changed it, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. The actor is the session's user, NULL for the service role and the owner.
+-- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After an UPDATE of `status` that changed it, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. The actor is the session's user, NULL for the service role and the owner.
 --
 -- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
 --------------------------------------------------------------------------------
@@ -72,6 +72,15 @@ SET
 BEGIN
   IF TG_OP = 'INSERT' THEN
     PERFORM private.audit_append((SELECT auth.uid()), NEW.id, NEW.account_id, 'project.create', '{}', '{}', NULL);
+    PERFORM private.audit_append(
+      (SELECT auth.uid()),
+      NULL,
+      NEW.account_id,
+      'project.create',
+      '{}',
+      jsonb_build_object('project_id', NEW.id),
+      NULL
+    );
   ELSIF OLD.status IS DISTINCT FROM NEW.status THEN
     PERFORM private.audit_append(
       (SELECT auth.uid()),
