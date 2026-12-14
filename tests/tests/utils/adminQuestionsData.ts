@@ -92,6 +92,52 @@ export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
   infoPrefix: 'admin-question-category-info'
 });
 
+/** The test ids of the question editor. A localized field's id is its prefix followed by `-<locale>`; choice-level ids repeat per choice card, which carries its choice id as `data-choice-id`. */
+export const EDITOR_TEST_IDS = Object.freeze({
+  back: 'admin-question-editor-back',
+  status: 'admin-question-editor-status',
+  summary: 'admin-question-editor-summary',
+  answerCounts: 'admin-question-editor-answer-counts',
+  liveNote: 'admin-question-editor-live-note',
+  readiness: 'admin-question-editor-readiness',
+  conflict: 'admin-question-editor-conflict',
+  reload: 'admin-question-editor-reload',
+  refused: 'admin-question-editor-refused',
+  errors: 'admin-question-editor-errors',
+  form: 'admin-question-editor-form',
+  namePrefix: 'admin-question-editor-name',
+  shortNamePrefix: 'admin-question-editor-short-name',
+  infoPrefix: 'admin-question-editor-info',
+  missing: 'admin-question-editor-missing',
+  type: 'admin-question-editor-type',
+  choices: 'admin-question-editor-choices',
+  choice: 'admin-question-editor-choice',
+  choiceUp: 'admin-question-editor-choice-up',
+  choiceDown: 'admin-question-editor-choice-down',
+  choiceRemove: 'admin-question-editor-choice-remove',
+  choiceLabelPrefix: 'admin-question-editor-choice-label',
+  choiceValue: 'admin-question-editor-choice-value',
+  choiceAdd: 'admin-question-editor-choice-add',
+  choiceAnnouncer: 'admin-question-editor-choice-announcer',
+  scaleWarning: 'admin-question-editor-scale-warning',
+  settingPrefix: 'admin-question-editor-setting',
+  rankingNote: 'admin-question-editor-ranking-note',
+  allowOpen: 'admin-question-editor-allow-open',
+  required: 'admin-question-editor-required',
+  category: 'admin-question-editor-category',
+  categoryScope: 'admin-question-editor-category-scope',
+  elections: 'admin-question-editor-elections',
+  constituencies: 'admin-question-editor-constituencies',
+  entityTypes: 'admin-question-editor-entity-types',
+  scopeWarning: 'admin-question-editor-scope-warning',
+  save: 'admin-question-editor-save',
+  confirm: 'admin-question-editor-confirm',
+  leaveConfirm: 'admin-question-editor-leave-confirm'
+});
+
+/** A localized field of the question editor's text section. */
+export type EditorField = 'name' | 'shortName' | 'info';
+
 /** A localized field of the category page. */
 export type CategoryPageField = 'name' | 'shortName' | 'info';
 
@@ -107,13 +153,24 @@ export type OwnedScope =
   /** Parties alone. */
   | 'party';
 
+/** One choice of an owned choice question: its id, its label in every locale and its value on the scale. */
+export interface OwnedChoice {
+  readonly id: string;
+  readonly label: LocalizedText;
+  readonly value: number;
+}
+
 /** An owned question as the hooks write it. */
 export interface OwnedQuestion {
   readonly key: string;
-  readonly type: 'text' | 'boolean';
+  readonly type: 'text' | 'boolean' | 'singleChoiceOrdinal';
   readonly draft: boolean;
   readonly name: LocalizedText;
   readonly scope?: OwnedScope;
+  /** The choices, in stored order, of a choice question. */
+  readonly choices?: ReadonlyArray<OwnedChoice>;
+  /** The type's settings, stored as `custom_data` keys. */
+  readonly settings?: Readonly<Record<string, unknown>>;
 }
 
 /** An owned category as the hooks write it, always a draft, with its questions in stored order. */
@@ -134,9 +191,27 @@ function question(
   key: string,
   type: OwnedQuestion['type'],
   draft: boolean,
-  options: { name?: LocalizedText; scope?: OwnedScope } = {}
+  options: {
+    name?: LocalizedText;
+    scope?: OwnedScope;
+    choices?: ReadonlyArray<OwnedChoice>;
+    settings?: Readonly<Record<string, unknown>>;
+  } = {}
 ): OwnedQuestion {
-  return Object.freeze({ key, type, draft, name: options.name ?? localized(`Owned ${key}`), scope: options.scope });
+  return Object.freeze({
+    key,
+    type,
+    draft,
+    name: options.name ?? localized(`Owned ${key}`),
+    scope: options.scope,
+    choices: options.choices && Object.freeze(options.choices.map((choice) => Object.freeze({ ...choice }))),
+    settings: options.settings && Object.freeze({ ...options.settings })
+  });
+}
+
+/** Five ordinal choices, ids `choice-1` … `choice-5` with the values 1 … 5, labelled in every locale. */
+function ordinalChoices(): Array<OwnedChoice> {
+  return [1, 2, 3, 4, 5].map((value) => ({ id: `choice-${value}`, label: localized(`Choice ${value}`), value }));
 }
 
 function category(
@@ -169,6 +244,10 @@ export const OWNED: ReadonlyArray<OwnedCategory> = Object.freeze([
     question('q-scope-election', 'boolean', true, { scope: 'election' }),
     question('q-scope-constituency', 'boolean', true, { scope: 'constituency' }),
     question('q-scope-party', 'boolean', true, { scope: 'party' })
+  ]),
+  category('cat-editor', 'opinion', 10005, [
+    question('q-ordinal', 'singleChoiceOrdinal', true, { choices: ordinalChoices() }),
+    question('q-edit', 'text', true, { settings: { maxlength: 500 } })
   ])
 ]);
 

@@ -1,6 +1,8 @@
 import { staticSettings } from '@openvaa/app-shared';
 import {
   createAdminQuestionCategoryPage,
+  createAdminQuestionEditorPage,
+  createAdminQuestions,
   createAdminQuestionsList,
   expect,
   selectedMessageOf,
@@ -11,6 +13,7 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
   CATEGORY_PAGE_TEST_IDS,
+  EDITOR_TEST_IDS,
   LIST_TEST_IDS,
   OWNED,
   OWNED_QUESTIONS,
@@ -46,10 +49,12 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - The reorder-mode scan: the list in reorder mode after one move, scanned in both themes.
  * - `menu:` in English and in Finnish, the Admin menu has one item named by that locale's questions title, and it leads to the questions list.
  * - `home:` the Admin front page has one link named by the questions title, and it leads to the questions list.
+ * - `editor:` on a question's edit page, a missing translation is named under the question field and in the Before-publishing line until every project locale is filled, each state saved and the questions list's readiness line agreeing; Move up and Move down change only the order of an ordinal question's choices, each stored choice keeping its id, label and value, and the order stands after a reload; a save over a version written meanwhile is refused with a conflict banner, Reload question and Save question again, which then lands and keeps what the other writer stored; a key a background job merged into `custom_data` after the page loaded moves the version, so the first save meets the conflict banner, and Save question again keeps the job's key beside the edit and the question's own settings; a question moved to another category is stored last in it and the page says so; a save without the default locale's name shows the error summary, focused, keeps every typed value and writes nothing.
+ * - `admin-question-editor-edit`, `admin-question-editor-conflict` and `admin-question-editor-errors`: the edit page with an ordinal question's choices and a missing translation, the conflict banner, and the error summary, scanned in both themes.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -75,6 +80,26 @@ const LIST_PATH = buildRoute({ route: 'AdminAppQuestions', locale: 'en' });
 /** Whether a request is a post to the list's `reorder` action. */
 function isReorderAction(url: URL): boolean {
   return url.pathname === LIST_PATH && url.search === '?/reorder';
+}
+
+/** The `custom_data` key the editor tests merge in as a background job would. */
+const JOB_KEY = 'e2eJobNote';
+
+/** The names of locales, joined as the editor and the list join them in English. */
+function languageList(locales: ReadonlyArray<{ name: string }>): string {
+  return new Intl.ListFormat('en', { type: 'conjunction' }).format(locales.map(({ name }) => name));
+}
+
+/** The editor's line under a field that is missing in these locales. */
+function missingIn(locales: ReadonlyArray<{ name: string }>): string {
+  return fillMessage(messageOf(MESSAGES, 'editor.translations.missing'), { languages: languageList(locales) });
+}
+
+/** The readiness line of a question whose name, and nothing else, is missing in these locales. */
+function nameNotReady(locales: ReadonlyArray<{ name: string }>): string {
+  return fillMessage(messageOf(MESSAGES, 'readiness.notReady'), {
+    reasons: fillMessage(messageOf(MESSAGES, 'readiness.nameMissing'), { languages: languageList(locales) })
+  });
 }
 
 /** The name of the project's default locale, as the project's locale settings give it. */
@@ -936,9 +961,10 @@ test.describe("the Admin App's question list", () => {
     return OWNED.map((category) => owned.categories[category.key]);
   }
 
-  /** The ids of the owned categories of keys, in that order. */
+  /** The ids of the owned categories of keys, in that order, followed by every other owned category in seeded order. */
   function ownedIdsInOrder(keys: ReadonlyArray<string>): Array<string> {
-    return keys.map((key) => owned.categories[key]);
+    const rest = OWNED.map((category) => category.key).filter((key) => !keys.includes(key));
+    return [...keys, ...rest].map((key) => owned.categories[key]);
   }
 
   /** The ids of the owned questions of keys, in that order. */
@@ -1252,6 +1278,296 @@ test.describe("the Admin App's question list", () => {
       },
       proveReach: async (page) => {
         await expect(createAdminQuestionsList(page).saveOrderButton()).toBeEnabled({ timeout: TIMEOUTS.page });
+      }
+    },
+    test
+  );
+
+  test('editor: a missing translation is listed until every locale is filled, and the questions list agrees', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-unready'];
+    const question = ownedQuestion('q-unready');
+    const missing = staticSettings.supportedLocales.filter(({ code }) => !question.name[code]);
+    expect(missing.length).toBeGreaterThan(1);
+    const [first, ...rest] = missing;
+
+    await editor.goto(id);
+    await expect(editor.title()).toHaveText(
+      fillMessage(messageOf(MESSAGES, 'editor.editTitle'), { question: question.name.en })
+    );
+    await expect(await editor.missingLine('name')).toHaveText(missingIn(missing));
+    await expect(editor.readinessLine()).toHaveText(nameNotReady(missing));
+
+    const firstName = `Filled ${first.code} ${randomToken()}`;
+    await editor.fill('name', { [first.code]: firstName });
+    await expect(await editor.missingLine('name')).toHaveText(missingIn(rest));
+    await expect(editor.readinessLine()).toHaveText(nameNotReady(rest));
+    await editor.save();
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: question.name.en }),
+      { timeout: TIMEOUTS.page }
+    );
+    expect((await adminQuestions.readQuestion(id)).name).toEqual({ ...question.name, [first.code]: firstName });
+
+    await list.goto();
+    await list.expectLoaded();
+    const row = list.row(list.section(owned.categories['cat-a']), question.name.en);
+    await expect(list.readinessOf(row, id)).toHaveText(nameNotReady(rest));
+
+    await editor.goto(id);
+    await expect(await editor.missingLine('name')).toHaveText(missingIn(rest));
+    const restNames = Object.fromEntries(rest.map(({ code }) => [code, `Filled ${code} ${randomToken()}`]));
+    await editor.fill('name', restNames);
+    await expect(page.getByTestId(EDITOR_TEST_IDS.missing)).toHaveCount(0);
+    await expect(editor.readinessLine()).toHaveCount(0);
+    await editor.save();
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: question.name.en }),
+      { timeout: TIMEOUTS.page }
+    );
+    expect((await adminQuestions.readQuestion(id)).name).toEqual({
+      ...question.name,
+      [first.code]: firstName,
+      ...restNames
+    });
+
+    await list.goto();
+    await list.expectLoaded();
+    await expect(list.row(list.section(owned.categories['cat-a']), question.name.en)).toHaveCount(1);
+    await expect(list.readinessOf(list.row(list.section(owned.categories['cat-a']), question.name.en), id)).toHaveCount(
+      0
+    );
+  });
+
+  test('editor: moving choices changes only their order; their ids and values stay', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-ordinal'];
+    const question = ownedQuestion('q-ordinal');
+    const before = await adminQuestions.readQuestion(id);
+    expect(before.choices?.map((choice) => choice.id)).toEqual(question.choices?.map((choice) => choice.id));
+    expect(before.choices?.map((choice) => choice.normalizableValue)).toEqual(
+      question.choices?.map((choice) => choice.value)
+    );
+
+    await editor.goto(id);
+    expect(await editor.choiceIds()).toEqual(question.choices?.map((choice) => choice.id));
+    await editor.moveChoice(0, 'down');
+    await editor.moveChoice(4, 'up');
+    const order = ['choice-2', 'choice-1', 'choice-3', 'choice-5', 'choice-4'];
+    expect(await editor.choiceIds()).toEqual(order);
+    await editor.save();
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: question.name.en }),
+      { timeout: TIMEOUTS.page }
+    );
+
+    const after = await adminQuestions.readQuestion(id);
+    const storedById = new Map((before.choices ?? []).map((choice) => [choice.id, choice]));
+    expect(after.choices).toEqual(order.map((choiceId) => storedById.get(choiceId)));
+    expect(after.type).toBe(before.type);
+    expect(after.updated_at).not.toBe(before.updated_at);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await editor.expectLoaded();
+    expect(await editor.choiceIds()).toEqual(order);
+  });
+
+  test('editor: a save over a newer version offers Reload question and Save question again, and Save again lands', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    await editor.goto(id);
+    await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.save'));
+
+    await adminQuestions.bumpQuestionVersion(id);
+    const bumped = await adminQuestions.readQuestion(id);
+    const enName = `Owned q-edit ${randomToken()}`;
+    await editor.fill('name', { en: enName });
+    await editor.save();
+
+    const conflict = editor.conflictBanner();
+    await expect(conflict).toContainText(messageOf(MESSAGES, 'editor.conflict'), { timeout: TIMEOUTS.page });
+    await expect(conflict).toHaveAttribute('role', 'alert');
+    await expect(editor.reloadButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.reload'));
+    await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.saveAgain'));
+    await expect(editor.field('name', 'en')).toHaveValue(enName);
+    expect((await adminQuestions.readQuestion(id)).updated_at).toBe(bumped.updated_at);
+
+    await editor.saveAgain();
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: enName }),
+      { timeout: TIMEOUTS.page }
+    );
+    await expect(editor.conflictBanner()).toHaveCount(0);
+    await expect(editor.saveButton()).toHaveAccessibleName(messageOf(MESSAGES, 'editor.save'));
+    const stored = await adminQuestions.readQuestion(id);
+    expect(stored.name?.en).toBe(enName);
+    expect(stored.info?.da).toBe(bumped.info?.da);
+    expect(stored.updated_at).not.toBe(bumped.updated_at);
+  });
+
+  test('editor: a key a background job wrote after the page loaded survives a save', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    await editor.goto(id);
+    const loaded = await adminQuestions.readQuestion(id);
+    expect(loaded.custom_data).toEqual(ownedQuestion('q-edit').settings);
+
+    const jobValue = { written: randomToken() };
+    await adminQuestions.writeJobKey(id, JOB_KEY, jobValue);
+    expect((await adminQuestions.readQuestion(id)).updated_at).not.toBe(loaded.updated_at);
+    const enName = `Owned q-edit ${randomToken()}`;
+    await editor.fill('name', { en: enName });
+    await editor.save();
+
+    await expect(editor.conflictBanner()).toContainText(messageOf(MESSAGES, 'editor.conflict'), {
+      timeout: TIMEOUTS.page
+    });
+    await editor.saveAgain();
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: enName }),
+      { timeout: TIMEOUTS.page }
+    );
+    const stored = await adminQuestions.readQuestion(id);
+    expect(stored.name?.en).toBe(enName);
+    expect(stored.custom_data).toEqual({ ...ownedQuestion('q-edit').settings, [JOB_KEY]: jobValue });
+  });
+
+  test('editor: a question moved to another category is placed last in it', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    const target = owned.categories['cat-b'];
+    const targetName = ownedCategory('cat-b').name.en;
+    await editor.goto(id);
+    await editor.selectCategory(target);
+    await editor.save();
+
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: ownedQuestion('q-edit').name.en }),
+      { timeout: TIMEOUTS.page }
+    );
+    await expect(editor.banner()).toContainText(
+      fillMessage(messageOf(MESSAGES, 'editor.movedCategory'), { category: targetName })
+    );
+    const stored = await adminQuestions.readQuestion(id);
+    expect(stored.category_id).toBe(target);
+    const others = (await adminQuestions.questionsIn(target)).filter((row) => row.id !== id);
+    expect(others).toHaveLength(ownedCategory('cat-b').questions.length);
+    for (const other of others) expect(stored.sort_order).toBeGreaterThan(other.sort_order);
+
+    await list.goto();
+    await list.expectLoaded();
+    expect((await list.rowQuestionIds(list.section(target))).at(-1)).toBe(id);
+  });
+
+  test('editor: field errors are listed in the error summary, which takes focus, and keep what was typed', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    const before = await adminQuestions.readQuestion(id);
+    await editor.goto(id);
+
+    const fiName = `Typed ${randomToken()}`;
+    await editor.fill('name', { en: '', fi: fiName });
+    await editor.save();
+
+    const summary = editor.errorSummary();
+    await expect(summary).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(summary).toBeFocused();
+    const nameError = fillMessage(messageOf(MESSAGES, 'editor.errors.nameMissing'), {
+      language: defaultLocaleName()
+    });
+    await expect(summary.getByRole('link', { name: nameError, exact: true })).toHaveCount(1);
+    await expect(editor.field('name', 'en')).toHaveValue('');
+    await expect(editor.field('name', 'fi')).toHaveValue(fiName);
+    await expect(page).toHaveURL((url) => url.pathname === editor.path(id));
+    expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
+  });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-editor-edit',
+      routeId: 'AdminAppQuestion',
+      contentTestId: EDITOR_TEST_IDS.form,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const editor = createAdminQuestionEditorPage(page);
+        await editor.goto(owned.questions['q-ordinal']);
+        await editor.fill('name', { fi: '' });
+      },
+      proveReach: async (page) => {
+        const editor = createAdminQuestionEditorPage(page);
+        await expect(editor.choices()).toHaveCount(ownedQuestion('q-ordinal').choices?.length ?? 0);
+        await expect(await editor.missingLine('name')).toBeVisible({ timeout: TIMEOUTS.page });
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-editor-conflict',
+      routeId: 'AdminAppQuestion',
+      contentTestId: EDITOR_TEST_IDS.conflict,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const editor = createAdminQuestionEditorPage(page);
+        await editor.goto(owned.questions['q-edit']);
+        await createAdminQuestions().bumpQuestionVersion(owned.questions['q-edit']);
+        await editor.fill('name', { en: `Owned q-edit ${randomToken()}` });
+        await editor.save();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionEditorPage(page).conflictBanner()).toContainText(
+          messageOf(MESSAGES, 'editor.conflict'),
+          { timeout: TIMEOUTS.page }
+        );
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-editor-errors',
+      routeId: 'AdminAppQuestion',
+      contentTestId: EDITOR_TEST_IDS.errors,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const editor = createAdminQuestionEditorPage(page);
+        await editor.goto(owned.questions['q-edit']);
+        await editor.fill('name', { en: '' });
+        await editor.save();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionEditorPage(page).errorSummary()).toContainText(
+          fillMessage(messageOf(MESSAGES, 'editor.errors.nameMissing'), { language: defaultLocaleName() }),
+          { timeout: TIMEOUTS.page }
+        );
       }
     },
     test

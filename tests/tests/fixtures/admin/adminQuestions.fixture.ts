@@ -8,9 +8,9 @@
  *       - `createAdmin()` — make the spec's project admin under its own address prefix and answer it as a {@link Persona}.
  *       - `removeAdmins()` — remove every user whose address begins with the spec's prefix, with their grants.
  *       - `adminsLeft()` — how many users under the spec's prefix exist.
- *       - `removeOwnedRows()` — delete every owned question and category: by the owned external-id prefix, questions first, then every category whose English name carries the UI name marker, its questions first.
+ *       - `removeOwnedRows()` — delete every owned question and category: the questions by the owned external-id prefix first, then every owned category and every category whose English name carries the UI name marker, each with every question still in it whatever that question's external id (the editor gives a question it creates a generated one).
  *       - `leftovers()` — how many owned rows of either kind exist.
- *       - `seedOwnedRows()` — write the owned categories and questions, every category a draft, and answer their ids by key as {@link OwnedIds}.
+ *       - `seedOwnedRows()` — write the owned categories and questions, every category a draft, each choice question with its choices and each question with its settings in `custom_data`, and answer their ids by key as {@link OwnedIds}.
  *       - `recordBaseSortOrders()` — keep the `sort_order` of every category and question that is not owned.
  *       - `restoreBaseSortOrders()` — write each recorded `sort_order` back where it changed, then read every recorded row again and assert each holds its recorded value.
  *       - `scopeRows()` — the ids of the project's elections and constituencies, each in stored order.
@@ -28,8 +28,13 @@
  *       - `electionNames()` — the project's elections in stored order, each with its English name.
  *       - `storedOrder(categoryIds)` — these categories in stored order, each with its questions' ids in stored order (`sort_order`, then id), as {@link StoredCategoryOrder}.
  *       - `insertDraftQuestionAfterLoad(categoryKey)` — write one more owned draft question, named with the UI name marker, into an owned category, as another admin would after the list was loaded, and answer its id and English name.
+ *       - `readQuestion(id)` — a question of the project as stored, as {@link StoredQuestion}.
+ *       - `questionsIn(categoryId)` — the id and `sort_order` of every question in a category.
+ *       - `bumpQuestionVersion(id)` — write a question's Danish description as another writer would, without naming `updated_at`, and assert its stored version moved on.
+ *       - `writeJobKey(id, key, value)` — merge one key into a question's `custom_data` through `merge_question_custom_data`, as a background job does, and assert the key is stored.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
+ *   - `adminQuestionEditor` — the test-scoped page object of the question editor's edit page, {@link createAdminQuestionEditorPage}.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
  *   - `expect` — re-exported from @playwright/test.
@@ -39,6 +44,7 @@
  * **Rigidity contract:** NO soft expectation, NO `try/catch` wrapping `expect(...)`, NO catch handler that answers a failed assertion-bearing locator interaction with `null`. Every step throws on a failed read or write; none answers a failure as "nothing there".
  */
 
+import { staticSettings } from '@openvaa/app-shared';
 import { expect, test as base } from '@playwright/test';
 import { signInToAdminApp } from './adminContestants.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -46,6 +52,7 @@ import { TIMEOUTS } from '../../helpers';
 import {
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
   CATEGORY_PAGE_TEST_IDS,
+  EDITOR_TEST_IDS,
   LIST_TEST_IDS,
   LOCALES,
   OWNED,
@@ -58,7 +65,12 @@ import { freshInvitationAddress, freshPassword } from '../../utils/invitationCon
 import { fillMessage, messageOf, messagesOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Locator, Page } from '@playwright/test';
-import type { CategoryPageField, CategoryScopeGroup, QuestionListFilter } from '../../utils/adminQuestionsData';
+import type {
+  CategoryPageField,
+  CategoryScopeGroup,
+  EditorField,
+  QuestionListFilter
+} from '../../utils/adminQuestionsData';
 import type { Persona } from './adminContestants.fixture';
 
 export { signInToAdminApp };
@@ -109,6 +121,33 @@ export interface StoredCategory {
   readonly updated_at: string;
 }
 
+/** One choice of a question as stored. */
+export interface StoredChoice {
+  readonly id: string | number;
+  readonly label: Record<string, string> | string;
+  readonly normalizableValue?: number;
+}
+
+/** A question as stored, with the columns the editor edits and the ones it must not. */
+export interface StoredQuestion {
+  readonly id: string;
+  readonly external_id: string | null;
+  readonly name: Record<string, string> | null;
+  readonly short_name: Record<string, string> | null;
+  readonly info: Record<string, string> | null;
+  readonly type: string;
+  readonly choices: Array<StoredChoice> | null;
+  readonly category_id: string;
+  readonly sort_order: number;
+  readonly custom_data: Record<string, unknown> | null;
+  readonly draft: boolean;
+  readonly updated_at: string;
+}
+
+/** The columns of {@link StoredQuestion}. */
+const STORED_QUESTION_COLUMNS =
+  'id, external_id, name, short_name, info, type, choices, category_id, sort_order, custom_data, draft, updated_at';
+
 /** A category's place in the stored order, with its questions' ids in stored order. */
 export interface StoredCategoryOrder {
   readonly id: string;
@@ -130,7 +169,11 @@ interface RecordedOrder {
 }
 
 export const test = base.extend<
-  { adminQuestionsList: AdminQuestionsListFixture; adminQuestionCategoryPage: AdminQuestionCategoryPageFixture },
+  {
+    adminQuestionsList: AdminQuestionsListFixture;
+    adminQuestionCategoryPage: AdminQuestionCategoryPageFixture;
+    adminQuestionEditor: AdminQuestionEditorPageFixture;
+  },
   { adminQuestions: AdminQuestionsFixture }
 >({
   adminQuestions: [
@@ -144,6 +187,9 @@ export const test = base.extend<
   },
   adminQuestionCategoryPage: async ({ page }, use) => {
     await use(createAdminQuestionCategoryPage(page));
+  },
+  adminQuestionEditor: async ({ page }, use) => {
+    await use(createAdminQuestionEditorPage(page));
   }
 });
 
@@ -252,6 +298,49 @@ class AdminQuestionsClient extends SupabaseAdminClient {
   }
 
   /**
+   * One question of the project as stored.
+   *
+   * @throws Error if the read fails or finds no such question.
+   */
+  async questionRow(id: string): Promise<StoredQuestion> {
+    const { data, error } = await this.client
+      .from('questions')
+      .select(STORED_QUESTION_COLUMNS)
+      .eq('project_id', this.projectId)
+      .eq('id', id);
+    if (error) throw new Error(`${STEP}: reading the question ${id} failed: ${error.message}`);
+    if (data.length !== 1) throw new Error(`${STEP}: the project holds ${data.length} questions ${id}`);
+    return data[0] as unknown as StoredQuestion;
+  }
+
+  /**
+   * Write a question's description and nothing else.
+   *
+   * @throws Error if the write fails or names no row.
+   */
+  async writeQuestionInfo(id: string, info: Record<string, string>): Promise<void> {
+    const { data, error } = await this.client
+      .from('questions')
+      .update({ info })
+      .eq('id', id)
+      .eq('project_id', this.projectId)
+      .select('id');
+    if (error) throw new Error(`${STEP}: writing the description of the question ${id} failed: ${error.message}`);
+    if (data.length !== 1)
+      throw new Error(`${STEP}: writing the description of the question ${id} reached ${data.length} rows`);
+  }
+
+  /**
+   * Merge a patch into a question's `custom_data` through `merge_question_custom_data`, the function background jobs write through.
+   *
+   * @throws Error if the call fails.
+   */
+  async mergeQuestionCustomData(id: string, patch: Record<string, unknown>): Promise<void> {
+    const { error } = await this.client.rpc('merge_question_custom_data', { p_question_id: id, p_patch: patch });
+    if (error) throw new Error(`${STEP}: merging into the custom data of the question ${id} failed: ${error.message}`);
+  }
+
+  /**
    * Write one row's `sort_order`, and nothing else.
    *
    * @throws Error if the write fails or names no row.
@@ -331,8 +420,8 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
 
     async removeOwnedRows(): Promise<void> {
       await admin.bulkDelete({ questions: { prefix: OWNED_PREFIX } });
-      await admin.bulkDelete({ question_categories: { prefix: OWNED_PREFIX } });
-      await admin.deleteCategoriesWithQuestions(await admin.markedCategoryIds());
+      const ownedCategories = (await ordered('question_categories')).filter(isOwned).map((row) => row.id);
+      await admin.deleteCategoriesWithQuestions([...ownedCategories, ...(await admin.markedCategoryIds())]);
     },
 
     async leftovers(): Promise<number> {
@@ -385,6 +474,16 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
             category: { external_id: ownedExternalId(category.key) },
             sort_order: index,
             draft: question.draft,
+            ...(question.choices
+              ? {
+                  choices: question.choices.map((choice) => ({
+                    id: choice.id,
+                    label: choice.label,
+                    normalizableValue: choice.value
+                  }))
+                }
+              : {}),
+            ...(question.settings ? { custom_data: question.settings } : {}),
             ...(question.scope === 'election' ? { elections: [{ external_id: election }] } : {}),
             ...(question.scope === 'constituency' ? { constituencies: [{ external_id: constituency }] } : {}),
             ...(question.scope === 'party' ? { entity_type: ['organization'] } : {})
@@ -600,6 +699,36 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       );
       if (!row) throw new Error(`${STEP}: the late question ${externalId} was not written`);
       return { id: row.id, name };
+    },
+
+    readQuestion(id: string): Promise<StoredQuestion> {
+      return admin.questionRow(id);
+    },
+
+    async questionsIn(categoryId: string): Promise<Array<{ id: string; sort_order: number }>> {
+      return (
+        await admin.rows<{ id: string; category_id: string; sort_order: number }>(
+          'questions',
+          'id, category_id, sort_order'
+        )
+      )
+        .filter((row) => row.category_id === categoryId)
+        .sort(byStoredOrder)
+        .map(({ id, sort_order }) => ({ id, sort_order }));
+    },
+
+    async bumpQuestionVersion(id: string): Promise<void> {
+      const before = await admin.questionRow(id);
+      const info = { ...(before.info ?? {}) };
+      info.da = `${info.da ?? ''} (changed elsewhere)`;
+      await admin.writeQuestionInfo(id, info);
+      const after = await admin.questionRow(id);
+      expect(after.updated_at).not.toBe(before.updated_at);
+    },
+
+    async writeJobKey(id: string, key: string, value: unknown): Promise<void> {
+      await admin.mergeQuestionCustomData(id, { [key]: value });
+      expect((await admin.questionRow(id)).custom_data?.[key]).toEqual(value);
     },
 
     async electionNames(): Promise<Array<{ id: string; name: string }>> {
@@ -1077,6 +1206,165 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
 }
 
 export type AdminQuestionCategoryPageFixture = ReturnType<typeof createAdminQuestionCategoryPage>;
+
+/** The project's default locale, whose inputs every localized field has. */
+function staticSettingsDefaultLocale(): string {
+  const locales = staticSettings.supportedLocales;
+  return (locales.find(({ isDefault }) => isDefault) ?? locales[0]).code;
+}
+
+/** The test-id prefix of each localized field of the question editor. */
+const EDITOR_FIELD_PREFIXES: Readonly<Record<EditorField, string>> = {
+  name: EDITOR_TEST_IDS.namePrefix,
+  shortName: EDITOR_TEST_IDS.shortNamePrefix,
+  info: EDITOR_TEST_IDS.infoPrefix
+};
+
+/**
+ * The page object of the Admin App's question editor, on a stored question's page. Every step waits for what it caused; none asserts the page's content.
+ *
+ * @param page - The page, signed in as whoever the test needs.
+ * @param locale - The locale the page's address is built for. @default 'en'
+ */
+export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
+  const save = page.getByTestId(EDITOR_TEST_IDS.save);
+  const choices = page.getByTestId(EDITOR_TEST_IDS.choice);
+
+  return {
+    /** The address of a question's page. */
+    path(id: string): string {
+      return buildRoute({ route: 'AdminAppQuestion', locale, params: { questionId: id } });
+    },
+
+    /** Open a question's page and wait for its form. */
+    async goto(id: string): Promise<void> {
+      await page.goto(this.path(id), { waitUntil: 'domcontentloaded' });
+      await this.expectLoaded();
+    },
+
+    /** Wait until the page shows its form's Save button. */
+    async expectLoaded(): Promise<void> {
+      await expect(save).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /** The page's title. */
+    title(): Locator {
+      return page.getByRole('heading', { level: 1 });
+    },
+
+    /** The input of a localized field in one locale. */
+    field(field: EditorField, code: string): Locator {
+      return page.getByTestId(`${EDITOR_FIELD_PREFIXES[field]}-${code}`);
+    },
+
+    /** Write texts into a localized field's inputs, by locale code; the other locales' inputs are left as they are. */
+    async fill(field: EditorField, values: Readonly<Record<string, string>>): Promise<void> {
+      for (const [code, text] of Object.entries(values)) await this.field(field, code).fill(text);
+    },
+
+    /** The answer type select. */
+    typeSelect(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.type);
+    },
+
+    /** Choose an answer type by its stored value. */
+    async selectType(type: string): Promise<void> {
+      await this.typeSelect().selectOption({ value: type });
+    },
+
+    /** The category select. */
+    categorySelect(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.category);
+    },
+
+    /** Choose a category by its id. */
+    async selectCategory(categoryId: string): Promise<void> {
+      await this.categorySelect().selectOption({ value: categoryId });
+    },
+
+    /** Every choice card, in the order shown. */
+    choices(): Locator {
+      return choices;
+    },
+
+    /** The ids of the choices, in the order shown. */
+    async choiceIds(): Promise<Array<string>> {
+      await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.page });
+      return choices.evaluateAll((cards) => cards.map((card) => card.getAttribute('data-choice-id') ?? ''));
+    },
+
+    /** Press Move up or Move down on the choice at a position (from 0), and wait until another choice holds that position. */
+    async moveChoice(index: number, direction: 'up' | 'down'): Promise<void> {
+      const card = choices.nth(index);
+      const id = await card.getAttribute('data-choice-id');
+      await card.getByTestId(direction === 'up' ? EDITOR_TEST_IDS.choiceUp : EDITOR_TEST_IDS.choiceDown).click();
+      await expect(choices.nth(index)).not.toHaveAttribute('data-choice-id', id ?? '', { timeout: TIMEOUTS.page });
+    },
+
+    /** The Save button, whose label changes after a conflict. */
+    saveButton(): Locator {
+      return save;
+    },
+
+    /** Press Save question. What it causes is the caller's to assert. */
+    async save(): Promise<void> {
+      await save.click();
+    },
+
+    /** Wait until the Save button reads Save question again, then press it. What it causes is the caller's to assert. */
+    async saveAgain(): Promise<void> {
+      await expect(save).toHaveAccessibleName(messageOf(MESSAGES, 'editor.saveAgain'), { timeout: TIMEOUTS.page });
+      await save.click();
+    },
+
+    /** The Reload question button of the conflict banner. */
+    reloadButton(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.reload);
+    },
+
+    /** Press Reload question. */
+    async reload(): Promise<void> {
+      await this.reloadButton().click();
+    },
+
+    /** The banner a save over a newer version shows. */
+    conflictBanner(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.conflict);
+    },
+
+    /** The page's live outcome banner. */
+    banner(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.status);
+    },
+
+    /** The error summary a refused save shows. */
+    errorSummary(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.errors);
+    },
+
+    /** The line under a localized field that names the languages it is missing in. */
+    async missingLine(field: EditorField): Promise<Locator> {
+      const code = staticSettingsDefaultLocale();
+      const inputId = await this.field(field, code).getAttribute('id');
+      if (!inputId?.endsWith(`-${code}`)) throw new Error(`adminQuestionEditor: the ${field} input has no id`);
+      // reason: the missing line carries the test id every such line shares; its id is the field's id followed by `-missing`, which reads no translated string.
+      // eslint-disable-next-line playwright/no-restricted-locators
+      return page.locator(`[id="${inputId.slice(0, -code.length - 1)}-missing"]`);
+    },
+
+    /** The Before-publishing line. */
+    readinessLine(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.readiness);
+    },
+
+    /** The Back to questions link. */
+    back(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.back);
+    }
+  };
+}
+
+export type AdminQuestionEditorPageFixture = ReturnType<typeof createAdminQuestionEditorPage>;
 
 /**
  * A catalogue message that varies with one or more of its inputs, filled for them: the first variant each of whose conditions names the input's value or `*`.
