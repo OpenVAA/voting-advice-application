@@ -41,8 +41,8 @@ created: 2026-12-14
 | 254-01-01 | 01 | 1 | SC-5 | T-254-01 | N/A | E2E timing | A1 runs, D-16a check | ✅ | ✅ green |
 | 254-01-02 | 01 | 1 | SC-5 | T-254-02 | branch restored at recorded SHA | E2E timing | B and A2 runs, D-16a check, branch/clean-tree check | ✅ | ✅ green |
 | 254-01-03 | 01 | 1 | SC-5 | T-254-01 | N/A | unit + E2E (tree verdict only) | guarding test red→green; `perm-closed-project` run | ✅ | ✅ green (host verdict: no code change) |
-| 254-02-01 | 02 | 2 | SC-5 | T-254-03 | load stopped by pid | E2E under load | ≥5 non-void `254-02-load-*` runs | ✅ | ⬜ pending |
-| 254-02-02 | 02 | 2 | SC-5 | T-254-04 | N/A | E2E / record | todo resolution; red→green if reproduced | ✅ | ⬜ pending |
+| 254-02-01 | 02 | 2 | SC-5 | T-254-03 | load stopped by pid | E2E under load | ≥5 non-void `254-02-load-*` runs | ✅ | ✅ green (5/5, 0 socket losses) |
+| 254-02-02 | 02 | 2 | SC-5 | T-254-04 | N/A | E2E / record | todo resolution; red→green if reproduced | ✅ | ✅ green (ruled not reproducible; operator questions split) |
 | 254-03-01 | 03 | 3 | SC-1 | T-254-05, T-254-06 | password never printed; blank URL fails | unit | `yarn workspace @openvaa/supabase test:unit -- databaseUrl` | ❌ W0 (created red first in the task) | ⬜ pending |
 | 254-03-02 | 03 | 3 | SC-1 | — | N/A | typecheck | `yarn workspace @openvaa/data typecheck && yarn workspace @openvaa/matching typecheck` | ✅ | ⬜ pending |
 | 254-03-03 | 03 | 3 | SC-1 | T-254-07 | N/A | unit (workflow pin) | `yarn test:unit:infra && yarn lint:workflows` | ✅ | ⬜ pending |
