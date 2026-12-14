@@ -1,6 +1,6 @@
 -- 87-pending-tasks-across.test.sql: admin_pending_tasks_across, one page of pending tasks over many projects
 --
--- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve`, the order across projects and the paging, and that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets.
+-- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve`, the order across projects and the paging, that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets, and that the call asked for both projects at once answers, for every kind with and without the search term, each project's own queue in order and the sum of their totals.
 --
 -- The fixture adds sixty tasks, six of each kind in each of projects A and B, with explicit `created_at` an hour apart and alternating between the two projects, so the oldest rows of a page interleave A, B, A, B. The first ten carry the search term `zebrafind`.
 --
@@ -19,7 +19,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (38);
+  plan (48);
 
 SELECT
   create_test_data ();
@@ -677,6 +677,65 @@ FROM
 ORDER BY
   w.n,
   k.n;
+
+-- Asked for both projects at once, each project's rows of the combined reply, in reply order, are that project's own queue, and the total is the sum of the two.
+CREATE FUNCTION pg_temp.split_across (p_kind text, p_search text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_build_object(
+    'a', COALESCE((
+      SELECT jsonb_agg(e.r -> 'task' ORDER BY e.ord)
+      FROM jsonb_array_elements(c.reply -> 'rows') WITH ORDINALITY AS e (r, ord)
+      WHERE (e.r ->> 'project_id')::uuid = test_id ('project_a')
+    ), '[]'::jsonb),
+    'b', COALESCE((
+      SELECT jsonb_agg(e.r -> 'task' ORDER BY e.ord)
+      FROM jsonb_array_elements(c.reply -> 'rows') WITH ORDINALITY AS e (r, ord)
+      WHERE (e.r ->> 'project_id')::uuid = test_id ('project_b')
+    ), '[]'::jsonb),
+    'total', (c.reply ->> 'total')::integer
+  )
+  FROM (
+    SELECT pg_temp.across ('super_admin', ARRAY[test_id ('project_a'), test_id ('project_b')], p_kind, p_search) AS reply
+  ) c;
+$fn$;
+
+CREATE FUNCTION pg_temp.split_single (p_kind text, p_search text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_build_object(
+    'a', a.reply -> 'rows',
+    'b', b.reply -> 'rows',
+    'total', (a.reply ->> 'total')::integer + (b.reply ->> 'total')::integer
+  )
+  FROM
+    (SELECT pg_temp.single ('super_admin', test_id ('project_a'), p_kind, p_search) AS reply) a,
+    (SELECT pg_temp.single ('super_admin', test_id ('project_b'), p_kind, p_search) AS reply) b;
+$fn$;
+
+SELECT
+  is (
+    pg_temp.split_across (k.kind, s.search),
+    pg_temp.split_single (k.kind, s.search),
+    format(
+      'PENDING-ACROSS: asked for projects A and B together, kind %s, %s, each project''s rows in order and the summed total equal admin_pending_tasks of each project',
+      k.kind,
+      COALESCE('search ' || s.search, 'no search')
+    )
+  )
+FROM
+  (
+    VALUES
+      (1, 'requested-party'),
+      (2, 'requested-alliance'),
+      (3, 'placeholder'),
+      (4, 'unconfirmed'),
+      (5, 'name-change')
+  ) AS k (n, kind)
+  CROSS JOIN (
+    VALUES
+      (1, NULL::text),
+      (2, 'zebrafind')
+  ) AS s (n, search)
+ORDER BY
+  k.n,
+  s.n;
 
 SELECT
   *
