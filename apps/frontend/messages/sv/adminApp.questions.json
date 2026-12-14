@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Skriv etiketten för alternativ {position} på {language}.",
         "choiceValueMissing": "Ge alternativ {position} ett värde.",
         "wholeNumber": "Använd ett heltal.",
+        "notNumber": "Använd ett tal.",
         "atLeast": "Använd {min} eller mer.",
         "atMost": "Använd {max} eller mindre.",
         "minAboveMax": "Den mindre gränsen får inte vara större än den större.",

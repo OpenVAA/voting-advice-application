@@ -469,6 +469,7 @@
         "choiceLabelMissing": "Rédigez le libellé du choix {position} en {language}.",
         "choiceValueMissing": "Donnez une valeur au choix {position}.",
         "wholeNumber": "Utilisez un nombre entier.",
+        "notNumber": "Utilisez un nombre.",
         "atLeast": "Utilisez {min} ou plus.",
         "atMost": "Utilisez {max} ou moins.",
         "minAboveMax": "La limite inférieure ne doit pas dépasser la limite supérieure.",
