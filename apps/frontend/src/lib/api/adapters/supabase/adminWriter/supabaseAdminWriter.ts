@@ -1,11 +1,13 @@
 import {
   ADMIN_QUESTION_CATEGORY_COLUMNS,
   ADMIN_QUESTION_COLUMNS,
+  ADMIN_QUESTION_EDITOR_COLUMNS,
   AdminCandidateRowSchema,
   AdminEntityUpdateReplySchema,
   AdminInvitationReplySchema,
   AdminOrganizationRowSchema,
   AdminQuestionCategoryRowSchema,
+  AdminQuestionEditorRowSchema,
   AdminQuestionRowSchema,
   ContestantAccountSummarySchema,
   ContestantAddressChangeSchema,
@@ -27,7 +29,7 @@ import {
   SendEmailResultSchema,
   staticSettings
 } from '@openvaa/app-shared';
-import { generateCategoryExternalId } from '#lib/admin/questions/externalId.ts';
+import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
@@ -40,6 +42,8 @@ import type {
   AdminCandidateRow,
   AdminOrganizationRow,
   AdminQuestionCategoryRow,
+  AdminQuestionEditorRow,
+  AdminQuestionFields,
   AdminQuestionRow,
   ContestantAccountState,
   ContestantAccountSummary,
@@ -62,7 +66,7 @@ import type {
   ServedEntityType,
   StoredImage
 } from '@openvaa/app-shared';
-import type { Enums, Json } from '@openvaa/supabase-types';
+import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { z } from 'zod';
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
@@ -316,6 +320,53 @@ const QUESTION_CATEGORY_FIELD_KEYS = [
   'entity_type'
 ] as const satisfies ReadonlyArray<keyof QuestionCategoryFields>;
 
+/** The outcome of reading one question for the editor. `not-found`: no such question is visible to the caller in this project. */
+export type QuestionEditorReadOutcome =
+  { type: 'success'; question: AdminQuestionEditorRow } | { type: 'not-found' } | { type: 'failure' };
+
+/** The outcome of reading every category of the project, drafts included, in their stored order. */
+export type QuestionCategoriesOutcome =
+  { type: 'success'; categories: Array<AdminQuestionCategoryRow> } | { type: 'failure' };
+
+/** The outcome of reading the highest order key of a category's questions: null when the category holds none. */
+export type LastKeyOutcome = { type: 'success'; sortOrder: number | null } | { type: 'failure' };
+
+/** The outcome of creating a question: its id, a refusal for the caller or for a value the database does not take, or a failure. */
+export type CreateQuestionOutcome =
+  { type: 'created'; id: string } | { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
+
+/**
+ * The outcome of saving a question's columns. `changed` (OV007): the row was written since it was read. `answers` (OV012): the change would make a stored answer invalid. `invalid`: a value the database does not take. `not-found`: no such question is visible to the caller in this project.
+ */
+export type SaveQuestionOutcome =
+  | { type: 'saved'; version: string }
+  | { type: 'changed' }
+  | { type: 'answers' }
+  | { type: 'invalid' }
+  | { type: 'forbidden' }
+  | { type: 'not-found' }
+  | { type: 'failure' };
+
+/** The keys of {@link AdminQuestionFields}, the only columns a question write from the editor sets. */
+export const QUESTION_FIELD_KEYS = [
+  'name',
+  'short_name',
+  'info',
+  'type',
+  'category_id',
+  'choices',
+  'election_ids',
+  'constituency_ids',
+  'entity_type',
+  'allow_open',
+  'required',
+  'custom_data',
+  'sort_order'
+] as const satisfies ReadonlyArray<keyof AdminQuestionFields>;
+
+/** The SQLSTATEs of a question value the database does not take: a trigger's own check (P0001), a check constraint (23514) and an argument check (22023). */
+const INVALID_QUESTION_CODES: ReadonlyArray<string> = ['P0001', '23514', '22023'];
+
 /** Every category row of a read, parsed as a whole. */
 const AdminQuestionCategoryRowsSchema = AdminQuestionCategoryRowSchema.array();
 
@@ -332,6 +383,7 @@ const AdminQuestionRowsSchema = AdminQuestionRowSchema.array();
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move
+ * - The question editor: the editor's question read, the category list, the last order key of a category, question creation and the version-guarded question save
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
@@ -1193,6 +1245,133 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
+   * Read one question of the project for the editor, draft or not, with the columns the editor writes, on the admin's own session under row-level security.
+   *
+   * `updated_at` is the version every write of the row carries, exactly as PostgREST delivered it, never passed through `Date`.
+   * @param id - The question.
+   * @returns The question, `not-found`, or a failure for a read error or a row out of shape.
+   */
+  async getQuestionForEditor(id: string): Promise<QuestionEditorReadOutcome> {
+    const { data, error } = await this.scopedFrom('questions')
+      .select(ADMIN_QUESTION_EDITOR_COLUMNS)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) {
+      reportRpcFailure('questions.select', error.code);
+      return { type: 'failure' };
+    }
+    if (data == null) return { type: 'not-found' };
+    const question = AdminQuestionEditorRowSchema.safeParse(data);
+    if (!question.success) return reportAnswerFailure('questions.select', question.error);
+    return { type: 'success', question: question.data };
+  }
+
+  /**
+   * Read every category of the project, drafts included, in their stored order, on the admin's own session under row-level security.
+   * @returns The categories, or a failure for a read error or a row out of shape.
+   */
+  async listQuestionCategories(): Promise<QuestionCategoriesOutcome> {
+    let rows: Array<unknown>;
+    try {
+      rows = await fetchAllRows<unknown>(
+        (from, to) =>
+          this.scopedFrom('question_categories')
+            .select(ADMIN_QUESTION_CATEGORY_COLUMNS)
+            .order('sort_order', { nullsFirst: false })
+            .order('id')
+            .range(from, to),
+        { pageSize: staticSettings.dataAdapter.pageSize, label: 'listQuestionCategories' }
+      );
+    } catch {
+      reportRpcFailure('question_categories.select', 'read');
+      return { type: 'failure' };
+    }
+    const categories = AdminQuestionCategoryRowsSchema.safeParse(rows);
+    if (!categories.success) return reportAnswerFailure('question_categories.select', categories.error);
+    return { type: 'success', categories: categories.data };
+  }
+
+  /**
+   * Read the highest order key of a category's questions, on the admin's own session under row-level security.
+   * @param categoryId - The category.
+   * @returns The key, null when the category holds no question with one, or a failure.
+   */
+  async lastQuestionSortOrder(categoryId: string): Promise<LastKeyOutcome> {
+    const { data, error } = await this.scopedFrom('questions')
+      .select('sort_order')
+      .eq('category_id', categoryId)
+      .order('sort_order', { ascending: false, nullsFirst: false })
+      .limit(1);
+    if (error) {
+      reportRpcFailure('questions.select', error.code);
+      return { type: 'failure' };
+    }
+    return { type: 'success', sortOrder: data[0]?.sort_order ?? null };
+  }
+
+  /**
+   * Create a question in the project on the admin's own session under row-level security: a draft, placed after every question of its category, with a generated external id that is generated again once if it collides. Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`.
+   * @param fields - The question's editable columns; `category_id` and `type` are required.
+   * @returns The new question's id; `forbidden` (42501); `invalid` for no category or type or a value the database does not take; or a failure, a second collision and a failed key read included.
+   */
+  async createQuestion(fields: AdminQuestionFields): Promise<CreateQuestionOutcome> {
+    const { category_id: categoryId, type } = fields;
+    if (!categoryId || !type) return { type: 'invalid' };
+    const last = await this.lastQuestionSortOrder(categoryId);
+    if (last.type === 'failure') return last;
+    const sortOrder = keyBetween(last.sortOrder, undefined);
+    if (sortOrder === undefined) {
+      reportRpcFailure('questions.insert', 'key');
+      return { type: 'failure' };
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await this.scopedFrom('questions')
+        .insert({
+          ...questionColumns(fields),
+          category_id: categoryId,
+          type,
+          draft: true,
+          external_id: generateQuestionExternalId(),
+          sort_order: sortOrder
+        })
+        .select('id')
+        .single();
+      if (!error) return { type: 'created', id: data.id };
+      reportRpcFailure('questions.insert', error.code);
+      if (isRefusal(error, 'duplicate')) continue;
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+      if (isInvalidQuestionWrite(error)) return { type: 'invalid' };
+      return { type: 'failure' };
+    }
+    return { type: 'failure' };
+  }
+
+  /**
+   * Set editable columns of a question, while the row still holds the version it was read with, on the admin's own session under row-level security. Only the keys present are written, and only the columns of {@link QUESTION_FIELD_KEYS}; the draft flag, the external id and the id never are. The version is sent exactly as it was read.
+   * @param id - The question.
+   * @param changes - The columns to set; a column left out keeps its value.
+   * @param expectedVersion - The `updated_at` the question was read with.
+   * @returns `saved` with the new version; `changed` (OV007); `answers` (OV012); `forbidden` (42501); `invalid` (P0001, 23514, 22023); `not-found` when no row was updated; or a failure for any other code.
+   */
+  async saveQuestion(id: string, changes: AdminQuestionFields, expectedVersion: string): Promise<SaveQuestionOutcome> {
+    const { data, error } = await this.scopedFrom('questions')
+      .update({ ...questionColumns(changes), updated_at: expectedVersion })
+      .eq('id', id)
+      .select('updated_at')
+      .maybeSingle();
+    if (error) {
+      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
+      reportRpcFailure('questions.update', error.code);
+      if (isRefusal(error, 'answersInvalidated')) return { type: 'answers' };
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+      if (isInvalidQuestionWrite(error)) return { type: 'invalid' };
+      return { type: 'failure' };
+    }
+    if (data == null) return { type: 'not-found' };
+    return { type: 'saved', version: data.updated_at };
+  }
+
+  /**
    * Delete a question of the project on the admin's own session under row-level security. The answers to it go with it.
    * @param id - The question.
    * @returns `deleted`, `not-found` when no such question is visible, `forbidden` (42501), or a failure.
@@ -1472,6 +1651,39 @@ function pickCategoryFields(fields: Partial<QuestionCategoryFields>): Partial<Qu
     if (fields[key] !== undefined) Object.assign(picked, { [key]: fields[key] });
   }
   return picked;
+}
+
+/**
+ * The editable columns of a question write, the keys present among {@link QUESTION_FIELD_KEYS} alone.
+ * @param fields - The columns given.
+ * @returns The columns to write.
+ */
+export function pickQuestionFields(fields: AdminQuestionFields): AdminQuestionFields {
+  const picked: AdminQuestionFields = {};
+  for (const key of QUESTION_FIELD_KEYS) {
+    if (fields[key] !== undefined) Object.assign(picked, { [key]: fields[key] });
+  }
+  return picked;
+}
+
+/**
+ * The columns of a question write as the table types them: {@link pickQuestionFields}, with the JSON columns typed as JSON.
+ * @param fields - The columns given.
+ * @returns The columns to write.
+ */
+function questionColumns(fields: AdminQuestionFields): Omit<TablesUpdate<'questions'>, 'project_id'> {
+  const { choices, custom_data: customData, ...columns } = pickQuestionFields(fields);
+  return {
+    ...columns,
+    // reason: both columns are parsed from or built as plain JSON values; their schemas type object members as `unknown`, which `Json` does not name
+    ...(choices === undefined ? {} : { choices: choices as Json }),
+    ...(customData === undefined ? {} : { custom_data: customData as Json })
+  };
+}
+
+/** Whether a question write was refused for a value the database does not take, told by its SQLSTATE alone. */
+function isInvalidQuestionWrite(error: { code?: string }): boolean {
+  return error.code !== undefined && INVALID_QUESTION_CODES.includes(error.code);
 }
 
 /** The refusal an admin write RPC's SQLSTATE means, failure for any code that is not one. */
