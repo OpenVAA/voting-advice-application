@@ -20,7 +20,7 @@ import { holdAnalyticsSwitch } from '../utils/holdAnalyticsSwitch';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
 import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
-import { parseWithPartialPreserve } from '../utils/parseOutcome';
+import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredImage } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
@@ -94,6 +94,14 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
  */
 function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
   return (stored) => parseStoredImage(stored, supabaseUrl);
+}
+
+/**
+ * Report the stored analytics members `getPublicAnalyticsSettings` refused, under the event name every settings refusal is reported under, with their paths and never their values.
+ * @param issues - The issues the read answered.
+ */
+export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
+  reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false);
 }
 
 /**

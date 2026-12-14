@@ -10,6 +10,10 @@ export { createSupabaseUniversalClient, SUPABASE_COOKIE_PREFIX } from '#lib/supa
 // The code that deliberately runs without a session — the registration guard, the identity provider's endpoints and its error screen's load — reaches the named anonymous client through this re-export for the same reason. `grep -rn 'createSupabaseAnonClient'` lists every site that runs without a session.
 export { createSupabaseAnonClient } from '#lib/supabase/anon.ts';
 
+// The server's analytics memo reports the settings refusals the provider's public analytics read answers, once for each change, through these re-exports for the same reason.
+export { reportPublicAnalyticsRefusal } from './adapters/supabase/dataProvider/supabaseDataProvider';
+export type { ParseIssue } from './adapters/supabase/utils/parseOutcome.type';
+
 // The admin job features reach the job client through this re-export for the same reason. `grep -rn 'createSupabaseJobClient'` lists every site that runs under a job's own credential rather than the request's.
 export { createSupabaseJobClient } from '#lib/supabase/job.ts';
 
