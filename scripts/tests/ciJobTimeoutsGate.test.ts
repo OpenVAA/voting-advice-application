@@ -19,7 +19,7 @@ const REPO_ROOT = resolve(HERE, '../..');
 const WORKFLOW = readFileSync(resolve(REPO_ROOT, '.github/workflows/main.yaml'), 'utf8');
 
 /** The number of jobs `main.yaml` defines. A job added or removed must be counted here, so that it is not missed by the reader. */
-const JOB_COUNT = 13;
+const JOB_COUNT = 14;
 /** The largest value accepted, in minutes. */
 const MAX_TIMEOUT_MINUTES = 180;
 

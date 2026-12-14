@@ -78,7 +78,8 @@ describe('CI keeps outbound sockets off the local stack ports', () => {
         'dev-seed-integration',
         'supabase-types-drift',
         'e2e-tests',
-        'e2e-visual'
+        'e2e-visual',
+        'webkit-video'
       ])
     );
     expect(stackPorts()).toEqual(expect.arrayContaining([54320, 54321, 54322, 54323, 54324, 54325, 54327, 54329]));
