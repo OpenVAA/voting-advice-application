@@ -15,6 +15,9 @@ The project's question categories in stored order, each with its questions, thei
 - Add category, the page's focal action, opens the new-category page; it is shown whenever the list was read, and again in the empty state of a project with no category. After a category is created the page says so. Each category header has Edit category, which opens the category's page.
 - After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
+- Reorder questions enters reorder mode, held in page state, not the URL. It is absent when the project has no category and disabled, with its reason, while a filter is set, since the order covers every question. In reorder mode the filters, the total line, Add category and every action give way to instructions, Save order and Discard new order; each category and question has a drag handle, Move up and Move down, and questions move only within their own category. Sections and rows are rendered by position, so a focused Move button keeps focus. Each move, by button or by drag, is announced in an assertive live region that is always mounted; after a button move focus stays on the moved item's button of the same direction, else its other one, and after a drop it goes to the dropped item's Move up, else its Move down.
+- Save order, disabled with its reason while nothing has moved, posts the whole order to `?/reorder` in one request; while it is pending every control is held. A saved order ends reorder mode, reloads the list, is announced in the page banner and returns focus to Reorder questions. A refusal keeps reorder mode and the arrangement, says so in the alert banner and returns focus to Save order; when the questions changed since the page was loaded, the alert offers Reload questions, which reloads the list, ends reorder mode and focuses Reorder questions. Discard new order restores the stored order and ends reorder mode without asking.
+- While the order is changed, a navigation away is held and a danger dialog asks first: Cancel keeps the arrangement and focuses Save order, Leave without saving goes on. A full unload is held by the browser's own prompt.
 -->
 
 <script lang="ts">
@@ -35,15 +38,28 @@ The project's question categories in stored order, each with its questions, thei
   } from '#lib/admin/questions/listQuery.ts';
   import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+  import { createZoneSortable } from '#lib/admin/questions/reorderDrag.svelte.ts';
+  import {
+    arrangementOf,
+    isUnchanged,
+    moveCategory,
+    moveCategoryBy,
+    moveQuestion,
+    moveQuestionBy,
+    toReorderPayload
+  } from '#lib/admin/questions/reorderModel.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { applyAction, deserialize, enhance } from '$app/forms';
-  import { goto, invalidateAll } from '$app/navigation';
+  import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+  import type { ReorderDirection } from '#lib/admin/questions/components/index.ts';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+  import type { Arrangement } from '#lib/admin/questions/reorderModel.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -96,8 +112,8 @@ The project's question categories in stored order, each with its questions, thei
   /** A form action's answer, as `deserialize` and `enhance` give it. */
   type ActionResult = ReturnType<typeof deserialize>;
 
-  /** The latest outcome, as the page banner or, for a refusal, the alert banner shows it. */
-  let status = $state<{ text: string; error: boolean } | null>(null);
+  /** The latest outcome, as the page banner or, for a refusal, the alert banner shows it; `stale` adds Reload questions to the alert. */
+  let status = $state<{ text: string; error: boolean; stale?: boolean } | null>(null);
 
   /** The category whose publish or unpublish dialog is open, with the counts its dialog states. */
   let pendingCategory = $state<{ id: string; name: string; count: number; drafts: number } | null>(null);
@@ -402,6 +418,241 @@ The project's question categories in stored order, each with its questions, thei
     target?.focus();
   }
 
+  // Reorder mode
+
+  /** The insertion cue drawn above or below a section, as `RankingInput` draws its drop cue. */
+  const DROP_CUE_BEFORE =
+    "before:bg-primary before:pointer-events-none before:absolute before:inset-x-0 before:-top-lg before:h-1 before:rounded-full before:content-['']";
+  const DROP_CUE_AFTER =
+    "after:bg-primary after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-lg after:h-1 after:rounded-full after:content-['']";
+
+  /** The classes of a section in reorder mode: dimmed while dragged, with the insertion cue where a dropped category would land. */
+  function sectionDragClass(id: string, index: number): string {
+    const gap = categorySortable.gap;
+    const count = arrangement.categories.length;
+    return [
+      'relative',
+      categorySortable.draggingId === id ? 'opacity-40' : '',
+      gap === index ? DROP_CUE_BEFORE : '',
+      gap === count && index === count - 1 ? DROP_CUE_AFTER : ''
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** Whether the page is in reorder mode. */
+  let reordering = $state(false);
+  /** The order on screen in reorder mode. */
+  let arrangement = $state<Arrangement>({ categories: [] });
+  /** Whether Save order has posted and not yet been answered. */
+  let saving = $state(false);
+  /** Where a navigation held by the leave guard was going. */
+  let pendingLeave = $state<URL | null>(null);
+  /** Whether the admin chose to leave without saving, which releases the guard. */
+  let leaving = false;
+  let leaveDialog = $state<ConfirmDialog | undefined>();
+  /** The element holding the categories, inside which the Move buttons are found. */
+  let reorderRoot = $state<HTMLElement | undefined>();
+
+  const storedArrangement = $derived(arrangementOf(data.categories, data.questions));
+  const changed = $derived(reordering && !isUnchanged(arrangement, storedArrangement));
+  const categoryById = $derived(new Map(data.categories.map((category) => [category.id, category])));
+
+  const reorderReasonId = `${countsUnknownReasonId}-reorder-reason`;
+  const unchangedReasonId = `${countsUnknownReasonId}-unchanged-reason`;
+  const reorderButtonId = `${countsUnknownReasonId}-reorder`;
+  const saveOrderId = `${countsUnknownReasonId}-save-order`;
+
+  const announcer = createLiveAnnouncer();
+
+  /** Pointer dragging of the categories. */
+  const categorySortable = createZoneSortable({
+    ids: () => arrangement.categories.map(({ id }) => id),
+    move: (id, toIndex) => {
+      arrangement = moveCategory(arrangement, id, toIndex) ?? arrangement;
+    },
+    onDrop: (id, toIndex) => afterCategoryMove(id, toIndex, 'up'),
+    disabled: () => saving
+  });
+
+  /** The ids of the project's categories, which key the question sortables. */
+  const categoryKey = $derived(data.categories.map(({ id }) => id).join(','));
+
+  /** Pointer dragging of each category's questions, by category id. */
+  const questionSortables = $derived.by(() => {
+    const ids = categoryKey ? categoryKey.split(',') : [];
+    return new Map(
+      ids.map((categoryId) => [
+        categoryId,
+        createZoneSortable({
+          ids: () => arrangement.categories.find(({ id }) => id === categoryId)?.questionIds ?? [],
+          move: (questionId, toIndex) => {
+            arrangement = moveQuestion(arrangement, categoryId, questionId, toIndex) ?? arrangement;
+          },
+          onDrop: (questionId, toIndex) => afterQuestionMove(categoryId, questionId, toIndex, 'up'),
+          disabled: () => saving
+        })
+      ])
+    );
+  });
+
+  /** A Move button of reorder mode, by its zone, the item's position and the direction. */
+  function moveButton(zone: string, index: number, direction: ReorderDirection): HTMLButtonElement | null | undefined {
+    return reorderRoot?.querySelector<HTMLButtonElement>(
+      `[data-zone="${zone}"][data-index="${index}"][data-move="${direction}"]`
+    );
+  }
+
+  /** Focus the item's Move button of `direction`, or its other one when that is disabled. */
+  function focusMove(zone: string, index: number, direction: ReorderDirection): void {
+    const same = moveButton(zone, index, direction);
+    const target = same && !same.disabled ? same : moveButton(zone, index, direction === 'up' ? 'down' : 'up');
+    target?.focus();
+  }
+
+  /** Once a category has moved: place focus on its Move button and announce its new position. */
+  async function afterCategoryMove(id: string, index: number, direction: ReorderDirection): Promise<void> {
+    await tick();
+    focusMove('categories', index, direction);
+    const category = categoryById.get(id);
+    announcer.announce(
+      t('adminApp.questions.reorder.movedCategory', {
+        category: category ? categoryNameOf(category) : id,
+        position: index + 1,
+        count: arrangement.categories.length
+      })
+    );
+  }
+
+  /** Once a question has moved within its category: place focus on its Move button and announce its new position. */
+  async function afterQuestionMove(
+    categoryId: string,
+    questionId: string,
+    index: number,
+    direction: ReorderDirection
+  ): Promise<void> {
+    await tick();
+    focusMove(categoryId, index, direction);
+    const question = questionById.get(questionId);
+    const category = categoryById.get(categoryId);
+    announcer.announce(
+      t('adminApp.questions.reorder.movedQuestion', {
+        question: question ? questionNameOf(question) : questionId,
+        position: index + 1,
+        count: arrangement.categories.find(({ id }) => id === categoryId)?.questionIds.length ?? 0,
+        category: category ? categoryNameOf(category) : categoryId
+      })
+    );
+  }
+
+  function moveCategoryOneStep(id: string, direction: ReorderDirection): void {
+    if (saving) return;
+    const next = moveCategoryBy(arrangement, id, direction === 'up' ? -1 : 1);
+    if (!next) return;
+    arrangement = next;
+    afterCategoryMove(
+      id,
+      next.categories.findIndex((category) => category.id === id),
+      direction
+    );
+  }
+
+  function moveQuestionOneStep(categoryId: string, questionId: string, direction: ReorderDirection): void {
+    if (saving) return;
+    const next = moveQuestionBy(arrangement, categoryId, questionId, direction === 'up' ? -1 : 1);
+    if (!next) return;
+    arrangement = next;
+    const index = next.categories.find(({ id }) => id === categoryId)?.questionIds.indexOf(questionId) ?? -1;
+    afterQuestionMove(categoryId, questionId, index, direction);
+  }
+
+  /** Leave reorder mode and focus Reorder questions. */
+  async function endReorder(): Promise<void> {
+    reordering = false;
+    arrangement = { categories: [] };
+    await tick();
+    document.getElementById(reorderButtonId)?.focus();
+  }
+
+  async function enterReorder(): Promise<void> {
+    if (filtered || reordering) return;
+    arrangement = arrangementOf(data.categories, data.questions);
+    status = null;
+    reordering = true;
+    await tick();
+    focusMove('categories', 0, 'down');
+  }
+
+  /** Post the whole arrangement. A refusal keeps reorder mode and the arrangement so the save can be retried. */
+  async function saveOrder(): Promise<void> {
+    if (saving || !changed) return;
+    saving = true;
+    status = null;
+    let result: ActionResult | null;
+    try {
+      result = await postAction('reorder', { order: JSON.stringify(toReorderPayload(arrangement)) });
+    } finally {
+      saving = false;
+    }
+    if (result?.type === 'success' && result.data?.type === 'reordered') {
+      await invalidateAll();
+      status = { text: t('adminApp.questions.reorder.saved'), error: false };
+      await endReorder();
+      return;
+    }
+    const stale = result?.type === 'failure' && result.status === 409 && result.data?.type === 'stale';
+    status = {
+      text: t(stale ? 'adminApp.questions.reorder.stale' : 'adminApp.questions.reorder.failed'),
+      error: true,
+      stale
+    };
+    await tick();
+    document.getElementById(saveOrderId)?.focus();
+  }
+
+  /** After a stale refusal: read the list again and leave reorder mode. */
+  async function reloadQuestions(): Promise<void> {
+    await invalidateAll();
+    status = null;
+    await endReorder();
+  }
+
+  async function discardOrder(): Promise<void> {
+    if (saving) return;
+    status = null;
+    await endReorder();
+  }
+
+  beforeNavigate((navigation) => {
+    if (leaving || !changed || navigation.type === 'leave') return;
+    navigation.cancel();
+    if (!navigation.to) return;
+    pendingLeave = navigation.to.url;
+    leaveDialog?.openModal();
+  });
+
+  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save order. */
+  function handleLeaveClose(): void {
+    const target = pendingLeave;
+    pendingLeave = null;
+    if (leaving && target) {
+      if (target.origin === window.location.origin) goto(target);
+      else window.location.assign(target);
+      return;
+    }
+    leaving = false;
+    document.getElementById(saveOrderId)?.focus();
+  }
+
+  $effect(() => {
+    if (!changed) return;
+    function holdUnload(event: BeforeUnloadEvent): void {
+      event.preventDefault();
+    }
+    window.addEventListener('beforeunload', holdUnload);
+    return () => window.removeEventListener('beforeunload', holdUnload);
+  });
+
   /** A toggle's action address: the list's own query followed by the action, so a submission, with or without JavaScript, lands on the list as it is filtered. */
   const questionAction = $derived.by(() => {
     const search = new URLSearchParams(page.url.search).toString();
@@ -500,8 +751,20 @@ The project's question categories in stored order, each with its questions, thei
       message={status && !status.error ? status.text : ''}
       data-testid="admin-questions-status" />
     {#if status?.error}
-      <StatusBanner mode="alert" tone="error" message={status.text} data-testid="admin-questions-refused" />
+      <StatusBanner mode="alert" tone="error" message={status.text} data-testid="admin-questions-refused">
+        {#if status.stale}
+          <Button
+            type="button"
+            class="w-auto"
+            text={t('adminApp.questions.reorder.reload')}
+            onclick={reloadQuestions}
+            data-testid="admin-questions-reorder-reload" />
+        {/if}
+      </StatusBanner>
     {/if}
+    <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="admin-questions-reorder-announcer">
+      {announcer.message}
+    </div>
 
     {#if data.error}
       <StatusBanner
@@ -509,6 +772,69 @@ The project's question categories in stored order, each with its questions, thei
         tone="error"
         message={t('adminApp.questions.list.loadFailed')}
         data-testid="admin-questions-load-failed" />
+    {:else if reordering}
+      <StatusBanner
+        mode="static"
+        tone="info"
+        message={t('adminApp.questions.reorder.instructions')}
+        data-testid="admin-questions-reorder-instructions" />
+      <div class="gap-sm flex flex-wrap items-center">
+        <Button
+          id={saveOrderId}
+          type="button"
+          variant="main"
+          icon="check"
+          class="w-auto"
+          text={t('adminApp.questions.reorder.save')}
+          loading={saving}
+          disabled={!changed}
+          disabledReasonId={changed ? undefined : unchangedReasonId}
+          onclick={saveOrder}
+          data-testid="admin-questions-reorder-save" />
+        <Button
+          type="button"
+          class="w-auto"
+          text={t('adminApp.questions.reorder.discard')}
+          disabled={saving}
+          onclick={discardOrder}
+          data-testid="admin-questions-reorder-discard" />
+        {#if !changed}
+          <p id={unchangedReasonId} class="small-info">{t('adminApp.questions.reorder.unchanged')}</p>
+        {/if}
+      </div>
+
+      <!-- bind: keep — reorderRoot is a $state single ref; the Move buttons to focus after a move are found inside it -->
+      <div class="gap-xxl flex flex-col" bind:this={reorderRoot} {@attach categorySortable.zone()}>
+        {#each arrangement.categories as arranged, index (index)}
+          {@const category = categoryById.get(arranged.id)}
+          {@const questionSortable = questionSortables.get(arranged.id)}
+          {#if category}
+            <QuestionCategorySection
+              section={{
+                category,
+                questions: questionsByCategory.get(category.id) ?? [],
+                questionCount: arranged.questionIds.length
+              }}
+              categoryQuestions={questionsByCategory.get(category.id) ?? []}
+              counts={data.counts}
+              reorder={{
+                index,
+                count: arrangement.categories.length,
+                questionOrder: arranged.questionIds,
+                onmoveCategory: (direction) => moveCategoryOneStep(category.id, direction),
+                onmoveQuestion: (questionId, direction) => moveQuestionOneStep(category.id, questionId, direction),
+                categoryHandle: categorySortable.handle(category.id),
+                questionHandle: questionSortable ? (questionId) => questionSortable.handle(questionId) : undefined,
+                questionZone: questionSortable?.zone(),
+                draggingQuestionId: questionSortable?.draggingId,
+                questionGap: questionSortable?.gap,
+                disabled: saving
+              }}
+              class={sectionDragClass(category.id, index)}
+              data-reorder-item="" />
+          {/if}
+        {/each}
+      </div>
     {:else}
       <div class="gap-sm flex flex-wrap items-center">
         <Button
@@ -519,6 +845,21 @@ The project's question categories in stored order, each with its questions, thei
           class="w-auto"
           text={t('adminApp.questions.actions.addCategory')}
           data-testid="admin-questions-add-category" />
+        {#if list.categoryCount > 0}
+          <Button
+            id={reorderButtonId}
+            type="button"
+            icon="sort"
+            class="w-auto"
+            text={t('adminApp.questions.actions.reorder')}
+            disabled={filtered}
+            disabledReasonId={filtered ? reorderReasonId : undefined}
+            onclick={enterReorder}
+            data-testid="admin-questions-reorder" />
+          {#if filtered}
+            <p id={reorderReasonId} class="small-info">{t('adminApp.questions.reorder.filtersActive')}</p>
+          {/if}
+        {/if}
       </div>
 
       <form method="GET" class="gap-sm flex flex-col" onsubmit={handleSubmit} data-testid="admin-questions-filters">
@@ -729,6 +1070,20 @@ The project's question categories in stored order, each with its questions, thei
     onClose={handleDialogClose}
     confirmTestId="admin-questions-delete-category-confirm">
     <p>{t('adminApp.questions.delete.categoryBody')}</p>
+  </ConfirmDialog>
+
+  <!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the new order is unsaved -->
+  <ConfirmDialog
+    bind:this={leaveDialog}
+    tone="danger"
+    title={t('adminApp.questions.reorder.leaveTitle')}
+    confirmLabel={t('adminApp.questions.reorder.leaveConfirm')}
+    onConfirm={() => {
+      leaving = true;
+    }}
+    onClose={handleLeaveClose}
+    confirmTestId="admin-questions-reorder-leave-confirm">
+    <p>{t('adminApp.questions.reorder.leaveBody')}</p>
   </ConfirmDialog>
 
   <!-- bind: keep — notDeletableDialog is a $state single ref; opened from the Delete category of a category that holds questions -->
