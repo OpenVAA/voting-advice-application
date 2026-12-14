@@ -41,6 +41,7 @@ const mockState = vi.hoisted(() => {
 
 vi.mock('../src/supabaseAdminClient', () => ({
   TEST_PROJECT_ID: '00000000-0000-0000-0000-000000000001',
+  supabaseSecretKey: () => 'test-secret-key',
   // A `function` implementation, not an arrow: Writer calls this with `new`, and an arrow function cannot be constructed.
   SupabaseAdminClient: vi.fn().mockImplementation(function () {
     const instance = {
@@ -213,13 +214,20 @@ describe('Writer customization passes', () => {
     expect(stored.font.faces.map((face: { weight: number }) => face.weight)).toEqual([400, 700]);
     expect(stored.theme).toEqual(BRANDED.theme);
     expect(stored.publisherName).toEqual({ en: 'E2E Brand' });
-    for (const image of [stored.publisherLogo, stored.favicon, stored.poster]) expect(image).not.toHaveProperty('asset');
+    for (const image of [stored.publisherLogo, stored.favicon, stored.poster])
+      expect(image).not.toHaveProperty('asset');
   });
 
   it('writes the font metrics of the regular face with exactly the five fallback-sizing keys', async () => {
     await new Writer().write(rowsWith(BRANDED), 'seed_');
     const stored = adminClient().replaceAppCustomization.mock.calls[0][0];
-    expect(Object.keys(stored.font.metrics).sort()).toEqual(['ascent', 'descent', 'lineGap', 'unitsPerEm', 'xWidthAvg']);
+    expect(Object.keys(stored.font.metrics).sort()).toEqual([
+      'ascent',
+      'descent',
+      'lineGap',
+      'unitsPerEm',
+      'xWidthAvg'
+    ]);
     expect(stored.font.metrics.unitsPerEm).toBeGreaterThan(0);
     expect(stored.font.metrics.xWidthAvg).toBeGreaterThan(0);
     expect(validateStoredCustomization(stored).font).toEqual(stored.font);
@@ -238,7 +246,12 @@ describe('Writer customization passes', () => {
   it('refuses a font with a regular face only, naming font.faces, before any write', async () => {
     const regularOnly = {
       ...BRANDED,
-      font: { source: 'upload', family: 'E2E Brand Sans', style: 'sans', faces: [{ asset: 'brand-400.woff2', weight: 400 }] }
+      font: {
+        source: 'upload',
+        family: 'E2E Brand Sans',
+        style: 'sans',
+        faces: [{ asset: 'brand-400.woff2', weight: 400 }]
+      }
     };
     const write = new Writer().write(rowsWith(regularOnly), 'seed_', { templateName: 'regular-only' });
 

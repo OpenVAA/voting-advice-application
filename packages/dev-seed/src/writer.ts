@@ -6,6 +6,7 @@
  *   - `accounts` / `projects` — stripped from payload (bootstrap-only; dev-seed never CREATES rows in those tables). The one exception is `projects.open_for_voters` on an existing project, which the final pass sets through `setProjectOpenForVoters` when a template declares `openForVoters`.
  *   - `feedback` — SKIPPED with a `ctx.logger` warning. Writer uses ONLY the public `SupabaseAdminClient` methods, and no `feedback` helper exists on the admin client. Feedback has no `external_id`, so it is not teardown-friendly either way; a narrow `insertFeedback` helper could be added if demand surfaces.
  *   - `app_settings` — routed through `updateAppSettings` (merge_jsonb_column RPC). Direct `bulk_import` of `app_settings` fails with duplicate-key on the `UNIQUE(project_id)` constraint because `seed.sql` pre-inserts a row. Every row is parsed with the shared `StoredSettingsSchema`, the schema the application reads the stored settings with, before the writer writes anything at all; a row the schema refuses is a defect of the template, and the write stops with the database untouched.
+ *   - `app_settings.customization` — the branding. A row that declares it names its assets by file in `BRANDING_ASSETS_DIR`. Pass 0c validates it with `validateStoredCustomization`, its paths stood in for by placeholders, before anything is written; Pass 5b removes the project's old branding objects, uploads the assets, validates again with the real paths and replaces the column whole. A row without the key leaves the column and the branding objects as they are.
  *   - 10 other tables (elections, constituency_groups, constituencies, organizations, alliances, factions, question_categories, questions,
  *     candidates, nominations) — flow through `bulkImport` → `importAnswers`
  *     → `linkQuestionScopes`, the three-pass sequence.
@@ -17,6 +18,7 @@
  *   - A larger dataset, such as the `load` template's election-scale candidate list, goes in several calls of at most that many rows (`planImportCalls` in `./bulkCalls`), because one call would outlast a hosted project's `statement_timeout`. Each call is its own transaction: a failed call leaves the calls before it committed, and its error names the call. Re-running the seed completes the write, since `bulk_import` upserts by external id; `seed:teardown` removes it.
  *   - `importAnswers` and `linkQuestionScopes` run in SEPARATE transactions. A failure there leaves `bulk_import` rows committed. That is acceptable because generators pre-validate refs in memory, so most orphan-FK cases are caught client-side before the RPC fires.
  *   - `updateAppSettings` runs one `merge_jsonb_column` RPC per row, or two for a row that names a `SETTINGS_REPLACED_WHOLE` member: first a merge that sets that path to `null`, then the row. Each RPC is its own transaction, so a failure between the two leaves that member `null`.
+ *   - The settings and the customization are validated before Pass 1, so a refused row writes nothing. Pass 5b removes the old branding objects before it uploads and writes the column, so a failure inside it leaves the column naming removed objects until the next write.
  *   - The settings are parsed before Pass 1, so a refused settings row writes nothing. A question reference that names no question is found only at Pass 5, once the questions are written, so it fails the write after the entity rows are committed.
  *
  * Writer is pure I/O. No generation / randomness / template merging happens here — that is the pipeline's concern.
@@ -25,10 +27,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { StoredSettingsSchema } from '@openvaa/app-shared';
+import { CustomizationValidationError, StoredSettingsSchema, validateStoredCustomization } from '@openvaa/app-shared';
 import { assertKnownRowProps } from './assertKnownRowProps';
+import { resolveBrandingAssets } from './brandingAssets';
 import { resolveAppSettingsExternalIds, settingsContainsExternalIdRefs } from './resolveAppSettingsExternalIds';
 import { SupabaseAdminClient, supabaseSecretKey } from './supabaseAdminClient';
+import type { StoredCustomization } from '@openvaa/app-shared';
+import type { PlaceBrandingAsset, TemplateCustomization } from './brandingAssets';
 
 /**
  * Absolute path to the committed portrait assets directory.
@@ -90,19 +95,22 @@ export class Writer {
    *   2. Remove `feedback` and `app_settings` — handled separately.
    *   2b. **Pass 0** — `assertKnownRowProps`, called on the pre-deletion `data` Throws on the first row property the pipeline does not read, or that the RPC's `skip_columns` would discard, naming the key, the collection and the row's `external_id`. Runs on the PRE-DELETION `data`, so `app_settings`, `feedback`, `accounts` and `projects` are guarded rather than silently exempt — see the call site.
    *   2c. **Pass 0b** — every `app_settings` row is parsed with `StoredSettingsSchema`, its question references stood in for by a placeholder id, since the questions are not written yet. A refused row throws, naming the template and each refused path, before anything is written.
+   *   2d. **Pass 0c** — every `app_settings` row with its own `customization` key: its asset refs are resolved to placeholder branding paths (each file read, font metrics computed) and the result is validated with `validateStoredCustomization`. A missing or unsafe asset or a refused customization throws, naming the template and, for a refusal, each refused path (for a palette: the scheme, the pair and the ratio), before anything is written.
    *   3. `bulkImport` — the write of 10 tables: one transaction for a dataset of at most `BULK_CALL_MAX_ROWS` rows, so any collection-level failure rolls back the entire batch; for a larger dataset one transaction per call, as stated under the rollback semantics above.
    *      `bulk_import`'s internal `processing_order` resolves ref sentinels between collections. An election's constituency groups and a constituency group's constituencies travel as the items' link keys, and `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` after the constituencies and before the first nomination, in the same transaction.
    *   4. `importAnswers` — stitches `candidate.answersByExternalId` → `candidate.answers` JSONB by resolving question external_ids to UUIDs (separate transaction).
    *   5. `linkQuestionScopes` — processes the `_elections` / `_constituencies` sentinels of question categories and questions: updates their `election_ids` / `constituency_ids` JSONB (separate transaction). The constituency join tables are already written by step 3.
    *   5b. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.
    *   6. **Pass 5** — the question references of every `app_settings` row are resolved to the ids of the questions written by step 3, and `updateAppSettings` writes each row (`merge_jsonb_column` RPC) — routes around the `UNIQUE(project_id)` conflict that `bulk_import` cannot handle for this table. The rows are written as the template states them, not as the schema's parse normalises them.
+   *   6b. **Pass 5b** — every `app_settings` row with its own `customization` key: `removeBrandingObjects`, then each asset is uploaded once (`uploadBrandingAsset`), the stored customization is validated again with the real paths, and `replaceAppCustomization` writes it. The column is replaced whole, never merged; `customization: {}` clears it.
    *   7. `feedback` rows are SKIPPED with a logger warning.
    *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place.
    *
    * @param options.openForVoters - the resolved template's `openForVoters`; both callers (`cli/seed.ts`, the E2E `setupFromTemplate`) pass it, because this method receives rows, not the template.
    * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual; both callers pass it.
    * @param options.templateName - the template's name or path, which a refusal of its settings names.
-   * @throws Error when an `app_settings` row is refused by `StoredSettingsSchema`; nothing is written then.
+   * @throws Error when an `app_settings` row is refused by `StoredSettingsSchema`, or its customization by `validateStoredCustomization`; nothing is written then.
+   * @throws Error naming the asset when a branding asset cannot be read or uploaded.
    */
   async write(
     data: Record<string, Array<Record<string, unknown>>>,
@@ -138,6 +146,12 @@ export class Writer {
         resolveAppSettingsExternalIds(settings as Record<string, unknown>, { get: () => QUESTION_ID_PLACEHOLDER })
       );
       if (!parsed.success) throw new Error(settingsRefusal(options.templateName, row, parsed.error.issues));
+    }
+
+    // Pass 0c: the customization, resolved against placeholder paths and validated before anything is written.
+    const customizationRows = (appSettingsRows ?? []).filter((row) => Object.hasOwn(row, 'customization'));
+    for (const row of customizationRows) {
+      await this.resolveCustomization(row.customization, options.templateName, placeholderBrandingPath());
     }
 
     // Pass 1: bulk_import (10 tables, one PL/pgSQL transaction).
@@ -177,6 +191,20 @@ export class Writer {
       }
     }
 
+    // Pass 5b: the customization, its old branding objects removed, its assets uploaded and the column replaced whole.
+    for (const row of customizationRows) {
+      const removed = await this.client.removeBrandingObjects();
+      let uploaded = 0;
+      const stored = await this.resolveCustomization(row.customization, options.templateName, (bytes, ext) => {
+        uploaded++;
+        return this.client.uploadBrandingAsset(bytes, ext);
+      });
+      await this.client.replaceAppCustomization(stored);
+      this.logger(
+        `[dev-seed] Writer: customization replaced (${uploaded} branding assets uploaded, ${removed} old objects removed).`
+      );
+    }
+
     // Pass 6: feedback — SKIPPED; see the class docblock for why.
     if (feedbackRows && feedbackRows.length > 0) {
       this.logger(
@@ -192,6 +220,42 @@ export class Writer {
     }
 
     return { portraits };
+  }
+
+  /**
+   * Resolve a template's customization with `place` and validate the result with `validateStoredCustomization`.
+   *
+   * @param customization - The row's `customization` value.
+   * @param templateName - The template's name or path, which an error names.
+   * @param place - Stores one asset file and returns its storage path.
+   * @returns The validated customization in its stored shape.
+   * @throws Error naming the template when an asset cannot be resolved or the customization is refused.
+   */
+  private async resolveCustomization(
+    customization: unknown,
+    templateName: string | undefined,
+    place: PlaceBrandingAsset
+  ): Promise<StoredCustomization> {
+    let stored: unknown = customization;
+    if (customization && typeof customization === 'object' && !Array.isArray(customization)) {
+      try {
+        stored = await resolveBrandingAssets(customization as TemplateCustomization, place);
+      } catch (error) {
+        throw new Error(
+          `${templateLabel(templateName)} names branding the writer cannot store: ${(error as Error).message}`,
+          {
+            cause: error
+          }
+        );
+      }
+    }
+    try {
+      return validateStoredCustomization(stored);
+    } catch (error) {
+      if (error instanceof CustomizationValidationError)
+        throw new Error(customizationRefusal(templateName, error), { cause: error });
+      throw error;
+    }
   }
 
   /**
@@ -287,6 +351,38 @@ function writtenExternalIds(rows: Array<Record<string, unknown>> | undefined): S
 const QUESTION_ID_PLACEHOLDER = '00000000-0000-0000-0000-000000000000';
 
 /**
+ * A `place` callback that stores nothing and returns a placeholder branding path, distinct per call, of the shape `validateStoredCustomization` accepts. Pass 0c validates with these paths because the real ones exist only once the assets are uploaded.
+ * @returns The callback.
+ */
+function placeholderBrandingPath(): PlaceBrandingAsset {
+  let index = 0;
+  return async (_bytes, ext) =>
+    `00000000-0000-4000-8000-000000000000/project/branding/00000000-0000-4000-8000-${(index++).toString(16).padStart(12, '0')}.${ext}`;
+}
+
+/**
+ * How a message names the template.
+ * @param templateName - the template's name or path, when the caller gave it.
+ * @returns The label.
+ */
+function templateLabel(templateName: string | undefined): string {
+  return templateName ? `Template '${templateName}'` : 'The template';
+}
+
+/**
+ * The message a refused customization fails the write with: the template and the validator's message, which names every refused path.
+ * @param templateName - the template's name or path, when the caller gave it.
+ * @param error - the validator's error.
+ * @returns the message.
+ */
+function customizationRefusal(templateName: string | undefined, error: CustomizationValidationError): string {
+  return (
+    `${templateLabel(templateName)} writes an app_settings customization that validateStoredCustomization refuses, ` +
+    `so nothing was written. ${error.message}. Correct the template.`
+  );
+}
+
+/**
  * The message a refused `app_settings` row fails the write with: the template, the row and every refused path with the schema's reason.
  *
  * @param templateName - the template's name or path, when the caller gave it.
@@ -299,7 +395,7 @@ function settingsRefusal(
   row: Record<string, unknown>,
   issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>
 ): string {
-  const template = templateName ? `Template '${templateName}'` : 'The template';
+  const template = templateLabel(templateName);
   const rowName = typeof row.external_id === 'string' ? ` '${row.external_id}'` : '';
   const refused = issues.map((issue) => `${issue.path.map(String).join('.') || '(root)'}: ${issue.message}`).join('; ');
   return (

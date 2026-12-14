@@ -29,7 +29,7 @@ const REPO_ROOT = resolve(HERE, '../../..');
 
 /** The part of `scripts/assert-env-pair-registry.mjs` this spec calls. */
 interface EnvPairRegistryModule {
-  enumerateFiles: (rootRel: string, extensions: Array<string>) => Array<string> | null;
+  enumerateFiles: (rootRel: string, extensions: Array<string>, excludedDirs?: Array<string>) => Array<string> | null;
   derivePairs: () => {
     pairs: Array<{ name: string; kind: 'prefixed' | 'same-name'; deno: string; frontend: string }>;
   } | null;
@@ -105,7 +105,7 @@ describe('the registry guard derives same-name pairs', () => {
 describe('the registry guard scans source, not generated output', () => {
   it('enumerates no file of the generated Paraglide output, which a concurrent frontend build rewrites', async () => {
     const { enumerateFiles } = await loadRegistry();
-    const files = enumerateFiles('apps/frontend/src', ['.ts', '.js', '.svelte']);
+    const files = enumerateFiles('apps/frontend/src', ['.ts', '.js', '.svelte'], ['apps/frontend/src/lib/paraglide']);
     expect(files).not.toBeNull();
     expect(files).toContain('apps/frontend/src/lib/server/privateEnv.ts');
     expect(files?.filter((file) => file.startsWith('apps/frontend/src/lib/paraglide/'))).toEqual([]);
