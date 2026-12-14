@@ -4,8 +4,8 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: Not started
 status: planning
-stopped_at: Phase 246 UI-SPEC approved
-last_updated: "2026-12-14T17:51:05.660Z"
+stopped_at: Phase 246 context gathered
+last_updated: "2026-12-14T18:48:46.211Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 9
@@ -83,5 +83,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Phase 246 UI-SPEC approved
-**Resume File:** .planning/workstreams/admin-content/phases/246-question-editor/246-UI-SPEC.md
+**Stopped At:** Phase 246 context gathered
+**Resume File:** .planning/workstreams/admin-content/phases/246-question-editor/246-CONTEXT.md
