@@ -14,6 +14,7 @@
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { recolorForTheme } from '#lib/utils/color/ensureColors.ts';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
@@ -24,7 +25,8 @@
   // Get context
   ////////////////////////////////////////////////////////////////////
 
-  const { setDataRoot } = getAdminContext();
+  const adminCtx = getAdminContext();
+  const { setDataRoot } = adminCtx;
 
   ////////////////////////////////////////////////////////////////////
   // Provide data
@@ -53,7 +55,11 @@
    */
   function update([questionData]: [DPDataType['questions'] | Error]): Error | undefined {
     if (!isValidResult(questionData, { allowEmpty: true })) return new Error('Error loading question data');
-    setDataRoot((dr) => dr.provideQuestionData(questionData));
+    // Colours are adjusted for contrast on the project's own backgrounds
+    const theme = adminCtx.appCustomization.current.theme;
+    setDataRoot((dr) =>
+      dr.provideQuestionData({ ...questionData, categories: recolorForTheme(questionData.categories, theme) })
+    );
     ready = true;
   }
 </script>
