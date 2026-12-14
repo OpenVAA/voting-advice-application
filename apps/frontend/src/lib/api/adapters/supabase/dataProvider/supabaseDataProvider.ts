@@ -68,11 +68,11 @@ import type {
 } from './supabaseDataProvider.type';
 
 /**
- * Place the four values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
+ * Place the seven values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
  *
- * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents` are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
+ * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
  * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored settings, holding at most those four members.
+ * @returns The unvalidated stored settings, holding at most those seven members.
  */
 function storedPublicSettings(answer: Record<string, unknown>): Record<string, unknown> {
   const access = isPlainObject(answer.access) ? answer.access : {};
@@ -87,7 +87,11 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
   if (Object.keys(gates).length > 0) settings.access = gates;
   if (contestantApp.servedEntityTypes != null)
     settings.contestantApp = { servedEntityTypes: contestantApp.servedEntityTypes };
-  if (analytics.trackEvents != null) settings.analytics = { trackEvents: analytics.trackEvents };
+  const analyticsMembers: Record<string, unknown> = {};
+  for (const key of ['trackEvents', 'enabled', 'consentMode', 'visitIdMode'] as const) {
+    if (analytics[key] != null) analyticsMembers[key] = analytics[key];
+  }
+  if (Object.keys(analyticsMembers).length > 0) settings.analytics = analyticsMembers;
   return settings;
 }
 
@@ -246,13 +250,34 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   }
 
   /**
+   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the whole answer `{}`, so the deployment's values apply.
+   * A method of the Supabase provider alone, read by the server's analytics memo. It reads the project the caller names rather than this provider's own, because the memo is keyed by the project each request was stamped with.
+   * @param projectId - The project to read.
+   * @throws When the RPC fails or answers something that is not an object.
+   */
+  async getPublicAnalyticsSettings(projectId: string): Promise<NonNullable<StoredSettings['analytics']>> {
+    const { data, error } = await this.supabase.rpc('get_public_app_settings', { p_project_id: projectId });
+    if (error) throw new Error(`getPublicAnalyticsSettings: ${error.message}`);
+    if (!isPlainObject(data)) {
+      throw new Error('getPublicAnalyticsSettings: get_public_app_settings returned a non-object');
+    }
+    const { value } = parseWithPartialPreserve<StoredSettings>(
+      StoredSettingsSchema,
+      { analytics: storedPublicSettings(data).analytics },
+      { column: 'app_settings.settings' },
+      SETTINGS_PARSE_FAILURE_MESSAGE
+    );
+    return value?.analytics ?? {};
+  }
+
+  /**
    * Fetch application settings from the `app_settings` table.
    *
    * The row is read with `maybeSingle`, so zero rows is a value rather than an error. A readable row is parsed and returned. Zero rows asks `project_open_for_voters` for this provider's project: `true` returns `{}`, and `false` returns the closed-project answer described below, whose `projectClosed: true` `(voters)/+layout.svelte` renders as MaintenancePage. An RPC error or a non-boolean answer throws. The RPC decides rather than the missing row because nothing creates a settings row for a project, so an open project may have none.
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Four stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes` and the tracking switch in `analytics.trackEvents`, which keeps its shipped default from `dynamicSettings.analytics` when nothing valid is stored. An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Seven stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults. An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
@@ -284,7 +309,31 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           ...shipped,
           servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
         }
-      };
+
+        // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
+        const closedOutcome = parseWithPartialPreserve<StoredSettings>(
+          StoredSettingsSchema,
+          storedPublicSettings(publicSettings),
+          { column: 'app_settings.settings' },
+          SETTINGS_PARSE_FAILURE_MESSAGE
+        );
+        const declared: StoredSettings = closedOutcome.value ?? {};
+        const shipped = dynamicSettings.contestantApp;
+
+        return {
+          projectClosed: true,
+          // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
+          access: { ...dynamicSettings.access, ...declared.access },
+          // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
+          analytics: { ...dynamicSettings.analytics, ...declared.analytics },
+          // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
+          contestantApp: {
+            ...shipped,
+            servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
+          }
+        };
+      }
+      throw new Error('getAppSettings: project_open_for_voters returned a non-boolean');
     }
 
     // reason: `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults. Aligning the declared type would change a published app-wide contract, so the cast bridges the difference.
