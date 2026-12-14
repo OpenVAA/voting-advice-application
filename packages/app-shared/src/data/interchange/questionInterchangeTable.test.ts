@@ -226,13 +226,45 @@ describe('unflattenQuestionTable refusals', () => {
     );
   });
 
-  for (const value of ['1.0', '007x']) {
-    it(`refuses the integer cell ${value} with invalid_integer`, () => {
-      expect(issuesOf(unflattenQuestionTable(withCell(1, 'sort_order', value)))).toContainEqual(
-        expect.objectContaining({ code: 'invalid_integer', row: 1, column: 'sort_order' })
+  for (const [cell, value] of [
+    ['0.5', 0.5],
+    ['-1.25', -1.25],
+    ['1e-7', 1e-7],
+    ['1E3', 1000],
+    ['.5', 0.5],
+    ['1.0', 1],
+    ['007', 7]
+  ] as const) {
+    it(`reads the sort_order cell ${cell} as ${value}`, () => {
+      expect(dataOf(unflattenQuestionTable(withCell(1, 'sort_order', cell))).question_categories[0].sort_order).toBe(
+        value
       );
     });
   }
+
+  for (const cell of ['abc', '1e999', 'Infinity', 'NaN', '1,5', '007x', '1.2.3']) {
+    it(`refuses the sort_order cell ${cell} with invalid_number`, () => {
+      expect(issuesOf(unflattenQuestionTable(withCell(1, 'sort_order', cell)))).toContainEqual(
+        expect.objectContaining({ code: 'invalid_number', row: 1, column: 'sort_order' })
+      );
+    });
+  }
+
+  it('refuses the format_version cell 1.5 with invalid_integer', () => {
+    expect(issuesOf(unflattenQuestionTable(withCell(1, 'format_version', '1.5')))).toContainEqual(
+      expect.objectContaining({ code: 'invalid_integer', row: 1, column: 'format_version' })
+    );
+  });
+
+  it('round-trips a fractional sort_order through CSV text exactly', () => {
+    const document = doc(
+      [{ ...SMALL.question_categories[0], sort_order: 0.30000000000000004 }],
+      [{ ...SMALL.questions[0], sort_order: -1e-7 }]
+    );
+    const read = roundTrip(document);
+    expect(read).toEqual(document);
+    expect(read.question_categories[0].sort_order).toBe(0.30000000000000004);
+  });
 
   it('refuses a table whose format_version cells are all empty with missing_version', () => {
     const rows = withCell(1, 'format_version', '');

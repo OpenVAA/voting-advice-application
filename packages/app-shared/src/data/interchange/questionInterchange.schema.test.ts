@@ -266,11 +266,32 @@ describe('QuestionInterchangeSchema', () => {
       ]);
     });
 
-    it('refuses a sort_order of 1.5', () => {
-      const issues = schemaIssues(docWithQuestion({ type: 'text', sort_order: 1.5 }));
-      expect(issues).toHaveLength(1);
-      expect(['out_of_range', 'invalid_type']).toContain(issues[0].code);
-      expect(issues[0].path).toEqual(['questions', 0, 'sort_order']);
+    it('accepts a fractional sort_order on a category and a question', () => {
+      const document = docWithQuestion({ type: 'text', sort_order: 1e-7 }) as {
+        question_categories: Array<Record<string, unknown>>;
+      };
+      document.question_categories[0].sort_order = 0.5;
+      expect(schemaIssues(document)).toEqual([]);
+    });
+
+    it('accepts a whole and a negative sort_order', () => {
+      expect(schemaIssues(docWithQuestion({ type: 'text', sort_order: 3 }))).toEqual([]);
+      expect(schemaIssues(docWithCategory({ sort_order: -1.25 }))).toEqual([]);
+    });
+
+    for (const value of [NaN, Infinity, -Infinity, '1']) {
+      it(`refuses a sort_order of ${String(value)}`, () => {
+        const issues = schemaIssues(docWithQuestion({ type: 'text', sort_order: value }));
+        expect(issues).toHaveLength(1);
+        expect(issues[0].code).toBe('invalid_type');
+        expect(issues[0].path).toEqual(['questions', 0, 'sort_order']);
+      });
+    }
+
+    it('refuses an election_rounds of 1.5', () => {
+      const issues = schemaIssues(docWithCategory({ election_rounds: 1.5 }));
+      expect(issues.length).toBeGreaterThan(0);
+      expect(issues[0].path.slice(0, 3)).toEqual(['question_categories', 0, 'election_rounds']);
     });
 
     it("answers empty_external_id for an external_id ''", () => {
