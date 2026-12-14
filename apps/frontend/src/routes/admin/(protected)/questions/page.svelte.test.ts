@@ -3,12 +3,15 @@
  *
  * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
  *
+ * Reordering: Reorder questions, absent with no category and disabled with its reason while a filter is set; reorder mode without the filters, the total line, Add category or any action, with the instructions, Save order disabled while nothing has moved, focus on the first category's Move down and axe clean; a move by button or by drop shown at once, announced and followed by focus; Save order posting the whole order once, holding every control while pending, then ending reorder mode; a failed or unreadable answer and a stale refusal keeping the arrangement in an alert, the stale one with Reload questions; Discard new order without a dialog; the leave guard's dialog and the browser's own unload prompt only while the order is changed.
+ *
  * Publishing: one toggle per question row and per category header whose label and icon follow the state; a draft that is not ready keeps a focusable, disabled Publish described by its readiness line; a question's outcome announced after the list reloads with focus kept on the toggle, or moved to the category heading when a filter takes the question out of the list; refusals in an alert banner; the category dialogs stating their consequence, posting the change, and keeping a refusal inside the dialog; axe clean with the toggles and with each dialog open.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EMPTY_QUESTION_LIST_QUERY } from '#lib/admin/questions/listQuery.ts';
+import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
@@ -34,6 +37,8 @@ const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
   url: new URL('http://localhost/admin/questions'),
   invalidateAll: vi.fn(async () => undefined),
+  /** The callbacks the page registered with `beforeNavigate`. */
+  navigationGuards: [] as Array<(navigation: unknown) => void>,
   /** The enhance callback of each enhanced form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
 }));
@@ -44,7 +49,11 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
-vi.mock('$app/navigation', () => ({ goto: mocks.goto, invalidateAll: mocks.invalidateAll }));
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
+  goto: mocks.goto,
+  invalidateAll: mocks.invalidateAll
+}));
 vi.mock('$app/state', () => ({
   page: {
     get url() {
@@ -144,6 +153,7 @@ afterEach(() => {
   mocks.goto.mockClear();
   mocks.invalidateAll.mockClear();
   mocks.enhanced.length = 0;
+  mocks.navigationGuards.length = 0;
   mocks.url = new URL('http://localhost/admin/questions');
   vi.unstubAllGlobals();
 });
@@ -931,5 +941,356 @@ describe('deleting on the questions list page', () => {
     const alert = byTestId(target, 'admin-questions-refused');
     expect(alert?.getAttribute('role')).toBe('alert');
     expect(alert?.textContent?.trim()).toBe(`${Q}.delete.categoryBlockedBody{"count":1}`);
+  });
+});
+
+/** A Move button of reorder mode, by its zone (`categories` or a category id), position and direction. */
+function moveButtonOf(root: ParentNode, zone: string, index: number, direction: 'up' | 'down'): HTMLButtonElement {
+  const button = root.querySelector<HTMLButtonElement>(
+    `button[data-zone="${zone}"][data-index="${index}"][data-move="${direction}"]`
+  );
+  if (!button) throw new Error(`no move ${direction} at ${zone}/${index}`);
+  return button;
+}
+
+/** The ids of the questions a section's rows show, in order. */
+function rowIds(root: ParentNode, categoryId: string): Array<string | undefined> {
+  return [
+    ...root.querySelectorAll<HTMLElement>(
+      `[data-category-id="${categoryId}"] [data-testid="admin-questions-row"] [id$="-name"]`
+    )
+  ].map((name) => name.id.replace(/-name$/, ''));
+}
+
+/** Press Reorder questions and let the page settle. */
+async function enterReorder(root: ParentNode): Promise<void> {
+  byTestId(root, 'admin-questions-reorder')!.click();
+  await settle();
+}
+
+/** Let the announcer write its waiting announcement. */
+function announced(root: ParentNode): string | undefined {
+  vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+  flushSync();
+  return byTestId(root, 'admin-questions-reorder-announcer')?.textContent?.trim();
+}
+
+/** Stub an element's box. */
+function stubBox(element: Element, y: number, height: number): void {
+  element.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y, width: 400, height });
+}
+
+function pointer(type: string, target: EventTarget, y: number): void {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      clientX: 10,
+      clientY: y,
+      bubbles: true
+    })
+  );
+}
+
+/** Drag `handle` from `fromY` and release at `toY`, through the window as the sortable hears it. */
+function drag(handle: Element, fromY: number, toY: number): void {
+  pointer('pointerdown', handle, fromY);
+  pointer('pointermove', window, fromY + 10);
+  pointer('pointermove', window, toY);
+  pointer('pointerup', window, toY);
+  flushSync();
+}
+
+/** The stored order after `cb` has been moved first, as a reload after the save would read it. */
+const REORDERED = { categories: [category('cb', 1), category('ca', 2, { category_type: 'info' })] };
+
+/** Hold the announcer's delay, so a test can let it pass with {@link announced}. */
+function holdAnnouncements(): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+}
+
+describe('reordering on the questions list page', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('offers Reorder questions, absent with no category and disabled with its reason while a filter is set', () => {
+    const plain = render();
+    const reorder = byTestId(plain, 'admin-questions-reorder')!;
+    expect(reorder.textContent?.trim()).toBe(`${Q}.actions.reorder`);
+    expect(reorder.getAttribute('aria-disabled')).toBeNull();
+    expect(byTestId(render({ categories: [], questions: [] }), 'admin-questions-reorder')).toBeNull();
+
+    const filtered = render({ query: { status: 'draft' } });
+    const disabled = byTestId(filtered, 'admin-questions-reorder')!;
+    expect(disabled.getAttribute('aria-disabled')).toBe('true');
+    const reasonId = disabled.getAttribute('aria-describedby')?.split(' ')[0];
+    expect(document.getElementById(reasonId!)?.textContent?.trim()).toBe(`${Q}.reorder.filtersActive`);
+    disabled.click();
+    flushSync();
+    expect(byTestId(filtered, 'admin-questions-reorder-save')).toBeNull();
+  });
+
+  it('enters reorder mode without the filters, the total line, Add category or any action, with the instructions, Save order unchanged and focus on the first Move down', async () => {
+    const target = render();
+    await enterReorder(target);
+    for (const gone of [
+      'admin-questions-filters',
+      'admin-questions-total',
+      'admin-questions-add-category',
+      'admin-questions-reorder',
+      'admin-questions-row-visibility',
+      'admin-questions-row-delete',
+      'admin-questions-category-edit'
+    ])
+      expect(byTestId(target, gone)).toBeNull();
+    expect(byTestId(target, 'admin-questions-reorder-instructions')?.textContent?.trim()).toBe(
+      `${Q}.reorder.instructions`
+    );
+    const save = byTestId(target, 'admin-questions-reorder-save')!;
+    expect(save.textContent?.trim()).toBe(`${Q}.reorder.save`);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    const reasonId = save.getAttribute('aria-describedby')?.split(' ')[0];
+    expect(document.getElementById(reasonId!)?.textContent?.trim()).toBe(`${Q}.reorder.unchanged`);
+    expect(byTestId(target, 'admin-questions-reorder-discard')?.textContent?.trim()).toBe(`${Q}.reorder.discard`);
+    expect(document.activeElement).toBe(moveButtonOf(target, 'categories', 0, 'down'));
+    expect(byTestId(target, 'admin-questions-reorder-announcer')?.getAttribute('aria-live')).toBe('assertive');
+    await expectNoAxeViolations(target);
+  });
+
+  it('moves a category and a question at once, announces each move and keeps focus on the moved item', async () => {
+    holdAnnouncements();
+    const target = render();
+    await enterReorder(target);
+    const up = moveButtonOf(target, 'categories', 1, 'up');
+    up.focus();
+    up.click();
+    await settle();
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+    expect(announced(target)).toBe(`${Q}.reorder.movedCategory{"category":"Category cb","position":1,"count":2}`);
+    expect(document.activeElement).toBe(moveButtonOf(target, 'categories', 0, 'down'));
+
+    const down = moveButtonOf(target, 'cb', 0, 'down');
+    down.focus();
+    down.click();
+    await settle();
+    expect(rowIds(target, 'cb')).toEqual(['q3', 'q2']);
+    expect(target.querySelector('[data-category-id="cb"] [data-testid="admin-questions-row"]')?.textContent).toContain(
+      'Question q3'
+    );
+    expect(announced(target)).toBe(
+      `${Q}.reorder.movedQuestion{"question":"Question q2","position":2,"count":2,"category":"Category cb"}`
+    );
+    expect(document.activeElement).toBe(moveButtonOf(target, 'cb', 1, 'up'));
+    expect(byTestId(target, 'admin-questions-reorder-save')?.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('announces a dropped question as a keyboard move and focuses its Move down when it lands first', async () => {
+    holdAnnouncements();
+    const target = render();
+    await enterReorder(target);
+    const section = target.querySelector('[data-category-id="cb"]')!;
+    const zone = section.querySelector('[data-reorder-zone]')!;
+    stubBox(zone, 0, 80);
+    const rows = [...section.querySelectorAll('[data-testid="admin-questions-row"]')];
+    rows.forEach((row, index) => stubBox(row, index * 40, 32));
+    const handle = rows[1].querySelector('[data-testid="admin-questions-drag-handle"]')!;
+    drag(handle, 50, 5);
+    await settle();
+    expect(rowIds(target, 'cb')).toEqual(['q3', 'q2']);
+    expect(announced(target)).toBe(
+      `${Q}.reorder.movedQuestion{"question":"Question q3","position":1,"count":2,"category":"Category cb"}`
+    );
+    expect(document.activeElement).toBe(moveButtonOf(target, 'cb', 0, 'down'));
+  });
+
+  it('announces a dropped category as a keyboard move and focuses its Move up', async () => {
+    holdAnnouncements();
+    const target = render();
+    await enterReorder(target);
+    const sections = [...target.querySelectorAll('[data-testid="admin-questions-category"]')];
+    const zone = sections[0].parentElement!;
+    expect(zone.hasAttribute('data-reorder-zone')).toBe(true);
+    stubBox(zone, 0, 200);
+    sections.forEach((section, index) => stubBox(section, index * 100, 80));
+    const handle = sections[0].querySelector('[data-testid="admin-questions-drag-handle"]')!;
+    drag(handle, 40, 190);
+    await settle();
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+    expect(announced(target)).toBe(`${Q}.reorder.movedCategory{"category":"Category ca","position":2,"count":2}`);
+    expect(document.activeElement).toBe(moveButtonOf(target, 'categories', 1, 'up'));
+  });
+
+  it('saves the whole order in one request, then ends reorder mode, says so and focuses Reorder questions', async () => {
+    const target = render();
+    await enterReorder(target);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    const fetchMock = stubFetch({ type: 'success', status: 200, data: { type: 'reordered' } });
+    reloadWith(REORDERED);
+    byTestId(target, 'admin-questions-reorder-save')!.click();
+    await settle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(url).toBe('?/reorder');
+    expect(JSON.parse(String(init.body.get('order')))).toEqual([
+      { category_id: 'cb', question_ids: ['q2', 'q3'] },
+      { category_id: 'ca', question_ids: ['q1'] }
+    ]);
+    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(`${Q}.reorder.saved`);
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder'));
+  });
+
+  it('holds every control while the save is pending', async () => {
+    const target = render();
+    await enterReorder(target);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    const pending: Array<(response: { text: () => Promise<string> }) => void> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise((resolve) => pending.push(resolve)))
+    );
+    byTestId(target, 'admin-questions-reorder-save')!.click();
+    await settle();
+    expect(byTestId(target, 'admin-questions-reorder-save')?.hasAttribute('disabled')).toBe(true);
+    expect(byTestId(target, 'admin-questions-reorder-discard')?.hasAttribute('disabled')).toBe(true);
+    for (const button of target.querySelectorAll<HTMLButtonElement>('button[data-move]'))
+      expect(button.disabled).toBe(true);
+    expect(pending).toHaveLength(1);
+    const text = JSON.stringify({ type: 'failure', status: 500, data: { type: 'failed' } });
+    pending[0]({ text: async () => text });
+    await settle();
+    expect(moveButtonOf(target, 'categories', 1, 'up').disabled).toBe(false);
+  });
+
+  it.each([
+    ['a failed save', JSON.stringify({ type: 'failure', status: 500, data: { type: 'failed' } })],
+    ['an answer that cannot be read', '']
+  ])('keeps reorder mode and the arrangement after %s, in an alert, with focus on Save order', async (_label, text) => {
+    const target = render();
+    await enterReorder(target);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ text: async () => text }))
+    );
+    byTestId(target, 'admin-questions-reorder-save')!.click();
+    await settle();
+    const alert = byTestId(target, 'admin-questions-refused');
+    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.textContent?.trim()).toBe(`${Q}.reorder.failed`);
+    expect(byTestId(target, 'admin-questions-reorder-reload')).toBeNull();
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder-save'));
+  });
+
+  it('refuses a stale save with Reload questions, which reloads, ends reorder mode and focuses Reorder questions', async () => {
+    const target = render();
+    await enterReorder(target);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    stubFetch({ type: 'failure', status: 409, data: { type: 'stale' } });
+    byTestId(target, 'admin-questions-reorder-save')!.click();
+    await settle();
+    const alert = byTestId(target, 'admin-questions-refused');
+    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.textContent).toContain(`${Q}.reorder.stale`);
+    const reload = byTestId(target, 'admin-questions-reorder-reload')!;
+    expect(reload.textContent?.trim()).toBe(`${Q}.reorder.reload`);
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+
+    reloadWith({ questions: [...QUESTIONS, question('q4', 'ca', { sort_order: 2 })] });
+    reload.click();
+    await settle();
+    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
+    expect(rowIds(target, 'ca')).toEqual(['q1', 'q4']);
+    expect(sectionIds(target)).toEqual(['ca', 'cb']);
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder'));
+  });
+
+  it('discards the new order without a dialog and focuses Reorder questions', async () => {
+    const target = render();
+    await enterReorder(target);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    const fetchMock = stubFetch({});
+    byTestId(target, 'admin-questions-reorder-discard')!.click();
+    await settle();
+    expect(openDialog()).toBeUndefined();
+    expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
+    expect(sectionIds(target)).toEqual(['ca', 'cb']);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder'));
+    await enterReorder(target);
+    expect(byTestId(target, 'admin-questions-reorder-save')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('holds a navigation away from a changed order in a danger dialog; Cancel keeps the arrangement and focuses Save order, and confirming leaves', async () => {
+    const target = render();
+    await enterReorder(target);
+    const cancelled = vi.fn();
+    const away = new URL('/admin/jobs', window.location.href);
+    expect(mocks.navigationGuards).toHaveLength(1);
+    const guard = mocks.navigationGuards[0];
+
+    guard({ type: 'link', to: { url: away }, cancel: cancelled });
+    expect(cancelled).not.toHaveBeenCalled();
+
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    guard({ type: 'link', to: { url: away }, cancel: cancelled });
+    await settle();
+    expect(cancelled).toHaveBeenCalledTimes(1);
+    let dialog = openDialog()!;
+    expect(dialog.textContent).toContain(`${Q}.reorder.leaveTitle`);
+    expect(dialog.textContent).toContain(`${Q}.reorder.leaveBody`);
+    const cancel = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'common.cancel'
+    )!;
+    cancel.click();
+    await settle();
+    expect(openDialog()).toBeUndefined();
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder-save'));
+    expect(mocks.goto).not.toHaveBeenCalled();
+
+    guard({ type: 'link', to: { url: away }, cancel: cancelled });
+    await settle();
+    dialog = openDialog()!;
+    const confirm = byTestId(dialog, 'admin-questions-reorder-leave-confirm')!;
+    expect(confirm.textContent?.trim()).toBe(`${Q}.reorder.leaveConfirm`);
+    confirm.click();
+    await settle();
+    expect(mocks.goto).toHaveBeenCalledTimes(1);
+    expect(String(mocks.goto.mock.calls[0][0])).toBe(away.href);
+    const after = vi.fn();
+    guard({ type: 'link', to: { url: away }, cancel: after });
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  it('asks the browser before an unload only while the order is changed', async () => {
+    const target = render();
+    await enterReorder(target);
+    function unload(): boolean {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }
+    expect(unload()).toBe(false);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    expect(unload()).toBe(true);
+    byTestId(target, 'admin-questions-reorder-discard')!.click();
+    await settle();
+    expect(unload()).toBe(false);
   });
 });
