@@ -65,10 +65,11 @@ Severity: High (the voter can be left without a working control or the requireme
 | A33 | Testing | The E2E placeholder media 404, so the visibility spec never plays, and once media errors are reported every video question would send reports | Med | `perm-question-video.ts:37-39` | fix-in-221 | RESEARCH Pitfall 6: serve real tiny fixtures | 221-04 | open |
 | A34 | Autoplay | A gesture play with sound can still be rejected by policy | High | D-03; RESEARCH Pitfall 2 | fix-in-221 | Retry muted once, then fall back to the poster and play button | 221-10 | closed |
 | A35 | A11y | The caption toggle's label names the current state, not the action (`hideCaptions` shown while captions are hidden) | Low | `:788` | fix-in-221 | A toggle's label names what pressing it does | 221-09 | closed |
+| A36 | A11y / Controls | The control row's buttons (`bg-white/30`, white icon) fall below WCAG 1.4.11's 3:1 non-text contrast over white or light picture areas (1:1 over white), and the loop toggle's `bg-black/60` disc vanishes over black; found at the plan 221-14 UI review (`fitted-desktop`, `ratio-16x9-letterboxed`, `loop-paused`) | Med | `VideoControls.svelte`, `VideoLoopToggle.svelte`, `VideoPlayButton.svelte` | fix-in-221 | One treatment for all three: a `bg-black/60` disc inside a 2px white ring, so the ring holds against dark areas and the disc against light ones (worst case 3.45:1 at mid grey; the white icon on the disc at least 5.7:1); black and white literals, so both themes draw it alike; a two-tone focus indicator. Closed by `ab180cc09` (control row, play button) with `c7a43a885` (loop toggle) | 221-14 | closed |
 
 **Pitfall 5 mapping (PITFALLS.md Pitfall 5 → rows):** muted autoplay blocked in Low Power Mode with events still firing → A2; the swallowed rejection → A1; Chrome Media Engagement Index → A4; reduced motion and WCAG 2.2.2 → A5; `preload="auto"` data cost → A6; `saveData` being Chromium-only (and `prefers-reduced-data` unshipped) → A7; two elements versus one → A8.
 
-**Counts:** 35 rows. fix-in-221: 24 (A1-A3, A5, A6, A8-A19, A25-A27, A32-A35). fix-in-222: 6 (A20-A24, A29). accepted: 5 (A4, A7, A28, A30, A31).
+**Counts:** 36 rows. fix-in-221: 25 (A1-A3, A5, A6, A8-A19, A25-A27, A32-A36). fix-in-222: 6 (A20-A24, A29). accepted: 5 (A4, A7, A28, A30, A31).
 
 ## Decisions
 
