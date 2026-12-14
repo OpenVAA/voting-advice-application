@@ -2813,10 +2813,28 @@ describe('SupabaseAdminWriter', () => {
         ['OV102', 'reserved-label'],
         ['OV103', 'no-tenant-zone'],
         ['23505', 'host-taken'],
-        ['23514', 'invalid-locales'],
         ['XX000', 'failure']
       ])('answers %s as %s', async (code, type) => {
         mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(
+          writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'fi' })
+        ).resolves.toEqual({ type });
+      });
+
+      it.each([
+        [
+          'the locales check',
+          'new row for relation "projects" violates check constraint "projects_locales_check"',
+          'invalid-locales'
+        ],
+        [
+          'the host shape check',
+          'new row for relation "project_domains" violates check constraint "project_domains_host_shape_check"',
+          'invalid'
+        ],
+        ['no named constraint', 'x', 'invalid']
+      ])('answers 23514 naming %s as the matching outcome', async (_what, message, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '23514', message, details: null } });
         await expect(
           writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'fi' })
         ).resolves.toEqual({ type });

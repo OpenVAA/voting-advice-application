@@ -40,10 +40,10 @@ The outcomes and the codes they stand for (each method's TSDoc lists which of th
 | Outcome                    | Code                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------ |
 | `forbidden`                | `42501`                                                                        |
-| `invalid`                  | `22023`, or an address refused before any call                                 |
+| `invalid`                  | `22023`, any other `23514`, or an address refused before any call              |
 | `not-found`                | `P0002`                                                                        |
 | `duplicate` / `host-taken` | `23505` (an unclaimed invitation of the address, expired or not; a taken host) |
-| `invalid-locales`          | `23514`                                                                        |
+| `invalid-locales`          | `23514` naming `projects_locales_check`                                        |
 | `invalid-label`            | `OV101`                                                                        |
 | `reserved-label`           | `OV102`                                                                        |
 | `no-tenant-zone`           | `OV103`                                                                        |
