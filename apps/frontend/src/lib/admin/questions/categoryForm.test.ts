@@ -145,13 +145,14 @@ describe('parseCategoryForm', () => {
   });
 
   it('an election or constituency outside the project, or another entity type → unknownScope', () => {
-    for (const overrides of [
+    const cases: Array<Record<string, Array<string>>> = [
       { election_ids: [ELECTION_ID, FOREIGN_ID] },
       { constituency_ids: [FOREIGN_ID] },
-      { election_ids: [ELECTION_ID.toUpperCase()] },
+      { election_ids: [`${ELECTION_ID} `] },
       { entity_type: ['candidate', 'alliance'] },
       { entity_type: ['faction'] }
-    ]) {
+    ];
+    for (const overrides of cases) {
       expect(parseCategoryForm(fullForm(overrides), OPTIONS)).toMatchObject({
         type: 'invalid',
         errors: [{ field: 'scope', code: 'unknownScope' }]
