@@ -447,21 +447,25 @@ Source: `supabaseAdminWriter.ts:1138-1166` (`createQuestionCategory`) [VERIFIED:
 | A5 | PostgreSQL 17 outputs `float8` and `jsonb` numbers in shortest round-trip form, so keys survive PostgREST exactly | Pattern 6 | If not, a key read back could differ in the last bit; the diff then still produces a valid order (it compares, it does not hash), so the risk is cosmetic. The postgresql.org docs could not be reached from this session (network allowlist) |
 | A6 | `DataRoot.questions` category-first sorting has no consumer that relies on the flat order | Reader audit | The audit found none in `apps/frontend/src` or `packages/*/src`; tests in `packages/data` may need updated expectations |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Copy for the two refusals the UI-SPEC lacks (Pitfall 1).**
    - What we know: number `min === max` and ordinal "all values equal" break `@openvaa/data`. The approved `editor.errors.*` list has `minAboveMax` ("The smaller limit must not be above the larger.") and no flat-scale key.
    - What's unclear: whether the operator accepts two added `editor.*` keys, for example `editor.errors.rangeEmpty` and `editor.errors.scaleFlat`.
    - Recommendation: add them (seven locales, `editor.*` subtree, which the ownership note allows) and record the deviation in the plan. The alternative, refusing with the existing generic `editor.refused.invalid`, is less helpful.
+   - **RESOLVED:** 246-01 adds `editor.errors.rangeEmpty` and `editor.errors.scaleFlat` in seven locales as a recorded UI-SPEC deviation; 246-05 refuses both cases in browser and server validation.
 
 2. **How E2E gets an owned answered question (Pitfall 2).**
    - What we know: answers to drafts are refused for every writer. `voter-journey` is concurrent with `admin-questions`.
    - Options: (a) a short publish → answer → draft window in the fixture, which races `voter-journey` counts and is not acceptable unless proven invisible; (b) test "confirm writes" on a **base** answered question with a change no concurrent spec reads (for example a choice label in a project locale that no voter spec renders), restored and asserted by an `afterEach` hook like the 245 `sort_order` restore; (c) verify "confirm writes" on an owned question at the unit and pgTAP level only, and E2E-test D1 open and Cancel on a base question.
    - Recommendation: (b) if the planner can show which locales concurrent specs render; otherwise (c), stating why in the plan.
+   - **RESOLVED:** 246-12 takes option (b), a Danish choice label on a base answered question restored by `afterEach`, gated by its Task 1 locale audit (`verdict: option-b`; option (c) is its checkpointed fallback).
 
 3. **D1 `choiceLabel` on a filled-in translation (Pitfall 6).** Recommend treating "empty → text" in a locale as non-semantic, which is an operator ruling because the UI-SPEC is approved. Until ruled, implement the contract as written.
+   - **RESOLVED:** 246-06 implements the contract as written (an empty → text label counts as `choiceLabel`) and carries the ruling to the operator under "Items for the operator"; 246-15 lists it among the open operator items.
 
 4. **Migration number versus 247.** The next number on this branch is 00037. If 247 also appends one, the numbers are taken at merge in wave order. Recheck `origin/feat/voter-production-readiness` (locally it shows 00027 as its last) before the phase closes.
+   - **RESOLVED:** 246-01 records the number taken (`Migration: NNNNN` in `246-numbers.md`, 00037 expected) after checking every ref; 246-04 writes the migration under that number; 246-15 re-checks every ref, including 247's, before the full run.
 
 ## Environment Availability
 
