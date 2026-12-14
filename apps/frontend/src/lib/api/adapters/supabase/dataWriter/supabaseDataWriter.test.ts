@@ -4,6 +4,7 @@ import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { ROUTE } from '#lib/routes/index.ts';
 import { SupabaseDataWriter } from './supabaseDataWriter';
+import { mapRow } from '../utils/mapRow';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -1602,6 +1603,17 @@ describe('SupabaseDataWriter', () => {
       });
       expect(result?.entity.answers).toEqual({ q1: { value: 3 } });
       expect(result?.nominations).toBeUndefined();
+    });
+
+    it('names the columns it reads by hand as the shared column map names them', async () => {
+      setupContestantSession();
+      const row = { ...candidateRow(), sort_order: 7, subtype: 'independent' };
+      mockEntityRpcs(mockSupabase, { row: { data: row, error: null } });
+
+      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: false });
+
+      const expected = mapRow({ first_name: 'Test', last_name: 'Candidate', sort_order: 7, subtype: 'independent' });
+      expect(result?.entity).toMatchObject(expected);
     });
 
     /** The row the one-entity read answers with for the candidate `cand-1` of this adapter's project. */
