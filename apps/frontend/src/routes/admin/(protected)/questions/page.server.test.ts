@@ -123,6 +123,7 @@ describe('questions list load', () => {
       counts: null,
       elections: [],
       constituencies: [],
+      created: null,
       error: false
     });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
@@ -180,6 +181,22 @@ describe('questions list load', () => {
     ]);
     expect(mocks.getElectionData).toHaveBeenCalledWith({ locale: 'fi' });
     expect(mocks.getConstituencyData).toHaveBeenCalledWith({ locale: 'fi' });
+  });
+
+  it('names a just-created category from `created`, by its default-locale name', async () => {
+    expect((await runLoad(true, `?created=${CATEGORY_ID}`)).created).toEqual({ id: CATEGORY_ID, name: 'Economy' });
+  });
+
+  it('ignores a `created` that is absent, malformed or not one of the loaded categories', async () => {
+    for (const search of [
+      '',
+      '?created=',
+      '?created=not-a-uuid',
+      `?created=${QUESTION_ID}`,
+      `?created= ${CATEGORY_ID}`
+    ])
+      expect((await runLoad(true, search)).created).toBeNull();
+    expect((await runLoad(false, `?created=${CATEGORY_ID}`)).created).toBeNull();
   });
 
   it('a failed election or constituency read leaves the filters empty and keeps the list', async () => {
