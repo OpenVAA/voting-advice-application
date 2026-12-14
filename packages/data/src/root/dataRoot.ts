@@ -207,8 +207,13 @@ export class DataRoot extends Updatable {
     return this.getCollectionAsArray('organizationNominations');
   }
 
+  /**
+   * All questions, ordered by their category's position first and their own position second, so that the questions of one category are never interleaved with another's.
+   */
   get questions(): Collection<AnyQuestionVariant> {
-    return this.getCollectionAsArray('questions');
+    return this.getCollectionAsArray<'questions', Array<AnyQuestionVariant>>('questions').sort(
+      (a, b) => order(a.category, b.category) || order(a, b)
+    );
   }
 
   get questionCategories(): Collection<QuestionCategory> {
