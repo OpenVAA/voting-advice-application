@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the audit row: each opt-in or opt-out that changes the state writes one `contact.opt_in` row naming the caller, with `{opted_in}` in its details and no address anywhere in the rows this file writes.
 --
--- Section 3 asserts the recipients, `private.project_contact_recipients`: no API role executes it; it lists the opted-in admins in the order they opted in, then by user id; the explicit contact is not one of them; a project's list is its own; an admin whose last project-admin grant is deleted leaves the list and loses the opt-in, so an admin granted again is listed only after opting in again, while deleting another grant of theirs leaves the opt-in; an unconfirmed or placeholder address is left out.
+-- Section 3 asserts the recipients, `private.project_contact_recipients`: no API role executes it; it lists the opted-in admins in the order they opted in, then by user id; the explicit contact is not one of them; a project's list is its own; an admin whose last project-admin grant is deleted, or updated into another grant, leaves the list and loses the opt-in, so an admin granted again is listed only after opting in again, while deleting another grant of theirs leaves the opt-in; an unconfirmed or placeholder address is left out.
 --
 -- Section 4 asserts the public contact, `public.project_admin_contact`: the project's explicit `admin.email` when it passes the zod address rule, else NULL, a value that would inject mailto: parameters included, whoever has opted in; an unknown and a NULL id answer NULL; the service role reads it.
 --
@@ -28,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (100);
+  plan (102);
 
 SELECT
   create_test_data ();
@@ -677,6 +677,57 @@ SELECT
     ARRAY['contact_admin_a2@test.com', 'admin_a@test.com'],
     'CONTACT: after opting in again, the project admin is a recipient again'
   );
+
+-- A grant updated in place: an update that leaves it a project-admin grant on the project keeps the opt-in, one that turns it into another grant ends it.
+UPDATE public.grants
+SET
+  role = 'admin'
+WHERE
+  user_id = test_user_id ('admin_a')
+  AND scope = 'project'
+  AND target_id = test_id ('project_a')
+  AND role = 'admin';
+
+SELECT
+  is (
+    pg_temp.opt_ins (test_id ('project_a'), test_user_id ('admin_a')),
+    1::bigint,
+    'CONTACT: an update that leaves the grant a project-admin grant on the project keeps the opt-in'
+  );
+
+UPDATE public.grants
+SET
+  role = 'editor'
+WHERE
+  user_id = test_user_id ('admin_a')
+  AND scope = 'project'
+  AND target_id = test_id ('project_a')
+  AND role = 'admin';
+
+SELECT
+  is (
+    pg_temp.opt_ins (test_id ('project_a'), test_user_id ('admin_a')),
+    0::bigint,
+    'CONTACT: an update that turns the last project-admin grant into an editor grant ends the opt-in'
+  );
+
+UPDATE public.grants
+SET
+  role = 'admin'
+WHERE
+  user_id = test_user_id ('admin_a')
+  AND scope = 'project'
+  AND target_id = test_id ('project_a')
+  AND role = 'editor';
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  public.set_admin_contact_opt_in (test_id ('project_a'), true);
+
+SELECT
+  reset_role ();
 
 -- The second admin's address unconfirmed, then on the placeholder domain.
 UPDATE auth.users

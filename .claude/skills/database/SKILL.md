@@ -357,8 +357,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `contact.opt_in`) makes them a recipient of the project's support notifications and never
      publishes their address: `private.project_contact_recipients(project_id)` is the only reader of an
      admin's address, callable by the owner's definer code alone, and no public answer returns it. The
-     opt-in ends with the admin's last direct admin grant on the project (trigger
-     `end_admin_contact_opt_in` on `public.grants`). The opt-in has no UI; the admin writer's adapter
+     opt-in ends with the admin's last direct admin grant on the project, deleted or updated away
+     (trigger `end_admin_contact_opt_in` on `public.grants`). The opt-in has no UI; the admin writer's adapter
      method is its only caller. `89-admin-contact.test.sql`.
    - `create_project(account_id, name, default_locale, locales, subdomain)` (`510-tenancy-rpcs.sql`):
      how an account admin or a global admin creates a project. `42501` unless the caller holds
