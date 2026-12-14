@@ -23,6 +23,9 @@ interface MockedAdminClient {
   uploadPortrait: ReturnType<typeof vi.fn>;
   updateCandidateImage: ReturnType<typeof vi.fn>;
   setProjectOpenForVoters: ReturnType<typeof vi.fn>;
+  uploadBrandingAsset: ReturnType<typeof vi.fn>;
+  replaceAppCustomization: ReturnType<typeof vi.fn>;
+  removeBrandingObjects: ReturnType<typeof vi.fn>;
 }
 
 const mockState = vi.hoisted(() => {
@@ -46,7 +49,13 @@ vi.mock('../src/supabaseAdminClient', () => ({
       selectCandidatesForPortraitUpload: vi.fn(async () => []),
       uploadPortrait: vi.fn(async () => 'mock-path'),
       updateCandidateImage: vi.fn(async () => undefined),
-      setProjectOpenForVoters: vi.fn(async () => undefined)
+      setProjectOpenForVoters: vi.fn(async () => undefined),
+      uploadBrandingAsset: vi.fn(
+        async (_bytes: Uint8Array, ext: string) =>
+          `00000000-0000-0000-0000-000000000001/project/branding/${crypto.randomUUID()}.${ext}`
+      ),
+      replaceAppCustomization: vi.fn(async () => undefined),
+      removeBrandingObjects: vi.fn(async () => 0)
     };
     mockState.instance = instance;
     return instance;
@@ -68,7 +77,10 @@ function expectNothingWritten(): void {
     'uploadPortrait',
     'updateCandidateImage',
     'updateAppSettings',
-    'setProjectOpenForVoters'
+    'setProjectOpenForVoters',
+    'uploadBrandingAsset',
+    'replaceAppCustomization',
+    'removeBrandingObjects'
   ] as const) {
     expect(client[method], `${method} was not called`).not.toHaveBeenCalled();
   }
@@ -196,6 +208,9 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
     await writer.write(rows, template.externalIdPrefix ?? 'seed_', { templateName: name });
 
     expect(adminClient().updateAppSettings).toHaveBeenCalledTimes((rows.app_settings ?? []).length);
+    expect(adminClient().replaceAppCustomization).toHaveBeenCalledTimes(
+      (rows.app_settings ?? []).filter((row) => Object.hasOwn(row, 'customization')).length
+    );
   });
 
   it('covers a non-empty registry', () => {
