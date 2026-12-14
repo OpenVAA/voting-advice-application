@@ -63,6 +63,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [ ] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
 - [ ] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
+- [ ] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
 - [ ] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
 - [ ] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
 - [ ] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
@@ -77,6 +78,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | A | 260, 261, 262, 263, 264 | 260 and 261 are findings documents; 262 is schema, RPCs and `bootstrap.sql`; 263 the analytics relay (`api/usage`, `relay.ts`, `providers/posthog.ts`), reading the project through the existing single accessor that 265 later reroutes; 264 is `infra/` and `config.toml` only. | Only 262 appends a migration. 264's `config.toml` redirect entry and 262's bootstrap split touch different files. |
 | B | 265, 266, 267, 268 | 265 is `hooks.server.ts`, the root layout data, `dataProvider.ts`, the adapters and the server call sites; 266 is SQL plus `SupabaseAdminWriter`; 267 is `StoredSettingsSchema`, the settings type and the admin-contact readers; 268 the locale surfaces (Paraglide strategy, switcher, locale lists, zod checks, mail locale). | 266, 267 and 268 may each append a migration; numbers are taken at merge in that order. 265 and 268 both touch `hooks.server.ts` and the root layout's locale handling, and 265 and 267 both touch server settings readers; plans name the files each owns. |
 | C | 269, 270, 271, 272, 273 | 269 is `StaticSettings` and its readers; 270 the Edge Functions' `_shared/`; 271 the Admin route and navigation registries and a test fixture; 272 the OIDC authorize/callback routes and `infra/scripts`; 273 an E2E spec and the preflight. | 269's STATIC-04/05 wait on v2.20 BRAND-01/02; its other three requirements do not. 270 and 268's mail locale choice meet in `_shared/`; 270 owns the origin and sender only. 272 and 273 both touch E2E harness configuration for `host` mode; 273 owns the preflight. |
+| C′ | 270.1 | After 270 (its database, queue and form waves can start once 265 to 267 are done). | 270.1's notification sender is written on 270's per-project `_shared/` mailer; 273's spec gains its two-project ticket assertion. |
 | D | 274 | Needs every phase. | — |
 
 ## Phase Details
@@ -176,8 +178,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
   1a. With a project's analytics switch off, the relay sends nothing for that project, the page-view count included; a test sees an event sent with the switch on and none with it off.
   1b. A project's enabled-features list is written only by an account or global admin (a project admin is refused, pinned by pgTAP), and the LLM jobs refuse on the server when `llm` is absent, seen failing with the check removed. The default list keeps today's behaviour in `single` mode.
   2. `StoredSettingsSchema` and the settings type agree for every added key (a type-level test fails on drift), and a project that stores none of the new keys behaves exactly like the deployment default: the full E2E run in `single` mode is green with no fixture change.
-  3. Feedback, contact support and mail reply-to read one resolved admin contact: the project's explicit setting, else a project admin's address after that admin opted in, else the static `admin.email`.
-  4. A project admin's address reaches no anonymous client unless it is the published contact; a test reading the anon-visible settings and responses is seen failing on a planted leak. The phase closes on a green full E2E run.
+  3. Feedback, contact support and mail reply-to read one resolved admin contact: the project's explicit setting, else the static `admin.email`. A project admin's opt-in is recorded and makes the admin a recipient of support-ticket notifications (Phase 270.1); their address is never published (operator, 2026-12-14).
+  4. No project admin's address, opted in or not, reaches an anonymous client or a project editor through any public answer; a test reading the anon-visible settings and responses is seen failing on a planted leak. The phase closes on a green full E2E run.
 **Plans**: 9 plans (written at the ★ of `267-OPERATOR-ROUND.md`)
 - [ ] 267-01-PLAN.md — app-shared contract: the analytics switch and modes, `mail.senderName`, `admin.email` in the stored schema and the type; feature, display-name and mode vocabularies; the type-level parity test (wave 1)
 - [ ] 267-02-PLAN.md — `projects.features`, `default_features` `{llm}`, `set_project_features` and `project_features`, audited; migration 00032 created; pgTAP 88 (wave 2)
@@ -224,6 +226,49 @@ A wave's phases have no dependency on each other and can run at the same time. A
   4. Every mail send, Edge Function call and frontend server log line that serves a project carries the project id in a structured field; a test shows a send for each of two projects logged with its own project, and the guide names one way to read per-project figures (a Supabase log drain or the relay's stamped events). The phase closes on a green full E2E run.
 **Plans**: TBD
 
+### Phase 270.1: Support Tickets (INSERTED)
+**Goal**: A voter, a contestant (signed in or not) and an admin can ask for help from inside the app without leaving it. The request becomes a support ticket that carries who, where and what went wrong, and project admins work through tickets as they do pending tasks. The admins who opted in are told by mail without their address ever reaching a user. When the app itself is failing, the user's typed message is never lost: it survives a reload and is carried into the fallback email.
+**Depends on**: Phase 265 (the support writer takes the request's project), Phase 266 (the pending-task envelope, the audit writer, typed refusals), Phase 267 (the opt-ins, `private.project_contact_recipients`, the explicit contact, `mail.senderName`), Phase 270 (per-project mail sending; SUP-04's notification is the last wave and waits for it and the `akita-ship-wip` rebase); Phase 268 softly (notification locale)
+**Requirements**: SUP-01, SUP-02, SUP-03, SUP-04, SUP-05, SUP-06, SUP-07, SUP-08, SUP-09, SUP-10
+**Research**: `.planning/research/multi-tenant/SUPPORT-TICKETS-AUDIT.md` (the feedback and contact-support audit, the draft requirements, open questions with ★ answers, and a plan sketch)
+**Success Criteria** (what must be TRUE):
+  1. **Filing and recording.**
+     - An anonymous voter and a signed-in contestant each file a ticket from the support form. It appears in the Admin App's Support page with its project, app, route id, locale, build and category, and for the contestant with the user and the entity.
+     - pgTAP shows that a user id in the body is ignored and that an entity the caller holds no grant on is not recorded. Each check is seen failing with its guard removed.
+  2. **Write limits.**
+     - Past the per-caller limit, past the per-project ceiling, with an over-long message or into an archived project, the RPC answers a coded refusal and writes nothing.
+     - `anon` and `authenticated` can neither insert into nor select from the table directly.
+     - pgTAP covers each case, and the limit is seen failing when removed.
+  3. **Notification.**
+     - Filing a ticket in a project with two opted-in admins, one admin who has not opted in and one revoked admin delivers exactly two messages in Mailpit, each with a single recipient and the ticket's details.
+     - A second delivery attempt for the same ticket sends nothing.
+     - A ticket in a project with no recipient sends nothing and stays open.
+  4. **No address leak.**
+     - Read as `anon` and as the reporter, these hold no opted-in admin's address: the settings, every RPC answer, the form's response, the HTML of the Voter App, the contestant login and Help pages and the error page, every `mailto:` href, and the headers of the notification mail.
+     - The test is seen failing against a planted resolver that publishes the opt-in.
+  5. **The message survives failure.** With the ticket write blocked (aborted, 500, and slower than the timeout):
+     - the typed text stays in the form and can be selected;
+     - retry files it once;
+     - Copy copies exactly the text;
+     - the `mailto:` goes to the explicit contact or the static `admin.email`, and its body begins with the typed text;
+     - a reload keeps the draft;
+     - a message longer than the link's budget is announced as shortened, with the copy offered;
+     - a `getEmailUrl` call with a 3,000-character URL returns, and the unit test is seen hanging or red before the fix.
+  6. **The queue.**
+     - The Support page lists, searches, pages, and bulk-resolves tickets.
+     - A user without `feedback.read` is refused, and one without `feedback.manage` sees no action.
+     - `admin_support_tickets_across` is pinned equal to the per-project call for one project.
+     - Every resolve leaves an address-free audit row.
+  7. **Entry points and quality.**
+     - The support form is reachable from the error page, the contestant and admin sign-in and email-sent screens, the Help page and the Voter App's navigation.
+     - Every new string exists in all seven locales.
+     - The axe gate passes on the form's default, sent and error states.
+     - The feedback fixes of SUP-10 each have a test seen failing before the fix.
+  8. **Two projects.** A ticket filed in one project is invisible in the other's queue and notifies only its own admins. That assertion is added to Phase 273's spec, or, if 273 has closed, to this phase's own two-project pgTAP.
+
+  The phase closes on a green full E2E run.
+**Plans**: TBD
+
 ### Phase 271: Downstream Contract and Seams
 **Goal**: A downstream repository can add its multi-project Admin UI on top of this repository without patching any upstream file, and the upstream notices when it breaks that promise.
 **Depends on**: Phase 265 (project resolution the selection seam plugs into), Phase 266 (the admin-writer methods the fixture calls)
@@ -252,13 +297,13 @@ A wave's phases have no dependency on each other and can run at the same time. A
 **Requirements**: RES-05
 **Success Criteria** (what must be TRUE):
   1. The E2E preflight holds in both modes: in `host` mode it proves the host resolves to the seeded project, and it aborts naming both ids when it does not.
-  2. A two-project spec in `host` mode, under concurrent requests, shows that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects.
+  2. A two-project spec in `host` mode, under concurrent requests, shows that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects, and a support ticket filed in one project is invisible in the other's queue and notifies only its own admins (Phase 270.1).
   3. The spec is seen failing against a planted leak (for example an unkeyed module cache), and is green without it. The phase closes on a green full E2E run in `single` mode with the two-project spec green.
 **Plans**: TBD
 
 ### Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs
 **Goal**: The milestone is documented, proven green, and proven harmless to an existing single-project deployment.
-**Depends on**: Phase 260, Phase 261, Phase 262, Phase 263, Phase 264, Phase 265, Phase 266, Phase 267, Phase 268, Phase 269, Phase 270, Phase 271, Phase 272, Phase 273
+**Depends on**: Phase 260, Phase 261, Phase 262, Phase 263, Phase 264, Phase 265, Phase 266, Phase 267, Phase 268, Phase 269, Phase 270, Phase 270.1, Phase 271, Phase 272, Phase 273
 **Requirements**: CLOSE-01, CLOSE-02, CLOSE-03
 **Success Criteria** (what must be TRUE):
   1. The deployment guide documents both resolution modes, adding a subdomain project, the per-deployment bootstrap, the central callback and the downstream contract; the `database`, `components` and Edge Function skill text changed by this milestone is updated (each earlier phase updates its own in the same commits; this phase checks none is missing).
@@ -284,10 +329,11 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | EDGE, OBS | EDGE-01, EDGE-02, EDGE-03, OBS-01 | 270 |
 | SEAM | SEAM-01, SEAM-02, SEAM-03 | 271 |
 | INFRA | INFRA-04, INFRA-05 | 272 |
+| SUP | SUP-01 to SUP-10 | 270.1 |
 | RES | RES-05 | 273 |
 | CLOSE | CLOSE-01, CLOSE-02, CLOSE-03 | 274 |
 
-47 of 47 v1 requirements mapped, each to exactly one phase.
+57 of 57 v1 requirements mapped, each to exactly one phase.
 
 ## Research flags for planning
 

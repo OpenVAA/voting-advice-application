@@ -54,7 +54,7 @@ Every user interface for these affordances is built downstream, in the private `
 
   The mode is one setting, and a deployment that does not set it behaves exactly as before.
 - [ ] **RES-02**: Every server and browser read and write uses the request's project:
-  - `hooks.server.ts`, the root layout data, every adapter (data provider, data writer, admin writer, feedback writer, image upload), `requireAdminIdentity`, the OIDC callback and `data-project-id`.
+  - `hooks.server.ts`, the root layout data, every adapter (data provider, data writer, admin writer, feedback writer, support writer, image upload), `requireAdminIdentity`, the OIDC callback and `data-project-id`.
   - Outside the resolution module, no code reads `PUBLIC_PROJECT_ID`, and a guard fails if any does.
 - [ ] **RES-03**: In `host` mode, the public origin is the request's own: adapter-node's `HOST_HEADER`/`PROTOCOL_HEADER`, trusted only behind the deployment's proxy, replace the fixed `ORIGIN`.
   - The OIDC `redirect_uri`, the analytics same-origin check and the identity-provider route all use the tenant's origin.
@@ -79,7 +79,7 @@ Every user interface for these affordances is built downstream, in the private `
   - Every mail send, every Edge Function call and every frontend server log line that serves a project carries the project id in a structured field.
   - The guide documents one way to read them per project: a Supabase log drain, or the events the analytics relay already stamps (ANL-01).
   - A test shows a mail send for each of two projects is logged with its own project.
-- [ ] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to.
+- [ ] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to. The reply-to is never an opted-in admin's address (a Reply-To header is shown to every recipient).
 
 ### Tenancy data model and lifecycle (TEN)
 
@@ -171,12 +171,11 @@ AUDIT § 11.
 
 - [ ] **STATIC-01**: Each project resolves its admin contact in this order:
   1. an explicit project setting;
-  2. a project admin user's address, after that admin opts in;
-  3. the static `admin.email`.
+  2. the static `admin.email`.
 
-  Mail sent to the contact (feedback, contact support) is copied to every project admin who has opted in.
+  A project admin may opt in; the opt-in is recorded and makes the admin a recipient of support-ticket notifications (SUP-04). An opted-in admin's address is never published (operator's answer to 267 Q2, 2026-12-14; it replaced "a project admin user's address, after that admin opts in" and "mail sent to the contact is copied to every project admin who has opted in").
 
-  Every consumer reads the resolved value: feedback, contact support, mail reply-to. A project admin's address reaches no anonymous client unless it is the published contact.
+  Every consumer reads the resolved value: feedback, contact support, mail reply-to. No project admin's address reaches an anonymous client or a project editor through any public answer.
 - [ ] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
 - [ ] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
 - [ ] **STATIC-04**: The static `colors` are only the default theme.
@@ -236,6 +235,63 @@ AUDIT § 11.
   6. privacy and consent.
 
   It recommends an option for item 4 with a size and priority, and is reviewed by the operator. It includes no implementation.
+
+### Support tickets (SUP)
+
+- [ ] **SUP-01**: A support ticket is stored per project, written only through one RPC that the anonymous and the signed-in roles may call, and refused for an archived project:
+  - the server sets the project, the time, the status `open` and, for a signed-in caller, the user (`auth.uid()`). It never takes them from the body;
+  - an entity is recorded only when the caller holds a grant on it, and is dropped otherwise;
+  - the client's context (SUP-08) is validated against a closed vocabulary and capped in size;
+  - no API role can read or write the table directly.
+- [ ] **SUP-02**: An anonymous write cannot be used to flood the queue, the admins' mailboxes or third parties:
+  - a per-caller limit keyed by `private.client_address_bucket`;
+  - a per-project hourly ceiling;
+  - length caps;
+  - a honeypot field and a minimum fill time;
+  - no mail is ever sent to an address the user typed;
+  - no answer says whether a typed address has an account.
+- [ ] **SUP-03**: Admins handle tickets as they handle pending tasks:
+  - `admin_support_tickets(p_project_id, …)` and `admin_support_tickets_across(p_project_ids, …)` answer one page oldest first with the pending-task envelope (`rows`, `total`, the working set, `may_resolve`), gated on `feedback.read`;
+  - one resolve RPC closes, reopens or marks spam in bulk under `feedback.manage`, comparing a row version;
+  - every resolve is audited without an address;
+  - the admin writer has typed methods and typed refusals;
+  - the Admin App has one single-project Support page built from the pending-tasks components. Any multi-project view stays downstream.
+- [ ] **SUP-04**: When a ticket is filed, every project admin who has opted in, and the project's explicit contact if set, receives one notification mail with the ticket's details and a link to it in the Admin App:
+  - each recipient gets their own message;
+  - the mail is sent from the deployment sender with the project's display name;
+  - it is sent at most once per ticket;
+  - a project with no recipient sends nothing, and the ticket waits in the queue.
+- [ ] **SUP-05**: An opted-in admin's address never reaches a user:
+  - not in the settings, an RPC answer, the page HTML, a `mailto:` link, a form response, or a header of any mail sent to anyone else;
+  - the `mailto:` fallback goes only to the project's explicit contact or the static `admin.email`.
+- [ ] **SUP-06**: One support form replaces the `mailto:` as the primary action of every contact-support entry point. It is added to the error page, the contestant and admin sign-in, forgot-password and email-sent screens, and the Voter App's navigation:
+  - it works anonymously and signed in;
+  - it shows the user the context it will send;
+  - it answers with a ticket reference;
+  - it passes the WCAG 2.1 AA axe gate in each state;
+  - it ships in all seven locales.
+- [ ] **SUP-07**: The user never has to retype their message:
+  - the draft is kept per project in session storage until a ticket is filed;
+  - when filing fails or times out, the text stays editable and selectable, with a retry, a copy button, and a `mailto:` whose body starts with the message and ends with a compact context;
+  - truncation is never silent;
+  - the `mailto:` builder always terminates;
+  - the form works on the error page and when the app's data could not be read.
+- [ ] **SUP-08**: A ticket's context is a closed vocabulary (§ 2.10):
+  - it never holds the page's full URL or query, a cookie or token, a voter's answers or matches, or an IP address;
+  - client errors are attached only in the client error reporter's scrubbed form.
+- [ ] **SUP-09**: Ticket personal data has a stated lifetime:
+  - the message, the reply address, the user agent and the context of a resolved ticket are erased after the retention period;
+  - holders of `feedback.manage` can delete a ticket;
+  - the privacy text says what a ticket holds and for how long.
+- [ ] **SUP-10**: The feedback form's defects found by the audit are fixed:
+  - a press after sending does not send again;
+  - a failed send is reported at once, in a live region;
+  - sending does not navigate;
+  - the error state keeps the text copyable and includes the rating in the fallback;
+  - the popup has its own accessible name;
+  - the feedback columns are capped;
+  - feedback no longer stores the full URL;
+  - the dead `/api/feedback` route is gone once SRV-1 is on the base.
 
 ### Close (CLOSE)
 
@@ -299,7 +355,7 @@ AUDIT § 11.
 
 ## Traceability
 
-Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07) and by the rulings on it (RES-06, OBS-01) and on Phase 260 (CFG-04, CFG-05): 47 of 47 v1 requirements mapped, each to exactly one phase.
+Filled in by the roadmap (2026-12-13), and extended by the verification review of the same day (TEN-06, ACC-07) and by the rulings on it (RES-06, OBS-01) and on Phase 260 (CFG-04, CFG-05): 57 of 57 v1 requirements mapped, each to exactly one phase (SUP-01 to SUP-10 added 2026-12-14 with Phase 270.1).
 
 | Requirement | Phase | Status |
 |---|---|---|
@@ -347,6 +403,16 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | SEAM-02 | Phase 271 | Pending |
 | SEAM-03 | Phase 271 | Pending |
 | IDP-01 | Phase 261 | Complete |
+| SUP-01 | Phase 270.1 | Pending |
+| SUP-02 | Phase 270.1 | Pending |
+| SUP-03 | Phase 270.1 | Pending |
+| SUP-04 | Phase 270.1 | Pending |
+| SUP-05 | Phase 270.1 | Pending |
+| SUP-06 | Phase 270.1 | Pending |
+| SUP-07 | Phase 270.1 | Pending |
+| SUP-08 | Phase 270.1 | Pending |
+| SUP-09 | Phase 270.1 | Pending |
+| SUP-10 | Phase 270.1 | Pending |
 | CLOSE-01 | Phase 274 | Pending |
 | CLOSE-02 | Phase 274 | Pending |
 | CLOSE-03 | Phase 274 | Pending |
