@@ -39,12 +39,12 @@ v2.21 (`origin/feat/admin-content-editing`) changes `lint-schema.mjs`. Phase 252
 
 ## Resolution (phase 254, 2026-12-14)
 
-Plan 254-03 Task 1, commit `880f93857`.
+Plan 254-03 Task 1, commits `880f93857` (resolver, notice and blank-value error) and `748ea37fd` (the cannot-connect message names the target, not the whole URL).
 
 - `apps/supabase/scripts/lib/databaseUrl.mjs` exports `resolveDatabaseUrl(env)`, which returns `{ url, notice }`. `lint-schema.mjs` calls it in place of the old `||` default and prints the notice on stderr before the first query.
 - **Unset:** the script lints the local stack's database (`127.0.0.1:54322/postgres`) and prints `DATABASE_URL is unset; linting the local stack's database at 127.0.0.1:54322/postgres`.
 - **Set but blank** (empty or whitespace): the script exits 1 with a message that names `DATABASE_URL`, and it contacts no database. Checked by hand with `DATABASE_URL= node apps/supabase/scripts/lint-schema.mjs`, which exits 1.
-- **Set:** the URL is used unchanged, and the notice names its `host:port/database`. The user and password never appear in the notice.
+- **Set:** the URL is used unchanged, and the notice names its `host:port/database`. The user and password never appear in the notice or in the cannot-connect message, which printed the whole URL before.
 - **Red then green:** `apps/supabase/scripts/databaseUrl.test.ts` (5 cases: unset, three blank values, set) was red with the module missing and is green.
 - **Why the default stays:** CLAUDE.md documents `yarn db:lint:sql` as connecting to `127.0.0.1:54322` by default. `scripts/stack-slot.sh exec` exports `DATABASE_URL` only when the checkout has a slot, so CI and the shared stack run with it unset. Warning with the target's name fits that use better than throwing, so CLAUDE.md and the CI step are unchanged.
 - **Branch overlap:** v2.21 and multi-tenant change this file at the allow-lists (around line 46). This edit touches only the import block and the old line 28.
