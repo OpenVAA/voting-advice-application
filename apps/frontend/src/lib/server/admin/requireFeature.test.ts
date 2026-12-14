@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { log } from '@openvaa/app-shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { featureEnabled, requireFeatureAction } from './requireFeature';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 
@@ -25,6 +26,10 @@ beforeEach(() => {
   writerMocks.getEnabledFeatures.mockReset();
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('featureEnabled', () => {
   it.each<[EnabledFeaturesOutcome, string]>([
     [{ type: 'ok', features: ['llm'] }, 'enabled'],
@@ -38,9 +43,19 @@ describe('featureEnabled', () => {
     await expect(featureEnabled(SOURCE, 'llm')).resolves.toBe(verdict);
   });
 
-  it('answers unknown when the read throws', async () => {
+  it('answers unknown when the read throws, and logs why', async () => {
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
     writerMocks.getEnabledFeatures.mockRejectedValue(new Error('network'));
     await expect(featureEnabled(SOURCE, 'llm')).resolves.toBe('unknown');
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith('featureEnabled: the feature list could not be read', { reason: 'network' });
+  });
+
+  it('logs nothing when the list is read', async () => {
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    writerMocks.getEnabledFeatures.mockResolvedValue({ type: 'ok', features: [] });
+    await featureEnabled(SOURCE, 'llm');
+    expect(error).not.toHaveBeenCalled();
   });
 });
 

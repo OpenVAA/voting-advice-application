@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { FeatureKeyword } from '@openvaa/app-shared';
@@ -16,7 +17,7 @@ type FeatureActionFailure = { type: 'error'; error: string };
  * @param source.fetch - The request-scoped `fetch`.
  * @param source.locals - The request's `event.locals`, carrying its client.
  * @param keyword - The feature keyword.
- * @returns `enabled` or `disabled`, or `unknown` when the list was refused or could not be read.
+ * @returns `enabled` or `disabled`, or `unknown` when the list was refused or could not be read. A read that throws is logged with its message.
  */
 export async function featureEnabled(
   { fetch, locals }: { fetch: Fetch; locals: App.Locals },
@@ -26,7 +27,11 @@ export async function featureEnabled(
     const outcome = await createAdminWriter({ fetch, locals }).getEnabledFeatures();
     if (outcome.type !== 'ok') return 'unknown';
     return outcome.features.includes(keyword) ? 'enabled' : 'disabled';
-  } catch {
+  } catch (e) {
+    // The message alone: the read carries no address, and the thrown value is not logged whole.
+    log.error('featureEnabled: the feature list could not be read', {
+      reason: e instanceof Error ? e.message : String(e)
+    });
     return 'unknown';
   }
 }
