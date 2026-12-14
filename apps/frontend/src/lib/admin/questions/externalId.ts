@@ -12,7 +12,7 @@ const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
 const RANDOM_LENGTH = 10;
 
 /**
- * A new external id for a category, from `crypto.getRandomValues`, which needs no secure context.
+ * A new external id for a category, drawn from the Web Crypto random source, which needs no secure context.
  * @returns An id matching {@link CATEGORY_EXTERNAL_ID_PATTERN}.
  */
 export function generateCategoryExternalId(): string {
