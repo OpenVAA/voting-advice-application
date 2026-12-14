@@ -30,6 +30,7 @@ import type { AdminLoginPageFixture } from '../../fixtures/admin/adminLoginPage.
  * - A mailed link, followed by the browser, ends on the confirm page's address with the link's token and type, and Continue there signs the user in.
 - Continue pressed while the page's scripts are still held back, before it has hydrated, posts nothing; pressed once it has, it signs the user in.
 - In a browser without JavaScript the page shows one Continue, a plain submit of the same form, and pressing it signs the user in.
+ * - When the page's scripts fail to load, Continue posts the form itself, and the post signs the user in.
  *
  * Neither the Admin App's home nor its contestant list names an account, so the account a browser is signed in to is read from its session cookie.
  *
@@ -352,8 +353,7 @@ test.describe('a mailed link on the confirm page', () => {
     const continueButton = page.getByTestId(testIds.auth.confirm.continue);
     await expect(continueButton).toBeVisible();
     expect(await hasHydrated(page), 'the page had hydrated when Continue was pressed').toBe(false);
-    // Dispatched rather than clicked, because a click waits until the button is enabled and a person's press does not.
-    await continueButton.dispatchEvent('click');
+    await continueButton.click();
     delayScripts = false;
 
     await expect
@@ -368,6 +368,41 @@ test.describe('a mailed link on the confirm page', () => {
     await authConfirmPage.pressContinue();
 
     await expectContestantListSignedInAs(page, adminContestantsList, user.email);
+    expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
+  });
+
+  test('when the page scripts fail to load, Continue posts the form itself and signs in', async ({
+    page,
+    invitationFlow
+  }) => {
+    const user = await invitationFlow.createUserWithPassword({ acceptTermsOfUse: true });
+    await invitationFlow.seedProjectInvitation('editor', user.email, { confirmEntity: true });
+    const request = await invitationFlow.askForLink({ email: user.email, locale: 'en' });
+    expect(request.outcome, 'the link request handed a mail over').toBe('sent');
+    const link = await invitationFlow.signInLinkToOpen(user.email, { locale: 'en' });
+
+    let blockScripts = true;
+    let blockedScripts = 0;
+    await page.route('**/*', async (route) => {
+      if (blockScripts && route.request().resourceType() === 'script') {
+        blockedScripts += 1;
+        await route.abort();
+        return;
+      }
+      await route.fallback();
+    });
+
+    await page.goto(link);
+    const continueButton = page.getByTestId(testIds.auth.confirm.continue);
+    await expect(continueButton).toBeVisible();
+    expect(blockedScripts, 'script requests refused').toBeGreaterThan(0);
+    expect(await hasHydrated(page), 'the page hydrated with its scripts refused').toBe(false);
+
+    await continueButton.click();
+    blockScripts = false;
+
+    await expect(page).toHaveURL(new RegExp(`${contestantListAddress()}$`), { timeout: ADMIN_LOGIN_REDIRECT_TIMEOUT });
+    expect(await signedInAddress(page), 'the account the browser is signed in to').toBe(user.email);
     expect(await invitationFlow.grantRowsOf(user.email)).toEqual([invitationFlow.projectGrant('editor')]);
   });
 

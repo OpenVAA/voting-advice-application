@@ -8,7 +8,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
 - The sentence under the title says what Continue does for the link's type.
 - In a browser that is signed in, a notice says so and that continuing signs that account out, and Cancel, a link beside Continue, leads back to that account's app. The notice names no account: the page cannot know whose the link is until it is verified.
 - A second press while a post runs sends nothing.
-- Continue is disabled until the page has hydrated, so a press the browser would post itself spends nothing. Without JavaScript it is hidden, and a plain submit of the same form, rendered only for such a browser, takes its place.
+- Continue is never disabled. Until the page has hydrated, a script in the head (`earlySubmitGuard.ts`) cancels the post the browser would make itself, so an early press spends nothing; when the page's scripts fail to load or to start, or JavaScript is off, the browser's own post goes through.
 
 -->
 
@@ -18,6 +18,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   import { Button } from '#lib/components/button/index.ts';
   import { t } from '#lib/i18n/index.ts';
   import { enhance } from '$app/forms';
+  import { EARLY_SUBMIT_GUARD_SCRIPT, GUARDED_FORM_ATTRIBUTE, HYDRATED_FORM_ATTRIBUTE } from './earlySubmitGuard';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -35,7 +36,7 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
 
   let submitting = $state(false);
 
-  /** Whether the page has hydrated, so that a submit goes through `enhance`. */
+  /** Whether the page has hydrated, so that a submit goes through `enhance` and the head's guard lets it through. */
   let hydrated = $state(false);
   onMount(() => {
     hydrated = true;
@@ -57,6 +58,10 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
   }
 </script>
 
+<svelte:head>
+  {@html EARLY_SUBMIT_GUARD_SCRIPT}
+</svelte:head>
+
 <main class="bg-base-300 flex min-h-dvh w-full flex-col">
   <MainContent title={t('authConfirm.title')} data-testid="auth-confirm-page" data-type={data.type}>
     <p class="text-center">{t(INTRO[data.type])}</p>
@@ -65,7 +70,11 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
       <p class="mt-md text-center font-bold" data-testid="auth-confirm-signed-in">{t('authConfirm.signedIn')}</p>
     {/if}
 
-    <form id={formId} method="POST" use:enhance={handleSubmit}>
+    <form
+      id={formId}
+      method="POST"
+      use:enhance={handleSubmit}
+      {...{ [GUARDED_FORM_ATTRIBUTE]: '', [HYDRATED_FORM_ATTRIBUTE]: hydrated ? '' : undefined }}>
       <input type="hidden" name="token_hash" value={data.tokenHash} />
       <input type="hidden" name="type" value={data.type} />
       {#if data.next}
@@ -79,13 +88,8 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
         form={formId}
         variant="main"
         text={t('authConfirm.continue')}
-        disabled={!hydrated}
         loading={submitting}
-        class="noscript:hidden"
         data-testid="auth-confirm-continue" />
-      <noscript>
-        <Button type="submit" form={formId} variant="main" text={t('authConfirm.continue')} />
-      </noscript>
       {#if data.signedIn}
         <Button href={data.cancelRoute} text={t('authConfirm.cancel')} data-testid="auth-confirm-cancel" />
       {/if}
