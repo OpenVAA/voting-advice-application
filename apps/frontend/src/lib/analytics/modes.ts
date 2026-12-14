@@ -1,14 +1,7 @@
-/** The consent modes a deployment can run in: `gated` asks the visitor before any event other than the pageview is sent, `free` sends without asking and keeps no visit id on sensitive events. */
-export const CONSENT_MODES = ['gated', 'free'] as const;
+import type { ConsentMode, VisitIdMode } from '@openvaa/app-shared';
 
-/** One of {@link CONSENT_MODES}. */
-export type ConsentMode = (typeof CONSENT_MODES)[number];
-
-/** The visit-id modes a deployment can run in: `memory` keeps one visit id in memory for the life of the page, `none` sends no visit id at all. */
-export const VISIT_ID_MODES = ['memory', 'none'] as const;
-
-/** One of {@link VISIT_ID_MODES}. */
-export type VisitIdMode = (typeof VISIT_ID_MODES)[number];
+export type { ConsentMode, VisitIdMode } from '@openvaa/app-shared';
+export { CONSENT_MODES, VISIT_ID_MODES } from '@openvaa/app-shared';
 
 /** The apps an event can belong to. */
 export const ANALYTICS_APPS = ['voter', 'contestant', 'admin'] as const;
