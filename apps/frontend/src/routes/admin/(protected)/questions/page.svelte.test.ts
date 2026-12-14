@@ -1,10 +1,13 @@
 /**
  * The questions list page, mounted for real against fake contexts: the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
+ *
+ * Publishing: one toggle per question row and per category header whose label and icon follow the state; a draft that is not ready keeps a focusable, disabled Publish described by its readiness line; a question's outcome announced after the list reloads with focus kept on the toggle, or moved to the category heading when a filter takes the question out of the list; refusals in an alert banner; the category dialogs stating their consequence, posting the change, and keeping a refusal inside the dialog; axe clean with the toggles and with each dialog open.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EMPTY_QUESTION_LIST_QUERY } from '#lib/admin/questions/listQuery.ts';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
@@ -22,7 +25,12 @@ const context = {
   }
 };
 
-const mocks = vi.hoisted(() => ({ goto: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  goto: vi.fn(),
+  invalidateAll: vi.fn(async () => undefined),
+  /** The enhance callback of each enhanced form, and the form. */
+  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
+}));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -30,9 +38,16 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));
-vi.mock('$app/navigation', () => ({ goto: mocks.goto, invalidateAll: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: mocks.goto, invalidateAll: mocks.invalidateAll }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/questions') } }));
-vi.mock('$app/forms', () => ({ applyAction: vi.fn(), enhance: () => ({ destroy: () => undefined }) }));
+vi.mock('$app/forms', () => ({
+  applyAction: vi.fn(),
+  deserialize: (text: string) => JSON.parse(text),
+  enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
+    mocks.enhanced.push({ form, submit });
+    return { destroy: () => undefined };
+  }
+}));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -102,15 +117,26 @@ interface PageInput {
 }
 
 let teardown: Array<() => void> = [];
+let restoreDialogs: () => void;
+
+beforeAll(() => {
+  restoreDialogs = polyfillDialogs();
+});
+
+afterAll(() => restoreDialogs());
 
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.goto.mockClear();
+  mocks.invalidateAll.mockClear();
+  mocks.enhanced.length = 0;
+  vi.unstubAllGlobals();
 });
 
-function render(input: PageInput = {}): HTMLElement {
-  const data = {
+/** The page's data for an input. */
+function dataOf(input: PageInput = {}) {
+  return {
     query: { ...EMPTY_QUESTION_LIST_QUERY, ...input.query },
     categories: input.categories ?? CATEGORIES,
     questions: input.questions ?? QUESTIONS,
@@ -119,8 +145,16 @@ function render(input: PageInput = {}): HTMLElement {
     constituencies: input.constituencies ?? [],
     error: input.error ?? false
   };
+}
+
+/** The page's props, reactive, so a test can replace the data as a reload would. */
+let props: { data: ReturnType<typeof dataOf> } = { data: dataOf() };
+
+function render(input: PageInput = {}): HTMLElement {
+  const reactive = $state({ data: dataOf(input) });
+  props = reactive;
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, { target, props: { data } as never });
+  const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);
@@ -167,13 +201,10 @@ describe('the questions list page', () => {
       'admin-questions-add-category',
       'admin-questions-reorder',
       'admin-questions-category-edit',
-      'admin-questions-category-visibility',
       'admin-questions-category-delete',
-      'admin-questions-row-visibility',
       'admin-questions-row-delete'
     ])
       expect(byTestId(target, id)).toBeNull();
-    expect(target.querySelectorAll('[data-testid="admin-questions-table"] button').length).toBe(0);
   });
 
   it('offers the answered-by, category-type and status filters, each with Any first, and Apply', () => {
@@ -294,5 +325,249 @@ describe('the questions list page', () => {
     expect(alert?.getAttribute('role')).toBe('alert');
     expect(sectionIds(target)).toEqual(['ca', 'cb']);
     expect(target.textContent).toContain(`${Q}.answers.unavailable`);
+  });
+});
+
+/** The question rows' toggles by question id. */
+function rowToggle(root: ParentNode, id: string): HTMLButtonElement {
+  const toggle = root.querySelector<HTMLButtonElement>(
+    `[id="${id}-visibility"][data-testid="admin-questions-row-visibility"]`
+  );
+  if (!toggle) throw new Error(`no toggle for ${id}`);
+  return toggle;
+}
+
+function categoryToggle(root: ParentNode, id: string): HTMLButtonElement {
+  const toggle = root.querySelector<HTMLButtonElement>(
+    `[data-category-id="${id}"] [data-testid="admin-questions-category-visibility"]`
+  );
+  if (!toggle) throw new Error(`no category toggle for ${id}`);
+  return toggle;
+}
+
+/** Submit a question's toggle through its enhance callback with the answer, the update replacing the data. */
+async function submitToggle(
+  id: string,
+  result: unknown,
+  next?: PageInput
+): Promise<{ update: ReturnType<typeof vi.fn> }> {
+  const entry = mocks.enhanced.find(
+    ({ form }) => form.querySelector<HTMLInputElement>('input[name="id"]')?.value === id
+  );
+  if (!entry) throw new Error(`no enhanced form for ${id}`);
+  const update = vi.fn(async () => {
+    if (next) props.data = dataOf(next);
+  });
+  rowToggle(document, id).focus();
+  const callback = (await entry.submit({ cancel: () => undefined, formElement: entry.form })) as (input: {
+    result: unknown;
+    update: typeof update;
+  }) => Promise<void>;
+  await callback({ result, update });
+  await tick();
+  flushSync();
+  return { update };
+}
+
+/** Answer the category action's posts with this result. */
+function stubFetch(result: unknown) {
+  const fetchMock = vi.fn(async () => ({ text: async () => JSON.stringify(result) }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await tick();
+    await Promise.resolve();
+  }
+  flushSync();
+}
+
+const READY_DRAFT = question('q2', 'cb', { draft: true });
+const UNREADY_DRAFT = question('q4', 'cb', { draft: true, sort_order: 3, name: { en: 'Unready' } });
+
+describe('publishing on the questions list page', () => {
+  it('gives each row one secondary toggle described by its name: Publish for a draft, Unpublish otherwise', async () => {
+    const target = render();
+    const draft = rowToggle(target, 'q2');
+    expect(draft.textContent?.trim()).toBe(`${Q}.publish.question`);
+    expect(draft.className).toContain('secondary');
+    expect(draft.getAttribute('aria-describedby')).toBe('q2-name');
+    expect(draft.getAttribute('aria-disabled')).toBeNull();
+    const published = rowToggle(target, 'q3');
+    expect(published.textContent?.trim()).toBe(`${Q}.unpublish.question`);
+    expect(target.querySelectorAll('[data-testid="admin-questions-row-visibility"]').length).toBe(3);
+    await expectNoAxeViolations(target);
+  });
+
+  it('keeps a not-ready draft’s Publish focusable, disabled and described by its readiness line', async () => {
+    const target = render({ questions: [...QUESTIONS, UNREADY_DRAFT] });
+    const toggle = rowToggle(target, 'q4');
+    expect(toggle.getAttribute('aria-disabled')).toBe('true');
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.getAttribute('aria-describedby')?.split(' ')).toEqual(['q4-readiness', 'q4-name']);
+    expect(target.querySelector('[id="q4-readiness"]')).not.toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('gives each category one toggle described by its heading, disabled with its readiness line when not ready', async () => {
+    const target = render({
+      categories: [category('ca', 1, { draft: true }), category('cb', 2, { draft: true, name: { en: 'B' } })],
+      questions: [question('q1', 'ca')]
+    });
+    const ready = categoryToggle(target, 'ca');
+    expect(ready.textContent?.trim()).toBe(`${Q}.category.publish`);
+    expect(ready.getAttribute('aria-describedby')).toBe('ca-heading');
+    expect(ready.getAttribute('aria-disabled')).toBeNull();
+    const unready = categoryToggle(target, 'cb');
+    expect(unready.getAttribute('aria-disabled')).toBe('true');
+    expect(unready.getAttribute('aria-describedby')?.split(' ')).toEqual(['cb-readiness', 'cb-heading']);
+    const published = render();
+    expect(categoryToggle(published, 'ca').textContent?.trim()).toBe(`${Q}.category.unpublish`);
+  });
+
+  it('announces a published question once the list has reloaded and keeps focus on the same toggle, now Unpublish', async () => {
+    const target = render({ categories: [category('ca', 1), category('cb', 2, { draft: true })] });
+    const toggle = rowToggle(target, 'q2');
+    const { update } = await submitToggle(
+      'q2',
+      { type: 'success', status: 200, data: { type: 'done', notice: 'publishedHidden', id: 'q2' } },
+      {
+        categories: [category('ca', 1), category('cb', 2, { draft: true })],
+        questions: [question('q1', 'ca'), { ...READY_DRAFT, draft: false }, question('q3', 'cb', { sort_order: 2 })]
+      }
+    );
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.publish.questionDoneHidden{"question":"Question q2"}`
+    );
+    expect(rowToggle(target, 'q2')).toBe(toggle);
+    expect(toggle.textContent?.trim()).toBe(`${Q}.unpublish.question`);
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('moves focus to the category heading and says so when a filter takes the question out of the list', async () => {
+    const target = render({ query: { status: 'draft' }, questions: [...QUESTIONS, UNREADY_DRAFT] });
+    await submitToggle(
+      'q2',
+      { type: 'success', status: 200, data: { type: 'done', notice: 'published', id: 'q2' } },
+      {
+        query: { status: 'draft' },
+        questions: [
+          question('q1', 'ca'),
+          { ...READY_DRAFT, draft: false },
+          question('q3', 'cb', { sort_order: 2 }),
+          UNREADY_DRAFT
+        ]
+      }
+    );
+    expect(target.querySelector('[id="q2-visibility"]')).toBeNull();
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.publish.questionDone{"question":"Question q2"} ${Q}.list.leftFilter`
+    );
+    expect(document.activeElement).toBe(target.querySelector('[id="cb-heading"]'));
+  });
+
+  it('moves focus to the total line when the category is no longer listed either', async () => {
+    const target = render({ query: { status: 'draft' } });
+    await submitToggle(
+      'q2',
+      { type: 'success', status: 200, data: { type: 'done', notice: 'published', id: 'q2' } },
+      {
+        query: { status: 'draft' },
+        questions: [question('q1', 'ca'), { ...READY_DRAFT, draft: false }, question('q3', 'cb', { sort_order: 2 })]
+      }
+    );
+    const total = byTestId(target, 'admin-questions-total');
+    expect(total?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(total);
+  });
+
+  it('shows a not-ready refusal in an alert banner with the reasons, and a failed write as not saved', async () => {
+    const target = render();
+    await submitToggle('q2', {
+      type: 'failure',
+      status: 422,
+      data: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] }
+    });
+    const alert = byTestId(target, 'admin-questions-refused');
+    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.textContent).toContain(`${Q}.publish.refused`);
+    expect(alert?.textContent).toContain('Question q2');
+    expect(alert?.textContent).toContain(`${Q}.readiness.nameMissing`);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe('');
+    await submitToggle('q2', { type: 'failure', status: 409, data: { type: 'changed' } });
+    expect(byTestId(target, 'admin-questions-refused')?.textContent).toContain(`${Q}.errors.writeFailed`);
+    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+  });
+
+  it('asks before publishing a category, stating how many questions become visible and how many drafts stay hidden', async () => {
+    const target = render({ categories: [category('ca', 1), category('cb', 2, { draft: true })] });
+    const fetchMock = stubFetch({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'categoryPublished', id: 'cb', count: 1 }
+    });
+    categoryToggle(target, 'cb').click();
+    await settle();
+    const dialog = [...document.querySelectorAll('dialog')].find((element) => element.open);
+    expect(dialog?.textContent).toContain(`${Q}.publish.categoryTitle{"category":"Category cb"}`);
+    expect(dialog?.textContent).toContain(`${Q}.publish.categoryBody{"count":1}`);
+    expect(dialog?.textContent).toContain(`${Q}.publish.categoryDraftsStay{"drafts":1}`);
+    await expectNoAxeViolations(document.body);
+
+    byTestId(document, 'admin-questions-publish-category-confirm')!.click();
+    await settle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(url).toBe('?/setCategoryDraft');
+    expect(init.body.get('id')).toBe('cb');
+    expect(init.body.get('draft')).toBe('false');
+    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.publish.categoryDone{"category":"Category cb","count":1}`
+    );
+    expect(dialog?.open).toBe(false);
+  });
+
+  it('keeps a refused category publish inside the dialog', async () => {
+    const target = render({ categories: [category('ca', 1), category('cb', 2, { draft: true })] });
+    stubFetch({
+      type: 'failure',
+      status: 422,
+      data: { type: 'notReady', reasons: [{ code: 'questionsNotReady', questionIds: ['q3'] }] }
+    });
+    categoryToggle(target, 'cb').click();
+    await settle();
+    byTestId(document, 'admin-questions-publish-category-confirm')!.click();
+    await settle();
+    const dialog = [...document.querySelectorAll('dialog')].find((element) => element.open);
+    expect(dialog).toBeDefined();
+    expect(dialog?.textContent).toContain(`${Q}.publish.refused`);
+    expect(dialog?.textContent).toContain('Question q3');
+    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+  });
+
+  it('asks before unpublishing a category and posts draft true', async () => {
+    const target = render();
+    const fetchMock = stubFetch({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'categoryUnpublished', id: 'cb', count: 1 }
+    });
+    categoryToggle(target, 'cb').click();
+    await settle();
+    const dialog = [...document.querySelectorAll('dialog')].find((element) => element.open);
+    expect(dialog?.textContent).toContain(`${Q}.unpublish.categoryTitle{"category":"Category cb"}`);
+    expect(dialog?.textContent).toContain(`${Q}.unpublish.categoryBody{"count":1}`);
+    await expectNoAxeViolations(document.body);
+    byTestId(document, 'admin-questions-unpublish-category-confirm')!.click();
+    await settle();
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(init.body.get('draft')).toBe('true');
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.unpublish.categoryDone{"category":"Category cb"}`
+    );
   });
 });

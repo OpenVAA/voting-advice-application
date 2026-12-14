@@ -239,4 +239,25 @@ describe('QuestionCategorySection', () => {
     expect(target.querySelector('[data-testid="header-action"]')?.textContent).toBe('c1');
     expect([...target.querySelectorAll('[data-testid="name-cell"]')].map((el) => el.textContent)).toEqual(['q1', 'q2']);
   });
+
+  it('gives actions the ids that describe them: the heading for a category action, the name for a row action', async () => {
+    const headerActions = createRawSnippet((row: () => AdminQuestionCategoryRow) => ({
+      render: () => `<a href="#edit" aria-describedby="${row().id}-heading" data-testid="header-action">Edit</a>`
+    }));
+    const rowActions = createRawSnippet((row: () => AdminQuestionRow) => ({
+      render: () => `<a href="#publish" aria-describedby="${row().id}-name" data-testid="row-action">Publish</a>`
+    }));
+    const target = render({ headerActions, rowActions });
+    function describedText(element: Element): string | undefined {
+      return document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent?.trim();
+    }
+    expect(describedText(target.querySelector('[data-testid="header-action"]')!)).toBe(
+      target.querySelector('h2')?.textContent?.trim()
+    );
+    expect([...target.querySelectorAll('[data-testid="row-action"]')].map(describedText)).toEqual([
+      'Kysymys q1',
+      'Kysymys q2'
+    ]);
+    await expectNoAxeViolations(target);
+  });
 });
