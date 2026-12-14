@@ -6,7 +6,7 @@
 -- - set_admin_contact_opt_in() - a project admin opts in to or out of the project's support notifications
 -- - private.project_contact_recipients() - the addresses of the opted-in admins to notify of the project's support requests
 -- - project_admin_contact() - the project's published contact
--- - end_admin_contact_opt_in() - end a user's opt-in with their last project-admin grant on the project (trigger on public.grants)
+-- - end_admin_contact_opt_in() - end a user's opt-in with their last project-admin grant on the project, deleted or updated away (trigger on public.grants)
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
 --
@@ -266,7 +266,7 @@ service_role;
 --------------------------------------------------------------------------------
 -- end_admin_contact_opt_in: end a user's opt-in with their last project-admin grant on the project
 --
--- After a project-admin grant is deleted, the user's opt-in for that project is deleted too unless they still hold such a grant there. The opt-in is consent given as one of the project's admins, so a user granted admin again is not notified until they opt in again. It writes no audit row and reads no address. A project's or a user's deletion removes the opt-in by its foreign keys anyway. SECURITY DEFINER because the opt-in table is out of every API role's reach.
+-- After a project-admin grant is deleted, or updated so that its user, scope, role or target changes, the user's opt-in for that project is deleted too unless they still hold such a grant there; an update that leaves the grant a project-admin grant on the same project keeps it. The opt-in is consent given as one of the project's admins, so a user granted admin again is not notified until they opt in again. It writes no audit row and reads no address. A project's or a user's deletion removes the opt-in by its foreign keys anyway. SECURITY DEFINER because the opt-in table is out of every API role's reach.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.end_admin_contact_opt_in () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -298,5 +298,5 @@ FROM
   service_role;
 
 CREATE TRIGGER end_admin_contact_opt_in
-AFTER DELETE ON public.grants FOR EACH ROW
+AFTER DELETE OR UPDATE OF user_id, scope, role, target_id ON public.grants FOR EACH ROW
 EXECUTE FUNCTION public.end_admin_contact_opt_in ();
