@@ -4,7 +4,7 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: Not started
 status: ready-to-execute
-stopped_at: Phase 245 planned (13 plans, checker passed after 3 rounds); execution waits for the review session's 8 deferred fixes on origin
+stopped_at: Phase 245 planned (14 plans, checker passed after 3 rounds); execution waits for the review session's 8 deferred fixes on origin
 last_updated: "2026-12-13T23:43:45.555Z"
 last_activity: 2026-12-13 -- Phase 245 planning complete
 progress:
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 
 ## Current Position
 
-Phase: 245 (Wave C) — planned, 13 plans; restack done (merge `0b56b57c9`)
+Phase: 245 (Wave C) — planned, 14 plans; restack done (merge `0b56b57c9`)
 Plan: none in flight
 Status: Ready to execute
 Last activity: 2026-12-13 -- Phase 245 planning complete
@@ -83,5 +83,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Phase 245 planned (13 plans); execution waits for the review session's 8 deferred fixes
+**Stopped At:** Phase 245 planned (14 plans); execution waits for the review session's 8 deferred fixes
 **Resume File:** .planning/workstreams/admin-content/phases/245-category-and-question-management/245-UI-SPEC.md

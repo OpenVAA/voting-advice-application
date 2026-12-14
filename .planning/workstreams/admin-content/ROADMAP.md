@@ -159,21 +159,22 @@ Plans:
   3. An admin reorders categories and questions both by dragging and by keyboard alone, and after a reload the new order stands; a failed save leaves the old order whole.
   4. An admin publishes and unpublishes a question or category; publishing an unready item (missing names, choices or translations) is refused with the reason, and publishing a draft category states how many questions it makes public.
   5. Deleting a question names how many answers it removes, requires type-to-confirm and offers unpublishing instead; deleting a category that still holds questions is impossible and the dialog says why. An `admin-questions` E2E project covers these flows, mutating only rows it owns, and the phase closes on a green full E2E run.
-**Plans**: 13 plans
+**Plans**: 14 plans
 Plans:
 - [ ] 245-01-PLAN.md — precondition, phase scripts and fixed baseline (`restack-full` + review-session deltas), the `adminApp.questions` catalogue in 7 locales
 - [ ] 245-02-PLAN.md — app-shared row/payload schemas, external id, list query, readiness and list model (TDD)
 - [ ] 245-03-PLAN.md — PostgREST OV007 probe, admin writer reads and writes for questions and categories
-- [ ] 245-04-PLAN.md — route constants, `admin-questions` E2E project, data, fixture, first red tests and scan entry, plan gates
+- [ ] 245-04-PLAN.md — `admin-questions` E2E project, data, fixture by literal path, red `list:`/`filters:` tests, plan gates
 - [ ] 245-05-PLAN.md — reorder model, zone drag attachment and ReorderControls
-- [ ] 245-06-PLAN.md — the questions list page with filters, status, readiness and answer counts
-- [ ] 245-07-PLAN.md — publish and unpublish of questions and categories with readiness refusals
-- [ ] 245-08-PLAN.md — delete question (type-to-confirm, answer count, unpublish instead) and delete category
-- [ ] 245-09-PLAN.md — category form module and the create/edit routes' server side
-- [ ] 245-10-PLAN.md — category create and edit pages, list links and created banner
-- [ ] 245-11-PLAN.md — `admin_reorder_questions` RPC with row-count guard, migration 00036, pgTAP 83 [db]
-- [ ] 245-12-PLAN.md — reorder mode (keyboard and drag, one-transaction save, stale and leave paths)
-- [ ] 245-13-PLAN.md — AdminNav and front-page entries, bundle check, full E2E run `245-full`
+- [ ] 245-06-PLAN.md — the questions list load with `ROUTE.AdminAppQuestions` and its pageview entry; list scans and a11y-scan entry seen red; plan gates
+- [ ] 245-07-PLAN.md — status cell, category sections and the questions list page with filters and answer counts; green runs
+- [ ] 245-08-PLAN.md — publish and unpublish of questions and categories with readiness refusals
+- [ ] 245-09-PLAN.md — delete question (type-to-confirm, answer count, unpublish instead) and delete category
+- [ ] 245-10-PLAN.md — category form module and the create/edit routes' server side
+- [ ] 245-11-PLAN.md — category create and edit pages, list links and created banner
+- [ ] 245-12-PLAN.md — `admin_reorder_questions` RPC with row-count guard, migration 00036, pgTAP 83 [db]
+- [ ] 245-13-PLAN.md — reorder mode (keyboard and drag, one-transaction save, stale and leave paths)
+- [ ] 245-14-PLAN.md — AdminNav and front-page entries, bundle check, full E2E run `245-full`
 **UI hint**: yes
 
 ### Phase 246: Question Editor
@@ -245,7 +246,7 @@ Plans:
 | 242. Draft Questions and Categories | v2.21 | 3/3 | Complete | 2026-12-13 |
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
-| 245. Category and Question Management | v2.21 | 0/13 | Planned | - |
+| 245. Category and Question Management | v2.21 | 0/14 | Planned | - |
 | 246. Question Editor | v2.21 | 0/TBD | Not started | - |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
