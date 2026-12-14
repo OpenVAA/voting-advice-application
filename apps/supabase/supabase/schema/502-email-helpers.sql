@@ -209,7 +209,7 @@ EXECUTE ON FUNCTION public.resolve_email_variables (uuid, uuid[], text, text) TO
 --
 -- `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. Nothing else of the customisation is answered. A project with no settings row or no overrides answers an empty `overrides` object.
 --
--- `senderName` and `adminContact` are what a mail of the project may carry as its sender's display name and its reply-to address; the sending address is the deployment's own. `senderName` is the stored `mail.senderName` when it is a JSON string of 1 to 64 characters, holding no control character (so no CR, LF or tab) and none of `<`, `>`, `"` and backslash, and not blank: the rule `isMailSenderName` in @openvaa/app-shared applies to the same value. Any other value is answered null, so a stored value that could break out of a From header never reaches one. `adminContact` is the answer of public.project_admin_contact: the project's explicit public contact, else null, on which the sender falls back to the deployment's static `admin.email`. It is never a project admin who opted in to support-request notifications: that function reads no address of a user.
+-- `senderName` and `adminContact` are what a mail of the project may carry as its sender's display name and its reply-to address; the sending address is the deployment's own. `senderName` is the stored `mail.senderName` when it is a JSON string of 1 to 64 characters, holding no control character (U+0001 to U+001F, U+007F to U+009F, so no CR, LF or tab) and none of `<`, `>`, `"` and backslash, and not made of white space alone: the rule `isMailSenderName` in @openvaa/app-shared applies to the same value. Both character sets are written as code points rather than as a locale's classes, so the rule does not change with the database's locale: the control characters are Unicode's `Cc`, and the white space is what JavaScript's `trim` removes, less the control characters already refused. Any other value is answered null, so a stored value that could break out of a From header never reaches one. `adminContact` is the answer of public.project_admin_contact: the project's explicit public contact, else null, on which the sender falls back to the deployment's static `admin.email`. It is never a project admin who opted in to support-request notifications: that function reads no address of a user.
 --
 -- Its one caller is the account-access Edge Function's service-role client, which reads it in the background work of an anonymous request. No API role needs it, so EXECUTE is the service role's alone, and the service role executes public.project_admin_contact; it runs with its caller's rights, which read both tables past row-level security.
 --
@@ -258,8 +258,8 @@ BEGIN
             s.project_id = pr.id
             AND jsonb_typeof(s.settings #> '{mail,senderName}') = 'string'
             AND char_length(n.sender_name) BETWEEN 1 AND 64
-            AND n.sender_name !~ '[[:cntrl:]<>"\\]'
-            AND btrim(n.sender_name) <> ''
+            AND n.sender_name !~ '[\x01-\x1f\x7f-\x9f<>"\\]'
+            AND n.sender_name !~ '^[ \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*$'
         ),
         'adminContact', public.project_admin_contact(p_project_id)
       )
