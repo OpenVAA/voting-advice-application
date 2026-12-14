@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: Not started
+current_plan: 1
 status: executing
 stopped_at: Phase 246 context gathered
-last_updated: "2026-12-14T20:13:50.567Z"
-last_activity: 2026-12-14 -- Phase 246 planning complete
+last_updated: "2026-12-14T20:15:48.279Z"
+last_activity: 2026-12-14 -- Phase 246 execution started
 progress:
   total_phases: 9
   completed_phases: 6
@@ -22,21 +22,21 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 246 — question editor
+**Current focus:** Phase 246 — Question Editor
 
 ## Current Position
 
-Phase: 246
-Plan: none in flight
-Status: Ready to execute
-Last activity: 2026-12-14 -- Phase 246 planning complete
+Phase: 246 (Question Editor) — EXECUTING
+Plan: 1 of 15
+Status: Executing Phase 246
+Last activity: 2026-12-14 -- Phase 246 execution started
 
 Progress: [███████░░░] 67% (6 of 9 phases)
 
 ## Progress
 
 **Phases Complete:** 5 of 9 (240, 241, 242, 243, 244)
-**Current Plan:** Not started
+**Current Plan:** 1
 **Last full run on record:** `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 
 ## Accumulated Context
