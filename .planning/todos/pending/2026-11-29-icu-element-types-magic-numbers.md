@@ -41,3 +41,7 @@ Finding IN-02 (info) of the phases 197-200 code review, `.planning/workstreams/c
 ## Deferred by phase 252 (2026-12-14)
 
 Not taken. `TYPE` is exported only by `@formatjs/icu-messageformat-parser`; `intl-messageformat` 12.2.1 does not re-export it, so the fix adds a direct dependency to `apps/frontend/package.json`, which v2.20 (`origin/feat/voter-production-readiness`) changes. Take it up after the v2.20 restack.
+
+## Resolution (phase 254, 2026-12-14)
+
+Fixed by plan 254-08. `ARGUMENT_TYPES` and `REQUIRED_TYPES` in `apps/frontend/src/lib/i18n/overrides.ts` are spelled with `TYPE.argument`, `TYPE.number`, `TYPE.date`, `TYPE.time`, `TYPE.select` and `TYPE.plural` (read from the installed 3.5.23 enum: 1 to 6) and exported for a pin in `tests/overrides.test.ts`, which also asserts the numeric sets they replaced. `@formatjs/icu-messageformat-parser` is a direct dependency at `3.5.23`, the exact descriptor `yarn.lock` held through `intl-messageformat`; one lock entry, `yarn dedupe --check` clean. Commits: `a2ef4337f` (red: the sets were not exported), `b9db41a11` (green). The formatter's 22 existing cases pass unchanged.
