@@ -324,6 +324,18 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { Video } from '#lib/components/video/index.ts';`
 
+- [VideoControls](/developers-guide/frontend/components/generated/components/video/VideoControls)
+
+  `import { VideoControls } from '#lib/components/video/index.ts';`
+
+- [VideoLoopToggle](/developers-guide/frontend/components/generated/components/video/VideoLoopToggle)
+
+  `import { VideoLoopToggle } from '#lib/components/video/index.ts';`
+
+- [VideoPlayButton](/developers-guide/frontend/components/generated/components/video/VideoPlayButton)
+
+  `import { VideoPlayButton } from '#lib/components/video/index.ts';`
+
 - [Warning](/developers-guide/frontend/components/generated/components/warning/Warning)
 
   `import { Warning } from '#lib/components/warning/index.ts';`
@@ -590,4 +602,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 144 components
+Total: 147 components
