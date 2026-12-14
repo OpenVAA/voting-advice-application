@@ -337,8 +337,11 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
     answers no type.
   - `contestantApp.servedEntityTypes` is the registration-mode matrix (`registration_mode_allowed_in`).
   The row is written under `project.edit_app_settings`, which project editors hold. Every other key is
-  read by the frontend alone; `get_public_app_settings` answers four values as stored, for the
-  frontend's own reading.
+  read by the frontend alone; `get_public_app_settings` answers four settings values and the five
+  branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`) as
+  stored, for the frontend's own reading. A branding member is answered as stored when it is an object
+  (the two images also when it is a JSON null) and as `"invalid"` otherwise, and no other member of
+  either column is reachable; `38-get-public-app-settings.test.sql` pins the key set.
 
 ### Infrastructure
 
@@ -528,7 +531,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | private.is_child_nominee(entity_type, uuid, entity_type, uuid)               | 301  | SECURITY DEFINER | The one-hop parent -> child nomination reach, typed on both sides                                                  |
 | project_open_for_voters(uuid)                                                | 301  | SECURITY DEFINER | The project-level anon visibility sub-rule                                                                         |
 | project_default_locale(uuid)                                                 | 301  | SECURITY DEFINER | The project's `default_locale` for anon and authenticated (NULL for a missing project); the frontend's one source of the project's default locale |
-| get_public_app_settings(uuid)                                                | 106  | SECURITY DEFINER | Four stored settings of a project for a reader with no row access (`access.contestantApp`, `access.contestantEditing`, the served entity types with their registration modes, `analytics.trackEvents`); no policy calls it |
+| get_public_app_settings(uuid)                                                | 106  | SECURITY DEFINER | Four stored settings of a project for a reader with no row access (`access.contestantApp`, `access.contestantEditing`, the served entity types with their registration modes, `analytics.trackEvents`) and the five branding members of its `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`; an object as stored, a JSON null for the two images, `"invalid"` otherwise); no policy calls it |
 | private.entity_has_confirmed_nomination(entity_type, uuid, uuid)             | 301  | SECURITY DEFINER | The nomination-level anon visibility sub-rule                                                                      |
 | private.caller_entity_ids(uuid, entity_type)                                 | 301  | SECURITY DEFINER | The ids of the caller's own `(entity, <type>, <id>, editor)` grants whose entity lies in the given project          |
 | storage_path_can(grant_scope_type, text, text, text, storage_verb)           | 400  | SECURITY DEFINER | The storage authority question, asked of a PATH. An entity-scope write is refused while the project's `access.contestantEditing` is `locked` (read through `private.contestant_editing_in`, so no definer call is nested); a read and a project-scope write are not |
