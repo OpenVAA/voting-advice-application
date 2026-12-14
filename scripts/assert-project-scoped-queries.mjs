@@ -448,6 +448,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/edgeRuntimeRefusal.ts`,
   `${ADAPTER_DIR}/utils/entityImageUpload.ts`,
   `${ADAPTER_DIR}/utils/entityNominations.ts`,
+  `${ADAPTER_DIR}/utils/holdAnalyticsSwitch.ts`,
   `${ADAPTER_DIR}/utils/invitationAccess.ts`,
   `${ADAPTER_DIR}/utils/localizeCustomDataLists.ts`,
   `${ADAPTER_DIR}/utils/localizeRangeLabels.ts`,
