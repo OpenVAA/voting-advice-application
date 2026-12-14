@@ -6,7 +6,8 @@ import {
   MultipleChoiceCategoricalQuestion,
   NumberQuestion,
   PreferenceOrderQuestion,
-  QUESTION_CATEGORY_TYPE
+  QUESTION_CATEGORY_TYPE,
+  QUESTION_TYPE
 } from '../internal';
 import { ENTITY_NOMINATIONS, getTestData, getTestDataRoot, NOMINATION_COUNTS } from '../testUtils';
 import type { AnyNominationVariant, EntityType } from '../internal';
@@ -109,6 +110,50 @@ describe('FindQuestions', () => {
     });
     const ids = [1, 2, 3, 4, 5].map((i) => `question-${i}`);
     expect(questions?.map((q) => q.id)).toEqual(ids);
+  });
+});
+
+describe('questions', () => {
+  function buildQuestionRoot(
+    categories: Array<{ id: string; order: number }>,
+    questions: Array<{ id: string; categoryId: string; order: number }>
+  ): DataRoot {
+    const questionRoot = new DataRoot();
+    questionRoot.provideQuestionData({
+      categories: categories.map((c) => ({ ...c, name: c.id })),
+      questions: questions.map((q) => ({ ...q, type: QUESTION_TYPE.Text, name: q.id }))
+    });
+    return questionRoot;
+  }
+
+  test('Should order questions by their category first and their own order second', () => {
+    const ordered = buildQuestionRoot(
+      [
+        { id: 'category-b', order: 1 },
+        { id: 'category-a', order: 0 }
+      ],
+      [
+        { id: 'question-b', categoryId: 'category-b', order: -5 },
+        { id: 'question-a4', categoryId: 'category-a', order: 4 },
+        { id: 'question-a3', categoryId: 'category-a', order: 3 }
+      ]
+    );
+    expect(ordered.questions.map((q) => q.id)).toEqual(['question-a3', 'question-a4', 'question-b']);
+  });
+
+  test('Should break equal category and question orders by id', () => {
+    const ordered = buildQuestionRoot(
+      [
+        { id: 'category-2', order: 0 },
+        { id: 'category-1', order: 0 }
+      ],
+      [
+        { id: 'question-2b', categoryId: 'category-2', order: 0 },
+        { id: 'question-2a', categoryId: 'category-2', order: 0 },
+        { id: 'question-1', categoryId: 'category-1', order: 7 }
+      ]
+    );
+    expect(ordered.questions.map((q) => q.id)).toEqual(['question-1', 'question-2a', 'question-2b']);
   });
 });
 
