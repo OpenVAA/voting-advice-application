@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Phase 246 context gathered
-last_updated: "2026-12-14T20:24:18.222Z"
+last_updated: "2026-12-14T20:48:37.530Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 53
-  completed_plans: 39
+  completed_plans: 40
   percent: 67
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 246 (Question Editor) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [███████░░░] 74%
+Progress: [████████░░] 75%
 
 ## Progress
 
@@ -47,6 +47,8 @@ Progress: [███████░░░] 74%
 - Phase numbering: 240 and up are reserved for `admin-content`; 217–229 are v2.20's (`voter-production`).
 - Operator rulings 2026-12-12 (D1–D7) are recorded in `REQUIREMENTS.md`: drafts on both tables; CSV + JSON with XLSX as Phase 247's final separable plan; no audit; library decided by Phase 240; choices in one JSON CSV cell; new imported questions as drafts; no rolled-back server dry run.
 - Roadmap re-cut from SUMMARY's 240–247 sketch: the integrity guards (MODEL-05/06) split from drafts into Phase 243; the interchange phase (244) carries only the format, `bulk_import` link keys and dev-seed loading; all import logic (merge, preview, draft categories, all-or-nothing commit) is in Phase 247.
+- [Phase 246]: ORDER_KEY_EPSILON = 1e-9 absolute gap floor: 30 inserts per gap, then the list is re-keyed evenly
+- [Phase 246]: DataRoot.questions sorts by order(category) then order(question), the sortQuestions rule
 
 ### Coordination with v2.20
 
