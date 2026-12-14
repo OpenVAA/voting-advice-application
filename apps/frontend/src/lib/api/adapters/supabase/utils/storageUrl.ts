@@ -1,10 +1,22 @@
-import type { StoredImage } from '@openvaa/app-shared';
+import { fontFallbackFace } from '@openvaa/app-shared';
+import type { StoredFont, StoredImage } from '@openvaa/app-shared';
 import type { Image } from '@openvaa/data';
+import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 
 /**
  * The one transformation the render endpoint is asked for: a 100×100 cover crop, which serves both Avatar sizes at 2× pixel density. Storage negotiates the output format from the browser's `Accept` header.
  */
 const THUMBNAIL_RENDITION_QUERY = 'width=100&height=100&resize=cover';
+
+/**
+ * Convert a storage path relative to the `public-assets` bucket to its public object URL.
+ * @param path - The storage path.
+ * @param supabaseUrl - The Supabase API URL.
+ * @returns The public URL of the object.
+ */
+export function toPublicAssetUrl(path: string, supabaseUrl: string): string {
+  return `${supabaseUrl}/storage/v1/object/public/public-assets/${path}`;
+}
 
 /**
  * Convert a Supabase storage path to a fully-qualified public URL.
@@ -20,7 +32,7 @@ export function parseStoredImage(stored: StoredImage | null | undefined, supabas
   if (!stored?.path) return undefined;
 
   function toUrl(p: string): string {
-    return `${supabaseUrl}/storage/v1/object/public/public-assets/${p}`;
+    return toPublicAssetUrl(p, supabaseUrl);
   }
 
   function toRenderUrl(p: string): string {
@@ -45,4 +57,40 @@ export function parseStoredImage(stored: StoredImage | null | undefined, supabas
   }
 
   return image;
+}
+
+/**
+ * Resolve a stored project font for the page head.
+ *
+ * An upload's face paths become public URLs, the normal-style 400 face (or the variable face that covers it) becomes the URL to preload, and the size-matched local fallback face is computed from the stored metrics. A stylesheet font is passed through as it is.
+ * @param stored - The schema-validated stored font, if any.
+ * @param supabaseUrl - The Supabase API URL.
+ * @returns The resolved font, or `undefined` when none is stored.
+ */
+export function parseStoredFont(stored: StoredFont | undefined, supabaseUrl: string): ResolvedFont | undefined {
+  if (!stored) return undefined;
+  if (stored.source === 'stylesheet') {
+    const { family, style, stylesheetUrl } = stored;
+    return { source: 'stylesheet', family, style, stylesheetUrl };
+  }
+  const { family, style, faces, metrics } = stored;
+  const resolvedFaces = faces.map(({ path, weight, italic }) => ({
+    url: toPublicAssetUrl(path, supabaseUrl),
+    weight: typeof weight === 'object' ? { min: weight.min, max: weight.max } : weight,
+    italic: italic ?? false
+  }));
+  const regular =
+    resolvedFaces.find(({ weight, italic }) => !italic && weight === 400) ??
+    resolvedFaces.find(
+      ({ weight, italic }) => !italic && typeof weight === 'object' && weight.min <= 400 && weight.max >= 400
+    ) ??
+    resolvedFaces[0];
+  return {
+    source: 'upload',
+    family,
+    style,
+    faces: resolvedFaces,
+    preloadUrl: regular.url,
+    fallback: fontFallbackFace(metrics, style, family)
+  };
 }
