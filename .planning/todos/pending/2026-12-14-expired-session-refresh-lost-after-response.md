@@ -52,3 +52,7 @@ The phase 252 code review (`252-REVIEW.md` WR-02) raised this as a warning and l
 **Reviewer's evidence:** `apps/supabase/supabase/config.toml` sets `enable_refresh_token_rotation = true` and `refresh_token_reuse_interval = 10`. The auth service has already rotated the refresh token when the late `setAll` is dropped, so the browser keeps the old cookie. The next request more than 10 s later presents a revoked refresh token, and reuse detection revokes the session family. A user carrying a session on voter routes (typically a contestant browsing voter pages) is then signed out with only a server-side warn as the trace (`apps/frontend/src/lib/supabase/server.ts:39-47`; root cause `apps/frontend/src/hooks.server.ts:85-111`). As shipped, the crash has become a silent session loss.
 
 **Reviewer's suggested fix:** option 1 above. In `handle`, await the session load before `resolve` (for example `await event.locals.supabase.auth.getSession()`), so that a refresh's `setAll` always lands on the response, and keep the narrow swallow in `createSupabaseCookieAdapter` only as a backstop.
+
+## Left pending by phase 253 (2026-12-14)
+
+`needs_decision: yes`: the milestone (v2.22, phases 250-253) was run at low attention and decided nothing that needs the operator, so this todo stays pending as it stands. Its earlier dated notes still hold; nothing in phase 253 changed the files it names.

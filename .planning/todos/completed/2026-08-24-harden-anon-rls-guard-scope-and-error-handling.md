@@ -4,6 +4,7 @@ title: Harden the phase-145 anon RLS guard — unscoped counts and a swallowed q
 area: dev-seed
 files:
   - packages/dev-seed/tests/integration/default-template.integration.test.ts
+resolves_phase: 253
 tags: [supabase, dev-seed, tests, improvement]
 keywords: [rls, anon, integration-test, vacuous-pass, guard]
 audit_acknowledged:
@@ -64,3 +65,9 @@ ledger rows should not be re-cited as though they were measured against the new 
 ## Source
 
 Phase 145 code review, findings WR-02 and WR-03.
+
+## Resolution (phase 253, 2026-12-14)
+
+253-02, `58060daa6`. Both role-control reads destructure `error` and assert it is null before comparing lengths, and the anon count is scoped to the suite's own nominations: `get_nominations` returns no `external_id`, so the guard counts the anon rows whose `id` is among the project's `seed_` nominations, read as service_role (its error asserted null too). The `?? 0` default and the `> 0` boundary stay.
+
+Negative controls (not committed), old against new: (a) `SUPABASE_PUBLISHABLE_KEY=invalid` passes the old role control and turns the new one red (`anon accounts read error (role control)`, PGRST301); (b) a confirmed foreign non-`seed_` candidate nomination with the suite's own candidate nominations removed keeps the old guard green (3/3) and turns the new one red (`expected 0 to be greater than 0`). Restored; the integration file runs 3/3 on a clean stack.

@@ -46,3 +46,7 @@ Decide between iframe embedding (allowlist of embedding origins via a setting ->
 ## Note (2026-12-14, phase 252 review WR-01)
 
 The confirm page at `/auth/confirm` now writes one inline script into the page head (`apps/frontend/src/routes/auth/confirm/earlySubmitGuard.ts`). Any Content-Security-Policy added later needs a hash or nonce for it, or the early-press guard stops running.
+
+## Left pending by phase 253 (2026-12-14)
+
+`needs_decision: yes`: the milestone (v2.22, phases 250-253) was run at low attention and decided nothing that needs the operator, so this todo stays pending as it stands. Its earlier dated notes still hold; nothing in phase 253 changed the files it names.

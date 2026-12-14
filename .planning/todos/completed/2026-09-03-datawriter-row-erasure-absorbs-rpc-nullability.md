@@ -4,6 +4,7 @@ title: dataWriter erases the get_candidate_user_data row, so the RPC nullability
 area: api
 files:
   - apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts
+resolves_phase: 253
 tags: [frontend, supabase, improvement]
 keywords: [data-writer, type-erasure, rpc-nullability, supabase-types]
 audit_acknowledged:
@@ -62,3 +63,9 @@ TBD — likely the Phase-157 adapter-boundary treatment applied to this call sit
 Found during Phase 164 plan 01 Task 2 triage. Resolves research assumption A2
 ("UNVERIFIED whether any error actually appears") as: no error appears, and the reason is erasure
 rather than correctness.
+
+## Resolution (phase 253, 2026-12-14)
+
+253-03, `deda41596` (red) and `fe6dbe3f7` (green). The RPC is now `get_entity_user_data`. The `as Record<string, unknown>` on the row is gone: `first_name`, `last_name`, `subtype` and `sort_order` are destructured out of the typed row and discharged where the entity is built. A candidate's names are `?? ''`; an organization's entity carries no `firstName`/`lastName` keys (not `OrganizationData` fields); a null `subtype` becomes `''`; `order` is set only when stored. The whole-object `as LocalizedEntityData` stays for the localized columns that still come through `toDataObject`'s untyped result, with a one-line comment.
+
+Red, then green: an adapter case with an organization row (all four null) failed `expected {...} to not have property "firstName"` (received `null`), then `supabaseDataWriter.test.ts` passed 345/345. No reader depends on `null`. `253-03-perm-closed-project` (all 139 projects) green.

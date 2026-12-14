@@ -7,6 +7,7 @@ source: Phase 146 (.planning/debug/seed-determinism-across-resets.md, evidence T
 files:
   - packages/dev-seed/src/supabaseAdminClient.ts
   - packages/dev-seed/src/writer.ts
+resolves_phase: 253
 tags: [dev-seed, tests, improvement]
 keywords: [external-id-prefix, portraits, determinism, e2e-base, seed]
 audit_acknowledged:
@@ -58,3 +59,11 @@ stronger fix — it removes the dependence on what else happens to be in the pro
 `.planning/debug/seed-determinism-across-resets.md` — the bijection argument, the confirming
 experiment, and the reason it did not explain the variance actually observed (a 291x17 focus-state
 band, fixed test-only in `2df2d0b28`).
+
+## Resolution (phase 253, 2026-12-14)
+
+253-02, `dcdd00ad6` (red) and `7a4242ffc` (green). The hazard is closed in the writer, not in the template: the portrait pass assigns portraits only to the candidates the current write sent, identified by the `external_id`s of `bulkData.candidates` (`writtenExternalIds`), and drops every other selected row before it indexes. The selection keeps its `project_id` filter, prefix `LIKE` and `external_id` order, so a clean database gets byte-identical assignments.
+
+The template's prefix stays `''`: every generator prepends the prefix to a fixed row's `external_id`, so a non-empty prefix means rewriting about a hundred fixed ids in `e2e/base.ts`, which v2.20 also changes. With the writer fix a foreign candidate can no longer rotate the portraits whatever the prefix.
+
+Red, then green: in `writer.test.ts` a foreign `aaa-foreign` that sorts first, with prefixes `'test-'` and `''`, and a write with no candidates, got 3 portraits (3 failed), then the written candidates kept indexes 0 and 1 and the foreign row got none (37/37). The integration tier still counts 327 portraits; `253-02-perm-closed-project` (all 139 projects) green.

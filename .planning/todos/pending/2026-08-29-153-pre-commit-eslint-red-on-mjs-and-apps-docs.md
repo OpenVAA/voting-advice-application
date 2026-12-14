@@ -147,3 +147,7 @@ Not stale, but narrower than when it was filed.
 
   The `scripts/` figure is 2 lower than the planner's 297 over 31 files, because phase 251 fixed the project-scoped-query fixtures' two errors and now lints them through `@openvaa/repo-gates`.
 - **What is left is the scope decision in steps 1-2 above.** Should `.planning/**` and `.claude/**` be an `ignores` entry? Should `scripts/**` get a `no-console` override for guards whose output is their purpose? The autofix half of `scripts/` also has a known hazard: `scripts/fixtures/declared-imports` and `assert-no-candidate-app-names.input.ts` have `file:line` expected files that an autofix would shift. This is a ruling, not an edit, so the todo stays pending with `needs_decision: yes`.
+
+## Left pending by phase 253 (2026-12-14)
+
+`needs_decision: yes`: the milestone (v2.22, phases 250-253) was run at low attention and decided nothing that needs the operator, so this todo stays pending as it stands. Its earlier dated notes still hold. Phase 253 changed no `.mjs` file and no lint-staged configuration; it added a `lint` script to `@openvaa/supabase` over the Edge Functions tree (`.ts` only), which leaves this todo's `.mjs` scope as it was.

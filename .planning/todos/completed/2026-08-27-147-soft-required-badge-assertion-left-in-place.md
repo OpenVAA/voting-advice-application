@@ -6,6 +6,7 @@ severity: minor
 source: Phase 147 (147-NEGATIVE-CONTROL.md rows RK2-OLD / RK2-NEW; 147-SCOUT-INVENTORY.md § D; filed by 147-05)
 files:
   - tests/tests/fixtures/candidate/candidateProfilePage.fixture.ts
+resolves_phase: 253
 tags: [contestant, tests, translations, improvement]
 keywords: [assertion-quality, expect-soft, required-badge, raw-key, fixtures]
 audit_acknowledged:
@@ -72,3 +73,9 @@ choice a reader cannot otherwise reconstruct.
   the sibling blind site, also deliberately left in place (rows `RK1-OLD` / `RK1-NEW`). Same
   reasoning, same remedy; it is not `expect.soft`, so it is weak in one way rather than two.
 - `.planning/audits/2026-08-11-fake-guard-sweep.md` — F2, the class both sites belong to.
+
+## Resolution (phase 253, 2026-12-14)
+
+253-01, `931cccaee`. The fixture is now `tests/tests/fixtures/contestant/contestantProfilePage.fixture.ts`; `expectRequiredBadge` is a hard `toHaveText('Required')` on the badge's sr-only span (`.text-warning > .sr-only`, with a `// reason:` comment, since `getByText` is lint-forbidden and the badge has no testid or role), in place of the soft `/required/i` over the whole item.
+
+Negative control (not committed): with the English `common.required` set to `Not required`, the new assertion failed (`253-01-required-nc`, wrapper-exit 1, received "Not required") and the old soft matcher passed (`253-01-required-nc-old`, 7/7). Both edits were reverted. The sibling `/edit/i` site no longer exists (`grep -rn "/edit/i" tests/tests` is empty).

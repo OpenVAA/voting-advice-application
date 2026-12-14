@@ -17,6 +17,7 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/utils/userEntities.ts
   - apps/frontend/src/lib/api/adapters/supabase/utils/invitationAccess.ts
   - apps/frontend/src/lib/contestant/utils/entityDescriptor.test.ts
+resolves_phase: 253
 tags: [contestant, frontend, contexts, improvement]
 keywords: [duplication, task-state, refactor, closed-reason, contestant-context]
 audit_acknowledged:
@@ -64,3 +65,18 @@ One small change each, with the unit tests that already hold the behaviour: item
 7. **Two listing rules of the selection** stay on the Voter App's pages, and the Contestant App's steps write them again; the shared ordering module would need two more functions to hold them (plan 177-13).
 8. **`fixtures/contestant/perm-startfromcg.ts`** repeats two private helpers and `setElectionType` of the nominations dataset's composition root `fixtures/contestant/perm-contestant-nominations.ts` (plan 177-16).
 9. **`inFreshContext`** (item 3) now has a third user to check: the session setup of `perm-contestant-nominations`. Not read by this plan.
+
+## Resolution (phase 253, 2026-12-14)
+
+Item by item at the phase base `e6d79ebb2`:
+
+1. **Reason rule:** 253-03, `24e222425` (red: the module did not exist, the suite failed to load) and `d197070ef`. `closedReasonOf(state, entityType)` in `$lib/contestant/tasks/closedReason.ts`, exported through `index.ts`; the entity home and `ContestantNav.svelte` call it and keep their own sentence rendering. 218 task tests and the two callers' 111 component tests green.
+2. **Prospective task state:** split off to `pending/2026-12-14-prospective-task-state-built-twice.md`. The question page and `taskState.ts` are changed by v2.20, so it waits for the v2.20 restack.
+3. and 9. **`inFreshContext`:** gone (`grep -rn inFreshContext tests/` is empty). Done.
+4. **`issue.path.join('.') || '(root)'`:** one site left, `utils/rpcAnswer.ts:20`; the other path joins format differently on purpose. Done.
+5. **Catalogue reader:** 253-03, `07a74ae09`. `apps/frontend/src/lib/i18n/tests/catalogue.testUtils.ts` (`englishNamespace`, `englishMessage`), used by `entityDescriptor.test.ts`. `translations.test.ts`, `compiledMessages.test.ts` and `inputMessages.test.ts` read whole files of every locale for structure checks, not one English key, so they were not switched.
+6. **"A throwing lookup counts as held":** `electionsHeldIn` is gone and `selectionOrder.ts`/`impliedParams.ts` hold no `try`. Done.
+7. **Listing rules:** the elections rule had a copy in the Contestant App's nomination elections step. 253-03, `8f8627c6d` (3 cases red) and `e3d22eae3`: `listedElections` sits beside `usesSingleConstituencyGroup` in `$lib/routes/selectionOrder.ts`, and both elections steps call it. The constituencies-step rule is not duplicated (the Contestant App's `constituenciesStepChoice` has a different else-branch).
+8. **`perm-startfromcg.ts`:** 253-01, `773219904`. `chooseConstituencyFirst`/`restoreConstituencyFirst` live once in `tests/tests/utils/permStateSteps.ts` and both perm fixtures re-export them. `clearWrittenNominations` and `setNominationShape` were already shared there; each fixture's one-line wrapper binds its own dataset, which is a parameter, not a copy. `candidateNominationRows` and `entityRowOf` differ in behaviour on purpose. `setElectionType` no longer exists.
+
+E2E: `253-01-perm-closed-project-2` and `253-03-perm-closed-project` (all 139 projects) green, every count equal to 252-final-2 but the known invitation-landing +1.
