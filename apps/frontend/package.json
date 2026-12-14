@@ -70,8 +70,10 @@
     "intl-messageformat": "^12.2.1",
     "isomorphic-dompurify": "^4.4.0",
     "jose": "catalog:",
+    "punycode": "^2.3.1",
     "qs": "^6.15.0",
     "tailwind-merge": "^3.7.0",
+    "tldts": "^7.0.5",
     "zod": "catalog:"
   },
   "packageManager": "yarn@4.18.1",
