@@ -3,8 +3,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import catalogue from '../../../../messages/en/adminApp.questions.json';
 import { questionRefusalKey } from './questionRefusals';
+import catalogue from '../../../../messages/en/adminApp.questions.json';
 import type { QuestionRefusal } from './questionRefusals';
 
 const EXPECTED: Record<QuestionRefusal, string> = {
