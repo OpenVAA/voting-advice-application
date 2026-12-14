@@ -257,3 +257,40 @@ describe('defaultProject — latent multi-choice answers lie in the effective bo
     expect(offenders, `${offenders.length}/${MULTI_ITERATIONS} selections fall outside [${min}, ${max}]`).toEqual([]);
   });
 });
+
+describe('defaultRandomValidEmit — date answers are an adult date of birth', () => {
+  const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
+
+  function drawDates(refDate: Date): Array<unknown> {
+    const ctx = makeCtx({ refDate });
+    const q = {
+      external_id: 'seed_q_birthdate',
+      project_id: PROJECT_UUID,
+      type: 'date' satisfies Enums<'question_type'>,
+      category_id: CATEGORY_UUID
+    } as TablesInsert<'questions'>;
+    const cand = { external_id: 'seed_c_test', project_id: PROJECT_UUID } as TablesInsert<'candidates'>;
+    return Array.from(
+      { length: ITERATIONS },
+      () => defaultRandomValidEmit(cand, [q], ctx)[q.external_id as string].value
+    );
+  }
+
+  it('lies between 18 and 100 years before refDate', () => {
+    const refDate = new Date('2027-01-01T00:00:00.000Z');
+    const values = drawDates(refDate);
+    const offenders = values.filter((v) => {
+      if (typeof v !== 'string' || new Date(v).toISOString() !== v) return true;
+      const age = (refDate.getTime() - Date.parse(v)) / YEAR_MS;
+      return age < 18 || age > 100;
+    });
+    expect(offenders, `${offenders.length}/${ITERATIONS} date answers are not 18 to 100 years before refDate`).toEqual(
+      []
+    );
+  });
+
+  it('is deterministic for a fixed seed', () => {
+    const refDate = new Date('2027-01-01T00:00:00.000Z');
+    expect(drawDates(refDate)).toEqual(drawDates(refDate));
+  });
+});
