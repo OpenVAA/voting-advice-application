@@ -20,12 +20,22 @@
  */
 
 import { execSync } from 'node:child_process';
+import { resolveDatabaseUrl } from './lib/databaseUrl.mjs';
 
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
 
-const DB_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB_URL = (() => {
+  try {
+    const { url, notice } = resolveDatabaseUrl(process.env);
+    console.error(notice);
+    return url;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+})();
 const STRICT = process.argv.includes('--strict');
 
 // Tables to exclude from the RLS check (internal / extension tables)
