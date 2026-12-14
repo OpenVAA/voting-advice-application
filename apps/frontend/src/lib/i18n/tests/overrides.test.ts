@@ -1,7 +1,8 @@
+import { TYPE } from '@formatjs/icu-messageformat-parser';
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getLocale, locales } from '#lib/paraglide/runtime.js';
-import { clearOverrides, getOverride, setOverrides } from '../overrides';
+import { ARGUMENT_TYPES, clearOverrides, getOverride, REQUIRED_TYPES, setOverrides } from '../overrides';
 
 const locale = getLocale();
 const otherLocale = locales.find((candidate) => candidate !== locale)!;
@@ -187,5 +188,16 @@ describe('A translation override that cannot be formatted', () => {
     expect(logged.warn).toHaveBeenCalledTimes(1);
     expect(logged.warn.mock.calls[0][1]).toEqual({ key: 'total', error: 'TypeError' });
     expect(JSON.stringify(logged.warn.mock.calls)).not.toContain(secret);
+  });
+});
+
+describe('ICU element types of the override formatter', () => {
+  test('are named by the parser TYPE enum and keep the element types the formatter has always read', () => {
+    expect(ARGUMENT_TYPES).toEqual(
+      new Set([TYPE.argument, TYPE.number, TYPE.date, TYPE.time, TYPE.select, TYPE.plural])
+    );
+    expect(REQUIRED_TYPES).toEqual(new Set([TYPE.number, TYPE.date, TYPE.time, TYPE.plural]));
+    expect([...ARGUMENT_TYPES].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect([...REQUIRED_TYPES].sort()).toEqual([2, 3, 4, 6]);
   });
 });
