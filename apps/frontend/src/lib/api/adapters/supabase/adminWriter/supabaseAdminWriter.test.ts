@@ -1317,6 +1317,42 @@ describe('SupabaseAdminWriter', () => {
       });
     });
 
+    describe('reorderQuestions', () => {
+      const ORDER = [{ category_id: CATEGORY_ID, question_ids: [QUESTION_ID] }];
+
+      it("sends the whole order for the adapter's project and answers saved", async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type: 'saved' });
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
+          p_project_id: PROJECT_ID,
+          p_order: ORDER
+        });
+      });
+
+      it.each([
+        ['OV013', 'stale'],
+        ['42501', 'forbidden'],
+        ['22023', 'invalid']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: 'x' } });
+        await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type });
+      });
+
+      it.each([['P0001'], [undefined]])('answers failure for code %s and reports it, without throwing', async (code) => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: 'x' } });
+        const { result, records } = await withCapturedLogs(() => writer.reorderQuestions(ORDER));
+        expect(result).toEqual({ type: 'failure' });
+        expect(records).toHaveLength(1);
+        expect(JSON.stringify(records[0])).toContain('admin_reorder_questions');
+      });
+
+      it('answers failure, without throwing, when the call itself rejects', async () => {
+        mockSupabase.rpc.mockRejectedValueOnce(new Error('network'));
+        await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
     describe('getQuestion', () => {
       it('reads the question and its category through the project filter', async () => {
         mockSupabase._mockResponses.questions = { data: QUESTION, error: null };
