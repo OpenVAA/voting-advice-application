@@ -1991,8 +1991,9 @@ describe('SupabaseAdminWriter', () => {
           expect(insertPayloadsFor(mockSupabase, 'questions')).toHaveLength(0);
         });
 
-        it('answers invalid with no read and no insert when no category is given', async () => {
+        it('answers invalid with no read and no insert when no category or no type is given', async () => {
           await expect(writer.createQuestion({ name: { en: 'Orphan' } })).resolves.toEqual({ type: 'invalid' });
+          await expect(writer.createQuestion({ ...FIELDS, type: undefined })).resolves.toEqual({ type: 'invalid' });
           expect(chainsOf('questions')).toHaveLength(0);
         });
       });

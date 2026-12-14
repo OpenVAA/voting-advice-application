@@ -14,6 +14,7 @@
  * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
  * - `notEmpty`: a category delete while questions still name it, raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`.
  * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
+ * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -29,7 +30,8 @@ export const REFUSAL_CODES = {
   duplicate: '23505',
   notFound: 'P0002',
   notEmpty: '23503',
-  questionSetChanged: 'OV013'
+  questionSetChanged: 'OV013',
+  answersInvalidated: 'OV012'
 } as const;
 
 /**

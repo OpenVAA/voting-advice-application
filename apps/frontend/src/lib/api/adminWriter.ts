@@ -11,14 +11,19 @@ export type {
   AnswerCountsOutcome,
   ContestantLinkTarget,
   CreateCategoryOutcome,
+  CreateQuestionOutcome,
   DeleteCategoryOutcome,
   DeleteOutcome,
+  LastKeyOutcome,
   NominationActionsOutcome,
   PendingTasksQuery,
+  QuestionCategoriesOutcome,
   QuestionCategoryFields,
   QuestionCategoryReadOutcome,
+  QuestionEditorReadOutcome,
   QuestionManagementOutcome,
-  QuestionReadOutcome
+  QuestionReadOutcome,
+  SaveQuestionOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 
