@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: executing
-stopped_at: Completed 266-07-PLAN.md (full run 266-full 1034/1034); phase 266 verification next
-last_updated: "2026-12-13T23:03:45.261Z"
+status: ready_to_plan
+stopped_at: Phase 266 complete (7/7) — ready to discuss Phase 267
+last_updated: 2026-12-14T00:28:59.021Z
 last_activity: 2026-12-14
 progress:
   total_phases: 15
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 266 — authority-queue-and-audit-rpcs
+**Current focus:** Phase 267 — per project settings and admin contact
 
 ## Current Position
 
-Phase: 266 (authority-queue-and-audit-rpcs) — EXECUTING
-Plan: 7 of 7 done; phase verification next
-Status: Ready to execute
+Phase: 267
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-12-14
 
 Progress: [██████████] 96%
@@ -57,6 +57,7 @@ Progress: [██████████] 96%
 - 2026-12-13: Phase 266 plan 06 executed (`266-06-SUMMARY.md`): `supabaseAdminWriter.integration.test.ts` drives all eight project administration methods through signed-in sessions against the local stack, 9/9 green, teardown clean; every refusal an API session can provoke observed live (OV101/OV102/OV106 and `host-taken` proven by pgTAP 81/86 and the unit tests). The CI job `dev-seed-integration` runs it under `ADMIN_WRITER_INTEGRATION_REQUIRED=1`; the argument-name control and the flag control were each seen failing. API README, the Admin App developer guide and the database skill document the calls, their authority and the audit log. Only the known `labelWrap` red. For 266-07: the header of pgTAP file 64 still says audit rows are written only through `private.audit_record` (out of 06's files).
 - Decision (266-06): the integration test creates its own project with `createProject` and removes it by deleting the project, which cascades its settings, invitations and audit rows and fires the grant cleanup trigger.
 - 2026-12-14: Phase 266 plan 07 executed by the orchestrator (`266-07-SUMMARY.md`): reset on `487fa2765` (probe `t|t|4`), nine targeted runs green with delta 0 and titles pinned, `266-full` 1034/1034 and `266-full-consent-free` 7/7, no void. Migration `00031` kept; `00029` to `00031` renumber at the `akita-ship-wip` rebase. `claim_invitations` is untouched by that branch.
+- 2026-12-14: Phase 266 complete. Verification passed (5/5 criteria, ACC-01 to ACC-07, `266-VERIFICATION.md`). Code review (`266-REVIEW.md`, advisory) found 1 critical, 4 warnings and 6 info items, none fixed yet. Critical CR-01: an expired, unclaimed invitation still holds its address (`inviteProjectMember` answers `duplicate`), but `admin_project_people` lists only open invitations, so the blocking row cannot be found or deleted. Warnings: WR-01 `project_domains` trigger misses verification, move and host edits; WR-02 `grant.claim` row written with no new grant and no invitation id; WR-03 a project editor gets 42501, not P0002, for a missing grant; WR-04 every 23514 maps to `invalid-locales`. Fix with `/gsd-code-review 266 --fix --ws multi-tenant`. The verifier also saw pgTAP 66 #56 and 67 #78 fail on a database left by E2E runs (whole-table audit counts that meet leftover rows); both pass on a fresh reset.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
