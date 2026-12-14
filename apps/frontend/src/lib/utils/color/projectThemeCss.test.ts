@@ -8,12 +8,8 @@ import { DARK_DATA_THEME_SELECTOR, DARK_ROOT_SELECTOR, LIGHT_ROOT_SELECTOR, proj
 import type { ResolvedTheme } from '@openvaa/app-shared';
 import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 
-/** A theme whose light and dark palettes differ from each other in every primary-derived value. */
-const THEME: ResolvedTheme = deriveTheme({
-  ...staticSettings.colors,
-  light: { ...staticSettings.colors.light, primary: '#7a1fa2' },
-  dark: { ...staticSettings.colors.dark, primary: '#c792ea' }
-});
+/** A theme with a primary of its own, its dark scheme derived from the light one. */
+const THEME: ResolvedTheme = deriveTheme({ light: { ...staticSettings.colors.light, primary: '#7a1fa2' } });
 
 const UPLOAD_FONT: ResolvedFont = {
   source: 'upload',
