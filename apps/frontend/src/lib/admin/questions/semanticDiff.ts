@@ -1,5 +1,11 @@
-import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { QuestionFormModel, QuestionType } from './questionForm';
+import { CHOICE_TYPES, TYPE_SETTING_KEYS } from '#lib/admin/questions/questionForm.ts';
+import { sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
+import type { AdminChoice, AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
+import type { FormChoice, QuestionFormModel, QuestionType } from '#lib/admin/questions/questionForm.ts';
+
+/**
+ * The changes to a question that alter what its stored answers mean, found by comparing the stored question with the editor's form. The browser runs the diff to decide whether a save asks first, and the server runs it again against the question it re-reads, so an answer that arrived after the page loaded still asks.
+ */
 
 /** A category type. */
 export type CategoryType = AdminQuestionCategoryRow['category_type'];
@@ -9,9 +15,23 @@ export type SemanticChangeCode =
   'type' | 'categoryType' | 'choiceLabel' | 'choiceValue' | 'choiceRemoved' | 'choiceAdded' | 'bounds' | 'scope';
 
 /** The order the changes are listed in. */
-export const SEMANTIC_CHANGE_ORDER: ReadonlyArray<SemanticChangeCode> = [];
+export const SEMANTIC_CHANGE_ORDER: ReadonlyArray<SemanticChangeCode> = [
+  'type',
+  'categoryType',
+  'choiceLabel',
+  'choiceValue',
+  'choiceRemoved',
+  'choiceAdded',
+  'bounds',
+  'scope'
+];
 
-/** One change that alters what stored answers mean, as raw data. */
+/** A part of a question's scope. */
+export type ScopePart = 'elections' | 'constituencies' | 'entityTypes';
+
+/**
+ * One change that alters what stored answers mean, as raw data for the caller to word. A `position` is 1-based in the form's current order; a removed choice has none. A label is the form's label of a kept choice and the stored label of a removed one. `bounds` names the question type its keys belong to, which decides their labels.
+ */
 export type SemanticChange =
   | { code: 'type'; from: QuestionType; to: QuestionType }
   | { code: 'categoryType'; from: CategoryType; to: CategoryType }
@@ -20,22 +40,140 @@ export type SemanticChange =
   | { code: 'choiceRemoved'; id: string | number; label: Record<string, string> | string }
   | { code: 'choiceAdded'; count: number }
   | { code: 'bounds'; type: QuestionType; keys: Array<string> }
-  | { code: 'scope'; parts: Array<'elections' | 'constituencies' | 'entityTypes'> };
+  | { code: 'scope'; parts: Array<ScopePart> };
 
 /** What a diff compares. */
 export interface SemanticDiffInput {
+  /** The question as stored. */
   stored: AdminQuestionEditorRow;
+  /** The category type of the stored question's category. */
   storedCategoryType: CategoryType;
+  /** The form's contents. */
   model: QuestionFormModel;
+  /** The category type of the category chosen in the form. */
   targetCategoryType: CategoryType;
+  /** The project's locales. */
   locales: ReadonlyArray<string>;
+  /** The locale a plain-text stored label is read in. */
   defaultLocale: string;
 }
 
+/** The settings that limit answers; the other settings change only how an answer is entered. */
+const LIMIT_KEYS: ReadonlyArray<string> = ['min', 'max', 'minItems', 'maxItems', 'minSelections', 'maxSelections'];
+
+/**
+ * The changes a save of the form would make that alter what the stored answers mean, in {@link SEMANTIC_CHANGE_ORDER}.
+ *
+ * - `type` when the type differs; `categoryType` when the chosen category's type differs from the stored category's.
+ * - When both the stored and the form's type are choice types, choices are matched by id, never by position, the number 1 and the text "1" being different ids: `choiceLabel` for a kept choice whose label differs in a project locale the form carries (a plain-text stored label being the default-locale text), `choiceValue` between two ordinal types for a kept choice whose value differs, `choiceRemoved` for each stored choice the form lacks, and one `choiceAdded` with the count of new ids. A move alone is never a change. A type change into or out of a choice type is reported as `type` alone.
+ * - `bounds` with every answer limit whose number differs, empty and absent being the same; on a type change only the limits both types have are compared.
+ * - `scope` with each part whose set differs, empty being the same as all.
+ *
+ * Names, descriptions, the open-answer and required flags, the long-answer box and the maximum length are never semantic.
+ * @param input - The stored question, the form and the category types of both.
+ * @returns The changes; empty when the save changes nothing stored answers depend on.
+ */
 export function semanticDiff(input: SemanticDiffInput): Array<SemanticChange> {
-  throw new Error(`not implemented ${input}`);
+  const { stored, model } = input;
+  const changes: Array<SemanticChange> = [];
+  const type = model.type || stored.type;
+
+  if (type !== stored.type) changes.push({ code: 'type', from: stored.type, to: type });
+  if (input.targetCategoryType !== input.storedCategoryType)
+    changes.push({ code: 'categoryType', from: input.storedCategoryType, to: input.targetCategoryType });
+
+  if (CHOICE_TYPES.includes(stored.type) && CHOICE_TYPES.includes(type))
+    changes.push(...choiceChanges(input, stored.type === 'singleChoiceOrdinal' && type === 'singleChoiceOrdinal'));
+
+  const limits = TYPE_SETTING_KEYS[type].filter(
+    (key) => LIMIT_KEYS.includes(key) && TYPE_SETTING_KEYS[stored.type].includes(key)
+  );
+  const changedLimits = limits.filter(
+    (key) => !Object.is(storedNumber(stored.custom_data?.[key]), formNumber(model.settings[key]))
+  );
+  if (changedLimits.length > 0) changes.push({ code: 'bounds', type, keys: changedLimits });
+
+  const parts: Array<ScopePart> = [];
+  if (!sameIdList(model.election_ids, stored.election_ids)) parts.push('elections');
+  if (!sameIdList(model.constituency_ids, stored.constituency_ids)) parts.push('constituencies');
+  if (!sameIdList(withUnofferedTypes<string>(model.entity_type, stored.entity_type), stored.entity_type))
+    parts.push('entityTypes');
+  if (parts.length > 0) changes.push({ code: 'scope', parts });
+
+  return changes
+    .map((change, index) => ({ change, index }))
+    .sort(
+      (a, b) =>
+        SEMANTIC_CHANGE_ORDER.indexOf(a.change.code) - SEMANTIC_CHANGE_ORDER.indexOf(b.change.code) || a.index - b.index
+    )
+    .map(({ change }) => change);
 }
 
+/**
+ * Whether a save must ask first: it makes a semantic change and the question has answers, or its answers could not be counted.
+ * @param changes - The changes of {@link semanticDiff}.
+ * @param answerTotal - The candidates' and parties' answers together, or `null` when they could not be counted.
+ * @returns `true` when the confirmation must open.
+ */
 export function needsConfirmation(changes: ReadonlyArray<SemanticChange>, answerTotal: number | null): boolean {
-  throw new Error(`not implemented ${changes} ${answerTotal}`);
+  return changes.length > 0 && (answerTotal === null || answerTotal > 0);
+}
+
+/** The label, value, removal and addition changes of a choice question, labels and values in the form's order. */
+function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<SemanticChange> {
+  const { model, locales, defaultLocale } = input;
+  const stored = input.stored.choices ?? [];
+  const changes: Array<SemanticChange> = [];
+  let added = 0;
+  model.choices.forEach((choice, index) => {
+    const previous = stored.find((candidate) => sameId(candidate.id, choice.id));
+    if (!previous) {
+      added++;
+      return;
+    }
+    const position = index + 1;
+    if (labelChanged(previous.label, choice, locales, defaultLocale))
+      changes.push({ code: 'choiceLabel', position, id: previous.id, label: choice.label });
+    if (ordinal) {
+      const from = storedNumber(previous.normalizableValue);
+      const to = formNumber(choice.value);
+      if (!Object.is(from, to)) changes.push({ code: 'choiceValue', position, id: previous.id, from, to });
+    }
+  });
+  for (const choice of stored)
+    if (!model.choices.some((candidate) => sameId(candidate.id, choice.id)))
+      changes.push({ code: 'choiceRemoved', id: choice.id, label: choice.label });
+  if (added > 0) changes.push({ code: 'choiceAdded', count: added });
+  return changes;
+}
+
+/** Whether a kept choice's label differs in a project locale the form carries. */
+function labelChanged(
+  stored: AdminChoice['label'],
+  choice: FormChoice,
+  locales: ReadonlyArray<string>,
+  defaultLocale: string
+): boolean {
+  const before: Record<string, string> = typeof stored === 'string' ? { [defaultLocale]: stored } : stored;
+  return locales.some(
+    (locale) =>
+      Object.hasOwn(choice.label, locale) && (before[locale] ?? '').trim() !== (choice.label[locale] ?? '').trim()
+  );
+}
+
+/** Whether two choice ids are the same JSON value. */
+function sameId(a: string | number, b: string | number): boolean {
+  return typeof a === typeof b && Object.is(a, b);
+}
+
+/** A stored number, or `null` when absent or not a finite number. */
+function storedNumber(value: unknown): number | null {
+  const number =
+    typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  return Number.isFinite(number) ? number : null;
+}
+
+/** A form setting or value as a number, or `null` when empty. */
+function formNumber(value: string | boolean | undefined): number | null {
+  return typeof value === 'string' ? storedNumber(value) : null;
 }
