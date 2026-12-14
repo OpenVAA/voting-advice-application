@@ -2162,6 +2162,51 @@ describe('SupabaseDataWriter', () => {
       ]);
     });
 
+    it('getEntityUserData reads an organization row with no person names, subtype or order as empty, never null', async () => {
+      setupOrganizationSession();
+      mockEntityRpcs(mockSupabase, {
+        row: {
+          data: { ...organizationRow(), first_name: null, last_name: null, subtype: null, sort_order: null },
+          error: null
+        },
+        nominations: { data: [], error: null }
+      });
+
+      const result = await writer.getEntityUserData({ type: 'organization', id: 'org-1', locale: 'en' });
+
+      expect(result?.entity).not.toHaveProperty('firstName');
+      expect(result?.entity).not.toHaveProperty('lastName');
+      expect(result?.entity).not.toHaveProperty('order');
+      expect(result?.entity.subtype).toBe('');
+    });
+
+    it('getEntityUserData carries a candidate row whose person names, subtype and order are all stored', async () => {
+      mockEntityRpcs(mockSupabase, {
+        row: {
+          data: {
+            ...organizationRow(),
+            id: 'cand-1',
+            name: null,
+            first_name: 'Ann',
+            last_name: 'Bee',
+            subtype: 'independent',
+            sort_order: 3
+          },
+          error: null
+        }
+      });
+
+      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', locale: 'en' });
+
+      expect(result?.entity).toMatchObject({
+        type: 'candidate',
+        firstName: 'Ann',
+        lastName: 'Bee',
+        subtype: 'independent',
+        order: 3
+      });
+    });
+
     // The store compares and stages the colour it is given, so it is handed a validated one: a stored value that is no colour reads as no colour.
     it.each([
       ['a dark-theme colour alone', { dark: '#123456' }, null],
