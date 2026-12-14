@@ -28,6 +28,8 @@
     "scripts/i18n/instanceMessages.test.ts",
     "scripts/i18n/messageCatalog.ts",
     "scripts/i18n/messageCatalog.test.ts",
+    "scripts/i18n/assertCompiledMessages.ts",
+    "scripts/i18n/assertCompiledMessages.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [

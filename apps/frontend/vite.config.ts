@@ -7,6 +7,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { keepAssetsDirFresh } from './instanceAssets.js';
 import kitConfig from './kit.config.js';
 import { PARAGLIDE_OPTIONS } from './paraglide.options.ts';
+import { assertCompiledMessages } from './scripts/i18n/assertCompiledMessages.ts';
 import { ignoreUnchangedGenerated } from './vite.ignoreUnchangedGenerated.ts';
 import { resolveProjectIdEnv } from './vite.projectIdEnv.ts';
 import { restartOnRootEnv } from './vite.restartOnRootEnv.ts';
@@ -33,6 +34,18 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       paraglideVitePlugin(PARAGLIDE_OPTIONS) as any,
+      {
+        name: 'openvaa:assert-compiled-messages',
+        apply: 'build',
+        // `buildStart` is a parallel hook and Paraglide compiles in its own; `sequential` waits for the earlier plugins' hooks, so the check reads the finished output and a build with no message fails before it can be cached.
+        buildStart: {
+          order: 'post',
+          sequential: true,
+          handler() {
+            assertCompiledMessages({ outdir: PARAGLIDE_OPTIONS.outdir, project: PARAGLIDE_OPTIONS.project });
+          }
+        }
+      },
       sveltekit(kitConfig),
       restartOnRootEnv(repoRoot),
       {
