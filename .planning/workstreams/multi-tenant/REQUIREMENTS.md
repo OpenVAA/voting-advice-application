@@ -148,34 +148,36 @@ These are database and adapter work only; the UI is downstream.
 
 - [x] **CFG-01**: A classified table lists every frontend and Edge Function environment variable, every `StaticSettings` key, every `private.deployment_settings` column and every build-time `instance/` input. Each is classified as (a) per project, (b) deployment-wide, or (c) per project and secret. The table carries a size and priority for every (a) and (c) item.
   - Done when every variable and key in the tree is in the table.
-- [ ] **CFG-02**: The (a) items CFG-01 prioritises for this milestone move into the project's stored settings, with the environment value as the deployment default. At least these move:
+- [x] **CFG-02**: The (a) items CFG-01 prioritises for this milestone move into the project's stored settings, with the environment value as the deployment default. At least these move:
   - analytics consent mode;
   - analytics visit-id mode;
   - bank-ID identification enabled for the project;
   - the mail sender display name;
   - every remaining `instance/` text that a tenant would change.
 
-  Phase 260 found two of these already met: bank-ID enablement is the project's stored registration modes, enforced on the server, and every message is already overridable per project. Phase 267 documents and tests them and adds no key for them.
-- [ ] **CFG-04**: A project can turn analytics off entirely with one stored switch. With it off, the relay sends nothing for that project, the identifier-free page-view count included. The default is on, as today.
-- [ ] **CFG-05**: A project carries a list of enabled feature keywords.
+  Phase 260 found two of these already met: bank-ID enablement is the project's stored registration modes, enforced on the server, and every message is already overridable per project. Phase 267 documents and tests them and adds no key for them. The fifth bullet is met by CONFIG-AUDIT § 4's finding that no `instance/` text a tenant would change remains. Narrowed by 267 Q1: the display name is stored and answered to every mail function's read but not yet set on a message; EDGE-03 (Phase 270) sets it.
+- [x] **CFG-04**: A project can turn analytics off entirely with one stored switch. With it off, the relay sends nothing for that project, the identifier-free page-view count included. The default is on, as today.
+- [x] **CFG-05**: A project carries a list of enabled feature keywords.
   - Only an account or global admin writes the list; a project admin reads it.
   - A gated feature refuses on the server when its keyword is absent, not only in the UI.
   - The first keyword is `llm`, covering argument condensation and question-info generation, which spend the deployment's model key.
   - The deployment sets the default list, and the default in `single` mode keeps today's behaviour.
   - Adding a keyword later needs no schema change.
-- [ ] **CFG-03**: `StoredSettingsSchema` and the settings type agree for every key CFG-02 adds. A project that stores none of the new keys behaves exactly like the deployment default.
+- [x] **CFG-03**: `StoredSettingsSchema` and the settings type agree for every key CFG-02 adds. A project that stores none of the new keys behaves exactly like the deployment default.
 
 ### Static settings (STATIC)
 
 AUDIT § 11.
 
-- [ ] **STATIC-01**: Each project resolves its admin contact in this order:
+- [x] **STATIC-01**: Each project resolves its admin contact in this order:
   1. an explicit project setting;
   2. the static `admin.email`.
 
   A project admin may opt in; the opt-in is recorded and makes the admin a recipient of support-ticket notifications (SUP-04). An opted-in admin's address is never published (operator's answer to 267 Q2, 2026-12-14; it replaced "a project admin user's address, after that admin opts in" and "mail sent to the contact is copied to every project admin who has opted in").
 
   Every consumer reads the resolved value: feedback, contact support, mail reply-to. No project admin's address reaches an anonymous client or a project editor through any public answer.
+
+  Done in Phase 267 with these narrowings: the reply-to is answered to the mail functions (`account_access_mail_settings.adminContact`) but not yet set on a message, which EDGE-03 (Phase 270) does (267 Q1); the opt-in (`set_admin_contact_opt_in`, stored in `private.admin_contact_opt_ins`) is listed only by the definer-only `private.project_contact_recipients`, whose notifications Phase 270.1 delivers (267 Q2).
 - [ ] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
 - [ ] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
 - [ ] **STATIC-04**: The static `colors` are only the default theme.
@@ -317,7 +319,7 @@ AUDIT § 11.
 | # | Ruling | Requirement |
 |---|---|---|
 | 1 | The Admin App is served on one central host. That host may later serve multi-project contestant apps too | RES-01, RES-06, SEAM-02 |
-| 2 | The admin contact is an explicit project setting first; a project admin's address is used only after opt-in; opted-in admins are copied on mail sent to the contact | STATIC-01 |
+| 2 | The admin contact is an explicit project setting first; a project admin's address is used only after opt-in; opted-in admins are copied on mail sent to the contact. Superseded 2026-12-14 by the answer to 267 Q2: an opt-in is never published; it makes the admin a support-ticket notification recipient (SUP-04) | STATIC-01 |
 | 3 | A project admin sees the project's other admins | ACC-02 |
 | 4 | One shared mail sender for every project | EDGE-03 |
 | 5 | "Full admin" is the `(global, admin)` grant | TEN-06, ACC-03 |
@@ -383,11 +385,11 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | ACC-06 | Phase 266 | Complete |
 | ACC-07 | Phase 266 | Complete |
 | CFG-01 | Phase 260 | Complete |
-| CFG-02 | Phase 267 | Pending |
-| CFG-03 | Phase 267 | Pending |
-| CFG-04 | Phase 267 | Pending |
-| CFG-05 | Phase 267 | Pending |
-| STATIC-01 | Phase 267 | Pending |
+| CFG-02 | Phase 267 | Complete |
+| CFG-03 | Phase 267 | Complete |
+| CFG-04 | Phase 267 | Complete |
+| CFG-05 | Phase 267 | Complete |
+| STATIC-01 | Phase 267 | Complete |
 | STATIC-02 | Phase 269 | Pending |
 | STATIC-03 | Phase 269 | Pending |
 | STATIC-04 | Phase 269 | Pending |
