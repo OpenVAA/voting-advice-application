@@ -99,9 +99,9 @@ describe('diffToMoves', () => {
     expect(moves).toHaveLength(1);
     expect(moves[0].id).toBe(moved);
     const position = desired.indexOf(moved);
-    const keyOf = (id: string): number => stored.find((row) => row.id === id)!.sort_order!;
-    if (position > 0) expect(moves[0].sort_order).toBeGreaterThan(keyOf(desired[position - 1]));
-    if (position < desired.length - 1) expect(moves[0].sort_order).toBeLessThan(keyOf(desired[position + 1]));
+    const keys = new Map(stored.map((row) => [row.id, row.sort_order!]));
+    if (position > 0) expect(moves[0].sort_order).toBeGreaterThan(keys.get(desired[position - 1])!);
+    if (position < desired.length - 1) expect(moves[0].sort_order).toBeLessThan(keys.get(desired[position + 1])!);
     expectApplied(stored, desired, moves);
   });
 
