@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the writer, which no API role executes, and who reads which row: an entity row whoever holds `project.edit_entities` on its project; a project row without an entity whoever holds `project.manage_editors` on it, so not a project editor; an account's row whoever holds `account.manage_admins` on it; a row with neither only a global admin.
 --
--- Section 3 asserts one row per action, written by the write path itself: a project created and its status changed, a host inserted, promoted and deleted, a project invitation created and deleted, a claim, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
+-- Section 3 asserts one row per action, written by the write path itself: a project created and its status changed, a host inserted, promoted, deleted, verified, unverified and moved to another project, a project invitation created and deleted, a claim, a settings and a customization write, the owner's write with no actor; that no row holds an address; that a project with dependants is deleted; and that a project editor reads none of these rows.
 --
 -- Every assertion's description begins with `AUDIT-SCOPE: `.
 --
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (71);
+  plan (78);
 
 SELECT
   create_test_data ();
@@ -776,6 +776,129 @@ SELECT
       '{"host": "one.vaa.example.org", "kind": "subdomain", "is_primary": false}'
     ),
     'AUDIT-SCOPE: deleting a host writes one domain.delete row'
+  );
+
+-- A custom host of project A, verified, given another verification time, unverified and moved to project B by the owner.
+INSERT INTO
+  public.project_domains (host, project_id, kind)
+VALUES
+  (
+    'custom.example.net',
+    test_id ('project_a'),
+    'custom'
+  );
+
+SELECT
+  pg_temp.mark ();
+
+UPDATE public.project_domains
+SET
+  verified_at = now()
+WHERE
+  host = 'custom.example.net';
+
+SELECT
+  is (
+    pg_temp.rows_since ('domain.verify'),
+    pg_temp.expected (
+      test_id ('project_a'),
+      NULL,
+      NULL,
+      NULL,
+      '{}',
+      '{"host": "custom.example.net", "kind": "custom", "is_primary": false}'
+    ),
+    'AUDIT-SCOPE: verifying a host writes one domain.verify row'
+  );
+
+SELECT
+  is (
+    pg_temp.count_since (),
+    1,
+    'AUDIT-SCOPE: verifying a host writes no other row'
+  );
+
+SELECT
+  pg_temp.mark ();
+
+UPDATE public.project_domains
+SET
+  verified_at = now() - interval '1 hour'
+WHERE
+  host = 'custom.example.net';
+
+SELECT
+  is (
+    pg_temp.count_since (),
+    0,
+    'AUDIT-SCOPE: changing one verification time to another writes no row'
+  );
+
+SELECT
+  pg_temp.mark ();
+
+UPDATE public.project_domains
+SET
+  verified_at = NULL
+WHERE
+  host = 'custom.example.net';
+
+SELECT
+  is (
+    pg_temp.rows_since ('domain.unverify'),
+    pg_temp.expected (
+      test_id ('project_a'),
+      NULL,
+      NULL,
+      NULL,
+      '{}',
+      '{"host": "custom.example.net", "kind": "custom", "is_primary": false}'
+    ),
+    'AUDIT-SCOPE: unverifying a host writes one domain.unverify row'
+  );
+
+SELECT
+  pg_temp.mark ();
+
+UPDATE public.project_domains
+SET
+  project_id = test_id ('project_b')
+WHERE
+  host = 'custom.example.net';
+
+SELECT
+  is (
+    pg_temp.rows_since ('domain.delete'),
+    pg_temp.expected (
+      test_id ('project_a'),
+      NULL,
+      NULL,
+      NULL,
+      '{}',
+      '{"host": "custom.example.net", "kind": "custom", "is_primary": false}'
+    ),
+    'AUDIT-SCOPE: moving a host to another project writes one domain.delete row on the old project'
+  );
+
+SELECT
+  is (
+    pg_temp.rows_since ('domain.insert'),
+    pg_temp.expected (
+      test_id ('project_b'),
+      NULL,
+      NULL,
+      NULL,
+      '{}',
+      '{"host": "custom.example.net", "kind": "custom", "is_primary": true}'
+    ),
+    'AUDIT-SCOPE: moving a host to another project writes one domain.insert row on the new project, where it is the first host and so primary'
+  );
+
+SELECT
+  is (
+    pg_temp.count_since (),
+    2,
+    'AUDIT-SCOPE: moving a host writes no other row'
   );
 
 -- A project editor's invitation, created and deleted by the project's admin.

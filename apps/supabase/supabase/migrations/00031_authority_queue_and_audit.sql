@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Authority, queue and audit
 --
--- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits twelve access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains (`domain.insert`, `domain.primary`, `domain.delete`), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its unclaimed invitations under the invitation read map, an expired one flagged, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row. One more read, admin_pending_tasks_across, answers one page of pending tasks over every project the caller reaches or a given list, each row naming its project, ordered and paged by one query under the rules of admin_pending_tasks, a project where the caller lacks `project.edit_entities` contributing nothing and raising nothing.
+-- WHAT IT ADDS. public.admin_audit_log takes rows without an entity: project_id, entity_type and entity_id become nullable, and three columns are appended, account_id (the account an account's row or a project's creation belongs to), subject_user_id (whose grant was claimed, revoked or assigned) and details (a JSON object built from named columns, never an address). admin_audit_log_action_check keeps its 24 contestant actions and binds them to rows with an entity; admin_audit_log_scope_action_check admits fourteen access, project, host and settings actions on rows without one; admin_audit_log_shape_check keeps the entity pair together, gives an entity row a project and requires details to be an object. Three indexes serve the two new foreign keys and a project's log without entities. The service role loses INSERT, UPDATE, DELETE and TRUNCATE on the table and keeps SELECT. The read policy admin_select_admin_audit_log takes four arms: an entity row with `project.edit_entities` on its project, a project row without an entity with `project.manage_editors` on it, an account's row with `account.manage_admins` on it, and a row with neither by a global admin. private.audit_append writes one row without an entity, storing an actor who is no user as NULL; it checks nothing about its caller, and no API role executes it. Four AFTER triggers named record_audit write through it: on public.projects (`project.create`, `project.status`), on public.project_domains after every INSERT, UPDATE and DELETE (`domain.insert`, `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`, a move to another project, a new host or a new kind written as a delete on the old row's project and an insert on the new one's), on public.invitations (`invitation.insert`, `invitation.delete`) and on public.app_settings (`settings.write`, `customization.write`), with the session's user as actor, NULL for the service role and the owner, and nothing written for a row whose project is gone. public.claim_invitations is re-issued with one `grant.claim` row per claimed invitation, the claimer as actor and subject; nothing else in its body changes. Two read calls for a signed-in user, `authenticated` alone executing either: get_user_projects lists the projects the caller's grants reach, each with the widest grant and the verbs user_can answers true for there; admin_project_people lists one project's own grants, with their holders' addresses, and its unclaimed invitations under the invitation read map, an expired one flagged, for a caller who holds `project.manage_editors` on it, filtered by scope and paged. One write, admin_revoke_grant, deletes one project-scope or entity-scope grant of a project under the invitation insert map (an entity editor's with `project.edit_entities`, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the account, any other shape by nobody), refuses with OV106 a caller whose own revoked grant was what authorised the call, and writes one `grant.revoke` row. One more read, admin_pending_tasks_across, answers one page of pending tasks over every project the caller reaches or a given list, each row naming its project, ordered and paged by one query under the rules of admin_pending_tasks, a project where the caller lacks `project.edit_entities` contributing nothing and raising nothing.
 --
 -- WHAT IT LEAVES. public.grant_role_permissions, public.user_can, the invitation policies, public.admin_pending_tasks, the 24 contestant actions and the three writers of entity rows, private.audit_record, private.audit_record_as and private.audit_acting_write.
 --------------------------------------------------------------------------------
@@ -73,6 +73,8 @@ ADD CONSTRAINT admin_audit_log_scope_action_check CHECK (
     'project.status',
     'domain.insert',
     'domain.primary',
+    'domain.verify',
+    'domain.unverify',
     'domain.delete',
     'settings.write',
     'customization.write'
@@ -210,36 +212,51 @@ CREATE OR REPLACE FUNCTION public.record_project_domain_audit () RETURNS trigger
 SET
   search_path = '' AS $$
 DECLARE
+  -- Each entry is the row it describes, `old` or `new`, a colon and the action.
+  v_events text[] := '{}';
+  v_event text;
   v_row public.project_domains%ROWTYPE;
-  v_action text;
 BEGIN
   IF TG_OP = 'DELETE' THEN
-    v_row := OLD;
-    v_action := 'domain.delete';
+    v_events := ARRAY['old:domain.delete'];
   ELSIF TG_OP = 'INSERT' THEN
-    v_row := NEW;
-    v_action := 'domain.insert';
-  ELSIF NOT OLD.is_primary AND NEW.is_primary THEN
-    v_row := NEW;
-    v_action := 'domain.primary';
+    v_events := ARRAY['new:domain.insert'];
+  ELSIF OLD.project_id IS DISTINCT FROM NEW.project_id
+     OR OLD.host IS DISTINCT FROM NEW.host
+     OR OLD.kind IS DISTINCT FROM NEW.kind THEN
+    v_events := ARRAY['old:domain.delete', 'new:domain.insert'];
   ELSE
-    RETURN NULL;
+    IF OLD.verified_at IS NULL AND NEW.verified_at IS NOT NULL THEN
+      v_events := v_events || 'new:domain.verify'::text;
+    ELSIF OLD.verified_at IS NOT NULL AND NEW.verified_at IS NULL THEN
+      v_events := v_events || 'new:domain.unverify'::text;
+    END IF;
+
+    IF NOT OLD.is_primary AND NEW.is_primary THEN
+      v_events := v_events || 'new:domain.primary'::text;
+    END IF;
   END IF;
 
-  -- A project's cascade deletes its hosts after the project row, and recording them would violate the log's foreign key.
-  IF NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = v_row.project_id) THEN
-    RETURN NULL;
-  END IF;
+  FOREACH v_event IN ARRAY v_events LOOP
+    IF split_part(v_event, ':', 1) = 'old' THEN
+      v_row := OLD;
+    ELSE
+      v_row := NEW;
+    END IF;
 
-  PERFORM private.audit_append(
-    (SELECT auth.uid()),
-    v_row.project_id,
-    NULL,
-    v_action,
-    '{}',
-    jsonb_build_object('host', v_row.host, 'kind', v_row.kind, 'is_primary', v_row.is_primary),
-    NULL
-  );
+    -- A project's cascade deletes its hosts after the project row, and recording them would violate the log's foreign key.
+    CONTINUE WHEN NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id = v_row.project_id);
+
+    PERFORM private.audit_append(
+      (SELECT auth.uid()),
+      v_row.project_id,
+      NULL,
+      split_part(v_event, ':', 2),
+      '{}',
+      jsonb_build_object('host', v_row.host, 'kind', v_row.kind, 'is_primary', v_row.is_primary),
+      NULL
+    );
+  END LOOP;
 
   RETURN NULL;
 END;
@@ -253,7 +270,7 @@ FROM
   authenticated;
 
 CREATE TRIGGER record_audit
-AFTER INSERT OR DELETE OR UPDATE OF is_primary ON public.project_domains FOR EACH ROW
+AFTER INSERT OR DELETE OR UPDATE ON public.project_domains FOR EACH ROW
 EXECUTE FUNCTION public.record_project_domain_audit ();
 
 CREATE OR REPLACE FUNCTION public.record_invitation_audit () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
