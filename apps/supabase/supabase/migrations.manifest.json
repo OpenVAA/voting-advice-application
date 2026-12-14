@@ -144,6 +144,10 @@
     {
       "file": "00035_bulk_import_question_scope_links.sql",
       "sha256": "f1e840c2ea0113b2b397cf68910b5b1a3f7b02984627253d1df9b6340114e246"
+    },
+    {
+      "file": "00036_admin_reorder_questions.sql",
+      "sha256": "b0201d465db79c8a434faf37f3570da230292af9ad6fc5f50c41bed5a0be0226"
     }
   ]
 }

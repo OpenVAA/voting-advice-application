@@ -1,0 +1,37 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql .................. ok
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql .. 
+# Failed test 8: "REORDER: an order missing a question is refused with OV013"
+#         have: {00000,"C2=1,C3=0,CA=2,Q2A=1,Q2B=0,QA=2,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 9: "REORDER: an order with a question the project does not have is refused with OV013"
+#         have: {00000,"C2=1,C3=0,CA=2,Q2A=1,Q2B=0,QA=4,QA2=3"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 10: "REORDER: an order naming a question twice is refused with OV013"
+#         have: {00000,"C2=1,C3=0,CA=2,Q2A=1,Q2B=0,QA=3,QA2=2"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 11: "REORDER: an order listing a question under another category of the project is refused with OV013"
+#         have: {00000,"C2=1,C3=0,CA=2,Q2A=1,Q2B=0,QA=3,QA2=2"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 12: "REORDER: an order with another project's question is refused with OV013"
+#         have: {00000,"C2=1,C3=0,CA=2,Q2A=2,Q2B=1,QA=4,QA2=3"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 13: "REORDER: an order missing a category is refused with OV013"
+#         have: {00000,"C2=0,C3=0,CA=1,Q2A=1,Q2B=0,QA=3,QA2=2"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 14: "REORDER: an order with another project's category is refused with OV013"
+#         have: {00000,"C2=2,C3=0,CA=3,Q2A=1,Q2B=0,QA=3,QA2=2"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Looks like you failed 7 tests of 25
+Failed 7/25 subtests 
+
+Test Summary Report
+-------------------
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql (Wstat: 0 Tests: 25 Failed: 7)
+  Failed tests:  8-14
+Files=2, Tests=34,  0 wallclock secs ( 0.02 usr  0.01 sys +  0.01 cusr  0.00 csys =  0.04 CPU)
+Result: FAIL
+error running container: exit 1

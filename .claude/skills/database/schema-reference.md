@@ -167,6 +167,15 @@ one (`enforce_row_version`, OV007; 22023 for NULL); a writer that does not name 
 writer sends the exact string its read returned, never through a JavaScript `Date` (microseconds vs
 milliseconds).
 
+**Question order.** `sort_order` of a category is its 0-based position among the project's
+categories, and `sort_order` of a question its 0-based position running across the whole project in
+category order (the first category's questions first), so a reader sorting categories and then
+questions, and one sorting every question of the project, see the same order. `admin_reorder_questions`
+(00036) writes both in one call and writes only the rows whose position changes; it never names
+`updated_at`, so the version guard does not apply and a moved row gets a new version: an edit page open
+on a moved question meets OV007 on save and reads again. A writer that numbers questions per category
+would interleave them in the project-wide list.
+
 `custom_data` keeps a number question's value range in `min` and `max`, and the bounds on how many
 choices a multiple-choice or ranking (`preferenceOrder`) question selects or ranks in `minSelections` and
 `maxSelections`. For a ranking question `validate_question_choices` refuses bounds that are not absent,
@@ -577,6 +586,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | get_nominations(uuid, uuid, uuid, boolean, integer)                          | 503  | SECURITY INVOKER | Nominations with entity data; `p_project_id` required                                                              |
 | get_questions(uuid, uuid, uuid, integer) -> jsonb                            | 505  | SECURITY INVOKER | `{ categories, questions }` of one project, filtered on election, constituency and round; draft categories, draft questions and every question of a draft category are excluded for every caller, so an administrator's voter app shows what anon sees |
 | admin_question_answer_counts(uuid) -> TABLE (question_id, candidate_count, organization_count) | 505 | SECURITY INVOKER, STABLE | One row per question of the project, drafts included; `project.edit_questions` evaluated once, no row (never an error) otherwise; EXECUTE authenticated only. A count is the number of entities holding an answer entry for the question — the key is present, so an empty-array entry counts, unlike the data model's `isAnswered`; assumption A4 (whether that is the count an administrator expects) is open for the operator |
+| admin_reorder_questions(uuid, jsonb) -> void | 505 | SECURITY INVOKER, VOLATILE | `(p_project_id, p_order)`, `p_order` = `[{category_id, question_ids: [...]}, ...]`: every category of the project once and, in each, every question of that category once, in the new order. Category `sort_order` = 0-based position, question `sort_order` = 0-based position running across the project in the new category order; only moved rows are written. Refusals, all before any write: 42501 without `project.edit_questions`; 22023 for a payload of another shape or an id that is not a uuid; OV013 (`question set changed`) when the set differs from the stored one (missing, extra, duplicated, another project's, or under another category). Rows are locked FOR UPDATE before the comparison; a `ROW_COUNT` shortfall on either UPDATE (an RLS-hidden row) refuses the whole order with 42501. EXECUTE authenticated only |
 | get_entity_basic_data(entity_type, uuid)                                     | 503  | SECURITY DEFINER | Basic data of an entity the caller holds nomination.read on; probes only the named table                           |
 | get_user_entities(uuid)                                                      | 503  | SECURITY INVOKER | One `jsonb` object whose `entities` array lists every candidate and organization the caller holds an editor grant on in the given project, and `organization`, only when the caller's identity registered one there, from `private.caller_registered_organization`; one row with an empty array for a caller with none |
 | get_caller_account_state() -> jsonb                                          | 503  | SECURITY INVOKER | `{password_set, pending_email_taken}` of the caller's own account, from `private.caller_password_set()` and `private.caller_pending_email_taken()`. EXECUTE: `authenticated` only |

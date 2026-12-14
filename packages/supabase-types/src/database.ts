@@ -1477,6 +1477,7 @@ export type Database = {
           question_id: string;
         }[];
       };
+      admin_reorder_questions: { Args: { p_order: Json; p_project_id: string }; Returns: undefined };
       admin_replace_invitation: {
         Args: {
           p_email?: string;

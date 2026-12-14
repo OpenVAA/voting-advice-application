@@ -701,9 +701,9 @@ SELECT
   );
 
 -- =====================================================================
--- Section 6: an UPDATE that silently skips a row refuses the whole order
+-- Section 6: an UPDATE that row-level security silently narrows refuses the whole order
 --
--- A BEFORE UPDATE trigger that returns NULL for QA2 skips that row's write without an error, as a row-level security policy hides a row from an UPDATE. A restrictive policy cannot stand in for it here: SELECT … FOR UPDATE applies the UPDATE policies too, so the hidden row would leave the locked set and the order would be refused as stale before any write.
+-- A restrictive UPDATE policy, created inside this transaction, hides QA2 from authenticated writers. The caller still reads QA2, so the set comparison passes and the categories' UPDATE lands; the questions' UPDATE then skips QA2 without an error, and only the row-count check can refuse.
 -- =====================================================================
 INSERT INTO
   outcomes (name, v)
@@ -711,18 +711,11 @@ SELECT
   'before_skip',
   pg_temp.order_a ();
 
-CREATE FUNCTION public.test_skip_question_update () RETURNS trigger LANGUAGE plpgsql AS $fn$
-BEGIN
-  IF OLD.id = 'eeeeeeee-eeee-eeee-eeee-000000008301'::uuid THEN
-    RETURN NULL;
-  END IF;
-  RETURN NEW;
-END;
-$fn$;
-
-CREATE TRIGGER zz_test_skip_question_update
-BEFORE UPDATE ON public.questions FOR EACH ROW
-EXECUTE FUNCTION public.test_skip_question_update ();
+CREATE POLICY test_hide_question_update ON public.questions AS RESTRICTIVE
+FOR UPDATE
+  TO authenticated USING (
+    id <> 'eeeeeeee-eeee-eeee-eeee-000000008301'::uuid
+  );
 
 SELECT
   is (
@@ -744,12 +737,10 @@ SELECT
           name = 'before_skip'
       )
     ],
-    'REORDER: an order whose UPDATE skips a row is refused with 42501 and nothing moves'
+    'REORDER: an order whose UPDATE row-level security narrows is refused with 42501 and nothing moves'
   );
 
-DROP TRIGGER zz_test_skip_question_update ON public.questions;
-
-DROP FUNCTION public.test_skip_question_update ();
+DROP POLICY test_hide_question_update ON public.questions;
 
 -- =====================================================================
 -- Section 7: deleting a question and a category, as admin_a
