@@ -443,7 +443,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: false },
+          analytics: { trackEvents: false, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         // The shipped values themselves, so a change to the defaults cannot make the comparison above pass on something else.
@@ -462,7 +462,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: true },
+          analytics: { trackEvents: true, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(0);
@@ -476,7 +476,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: false },
+          analytics: { trackEvents: false, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(0);
@@ -494,7 +494,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: true },
+          analytics: { trackEvents: true, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(0);
@@ -508,7 +508,7 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual({
           projectClosed: true,
           access: dynamicSettings.access,
-          analytics: { trackEvents: false },
+          analytics: { trackEvents: false, enabled: true },
           contestantApp: dynamicSettings.contestantApp
         });
         expect(records).toHaveLength(1);
