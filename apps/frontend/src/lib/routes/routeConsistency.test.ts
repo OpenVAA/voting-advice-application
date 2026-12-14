@@ -46,7 +46,7 @@ import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';
  *
  * ## What this file deliberately does not do
  *
- * It does not assert the URL a protected route is served at, nor that the hook actually redirects: those are the browser suite's, and the hook's redirect targets are pinned by the sibling round-trip spec. It does not walk the voter route group, which is a scoping group and not an auth gate. It does not edit or repair the two known unbuilt admin routes it reports; it only refuses to let their number grow in silence.
+ * It does not assert the URL a protected route is served at, nor that the hook actually redirects: those are the browser suite's, and the hook's redirect targets are pinned by the sibling round-trip spec. It does not walk the voter route group, which is a scoping group and not an auth gate. It does not create the directory of a route it finds missing; C2 fails until the route's page exists or its `ROUTE` entry is removed.
  */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

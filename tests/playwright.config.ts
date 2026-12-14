@@ -277,6 +277,8 @@ function fileMatch(fileName: string) {
  *
  * `admin-nomination-review` is in the anchor too. It writes on the rows the base dataset reserves for it, which the head's `test-` pre-clear deletes, its queue is project-wide, so no perm setup may write rows into it while its tests filter to their own, and its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
+ * `admin-questions` is in the anchor too. It writes question rows in the suite's project and reads the settings row every perm setup REPLACEs, its owned rows carry a `test-` external id the head's pre-clear deletes, and it renumbers and restores the display order of the base dataset's categories and questions, which the voter journeys read. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ *
  * `voter-portrait-cache` is in the anchor too. It loads the results page of the base dataset twice and asserts that the second load takes every portrait the first one fetched from the browser cache: the head's `test-` pre-clear deletes the base candidates and their portraits, which would change the set of portraits between the two loads. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
  * `admin-a11y-scan` is in the anchor too. Its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs, and the contestant page it scans is that of a base candidate, which the head's `test-` pre-clear deletes. The spec must therefore finish before the first perm setup starts. Its entry is conditional on `PLAYWRIGHT_NO_A11Y` for the same reason as that of `contestant-a11y-scan`.
@@ -296,6 +298,7 @@ const PERM_CHAIN_ANCHOR = [
   'admin-account-flows',
   'admin-contestants',
   'admin-nomination-review',
+  'admin-questions',
   'candidate-mail',
   'eperm07-term-trigger',
   'voter-pageview-only',
@@ -873,6 +876,19 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
+  // admin-questions — LEAF. The Admin App's question management: an admin of the project lists, filters, publishes, reorders and deletes the project's questions and categories. It writes only rows its own hooks create under `test-e2e-admin-questions-`, every one in a draft category, so nothing it publishes is read by a voter, and the categories it creates through the page, whose names carry the `[admin-questions]` marker. Its one write on base rows is their display order, which a saved reorder renumbers: its hooks restore the base categories' and questions' `sort_order` after every test and again after the last, and assert every value is back. It creates its admin under an address prefix of its own. Its own hooks remove every owned row and its admin before the first test and after the last, and assert that nothing is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` for the base rows and for the project's settings. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
+  {
+    name: 'admin-questions',
+    testDir: './tests/specs/admin',
+    testMatch: /admin-questions\.spec\.ts/,
+    fullyParallel: false,
+    use: {
+      ...devices['Desktop Chrome'],
+      storageState: { cookies: [], origins: [] }
+    },
+    dependencies: ['data-setup-base']
+  },
+
   // contestant-entry-scan — LEAF. The accessibility scans of the Contestant App's entry screens that a visitor with no session meets: eighteen states of the login screen, the sign-in screen, the registration screen, the two screens a registration code leads to, the screen that says an email was sent, the forgot-password page, the identity provider's error screen in its three classes and the confirm page a mailed sign-in link opens, each scanned in the light theme and in a browser context created dark through the shared scan core; beside them, one test of the menu such a visitor is offered. They are a spec and a project of their own because `contestant-a11y-scan` runs under a stored session and its declarer refuses the login routes. Its own hooks seed one open and one used code invitation, on the two candidates the base dataset reserves for these scans, through the invitation flow's steps; before the first test and after the last they remove every user under the spec's address prefix with their grants and invitations, and every invitation on both candidates, make both unconfirmed again and assert that nothing is left, so it has no teardown project. The codes are held in memory and written to no file, which is also why the spec has no setup project of its own. Neither candidate has a nomination, so nothing it writes is read by a voter. It shares no row and no address prefix with the registration and recovery projects, so they run side by side. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` for the two candidates and for the project's settings, which serve candidates and let them register by email or with a code. `testMatch` names the one spec file: the project shares its `testDir` with the other projects of the directory, each of which matches its own file alone. Its tests run in order in one worker, so that the hooks seed once, hence `fullyParallel: false`. It is named in the dependencies of `data-setup-perm-1e1cg1co`; the reason is given there.
   {
     name: 'contestant-entry-scan',
@@ -1230,6 +1246,7 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
  *   - admin-account-flows: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an invited admin with no password from the mailed sign-in link through the Admin App's set-password view to the Admin home, follows the links the Admin App asks for from its login page, scans its entry screens in both themes, creates and removes its own users, writes on no row of the dataset, and finishes before the first perm setup starts.
  *   - admin-contestants: a browser project in the default run, depending on `data-setup-base` and with no stored session. It drives the Admin App's contestant management on the five candidates and the organization the base dataset reserves for it, all unconfirmed, creates and removes its own users, puts the reserved rows back as the dataset seeds them, and finishes before the first perm setup starts.
  *   - admin-nomination-review: a browser project in the default run, depending on `data-setup-base` and with no stored session. It drives the Admin App's Pending tasks queue on the six candidates and the party the base dataset reserves for it, shows the contestant's notice and mail of each outcome, creates and removes its own users, puts the reserved rows back as the dataset seeds them, and finishes before the first perm setup starts.
+ *   - admin-questions: a browser project in the default run, depending on `data-setup-base` and with no stored session. It drives the Admin App's question management on categories and questions its hooks create in draft categories, creates and removes its own admin, restores and asserts the base rows' display order after every test, and finishes before the first perm setup starts.
  *   - contestant-entry-scan: a browser project in the default run, depending on `data-setup-base` and with no stored session. It scans eighteen states of the entry screens a visitor with no session meets, each in both themes, and asserts the menu such a visitor is offered. It seeds an open and a used code on the two candidates the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.
  *   - contestant-terms-gate-phone: a browser project in the default run, depending on `data-setup-base` and `auth-setup`. It holds the terms-of-use view to two phone widths under the stored session of the user who has not accepted, which it only reads, and finishes before the first perm setup starts.
  *
