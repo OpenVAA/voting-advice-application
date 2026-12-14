@@ -1,5 +1,7 @@
 /**
  * `QuestionCategorySection.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the header band with its focusable heading and meta line, the question table with its caption, region, positions, names, external ids, types, answer counts and statuses, the counts' unavailable state, an empty category, a draft category that is not ready, the Actions column only with row actions, the name's fallbacks, and no axe violation.
+ *
+ * In reorder mode: the category's Move up and Move down before its heading, no Actions column or header actions, the questions in the given order with each # cell holding the question's controls, Move up disabled first and Move down last, the moves reported to the callbacks, every control disabled while saving, each row marked as a drag item, and no axe violation.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -259,5 +261,91 @@ describe('QuestionCategorySection', () => {
       'Kysymys q2'
     ]);
     await expectNoAxeViolations(target);
+  });
+});
+
+describe('QuestionCategorySection in reorder mode', () => {
+  function reorderOf(overrides: Partial<NonNullable<QuestionCategorySectionProps['reorder']>> = {}) {
+    return {
+      index: 1,
+      count: 3,
+      questionOrder: ['q2', 'q1', 'q3'],
+      onmoveCategory: vi.fn(),
+      onmoveQuestion: vi.fn(),
+      disabled: false,
+      ...overrides
+    };
+  }
+
+  const THREE = [question('q1'), question('q2', { sort_order: 2 }), question('q3', { sort_order: 3 })];
+
+  function moveButtons(target: HTMLElement, zone: string): Array<HTMLButtonElement> {
+    return [...target.querySelectorAll<HTMLButtonElement>(`button[data-zone="${zone}"]`)];
+  }
+
+  it('puts the category controls before the heading and drops every action', async () => {
+    const actions = createRawSnippet(() => ({ render: () => '<span data-testid="row-action">x</span>' }));
+    const header = createRawSnippet(() => ({ render: () => '<span data-testid="header-action">x</span>' }));
+    const target = render({
+      questions: THREE,
+      reorder: reorderOf(),
+      rowActions: actions,
+      headerActions: header
+    });
+    const [up, down] = moveButtons(target, 'categories');
+    expect(up.textContent?.trim()).toBe(`${Q}.reorder.moveCategoryUp{"category":"Talous"}`);
+    expect(down.textContent?.trim()).toBe(`${Q}.reorder.moveCategoryDown{"category":"Talous"}`);
+    const heading = target.querySelector('h2')!;
+    expect(up.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(headers(target)).not.toContain(`${Q}.columns.actions`);
+    expect(target.querySelector('[data-testid="row-action"]')).toBeNull();
+    expect(target.querySelector('[data-testid="header-action"]')).toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('shows the questions in the given order, each # cell holding its controls, and marks every row as a drag item', () => {
+    const target = render({ questions: THREE, reorder: reorderOf() });
+    const shown = rows(target).map((row) => row.querySelector('[id$="-name"]')?.id);
+    expect(shown).toEqual(['q2-name', 'q1-name', 'q3-name']);
+    for (const row of rows(target)) expect(row.hasAttribute('data-reorder-item')).toBe(true);
+    const buttons = moveButtons(target, 'c1');
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+      `${Q}.reorder.moveQuestionUp{"question":"Kysymys q2"}`,
+      `${Q}.reorder.moveQuestionDown{"question":"Kysymys q2"}`,
+      `${Q}.reorder.moveQuestionUp{"question":"Kysymys q1"}`,
+      `${Q}.reorder.moveQuestionDown{"question":"Kysymys q1"}`,
+      `${Q}.reorder.moveQuestionUp{"question":"Kysymys q3"}`,
+      `${Q}.reorder.moveQuestionDown{"question":"Kysymys q3"}`
+    ]);
+    expect(buttons.map((button) => button.disabled)).toEqual([true, false, false, false, false, true]);
+    expect(target.querySelectorAll('[data-testid="admin-questions-drag-handle"]').length).toBe(4);
+  });
+
+  it('disables the category Move up at the first position and Move down at the last', () => {
+    const first = render({ questions: THREE, reorder: reorderOf({ index: 0 }) });
+    expect(moveButtons(first, 'categories').map((button) => button.disabled)).toEqual([true, false]);
+    const last = render({ questions: THREE, reorder: reorderOf({ index: 2 }) });
+    expect(moveButtons(last, 'categories').map((button) => button.disabled)).toEqual([false, true]);
+  });
+
+  it('reports the moves to the callbacks', () => {
+    const reorder = reorderOf();
+    const target = render({ questions: THREE, reorder });
+    moveButtons(target, 'categories')[0].click();
+    expect(reorder.onmoveCategory).toHaveBeenCalledWith('up');
+    moveButtons(target, 'c1')[3].click();
+    expect(reorder.onmoveQuestion).toHaveBeenCalledWith('q1', 'down');
+  });
+
+  it('disables every move while saving', () => {
+    const target = render({ questions: THREE, reorder: reorderOf({ disabled: true }) });
+    expect(target.querySelectorAll('button[data-move]').length).toBe(8);
+    for (const button of target.querySelectorAll<HTMLButtonElement>('button[data-move]'))
+      expect(button.disabled).toBe(true);
+  });
+
+  it('dims the question being dragged', () => {
+    const target = render({ questions: THREE, reorder: reorderOf({ draggingQuestionId: 'q1' }) });
+    expect(rows(target).map((row) => row.classList.contains('opacity-40'))).toEqual([false, true, false]);
   });
 });
