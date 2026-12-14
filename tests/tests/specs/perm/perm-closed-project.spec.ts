@@ -5,6 +5,8 @@
  *
  * What it pins: an anonymous visitor sees the existing `MaintenancePage` with `dynamic.voterAppNotAccessible` on the voter app, including on deep links, never the global `ErrorMessage`; the contestant app's login screen still renders its entries, its sign-in screen and the admin login their forms, and a candidate can log in and reach the candidate home, because candidates must be able to answer before a project opens. A grant holder (the admin stored session) sees the real voter app and the admin shell, because preview is decided by what RLS returns to the caller, not by a client-side role check.
  *
+ * The project's branding on the entry screens: the closed project carries the `perm-branding` customization, and with no script, in light and in dark, an anonymous visitor's contestant login and admin login paint the brand's theme and font with its logo and favicon, so the branding reaches anon before the project opens. Expected colours come from `deriveTheme(PERM_BRANDING_THEME)` and addresses from the customization the writer stored; the teardown empties the column and removes the branding objects.
+ *
  * The seeded settings keep the app out of maintenance, so a maintenance page seen here can only have been caused by the project being closed, which the data provider answers as `projectClosed`.
  *
  * The `afterAll` reopens the project (restore layer 1 of 3; the teardown project and the next run's global setup are layers 2 and 3).
@@ -16,12 +18,21 @@
  * Rigidity contract: every assertion is HARD — no expect.soft, no try/catch wrapping expect(), no .catch fallbacks. Testid-only via `testIds` (`getByRole('heading')` permitted per the maintenance-page pattern); the login screen, the sign-in screen and the registration page are driven through their page objects. The one soft assertion that can fire here is not this file's: `assertAxeScan` reports its raw-i18n-key verdict softly on its own account, so that it cannot hide the axe verdict taken on the same page.
  */
 
+import { deriveTheme } from '@openvaa/app-shared';
+import { PERM_BRANDING_THEME } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantRegisterPage } from '../../fixtures/contestant/contestantRegisterPage.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { ADMIN_STORAGE_STATE } from '../../utils/adminCredentials';
+import {
+  brandingUrlsOf,
+  expectBrandFavicon,
+  expectBrandFont,
+  expectHeaderLogo,
+  expectPalettePainted
+} from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
 import { declareEntryScans } from '../../utils/entryAxeScan';
 import { messageOf, messagesOf } from '../../utils/messages';
@@ -32,6 +43,7 @@ import { testIds } from '../../utils/testIds';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { Page } from '@playwright/test';
 import type { ContestantRegisterPageFixture } from '../../fixtures/contestant/contestantRegisterPage.fixture';
+import type { BrandingUrls, BrandScheme } from '../../utils/branding';
 
 /** The candidate the setup project force-registers (its email follows the perm-template fallback contract). */
 const CANDIDATE_EMAIL = 'e2e-perm-closed-project-cand-1@test.openvaa.local';
@@ -49,10 +61,15 @@ const APP_NAME = messagesOf('dynamic').contestantAppName as {
 };
 
 const LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
+const ADMIN_LOGIN_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en' });
 const REGISTER_ROUTE = buildRoute({ route: 'ContestantAppRegister', locale: 'en' });
 /** The two screens a checked registration code leads to: the one that asks for an address, and the one that signs in the holder of a used code. */
 const REGISTER_EMAIL_ROUTE = buildRoute({ route: 'ContestantAppRegisterCodeEmail', locale: 'en' });
 const REGISTER_SIGN_IN_ROUTE = buildRoute({ route: 'ContestantAppRegisterCodeSignIn', locale: 'en' });
+
+/** The brand the closed project carries, derived from the template's inputs. */
+const BRAND_THEME = deriveTheme(PERM_BRANDING_THEME);
+const SCHEMES: ReadonlyArray<BrandScheme> = ['light', 'dark'];
 
 /** The served entity types as the settings store them. */
 type ServedEntityTypes = DynamicSettings['contestantApp']['servedEntityTypes'];
@@ -141,6 +158,36 @@ test.describe('a project that is not open for voters', () => {
     await expect(page).not.toHaveURL(/\/contestant\/login/, { timeout: SIGN_IN_REDIRECT_TIMEOUT });
     await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible();
     await expect(page.getByTestId(testIds.shared.errorMessage)).toBeHidden();
+  });
+
+  test.describe("an anonymous visitor sees the project's branding on the entry screens of a closed project", () => {
+    let urls: BrandingUrls;
+
+    test.beforeAll(async () => {
+      urls = brandingUrlsOf(await new SupabaseAdminClient().getAppCustomization());
+    });
+
+    for (const scheme of SCHEMES) {
+      test.describe(`${scheme}, with no script`, () => {
+        test.use({ javaScriptEnabled: false, colorScheme: scheme });
+
+        test(`the contestant login and the admin login paint the brand (${scheme})`, async ({ page }) => {
+          await page.goto(LOGIN_ROUTE);
+          await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible();
+          await expectPalettePainted(page, BRAND_THEME[scheme]);
+          await expectBrandFont(page, urls.fontFamily);
+          await expectHeaderLogo(page, urls.logo[scheme]);
+          await expectBrandFavicon(page, urls.favicon);
+
+          await page.goto(ADMIN_LOGIN_ROUTE);
+          await expect(page.getByTestId(testIds.shared.account.password.field)).toBeVisible();
+          await expectPalettePainted(page, BRAND_THEME[scheme]);
+          await expectBrandFont(page, urls.fontFamily);
+          await expectHeaderLogo(page, urls.logo[scheme]);
+          await expectBrandFavicon(page, urls.favicon);
+        });
+      });
+    }
   });
 
   test.describe('grant holder preview', () => {
