@@ -21,7 +21,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** `packages/dev-seed/tests` → repo root. */
@@ -144,12 +144,21 @@ describe('the registry guard walks a tree that changes under it', () => {
     expect(enumerateFiles(ROOT, ['.ts'], [], readdir)).toBeNull();
   });
 
-  it('still fails closed on an error other than a vanished directory below the root', async () => {
+  it('still fails closed on an error other than a vanished directory below the root, naming that directory under the root', async () => {
     const { enumerateFiles } = await loadRegistry();
     function readdir(dir: string): Array<FakeEntry> {
       if (dir === rootAbs) return [fakeEntry('locked', 'dir')];
       throw Object.assign(new Error(`EACCES: permission denied, scandir '${dir}'`), { code: 'EACCES' });
     }
-    expect(enumerateFiles(ROOT, ['.ts'], [], readdir)).toBeNull();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(enumerateFiles(ROOT, ['.ts'], [], readdir)).toBeNull();
+      expect(errors).toHaveBeenCalledTimes(1);
+      const [message] = errors.mock.calls[0];
+      expect(message).toContain(`could not read '${ROOT}/locked' under the scan root '${ROOT}'`);
+      expect(message).not.toContain(`the scan root '${ROOT}/locked'`);
+    } finally {
+      errors.mockRestore();
+    }
   });
 });

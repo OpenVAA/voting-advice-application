@@ -214,9 +214,10 @@ export function enumerateFiles(rootRel, extensions, excludedDirs = [], readdir =
       entries = readdir(path.resolve(REPO_ROOT, dirRel), { withFileTypes: true });
     } catch (error) {
       if (dirRel !== root && error.code === 'ENOENT') continue;
+      const where = dirRel === root ? `the scan root '${rootRel}'` : `'${dirRel}' under the scan root '${rootRel}'`;
       fail(
-        `could not read '${dirRel}' under the scan root '${rootRel}' (${error.message}). A tree this ` +
-          'guard cannot enumerate is a tree it cannot verify — this fails closed.'
+        `could not read ${where} (${error.message}). A tree this guard cannot ` +
+          'enumerate is a tree it cannot verify — this fails closed.'
       );
       return null;
     }
