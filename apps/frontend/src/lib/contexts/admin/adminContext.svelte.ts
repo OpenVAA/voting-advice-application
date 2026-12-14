@@ -3,11 +3,11 @@ import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
 import { leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { page } from '$app/state';
+import { adminContext } from './getAdminContext';
 import { jobStates } from './jobStates.svelte';
 import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
 import { discardContestantDrafts } from '../contestant/contestantDrafts';
-import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { prepareAdminWriter } from '../utils/prepareAdminWriter';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
@@ -16,8 +16,6 @@ import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts
 import type { EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { AppContext } from '../app';
 import type { AdminContext } from './adminContext.type';
-
-const context = defineContext<AdminContext>('Admin');
 
 /**
  * The admin context (orchestrator) as a Svelte 5 CLASS (`AdminContextProvider`).
@@ -223,10 +221,6 @@ export class AdminContextProvider implements AdminContext {
   };
 }
 
-export function getAdminContext(): AdminContext {
-  return context.get();
-}
-
 export function initAdminContext(): AdminContext {
-  return context.init(() => new AdminContextProvider());
+  return adminContext.init(() => new AdminContextProvider());
 }
