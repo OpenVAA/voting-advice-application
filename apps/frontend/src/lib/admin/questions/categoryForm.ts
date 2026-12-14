@@ -1,5 +1,6 @@
 import { INTERCHANGE_CATEGORY_TYPES } from '@openvaa/app-shared';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
+import { FORM_ENTITY_TYPES, sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import type { AdminQuestionCategoryRow, LocalizedString } from '@openvaa/app-shared';
 import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
@@ -21,9 +22,6 @@ const LOCALIZED_FIELDS = { name: MAX_NAME_LENGTH, short_name: MAX_NAME_LENGTH, i
 
 /** A localized field of the form. */
 type LocalizedFieldKey = keyof typeof LOCALIZED_FIELDS;
-
-/** The entity types the form offers. */
-const FORM_ENTITY_TYPES = ['candidate', 'organization'] as const;
 
 /** The type a category gets when the form names none. */
 const DEFAULT_CATEGORY_TYPE: QuestionCategoryFields['category_type'] = 'opinion';
@@ -209,21 +207,4 @@ function idsWithin<TId extends string>(
   if (posted.length === 0) return null;
   if (!posted.every((id) => (allowed as ReadonlyArray<string>).includes(id))) return undefined;
   return [...new Set(posted)] as Array<TId>;
-}
-
-/** The checked entity types with the stored ones the form does not offer, unless the check means all. */
-function withUnofferedTypes(
-  checked: QuestionCategoryFields['entity_type'],
-  stored: AdminQuestionCategoryRow['entity_type']
-): QuestionCategoryFields['entity_type'] {
-  if (checked === null) return null;
-  const unoffered = (stored ?? []).filter((type) => !(FORM_ENTITY_TYPES as ReadonlyArray<string>).includes(type));
-  return [...checked, ...unoffered];
-}
-
-/** Whether two scope lists mean the same: the same ids in any order, or both all (`null` or empty). */
-function sameIdList(a: ReadonlyArray<string> | null, b: ReadonlyArray<string> | null): boolean {
-  const first = new Set(a ?? []);
-  const second = new Set(b ?? []);
-  return first.size === second.size && [...first].every((id) => second.has(id));
 }
