@@ -42,3 +42,7 @@ VAAs are commonly embedded in media sites. Nothing in OpenVAA supports or tests 
 ## Solution
 
 Decide between iframe embedding (allowlist of embedding origins via a setting -> `frame-ancestors`, auto-height via postMessage, check storage partitioning) and script embedding (`kit.embedded`). Document it in the publishers' guide and add an E2E that loads the app in an iframe.
+
+## Note (2026-12-14, phase 252 review WR-01)
+
+The confirm page at `/auth/confirm` now writes one inline script into the page head (`apps/frontend/src/routes/auth/confirm/earlySubmitGuard.ts`). Any Content-Security-Policy added later needs a hash or nonce for it, or the early-press guard stops running.
