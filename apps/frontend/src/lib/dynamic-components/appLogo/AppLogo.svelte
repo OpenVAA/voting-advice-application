@@ -1,7 +1,7 @@
 <!--
 @component A template part that is used to show the application's logo.
 
-The logo is the backend's publisher logo when one is set, otherwise `staticSettings.publisherLogo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
+The logo is the backend's publisher logo when one is set, otherwise `staticSettings.publisherLogo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined. When both are, the browser picks one by `prefers-color-scheme`, so the first server-rendered paint already shows the right one. Without a dark file the light one is shown in both schemes.
 
 ### Dynamic component
 
@@ -37,9 +37,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // `darkMode` is a reactive accessor: read it as `ctx.darkMode`, never destructured.
-  const ctx = getAppContext();
-  const { appCustomization, t } = ctx;
+  const { appCustomization, t } = getAppContext();
 
   ////////////////////////////////////////////////////////////////////
   // Get logo image
@@ -49,40 +47,29 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   const isStaticTier = $derived(!appCustomization.current.publisherLogo?.url && !!staticSettings.publisherLogo?.url);
   const logo = $derived(isStaticTier ? staticSettings.publisherLogo : appCustomization.current.publisherLogo);
   const logoSrc = $derived(logo?.url);
-  // A logo with no dark version shows its light file in both modes
-  const inverseSrc = $derived(logo?.urlDark ?? logo?.url);
+  const logoSrcDark = $derived(logo?.urlDark);
   const effectiveAlt = $derived(
     alt ?? appCustomization.current.publisherName ?? (isStaticTier ? t('dynamic.appName') : undefined)
   );
 
-  // The dark file on a dark background, the light file otherwise
-  const src = $derived(logoSrc && (ctx.darkMode !== inverse ? inverseSrc : logoSrc));
+  // The dark file is shown in the dark scheme, or in the light one for an inverse logo
+  const darkFileMedia = $derived(inverse ? '(prefers-color-scheme: light)' : '(prefers-color-scheme: dark)');
 
   ////////////////////////////////////////////////////////////////////
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  // Create class names
-  const classes = $derived.by(() => {
-    let c: string;
-    // Predefined sizes
-    switch (size) {
-      case 'sm':
-        c = 'h-20';
-        break;
-      case 'lg':
-        c = 'h-32';
-        break;
-      default:
-        c = 'h-24';
-    }
-    return c;
-  });
+  const classes = $derived(size === 'sm' ? 'h-20' : size === 'lg' ? 'h-32' : 'h-24');
 </script>
 
 <div {...concatClass(restProps, classes)}>
-  {#if src}
-    <img {src} alt={effectiveAlt ?? ''} class="h-full" />
+  {#if logoSrc && logoSrcDark}
+    <picture>
+      <source media={darkFileMedia} srcset={logoSrcDark} />
+      <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full" />
+    </picture>
+  {:else if logoSrc}
+    <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full" />
   {:else}
     {#await import('#lib/components/openVAALogo/index.ts') then { OpenVAALogo }}
       <OpenVAALogo title={effectiveAlt ?? t('common.openVAA')} {size} color={inverse ? 'primary-content' : 'neutral'} />
