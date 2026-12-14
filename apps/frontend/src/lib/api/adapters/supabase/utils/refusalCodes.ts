@@ -6,12 +6,13 @@
  * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
  * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
  * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
- * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too.
+ * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; and by `public.enforce_row_version` on a `questions` or `question_categories` table update that names a version the row no longer holds.
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
  * - `duplicate`: an open invitation of the same address to the same entity, raised by the unique index on `public.invitations` through `public.admin_create_invitation`; or a second live job of one feature in a project, raised by the unique index on `public.admin_jobs`.
  * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
+ * - `notEmpty`: a category delete while questions still name it, raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -25,7 +26,8 @@ export const REFUSAL_CODES = {
   forbidden: '42501',
   invalid: '22023',
   duplicate: '23505',
-  notFound: 'P0002'
+  notFound: 'P0002',
+  notEmpty: '23503'
 } as const;
 
 /**

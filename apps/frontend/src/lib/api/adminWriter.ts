@@ -6,9 +6,18 @@ export type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
+  AnswerCounts,
+  AnswerCountsOutcome,
   ContestantLinkTarget,
+  CreateCategoryOutcome,
+  DeleteCategoryOutcome,
+  DeleteOutcome,
   NominationActionsOutcome,
-  PendingTasksQuery
+  PendingTasksQuery,
+  QuestionCategoryFields,
+  QuestionCategoryReadOutcome,
+  QuestionManagementOutcome,
+  QuestionReadOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 
