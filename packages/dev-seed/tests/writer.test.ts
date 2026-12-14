@@ -16,12 +16,32 @@
  * contract: pure I/O. No real Supabase contact; no `createClient`, no `.rpc()`.
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Imported AFTER vi.mock — Writer's `import { SupabaseAdminClient } from './supabaseAdminClient'` now resolves to the mocked module.
 import { Writer } from '../src/writer';
 
 /** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg` (162.1 D-15). */
 const UUID_JPG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+
+/** The portrait pool the writer reads, and the file names it takes from it. */
+const PORTRAITS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'portraits');
+const PORTRAIT_FILE = /^portrait-\d{2}\.jpg$/;
+
+/** The bytes of the portrait at `index` of the writer's sorted pool. */
+function portraitBytes(index: number): Buffer {
+  const files = readdirSync(PORTRAITS_DIR)
+    .filter((f) => PORTRAIT_FILE.test(f))
+    .sort();
+  return readFileSync(join(PORTRAITS_DIR, files[index]));
+}
+
+/** The `candidates` rows a write sends for the given selected candidates: the writer recognises a candidate by its `external_id`. */
+function candidateRows(candidates: Array<{ external_id: string }>): Array<Record<string, unknown>> {
+  return candidates.map(({ external_id }) => ({ external_id, project_id: 'p' }));
+}
 
 // vi.mock is HOISTED — runs before the Writer import below so Writer resolves `./supabaseAdminClient` to the mocked module. The factory returns a fresh module shape on every import, but instance tracking via `__getLastInstance` lets tests inspect the specific mocked admin client the Writer constructed.
 // Default portrait-method mocks applied to every instance.
@@ -551,6 +571,47 @@ describe('Writer', () => {
         // Default mock returns [].
         const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
         expect(result).toEqual({ portraits: 0 });
+      });
+
+      describe('only the candidates this write wrote', () => {
+        const written = [
+          { id: 'uuid-a', external_id: 'test-a', first_name: 'Anna', last_name: 'A' },
+          { id: 'uuid-b', external_id: 'test-b', first_name: 'Bert', last_name: 'B' }
+        ];
+        // A candidate another writer left in the project; its external_id sorts before the written ones.
+        const foreign = { id: 'uuid-foreign', external_id: 'aaa-foreign', first_name: 'Fay', last_name: 'F' };
+
+        for (const prefix of ['test-', '']) {
+          it(`gives a foreign candidate no portrait and keeps the written candidates' indexes (prefix ${JSON.stringify(prefix)})`, async () => {
+            const writer = new Writer();
+            const instance = await getMockedAdminClient();
+            instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce([foreign, ...written]);
+            instance.uploadPortrait.mockResolvedValue('test-path');
+
+            const result = await writer.write({ candidates: candidateRows(written) }, prefix);
+
+            expect(result).toEqual({ portraits: 2 });
+            const uploadCalls = instance.uploadPortrait.mock.calls;
+            expect(uploadCalls.map((call: Array<unknown>) => call[1])).toEqual(['test-a', 'test-b']);
+            expect(uploadCalls[0][3]).toEqual(portraitBytes(0));
+            expect(uploadCalls[1][3]).toEqual(portraitBytes(1));
+            const updatedIds = instance.updateCandidateImage.mock.calls.map((call: Array<unknown>) => call[0]);
+            expect(updatedIds).toEqual(['uuid-a', 'uuid-b']);
+          });
+        }
+
+        it('uploads nothing when the write wrote no candidates, whatever the selection returns', async () => {
+          const writer = new Writer();
+          const instance = await getMockedAdminClient();
+          instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce([foreign, ...written]);
+          instance.uploadPortrait.mockResolvedValue('test-path');
+
+          const result = await writer.write({ elections: [{ external_id: 'test-e1', project_id: 'p' }] }, 'test-');
+
+          expect(result).toEqual({ portraits: 0 });
+          expect(instance.uploadPortrait).not.toHaveBeenCalled();
+          expect(instance.updateCandidateImage).not.toHaveBeenCalled();
+        });
       });
 
       it('uploads nothing when the template turns portraits off', async () => {
