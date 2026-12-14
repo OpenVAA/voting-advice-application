@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: ready_to_plan
-stopped_at: Phase 266 complete (7/7) — ready to discuss Phase 267
+stopped_at: "Phase 267 planned (9 plans, plan check passed on the second round); its operator round is open, plans written at the ★"
 last_updated: 2026-12-14T00:28:59.021Z
 last_activity: 2026-12-14
 progress:
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: Not started
-Status: Ready to plan
+Plan: Phase 267 — 9 plans in 7 waves, checked (`267-PLAN-CHECK.md`, passed on round 2); `267-OPERATOR-ROUND.md` open, every plan written at its ★
+Status: Ready to execute (after the operator round)
 Last activity: 2026-12-14
 
 Progress: [██████████] 96%
@@ -58,6 +58,7 @@ Progress: [██████████] 96%
 - Decision (266-06): the integration test creates its own project with `createProject` and removes it by deleting the project, which cascades its settings, invitations and audit rows and fires the grant cleanup trigger.
 - 2026-12-14: Phase 266 plan 07 executed by the orchestrator (`266-07-SUMMARY.md`): reset on `487fa2765` (probe `t|t|4`), nine targeted runs green with delta 0 and titles pinned, `266-full` 1034/1034 and `266-full-consent-free` 7/7, no void. Migration `00031` kept; `00029` to `00031` renumber at the `akita-ship-wip` rebase. `claim_invitations` is untouched by that branch.
 - 2026-12-14: Phase 266 complete. Verification passed (5/5 criteria, ACC-01 to ACC-07, `266-VERIFICATION.md`). Code review (`266-REVIEW.md`, advisory) found 1 critical, 4 warnings and 6 info items, none fixed yet. Critical CR-01: an expired, unclaimed invitation still holds its address (`inviteProjectMember` answers `duplicate`), but `admin_project_people` lists only open invitations, so the blocking row cannot be found or deleted. Warnings: WR-01 `project_domains` trigger misses verification, move and host edits; WR-02 `grant.claim` row written with no new grant and no invitation id; WR-03 a project editor gets 42501, not P0002, for a missing grant; WR-04 every 23514 maps to `invalid-locales`. Fix with `/gsd-code-review 266 --fix --ws multi-tenant`. The verifier also saw pgTAP 66 #56 and 67 #78 fail on a database left by E2E runs (whole-table audit counts that meet leftover rows); both pass on a fresh reset.
+- 2026-12-14: Phase 267 researched and planned. The operator round's ★ narrows criterion 1 (the mail sender display name is stored and answered to the mail functions, not yet set on a message) and criterion 3 (reply-to likewise); Phase 270 (EDGE-03) sets them. Q2 ★ publishes opted-in admins as `cc=` on the `mailto:` links. A13 ★ ends an opt-in when the admin's last direct project-admin grant goes. Phase 267 needs nothing from `akita-ship-wip`. Phases 265 and 268 build on XC-56 and SRV-1 and wait for them.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).

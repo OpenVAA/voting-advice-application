@@ -180,3 +180,48 @@ issues:
 ## Recommendation
 
 One blocker requires revision. It is a type-shape edit in plan 01, in its interfaces block and parity line, in operator round P3 and in plan 08's interfaces block; no re-planning is needed. The warnings are text edits in plans 03 to 09.
+
+## Round 2
+
+**Result: VERIFICATION PASSED.** Plans checked: 9, at `408551914` (the revision; `git diff 42a1e7aef 408551914` over the phase directory). 0 blockers, 0 warnings, 3 notes that need no revision by the planner.
+
+I read the revised plans and the tree. Three things were executed: `gsd-sdk query verify.plan-structure` on each plan (all 9 valid; task counts 3, 2, 2, 2, 3, 2, 2, 2, 2), the per-wave `files_modified` overlap check, and the title-pin check against `266-full`. No stack, SQL, pgTAP or unit test was run.
+
+### The nine earlier issues
+
+| Issue | Closed | What was checked |
+|---|---|---|
+| Blocker 1, `admin` type | yes | Every place states the type as `admin?: { email: string; copyTo?: Array<string> }`: plan 01's interfaces, truth 3 and Task 2 action, plan 08's interfaces and operator round P3. Round 1's `tsc --strict` reproduction showed this shape keeps `{ ...staticSettings, ...dynamicSettings }` assignable to `AppSettings`. The parity line is `Partial<Omit<NonNullable<DynamicSettings['admin']>, 'copyTo'>>`, which equals the stored `{ email?: string }`. Task 2's `<automated>` and acceptance criteria now include `yarn workspace @openvaa/frontend typecheck` and name the six test files, plus a grep for the exact type line. |
+| W1, plan 04 runs | yes | `candidate-mail` (3) and `invitation-contract` (16) are in the table, the `<automated>` loop, the acceptance criteria ("six runs, counts 22, 17, 6, 47, 3, 16"), the verification list and the SUMMARY list. Both pins exist in `266-full`. |
+| W2, plan 08 runs | yes | `contestant-journey` (3) is in the table, the loop and the criteria ("seven runs"); its pin exists in `266-full`. |
+| W3, first-read bound | yes | The default is `firstReadTimeoutMs` 10 000 in plan 05's interfaces, with unit cases at 9 999 ms (answered) and 10 001 ms (`undefined`, the late value served next). The trade-off is in operator round A10 and the memo's TSDoc. Plan 07's relay-order constraint says the first batch is delayed, not dropped. |
+| W4, consent after revocation | yes (closed with a trigger) | Operator round A13 (★: deleted with the grant; the other box is a located change). Plan 03 adds truth 7, the trigger interface, the re-grant and editor-grant assertions in `89`, a re-grant control (drop only the trigger) beside a revoke control that now drops both, an acceptance grep, T-267-27, and "four controls" in the verification and SUMMARY lists. |
+| W5, fixture diff | yes | The check is restricted to commits whose subject carries `(267-`, in Task 1's action, `<automated>`, acceptance criteria, truth 2 and T-267-82. Sibling phases' fixture changes are attributed with their deltas for Task 2's summed-delta judgement. |
+| W6, consent-free count | yes | "5 in the project, 7 in the run" in plan 07's table and criteria and in plan 09's judgement and criteria. |
+| W7, load gate order | yes | `load({ fetch, locals, parent })` with `await parent();` first, a TSDoc on why, a case where a rejecting `parent()` leads to no `project_features` call, an acceptance criterion on the first statement, and T-267-52 reworded for actions and loads. |
+| W8, three gaps | yes | Plan 08: a termination guard on the trim loop, with a unit case under a short `it` timeout and an interfaces note; the guard docblock's "four stored values" is corrected in Task 1 (the file is already plan 08's). Plan 03: the leak test's temp table is `__leak_addr` with `GRANT SELECT ... TO anon, authenticated` (or `__tcache__`), and a 42501 there is named as a set-up error. The CFG-02 `instance/` clause is in plan 09's REQUIREMENTS.md entry. |
+
+### What the revision added, checked for new defects
+
+- **The trigger on `public.grants` (plan 03), checked against file ownership.**
+  - It is defined in `512-project-settings-rpcs.sql`, Phase 267's own new file, which is already in Task 2's `<files>` and in `files_modified`. The schema files sort `112` (the opt-in table) before `300` (`grants`) before `512`, so both objects exist when the trigger is created, as `record_audit` in `511` is created on a table from `100`.
+  - `300-auth-tables.sql` and `cleanup_grants_on_delete` are declared not edited. `admin_revoke_grant` (Phase 266) is added to the not-re-issued list, so 266's objects stay untouched.
+  - Today no trigger exists on `public.grants` (only the two policies and two indexes in `300`), so nothing competes on ordering.
+  - No other wave-B phase owns `public.grants`: Phase 265 is request resolution, and Phase 268 is locales.
+- **Checked against the authority maps.**
+  - Grants are deleted by `admin_revoke_grant` (definer), by the service role directly (the policy `service_role_manage_grants`, used by E2E fixtures), and by cascades from `auth.users` and from `cleanup_grants_on_delete` on a project's deletion. The trigger is `SECURITY DEFINER` with `search_path = ''` and EXECUTE revoked from the API roles (the form of `record_project_audit`), so it can delete from the private table on every one of those paths. No API role gains a new path to `private.admin_contact_opt_ins`.
+  - In a cascade, deleting an opt-in row that its own foreign key is already removing is harmless.
+  - The `07` censuses exclude trigger functions, so no census edit is needed. `60-function-hardening` covers the `search_path`.
+  - The "no other grant" branch can never be true for a second admin row: `grants_user_scope_target_role_key` is unique `NULLS NOT DISTINCT`, as the plan itself notes. Deleting an editor grant is the right pin for the role filter.
+- **Same-wave overlap.** No plan's `files_modified` changed, and no file appears twice in one wave (05 with 06; 07 with 08).
+- **New tasks.** None were added. The edits extend existing tasks, which keep their `read_first`, `<automated>` verify, acceptance criteria and done.
+
+### Notes (no revision needed; each can go to the executor as one line)
+
+- **N3, an opt-in ended by the trigger writes no `contact.opt_in` row.** Operator round A7 says the opt-in's changes are audited. The revocation that ends it is already recorded as `grant.revoke` by 266's writer when it goes through `admin_revoke_grant`, but a service-role or cascade delete leaves no row about the opt-in. If the operator wants every end of consent in the log, the trigger can call `private.audit_append(NULL, OLD.target_id, NULL, 'contact.opt_in', '{}', '{"opted_in": false}', OLD.user_id)`. Otherwise, say in the trigger's header that it is not audited.
+- **N4, trigger naming.** The checklist names `set_updated_at`, `validate_{thing}` and `enforce_{constraint}`; `end_admin_contact_opt_in` is outside that list, as is the existing `record_audit`. Not worth a rename.
+- **N5, a wording slip.** Plan 03 Task 2's action still says "List both in the Functions header" while three objects are added (the resolver, the trigger function, the reader). The executor should list all three.
+
+```yaml
+issues: []
+```
