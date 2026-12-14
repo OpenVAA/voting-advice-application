@@ -67,6 +67,13 @@ The tap zones are hidden from assistive technology and left out of the Tab order
 
   const { t } = getComponentContext();
 
+  /** A dark disc inside a white ring, so each button keeps at least 3:1 against any picture: the ring against dark areas, the disc against light ones. The same treatment as the play button and the loop toggle. */
+  const OVERLAY_BUTTON_CLASS =
+    'rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+
+  /** The look of a button while its tap zone is pressed, the same as the button's own `active` look. */
+  const PRESSED_CLASS = '!bg-white !text-black';
+
   /** Whether `duration` is a usable maximum for the progress bar. */
   let hasDuration = $derived(Number.isFinite(duration) && duration > 0);
 
@@ -121,7 +128,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
         icon="videoOn"
         onclick={onTranscript}
         text={t('components.video.showTranscript')}
-        class="rounded-full bg-white/30 active:bg-white" />
+        class={OVERLAY_BUTTON_CLASS} />
     {/if}
     {#if !hideControls?.includes('captions')}
       <Button
@@ -133,7 +140,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
           onCaptions();
         }}
         text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
-        class="relative rounded-full bg-white/30 active:bg-white" />
+        class="relative {OVERLAY_BUTTON_CLASS}" />
     {/if}
     {#if !hideControls?.includes('skip')}
       <Button
@@ -145,7 +152,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
           onJump(-1);
         }}
         text={t('components.video.jumpBack')}
-        class="relative rounded-full bg-white/30 {jumpBackPressed ? 'bg-white' : ''} active:bg-white" />
+        class="relative {OVERLAY_BUTTON_CLASS} {jumpBackPressed ? PRESSED_CLASS : ''}" />
     {/if}
     {#if !hideControls?.includes('pause')}
       <Button
@@ -157,7 +164,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
           onTogglePlay();
         }}
         text={t(`components.video.${playButtonAction}`)}
-        class="relative rounded-full bg-white/30 {togglePlayPressed ? 'bg-white' : ''} active:bg-white" />
+        class="relative {OVERLAY_BUTTON_CLASS} {togglePlayPressed ? PRESSED_CLASS : ''}" />
     {/if}
     {#if !hideControls?.includes('skip')}
       <Button
@@ -169,7 +176,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
           onJump(1);
         }}
         text={t('components.video.jumpForward')}
-        class="relative rounded-full bg-white/30 {jumpForwardPressed ? 'bg-white' : ''} active:bg-white" />
+        class="relative {OVERLAY_BUTTON_CLASS} {jumpForwardPressed ? PRESSED_CLASS : ''}" />
     {/if}
     {#if !hideControls?.includes('mute')}
       <Button
@@ -178,7 +185,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
         icon={muted ? 'soundOff' : 'soundOn'}
         onclick={onSound}
         text={t(`components.video.${muted ? 'unmute' : 'mute'}`)}
-        class="relative rounded-full bg-white/30 active:bg-white" />
+        class="relative {OVERLAY_BUTTON_CLASS}" />
     {/if}
   </div>
 
