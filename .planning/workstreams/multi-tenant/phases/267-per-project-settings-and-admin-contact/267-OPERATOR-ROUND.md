@@ -83,6 +83,12 @@ Criterion 4 reads "a test reading the anon-visible settings and responses is see
 - [ ] Another order (write it here): ______
   - Change: plan 267-03 Task 2, the resolver's `ORDER BY` and two `89` assertions.
 
+### A13. An opt-in ends with the admin's last direct grant on the project (plan check W4)
+
+- [x] ★ **Deleted with the grant.** An AFTER DELETE trigger on `public.grants` deletes the user's `admin_contact_opt_ins` row for a project when the deleted row was a `(project, admin)` grant on it and the user holds no other `(project, admin)` grant there. A re-granted admin is not published until they opt in again (consent is given per grant, not per person). Plan 267-03 Task 2 adds the trigger and a re-grant assertion in `89`.
+- [ ] **Accept it**: consent persists across a re-grant; the opt-in row stays and the live-grant join alone hides a revoked admin.
+  - Change: plan 267-03 Task 2 drops the trigger, its function and its control, and flips the re-grant assertion in `89` (the re-granted admin is published again with no new opt-in); the threat register's T-267-27 becomes `accept`.
+
 ### A6. Only confirmed, non-placeholder addresses are published
 
 - [x] ★ An opted-in admin whose address is unconfirmed or on the identity-provider placeholder domain (`private.is_placeholder_email`) is left out.
@@ -109,7 +115,7 @@ Criterion 4 reads "a test reading the anon-visible settings and responses is see
 
 ### A10. When the relay fails closed
 
-- [x] ★ Only when no value has ever been read for the project (a cold start with the database unreachable drops that project's analytics); after one good read, a failed refresh keeps the last good value.
+- [x] ★ Only when no value has ever been read for the project (a cold start with the database unreachable drops that project's analytics); after one good read, a failed refresh keeps the last good value. The relay waits for the project's first read up to a bound of 10 s (`firstReadTimeoutMs`), far above a slow read on a loaded host, so a slow first read delays the first batch's 204 rather than dropping it (the browser's batch does not wait on the answer). A first read that exceeds the bound is treated like a failed one: that batch is dropped and the late answer serves the next. The trade-off: a fully stalled database at a cold start costs each first request up to 10 s of an open relay request, never a dropped event of a project whose read succeeds within the bound. Plan 267-05 Task 3 pins the bound with unit cases just under and just over it.
 - [ ] Fail open (send under the environment's modes) when nothing is known.
   - Change: plan 267-05 Task 3, the memo's no-value answer; plan 267-07 Task 1's "unknown project → 204 with nothing read" test flips. This weakens CFG-04 for a project with analytics off during an outage.
 
@@ -143,7 +149,7 @@ Criterion 4 reads "a test reading the anon-visible settings and responses is see
 
 ### P3. Where the resolved `copyTo` lives in the type
 
-- [x] ★ `DynamicSettings` gains an optional `admin?: { email?: string; copyTo?: Array<string> }` with no shipped default; `copyTo` is documented as resolved and never stored, `StoredSettingsSchema.admin` accepts `email` alone, and the parity test compares `admin` with `copyTo` omitted by name.
+- [x] ★ `DynamicSettings` gains an optional `admin?: { email: string; copyTo?: Array<string> }` with no shipped default. `email` is required whenever the member is present (the resolver always sets it, and an optional `email` would make `{ ...staticSettings, ...dynamicSettings }` unassignable to `AppSettings`). `copyTo` is documented as resolved and never stored, `StoredSettingsSchema.admin` accepts `email` alone, and the parity test compares the stored `admin` with `Partial<Omit<..., 'copyTo'>>` of the type's.
 - [ ] A frontend-only intersection on `AppSettings`.
   - Change: plan 267-01 Tasks 2 and 3 and plan 267-08 Task 1 (`lib/types/global.d.ts` instead of `dynamicSettings.type.ts`).
 
