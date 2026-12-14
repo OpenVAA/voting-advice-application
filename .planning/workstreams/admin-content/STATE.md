@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Phase 246 context gathered
-last_updated: "2026-12-14T22:58:56.361Z"
+last_updated: "2026-12-14T23:36:04.029Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 53
-  completed_plans: 48
+  completed_plans: 49
   percent: 67
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 246 (Question Editor) — EXECUTING
-Plan: 11 of 15
+Plan: 12 of 15
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [█████████░] 91%
+Progress: [█████████░] 92%
 
 ## Progress
 
@@ -56,6 +56,7 @@ Progress: [█████████░] 91%
 - [Phase 246]: ChoiceEditor and TypeSettings take an optional id base so QuestionForm's error summary links to their controls
 - [Phase 246]: QuestionForm keeps the newer row of a changed reply in state until remount, so Save question again keeps the newer version after a confirm reply
 - [Phase 246]: A server confirm reply opens D1 once per reply object
+- [Phase 246]: 246-11: enhance refreshes data before applying the reply, so the edit page passes a changed reply on only while the question holds the version it arrived under and returns focus to Save question itself; a refusal by the admin gate reaches QuestionForm as refused/forbidden
 
 ### Coordination with v2.20
 
