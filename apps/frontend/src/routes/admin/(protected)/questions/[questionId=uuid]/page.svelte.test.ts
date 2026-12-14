@@ -188,6 +188,35 @@ describe('the question editor page', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('Save question again that lands: the data refreshed before the reply arrives does not bring the conflict back, and focus goes to Save question', async () => {
+    const bumped = { ...QUESTION, updated_at: NEWER };
+    const { target, props } = render({ type: 'changed', current: bumped, counts: null });
+    expect(byTestId(target, 'admin-question-editor-conflict')).not.toBeNull();
+    const saved = '2026-12-14T10:09:00.000001+00:00';
+    props.data = dataOf({ ...QUESTION, name: { ...QUESTION.name, en: 'Stored' }, updated_at: saved });
+    flushSync();
+    expect(byTestId(target, 'admin-question-editor-conflict')).toBeNull();
+    props.form = { type: 'saved', version: saved, movedTo: null };
+    flushSync();
+    await tick();
+    expect(byTestId(target, 'admin-question-editor-conflict')).toBeNull();
+    expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(
+      `${E}.saved{"question":"Stored"}`
+    );
+    expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(saved);
+    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
+  });
+
+  it('a save that lands is followed by focus on Save question when the data is refreshed before the reply', async () => {
+    const { target, props } = render();
+    (target.querySelector('h1') as HTMLElement).focus();
+    props.data = dataOf({ ...QUESTION, updated_at: NEWER });
+    flushSync();
+    props.form = { type: 'saved', version: NEWER, movedTo: null };
+    flushSync();
+    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-question-editor-save')));
+  });
+
   it('a save into another category also says it is now last there', () => {
     const { target, props } = render();
     props.data = dataOf({ ...QUESTION, category_id: CAT_B, updated_at: NEWER });
