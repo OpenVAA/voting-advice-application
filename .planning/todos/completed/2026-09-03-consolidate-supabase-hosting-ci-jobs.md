@@ -110,7 +110,7 @@ Phase 163**, and the entry records the measured figure.
 ## Resolution (phase 251, plan 06)
 
 Per-job verdicts, with the read-only evidence and the required-checks reads:
-`.planning/workstreams/test-speed-debt/phases/251-ci-speed-and-tooling/251-SUPABASE-JOBS.md`.
+`.planning/milestones/v2.22-phases/251-ci-speed-and-tooling/251-SUPABASE-JOBS.md`.
 
 | Job | Verdict |
 | --- | --- |

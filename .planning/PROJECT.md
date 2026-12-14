@@ -8,6 +8,14 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Last Shipped (workstream `test-speed-debt`): v2.22 Faster Tests, CI Tooling and Low-Attention Debt
+
+**Status:** ✅ SHIPPED 2026-12-14. 4 phases (250-253), 26 plans. **21/21 success criteria satisfied** (no REQUIREMENTS.md; Phase 251's SC6 by override). Milestone-close gate: full E2E `tests/e2e-runs/253-final` **1034/1034** at `bf51269ff`; audit `passed`. Archives: `.planning/milestones/v2.22-ROADMAP.md`, `v2.22-MILESTONE-AUDIT.md`, `v2.22-phases/`.
+
+**Delivered:** A measured, faster E2E schedule (53.5 → 50.9 min on the same base) and a frontend unit suite split into node and jsdom projects (−12.6 %); CI on one shared install with fewer Supabase-hosting jobs, plus dedupe, link-check, lint-reach and spec-typecheck gates; ten low-attention bugs fixed, among them the cold `/results` server crash and the confirm page's early press; small tech debt and test hardening; 39 todos closed in all.
+
+**Owed:** Phase 251's CI-only proofs (Yarn cache hits, the consolidated `sql-lint`, `e2e-visual` inside 15 min, the new lint-job steps on a pull request). The two closing runs took about 61 min against 49.0 for `252-final-2`, attributed to the host and not diagnosed.
+
 ## Last Shipped (workstream `preference-order`): v2.19 Preference-Order Question Type
 
 **Status:** ✅ SHIPPED 2026-12-11. 6 phases (211-216), 17 plans. **24/25 requirements satisfied; INPUT-05 partial by operator ruling (2026-12-11).** Milestone-close gate: full E2E `tests/e2e-runs/v2.19-debt-full` **1027/1027** at `36e24477b`; audit `tech_debt` with every item resolved but the deferred walk; Nyquist validation compliant for all six phases. Archives: `.planning/milestones/v2.19-ROADMAP.md`, `v2.19-REQUIREMENTS.md`, `v2.19-MILESTONE-AUDIT.md`, `v2.19-phases/`.
@@ -699,3 +707,5 @@ _Last updated: 2026-12-11 after Phase 215 (Ranking questions in the Voter App; w
 _Last updated: 2026-12-11 after Phase 216 (Ranking questions end to end; workstream `preference-order`, milestone v2.19) — DEV-01..03 complete: base E2E info ranking, demo-template rankings, voter score proof, contestant profile and preview rankings, docs site, matching README and skills; INPUT-05 partial (axe scans +8, 7-locale inventory complete; the VoiceOver walk deferred by operator ruling to a follow-up that automates it). 4 plans, code review 1 warning / 5 info fixed, full E2E 1027/1027. Only additions._
 
 _Last updated: 2026-12-11 after the v2.19 milestone (Preference-Order Question Type; workstream `preference-order`) — milestone completed and archived: a Last Shipped section added, DATA-01..03, MATCH-01..05, DB-01..03, INPUT-01..04, CAND-01..02, VOTER-01..04 and DEV-01..03 moved to Validated, INPUT-05's deferred walk carried in Active, the Future Requirements and five v2.19 Key Decisions added, a Context line on question types. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-14 after the v2.22 milestone (Faster Tests, CI Tooling and Low-Attention Debt; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added. Other workstreams' sections untouched._

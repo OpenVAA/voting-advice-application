@@ -27,7 +27,7 @@ triage:
 
 ## Problem
 
-The phase 253 review (`.planning/workstreams/test-speed-debt/phases/253-tech-debt-test-hardening-and-close/253-REVIEW.md`) found no critical or warning issue, and four info items:
+The phase 253 review (`.planning/milestones/v2.22-phases/253-tech-debt-test-hardening-and-close/253-REVIEW.md`) found no critical or warning issue, and four info items:
 
 1. **IN-01:** `ClosedReasonKey` is exported but never used, and `ClosedReasonEntityType` repeats `ServedEntityType`.
 2. **IN-02:** `getEntityUserData` maps `sort_order`, `first_name` and `last_name` by hand instead of through the column map (code review checklist, Supabase adapter).

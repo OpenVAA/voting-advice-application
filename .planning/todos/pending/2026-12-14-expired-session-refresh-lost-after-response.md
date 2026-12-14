@@ -41,7 +41,7 @@ A decision is needed between the per-request cost and the occasional sign-out.
 
 ## Evidence
 
-- `.planning/workstreams/test-speed-debt/phases/252-low-attention-bug-fixes/252-04-SUMMARY.md` (Reproduction, Known residue).
+- `.planning/milestones/v2.22-phases/252-low-attention-bug-fixes/252-04-SUMMARY.md` (Reproduction, Known residue).
 - `completed/2026-08-24-cold-results-navigation-crashes-dev-server.md` (the crash this residue is left over from).
 - E2E: `a data request carrying an expired session leaves the server answering` in `tests/tests/specs/voter/cold-entry-dataroot.spec.ts` pins the survival, not the refresh.
 
