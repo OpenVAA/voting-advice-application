@@ -46,9 +46,9 @@ created: 2026-12-14
 | 254-03-01 | 03 | 3 | SC-1 | T-254-05, T-254-06 | password never printed; blank URL fails | unit | `yarn workspace @openvaa/supabase test:unit -- databaseUrl` | ✅ (created red first) | ✅ green |
 | 254-03-02 | 03 | 3 | SC-1 | — | N/A | typecheck | `yarn workspace @openvaa/data typecheck && yarn workspace @openvaa/matching typecheck` | ✅ | ✅ green |
 | 254-03-03 | 03 | 3 | SC-1 | T-254-07 | N/A | unit (workflow pin) | `yarn test:unit:infra && yarn lint:workflows` | ✅ | ✅ green |
-| 254-04-01 | 04 | 4 | SC-1 | T-254-08 | column names from COLUMN_MAP | unit | `yarn workspace @openvaa/frontend test:unit -- closedReason supabaseDataWriter selectionOrder` | ✅ | ⬜ pending |
-| 254-04-02 | 04 | 4 | SC-1 | T-254-09 | N/A | unit | `yarn test:unit:tests -- contestantReachUrl` | ✅ | ⬜ pending |
-| 254-04-03 | 04 | 4 | SC-6 | — | N/A | E2E targeted | `254-04-*` runs, D-16a check | ✅ | ⬜ pending |
+| 254-04-01 | 04 | 4 | SC-1 | T-254-08 | column names from COLUMN_MAP | unit | `yarn workspace @openvaa/frontend test:unit -- closedReason supabaseDataWriter selectionOrder` | ✅ | ✅ green (IN-02, IN-04 red against recorded temporary defects; IN-01 check clean) |
+| 254-04-02 | 04 | 4 | SC-1 | T-254-09 | N/A | unit | `yarn test:unit:tests -- contestantReachUrl` | ✅ | ✅ green (3 negative cases red, then green) |
+| 254-04-03 | 04 | 4 | SC-6 | — | N/A | E2E targeted | `254-04-*` runs, D-16a check | ✅ | ✅ green (`254-04-perm-closed-project` 1034/1034, deltas 0) |
 | 254-05-01 | 05 | 5 | SC-1 | T-254-12 | host proxy untouched | reproduction | deferred-item cause + cache dir checks | ✅ | ⬜ pending |
 | 254-05-02 | 05 | 5 | SC-1 | T-254-10 | empty catalogue never cached | unit + build | `yarn workspace @openvaa/frontend test:unit -- assertCompiledMessages` and forced build | ❌ W0 (created red first in the task) | ⬜ pending |
 | 254-05-03 | 05 | 5 | SC-1 | — | N/A | E2E targeted | `254-05-cold-entry-dataroot`, serve-mode plugin list | ✅ | ⬜ pending |

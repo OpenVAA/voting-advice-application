@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 254
-current_plan: 254-04
+current_plan: 254-05
 status: executing
-stopped_at: Completed 254-03-PLAN.md
-last_updated: "2026-12-14T20:10:00.000Z"
+stopped_at: Completed 254-04-PLAN.md
+last_updated: "2026-12-14T20:50:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 13
-  completed_plans: 3
-  percent: 23
+  completed_plans: 4
+  percent: 31
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-03 of 13 complete
+**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-04 of 13 complete
 **Current Phase:** 254
 **Last Activity:** 2026-12-14
-**Last Activity Description:** Plan 254-03 complete: lint-schema names its database, data/matching examples type-checked, CI prints the run's functions log (see below)
+**Last Activity Description:** Plan 254-04 complete: the four 253 review info items fixed, each change red first where testable; `254-04-perm-closed-project` 1034/1034, deltas 0 (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 254-04
+**Current Plan:** 254-05
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
@@ -59,7 +59,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 254-03-PLAN.md
+**Stopped At:** Completed 254-04-PLAN.md
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -71,6 +71,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-14: Plan 254-02 complete. voter-journey category-intro red ruled not reproducible: five `--project voter-journey` runs on a cold dev server under eight busy loops (load1 mean 11.8-12.1 on 4 CPUs, psi_cpu_some about 84) all 5/5 green, 0 `[vite] server connection lost` in 15 page consoles, no reload. Consistent with the 2026-10-11 host-sleep diagnosis. Open items 1-4 split to `2026-12-14-voter-journey-reload-operator-questions.md` (needs_decision). No code change; deltas 0.
 
 - 2026-12-14: Plan 254-03 complete. `lint-schema.mjs` resolves `DATABASE_URL` through `scripts/lib/databaseUrl.mjs`: unset names the local target on stderr, blank exits 1 naming the variable, the password never printed (cannot-connect message included). data's examples/tools and matching's examples type-checked; matching's example fixed (types, choice ids, unique question ids, matches paired by target) and runs. CI failure step prints `tests/e2e-runs/ci/idp-functions.log`, pinned by the workflow test. No E2E run (no served code); deltas 0.
+- 2026-12-14: Plan 254-04 complete. 253 review IN-01..IN-04: closedReason keys typed through `ServedEntityType` (unread `ClosedReasonKey`/`ClosedReasonEntityType` dropped); `getEntityUserData` names `firstName`/`lastName`/`order` through `COLUMN_MAP`, pinned to `mapRow`'s output; the contestant reach predicates anchored to the pathname's start after an optional locale segment (`/api/contestant/...` outside); a non-empty both-filters `listedElections` case. `254-04-perm-closed-project` (chain = all 1034 tests) green, 1034/1034, per-project and title deltas 0.
 
 ## Operator Next Steps
 
