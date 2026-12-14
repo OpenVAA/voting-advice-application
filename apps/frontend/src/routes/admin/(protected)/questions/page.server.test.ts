@@ -3,6 +3,8 @@
  *
  * The publish actions: each runs the admin gate before the form is read, refuses malformed input with 400 before any read, re-reads the row and re-checks readiness before a publish, writes with the version it just read, retries once after a `changed` and then refuses, and answers every outcome as a code.
  *
+ * The reorder action: runs the admin gate before the form is read, refuses an `order` field that is missing, not JSON or not a reorder payload with 400 `invalid` before any write, and answers the writer's outcome as a code: saved as `reordered`, stale with 409, forbidden with 403, invalid with 400 and a failure with 500 `failed`.
+ *
  * The delete actions: each runs the admin gate before the form is read, refuses a malformed id with 400 before any write, and answers the writer's outcome as a code; a category that still holds questions is refused as `notEmpty` with 422.
  *
  * @vitest-environment node
@@ -20,6 +22,7 @@ const mocks = vi.hoisted(() => {
   const setCategoryDraft = vi.fn();
   const deleteQuestion = vi.fn();
   const deleteQuestionCategory = vi.fn();
+  const reorderQuestions = vi.fn();
   const requireAdminIdentity = vi.fn();
   return {
     readQuestionManagement,
@@ -32,6 +35,7 @@ const mocks = vi.hoisted(() => {
     setCategoryDraft,
     deleteQuestion,
     deleteQuestionCategory,
+    reorderQuestions,
     requireAdminIdentity,
     createAdminWriter: vi.fn(() => ({
       readQuestionManagement,
@@ -41,7 +45,8 @@ const mocks = vi.hoisted(() => {
       setQuestionDraft,
       setCategoryDraft,
       deleteQuestion,
-      deleteQuestionCategory
+      deleteQuestionCategory,
+      reorderQuestions
     })),
     createDataProvider: vi.fn(() => ({ getElectionData, getConstituencyData }))
   };
@@ -107,6 +112,7 @@ beforeEach(() => {
     mocks.setCategoryDraft,
     mocks.deleteQuestion,
     mocks.deleteQuestionCategory,
+    mocks.reorderQuestions,
     mocks.requireAdminIdentity
   ])
     mock.mockReset();
@@ -243,7 +249,7 @@ function storedQuestion(overrides: Record<string, unknown> = {}) {
   };
 }
 
-type ActionName = 'setQuestionDraft' | 'setCategoryDraft' | 'deleteQuestion' | 'deleteCategory';
+type ActionName = 'setQuestionDraft' | 'setCategoryDraft' | 'deleteQuestion' | 'deleteCategory' | 'reorder';
 
 /** Post one of the actions with the given fields, recording when the gate runs and when the form is read. */
 async function post(name: ActionName, fields: Record<string, string>, order: Array<string> = []) {
@@ -527,5 +533,63 @@ describe('the delete actions', () => {
     expect(await post(name, { id })).toMatchObject({ status: 403 });
     writerCall.mockResolvedValueOnce({ type: 'failure' });
     expect(await post(name, { id })).toMatchObject({ status: 500 });
+  });
+});
+
+describe('the reorder action', () => {
+  const ORDER = [{ category_id: CATEGORY_ID, question_ids: [QUESTION_ID, OTHER_QUESTION_ID] }];
+
+  it('runs the admin gate before the form is read and answers 401 without reading it', async () => {
+    const order: Array<string> = [];
+    mocks.requireAdminIdentity.mockImplementation(async () => {
+      order.push('gate');
+      return { outcome: 'unauthenticated' };
+    });
+    expect(await post('reorder', { order: JSON.stringify(ORDER) }, order)).toMatchObject({ status: 401 });
+    expect(order).toEqual(['gate']);
+    expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ['no order', {}],
+    ['an order that is not JSON', { order: '[{' }],
+    ['an empty order', { order: '[]' }],
+    ['a non-uuid category id', { order: JSON.stringify([{ category_id: 'c1', question_ids: [] }]) }],
+    ['a non-uuid question id', { order: JSON.stringify([{ category_id: CATEGORY_ID, question_ids: ['q1'] }]) }],
+    [
+      'an extra key',
+      { order: JSON.stringify([{ category_id: CATEGORY_ID, question_ids: [], sort_order: 1 }]) }
+    ],
+    [
+      '1001 categories',
+      {
+        order: JSON.stringify(
+          Array.from({ length: 1001 }, (_, index) => ({
+            category_id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+            question_ids: []
+          }))
+        )
+      }
+    ]
+  ])('refuses %s with 400 invalid before any write', async (_label, fields) => {
+    expect(await post('reorder', fields)).toMatchObject({ status: 400, data: { type: 'invalid' } });
+    expect(mocks.reorderQuestions).not.toHaveBeenCalled();
+  });
+
+  it('saves the parsed order and answers reordered', async () => {
+    mocks.reorderQuestions.mockResolvedValue({ type: 'saved' });
+    expect(await post('reorder', { order: JSON.stringify(ORDER) })).toEqual({ type: 'reordered' });
+    expect(mocks.reorderQuestions).toHaveBeenCalledTimes(1);
+    expect(mocks.reorderQuestions).toHaveBeenCalledWith(ORDER);
+  });
+
+  it.each<[string, number, Record<string, unknown>]>([
+    ['stale', 409, { type: 'stale' }],
+    ['forbidden', 403, {}],
+    ['invalid', 400, { type: 'invalid' }],
+    ['failure', 500, { type: 'failed' }]
+  ])('answers %s with %d', async (type, status, data) => {
+    mocks.reorderQuestions.mockResolvedValue({ type });
+    expect(await post('reorder', { order: JSON.stringify(ORDER) })).toMatchObject({ status, data });
   });
 });
