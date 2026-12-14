@@ -100,7 +100,17 @@ Deferred by the branch check (SC6): election date and con_ ids (v2.20 changes th
   2. Tech debt: `dataWriter` keeps the RPC's nullability, the rules and helpers Phase 176 wrote twice are written once, and the three `no-useless-assignment` disables are removed if the upstream fix has shipped, else left with the upstream issue cited.
   3. Every todo the milestone closed is moved to `.planning/todos/completed/` with `resolves_phase:`; every todo it looked at and put back carries the reason.
   4. The milestone ends on one complete full E2E run, green and judged against the last full run with the summed deltas, on a branch rebased onto the then-current `akita-ship-wip`.
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 253-01-PLAN.md — Reach proof on the pathname, exact required-badge assertion, start-from-group helpers written once (wave 1)
+- [ ] 253-02-PLAN.md — Portraits only for the candidates a write wrote; anon RLS guard scoped and error-checked (wave 2)
+- [ ] 253-03-PLAN.md — Entity read keeps the RPC's nullability; the closed-entry reason rule and the catalogue reader written once (wave 3)
+- [ ] 253-04-PLAN.md — Edge Functions tree lint-clean and inside lint:check (wave 4)
+- [ ] 253-05-PLAN.md — Voter context selectable flags after a document load: measured red first, fixed at the cause (wave 5)
+- [ ] 253-06-PLAN.md — akita merged if moved, all gates, the milestone's full E2E run, milestone todo ledger (wave 6)
+
+Deferred by the branch check: the `no-useless-assignment` disables (fixed upstream in svelte-eslint-parser 1.10.1, installed 1.8.1; the bump touches `yarn.lock`, and two of the files are v2.20's), the 176 todo's prospective task state (v2.20 changes the question page and `taskState.ts`), and the literal non-empty prefix on `e2e/base` (v2.20 changes `base.ts`; its portrait hazard is closed in the writer).
 
 ## Progress
 
@@ -111,4 +121,4 @@ Deferred by the branch check (SC6): election date and con_ ids (v2.20 changes th
 | 250. Test Speed — Measure, Then Cut | 6/6 | Complete | 2026-12-13 |
 | 251. CI Speed and Tooling | 8/8 | Complete | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | 0/6 | Planned | - |
-| 253. Tech Debt, Test Hardening and Milestone Close | 0/TBD | Not started | - |
+| 253. Tech Debt, Test Hardening and Milestone Close | 0/6 | Planned | - |
