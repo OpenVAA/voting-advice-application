@@ -79,7 +79,7 @@
     "ranking": {
       "poolLabel": "Veel järjestamata",
       "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
-      "rankOption": "Pane {option} kohale {rank}",
+      "rankOption": "Pane {option} kohale {rank}, {question}",
       "rowControl": "{action}, koht {position}/{count}, {question}",
       "moveOptionUp": "Liiguta {option} üles",
       "moveOptionDown": "Liiguta {option} alla",

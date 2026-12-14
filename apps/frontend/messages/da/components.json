@@ -79,7 +79,7 @@
     "ranking": {
       "poolLabel": "Endnu ikke rangeret",
       "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
-      "rankOption": "Placér {option} som nummer {rank}",
+      "rankOption": "Placér {option} som nummer {rank}, {question}",
       "rowControl": "{action}, plads {position} af {count}, {question}",
       "moveOptionUp": "Flyt {option} op",
       "moveOptionDown": "Flyt {option} ned",
