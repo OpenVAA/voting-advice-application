@@ -2019,7 +2019,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
         case REFUSAL_CODES.checkViolation:
           return namesConstraint(error, LOCALES_CHECK) ? { type: 'invalid-locales' } : { type: 'invalid' };
         default:
-          return rpcRefusalOf(error.code);
+          return rpcRefusalOf(error);
       }
     }
     if (typeof data !== 'string') {
@@ -2040,7 +2040,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!error) return { type: 'ok' };
     reportRpcFailure('set_project_status', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    return rpcRefusalOf(error.code);
+    return rpcRefusalOf(error);
   }
 
   /**
@@ -2072,7 +2072,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_project_people', error.code);
-      return rpcRefusalOf(error.code);
+      return rpcRefusalOf(error);
     }
     const parsed = ProjectPeoplePageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_project_people', parsed.error);
@@ -2093,7 +2093,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     reportRpcFailure('admin_revoke_grant', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
     if (isRefusal(error, 'ownAuthority')) return { type: 'own-authority' };
-    return rpcRefusalOf(error.code);
+    return rpcRefusalOf(error);
   }
 
   /**
@@ -2153,7 +2153,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (error) {
       reportRpcFailure('create_invitations', error.code);
       if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
-      return rpcRefusalOf(error.code);
+      return rpcRefusalOf(error);
     }
     const reply = ProjectInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('create_invitations', reply.error);
@@ -2200,7 +2200,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
     if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid'))
       return { type: 'invalid' };
-    return rpcRefusalOf(error.code);
+    return rpcRefusalOf(error);
   }
 
   /**
@@ -2230,7 +2230,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (!error) return { type: 'ok' };
     reportRpcFailure('set_admin_contact_opt_in', error.code);
-    return rpcRefusalOf(error.code);
+    return rpcRefusalOf(error);
   }
 }
 
