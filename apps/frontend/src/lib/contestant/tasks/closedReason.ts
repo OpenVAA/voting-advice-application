@@ -1,3 +1,4 @@
+import type { ServedEntityType } from '@openvaa/app-shared';
 import type { TaskState } from './taskState';
 
 /**
@@ -8,18 +9,9 @@ import type { TaskState } from './taskState';
  * Tested in `closedReason.test.ts`.
  */
 
-/** The entity types whose texts carry their own no-nomination reason. */
-export type ClosedReasonEntityType = 'candidate' | 'organization';
-
-/** The message keys of the reason sentences. Structural, so the caller's translation function accepts them. */
-export type ClosedReasonKey =
-  | `contestantApp.common.closedReason.noNomination.${ClosedReasonEntityType}`
-  | 'contestantApp.common.closedReason.preview'
-  | 'contestantApp.common.closedReason.previewNoQuestions';
-
-/** A reason entries are closed: which one, and the key of the sentence that says it. */
+/** A reason entries are closed: which one, and the key of the sentence that says it. The keys are structural, so the caller's translation function accepts them. */
 export type ClosedReason =
-  | { reason: 'noNomination'; key: `contestantApp.common.closedReason.noNomination.${ClosedReasonEntityType}` }
+  | { reason: 'noNomination'; key: `contestantApp.common.closedReason.noNomination.${ServedEntityType}` }
   | {
       reason: 'previewNotReady';
       key: 'contestantApp.common.closedReason.preview' | 'contestantApp.common.closedReason.previewNoQuestions';
@@ -31,7 +23,7 @@ export type ClosedReason =
  * @param entityType - The type whose no-nomination sentence is given.
  * @returns The reason, or `undefined` when no sentence applies: nothing is closed, or the state is not known.
  */
-export function closedReasonOf(state: TaskState, entityType: ClosedReasonEntityType): ClosedReason | undefined {
+export function closedReasonOf(state: TaskState, entityType: ServedEntityType): ClosedReason | undefined {
   if (state.tasks.some((task) => task.id === 'nomination' && task.status === 'incomplete'))
     return { reason: 'noNomination', key: `contestantApp.common.closedReason.noNomination.${entityType}` };
   if (state.known && !state.previewOpen)
