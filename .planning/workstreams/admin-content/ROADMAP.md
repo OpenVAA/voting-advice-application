@@ -186,7 +186,22 @@ Plans:
   2. An admin edits every localized field in every project locale and sees each missing translation before publishing; a new question gets an external id on creation that is read-only afterwards; election, constituency, entity-type and category assignment are editable, and `custom_data` written by the admin jobs survives a save.
   3. Changing an answered question's type, category type, choice meaning or scope asks for confirmation naming the answer count; an edit the database refuses appears as a localised message that names no candidate.
   4. Leaving the editor with unsaved changes asks first, and a save that conflicts with another admin's newer edit offers to reload the current version. The `admin-questions` E2E project drives the editor, and the phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 14 plans
+Plans:
+- [ ] 246-01-PLAN.md — phase scripts, 245-full baseline, number check, editor catalogue in seven locales
+- [ ] 246-02-PLAN.md — fractional order-key utility in app-shared; DataRoot orders questions category-first
+- [ ] 246-03-PLAN.md — sort_order schemas loosened, editor row schema, interchange number codec
+- [ ] 246-04-PLAN.md — [db] migration 00037: double-precision keys and the keyed reorder RPC; writer moves only changed rows
+- [ ] 246-05-PLAN.md — question form model: field-name contract, parse, validate, diff, choice and external ids
+- [ ] 246-06-PLAN.md — semantic diff and the change-list component
+- [ ] 246-07-PLAN.md — writer: editor read, create, save; OV012 refusal key
+- [ ] 246-08-PLAN.md — ChoiceEditor and TypeSettings components
+- [ ] 246-09-PLAN.md — editor server logic: load, save, create with server-side confirm re-check
+- [ ] 246-10-PLAN.md — QuestionForm: sections, readiness, confirmation, conflict, refusals, leave guard
+- [ ] 246-11-PLAN.md — edit route and its E2E coverage
+- [ ] 246-12-PLAN.md — answer-aware confirmation, OV012 refusal and leave guard E2E
+- [ ] 246-13-PLAN.md — create route, list entry points, create E2E and scan entry
+- [ ] 246-14-PLAN.md — gates, bundle, number check, full E2E run 246-full
 **UI hint**: yes
 
 ### Phase 247: Question Import and Export
