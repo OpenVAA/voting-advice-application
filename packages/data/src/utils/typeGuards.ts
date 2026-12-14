@@ -3,10 +3,13 @@ import type {
   AnyEntityVariant,
   AnyNominationVariant,
   AnyQuestionVariant,
+  BooleanQuestion,
   DataObject,
   MultipleChoiceCategoricalQuestion,
+  NumberQuestion,
   ObjectType,
   ObjectTypeMap,
+  PreferenceOrderQuestion,
   SingleChoiceCategoricalQuestion,
   SingleChoiceOrdinalQuestion
 } from '../internal';
@@ -26,24 +29,50 @@ export function isQuestion(obj: unknown): obj is AnyQuestionVariant {
 }
 
 /**
+ * Check if an object is a `BooleanQuestion`.
+ */
+export function isBooleanQuestion(obj: unknown): obj is BooleanQuestion {
+  return isDataObject(obj) && obj.objectType === OBJECT_TYPE.BooleanQuestion;
+}
+
+/**
  * Check if an object is a any subtype of `ChoiceQuestion`.
  */
 export function isChoiceQuestion(
   obj: unknown
-): obj is MultipleChoiceCategoricalQuestion | SingleChoiceCategoricalQuestion | SingleChoiceOrdinalQuestion {
+): obj is
+  | MultipleChoiceCategoricalQuestion
+  | PreferenceOrderQuestion
+  | SingleChoiceCategoricalQuestion
+  | SingleChoiceOrdinalQuestion {
   return (
     isDataObject(obj) &&
     (obj.objectType === OBJECT_TYPE.MultipleChoiceCategoricalQuestion ||
+      obj.objectType === OBJECT_TYPE.PreferenceOrderQuestion ||
       obj.objectType === OBJECT_TYPE.SingleChoiceCategoricalQuestion ||
       obj.objectType === OBJECT_TYPE.SingleChoiceOrdinalQuestion)
   );
 }
 
 /**
- * Check if an object is a any subtype of `MultipleChoiceQuestion`.
+ * Check if an object is a `MultipleChoiceCategoricalQuestion`.
  */
-export function isMultipleChoiceQuestion(obj: unknown): obj is MultipleChoiceCategoricalQuestion {
+export function isMultipleChoiceCategoricalQuestion(obj: unknown): obj is MultipleChoiceCategoricalQuestion {
   return isDataObject(obj) && obj.objectType === OBJECT_TYPE.MultipleChoiceCategoricalQuestion;
+}
+
+/**
+ * Check if an object is a `NumberQuestion`.
+ */
+export function isNumberQuestion(obj: unknown): obj is NumberQuestion {
+  return isDataObject(obj) && obj.objectType === OBJECT_TYPE.NumberQuestion;
+}
+
+/**
+ * Check if an object is a `PreferenceOrderQuestion`.
+ */
+export function isPreferenceOrderQuestion(obj: unknown): obj is PreferenceOrderQuestion {
+  return isDataObject(obj) && obj.objectType === OBJECT_TYPE.PreferenceOrderQuestion;
 }
 
 /**

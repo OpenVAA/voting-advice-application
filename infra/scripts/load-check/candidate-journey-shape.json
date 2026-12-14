@@ -1,0 +1,175 @@
+{
+  "measuredAt": "2026-12-06",
+  "commit": "5f97c1c42",
+  "method": "evidence/207-07-measure-shape.mjs, warm walk",
+  "signIn": [
+    {
+      "kind": "page",
+      "origin": "base",
+      "method": "GET",
+      "path": "/contestant/login/email",
+      "search": ""
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/app_settings",
+      "search": "?select=customization&project_id=eq.{projectId}",
+      "auth": "anon"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/app_settings",
+      "search": "?select=settings&project_id=eq.{projectId}",
+      "auth": "anon"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/elections",
+      "search": "?select=*,election_constituency_groups(constituency_group_id)&project_id=eq.{projectId}&order=sort_order.asc,id.asc&offset=0&limit=50000",
+      "auth": "anon"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/constituency_groups",
+      "search": "?select=*,constituency_group_constituencies(constituency_id)&project_id=eq.{projectId}&order=sort_order.asc,id.asc&offset=0&limit=50000",
+      "auth": "anon"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/constituencies",
+      "search": "?select=*&project_id=eq.{projectId}&order=sort_order.asc,id.asc&offset=0&limit=50000",
+      "auth": "anon"
+    },
+    {
+      "kind": "signin",
+      "origin": "base",
+      "method": "POST",
+      "path": "/contestant/login/email",
+      "search": ""
+    }
+  ],
+  "home": [
+    {
+      "kind": "page",
+      "origin": "base",
+      "method": "GET",
+      "path": "/contestant/__data.json",
+      "search": "?x-sveltekit-invalidated=1111"
+    },
+    {
+      "kind": "page",
+      "origin": "base",
+      "method": "GET",
+      "path": "/contestant/{entityType}/{entityId}/__data.json",
+      "search": "?x-sveltekit-invalidated=11110"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/app_settings",
+      "search": "?select=customization&project_id=eq.{projectId}",
+      "auth": "user"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/app_settings",
+      "search": "?select=settings&project_id=eq.{projectId}",
+      "auth": "user"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/elections",
+      "search": "?select=*,election_constituency_groups(constituency_group_id)&project_id=eq.{projectId}&order=sort_order.asc,id.asc&offset=0&limit=50000",
+      "auth": "user"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/constituency_groups",
+      "search": "?select=*,constituency_group_constituencies(constituency_id)&project_id=eq.{projectId}&order=sort_order.asc,id.asc&offset=0&limit=50000",
+      "auth": "user"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "GET",
+      "path": "/rest/v1/constituencies",
+      "search": "?select=*&project_id=eq.{projectId}&order=sort_order.asc,id.asc&offset=0&limit=50000",
+      "auth": "user"
+    }
+  ],
+  "profile": [
+    {
+      "kind": "page",
+      "origin": "base",
+      "method": "GET",
+      "path": "/contestant/{entityType}/{entityId}/profile/__data.json",
+      "search": "?x-sveltekit-invalidated=000010"
+    },
+    {
+      "kind": "page",
+      "origin": "base",
+      "method": "GET",
+      "path": "/contestant/{entityType}/{entityId}/profile/__data.json",
+      "search": "?x-sveltekit-invalidated=000110"
+    },
+    {
+      "kind": "read",
+      "origin": "supabase",
+      "method": "POST",
+      "path": "/rest/v1/rpc/get_entity_notices",
+      "search": "",
+      "auth": "user",
+      "body": {
+        "p_project_id": "{projectId}",
+        "p_entity_type": "{entityType}",
+        "p_entity_id": "{entityId}"
+      }
+    }
+  ],
+  "profileAutosaves": 3,
+  "profileSaves": 2,
+  "questionsList": [
+    {
+      "kind": "page",
+      "origin": "base",
+      "method": "GET",
+      "path": "/contestant/{entityType}/{entityId}/questions/__data.json",
+      "search": "?x-sveltekit-invalidated=0001100"
+    }
+  ],
+  "perMove": {
+    "dataJsonPerMove": 1,
+    "invalidatedDataJsonPerMove": 1,
+    "requests": [
+      {
+        "kind": "page",
+        "origin": "base",
+        "method": "GET",
+        "path": "/contestant/{entityType}/{entityId}/questions/{questionId}/__data.json",
+        "search": "?x-sveltekit-invalidated=0001100"
+      }
+    ],
+    "supabaseReads": [],
+    "saves": ["upsert_answers"]
+  },
+  "notSent": [
+    "/api/usage: the relay batches the browser posts; the candidate load test measures sign-in, pages and saves, and the voter load check measures the relay"
+  ]
+}
