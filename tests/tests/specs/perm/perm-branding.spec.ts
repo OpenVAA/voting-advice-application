@@ -13,11 +13,11 @@
  *
  * Expected values are derived, never copied: colours from `deriveTheme(PERM_BRANDING_THEME)`, addresses from the customization the writer stored, read with the service client.
  *
- * Restore layers: this file's `afterAll` empties the `customization` column, the teardown project empties it and removes the branding objects, and `setupFromTemplate` empties it for every later dataset that declares no customization.
+ * Restore layers: the last describe's `afterAll` empties the `customization` column, the teardown project empties it and removes the branding objects, and `setupFromTemplate` empties it for every later dataset that declares no customization. The hook sits on the last describe, which holds the last test, so it runs once that test has run; a worker started after a failure re-reads the brand in `beforeAll`, which writes nothing.
  *
  * Rigidity contract: every assertion is HARD — no expect.soft, no try/catch wrapping expect(), no .catch fallbacks. The one soft assertion that can fire here is not this file's: `assertAxeScan` reports its raw-i18n-key verdict softly on its own account.
  *
- * Every test is declared through one test type, so the file's hooks run once, in one worker.
+ * Every test is declared through one test type, so the tests run in the order they are declared, in one worker until a test fails.
  */
 
 import { deriveTheme, ThemeContrastError } from '@openvaa/app-shared';
@@ -103,8 +103,6 @@ function foreignOrigins(requested: ReadonlyArray<string>, allowed: ReadonlyArray
 }
 
 test.describe('perm-branding: the project brand on the voter app', () => {
-  test.describe.configure({ mode: 'serial' });
-
   let client: SupabaseAdminClient;
   let stored: Record<string, unknown>;
   let urls: BrandingUrls;
@@ -113,10 +111,6 @@ test.describe('perm-branding: the project brand on the voter app', () => {
     client = new SupabaseAdminClient();
     stored = await client.getAppCustomization();
     urls = brandingUrlsOf(stored);
-  });
-
-  test.afterAll(async () => {
-    await client.replaceAppCustomization({});
   });
 
   for (const scheme of SCHEMES) {
@@ -219,6 +213,10 @@ test.describe('perm-branding: the project brand on the voter app', () => {
 
   test.describe('a stored theme that fails contrast is ignored', () => {
     test.use({ javaScriptEnabled: false });
+
+    test.afterAll(async () => {
+      await client.replaceAppCustomization({});
+    });
 
     test('the theme alone is dropped: no project colours, the brand font and logo still apply', async ({ page }) => {
       expect(() => deriveTheme(FAILING_THEME)).toThrow(ThemeContrastError);
