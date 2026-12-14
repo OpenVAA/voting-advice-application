@@ -498,6 +498,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';`
 
+- [ProjectTheme](/developers-guide/frontend/components/generated/dynamic-components/projectTheme/ProjectTheme)
+
+  `import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';`
+
 - [QuestionHeading](/developers-guide/frontend/components/generated/dynamic-components/questionHeading/QuestionHeading)
 
   `import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';`
@@ -602,4 +606,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 147 components
+Total: 148 components

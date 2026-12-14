@@ -10,6 +10,8 @@ The application's functionality is affected by different types of settings:
 
 In addition to these, the application's text contents and appearance can be changed with [App customization](/developers-guide/configuration/app-customization).
 
+The app's look can also be branded per project, without a new build: its colours, font, favicon and logo, and a dark-mode version of the logo and the front-page posters. A colour theme that would make text hard to read is refused. Fonts are best uploaded with the rest of the branding rather than loaded from an outside font service, which would see every visitor's IP address. Your developers can set this up as described in [Branding](/developers-guide/configuration/app-customization#branding).
+
 Below, the dynamic App Settings are explained in detail. For more information about the environment variables and static settings, see [Configuration](/developers-guide/configuration/intro) in the Developers' Guide.
 
 ## App Settings
