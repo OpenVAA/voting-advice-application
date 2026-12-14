@@ -32,6 +32,28 @@ interface EnvPairRegistryModule {
   derivePairs: () => {
     pairs: Array<{ name: string; kind: 'prefixed' | 'same-name'; deno: string; frontend: string }>;
   } | null;
+  enumerateFiles: (
+    rootRel: string,
+    extensions: Array<string>,
+    excludedDirs?: Array<string>,
+    readdir?: FakeReaddir
+  ) => Array<string> | null;
+}
+
+interface FakeEntry {
+  name: string;
+  isDirectory: () => boolean;
+  isFile: () => boolean;
+}
+
+type FakeReaddir = (dir: string, options: { withFileTypes: true }) => Array<FakeEntry>;
+
+function fakeEntry(name: string, kind: 'dir' | 'file'): FakeEntry {
+  return { name, isDirectory: () => kind === 'dir', isFile: () => kind === 'file' };
+}
+
+function enoent(dir: string): Error {
+  return Object.assign(new Error(`ENOENT: no such file or directory, scandir '${dir}'`), { code: 'ENOENT' });
 }
 
 function loadRegistry(): Promise<EnvPairRegistryModule> {
@@ -98,5 +120,36 @@ describe('the registry guard derives same-name pairs', () => {
         frontend: 'PUBLIC_SUPABASE_URL'
       })
     );
+  });
+});
+
+describe('the registry guard walks a tree that changes under it', () => {
+  const ROOT = 'apps/frontend/src';
+  const rootAbs = resolve(REPO_ROOT, ROOT);
+
+  it('skips a directory that is removed between being listed and being read', async () => {
+    const { enumerateFiles } = await loadRegistry();
+    function readdir(dir: string): Array<FakeEntry> {
+      if (dir === rootAbs) return [fakeEntry('kept.ts', 'file'), fakeEntry('regenerated', 'dir')];
+      throw enoent(dir);
+    }
+    expect(enumerateFiles(ROOT, ['.ts'], [], readdir)).toEqual([`${ROOT}/kept.ts`]);
+  });
+
+  it('still fails closed when the scan root itself cannot be read', async () => {
+    const { enumerateFiles } = await loadRegistry();
+    function readdir(dir: string): Array<FakeEntry> {
+      throw enoent(dir);
+    }
+    expect(enumerateFiles(ROOT, ['.ts'], [], readdir)).toBeNull();
+  });
+
+  it('still fails closed on an error other than a vanished directory below the root', async () => {
+    const { enumerateFiles } = await loadRegistry();
+    function readdir(dir: string): Array<FakeEntry> {
+      if (dir === rootAbs) return [fakeEntry('locked', 'dir')];
+      throw Object.assign(new Error(`EACCES: permission denied, scandir '${dir}'`), { code: 'EACCES' });
+    }
+    expect(enumerateFiles(ROOT, ['.ts'], [], readdir)).toBeNull();
   });
 });

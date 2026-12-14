@@ -196,17 +196,24 @@ function violate(message) {
  * Sorted because directory iteration order is a filesystem property this guard may not inherit:
  * unsorted, two runs over an unchanged tree could report the same findings in different orders and
  * a diff of two captures would be noise instead of evidence.
+ *
+ * The scan root itself must be readable, or this fails closed. Below it, a directory that is gone
+ * by the time it is listed (ENOENT) is skipped: build tools regenerate parts of these trees while a
+ * test run walks them, and a directory that no longer exists holds no read to verify. Any other
+ * error below the root still fails closed. `readdir` lists one directory; a test passes its own.
  */
-export function enumerateFiles(rootRel, extensions, excludedDirs = []) {
+export function enumerateFiles(rootRel, extensions, excludedDirs = [], readdir = readdirSync) {
   const excluded = new Set(excludedDirs.map((dir) => path.normalize(dir)));
+  const root = path.normalize(rootRel);
   const files = [];
-  const pending = [path.normalize(rootRel)];
+  const pending = [root];
   while (pending.length > 0) {
     const dirRel = pending.pop();
     let entries;
     try {
-      entries = readdirSync(path.resolve(REPO_ROOT, dirRel), { withFileTypes: true });
+      entries = readdir(path.resolve(REPO_ROOT, dirRel), { withFileTypes: true });
     } catch (error) {
+      if (dirRel !== root && error.code === 'ENOENT') continue;
       fail(
         `could not read '${dirRel}' under the scan root '${rootRel}' (${error.message}). A tree this ` +
           'guard cannot enumerate is a tree it cannot verify — this fails closed.'
@@ -225,11 +232,16 @@ export function enumerateFiles(rootRel, extensions, excludedDirs = []) {
   return files.sort();
 }
 
-/** Read a file, or fail closed. A file this guard cannot read is a property it cannot verify. */
-function readSource(relPath) {
+/**
+ * Read a file, or fail closed. A file this guard cannot read is a property it cannot verify.
+ * With `vanished` given, a file that is gone by the time it is read (ENOENT) answers `vanished`
+ * instead: a walked file a build tool removed after the walk listed it holds no read.
+ */
+function readSource(relPath, vanished) {
   try {
     return readFileSync(path.resolve(REPO_ROOT, relPath), 'utf8');
   } catch (error) {
+    if (vanished !== undefined && error.code === 'ENOENT') return vanished;
     fail(
       `could not read '${relPath}' (${error.message}). A file this guard cannot read is a ` +
         'property it cannot verify — this fails closed.'
@@ -256,6 +268,9 @@ function codeMatches(text, re, map) {
   return found;
 }
 
+/** What `readSource` answers for a walked file that was removed before it was read. */
+const VANISHED = Symbol('vanished');
+
 /**
  * Collect every name `matchesOf(text, map)` finds across `files`, outside comments, with the first
  * site each was seen at. Returns `null` if any file could not be read, so the caller fails closed
@@ -265,7 +280,8 @@ function collectNames(files, matchesOf) {
   const names = new Map();
   let reads = 0;
   for (const rel of files) {
-    const text = readSource(rel);
+    const text = readSource(rel, VANISHED);
+    if (text === VANISHED) continue;
     if (text === null) return null;
     const family = familyFor(rel);
     if (!family) {
