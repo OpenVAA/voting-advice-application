@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: Completed 267-01-PLAN.md; 267-02 next
-last_updated: "2026-12-14T10:15:59.095Z"
+stopped_at: Completed 267-02-PLAN.md; 267-03 next
+last_updated: "2026-12-14T11:23:00.000Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 16
   completed_phases: 6
   total_plans: 32
-  completed_plans: 24
+  completed_plans: 25
   percent: 38
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 267
-Plan: 267-02 of 9 (267-01 complete)
+Plan: 267-03 of 9 (267-01 and 267-02 complete)
 Status: Executing phase 267
 Last activity: 2026-12-14
 
-Progress: [████████░░] 75%
+Progress: [████████░░] 78%
 
 ## Accumulated Context
 
@@ -63,6 +63,10 @@ Progress: [████████░░] 75%
 - 2026-12-14: Phase 267 plan 01 executed (`267-01-SUMMARY.md`): `@openvaa/app-shared` gains `analyticsSettings.ts` (the consent and visit-id modes, re-exported by the frontend's `analytics/modes.ts`), `features.ts` (`FEATURE_KEYWORDS = ['llm']`, the keyword pattern, `FeatureListSchema`) and `mailSettings.ts` (`isMailSenderName`); `StoredSettingsSchema` and `DynamicSettings` gain `analytics.enabled` (shipped `true`), `consentMode`, `visitIdMode`, `mail.senderName` and the public contact `admin.email` (`admin?: { email: string }`, no `copyTo`). `storedSettings.parity.test.ts` holds schema and type equal under svelte-check; both planted drifts seen red in typecheck, (a) green in vitest. Targeted runs `267-01-voter-journey` 3/3 and `267-01-voter-prefs-tracking-2` 26/26 (854/854 with its chain), delta 0, titles pinned; `267-01-voter-prefs-tracking` was interrupted (exit 143, the executor's tool limit) and is not evidence. Only the known `labelWrap` unit red.
 - Decision (267-01): the stored `admin.email` is checked by zod 4's `z.email()`; plan 03's SQL address rule must be compared with it (plan check N2). `isMailSenderName` counts code points, so plan 04's SQL uses `char_length`.
 - Decision (267-01): with the shipped `analytics.enabled: true`, the closed-project answer of `SupabaseDataProvider` carries `enabled: true`; five exact expectations in `supabaseDataProvider.test.ts` were updated in 267-01 (outside its file list; plans 05 and 08 own that file next).
+- 2026-12-14: Phase 267 plan 02 executed (`267-02-SUMMARY.md`): `public.projects.features text[]` (NULL follows the deployment default; outside the UPDATE grant) and `private.deployment_settings.default_features text[] NOT NULL DEFAULT '{llm}'`, both checked by `private.feature_keywords_valid` (100); `set_project_features` (`account.manage_projects` on the project's account; 22023/42501/P0002/23514) and `project_features` (`project.read_structure`; stored, else deployment default, else `{llm}`) in the new `512-project-settings-rpcs.sql`, `authenticated` alone executing either; `record_project_audit` writes a `project.features` row, trigger `UPDATE OF status, features`; scope constraint gains `project.features`. Migration `00032_per_project_settings.sql` created (provisional). pgTAP 96 files, 4525 tests green; authority and default controls seen red; schema-equivalence EQUAL; `lint:check` green. Targeted runs `267-02-storage-cleanup` 3/3 and `267-02-admin-access` 17/17 (873/873 with its chain), delta 0, titles pinned. CFG-05's database half; plan 06 completes it.
+- Decision (267-02): outside the plan's files, `81-create-project` #20/#51 expectations gained `'features', null` and dev-seed's `PASS_THROUGH_COLUMNS.projects` gained `features` (its compile-time coverage assertion); commit `ab57f5d19` alone fails dev-seed's typecheck, `f5a09f850` fixes it.
+- Note for 267-03: append `'contact.opt_in'` inside the existing DROP/ADD of the scope constraint in `00032` (not a second pair). Note for 267-06: generated types make `set_project_features.p_features` non-null (`string[]`), so a reset with `null` needs a commented cast.
+- Note for plans running `--project admin-access`: it pulls the perm serial chain through `voter-prefs-tracking` (873 tests, about 47 minutes here).
 - Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
 - Waves: A = 260, 261, 262, 263, 264; B = 265, 266, 267, 268; C = 269, 270, 271, 272, 273; D = 274.
 - External dependency: Phase 269's STATIC-04/05 wait on v2.20 BRAND-01/02 reaching this branch's base.
@@ -70,6 +74,6 @@ Progress: [████████░░] 75%
 
 ## Session Continuity
 
-Last session: 2026-12-14T10:15:59.078Z
-Stopped at: Completed 267-01-PLAN.md; 267-02 next
+Last session: 2026-12-14T11:23:00.000Z
+Stopped at: Completed 267-02-PLAN.md; 267-03 next
 Resume file: None
