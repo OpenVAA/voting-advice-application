@@ -97,7 +97,7 @@ Plans:
 - [x] 219-03-PLAN.md — Migration 00027: `get_public_app_settings` returns the branding subset for pre-launch entry screens; pgTAP 38 pinned [db]
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 219-04-PLAN.md — Provider: derive theme, resolve font and favicon, drop-and-log, closed-project branding ladder; `perm-closed-project` targeted run
+- [x] 219-04-PLAN.md — Provider: derive theme, resolve font and favicon, drop-and-log, closed-project branding ladder; `perm-closed-project` targeted run
 - [ ] 219-05-PLAN.md — dev-seed: woff2 metrics reader, branding assets (Inter bytes under a brand name), admin-client storage methods (no served change)
 
 **Wave 4** *(blocked on Wave 3 completion)*
@@ -279,7 +279,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
-| 219. Runtime Per-Project Branding | v2.20 | 3/10 | In Progress | - |
+| 219. Runtime Per-Project Branding | v2.20 | 4/10 | In Progress | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
 | 221. Video Audit and Player Rework | v2.20 | 14/15 | In Progress|  |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
