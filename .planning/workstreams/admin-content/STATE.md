@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Phase 246 context gathered
-last_updated: "2026-12-14T20:48:37.530Z"
+last_updated: "2026-12-14T21:01:22.774Z"
 last_activity: 2026-12-14
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 53
-  completed_plans: 40
+  completed_plans: 41
   percent: 67
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 246 (Question Editor) — EXECUTING
-Plan: 3 of 15
+Plan: 4 of 15
 Status: Ready to execute
 Last activity: 2026-12-14
 
-Progress: [████████░░] 75%
+Progress: [████████░░] 77%
 
 ## Progress
 
@@ -49,6 +49,7 @@ Progress: [████████░░] 75%
 - Roadmap re-cut from SUMMARY's 240–247 sketch: the integrity guards (MODEL-05/06) split from drafts into Phase 243; the interchange phase (244) carries only the format, `bulk_import` link keys and dev-seed loading; all import logic (merge, preview, draft categories, all-or-nothing commit) is in Phase 247.
 - [Phase 246]: ORDER_KEY_EPSILON = 1e-9 absolute gap floor: 30 inserts per gap, then the list is re-keyed evenly
 - [Phase 246]: DataRoot.questions sorts by order(category) then order(question), the sortQuestions rule
+- [Phase 246]: 246-03: sort_order is any finite number in the admin rows and interchange v1 (cells answer invalid_number); the editor row is the strict list row plus custom_data, allow_open and required; AdminQuestionFields excludes id, draft, external_id and updated_at
 
 ### Coordination with v2.20
 
