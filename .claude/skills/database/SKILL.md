@@ -380,7 +380,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      map: an entity editor's grant with `project.edit_entities`, a project editor's with
      `project.manage_editors`, a project admin's with `account.manage_admins` on the account; any other
      shape is `42501` whoever asks. An account or global grant, or a grant of another project, is
-     `P0002` for a holder of `project.manage_editors` on the project and `42501` for everyone else;
+     `P0002` for a holder of any arm's permission (`project.edit_entities`, `project.manage_editors`,
+     `account.manage_admins` on the account) and `42501` for everyone else;
      `22023` for a NULL argument. `OV106` when the caller's own revoked grant was what authorised the
      call. Writes one `grant.revoke` audit row (actor, project, holder as subject, the grant's four
      columns as details). Executable by `authenticated` alone. `86-revoke-grant.test.sql`.

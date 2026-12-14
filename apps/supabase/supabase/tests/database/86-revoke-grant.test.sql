@@ -19,7 +19,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (48);
+  plan (49);
 
 SELECT
   create_test_data ();
@@ -338,8 +338,17 @@ SELECT
     'project_editor_a',
     test_id ('project_a'),
     gen_random_uuid(),
+    'P0002',
+    'a grant id that names no grant, asked by a project editor, who may revoke entity editors'' grants,'
+  );
+
+SELECT
+  pg_temp.refused (
+    'candidate_a',
+    test_id ('project_a'),
+    gen_random_uuid(),
     '42501',
-    'a grant id that names no grant, asked by a project editor,'
+    'a grant id that names no grant, asked by a candidate, who may revoke no grant of the project,'
   );
 
 SELECT
