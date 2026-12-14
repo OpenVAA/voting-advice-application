@@ -1,9 +1,12 @@
--- Project settings functions: the settings of a project that only its account's admins or a global admin write, and a project admin's own opt-in to the project's support notifications
+-- Project settings functions: the settings of a project that only its account's admins or a global admin write, a project admin's own opt-in to the project's support notifications, and the project's published contact
 --
 -- Functions:
 -- - set_project_features() - set or reset a project's feature list
 -- - project_features() - the feature keywords a project has enabled
 -- - set_admin_contact_opt_in() - a project admin opts in to or out of the project's support notifications
+-- - private.project_contact_recipients() - the addresses of the opted-in admins to notify of the project's support requests
+-- - project_admin_contact() - the project's published contact
+-- - end_admin_contact_opt_in() - end a user's opt-in with their last project-admin grant on the project (trigger on public.grants)
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
 --
@@ -11,9 +14,11 @@
 -- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid)
 -- - 109-deployment-settings.sql (private.deployment_settings.default_features)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
+-- - 106-app-settings.sql (public.app_settings)
 -- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (public.user_can)
 -- - 305-invitations.sql (private.project_account_id)
+-- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
 -- - 511-access-rpcs.sql (record_project_audit, which records each change of the list; private.audit_append)
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
@@ -188,3 +193,108 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- private.project_contact_recipients: the addresses of the opted-in admins to notify of the project's support requests
+--
+-- The addresses, trimmed, of the users who opted in for the project and still hold a direct project-admin grant on it, whose address is confirmed, not blank and not on the identity provider's placeholder domain; ordered by the time they first opted in, then by user id. An empty list when there is none, for a NULL project too.
+--
+-- It is the only function that reads an admin's address for the opt-in. An opted-in admin's address is never shown to a visitor or sent to a client, so no API role may execute it and no public function returns its result: it is for the owner's code that sends the notifications. It runs as its caller, so a caller who was given EXECUTE by mistake would still read neither table.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_contact_recipients (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(btrim(u.email) ORDER BY o.opted_in_at, o.user_id), '{}'::text[])
+  FROM private.admin_contact_opt_ins o
+  JOIN auth.users u ON u.id = o.user_id
+  WHERE o.project_id = p_project_id
+    AND u.email_confirmed_at IS NOT NULL
+    AND btrim(COALESCE(u.email, '')) <> ''
+    AND NOT private.is_placeholder_email(u.email)
+    AND EXISTS (
+      SELECT 1
+      FROM public.grants g
+      WHERE g.user_id = o.user_id
+        AND g.scope = 'project'
+        AND g.role = 'admin'
+        AND g.target_id = o.project_id
+    );
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
+REVOKE
+EXECUTE ON FUNCTION private.project_contact_recipients (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- project_admin_contact: the project's published contact
+--
+-- `{"email": <address>}` when the project's settings hold an explicit `admin.email` that is a string matching `^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$` of at most 254 characters; NULL otherwise. On NULL the caller falls back to the deployment's static `admin.email`, which the database cannot know. A project admin's opt-in never makes their address the contact: this function reads public.app_settings and nothing else, and no address of a user.
+--
+-- The address rule is deliberately looser than the zod address schema the browser applies to the stored settings: every address that schema accepts passes this rule unless it is longer than 254 characters, while some it refuses (a one-letter top-level domain, a non-ASCII local part) pass here. The caller applies this answer last on the settings, so the visible contact follows this function.
+--
+-- It is no existence oracle: an id that names no project, a NULL id and a project with no well-formed explicit contact all answer NULL. SECURITY DEFINER because a closed project's settings row is out of anon's reach.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_admin_contact (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('email', s.settings #>> '{admin,email}')
+  FROM public.app_settings s
+  WHERE s.project_id = p_project_id
+    AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
+    AND (s.settings #>> '{admin,email}') ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    AND length(s.settings #>> '{admin,email}') <= 254;
+$$;
+
+-- The frontend's data provider calls it as anon and as authenticated, and the mail functions' settings read as the service role, so the grant is stated for the three.
+REVOKE
+EXECUTE ON FUNCTION public.project_admin_contact (uuid)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.project_admin_contact (uuid) TO anon,
+authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- end_admin_contact_opt_in: end a user's opt-in with their last project-admin grant on the project
+--
+-- After a project-admin grant is deleted, the user's opt-in for that project is deleted too unless they still hold such a grant there. The opt-in is consent given as one of the project's admins, so a user granted admin again is not notified until they opt in again. It writes no audit row and reads no address. A project's or a user's deletion removes the opt-in by its foreign keys anyway. SECURITY DEFINER because the opt-in table is out of every API role's reach.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.end_admin_contact_opt_in () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF OLD.scope = 'project' AND OLD.role = 'admin' AND NOT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = OLD.user_id
+      AND g.scope = 'project'
+      AND g.role = 'admin'
+      AND g.target_id = OLD.target_id
+  ) THEN
+    DELETE FROM private.admin_contact_opt_ins o
+    WHERE o.project_id = OLD.target_id
+      AND o.user_id = OLD.user_id;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.end_admin_contact_opt_in ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE TRIGGER end_admin_contact_opt_in
+AFTER DELETE ON public.grants FOR EACH ROW
+EXECUTE FUNCTION public.end_admin_contact_opt_in ();

@@ -349,6 +349,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      malformed list is `23514`. `project_features(project_id)` answers the stored list, else
      `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
      Each executable by `authenticated` alone. `88-project-features.test.sql`.
+   - The admin contact and the opt-in (`512-project-settings-rpcs.sql`, `112-admin-contact-opt-ins.sql`):
+     the project's public contact is its explicit `settings.admin.email`, answered by
+     `project_admin_contact(project_id)` (anon, authenticated, service role; NULL when absent or
+     malformed, so the caller falls back to the static `admin.email`). A project admin's opt-in
+     (`set_admin_contact_opt_in(project_id, opt_in)`, direct `(project, admin)` grant only, audited as
+     `contact.opt_in`) makes them a recipient of the project's support notifications and never
+     publishes their address: `private.project_contact_recipients(project_id)` is the only reader of an
+     admin's address, callable by the owner's definer code alone, and no public answer returns it. The
+     opt-in ends with the admin's last direct admin grant on the project (trigger
+     `end_admin_contact_opt_in` on `public.grants`). The opt-in has no UI; the admin writer's adapter
+     method is its only caller. `89-admin-contact.test.sql`.
    - `create_project(account_id, name, default_locale, locales, subdomain)` (`510-tenancy-rpcs.sql`):
      how an account admin or a global admin creates a project. `42501` unless the caller holds
      `account.manage_projects` on the account, asked before existence, so an account that does not
@@ -425,7 +436,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     eight that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
+     nine that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
      `project_for_host`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
      `user_has_account_grant`); for `authenticated`, eighteen: the same eight plus `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `claim_invitations`,
