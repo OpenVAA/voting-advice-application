@@ -338,6 +338,13 @@ const NON_PROJECT_SCOPED_TABLES = {
  * projects the caller's own grants reach. `admin_pending_tasks_across` takes a list of projects, or
  * none for every project, and keeps only those where `user_can` grants the caller
  * `project.edit_entities`. Each is dispositioned by identity.
+ *
+ * `project_features` reads the enabled features of one project for a caller who holds
+ * `project.read_structure` on it, and `set_admin_contact_opt_in` records the caller's own opt-in on
+ * one project for a holder of a direct admin grant there. Each takes the project as a required
+ * argument, and the admin writer passes its own, so each is held to check 4. `set_project_features`
+ * takes the project the caller names, not the adapter's, and asks `account.manage_projects` on that
+ * project's account in its body, so it is dispositioned by identity, as `set_project_status` is.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -367,6 +374,10 @@ const PROJECT_SCOPED_RPCS = {
   set_project_status:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   get_user_projects: "scoped-by-identity: auth.uid() alone; lists the projects the caller's own grants reach",
+  project_features: 'requires p_project_id',
+  set_admin_contact_opt_in: 'requires p_project_id',
+  set_project_features:
+    "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',

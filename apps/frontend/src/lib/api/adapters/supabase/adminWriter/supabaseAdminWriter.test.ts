@@ -3120,6 +3120,98 @@ describe('SupabaseAdminWriter', () => {
       });
     });
   });
+
+  describe('project features and the contact opt-in', () => {
+    const OTHER_PROJECT = '66666666-6666-4666-8666-666666666666';
+
+    describe('setProjectFeatures', () => {
+      it('writes the list of the named project, not the adapter project', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.setProjectFeatures(OTHER_PROJECT, ['llm'])).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_features', {
+          p_project_id: OTHER_PROJECT,
+          p_features: ['llm']
+        });
+        expect(JSON.stringify(mockSupabase.rpc.mock.lastCall?.[1])).not.toContain(PROJECT_ID);
+      });
+
+      it('passes a NULL list to reset the project to the deployment default', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.setProjectFeatures(OTHER_PROJECT, null)).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_features', {
+          p_project_id: OTHER_PROJECT,
+          p_features: null
+        });
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['P0002', 'not-found'],
+        ['22023', 'invalid'],
+        ['23514', 'invalid'],
+        ['OV106', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.setProjectFeatures(OTHER_PROJECT, ['x'])).resolves.toEqual({ type });
+      });
+
+      it('logs a refusal by call and code, never the list', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+        const { records } = await withCapturedLogs(() => writer.setProjectFeatures(OTHER_PROJECT, ['secretword']));
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('set_project_features');
+        expect(logged).toContain('42501');
+        expect(logged).not.toContain('secretword');
+      });
+    });
+
+    describe('getEnabledFeatures', () => {
+      it("reads the adapter's project and answers the parsed list", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: ['llm'], error: null });
+        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'ok', features: ['llm'] });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('project_features', { p_project_id: PROJECT_ID });
+      });
+
+      it('answers an empty list as ok', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
+        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'ok', features: [] });
+      });
+
+      it.each([[['LLM']], ['llm'], [['llm', 'llm']], [null]])('answers %j as failure', async (data) => {
+        mockSupabase.rpc.mockResolvedValue({ data, error: null });
+        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type: 'failure' });
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['P0002', 'failure'],
+        ['22023', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.getEnabledFeatures()).resolves.toEqual({ type });
+      });
+    });
+
+    describe('setAdminContactOptIn', () => {
+      it.each([true, false])("records the caller's opt-in %s on the adapter's project", async (optIn) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.setAdminContactOptIn(optIn)).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_admin_contact_opt_in', {
+          p_project_id: PROJECT_ID,
+          p_opt_in: optIn
+        });
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['22023', 'invalid'],
+        ['P0002', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.setAdminContactOptIn(true)).resolves.toEqual({ type });
+      });
+    });
+  });
 });
 
 describe('GRANT_PERMISSIONS', () => {

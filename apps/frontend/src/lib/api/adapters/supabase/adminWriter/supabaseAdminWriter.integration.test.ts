@@ -15,6 +15,7 @@
  * 7. **The audit log records the project's writes, and no address.** `G`, reading through the read policy, finds one `project.create`, two `project.status` and two `invitation.insert` rows; `PA` deletes the editor invitation (`ok`), a second delete is `not-deleted`, `PE` deleting the admin invitation is `not-deleted`, and one `invitation.delete` row follows. No row's `details` or `fields` holds an `@`.
  * 8. **A project admin revokes an editor's grant and not another admin's.** `PA` revoking `PE`'s grant is `ok` and writes one `grant.revoke` row naming `PE`; revoking `PA2`'s grant is `forbidden` and an unknown grant `not-found`.
  * 9. **The combined pending-task queue reads only where the caller has authority.** `G` asking for `P` reads an empty page that lists `P`; a project editor of `P` asking for the default project reads an empty page that lists no project, without a refusal.
+ * 10. **Only an account or global admin writes a project's enabled features, and only a project admin opts in to its support-ticket notifications.** An account admin `AA` of the account sets `['x']` on `P` and reads `['x']` back through a writer of `P`; resetting with `null` reads the deployment default `['llm']`; `PA` writing the list is `forbidden`. `PA` opting in and out is `ok` both times; an editor of `P` opting in is `forbidden`.
  *
  * Refusals an API session cannot provoke on a stock local stack, and where they are proven instead: `invalid-label` (OV101) and `reserved-label` (OV102) need a tenant zone, which only the database owner writes, so they are observed here only when the stack has one, and are proven by pgTAP file 81 and the writer's unit tests. `own-authority` (OV106) cannot arise under the permission matrix as it stands, because no grant of a project is what authorises its own holder to revoke it; it is proven by pgTAP file 86, under a matrix replaced inside the test transaction, and by the unit tests.
  *
@@ -370,6 +371,31 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
       const PE2 = await createActor('project-editor-2', { scope: 'project', role: 'editor', targetId: P });
       const elsewhere = await writerOf(PE2, P).listPendingTasksAcross({ projectIds: [DEFAULT_PROJECT_ID], page: 1 });
       expect(elsewhere).toEqual({ type: 'ok', page: { rows: [], total: 0, projects: [] } });
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    "10. account admins write a project's features, and project admins opt in to its notifications",
+    async () => {
+      const AA = await createActor('account-admin', { scope: 'account', role: 'admin', targetId: accountId });
+      const accountAdmin = writerOf(AA, P);
+
+      expect(await accountAdmin.setProjectFeatures(P, ['x'])).toEqual({ type: 'ok' });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'ok', features: ['x'] });
+      expect(await writerOf(PA, P).getEnabledFeatures()).toEqual({ type: 'ok', features: ['x'] });
+
+      expect(await accountAdmin.setProjectFeatures(P, null)).toEqual({ type: 'ok' });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'ok', features: ['llm'] });
+
+      expect(await writerOf(PA, P).setProjectFeatures(P, [])).toEqual({ type: 'forbidden' });
+      expect(await accountAdmin.getEnabledFeatures()).toEqual({ type: 'ok', features: ['llm'] });
+
+      expect(await writerOf(PA, P).setAdminContactOptIn(true)).toEqual({ type: 'ok' });
+      expect(await writerOf(PA, P).setAdminContactOptIn(false)).toEqual({ type: 'ok' });
+
+      const PE3 = await createActor('project-editor-3', { scope: 'project', role: 'editor', targetId: P });
+      expect(await writerOf(PE3, P).setAdminContactOptIn(true)).toEqual({ type: 'forbidden' });
     },
     HANG_GUARD_MS
   );
