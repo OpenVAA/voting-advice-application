@@ -8,6 +8,7 @@
 - Starts a page view on every navigation, and flushes analytics on navigation, on the tab becoming hidden and on page hide.
 - Settles the logout modal's count when a document loads or comes back from the back-forward cache, and after every navigation: on the value the server writes once it has signed the browser out, the Contestant App's drafts and both cookies of the count are removed; a fresh document of the tab that held the modal also removes a count still running, which a page of another tab and a restored page still counting leave.
 - Sends analytics only to the application's own relay; it mounts no third-party script.
+- Puts the project's branding into the page head: its theme and font through `ProjectTheme`, the `theme-color` of the header bar in each scheme, and its favicon, each falling back to the static one.
 
 ### Settings
 
@@ -31,10 +32,12 @@
   import { initI18nContext } from '#lib/contexts/i18n/index.ts';
   import { initLayoutContext } from '#lib/contexts/layout/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
+  import { ProjectTheme } from '#lib/dynamic-components/projectTheme/index.ts';
   import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
+  import { asset } from '$app/paths';
   import { page, updated } from '$app/state';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
@@ -236,20 +239,35 @@
 
   // popupItem reactivity is handled inline at the template tail via popupQueue.current + {@const Component = item.component}
 
-  const fontUrl =
-    staticSettings.font?.url ?? 'https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap';
+  ////////////////////////////////////////////////////////////////////
+  // Branding in the page head
+  ////////////////////////////////////////////////////////////////////
+
+  // The browser chrome takes the colour of the header bar in each scheme, from the project theme when there is one. Read off the context in place, never destructured (CLAUDE.md's Context Destructuring Rule).
+  const chromeTheme = $derived(appCtx.appCustomization.current.theme ?? STATIC_THEME);
+  const favicon = $derived(appCtx.appCustomization.current.favicon);
 </script>
 
 <svelte:head>
   <title>{documentTitle}</title>
-  <meta name="theme-color" content={STATIC_THEME.light['base-300']} media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content={STATIC_THEME.dark['base-300']} media="(prefers-color-scheme: dark)" />
-  {#if fontUrl.indexOf('fonts.googleapis') !== -1}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <meta
+    name="theme-color"
+    content={chromeTheme.light[appCtx.appSettings.header.background]}
+    media="(prefers-color-scheme: light)" />
+  <meta
+    name="theme-color"
+    content={chromeTheme.dark[appCtx.appSettings.header.background]}
+    media="(prefers-color-scheme: dark)" />
+  {#if !appCtx.appCustomization.current.font}
+    <link href={staticSettings.font.url} rel="stylesheet" />
   {/if}
-  <link href={fontUrl} rel="stylesheet" />
+  <link rel="icon" href={favicon?.url ?? asset('favicon.png')} />
+  {#if favicon?.urlDark}
+    <link rel="icon" media="(prefers-color-scheme: dark)" href={favicon.urlDark} />
+  {/if}
 </svelte:head>
+
+<ProjectTheme theme={appCtx.appCustomization.current.theme} font={appCtx.appCustomization.current.font} />
 
 <!-- Route announcer: an always-present aria-live region outside the error, loading and maintenance branches, so screen readers announce every route change. Its text is the active route's localized page title (the document `<title>` without the app-name and maintenance suffix), which MainContent and SingleCardContent register through the layout context's `routeTitle`. -->
 <div aria-live="polite" aria-atomic="true" class="sr-only" id="route-announcer">

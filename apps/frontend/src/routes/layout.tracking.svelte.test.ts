@@ -156,7 +156,8 @@ beforeEach(() => {
     locale: () => 'en'
   });
   appContextHolder.current = {
-    appSettings: { access: { voterApp: false } },
+    appSettings: { access: { voterApp: false }, header: { background: 'base-300' } },
+    appCustomization: { current: {} },
     t: (key: string) => key,
     setDataRoot: () => undefined,
     openFeedbackModal: { set: () => undefined },
