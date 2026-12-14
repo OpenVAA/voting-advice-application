@@ -6,6 +6,7 @@ export type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
+  AdminReorderOutcome,
   AnswerCounts,
   AnswerCountsOutcome,
   ContestantLinkTarget,

@@ -1339,13 +1339,16 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.reorderQuestions(ORDER)).resolves.toEqual({ type });
       });
 
-      it.each([['P0001'], [undefined]])('answers failure for code %s and reports it, without throwing', async (code) => {
-        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: 'x' } });
-        const { result, records } = await withCapturedLogs(() => writer.reorderQuestions(ORDER));
-        expect(result).toEqual({ type: 'failure' });
-        expect(records).toHaveLength(1);
-        expect(JSON.stringify(records[0])).toContain('admin_reorder_questions');
-      });
+      it.each([['P0001'], [undefined]])(
+        'answers failure for code %s and reports it, without throwing',
+        async (code) => {
+          mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: 'x' } });
+          const { result, records } = await withCapturedLogs(() => writer.reorderQuestions(ORDER));
+          expect(result).toEqual({ type: 'failure' });
+          expect(records).toHaveLength(1);
+          expect(JSON.stringify(records[0])).toContain('admin_reorder_questions');
+        }
+      );
 
       it('answers failure, without throwing, when the call itself rejects', async () => {
         mockSupabase.rpc.mockRejectedValueOnce(new Error('network'));

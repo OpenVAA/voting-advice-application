@@ -556,10 +556,7 @@ describe('the reorder action', () => {
     ['an empty order', { order: '[]' }],
     ['a non-uuid category id', { order: JSON.stringify([{ category_id: 'c1', question_ids: [] }]) }],
     ['a non-uuid question id', { order: JSON.stringify([{ category_id: CATEGORY_ID, question_ids: ['q1'] }]) }],
-    [
-      'an extra key',
-      { order: JSON.stringify([{ category_id: CATEGORY_ID, question_ids: [], sort_order: 1 }]) }
-    ],
+    ['an extra key', { order: JSON.stringify([{ category_id: CATEGORY_ID, question_ids: [], sort_order: 1 }]) }],
     [
       '1001 categories',
       {
