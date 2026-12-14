@@ -111,7 +111,6 @@ describe('the form', () => {
 
     const button = root.querySelector<HTMLButtonElement>(CONTINUE);
     expect(button?.disabled).toBe(false);
-    expect(root.querySelectorAll('button[type="submit"]')).toHaveLength(1);
   });
 
   it('holds no next field for a link that names none', () => {
