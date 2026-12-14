@@ -294,7 +294,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Notification titles and contents are localized before return.
    *
-   * The admin contact is the project's explicit published contact, which `project_admin_contact` answers for this provider's project; it is read in parallel with the row on every branch. When the function answers one, `admin` is `{ email }`, that address alone and nothing else of the answer, placed over everything else, so it replaces the static `admin.email` in the settings merge. When the project has none, no `admin` member is added and the static address stays in force (a readable row's own explicit `admin.email` is kept as stored). A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a non-empty string `email`, is reported once and leaves `admin` unset; it affects no other setting.
+   * The admin contact is the project's explicit published contact, which `project_admin_contact` answers for this provider's project; it is read in parallel with the row on every branch. When the function answers one, `admin` is `{ email }`, that address alone and nothing else of the answer, placed over everything else, so it replaces the static `admin.email` in the settings merge. When the project has none, no `admin` member is added and the static address stays in force (a readable row's own explicit `admin.email` is kept as stored). A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    */
   protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
     // Started before the row read and never rejects, so a failure costs only the contact.
@@ -307,7 +307,12 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           return undefined;
         }
         if (contact === null) return undefined;
-        if (isPlainObject(contact) && typeof contact.email === 'string' && contact.email !== '') {
+        // The same address schema the settings row's own `admin.email` passes, so an answer the row's parse would refuse is not placed over it.
+        if (
+          isPlainObject(contact) &&
+          typeof contact.email === 'string' &&
+          StoredSettingsSchema.shape.admin.safeParse({ email: contact.email }).success
+        ) {
           return { email: contact.email };
         }
         log.error('getAppSettings: project_admin_contact answered something that is not a contact');

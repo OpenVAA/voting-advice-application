@@ -233,9 +233,9 @@ FROM
 --------------------------------------------------------------------------------
 -- project_admin_contact: the project's published contact
 --
--- `{"email": <address>}` when the project's settings hold an explicit `admin.email` that is a string matching `^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$` of at most 254 characters; NULL otherwise. On NULL the caller falls back to the deployment's static `admin.email`, which the database cannot know. A project admin's opt-in never makes their address the contact: this function reads public.app_settings and nothing else, and no address of a user.
+-- `{"email": <address>}` when the project's settings hold an explicit `admin.email` that is a string of at most 254 characters passing the address rule below; NULL otherwise. On NULL the caller falls back to the deployment's static `admin.email`, which the database cannot know. A project admin's opt-in never makes their address the contact: this function reads public.app_settings and nothing else, and no address of a user.
 --
--- The address rule is deliberately looser than the zod address schema the browser applies to the stored settings: every address that schema accepts passes this rule unless it is longer than 254 characters, while some it refuses (a one-letter top-level domain, a non-ASCII local part) pass here. The caller applies this answer last on the settings, so the visible contact follows this function.
+-- The address rule is the one the zod address schema (`z.email()`) applies to the stored settings, written as a POSIX regular expression: a local part of ASCII letters, digits, `_`, `'`, `+` and `-` in dot-separated runs, not ending with a dot, then `@` and one or more domain labels each starting with a letter or digit, ending in a top-level domain of two or more letters. It admits no `?`, `&`, `=`, `%`, `#`, `,`, whitespace, `<`, `>` or `"`, so an answer placed in a `mailto:` link cannot add a parameter, a recipient or a fragment to it. The caller applies this answer last on the settings, so the visible contact follows this function.
 --
 -- It is no existence oracle: an id that names no project, a NULL id and a project with no well-formed explicit contact all answer NULL. SECURITY DEFINER because a closed project's settings row is out of anon's reach.
 --------------------------------------------------------------------------------
@@ -246,7 +246,7 @@ SET
   FROM public.app_settings s
   WHERE s.project_id = p_project_id
     AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
-    AND (s.settings #>> '{admin,email}') ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    AND (s.settings #>> '{admin,email}') ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
     AND length(s.settings #>> '{admin,email}') <= 254;
 $$;
 

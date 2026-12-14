@@ -1,7 +1,16 @@
 /**
+ * Percent-encode every character of a mailto recipient but those an address is written with, so that a recipient can add no query parameter, second recipient or fragment to the link.
+ * @param to - The recipient address.
+ * @returns The address with `?`, `&`, `=`, `#`, `%`, `,`, `;`, whitespace and every other character outside letters, digits and `@._'+!$*~-` percent-encoded.
+ */
+function encodeRecipient(to: string): string {
+  return to.replace(/[^A-Za-z0-9@._'+!$*~-]/gu, (character) => encodeURIComponent(character));
+}
+
+/**
  * Construct a mailto link with the subject, metadata and body of the email.
  * @param subject - The subject of the email
- * @param to - The email address to send the email to
+ * @param to - The email address to send the email to. Characters that would end the address in the link are percent-encoded.
  * @param body - The body of the email
  * @param includeMetadata - If `true`, include metadata in the email, such as date, URL, and user agent.
  * @returns The constructed mailto link as a string.
@@ -17,7 +26,7 @@ export function getEmailUrl({
   body?: string;
   includeMetadata?: boolean;
 }): string {
-  const start = `mailto:${to}?subject=${encodeURIComponent(subject)}`;
+  const start = `mailto:${encodeRecipient(to)}?subject=${encodeURIComponent(subject)}`;
   let end = '';
   if (includeMetadata) {
     end = `\n\nDate: ${new Date()}`;

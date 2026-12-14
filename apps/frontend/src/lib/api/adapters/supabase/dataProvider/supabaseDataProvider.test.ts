@@ -1142,7 +1142,10 @@ describe('SupabaseDataProvider', () => {
         ['a string', 'x'],
         ['an object with no address', {}],
         ['an empty address', { email: '' }],
-        ['a list', [{ email: 'a@x.fi' }]]
+        ['a list', [{ email: 'a@x.fi' }]],
+        ['an address carrying mailto query parameters', { email: 'help@example.org?bcc=collector%40evil.example&x=' }],
+        ['an address naming a second recipient', { email: 'help@example.org,other@example.com' }],
+        ['an address the address schema refuses', { email: 'help@example.c' }]
       ])('treats an answer of %s as no contact and reports it once', async (_label, answer) => {
         mockOpenProject(STORED);
         mockContact(answer);
@@ -1152,6 +1155,16 @@ describe('SupabaseDataProvider', () => {
         expect(result).toEqual(STORED);
         expect(records).toHaveLength(1);
         expect(records[0].severityText).toBe('ERROR');
+      });
+
+      it('reports a refused address without the address itself', async () => {
+        mockOpenProject(STORED);
+        mockContact({ email: 'help@example.org?bcc=collector%40evil.example' });
+
+        const { records } = await withCapturedLogs(() => provider.getAppSettings());
+
+        expect(records).toHaveLength(1);
+        expect(JSON.stringify(records)).not.toContain('evil.example');
       });
 
       it('serializes no admin address the contact function did not answer', async () => {
