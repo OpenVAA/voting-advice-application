@@ -19,7 +19,7 @@ CREATE TABLE public.admin_audit_log (
   -- The names of what the action changed, never their values.
   fields text[] NOT NULL DEFAULT '{}',
   created_at timestamptz NOT NULL DEFAULT now(),
-  -- The account an account's row or a project's creation belongs to.
+  -- The account an account's row belongs to, and on a project's creation the project's account, on the project's row and on the account's own row that outlives the project.
   account_id uuid REFERENCES public.accounts (id) ON DELETE CASCADE,
   -- The user whose grant was claimed, revoked or assigned; set to null when the account is deleted, so the history stays.
   subject_user_id uuid REFERENCES auth.users (id) ON DELETE SET NULL,

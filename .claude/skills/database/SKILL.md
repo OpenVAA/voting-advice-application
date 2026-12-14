@@ -1181,7 +1181,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
       `invitations` (`invitation.insert`, `invitation.delete`) and
       `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys). So a
-      project created through `create_project` leaves a `project.create` and a `settings.write` row, and
+      project created through `create_project` leaves two `project.create` rows (the project's, and an
+      account's row with the project's id in `details` that outlives the project) and a `settings.write` row, and
       so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
       filter by `entity_id` or `action`. `claim_invitations` writes one `grant.claim` row per grant it
       writes (none for an invitation whose grant the claimer already held), the claimer as actor and
