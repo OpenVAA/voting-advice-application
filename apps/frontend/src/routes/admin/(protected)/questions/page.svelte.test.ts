@@ -1,6 +1,8 @@
 /**
  * The questions list page, mounted for real against fake contexts: the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
  *
+ * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
+ *
  * Publishing: one toggle per question row and per category header whose label and icon follow the state; a draft that is not ready keeps a focusable, disabled Publish described by its readiness line; a question's outcome announced after the list reloads with focus kept on the toggle, or moved to the category heading when a filter takes the question out of the list; refusals in an alert banner; the category dialogs stating their consequence, posting the change, and keeping a refusal inside the dialog; axe clean with the toggles and with each dialog open.
  */
 
@@ -205,13 +207,7 @@ describe('the questions list page', () => {
 
   it('renders no action whose page or write does not exist yet', () => {
     const target = render();
-    for (const id of [
-      'admin-questions-add-category',
-      'admin-questions-reorder',
-      'admin-questions-category-edit',
-      'admin-questions-category-delete',
-      'admin-questions-row-delete'
-    ])
+    for (const id of ['admin-questions-add-category', 'admin-questions-reorder', 'admin-questions-category-edit'])
       expect(byTestId(target, id)).toBeNull();
   });
 
@@ -587,5 +583,303 @@ describe('publishing on the questions list page', () => {
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.unpublish.categoryDone{"category":"Category cb"}`
     );
+  });
+});
+
+function rowDelete(root: ParentNode, id: string): HTMLButtonElement {
+  const button = root.querySelector<HTMLButtonElement>(
+    `[aria-describedby="${id}-name"][data-testid="admin-questions-row-delete"]`
+  );
+  if (!button) throw new Error(`no delete for ${id}`);
+  return button;
+}
+
+function categoryDelete(root: ParentNode, id: string): HTMLButtonElement {
+  const button = root.querySelector<HTMLButtonElement>(
+    `[data-category-id="${id}"] [data-testid="admin-questions-category-delete"]`
+  );
+  if (!button) throw new Error(`no category delete for ${id}`);
+  return button;
+}
+
+/** The accessible names of a dialog's buttons, in document order: the label of an icon button, else its text. */
+function buttonNames(dialog: HTMLElement): Array<string> {
+  return [...dialog.querySelectorAll('button')].map(
+    (button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? ''
+  );
+}
+
+/** The modal's own close-dialog icon button, which every kit dialog carries beside its action row. */
+const CLOSE_DIALOG = 'common.closeDialog';
+
+function openDialog(): HTMLDialogElement | undefined {
+  return [...document.querySelectorAll('dialog')].find((element) => element.open);
+}
+
+/** Type into the open dialog's type-to-confirm field. */
+function typePhrase(dialog: HTMLDialogElement, phrase: string): void {
+  const field = dialog.querySelector<HTMLInputElement>('input[type="text"]');
+  if (!field) throw new Error('no type-to-confirm field');
+  field.value = phrase;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+}
+
+/** Replace the page's data on the next reload, as `invalidateAll` would. */
+function reloadWith(next: PageInput): void {
+  mocks.invalidateAll.mockImplementationOnce(async () => {
+    props.data = dataOf(next);
+  });
+}
+
+const ALL_COUNTS = {
+  q1: { candidates: 1, organizations: 2 },
+  q2: { candidates: 0, organizations: 0 },
+  q3: { candidates: 3, organizations: 1 }
+};
+
+describe('deleting on the questions list page', () => {
+  it('gives each row a warning Delete and each header a warning Delete category, always enabled and described by the name', async () => {
+    const target = render({ counts: ALL_COUNTS });
+    const row = rowDelete(target, 'q3');
+    expect(row.textContent?.trim()).toBe(`${Q}.delete.question`);
+    expect(row.className).toContain('warning');
+    expect(row.getAttribute('aria-disabled')).toBeNull();
+    expect(target.querySelectorAll('[data-testid="admin-questions-row-delete"]').length).toBe(3);
+    const header = categoryDelete(target, 'cb');
+    expect(header.textContent?.trim()).toBe(`${Q}.category.delete`);
+    expect(header.className).toContain('warning');
+    expect(header.getAttribute('aria-describedby')).toBe('cb-heading');
+    expect(header.getAttribute('aria-disabled')).toBeNull();
+    expect(header.disabled).toBe(false);
+    await expectNoAxeViolations(target);
+  });
+
+  it('asks before deleting a question, naming its answers and the phrase, and deletes it once the external id is typed', async () => {
+    const target = render({ counts: ALL_COUNTS });
+    const fetchMock = stubFetch({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'questionDeleted', id: 'q3' }
+    });
+    reloadWith({ counts: ALL_COUNTS, questions: [question('q1', 'ca'), question('q2', 'cb', { draft: true })] });
+    rowDelete(target, 'q3').click();
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.textContent).toContain(`${Q}.delete.questionTitle{"question":"Question q3"}`);
+    expect(dialog?.textContent).toContain(`${Q}.delete.questionAnswers{"total":4,"candidates":3,"parties":1}`);
+    expect(dialog?.textContent).toContain(`${Q}.delete.unpublishOffer`);
+    expect(byTestId(dialog!, 'admin-questions-delete-unpublish-instead')).not.toBeNull();
+    expect(dialog?.textContent).toContain('ext-q3');
+    const confirm = byTestId(dialog!, 'admin-questions-delete-confirm') as HTMLButtonElement;
+    expect(confirm.textContent?.trim()).toBe(`${Q}.delete.questionConfirm`);
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    await expectNoAxeViolations(document.body);
+
+    typePhrase(dialog!, 'ext-q');
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    typePhrase(dialog!, 'ext-q3');
+    expect(confirm.getAttribute('aria-disabled')).toBeNull();
+    confirm.click();
+    await settle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(url).toBe('?/deleteQuestion');
+    expect(init.body.get('id')).toBe('q3');
+    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(dialog?.open).toBe(false);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.delete.questionDone{"question":"Question q3"}`
+    );
+    expect(document.activeElement).toBe(target.querySelector('[id="cb-heading"]'));
+  });
+
+  it('uses the default-locale name as the phrase when the question has no external id', async () => {
+    const target = render({
+      counts: ALL_COUNTS,
+      questions: [question('q1', 'ca'), question('q3', 'cb', { external_id: null })]
+    });
+    rowDelete(target, 'q3').click();
+    await settle();
+    const dialog = openDialog();
+    const confirm = byTestId(dialog!, 'admin-questions-delete-confirm') as HTMLButtonElement;
+    typePhrase(dialog!, 'Question q3');
+    expect(confirm.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('moves focus to the total line after a delete when a filter leaves its category unlisted', async () => {
+    const target = render({ counts: ALL_COUNTS, query: { status: 'draft' } });
+    stubFetch({ type: 'success', status: 200, data: { type: 'done', notice: 'questionDeleted', id: 'q2' } });
+    reloadWith({
+      counts: ALL_COUNTS,
+      query: { status: 'draft' },
+      questions: [question('q1', 'ca'), question('q3', 'cb', { sort_order: 2 })]
+    });
+    rowDelete(target, 'q2').click();
+    await settle();
+    const dialog = openDialog();
+    typePhrase(dialog!, 'ext-q2');
+    byTestId(dialog!, 'admin-questions-delete-confirm')!.click();
+    await settle();
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.delete.questionDone{"question":"Question q2"}`
+    );
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-total'));
+  });
+
+  it('keeps a refused question delete inside the dialog', async () => {
+    const target = render({ counts: ALL_COUNTS });
+    stubFetch({ type: 'failure', status: 403, data: { type: 'error' } });
+    rowDelete(target, 'q3').click();
+    await settle();
+    const dialog = openDialog();
+    typePhrase(dialog!, 'ext-q3');
+    byTestId(dialog!, 'admin-questions-delete-confirm')!.click();
+    await settle();
+    expect(openDialog()).toBe(dialog);
+    expect(dialog?.textContent).toContain(`${Q}.errors.writeFailed`);
+    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+  });
+
+  it('Unpublish instead posts the question as a draft, closes the dialog and announces it', async () => {
+    const target = render({ counts: ALL_COUNTS });
+    const fetchMock = stubFetch({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'unpublished', id: 'q3' }
+    });
+    reloadWith({
+      counts: ALL_COUNTS,
+      questions: [question('q1', 'ca'), READY_DRAFT, question('q3', 'cb', { draft: true })]
+    });
+    rowDelete(target, 'q3').click();
+    await settle();
+    const dialog = openDialog();
+    byTestId(dialog!, 'admin-questions-delete-unpublish-instead')!.click();
+    await settle();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(url).toBe('?/setQuestionDraft');
+    expect(init.body.get('id')).toBe('q3');
+    expect(init.body.get('draft')).toBe('true');
+    expect(dialog?.open).toBe(false);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.unpublish.questionDone{"question":"Question q3"}`
+    );
+  });
+
+  it('with unknown counts, opens a dialog that says why and offers only Unpublish instead and Close for a published question', async () => {
+    const target = render({ counts: null });
+    const fetchMock = stubFetch({});
+    rowDelete(target, 'q3').click();
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.getAttribute('data-testid')).toBe('admin-questions-delete-counts-unknown');
+    expect(dialog?.textContent).toContain(`${Q}.delete.questionTitle{"question":"Question q3"}`);
+    expect(dialog?.textContent).toContain(`${Q}.delete.questionCountsUnknown`);
+    const names = buttonNames(dialog!);
+    expect(names).toEqual([`${Q}.delete.unpublishInstead`, 'common.close', CLOSE_DIALOG]);
+    for (const name of names) expect(name).not.toBe('');
+    expect(names).not.toContain('common.cancel');
+    expect([...dialog!.querySelectorAll('button')].slice(0, 2).map((button) => button.dataset.testid)).toEqual([
+      'admin-questions-delete-unpublish-instead',
+      'admin-questions-delete-counts-unknown-close'
+    ]);
+    expect(byTestId(dialog!, 'admin-questions-delete-confirm')).toBeNull();
+    expect(dialog!.querySelector('input')).toBeNull();
+    await expectNoAxeViolations(document.body);
+
+    byTestId(dialog!, 'admin-questions-delete-counts-unknown-close')!.click();
+    await settle();
+    expect(dialog?.open).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('with unknown counts, offers only Close for a draft question', async () => {
+    const target = render({ counts: null });
+    rowDelete(target, 'q2').click();
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.getAttribute('data-testid')).toBe('admin-questions-delete-counts-unknown');
+    expect(dialog?.textContent).toContain(`${Q}.delete.alreadyDraft`);
+    expect(buttonNames(dialog!)).toEqual(['common.close', CLOSE_DIALOG]);
+    expect(dialog!.querySelector('input')).toBeNull();
+  });
+
+  it('explains why a category that still holds questions cannot be deleted, with one Close', async () => {
+    const target = render({ counts: ALL_COUNTS });
+    const fetchMock = stubFetch({});
+    categoryDelete(target, 'cb').click();
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.getAttribute('data-testid')).toBe('admin-questions-category-not-deletable');
+    expect(dialog?.textContent).toContain(`${Q}.delete.categoryBlockedTitle{"category":"Category cb"}`);
+    expect(dialog?.textContent).toContain(`${Q}.delete.categoryBlockedBody{"count":2}`);
+    expect(buttonNames(dialog!)).toEqual(['common.close', CLOSE_DIALOG]);
+    const close = byTestId(dialog!, 'admin-questions-category-not-deletable-close') as HTMLButtonElement;
+    expect(close.textContent?.trim()).toBe('common.close');
+    await expectNoAxeViolations(document.body);
+    close.click();
+    await settle();
+    expect(dialog?.open).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks before deleting an empty category, deletes it and moves focus to the next heading', async () => {
+    const categories = [category('ca', 1), category('cc', 2), category('cb', 3)];
+    const target = render({ counts: ALL_COUNTS, categories });
+    const fetchMock = stubFetch({
+      type: 'success',
+      status: 200,
+      data: { type: 'done', notice: 'categoryDeleted', id: 'cc' }
+    });
+    reloadWith({ counts: ALL_COUNTS, categories: [category('ca', 1), category('cb', 3)] });
+    categoryDelete(target, 'cc').click();
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.textContent).toContain(`${Q}.delete.categoryTitle{"category":"Category cc"}`);
+    expect(dialog?.textContent).toContain(`${Q}.delete.categoryBody`);
+    const confirm = byTestId(dialog!, 'admin-questions-delete-category-confirm') as HTMLButtonElement;
+    expect(confirm.textContent?.trim()).toBe(`${Q}.delete.categoryConfirm`);
+    await expectNoAxeViolations(document.body);
+    confirm.click();
+    await settle();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(url).toBe('?/deleteCategory');
+    expect(init.body.get('id')).toBe('cc');
+    expect(dialog?.open).toBe(false);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `${Q}.delete.categoryDone{"category":"Category cc"}`
+    );
+    expect(document.activeElement).toBe(target.querySelector('[id="cb-heading"]'));
+  });
+
+  it('moves focus to the total line after deleting the last category', async () => {
+    const target = render({ counts: ALL_COUNTS, categories: [...CATEGORIES, category('cc', 3)] });
+    stubFetch({ type: 'success', status: 200, data: { type: 'done', notice: 'categoryDeleted', id: 'cc' } });
+    reloadWith({ counts: ALL_COUNTS });
+    categoryDelete(target, 'cc').click();
+    await settle();
+    byTestId(openDialog()!, 'admin-questions-delete-category-confirm')!.click();
+    await settle();
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-total'));
+  });
+
+  it('closes the dialog and explains in the alert banner when the category gained a question meanwhile', async () => {
+    const target = render({ counts: ALL_COUNTS, categories: [...CATEGORIES, category('cc', 3)] });
+    stubFetch({ type: 'failure', status: 422, data: { type: 'refused', reason: 'notEmpty' } });
+    reloadWith({
+      counts: ALL_COUNTS,
+      categories: [...CATEGORIES, category('cc', 3)],
+      questions: [...QUESTIONS, question('q9', 'cc')]
+    });
+    categoryDelete(target, 'cc').click();
+    await settle();
+    const dialog = openDialog();
+    byTestId(dialog!, 'admin-questions-delete-category-confirm')!.click();
+    await settle();
+    expect(dialog?.open).toBe(false);
+    const alert = byTestId(target, 'admin-questions-refused');
+    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.textContent?.trim()).toBe(`${Q}.delete.categoryBlockedBody{"count":1}`);
   });
 });
