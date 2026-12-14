@@ -88,12 +88,15 @@ describe('UserProjectsSchema', () => {
     expect(parsed.data?.[0].role).toEqual({ scope: 'entity', role: 'editor' });
   });
 
-  it('refuses an extra key in the entry and in its role, an unknown status and an unknown scope', () => {
+  it('refuses an extra key in the entry and in its role, an unknown status, an unknown scope and an unknown permission', () => {
     expect(UserProjectsSchema.safeParse([{ ...USER_PROJECT, extra: 1 }]).success).toBe(false);
     expect(
       UserProjectsSchema.safeParse([{ ...USER_PROJECT, role: { scope: 'entity', role: 'editor', x: 1 } }]).success
     ).toBe(false);
     expect(UserProjectsSchema.safeParse([{ ...USER_PROJECT, status: 'deleted' }]).success).toBe(false);
+    expect(UserProjectsSchema.safeParse([{ ...USER_PROJECT, permissions: ['project.read_everything'] }]).success).toBe(
+      false
+    );
     expect(UserProjectsSchema.safeParse([{ ...USER_PROJECT, role: { scope: 'tenant', role: 'editor' } }]).success).toBe(
       false
     );
