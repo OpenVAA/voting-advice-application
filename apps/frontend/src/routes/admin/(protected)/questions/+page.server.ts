@@ -15,6 +15,8 @@
  * - `setCategoryDraft`: `{ type: 'done', notice, id, count }` with `notice` `categoryPublished` or `categoryUnpublished` and `count` the category's non-draft questions;
  * - and either of them `fail(400)` for malformed input, `fail(404, { type: 'refused', reason: 'not-found' })`, `fail(422, { type: 'notReady', reasons })` with the readiness reason codes, `fail(409, { type: 'changed' })` after a second `changed`, 401 or 403 from the gate or a forbidden write, and 500 for a failed read or write.
  *
+ * The `reorder` form action, an `adminFormAction`, stores a new order of every category and of every category's questions. It takes one field, `order`, the JSON of a reorder payload, which is parsed and checked against `QuestionReorderPayloadSchema` before the writer is called; the database writes it in one transaction or refuses it whole. It answers `{ type: 'reordered' }`, `fail(400, { type: 'invalid' })` for an order that is missing, not JSON, not a payload or refused as malformed by the database, `fail(409, { type: 'stale' })` when the order does not name exactly the stored categories and questions, 401 or 403 from the gate or a forbidden write, and `fail(500, { type: 'failed' })` for a failed write. No database message is passed on.
+ *
  * Two form actions delete, each an `adminFormAction` taking `id`. The database decides what a delete takes with it: a question's answers are removed by its delete trigger, and a category's foreign key refuses the delete while questions still belong to it. They answer:
  *
  * - `deleteQuestion`: `{ type: 'done', notice: 'questionDeleted', id }`;
@@ -22,6 +24,7 @@
  * - and either of them `fail(400)` for a malformed id, `fail(404, { type: 'refused', reason: 'not-found' })`, 401 or 403 from the gate or a forbidden delete, and 500 for a failed delete.
  */
 
+import { log, QuestionReorderPayloadSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { parseQuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
@@ -31,7 +34,7 @@ import { badInput, forbidden, internalError } from '#lib/server/admin/actionFail
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { readScopeChoices } from './scopeChoices.server';
-import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
   AdminEntityUpdateOutcome,
@@ -154,8 +157,36 @@ export const actions = {
     if (outcome.type === 'deleted') return { type: 'done' as const, notice: 'categoryDeleted' as const, id };
     if (outcome.type === 'notEmpty') return fail(422, { type: 'refused' as const, reason: 'notEmpty' as const });
     return deleteRefusal(outcome, 'deleteCategory');
+  }),
+
+  /**
+   * Store a new order of the project's categories and questions, sent as the JSON of one `order` field.
+   */
+  reorder: adminFormAction(async (_event, form, writer) => {
+    const order = reorderPayloadOf(form.get('order'));
+    if (!order) return fail(400, { type: 'invalid' as const });
+    const outcome = await writer.reorderQuestions(order);
+    if (outcome.type === 'saved') return { type: 'reordered' as const };
+    if (outcome.type === 'stale') return fail(409, { type: 'stale' as const });
+    if (outcome.type === 'forbidden') return forbidden();
+    if (outcome.type === 'invalid') return fail(400, { type: 'invalid' as const });
+    log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'reorder' });
+    return fail(500, { type: 'failed' as const });
   })
 };
+
+/** The reorder payload a form field holds as JSON, or null when it is missing, not JSON or not a payload. */
+function reorderPayloadOf(value: FormDataEntryValue | null): QuestionReorderPayload | null {
+  if (typeof value !== 'string') return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  const result = QuestionReorderPayloadSchema.safeParse(parsed);
+  return result.success ? result.data : null;
+}
 
 /** A 404 for a row the admin cannot see in the project. */
 function notFound() {

@@ -53,6 +53,7 @@ import type {
   ParentEntity,
   PendingTaskKind,
   PendingTasksPage,
+  QuestionReorderPayload,
   SendEmailResult,
   ServedEntityType,
   StoredImage
@@ -295,6 +296,10 @@ export type DeleteOutcome = { type: 'deleted' } | { type: 'not-found' } | { type
 
 /** The outcome of deleting a question category. `notEmpty`: questions still belong to it. */
 export type DeleteCategoryOutcome = DeleteOutcome | { type: 'notEmpty' };
+
+/** The outcome of storing a new question order: `stale` when the categories or questions changed since the order was made. */
+export type AdminReorderOutcome =
+  { type: 'saved' } | { type: 'stale' } | { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
 
 /** The keys of {@link QuestionCategoryFields}, the only columns a category write sets. */
 const QUESTION_CATEGORY_FIELD_KEYS = [
@@ -1209,6 +1214,32 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       return { type: 'failure' };
     }
     return data.length > 0 ? { type: 'deleted' } : { type: 'not-found' };
+  }
+
+  /**
+   * Store a new order of the project's categories and of every category's questions through `admin_reorder_questions`, on the admin's own session. The project is this adapter's, never a caller's.
+   *
+   * The order is written in one transaction and refused whole: a refusal leaves the stored order as it was.
+   * @param order - Every category of the project in its new order, each with every one of its questions' ids in their new order.
+   * @returns `saved`; `stale` (OV013) when the order does not name exactly the stored categories and questions; `forbidden` (42501); `invalid` (22023) for a payload the function does not take; or a failure for any other error, which is reported.
+   */
+  async reorderQuestions(order: QuestionReorderPayload): Promise<AdminReorderOutcome> {
+    let error: { code?: string } | null;
+    try {
+      ({ error } = await this.supabase.rpc('admin_reorder_questions', {
+        p_project_id: this.projectId,
+        p_order: order
+      }));
+    } catch {
+      reportRpcFailure('admin_reorder_questions', 'threw');
+      return { type: 'failure' };
+    }
+    if (!error) return { type: 'saved' };
+    if (isRefusal(error, 'questionSetChanged')) return { type: 'stale' };
+    if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+    if (isRefusal(error, 'invalid')) return { type: 'invalid' };
+    reportRpcFailure('admin_reorder_questions', error.code);
+    return { type: 'failure' };
   }
 
   /** Read one category of the project, draft or not; `not-found` when none is visible. */

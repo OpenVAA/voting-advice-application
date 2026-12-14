@@ -13,6 +13,7 @@
  * - `duplicate`: an open invitation of the same address to the same entity, raised by the unique index on `public.invitations` through `public.admin_create_invitation`; or a second live job of one feature in a project, raised by the unique index on `public.admin_jobs`.
  * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
  * - `notEmpty`: a category delete while questions still name it, raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`.
+ * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -27,7 +28,8 @@ export const REFUSAL_CODES = {
   invalid: '22023',
   duplicate: '23505',
   notFound: 'P0002',
-  notEmpty: '23503'
+  notEmpty: '23503',
+  questionSetChanged: 'OV013'
 } as const;
 
 /**
