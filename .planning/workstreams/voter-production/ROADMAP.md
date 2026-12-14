@@ -106,7 +106,7 @@ Plans:
 - [x] 219-08-PLAN.md — dev-seed writer customization passes, `perm-branding` template, `e2e/base` empty customization; targeted runs
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 219-09-PLAN.md — `perm-branding` triad (JS-off first paint, font network, assets, axe light/dark) and branded closed-project entry screens; red then green
+- [x] 219-09-PLAN.md — `perm-branding` triad (JS-off first paint, font network, assets, axe light/dark) and branded closed-project entry screens; red then green
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 219-10-PLAN.md — Docs, todo #844, visual check (no baseline change), the phase's full E2E run
@@ -279,7 +279,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
-| 219. Runtime Per-Project Branding | v2.20 | 8/10 | In Progress | - |
+| 219. Runtime Per-Project Branding | v2.20 | 9/10 | In Progress | - |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
