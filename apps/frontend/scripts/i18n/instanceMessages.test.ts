@@ -236,3 +236,34 @@ describe('assertSupportedLocalesCompiled', () => {
     ).toBeUndefined();
   });
 });
+
+describe('instanceInlangProject with local plugin modules', () => {
+  const LOCAL_MODULES = ['./i18n-plugins/plugin-message-format.js', './i18n-plugins/plugin-m-function-matcher.js'];
+  const URL_MODULE = 'https://example.invalid/plugin.js';
+
+  beforeEach(() => {
+    fs.writeFileSync(
+      path.join(frontendDir, 'project.inlang', 'settings.json'),
+      JSON.stringify({ ...FRONTEND_SETTINGS, modules: [LOCAL_MODULES[0], URL_MODULE, LOCAL_MODULES[1]] })
+    );
+  });
+
+  test('rebases local entries to the generated folder, keeps URL entries and their order', () => {
+    writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
+    expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
+    expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8')).modules).toEqual([
+      '../i18n-plugins/plugin-message-format.js',
+      URL_MODULE,
+      '../i18n-plugins/plugin-m-function-matcher.js'
+    ]);
+  });
+
+  test('each rebased entry resolves to the file the original resolves to', () => {
+    instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' });
+    const generatedRoot = path.dirname(path.dirname(generatedSettingsPath()));
+    const rebased: Array<string> = JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8')).modules;
+    expect(rebased.filter((entry) => entry !== URL_MODULE).map((entry) => path.resolve(generatedRoot, entry))).toEqual(
+      LOCAL_MODULES.map((entry) => path.resolve(frontendDir, entry))
+    );
+  });
+});
