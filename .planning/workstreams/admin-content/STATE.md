@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Completed 247-09-PLAN.md
-last_updated: "2026-12-15T17:35:58.928Z"
+last_updated: "2026-12-15T17:44:56.496Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 65
+  completed_plans: 66
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 10 of 16
+Plan: 11 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [█████████░] 90%
+Progress: [█████████░] 92%
 
 ## Progress
 
@@ -85,6 +85,8 @@ Progress: [█████████░] 90%
 - [Phase 247]: An import file's type is decided by its extension (.json/.csv), and by its MIME type only when the name has no known extension
 - [Phase 247]: Import issue location: a column gives 'Column {column}:', a JSON issue without a row gives 'At {path}:' with 1-based indices, else the message alone
 - [Phase 247]: Import message params are mapped per code by Record tables typed over every code; {field} params are form labels (name: category vs question label), never raw keys
+- [Phase 247]: An auto-created category's meta line is its kind and external id joined by the row.meta separator, as it has no place in the file
+- [Phase 247]: The import change table words a draft boolean as the status words and treats undefined, null and empty text as (empty); cleared marks only the after side
 
 ### Coordination with v2.20
 
