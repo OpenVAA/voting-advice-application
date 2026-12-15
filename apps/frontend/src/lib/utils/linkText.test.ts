@@ -32,8 +32,9 @@ describe('getLinkText', () => {
     expect(getLinkText(url)).toBe(expected);
   });
 
-  test('gives the first part of an unlisted multi-part suffix, an accepted mislabel: example.gov.pl gives Gov', () => {
-    expect(getLinkText('https://example.gov.pl')).toBe('Gov');
+  test('gives the second-to-last label of a host with subdomains under an unlisted suffix', () => {
+    expect(getLinkText('https://blog.example.com')).toBe('Example');
+    expect(getLinkText('https://a.b.yle.fi')).toBe('Yle');
   });
 
   test('gives an internationalised label in Unicode', () => {
