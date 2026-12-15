@@ -225,8 +225,11 @@ async function typeInto(input: HTMLInputElement | HTMLTextAreaElement, value: st
   await settle();
 }
 
+/** Choose an option as a browser does: `input`, then, after the page has reacted to it, `change`. */
 async function choose(select: HTMLSelectElement, value: string): Promise<void> {
   select.value = value;
+  select.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
   select.dispatchEvent(new Event('change', { bubbles: true }));
   await settle();
 }
