@@ -11,6 +11,7 @@
  *       - `removeOwnedRows()` — delete every owned question and category: the questions by the owned external-id prefix first, then every owned category and every category whose English name carries the UI name marker, each with every question still in it whatever that question's external id (the editor gives a question it creates a generated one).
  *       - `leftovers()` — how many owned rows of either kind exist.
  *       - `seedOwnedRows()` — write the owned categories and questions, every category a draft, each choice question with its choices and each question with its settings in `custom_data`, and answer their ids by key as {@link OwnedIds}.
+ *       - `seedProjectLocaleQuestion(key)` — write one owned draft category holding one owned draft yes-no question, both named in the project's locales alone, and answer the question's id. The rows `seedOwnedRows()` writes carry names in every catalogue locale, which a project with fewer locales cannot export.
  *       - `recordBaseSortOrders()` — keep the `sort_order` of every category and question that is not owned.
  *       - `restoreBaseSortOrders()` — write each recorded `sort_order` back where it changed, then read every recorded row again and assert each holds its recorded value.
  *       - `scopeRows()` — the ids of the project's elections and constituencies, each in stored order.
@@ -63,6 +64,7 @@ import {
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
   CATEGORY_PAGE_TEST_IDS,
   EDITOR_TEST_IDS,
+  editorLocalized,
   LIST_TEST_IDS,
   LOCALES,
   OWNED,
@@ -220,6 +222,9 @@ export const test = base.extend<
 });
 
 export { expect };
+
+/** The display order of the category {@link createAdminQuestions}' `seedProjectLocaleQuestion` writes: after every owned category. */
+const PROJECT_LOCALE_CATEGORY_SORT_ORDER = 10100;
 
 /** The name the spec's service-role steps throw under. */
 const STEP = 'adminQuestions';
@@ -593,6 +598,39 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
           ])
         )
       };
+    },
+
+    async seedProjectLocaleQuestion(key: string): Promise<string> {
+      const project_id = admin.project;
+      const categoryExternalId = ownedExternalId(`${key}-category`);
+      await admin.bulkImport({
+        question_categories: [
+          {
+            external_id: categoryExternalId,
+            project_id,
+            name: editorLocalized(`Owned ${key} category`),
+            category_type: 'opinion',
+            sort_order: PROJECT_LOCALE_CATEGORY_SORT_ORDER,
+            draft: true
+          }
+        ],
+        questions: [
+          {
+            external_id: ownedExternalId(key),
+            project_id,
+            type: 'boolean',
+            name: editorLocalized(`Owned ${key}`),
+            category: { external_id: categoryExternalId },
+            sort_order: 0,
+            draft: true
+          }
+        ]
+      });
+      const row = (await admin.rows<{ id: string; external_id: string | null }>('questions', 'id, external_id')).find(
+        ({ external_id }) => external_id === ownedExternalId(key)
+      );
+      if (!row) throw new Error(`${STEP}: the owned question ${key} was not written`);
+      return row.id;
     },
 
     async recordBaseSortOrders(): Promise<void> {
