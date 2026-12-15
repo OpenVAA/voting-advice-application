@@ -438,10 +438,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
      nine that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
      `project_for_host`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, eighteen: the same eight plus `admin_detach_entity_editor`,
-     `admin_get_nomination_panel`, `admin_pending_tasks`, `claim_invitations`,
-     `dismiss_contestant_notice`, `get_entity_basic_data`, `get_entity_nominations`,
-     `get_nomination_parent_options`, `get_user_project_grants` and `request_entity_name_change`; and twenty-three that `service_role` can
+     `user_has_account_grant`); for `authenticated`, twenty-eight: the same nine plus `admin_detach_entity_editor`,
+     `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_people`,
+     `admin_revoke_grant`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
+     `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
+     `set_admin_contact_opt_in`, `set_project_features` and `set_project_status`; and twenty-three that `service_role` can
      execute and neither API role can (`access_caller_take`, `admin_address_change_check`, `admin_audit_record`,
      `admin_contestant_account`, `admin_contestant_page`, `admin_identifier_reveal`, `admin_link_request`,
      `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
