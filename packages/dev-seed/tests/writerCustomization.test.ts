@@ -137,7 +137,7 @@ const BRANDED: TemplateCustomization = {
   },
   publisherLogo: { asset: 'logo.svg', assetDark: 'logo-dark.svg', alt: 'Brand' },
   favicon: { asset: 'favicon.svg', assetDark: 'favicon-dark.svg' },
-  poster: { asset: 'poster.png', assetDark: 'poster-dark.png' },
+  poster: { asset: 'poster.png', assetDark: 'poster-dark.png', alt: { en: 'Poster', fi: 'Juliste' } },
   publisherName: { en: 'E2E Brand' }
 };
 
@@ -207,6 +207,7 @@ describe('Writer customization passes', () => {
     expect(stored.favicon.pathDark).toMatch(branding);
     expect(stored.poster.path).toMatch(/\.png$/);
     expect(stored.poster.pathDark).toMatch(/\.png$/);
+    expect(stored.poster.alt).toEqual({ en: 'Poster', fi: 'Juliste' });
     expect(stored.font.faces.map((face: { path: string }) => face.path)).toEqual([
       expect.stringMatching(/\.woff2$/),
       expect.stringMatching(/\.woff2$/)
@@ -216,6 +217,16 @@ describe('Writer customization passes', () => {
     expect(stored.publisherName).toEqual({ en: 'E2E Brand' });
     for (const image of [stored.publisherLogo, stored.favicon, stored.poster])
       expect(image).not.toHaveProperty('asset');
+  });
+
+  it('types a template poster alt as a locale object, as it is stored', () => {
+    const stringAlt: TemplateCustomization = {
+      // @ts-expect-error -- a template poster's alt is a locale object, not a string
+      poster: { asset: 'poster.png', alt: 'Poster' }
+    };
+    expect(() => validateStoredCustomization({ poster: { path: 'p.png', alt: stringAlt.poster?.alt } })).toThrow(
+      /poster\.alt/
+    );
   });
 
   it('writes the font metrics of the regular face with exactly the five fallback-sizing keys', async () => {
