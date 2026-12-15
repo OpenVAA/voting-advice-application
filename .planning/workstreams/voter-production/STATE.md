@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 1
+current_plan: 2
 status: executing
-stopped_at: 220-01 complete (measureThemeContrast/evaluateTheme in app-shared, deriveTheme built on it; readWoff2Metrics moved to the Node-only @openvaa/app-shared/fonts subpath; targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 against 219-full-2); next 220-02
-last_updated: "2026-12-15T08:35:00.000Z"
+stopped_at: 220-02 complete (migration 00028: account_access_mail_settings answers branding {theme: light theme inputs, logo: light logo path}; pgTAP 78 pins the subset and the branding write refusals/admissions, 63 key set updated; targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2); next 220-03
+last_updated: "2026-12-15T08:50:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 13
   completed_phases: 4
   total_plans: 47
-  completed_plans: 35
-  percent: 74
+  completed_plans: 36
+  percent: 77
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 1/13 done, next 220-02); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
+**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 2/13 done, next 220-03); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
 
 ## Current Position
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — EXECUTING
-Plan: 1 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2); next 220-02
+Plan: 2 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2); next 220-03
 Last activity: 2026-12-15
 
 Phase: 219 (Runtime Per-Project Branding) — COMPLETE (219-VERIFICATION: 5/5, human_needed only for the post-deploy hosted Storage CORS check)
@@ -43,7 +43,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 220-02 (Phase 220, 1 of 13 done); Phases 219 and 221 complete
+**Current Plan:** 220-03 (Phase 220, 2 of 13 done); Phases 219 and 221 complete
 
 ## Performance Metrics
 
@@ -70,6 +70,7 @@ Progress: [██████████] 100%
 - Phase 219 P09: about 6 h, almost all E2E runs (8 red, 1 green), 3 tasks, 12 files
 - Phase 219 P10: about 3 h 40 min, two full E2E runs (1 red, 1 green), 3 tasks, 10 files
 - Phase 220 P01: about 20 min plus a 55-min targeted E2E run, 3 tasks, 13 files
+- Phase 220 P02: about 12 min plus a 1-min targeted E2E run, 3 tasks, 7 files
 
 ## Accumulated Context
 
@@ -103,6 +104,8 @@ Progress: [██████████] 100%
 - [Phase 219]: 219-10: the docs state the Admin App has no customization editor; validateStoredCustomization is the writer's check and the dev-seed writer runs it
 - [Phase 220]: 220-01: evaluateTheme measures each scheme with measureThemeContrast and takes its failures from checkThemeContrast (the failing results of the same loop), so deriveTheme still reaches checkThemeContrast with the scheme label, as the 217 test pins
 - [Phase 220]: 220-01: readWoff2Metrics lives in the Node-only `@openvaa/app-shared/fonts` subpath (second tsup entry, `splitting: false`), never re-exported by the main barrel
+- [Phase 220]: 220-02: `account_access_mail_settings` answers `branding: {theme, logo}` (the light theme inputs and the light logo path, JSON-type checked, null otherwise, null for a project with no settings row); the colours and path are validated by the Edge Function (plan 05)
+- [Phase 220]: 220-02: the D-05/D-10 database proof is pgTAP 78 against the unchanged `app_settings` and Storage policies: an entity editor, a no-grant user and another project's admin are refused, a project admin and a project editor admitted
 
 ### Base Tips
 
