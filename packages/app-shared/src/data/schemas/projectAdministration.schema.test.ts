@@ -66,7 +66,13 @@ const UNCONFIRMED = {
   election_symbol: null
 };
 
-const PROJECT_ENTRY = { id: 'p1', name: 'Municipal election', default_locale: 'en', may_resolve: true };
+const PROJECT_ENTRY = {
+  id: 'p1',
+  name: 'Municipal election',
+  default_locale: 'en',
+  may_resolve_nominations: true,
+  may_resolve_names: true
+};
 
 const INVITATION_ITEM = {
   id: 'i1',
@@ -141,7 +147,7 @@ describe('PendingTasksAcrossPageSchema', () => {
     expect(parsed.data?.rows[0].task.kind).toBe('unconfirmed');
   });
 
-  it('refuses a flat row and a project entry without may_resolve', () => {
+  it('refuses a flat row and a project entry without may_resolve_names', () => {
     expect(
       PendingTasksAcrossPageSchema.safeParse({
         rows: [{ project_id: 'p1', ...UNCONFIRMED }],
@@ -149,7 +155,7 @@ describe('PendingTasksAcrossPageSchema', () => {
         projects: [PROJECT_ENTRY]
       }).success
     ).toBe(false);
-    const { may_resolve: _mayResolve, ...withoutMayResolve } = PROJECT_ENTRY;
+    const { may_resolve_names: _mayResolveNames, ...withoutMayResolve } = PROJECT_ENTRY;
     expect(PendingTasksAcrossPageSchema.safeParse({ rows: [], total: 0, projects: [withoutMayResolve] }).success).toBe(
       false
     );

@@ -878,15 +878,15 @@ EXECUTE ON FUNCTION public.admin_revoke_grant (uuid, uuid) TO authenticated;
 --------------------------------------------------------------------------------
 -- admin_pending_tasks_across: one page of pending tasks over many projects, oldest first
 --
--- Arguments: the projects, null for every project or a list (a NULL entry and a repeated id are ignored); the kind, null for every kind or one of `requested-party`, `requested-alliance`, `placeholder`, `unconfirmed` and `name-change` (any other raises 22023, asked first); a free-text query; the offset, at least 0; and the page size, clamped to 1..50.
+-- Arguments: the projects, null for every project or a list (a NULL entry and a repeated id are ignored); the kind, null for every kind or one of `requested-party`, `requested-alliance`, `provisional`, `unconfirmed` and `name-change` (any other raises 22023, asked first); a free-text query; the offset, at least 0; and the page size, clamped to 1..50.
 --
 -- The working set is the projects asked for where the caller holds `project.edit_entities`, computed once before the query. A project outside it, listed or not, existing or not, contributes no row and raises nothing, so the reply tells no one which project ids exist.
 --
--- Returns `{ "rows", "total", "projects" }`: the page, ordered by `sort_at`, kind and id across every project of the working set; the number of rows that pass the filters; and the working set, ordered by name and id, each `{ "id", "name", "default_locale", "may_resolve" }`, `may_resolve` being whether the caller holds `nomination.confirm` on that project. Each row is `{ "project_id", "task" }`, `task` being the row admin_pending_tasks returns for that task. An empty working set answers `{ "rows": [], "total": 0, "projects": [] }`.
+-- Returns `{ "rows", "total", "projects" }`: the page, ordered by `sort_at`, kind and id across every project of the working set; the number of rows that pass the filters; and the working set, ordered by name and id, each `{ "id", "name", "default_locale", "may_resolve_nominations", "may_resolve_names" }`, whether the caller may resolve that project's nomination rows, holding `nomination.confirm` there, and its name-change rows, holding `project.edit_entities`, as admin_pending_tasks answers them. Each row is `{ "project_id", "task" }`, `task` being the row admin_pending_tasks returns for that task. An empty working set answers `{ "rows": [], "total": 0, "projects": [] }`.
 --
 -- The kinds, the grouping of requested parents, the accept effect's name match, the search and the order are those of admin_pending_tasks (509-admin-nomination-review-rpcs.sql), asked of each row's own project; 91-pending-tasks-across.test.sql pins the two equal for one project, so a change to one is a change to both. There is no election filter: an election belongs to one project, and the per-project call filters by election. It writes nothing.
 --
--- SECURITY DEFINER for the reasons admin_pending_tasks is: the placeholder test reads public.grants, and a parent's name is returned where the caller's policies might refuse it. `authenticated` alone holds EXECUTE.
+-- SECURITY DEFINER for the reasons admin_pending_tasks is: the provisional test reads public.grants, and a parent's name is returned where the caller's policies might refuse it. `authenticated` alone holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_pending_tasks_across (
   p_project_ids uuid[],
@@ -904,7 +904,7 @@ DECLARE
   v_projects uuid[];
   v_result jsonb;
 BEGIN
-  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'placeholder', 'unconfirmed', 'name-change') THEN
+  IF p_kind IS NOT NULL AND p_kind NOT IN ('requested-party', 'requested-alliance', 'provisional', 'unconfirmed', 'name-change') THEN
     RAISE EXCEPTION 'admin_pending_tasks_across: unknown kind'
       USING ERRCODE = '22023';
   END IF;
@@ -931,7 +931,7 @@ BEGIN
       n.created_at,
       to_jsonb(n.updated_at) AS version,
       public.nomination_requests_parent(n.custom_data) AS requests,
-      private.nomination_is_placeholder(n) AS placeholder,
+      private.nomination_is_provisional(n) AS provisional,
       n.confirmed,
       COALESCE(public.nomination_shape_rule(e.nomination_shape, n.entity_type) = 'parent_required', false) AS parent_required,
       jsonb_build_object('id', e.id, 'name', e.name) AS election,
@@ -1037,7 +1037,7 @@ BEGIN
     UNION ALL
     SELECT
       noms.project_id,
-      'placeholder',
+      'provisional',
       noms.id::text,
       noms.created_at,
       jsonb_build_object(
@@ -1046,6 +1046,7 @@ BEGIN
         'entity_type', noms.entity_type,
         'entity_id', noms.entity_id,
         'name', noms.contestant_name,
+        'entity_confirmed', noms.entity_confirmed,
         'election', noms.election,
         'constituency', noms.constituency,
         'children_count', (
@@ -1063,7 +1064,7 @@ BEGIN
         'created_at', noms.created_at),
       noms.name_text
     FROM noms
-    WHERE noms.placeholder
+    WHERE noms.provisional
       AND NOT noms.requests
     UNION ALL
     SELECT
@@ -1085,7 +1086,7 @@ BEGIN
     FROM noms
     WHERE NOT noms.confirmed
       AND NOT noms.requests
-      AND NOT noms.placeholder
+      AND NOT noms.provisional
     UNION ALL
     SELECT
       r.project_id,
@@ -1096,7 +1097,7 @@ BEGIN
         'request_id', r.id,
         'request_version', to_jsonb(r.updated_at),
         'entity_type', r.entity_type,
-        'entity_id', COALESCE(r.candidate_id, r.organization_id),
+        'entity_id', r.entity_id,
         'entity_version', to_jsonb(COALESCE(c.updated_at, o.updated_at)),
         'current', CASE
           WHEN c.id IS NOT NULL THEN jsonb_build_object('first_name', c.first_name, 'last_name', c.last_name)
@@ -1150,7 +1151,8 @@ BEGIN
           'id', p.id,
           'name', p.name,
           'default_locale', public.project_default_locale(p.id),
-          'may_resolve', COALESCE(public.user_can('project', p.id, 'nomination.confirm'), false))
+          'may_resolve_nominations', COALESCE(public.user_can('project', p.id, 'nomination.confirm'), false),
+          'may_resolve_names', COALESCE(public.user_can('project', p.id, 'project.edit_entities'), false))
         ORDER BY p.name, p.id)
       FROM public.projects p
       WHERE p.id = ANY (v_projects)

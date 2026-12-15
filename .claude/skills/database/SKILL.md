@@ -408,7 +408,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      one page of pending tasks over every project (`project_ids` NULL) or a list, computed by one
      query; the working set is the projects asked for where the caller holds `project.edit_entities`,
      and any other project, listed or not, contributes nothing and raises nothing. Reply
-     `{ rows: [{ project_id, task }], total, projects: [{ id, name, default_locale, may_resolve }] }`,
+     `{ rows: [{ project_id, task }], total, projects: [{ id, name, default_locale, may_resolve_nominations, may_resolve_names }] }`,
      `task` being exactly an `admin_pending_tasks` row, ordered `sort_at, kind, id` across projects,
      `limit` clamped to 1..50. `22023` for an unknown kind, asked first. No election filter. Its body
      is a copy of `admin_pending_tasks`' (§ 12), and `91-pending-tasks-across.test.sql` pins the two

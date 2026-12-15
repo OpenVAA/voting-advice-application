@@ -116,12 +116,13 @@ export const PendingTaskAcrossRowSchema = z.strictObject({ project_id: z.string(
 /** One pending task of one project. */
 export type PendingTaskAcrossRow = z.infer<typeof PendingTaskAcrossRowSchema>;
 
-/** One project of the working set of `admin_pending_tasks_across`, with whether the caller may resolve its tasks. */
+/** One project of the working set of `admin_pending_tasks_across`, with whether the caller may resolve its nomination rows and its name-change rows. */
 export const PendingTasksProjectSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   default_locale: z.string(),
-  may_resolve: z.boolean()
+  may_resolve_nominations: z.boolean(),
+  may_resolve_names: z.boolean()
 });
 
 /** One project whose tasks the combined queue reads. */

@@ -2516,7 +2516,15 @@ describe('SupabaseAdminWriter', () => {
     const ACROSS_PAGE = {
       rows: [],
       total: 0,
-      projects: [{ id: OTHER_PROJECT, name: 'Municipal election', default_locale: 'en', may_resolve: false }]
+      projects: [
+        {
+          id: OTHER_PROJECT,
+          name: 'Municipal election',
+          default_locale: 'en',
+          may_resolve_nominations: false,
+          may_resolve_names: true
+        }
+      ]
     };
 
     /** The arguments of the last `rpc` call, serialized, to assert that the adapter's own project is not among them. */
