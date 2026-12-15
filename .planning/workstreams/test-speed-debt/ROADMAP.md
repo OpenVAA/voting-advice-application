@@ -53,7 +53,7 @@ Plans:
 - [x] 254-10-PLAN.md — the prospective task state built once (taskStateWith)
 - [x] 254-11-PLAN.md — WR-02: the handle awaits the session; unit and cold-entry E2E red first
 - [x] 254-12-PLAN.md — pre-commit ESLint re-measured; the hook follows the workspaces' lint scopes if needed
-- [ ] 254-13-PLAN.md — records, D1/D2 todo, CI check, gates, the full run against 253-final, ledger
+- [x] 254-13-PLAN.md — records, D1/D2 todo, CI check, gates, the full run against 253-final, ledger
 
 ### Phase 255: Planning-Reference Comment Sweep and Close
 **Goal**: No comment under `apps/`, `packages/`, `tests/` or `infra/` cites a planning path, plan number, decision id or milestone tag beyond the bare `see phase N` / `see spike N` form
@@ -71,5 +71,5 @@ Plans:
 | 251. CI Speed and Tooling | v2.22 | 8/8 | Complete (SC6 by override; CI-only proofs owed) | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
-| 254. Milestone Code Debt | v2.22.1 | 12/13 | In Progress | - |
+| 254. Milestone Code Debt | v2.22.1 | 13/13 | Plans complete, awaiting verification | - |
 | 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 0/? | Not started | - |

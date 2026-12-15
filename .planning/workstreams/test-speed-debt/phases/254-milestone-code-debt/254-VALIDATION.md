@@ -1,7 +1,7 @@
 ---
 phase: 254
 slug: milestone-code-debt
-status: draft
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-12-14
@@ -70,9 +70,9 @@ created: 2026-12-14
 | 254-12-01 | 12 | 12 | SC-4 | — | N/A | measurement | todo re-measure section | ✅ | ✅ green (verdict disagree: 139 of 3008 files red under the root eslint and in no repo-wide lint scope; 0 disagreements inside the scopes; ESLint 10.15.0) |
 | 254-12-02 | 12 | 12 | SC-4 | T-254-26, T-254-27 | autofix only inside a lint scope | unit (if disagree) | `cd scripts && npx vitest run tests/lintStagedEslint.test.ts`; `yarn lint:check` | ✅ (cases created red first) | ✅ green (7 cases red at `2be587102`, module missing; green at `bb7130970`; real staged files: a 24-error `.planning` `.mjs` passes untouched, a banned frontend import fails on the frontend config's rule; repo-gates 375 passed; lint:check exit 0; no E2E, deltas 0) |
 | 254-12-03 | 12 | 12 | SC-4 | — | N/A | record | todo resolution | ✅ | ✅ green (resolution recorded, `needs_decision: no`) |
-| 254-13-01 | 13 | 13 | SC-6 | — | N/A | record | D1/D2 todo, requirements-completed, 250-VERIFICATION checks | ✅ | ⬜ pending |
-| 254-13-02 | 13 | 13 | SC-6 | T-254-28, T-254-29 | every test one result | gates + full E2E | all gates; `254-final` D-16a check, 139 projects | ✅ | ⬜ pending |
-| 254-13-03 | 13 | 13 | SC-1..SC-6 | T-254-30 | no force push | record | the 11-todo ledger check | ✅ | ⬜ pending |
+| 254-13-01 | 13 | 13 | SC-6 | — | N/A | record | D1/D2 todo, requirements-completed, 250-VERIFICATION checks | ✅ | ✅ green (VERIFY-OK; 20/20 SUMMARYs carry the field; `gh api` 0 runs on 2026-12-15, CI proofs owed) |
+| 254-13-02 | 13 | 13 | SC-6 | T-254-28, T-254-29 | every test one result | gates + full E2E | all gates; `254-final` D-16a check, 139 projects | ✅ | ✅ green (12 gates exit 0; hygiene report residue equal at base and HEAD, phase 255; `254-final` 1034/1034, 139 projects, identities equal to 253-final, deltas 0, 60.9 min) |
+| 254-13-03 | 13 | 13 | SC-1..SC-6 | T-254-30 | no force push | record | the 11-todo ledger check | ✅ | ✅ green (11 closed with `resolves_phase: 254`; 4 left pending with reasons) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky (not admitted: a flaky test blocks, CLAUDE.md E2E Hard Rule)*
 
@@ -103,4 +103,4 @@ Existing infrastructure covers all phase requirements: every framework and confi
 - [x] Feedback latency < 60 s for unit feedback
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** complete: plan 13's gates and the full run `254-final` are green (2026-12-15)
