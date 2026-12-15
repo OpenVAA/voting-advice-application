@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 247-01-PLAN.md
-last_updated: "2026-12-15T16:29:44.597Z"
+stopped_at: Completed 247-07-PLAN.md
+last_updated: "2026-12-15T16:59:08.657Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 62
+  completed_plans: 63
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 7 of 16
+Plan: 8 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [█████████░] 86%
+Progress: [█████████░] 88%
 
 ## Progress
 
@@ -76,6 +76,9 @@ Progress: [█████████░] 86%
 - [Phase 247]: 247-06: An auto-created category is { external_id, draft: true, sort_order } only, listed by its external id until edited; its category type is the database default, opinion
 - [Phase 247]: 247-06: emptyOverStored is noted only for values the clear token can remove, and not for a JSON cell whose dotted columns carry the value
 - [Phase 247]: 247-06: Duplicate (kind, external id) items in a posted patch make every one of them an error in the planner
+- [Phase 247]: admin_import_questions completes an update item for a stored question with the stored type, category, choices and custom_data it omits, because bulk_import's INSERT ... ON CONFLICT checks NOT NULL and the BEFORE INSERT choices trigger on the proposed row first
+- [Phase 247]: Every import item needs a version entry of its kind (22023); null evidence means the external id must not exist, a timestamp means exactly that updated_at (OV007); category_id/election_ids/constituency_ids/created_at keys are refused
+- [Phase 247]: The answer guard and admin_question_answers_fit share private.question_change_rechecks_answers and private.answer_fits_question_change; the fits check answers true when the change re-validates nothing
 
 ### Coordination with v2.20
 
@@ -112,5 +115,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-01-PLAN.md
+**Stopped At:** Completed 247-07-PLAN.md
 **Resume File:** None
