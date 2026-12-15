@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the project's modes allow it, each mode the project stores or else the deployment's, and the visit id is a current UUIDv7, whatever the browser sent. Every event is given the project and the host the route's caller supplies; the relay reads no configuration and no part of the request for them. Nothing at all is kept for a project whose analytics switch is off, or whose stored settings have never been read; the server decides that from the project's settings, whatever the browser sent.
+ * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the project's modes allow it, each mode the project stores or else the deployment's, and the visit id is a current UUIDv7, whatever the browser sent. Every event is given the project and the host the route's caller supplies; the relay reads no configuration and no part of the request for them, and a request with no project keeps nothing. Nothing at all is kept for a project whose analytics switch is off, or whose stored settings have never been read; the server decides that from the project's settings, whatever the browser sent.
  *
  * ## When it answers
  *
@@ -41,7 +41,7 @@ export type RelayInput = {
   request: Request;
   /** The server's own origin, e.g. `https://vaa.example.org`, against which the request's origin is checked. */
   origin: string;
-  /** The id of the project the server serves, which every event of the request is stamped with. */
+  /** The id of the request's project, which every event of the request is stamped with; empty when the request has none, which the relay drops. */
   project: string;
   /** The host the server serves the request on, which every event of the request is stamped with. */
   host: string;
@@ -68,7 +68,7 @@ export type RelayStatus = 204 | 400 | 403 | 413 | 415;
 /**
  * Judge one usage request and queue the events it carries.
  *
- * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, the project's analytics switch, media type and size, the batch, the rebuilt events, the queue. The two header checks come before the switch because they read no body and no project state, so a request they refuse waits on no settings read.
+ * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, a request with no project, the project's analytics switch, media type and size, the batch, the rebuilt events, the queue. The two header checks come before the switch because they read no body and no project state, so a request they refuse waits on no settings read.
  *
  * @param input - The request, the server's own origin, and the project and host to stamp the events with.
  * @param deps - The configuration, the queue's `enqueue`, the project's stored analytics settings and an optional clock.
@@ -84,6 +84,9 @@ export async function relay(
   const { headers } = request;
   if (headers.get('sec-gpc') !== null) return 204;
   if (!isSameOriginRequest(headers, origin)) return 403;
+
+  // A request served for no project has no project to stamp or settings to read, so nothing more of it is read.
+  if (project === '') return 204;
 
   // A project with analytics off, or whose settings are not known, keeps nothing, so nothing more of the request is read.
   const projectSettings = await settingsFor(project);

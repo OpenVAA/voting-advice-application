@@ -33,8 +33,7 @@ import type { RelayDeps, RelayInput, RelayStatus } from './relay';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -436,6 +435,85 @@ describe("relay: the project's analytics switch", () => {
     expect(status).toBe(204);
     expect(enqueue).not.toHaveBeenCalled();
     expect(read).toEqual(['headers']);
+  });
+
+  it('drops a request with no project with 204, reading neither its settings nor its body', async () => {
+    const { request, read } = watchedRequest();
+    const enqueue = vi.fn(() => 0);
+    const settingsFor = vi.fn(storing({ enabled: true }));
+    const status = await relay(
+      { request, origin: ORIGIN, project: '', host: STAMP.host },
+      { config: LOG_CONFIG, settingsFor, enqueue, now: () => NOW }
+    );
+    expect(status).toBe(204);
+    expect(settingsFor).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(read).toEqual(['headers']);
+  });
+
+  it('runs the Sec-GPC and same-origin checks before the project check', async () => {
+    const settingsFor = vi.fn(storing({ enabled: true }));
+    const crossOrigin = await call(
+      validRequest({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }),
+      LOG_CONFIG,
+      relay,
+      { project: '', host: STAMP.host },
+      settingsFor
+    );
+    expect(crossOrigin.status).toBe(403);
+    const gpc = await call(
+      validRequest({ 'sec-gpc': '1' }),
+      LOG_CONFIG,
+      relay,
+      { project: '', host: STAMP.host },
+      settingsFor
+    );
+    expect(gpc.status).toBe(204);
+    expect(settingsFor).not.toHaveBeenCalled();
+  });
+
+  it('stamps the events of two requests of two projects each with its own project', async () => {
+    const a = await call(validRequest(), LOG_CONFIG, relay, {
+      project: '00000000-0000-0000-0000-00000000000a',
+      host: STAMP.host
+    });
+    const b = await call(validRequest(), LOG_CONFIG, relay, {
+      project: '00000000-0000-0000-0000-00000000000b',
+      host: STAMP.host
+    });
+    expect(new Set(a.queued.map(({ project }) => project))).toEqual(new Set(['00000000-0000-0000-0000-00000000000a']));
+    expect(new Set(b.queued.map(({ project }) => project))).toEqual(new Set(['00000000-0000-0000-0000-00000000000b']));
+  });
+
+  describe("the request's own host", () => {
+    const TENANT = 'https://t1.vaalit.example';
+
+    /**
+     * Relay a request that names its origin only by the `Origin` header, to a server serving the first tenant's host.
+     * @param requestOrigin - The `Origin` header the browser sends.
+     * @returns The status and whether the project's settings were asked for.
+     */
+    async function fromOrigin(requestOrigin: string): Promise<{ status: RelayStatus; asked: boolean }> {
+      const settingsFor = vi.fn(storing({ enabled: true }));
+      const request = post(
+        batch([VALID_EVENTS.pageview]),
+        { 'sec-fetch-site': undefined, origin: requestOrigin },
+        TENANT
+      );
+      const status = await relay(
+        { request, origin: TENANT, project: 'P', host: 't1.vaalit.example' },
+        { config: LOG_CONFIG, settingsFor, enqueue: vi.fn(() => 0), now: () => NOW }
+      );
+      return { status, asked: settingsFor.mock.calls.length > 0 };
+    }
+
+    it('accepts a request from its own host', async () => {
+      expect(await fromOrigin(TENANT)).toEqual({ status: 204, asked: true });
+    });
+
+    it.each(['https://t2.vaalit.example', 'http://localhost:5173'])('refuses a request from %s', async (origin) => {
+      expect(await fromOrigin(origin)).toEqual({ status: 403, asked: false });
+    });
   });
 
   it('asks for the settings of the project it was handed, and asks nothing when the provider is none', async () => {
