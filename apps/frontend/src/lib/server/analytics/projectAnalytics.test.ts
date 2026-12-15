@@ -98,6 +98,15 @@ describe('createProjectAnalyticsSource', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it('reads each project the request asked for, A then B, never a constant', async () => {
+    const read = vi.fn(async (project: string): Promise<ProjectAnalyticsSettings> => ({ enabled: project === 'pA' }));
+    const source = createProjectAnalyticsSource({ read, now });
+
+    expect(await source.settingsFor('pA')).toEqual({ enabled: true });
+    expect(await source.settingsFor('pB')).toEqual({ enabled: false });
+    expect(read.mock.calls.map(([project]) => project)).toEqual(['pA', 'pB']);
+  });
+
   it('makes one read for two concurrent first calls of one project', async () => {
     const answer = deferred<ProjectAnalyticsSettings>();
     const read = vi.fn(() => answer.promise);
