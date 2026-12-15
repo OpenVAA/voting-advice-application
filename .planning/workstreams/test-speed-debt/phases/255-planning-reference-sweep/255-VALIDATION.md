@@ -56,8 +56,8 @@ created: 2026-12-15
 | 255-07-02 | 07 | 7 | SC-2 | T-255-20 | N/A | gates + ledger | four workspaces' typecheck/lint/unit, format, `ledger.mjs verify` | ✅ | ✅ green |
 | 255-08-01 | 08 | 8 | SC-1, SC-2 | T-255-22, T-255-24 | image-build refusals unchanged | proof + census + line count | `comments-only.mjs --nonempty --expect-files N` (D-38), census over all four trees, `--citations --check` (`e2e-run.sh` line count), `bash -n`, `--list` saved to `artefacts/255-08-list-base.txt` | ✅ | ✅ green |
 | 255-08-02 | 08 | 8 | SC-2 | T-255-23 | no test renamed or dropped | `--list` + gates + ledger | `--list` diffed against the artefact, `typecheck:tests`, `eslint tests`, tests/infra unit, `ledger.mjs verify` | ✅ | ✅ green |
-| 255-09-01 | 09 | 9 | SC-1 | T-255-25 | N/A | fixture self-test (unit) | `scripts/tests/reportPlanningRefs.test.ts` red against the stub (exit 1 exactly); fixtures per rule-3 row (ten gate rows, four escape rows; CONTEXT D-23) | ❌ W0 (created red first) | ⬜ pending |
-| 255-09-02 | 09 | 9 | SC-1 | T-255-25, T-255-26, T-255-27 | planted reference detected; nothing blocked (report-only, D-20) | self-test + planted check | `report-planning-refs.mjs --self-test`, repo-gates unit, `yarn report:planning-refs` at 0 findings, `--print-rows` equal to CONTEXT D-23's `rule 3` lines, not in `lint:check`, guard unchanged | ✅ | ⬜ pending |
+| 255-09-01 | 09 | 9 | SC-1 | T-255-25 | N/A | fixture self-test (unit) | `scripts/tests/reportPlanningRefs.test.ts` red against the stub (exit 1 exactly); fixtures per rule-3 row (ten gate rows, four escape rows; CONTEXT D-23) | ✅ (created red first: exit 1, 7 of 7 fixtures failing) | ✅ green |
+| 255-09-02 | 09 | 9 | SC-1 | T-255-25, T-255-26, T-255-27 | planted reference detected; nothing blocked (report-only, D-20) | self-test + planted check | `report-planning-refs.mjs --self-test`, repo-gates unit, `yarn report:planning-refs` at 0 findings, `--print-rows` equal to CONTEXT D-23's `rule 3` lines, not in `lint:check`, guard unchanged | ✅ | ✅ green |
 | 255-10-01 | 10 | 10 | SC-1, SC-2 | T-255-28, T-255-30 | replay reproducible | ledger verify + proof | exempt trees and migrations unchanged since `04b6fd763`; `ledger.mjs verify` over all ledgers, whole-range `comments-only.mjs --nonempty --expect-files N` (D-38), census and rule 3 zero, `--assert-clean` exit 1 recorded and classified; replay dry runs on the three origin tips | ✅ | ⬜ pending |
 | 255-10-02 | 10 | 10 | SC-2 | T-255-29 | N/A | gates + E2E full | every gate (a fix extracts `ledger/255-10.json` and reruns verify and proof, D-34); newest counted `255-final*` (D-32): wrapper-exit 0, D-14 counts, 139 projects, 1034 titles equal to `artefacts/254-final-titles.txt`, head = gate tip outside `.planning`, empty worktree-status | ✅ | ⬜ pending |
 | 255-10-03 | 10 | 10 | SC-1, SC-2 | — | N/A | records | todos in completed with `resolves_phase: 255`; follow-ups filed; STATE, ROADMAP; third todo (found after close, D-35); SC1 recorded by D-35's standard; `akita-ship-wip` fast-forwarded and equal, or `akita-ship-wip: diverged` in STATE (D-33, D-37) | ✅ | ⬜ pending |
@@ -71,7 +71,7 @@ created: 2026-12-15
 - [x] `tools/census.mjs` with fixtures (plan 01) — the comment-scoped census every sweep plan's verify uses
 - [x] `tools/comments-only.mjs` with fixtures (plan 01) — the D-06 proof every sweep plan's verify uses
 - [x] `tools/ledger.mjs` with its throwaway-repository self-test (plan 02) — extract and verify in every sweep plan
-- [ ] `scripts/tests/reportPlanningRefs.test.ts` (plan 09) — rule 3's self-test in the unit suite
+- [x] `scripts/tests/reportPlanningRefs.test.ts` (plan 09) — rule 3's self-test in the unit suite
 
 ---
 
