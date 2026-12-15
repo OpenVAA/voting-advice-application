@@ -227,7 +227,7 @@ Plans:
 - [x] 247-05-PLAN.md — voter-safety rule extracted, closest external id, merge and field changes
 - [x] 247-06-PLAN.md — the shared import planner: contract types, core plan, policy (status, order, auto categories, notices, semantics)
 - [x] 247-07-PLAN.md — [db] pgTAP red first, then migration: answer-fit helper and check, `admin_import_questions` wrapper
-- [ ] 247-08-PLAN.md — writer reads and import RPC; `exportQuestions`, `checkImport`, `commitImport` actions
+- [x] 247-08-PLAN.md — writer reads and import RPC; `exportQuestions`, `checkImport`, `commitImport` actions
 - [ ] 247-09-PLAN.md — reading import files, writing export files, every code to a localized message
 - [ ] 247-10-PLAN.md — ImportSummary, ImportChangeTable, ImportRow
 - [ ] 247-11-PLAN.md — Export dialog, import session, Import dialog with preview, acknowledgement, stale and refusal handling
@@ -284,5 +284,5 @@ Plans:
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
-| 247. Question Import and Export | v2.21 | 7/16 | In Progress|  |
+| 247. Question Import and Export | v2.21 | 8/16 | In Progress|  |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
