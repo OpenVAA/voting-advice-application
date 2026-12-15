@@ -57,7 +57,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
   // Stable references are destructured. The settings, dark mode and the answers lock are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { appCustomization, getRoute, t } = contestantCtx;
+  const { getRoute, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const registerOffered = $derived(listedRegistrationModes(contestantCtx.appSettings).length > 0);
   const providerSignInOffered = $derived(identityProviderSignInOffered(contestantCtx.appSettings));
@@ -144,8 +144,9 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   data-answers-locked={String(contestantCtx.answersLocked)}>
   {#snippet hero()}
     <PosterImage
-      src={appCustomization.current.contestantPoster?.url ?? '/images/hero-contestant.png'}
-      srcDark={appCustomization.current.contestantPoster?.urlDark} />
+      src={contestantCtx.appCustomization.current.contestantPoster?.url ?? '/images/hero-contestant.png'}
+      srcDark={contestantCtx.appCustomization.current.contestantPoster?.urlDark}
+      alt={contestantCtx.appCustomization.current.contestantPoster?.alt} />
   {/snippet}
 
   {#snippet heading()}

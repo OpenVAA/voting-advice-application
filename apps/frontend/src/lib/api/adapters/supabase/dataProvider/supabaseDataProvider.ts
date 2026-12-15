@@ -27,7 +27,7 @@ import {
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
-import { parseStoredFont, parseStoredImage } from '../utils/storageUrl';
+import { parseStoredFont, parseStoredImage, parseStoredPoster } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
@@ -375,10 +375,10 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       result.publisherName = getLocalized(stored.publisherName, locale, this.defaultLocale) ?? undefined;
     }
 
-    // Convert image storage paths to URLs. The images are already validated members of the parsed value, so `parseStoredImage` receives its declared type with no cast.
+    // Convert image storage paths to URLs and localize the posters' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
     result.publisherLogo = parseStoredImage(stored.publisherLogo, supabaseUrl);
-    result.poster = parseStoredImage(stored.poster, supabaseUrl);
-    result.contestantPoster = parseStoredImage(stored.contestantPoster, supabaseUrl);
+    result.poster = parseStoredPoster(stored.poster, supabaseUrl, locale, this.defaultLocale);
+    result.contestantPoster = parseStoredPoster(stored.contestantPoster, supabaseUrl, locale, this.defaultLocale);
     result.favicon = parseStoredImage(stored.favicon, supabaseUrl);
     result.font = parseStoredFont(stored.font, supabaseUrl);
     if (stored.theme) result.theme = deriveStoredTheme(stored.theme);
