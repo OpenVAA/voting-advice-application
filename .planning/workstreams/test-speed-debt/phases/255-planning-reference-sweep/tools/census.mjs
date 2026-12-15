@@ -76,6 +76,11 @@ export const ALLOWLIST = [
   { token: /^D8$/, path: ['packages/dev-seed/tests/assets.test.ts'], reason: 'JPEG magic number FF D8 FF' },
   { token: /^D5$/, path: ['apps/frontend/eslint.config.mjs'], reason: 'a guard fixture name' },
   {
+    token: /^D[1-5]$/,
+    path: ['apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts'],
+    reason: 'clause-2 fixture names (D1..D5)'
+  },
+  {
     token: /^item 2$/i,
     path: [
       'apps/frontend/src/lib/components/input/parts/MultipleTextPart.svelte',
