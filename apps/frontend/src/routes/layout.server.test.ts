@@ -3,6 +3,8 @@
  *
  * The configuration is resolved at module scope, so each case resets the module registry, mocks the private environment and imports the load afresh.
  *
+ * The load reads the `project` route param, which makes SvelteKit rerun it when the Admin App's URL names another project, and reads nothing of the URL. Read-recording proxies over `params` and `url` hold it to both.
+ *
  * @vitest-environment node
  */
 
@@ -27,13 +29,16 @@ const LOCALS_PROJECT = '00000000-0000-0000-0000-000000000001';
  */
 async function runLoad(
   privateEnv: Record<string, string>,
-  locals: { projectId: string | undefined } = { projectId: LOCALS_PROJECT }
+  locals: { projectId: string | undefined } = { projectId: LOCALS_PROJECT },
+  extra: { params?: Record<string, string>; url?: URL } = {}
 ) {
   vi.resetModules();
   vi.doMock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
   vi.doMock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
   const { load } = await import('./+layout.server');
   return load({
+    params: extra.params ?? {},
+    url: extra.url ?? new URL('http://localhost/'),
     locals: { defaultLocale: LOCALS_DEFAULT_LOCALE, projectId: locals.projectId },
     cookies: {
       getAll: () => [
@@ -83,5 +88,51 @@ describe('root server load', () => {
 
   it('returns a `null` project for a request that names none', async () => {
     expect((await runLoad({}, { projectId: undefined })).projectId).toBeNull();
+  });
+});
+
+/**
+ * Wrap `target` in a proxy that records the name of every property read off it.
+ *
+ * @param target - The object to watch.
+ * @returns The proxy and the names read through it, in order.
+ */
+function recording<TTarget extends object>(target: TTarget): { proxy: TTarget; reads: Array<string> } {
+  const reads: Array<string> = [];
+  const proxy = new Proxy(target, {
+    get(inner, prop) {
+      if (typeof prop === 'string') reads.push(prop);
+      const value = Reflect.get(inner, prop, inner);
+      return typeof value === 'function' ? value.bind(inner) : value;
+    }
+  });
+  return { proxy, reads };
+}
+
+describe('root server load: what it tracks', () => {
+  const NAMED_PROJECT = '00000000-0000-0000-0000-000000000002';
+
+  it('reads the project route param, so a switch of the named project reruns it', async () => {
+    const params = recording<Record<string, string>>({ project: NAMED_PROJECT });
+    await runLoad({}, undefined, { params: params.proxy });
+    expect(params.reads).toContain('project');
+  });
+
+  it('reads no property of the URL', async () => {
+    const url = recording(new URL(`http://localhost/admin/${NAMED_PROJECT}/questions`));
+    await runLoad({}, undefined, { params: { project: NAMED_PROJECT }, url: url.proxy });
+    expect(url.reads).toEqual([]);
+  });
+
+  it('returns the same members whatever project the URL names', async () => {
+    const result = await runLoad({}, undefined, { params: { project: NAMED_PROJECT } });
+    expect(Object.keys(result).sort()).toEqual(['analytics', 'defaultLocale', 'projectId', 'supabaseCookies']);
+    expect(result.projectId).toBe(LOCALS_PROJECT);
+  });
+
+  it('the recording proxy records a read (control)', () => {
+    const url = recording(new URL('http://localhost/admin'));
+    void url.proxy.pathname;
+    expect(url.reads).toEqual(['pathname']);
   });
 });
