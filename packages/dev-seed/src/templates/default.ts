@@ -36,6 +36,9 @@ import { SEED_ELECTION_DATE } from '../ctx';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
 
+/** The year of the demo election's date, which ends both of its names. */
+const ELECTION_YEAR = SEED_ELECTION_DATE.slice(0, 4);
+
 export const defaultTemplate: Template = {
   seed: 42,
   externalIdPrefix: 'seed_',
@@ -46,8 +49,8 @@ export const defaultTemplate: Template = {
     fixed: [
       {
         external_id: 'election_default',
-        name: { en: 'OpenVAA Demo Parliamentary Election 2026' },
-        short_name: { en: 'Demo 2026' },
+        name: { en: `OpenVAA Demo Parliamentary Election ${ELECTION_YEAR}` },
+        short_name: { en: `Demo ${ELECTION_YEAR}` },
         nomination_shape: 'organization_list_and_independents',
         election_date: SEED_ELECTION_DATE,
         sort_order: 0,

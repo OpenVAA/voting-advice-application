@@ -1,9 +1,7 @@
 /**
  * The default template's demo election names carry the year of its election date.
  *
- * The election row's `election_date` is `SEED_ELECTION_DATE`, which follows the seed's reference date, so a year
- * written into `name` or `short_name` by hand falls out of step with it. Both names must end with the date's year,
- * in the template's own row and in every locale the pipeline's translation expansion writes.
+ * The election row's `election_date` is `SEED_ELECTION_DATE`, which follows the seed's reference date, so a year written into `name` or `short_name` by hand falls out of step with it. Both names must end with the date's year, in the template's own row and in every locale the pipeline's translation expansion writes.
  *
  * contract: pure I/O. No Supabase imports, no `createClient`, no `.rpc`.
  */
