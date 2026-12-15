@@ -127,7 +127,7 @@ Consistent with the 2026-10-11 diagnosis: the red was a reload by the Vite clien
 transition closed its socket, not load and not a cold server. The wrapper's sleep assertion covers an idle
 sleep on macOS; this Linux host has none to take (`sleep_assertion=none`) and a paused VM is voided by the
 heartbeat. The open items 1-4 above moved to
-[`2026-12-14-voter-journey-reload-operator-questions.md`](../pending/2026-12-14-voter-journey-reload-operator-questions.md)
+[`2026-12-14-voter-journey-reload-operator-questions.md`](./2026-12-14-voter-journey-reload-operator-questions.md)
 (`needs_decision: yes`). This todo is closed by plan 13.
 
 Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.
