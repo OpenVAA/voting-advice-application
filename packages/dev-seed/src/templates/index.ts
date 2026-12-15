@@ -112,7 +112,7 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Distinct externalIdPrefix 'e2e-perm-analytics-'. Consent NOT seeded — toggled at runtime by the spec.
   'perm-analytics-tracking': permAnalyticsTrackingTemplate,
 
-  // Closed-project perm (162.1 D-21): leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
+  // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.

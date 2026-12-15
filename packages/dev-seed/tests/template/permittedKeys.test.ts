@@ -128,9 +128,9 @@ describe('permittedKeys — source (1): DB columns and their legal camelCase for
   });
 
   it('resolves organizationId to a real column now that RES-7 is closed, and admits it in both directions', () => {
-    // TEST E. This test used to record the collision as OPEN: `COLUMN_MAP` mapped BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` resolved to `organization_id_nom` — a column on no table at all — and the camel key was therefore admitted NOWHERE. That was RES-7 / T-144-11, open since 2026-08-23, and its sole cause was two tables carrying a column of the same name.
+    // TEST E. Were `COLUMN_MAP` to map BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` would resolve to `organization_id_nom` — a column on no table at all — and the camel key would be admitted NOWHERE. Two tables carrying a column of the same name is all it takes.
     //
-    // 162-07b removed `candidates.organization_id`, so one mapping is left and the suffixed spelling retired with it. The camel key now resolves for the first time, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended end state — the guard admitted it nowhere only because the mapping was broken — but it is a behaviour change in a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited.
+    // `candidates` has no `organization_id`, so one mapping is left and there is no suffixed spelling. The camel key resolves, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended state — a guard admitting it nowhere would only mean a broken mapping — but this is a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited.
     expect(permittedKeys('candidates').has('organization_id')).toBe(false);
     expect(permittedKeys('candidates').has('organizationId')).toBe(false);
     expect(permittedKeys('nominations').has('organization_id')).toBe(true);
@@ -142,9 +142,9 @@ describe('permittedKeys — source (1): DB columns and their legal camelCase for
   it('COLUMN_MAP maps no two keys to the same property, and names every offender when it does', () => {
     // TEST D — THE STANDING GUARD, and it lives in this package for a stated reason: `packages/supabase-types` has no test runner of its own, and this is the package that already modelled the defect. Do not move it somewhere more obvious without carrying that context.
     //
-    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the closure claim RES-7 needs is "a future duplicate of any property name reddens", not "this duplicate is gone".
+    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the claim this guard makes is "a future duplicate of any property name reddens", not "this duplicate is gone".
     //
-    // Measured before the fix: 40 keys, 39 distinct values, one duplicated value (`organizationId`). After: 39 and 39.
+    // Measured with the collision present: 40 keys, 39 distinct values, one duplicated value (`organizationId`). Without it: 39 and 39.
     const counts = new Map<string, number>();
     for (const property of Object.values(COLUMN_MAP)) {
       counts.set(property, (counts.get(property) ?? 0) + 1);

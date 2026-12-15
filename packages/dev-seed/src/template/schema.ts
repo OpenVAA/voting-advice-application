@@ -96,13 +96,13 @@ export const TemplateSchema = z
     /**
      * when `true`, the pipeline post-processes every localized JSONB field (`name`, `short_name`, `info`, question `choices[].label`, etc.) to contain keys for every locale in `staticSettings.supportedLocales` (`en`, `fi`, `sv`, `da`). When `false` or `undefined`, only the default locale (`en`) is populated.
      *
-     * The default template sets this to `true` so first-run developers see the app in all four locales. The e2e template sets it to `false` per — Playwright specs run against a single locale and the 4x JSONB payload is pure overhead for them.
+     * The default template sets this to `true` so first-run developers see the app in all four locales. The e2e template sets it to `false`: Playwright specs run against a single locale and the 4x JSONB payload is pure overhead for them.
      */
     generateTranslationsForAllLocales: z.boolean().optional(),
     /**
      * When present, the writer sets the target project's `open_for_voters` to this value after seeding (its last pass). When absent, the project's openness is untouched.
      *
-     * `false` makes the project's public data unreadable to anon, which is how the closed-project E2E state is reached (162.1 D-21). Teardown through the CLI (`yarn db:seed:teardown`) reopens the project (D-19).
+     * `false` makes the project's public data unreadable to anon, which is how the closed-project E2E state is reached. Teardown through the CLI (`yarn db:seed:teardown`) reopens the project.
      */
     openForVoters: z.boolean().optional(),
     /**

@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Imported AFTER vi.mock — Writer's `import { SupabaseAdminClient } from './supabaseAdminClient'` now resolves to the mocked module.
 import { Writer } from '../src/writer';
 
-/** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg` (162.1 D-15). */
+/** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg`. */
 const UUID_JPG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
 
 /** The portrait pool the writer reads, and the file names it takes from it. */
@@ -435,7 +435,7 @@ describe('Writer', () => {
         expect(uploadCalls[0][0]).toBe('uuid-1');
         expect(uploadCalls[1][0]).toBe('uuid-2');
         expect(uploadCalls[2][0]).toBe('uuid-3');
-        // Every upload is named `<random uuid>.jpg`, the convention the application's own uploads use (162.1 D-15): the storage cleanup whitelist accepts only UUID object names, and a fixed name would be guessable.
+        // Every upload is named `<random uuid>.jpg`, the convention the application's own uploads use: the storage cleanup whitelist accepts only UUID object names, and a fixed name would be guessable.
         const filename = uploadCalls[0][2];
         expect(filename).toMatch(UUID_JPG);
 

@@ -1,5 +1,5 @@
 /**
- * DX-03 integration test — applies `defaultTemplate` + `defaultOverrides` to a live local Supabase and asserts end-to-end correctness.
+ * Integration test — applies `defaultTemplate` + `defaultOverrides` to a live local Supabase and asserts end-to-end correctness.
  *
  * gating: `describe.skipIf(!process.env.SUPABASE_URL)` — the test skips in envs without `supabase start`. Developers run `yarn db:start` (or `supabase start` directly) before `yarn test:unit` to exercise it.
  *
@@ -8,7 +8,7 @@
  * Covers:
  *   - Row counts across the bulk-import tables (in-memory + DB-level)
  *   - Relational wiring (candidates → their organization through the
- *     `parent_nomination_id` edge, which since 162-07b is the only statement of
+ *     `parent_nomination_id` edge, which is the only statement of
  *     that relationship; nominations → candidate_id × election_id ×
  *     constituency_id)
  *   - Portraits: 327 candidates with `image.path` populated; `public-assets` bucket has ≥327 objects under `${projectId}/candidates/`
@@ -164,7 +164,7 @@ async function runTeardown(
   readClient: SupabaseClient
 ): Promise<void> {
   // 1. Delete rows via bulk_delete RPC (10 bulk-deletable tables; accounts,
-  //    projects, app_settings are bootstrap-owned and stay intact per).
+  //    projects, app_settings are bootstrap-owned and stay intact).
   await adminClient.bulkDelete({
     nominations: { prefix },
     candidates: { prefix },
@@ -314,7 +314,7 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     // -----------------------------------------------------------------------
     // 5. Candidates have a non-NULL image.path (the column is `image` JSONB, NOT `image_id`).
     //
-    //    THE ORGANIZATION ASSERTION THAT STOOD HERE IS RETIRED, not weakened. 162-07b removed `candidates.organization_id`; the candidate-to-organization association is the `parent_nomination_id` edge, and section 6 below already asserts that EVERY candidate-type nomination carries one. So the relationship this row-level check was proving is still proven, one join further out, by an assertion that was already here. The template-level `organization` reference the generator attaches survives as an emitter-only field.
+    //    NO ROW-LEVEL ORGANIZATION ASSERTION, and nothing is lost by it. `candidates` has no `organization_id`; the candidate-to-organization association is the `parent_nomination_id` edge, and section 6 below asserts that EVERY candidate-type nomination carries one. So the relationship is proven one join further out. The template-level `organization` reference the generator attaches survives as an emitter-only field.
     // -----------------------------------------------------------------------
     const { data: candidates, error: candErr } = await readClient
       .from('candidates')
@@ -511,7 +511,7 @@ async function countByPrefix(client: SupabaseClient, table: string, prefix: stri
 
 /**
  * Enumerate every portrait object under `${TEST_PROJECT_ID}/candidates/`.
- * Writer uploads to `${projectId}/candidates/${candidateId}/<random uuid>.jpg` (162.1 D-15; VERIFIED: `SupabaseAdminClient.uploadPortrait` path convention).
+ * Writer uploads to `${projectId}/candidates/${candidateId}/<random uuid>.jpg` (the `SupabaseAdminClient.uploadPortrait` path convention).
  * Each candidate gets one subdirectory holding its current portrait. The file name is random, so this helper lists folders and never matches on names; after a re-seed the superseded portrait is removed asynchronously by the storage cleanup trigger.
  */
 async function listCandidatePortraitPaths(client: SupabaseClient): Promise<Array<string>> {

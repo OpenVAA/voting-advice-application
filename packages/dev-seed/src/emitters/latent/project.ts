@@ -209,7 +209,7 @@ function dot(a: Array<number>, b: Array<number>): number {
 }
 
 /**
- * Extract ordinal choices with `normalizableValue`. Follows the S-5 defensive narrowing pattern from `extractChoiceIds` in answers.ts: treats `q.choices` as JSONB-unsafe, narrows entry-by-entry, drops malformed shapes.
+ * Extract ordinal choices with `normalizableValue`. Follows the defensive narrowing of `extractChoiceIds` in answers.ts: treats `q.choices` as JSONB-unsafe, narrows entry-by-entry, drops malformed shapes.
  *
  * When the choice entry lacks an explicit `normalizableValue`, falls back to parsing the `id` as a number (the Likert convention — `id`s were `'1'..'5'`). QuestionsGenerator emits the explicit field, which is the primary path; the parseInt fallback keeps older templates / fixtures backwards-compatible.
  */

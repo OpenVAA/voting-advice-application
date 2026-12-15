@@ -172,7 +172,7 @@ describe('SupabaseAdminClient portrait surface', () => {
       expect(mockState.selectCalls[0]).toContain('external_id');
       expect(mockState.selectCalls[0]).toContain('first_name');
       expect(mockState.selectCalls[0]).toContain('last_name');
-      // Exact selected-column list. The former `toContain('id')` substring-matched `external_id`, so dropping the `id` column — which callers key the portrait storage path off — left this test green (sweep finding F20-4).
+      // Exact selected-column list. A `toContain('id')` would substring-match `external_id`, so dropping the `id` column — which callers key the portrait storage path off — would leave this test green.
       expect(mockState.selectCalls[0]).toBe('id, external_id, first_name, last_name');
       expect(mockState.eqCalls).toContainEqual(['project_id', 'proj-123']);
       expect(mockState.likeCalls).toContainEqual(['external_id', 'seed_%']);
@@ -324,7 +324,7 @@ describe('SupabaseAdminClient.importAnswers — the answer-payload spelling', ()
 });
 
 // ---------------------------------------------------------------------------
-// setProjectOpenForVoters — the one projects column dev-seed writes (162.1 D-21, D-19)
+// setProjectOpenForVoters — the one projects column dev-seed writes
 // ---------------------------------------------------------------------------
 
 describe('SupabaseAdminClient.setProjectOpenForVoters', () => {

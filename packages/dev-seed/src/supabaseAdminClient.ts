@@ -775,7 +775,7 @@ export class SupabaseAdminClient {
 
     // Open the project to voters, as a SEPARATE unconditional update rather than as a column on the upsert above.
     //
-    // The upsert passes `ignoreDuplicates: true` and must keep doing so, because it is also the path that must not clobber a name or a locale on a project that already exists. But `ignoreDuplicates` means the row it hands a pre-existing project is discarded entirely — including this column. And `tests/global-setup.ts` states in its own comment that nothing ever deletes the E2E project: "the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset." So a developer database carrying an E2E project created before 162-07 would keep `open_for_voters` at its default for ever, and the whole voter suite would go dark the moment 162-08 starts reading the column — on a developer machine, with no reset, and with the cause three plans back.
+    // The upsert passes `ignoreDuplicates: true` and must keep doing so, because it is also the path that must not clobber a name or a locale on a project that already exists. But `ignoreDuplicates` means the row it hands a pre-existing project is discarded entirely — including this column. And `tests/global-setup.ts` states in its own comment that nothing ever deletes the E2E project: "the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset." So a developer database carrying an E2E project created before the column existed would keep `open_for_voters` at its default for ever, and the whole voter suite, which reads the column, would go dark — on a developer machine, with no reset, and with no visible cause.
     //
     // This method is therefore simultaneously the E2E project's CREATION path and its UPGRADE path, and it has to be both. The update is unconditional and idempotent: a second caller re-performs it to the same result.
     const { error: opennessError } = await this.client.from('projects').update({ open_for_voters: true }).eq('id', id);
@@ -809,7 +809,7 @@ export class SupabaseAdminClient {
    *
    * This method only updates the one column. It never creates a project; {@link SupabaseAdminClient.ensureProject} is the creation path. Updating an id that has no row is a silent no-op, as with any PostgREST update.
    *
-   * Callers: the Writer's final pass when a template declares `openForVoters` (162.1 D-21), and the dev-seed teardown CLI, which reopens the project it targets (D-19).
+   * Callers: the Writer's final pass when a template declares `openForVoters`, and the dev-seed teardown CLI, which reopens the project it targets.
    *
    * @param open - the value to write; `false` closes the project's public data to anon.
    * @param projectId - the project to update; defaults to the client's configured project.
@@ -920,7 +920,7 @@ export class SupabaseAdminClient {
    * Upload a portrait JPEG to the `public-assets` bucket.
    *
    * Path: `${projectId}/candidates/${candidateId}/${filename}` — 3-segment RLS-compliant (VERIFIED at migration line 1934-1936).
-   * The writer passes `${crypto.randomUUID()}.jpg` as `filename`, the application's own upload convention (162.1 D-15): the storage cleanup trigger deletes only UUID object names, and a fixed name would be guessable.
+   * The writer passes `${crypto.randomUUID()}.jpg` as `filename`, the application's own upload convention: the storage cleanup trigger deletes only UUID object names, and a fixed name would be guessable.
    *
    * `upsert: true` lets a retried upload of the same path succeed; with random names a re-seed writes a new object rather than overwriting.
    * `contentType: 'image/jpeg'` keeps Storage metadata correct.
@@ -969,7 +969,7 @@ export class SupabaseAdminClient {
    * Storage layout, as written by `uploadPortrait`:
    *   `${projectId}/candidates/${candidateId}/${filename}`
    *
-   * The writer names each file `<random uuid>.jpg` (162.1 D-15). The enumeration lists folders and never depends on the file names.
+   * The writer names each file `<random uuid>.jpg`. The enumeration lists folders and never depends on the file names.
    *
    * Enumeration is 2-level: first list candidate-UUID directories, then list files under each. Returns a flat array of fully-qualified paths ready to hand to `.storage.from(...).remove(paths)`.
    *

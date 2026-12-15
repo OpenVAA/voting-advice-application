@@ -157,7 +157,7 @@ describe('Clustering integration — intra-party vs inter-party separation', () 
     expect(Number.isFinite(meanInter)).toBe(true);
     expect(meanInter).toBeGreaterThan(0);
     // ======================================================================
-    // headline assertion — W2 lock: the `< 0.5` threshold is a HARD acceptance criterion. It MUST NOT be lowered by the test author to ship green. If this assertion fails at `seed: 42`, the bug is in the implementation (loadings too random, noise too high, spread too wide, centroid sampler not separating parties enough, etc.) OR in the TEST FIXTURE (e.g. template `spread`/`noise` overrides needed). Legitimate responses, in order:
+    // headline assertion — locked: the `< 0.5` threshold is a HARD acceptance criterion. It MUST NOT be lowered by the test author to ship green. If this assertion fails at `seed: 42`, the bug is in the implementation (loadings too random, noise too high, spread too wide, centroid sampler not separating parties enough, etc.) OR in the TEST FIXTURE (e.g. template `spread`/`noise` overrides needed). Legitimate responses, in order:
     //   1. Inspect and fix the implementation bug.
     //   2. Apply TEST-SIDE `spread: 0.08` or `noise: 0.02` to the Template
     //      literal above (NOT the production defaults in latent/*.ts).
