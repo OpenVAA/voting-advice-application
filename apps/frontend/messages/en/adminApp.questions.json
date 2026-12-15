@@ -475,6 +475,7 @@
         "minAboveMax": "The smaller limit must not be above the larger.",
         "unknownScope": "One of the checked items no longer exists. Reload the page.",
         "rangeEmpty": "The lowest and highest value must differ.",
+        "rankingIdsNotText": "A preference order question cannot keep these choices: remove choices {positions} and add them again.",
         "scaleFlat": "Give the choices at least two different values."
       }
     }

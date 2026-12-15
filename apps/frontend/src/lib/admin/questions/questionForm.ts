@@ -99,6 +99,7 @@ export type QuestionFormCode =
   | 'atMost'
   | 'minAboveMax'
   | 'rangeEmpty'
+  | 'rankingIdsNotText'
   | 'scaleFlat'
   | 'unknownScope';
 
@@ -183,7 +184,7 @@ export function parseQuestionForm(form: FormData, options: QuestionFormOptions):
  *
  * - `nameMissing` (`language`) for a blank default-locale name; `tooLong` (`max`) for a text over its bound.
  * - `typeMissing` for no type; `categoryMissing` for no category or one outside the project; `unknownScope` for an election, constituency or entity type outside what the form offers.
- * - For a choice type: `choicesTooFew` under two choices; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same.
+ * - For a choice type: `choicesTooFew` under two choices; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
  * - For the settings: `notNumber`, `wholeNumber`, `atLeast` (`min`), `atMost` (`max`), `minAboveMax`, and for a number question `rangeEmpty` when the lowest equals the highest value. A bound pair's error is shown on its lower bound.
  * @param model - The model.
  * @param options - The project's locales, default locale, categories, elections and constituencies.
@@ -452,6 +453,11 @@ function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<Qu
   });
   if (ordinal && values.length >= 2 && values.length === model.choices.length && values.every((v) => v === values[0]))
     errors.push({ field: 'choices', code: 'scaleFlat' });
+  if (model.type === 'preferenceOrder' && !errors.some(({ field }) => field === 'choices')) {
+    const positions = model.choices.flatMap((choice, index) => (typeof choice.id === 'string' ? [] : [index + 1]));
+    if (positions.length > 0)
+      errors.push({ field: 'choices', code: 'rankingIdsNotText', params: { positions: positions.join(', ') } });
+  }
   return errors;
 }
 

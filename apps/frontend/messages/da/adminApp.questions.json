@@ -475,6 +475,7 @@
         "minAboveMax": "Den mindste grænse må ikke være over den største.",
         "unknownScope": "Et af de markerede elementer findes ikke længere. Genindlæs siden.",
         "rangeEmpty": "Laveste og højeste værdi skal være forskellige.",
+        "rankingIdsNotText": "Et spørgsmål med prioriteret rækkefølge kan ikke beholde disse valgmuligheder: fjern valgmulighed {positions} og tilføj dem igen.",
         "scaleFlat": "Giv valgmulighederne mindst to forskellige værdier."
       }
     }

@@ -475,6 +475,7 @@
         "minAboveMax": "Den mindre gränsen får inte vara större än den större.",
         "unknownScope": "Något av det markerade finns inte längre. Ladda om sidan.",
         "rangeEmpty": "Lägsta och högsta värde måste skilja sig åt.",
+        "rankingIdsNotText": "En rangordningsfråga kan inte behålla dessa alternativ: ta bort alternativ {positions} och lägg till dem igen.",
         "scaleFlat": "Ge alternativen minst två olika värden."
       }
     }
