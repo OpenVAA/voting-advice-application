@@ -28,7 +28,7 @@ const { load } = await import('./+layout');
  */
 function runLoad(search: string) {
   return load({
-    data: { supabaseCookies: [] },
+    data: { supabaseCookies: [], projectId: '00000000-0000-0000-0000-000000000001' },
     fetch: (async () => new Response()) as typeof fetch,
     parent: async () => ({
       appSettingsData: Promise.resolve({}),
@@ -90,5 +90,39 @@ describe('(voters)/(located)/+layout.ts — an empty id array is not a selection
     expect(getQuestionData).not.toHaveBeenCalled();
     expect(getNominationData).not.toHaveBeenCalled();
     expect(redirected?.status).toBe(307);
+  });
+});
+
+describe("the located layout and the request's project", () => {
+  it('the server load returns the project beside the cookies, and `null` for a request that names none', async () => {
+    const { load: serverLoad } = await import('./+layout.server');
+    function run(projectId: string | undefined) {
+      return serverLoad({ cookies: { getAll: () => [] }, locals: { projectId } } as unknown as Parameters<
+        typeof serverLoad
+      >[0]);
+    }
+
+    await expect(run('00000000-0000-0000-0000-000000000001')).resolves.toEqual({
+      supabaseCookies: [],
+      projectId: '00000000-0000-0000-0000-000000000001'
+    });
+    await expect(run(undefined)).resolves.toEqual({ supabaseCookies: [], projectId: null });
+  });
+
+  it('the universal load answers 404 for a request that names no project, and reads nothing', async () => {
+    getQuestionData.mockClear();
+    const thrown = await load({
+      data: { supabaseCookies: [], projectId: null },
+      fetch: (async () => new Response()) as typeof fetch,
+      parent: () => Promise.reject(new Error('parent() is not needed when the selection is in the URL')),
+      untrack: <TValue>(fn: () => TValue): TValue => fn(),
+      url: new URL('https://vaa.test/results?electionId=el-1&constituencyId=co-1')
+    } as unknown as Parameters<typeof load>[0]).then(
+      () => undefined,
+      (e: unknown) => e
+    );
+
+    expect(thrown).toMatchObject({ status: 404 });
+    expect(getQuestionData).not.toHaveBeenCalled();
   });
 });

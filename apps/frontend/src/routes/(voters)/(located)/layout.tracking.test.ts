@@ -65,7 +65,7 @@ describe('(located)/+layout.ts load dependency tracking', () => {
   ])('reads no URL property tracked (%s)', async (path) => {
     const { url, trackedReads, untrack } = recordingUrl(`http://localhost${path}`);
     const result = await load({
-      data: { supabaseCookies: [] },
+      data: { supabaseCookies: [], projectId: '00000000-0000-0000-0000-000000000001' },
       fetch,
       parent: () => Promise.reject(new Error('parent() must not be needed when the selection is in the URL')),
       untrack,
