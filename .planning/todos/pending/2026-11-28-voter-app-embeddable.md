@@ -63,7 +63,7 @@ pending with `needs_decision: yes` until then.
 ## Spike findings (phase 256, 2026-12-15)
 
 The spike ran per the ruling above, and it decides nothing (phase 256 D-06). The full note is
-[`256-SPIKE-EMBEDDING.md`](../../workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/256-SPIKE-EMBEDDING.md).
+[`256-SPIKE-EMBEDDING.md`](../../milestones/v2.22.2-phases/256-operator-rulings-follow-ups/256-SPIKE-EMBEDDING.md).
 
 **What was measured.** Full Chromium 158 framed the app from two other sites on loopback, once with default cookie settings and once with third-party cookies blocked. Firefox and Safari are documented only and **not measured**. The findings:
 

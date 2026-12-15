@@ -1,5 +1,42 @@
 # Milestones
 
+## v2.22.2 Operator Rulings Follow-ups (Shipped: 2026-12-15)
+
+**Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)
+**Phases completed:** 1 phase (256), 5 plans, 13 tasks
+**Requirements:** 6/6 success criteria satisfied (no REQUIREMENTS.md; the criteria are the roadmap's)
+**Milestone audit:** `passed` — `.planning/milestones/v2.22.2-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/256-final` **1034/1034** in 139 projects at `cf5ea00d1` (exit 0, not void, no `--project`, 0 failed/flaky/skipped/did-not-run; test identities equal to `255-final`'s, summed deltas 0). Playwright 55.2 min, against 54.8 for `255-final`
+**Git range:** `c94959804` (the operator's rulings recorded, 2026-12-15) → `ef415a4e7` (audit, 2026-12-15), 27 commits, no merges; 26 files changed outside `.planning/` (+4,601 / −70, of which 4,125 lines are the two vendored bundles), 21 of them under `apps/`, `packages/`, `tests/` and `infra/`
+**Archives:** `.planning/milestones/v2.22.2-ROADMAP.md`, `v2.22.2-MILESTONE-AUDIT.md`, `v2.22.2-phases/` (no requirements archive)
+
+**Delivered:** The operator's four rulings of 2026-12-15 are carried out. Three are implemented, and their todos are closed (`resolves_phase: 256`). The fourth, the embedding spike, gives the operator measured evidence to decide how the Voter App is embedded; its todo stays `needs_decision: yes`. `akita-ship-wip` was fast-forwarded to the green tip at the phase's close, by the operator's authorisation.
+
+**Key accomplishments:**
+
+- **inlang plugins vendored (256-01)** — `@inlang/plugin-message-format` 4.6.4 and `@inlang/plugin-m-function-matcher` 2.4.6 are tracked in `apps/frontend/i18n-plugins/`, byte-identical to jsDelivr. `PROVENANCE.json` records each bundle's URLs, size and SHA-256, and a guard test (red first) fails on any non-local, untracked or hash-mismatched module. The instance project rebases the local modules. ESLint, Prettier, the comment-hygiene guard and the planning-reference report exclude the bundles. The compile and build work with the CDN unreachable, byte-identical to the online compile, and Turbo hashes the bundles. No manifest or lock change.
+- **`getLinkText` without `tldts` (256-02)** — links are labelled by a heuristic with eleven two-part suffixes and `punycode`. `InfoAnswer` imports it statically, so a link list is in the server-rendered HTML (SSR test red first). `tldts` left the frontend, and the client went from 910,815 to 799,129 B gzip, under the 808,080 B bar.
+- **Demo election year (256-03)** — the default template's election `name` and `short_name` end with the year of `SEED_ELECTION_DATE` (2027), pinned in every locale the pipeline writes.
+- **Embedding spike (256-04)** — full Chromium 158 was measured in a cross-site iframe harness, in default and third-party-cookie-blocked modes. The voter answers persist in the iframe, partitioned per embedding site, and the voter journey needs no cookie. The Lax session cookie is rejected in an iframe, so contestant sign-in fails there. A `frame-ancestors` allowlist admits a listed embedder and refuses others. Playwright disables storage partitioning by default, so the harness re-enabled it. Firefox and Safari are documented, not measured. The recommendation (an iframe on voter routes only) is advice.
+- **Close (256-05)** — every gate was green at `cf5ea00d1`, and `256-final` was 1034/1034 with identities equal to `255-final`'s. Restack notes for v2.20, v2.21 and multi-tenant were added.
+
+**Known gaps:** none. Owed instead:
+
+- **Phase 251's CI-only proofs**, carried from v2.22. The branch still has no workflow runs.
+
+Known deferred items at close: 14 (see the audit's `tech_debt`):
+
+- the embedding decision (`needs_decision: yes`) and its sub-decisions;
+- the Firefox and Safari measurement list, with Safari's 8-day revisit;
+- the spike's open questions (locale cookie, auto-height and the voter's path out, a production-build run);
+- the spike's harness and evidence, which are kept only in the session scratchpad;
+- the slow compile of instance message overrides (about 4 min; pre-existing; no todo);
+- the phase 256 restack hunks;
+- four info notes (Playwright's partitioning switch, `short_name` in `en` only, no bundle exclusion in the skill hygiene report, `cdn.jsdelivr.net` possibly still in the cloud environment);
+- the carried CI proofs, todos, restacks and checkout notes from v2.22 and v2.22.1.
+
+---
+
 ## v2.22.1 Milestone Code Debt and Planning-Reference Sweep (Shipped: 2026-12-15)
 
 **Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)

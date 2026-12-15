@@ -3,24 +3,17 @@ workstream: test-speed-debt
 milestone: v2.22.2
 milestone_name: Operator Rulings Follow-ups
 created: 2026-12-13
-status: complete
-current_phase: 256
-current_phase_name: Operator Rulings Follow-ups
-total_phases: 1
-completed_phases: 1
-total_plans: 5
-completed_plans: 5
-percent: 100
+status: milestone_complete
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** Phase 256 complete — all 5 plans complete; ready for verification and the milestone audit
-**Current Phase:** 256 (Operator Rulings Follow-ups), complete
+**Status:** Milestone complete — v2.22.2 completed and archived
+**Current Phase:** none (awaiting next milestone)
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 256-05 complete: every gate green at `cf5ea00d1`; the full run `256-final` 1034/1034 in 139 projects, identities equal to `255-final`, Playwright 55.2 min; the three resolved todos closed with `resolves_phase: 256`; the embedding todo stays pending with `needs_decision: yes`. Before that: plan 256-04 complete (the embedding spike: full Chromium 158 measured M1-M5 in default and third-party-cookie-blocked modes with controls; voter answers work in a cross-site iframe and stay partitioned per embedding site; no voter cookie needed; the Lax session cookie is rejected in an iframe so contestant/admin sign-in fails there; a `frame-ancestors` allowlist works and leaves the confirm guard running; Playwright disables storage partitioning by default and the harness re-enabled it; Firefox and Safari documented, not measured; recommendation iframe for voter routes is advice only, the todo stays `needs_decision: yes`; no product change, no E2E run, delta 0). Before that: plan 256-03 complete (the default template's demo election `name` and `short_name` end with `SEED_ELECTION_DATE.slice(0, 4)`, 2027; pin red first; no E2E run, no gate project seeds `default`; delta 0). Before that: plan 256-02 complete (`getLinkText` by a suffix heuristic without `tldts`; InfoAnswer's link list in the SSR HTML; client gzip 910,815 → 799,129 B, bar 808,080; `256-02-perm-closed-project` 1034/1034, delta 0). Before that: plan 256-01 complete (inlang plugins vendored into `apps/frontend/i18n-plugins/`). Before that: milestone v2.22.2 opened (the operator's rulings of 2026-12-15 on the inlang plugins, `getLinkText`, the demo election name and the embedding spike); phase 256 planned in `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/` (CONTEXT, RESEARCH, VALIDATION, plans 01-05). v2.22.1 is archived in `.planning/milestones/v2.22.1-*`.
+**Last Activity Description:** Milestone v2.22.2 completed and archived (audit `passed`; `.planning/milestones/v2.22.2-ROADMAP.md`, `v2.22.2-MILESTONE-AUDIT.md`, `v2.22.2-phases/`; entry at the top of `.planning/MILESTONES.md`). The per-plan detail of phase 256 is in the Session Continuity log below and in the archived SUMMARYs.
 
 ## Branch and Base
 
@@ -43,13 +36,14 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Progress
 
-**Phases Complete:** v2.22 4/4 (archived to `.planning/milestones/v2.22-phases/`); v2.22.1 2/2 (archived to `.planning/milestones/v2.22.1-phases/`); v2.22.2 1/1
-**Current Plan:** none (phase 256: 5 of 5 plans complete, 100 %)
+**Phases Complete:** v2.22 4/4 (archived to `.planning/milestones/v2.22-phases/`); v2.22.1 2/2 (archived to `.planning/milestones/v2.22.1-phases/`); v2.22.2 1/1 (archived to `.planning/milestones/v2.22.2-phases/`)
+**Current Plan:** N/A
 **Last full run on record:** `tests/e2e-runs/256-final`, 1034/1034 in 139 projects at `cf5ea00d1` (the gate tip), identity multiset equal to `255-final`'s, Playwright 55.2 min (wrapper 55.8 min), run without `--vite-debug`; the baseline the next closing run is judged against. Before it, `255-final`, 1034/1034 at `e7033ba1a`, 54.8 min.
 **akita-ship-wip:** fast-forwarded from `d44345391` to `8eff31162` on 2026-12-15 by plan 256-05 (`git merge-base --is-ancestor` held; plain push, no force), this branch's green tip at phase 256's close (code tree `cf5ea00d1`, the `256-final` head, plus the records commit). Before that, fast-forwarded from `04b6fd763` to `250cfc550` on 2026-12-15 by plan 255-10 (`git merge-base --is-ancestor` held; plain push, no force), equal to this branch's green tip at phase 255's close. Before that, `04b6fd763`, this branch's tip at phase 254's verification. Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
 ## Roadmap Evolution
 
+- 2026-12-15: v2.22.2 completed and archived; this roadmap collapsed to its three milestone lines.
 - 2026-12-15: v2.22.2 Operator Rulings Follow-ups opened with phase 256 (5 plans): the inlang plugins from `node_modules`, `getLinkText` without `tldts`, the demo election name's year, the embedding spike, then the full run `256-final` against `255-final`. Phase numbers 260-267 are taken by `feat/multi-tenant-foundations`; 257-259 are free.
 - 2026-12-15: v2.22.1 completed and archived under the name "Milestone Code Debt and Planning-Reference Sweep" (opened as "Milestone Debt Follow-up"); this roadmap collapsed to its two milestone lines.
 - 2026-12-14: v2.22.1 follow-up opened on the operator's request: phases 254 (code debt) and 255 (planning-reference sweep and close). Phase numbers 260-267 are taken by `feat/multi-tenant-foundations`; 254-259 are free.
@@ -57,7 +51,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 256-05-PLAN.md (phase 256 complete)
+**Stopped At:** Milestone v2.22.2 completed and archived
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -94,10 +88,13 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-15: Plan 256-03 complete. `default.ts` builds the demo election's `name` and `short_name` from `ELECTION_YEAR = SEED_ELECTION_DATE.slice(0, 4)` (`OpenVAA Demo Parliamentary Election 2027`, `Demo 2027`). `defaultElectionName.test.ts` pins the year in the template row and in every locale after `runPipeline` + `fanOutLocales`; red on 2026, then green; dev-seed 1379/1379, typecheck clean. The in-memory default pipeline differs from the base only in `name.en/fi/sv` and `short_name.en`. Reach: only `default.ts` quotes the name, no gate project seeds `default`, the `@probe` spec quotes no name, so no E2E run; `e2e_test_delta: 0`, expectation 1034 in 139 projects. Restack: v2.20 and multi-tenant change other lines of `default.ts`, not the name lines.
 - 2026-12-15: Plan 256-04 complete (the embedding spike, no product change). It ran full Chromium 158.0.8127.88 (Chrome for Testing, new headless, not the headless shell) on three loopback sites behind a TLS proxy, in default and third-party-cookie-blocked (`--test-third-party-cookie-phaseout`) modes. Playwright disables `ThirdPartyStoragePartitioning` by default, so the harness re-enabled it and kept a control run without it. Findings: no framing header today; the voter answers persist in a cross-site iframe in both modes, partitioned per embedding site (not visible top-level or to a second embedder); the voter journey writes no cookie, and the iframe drops the locale cookie; the Lax Supabase session cookie is rejected in an iframe, so contestant sign-in there fails in both modes; only `Partitioned` survives blocking; `frame-ancestors` admits a listed embedder, refuses an unlisted one, and leaves top-level use and the confirm guard alone. Firefox and Safari are documented (BCD 8.1.13 fetched, other pages cited, not fetched) and not measured; the operator's list is in the note § 8. The recommendation, iframe for voter routes, is advice only; the todo keeps `needs_decision: yes` and gains `resolves_phase: null`. The shared DB was restored to its md5 snapshot after the real sign-ins. No E2E run; `e2e_test_delta: 0`, expectation 1034.
 - 2026-12-15: Plan 256-05 complete; phase 256 complete. Gates at `cf5ea00d1`: install, dedupe, build, format, typecheck, lint, test:unit, frontend check, supabase typecheck, test:db (3934), db:lint:sql, lint:workflows all exit 0; planning-refs 0 (base 0); comment-hygiene read clean. `256-final` (no `--project`): 1034/1034 in 139 projects, every project's count and the identity multiset equal to `255-final`'s, summed delta 0; Playwright 55.2 min, wrapper 55.8 min, median per-project busy ratio 1.004. Todos: inlang plugins, `getLinkText` and the demo election name moved to `completed/` with `resolves_phase: 256`; the embedding todo stays pending, `needs_decision: yes`.
+- 2026-12-15: Phase 256 verified (passed, 6/6). Milestone v2.22.2 (Operator Rulings Follow-ups) completed and archived. Audit `passed` (6/6 success criteria; 14 tech-debt items, none blocking). Roadmap, audit and phase directory 256 moved to `.planning/milestones/`; the `MILESTONES.md` entry and a `PROJECT.md` section added; this roadmap collapsed to its milestone lines; the embedding todo's link into the moved directory now points at the archive. Closing run `256-final` 1034/1034. Owed by CI: Phase 251's four CI-only proofs. No tag.
 
 ## Operator Next Steps
 
-- Verify phase 256 (`/gsd:verify-work 256`), then audit and archive milestone v2.22.2.
-- Read `phases/256-operator-rulings-follow-ups/deferred-items.md`: a deployment with instance message overrides compiles its messages in minutes (pre-existing, found by 256-01); decide whether a later phase takes it.
-- Decide the embedding recommendation from `256-SPIKE-EMBEDDING.md` (iframe for voter routes, advice only), and run its Firefox and Safari measurement list on your own machine. The D-01b plugin-footprint question is closed by the D-01c vendoring ruling.
-- Carried: watch the first CI runs of this branch for Phase 251's owed proofs; the restacks of v2.20, v2.21 and `feat/multi-tenant-foundations` (recipe in `.planning/milestones/v2.22.1-phases/255-planning-reference-sweep/255-10-SUMMARY.md` § Restack recipe; phase 256's plans add restack notes for `apps/frontend/package.json`, `yarn.lock`, `InfoAnswer.svelte` and `default.ts`); making rule 3 enforcing after the restacks; the voter-journey reload operator questions; D1/D2 after the multi-tenant milestone; installing the pre-commit hook in a checkout that commits.
+- Decide the embedding recommendation from `.planning/milestones/v2.22.2-phases/256-operator-rulings-follow-ups/256-SPIKE-EMBEDDING.md` (option A, an iframe on voter routes only with a `frame-ancestors` allowlist; advice only; todo `2026-11-28-voter-app-embeddable`, `needs_decision: yes`), and run its Firefox and Safari measurement list (§ 8) on your own machine, with the Safari revisit after 8 days.
+- Decide whether a later phase takes the slow compile of instance message overrides (`.planning/milestones/v2.22.2-phases/256-operator-rulings-follow-ups/deferred-items.md`: about 4 min against under 2 s whenever an instance file overrides a frontend key; pre-existing; no todo filed).
+- Watch the first CI runs of this branch for Phase 251's owed proofs (Yarn cache saved then restored, a green consolidated sql-lint, e2e-visual inside 15 min with `--no-restore`, the dedupe and link-check steps green on a pull request).
+- The restacks of v2.20, v2.21 and `feat/multi-tenant-foundations`: the recipe in `.planning/milestones/v2.22.1-phases/255-planning-reference-sweep/255-10-SUMMARY.md` § Restack recipe, plus the phase 256 hunks in `.planning/milestones/v2.22.2-phases/256-operator-rulings-follow-ups/256-05-SUMMARY.md` § Restack note. Then make rule 3 enforcing (`2026-12-15-enforce-planning-reference-check-after-restacks`).
+- Carried from the v2.22.1 and v2.22.2 audits: the two todos filed when the voter-journey reload questions were closed (`2026-12-15-e2e-void-on-power-log-sleep`, `2026-12-15-persist-voter-category-selection`), D1/D2 parallel perm projects (after the multi-tenant milestone), the hygiene report's comments-only mode, the four planning references found after the v2.22.1 close, the two `lint-schema.mjs` notes, and installing the pre-commit hook in a checkout that commits (it is not installed here).
+- Start the next milestone of this workstream with /gsd-new-milestone, if any.

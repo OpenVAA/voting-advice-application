@@ -8,7 +8,15 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
-## Last Shipped (workstream `test-speed-debt`): v2.22.1 Milestone Code Debt and Planning-Reference Sweep
+## Last Shipped (workstream `test-speed-debt`): v2.22.2 Operator Rulings Follow-ups
+
+**Status:** ✅ SHIPPED 2026-12-15. 1 phase (256), 5 plans. **6/6 success criteria satisfied** (no REQUIREMENTS.md). Milestone-close gate: full E2E `tests/e2e-runs/256-final` **1034/1034** at `cf5ea00d1`, test identities equal to `255-final`'s; audit `passed`. Archives: `.planning/milestones/v2.22.2-ROADMAP.md`, `v2.22.2-MILESTONE-AUDIT.md`, `v2.22.2-phases/`.
+
+**Delivered:** The operator's rulings of 2026-12-15. The inlang plugins are vendored as two hash-pinned bundles with a provenance record and a guard, so the build no longer needs jsDelivr. `getLinkText` uses a two-part-suffix heuristic without `tldts`, and `InfoAnswer`'s link list is server-rendered again, with the client bundle 111 kB gzip smaller. The demo election's names take the year of `SEED_ELECTION_DATE`. An embedding spike measured the Voter App in a cross-site iframe in Chromium and recommends an iframe on voter routes with a `frame-ancestors` allowlist.
+
+**Owed:** The embedding decision and the Firefox and Safari measurements are the operator's. Phase 251's CI-only proofs are carried from v2.22.
+
+## Previous (workstream `test-speed-debt`): v2.22.1 Milestone Code Debt and Planning-Reference Sweep
 
 **Status:** ✅ SHIPPED 2026-12-15. 2 phases (254-255), 23 plans. **8/8 success criteria satisfied** (no REQUIREMENTS.md; phase 255's SC1 by its completeness standard). Milestone-close gate: full E2E `tests/e2e-runs/255-final` **1034/1034** at `e7033ba1a`, test identities equal to `254-final`'s; audit `passed`. Archives: `.planning/milestones/v2.22.1-ROADMAP.md`, `v2.22.1-MILESTONE-AUDIT.md`, `v2.22.1-phases/`.
 
@@ -719,3 +727,5 @@ _Last updated: 2026-12-11 after the v2.19 milestone (Preference-Order Question T
 _Last updated: 2026-12-14 after the v2.22 milestone (Faster Tests, CI Tooling and Low-Attention Debt; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added. Other workstreams' sections untouched._
 
 _Last updated: 2026-12-15 after the v2.22.1 milestone (Milestone Code Debt and Planning-Reference Sweep; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22 section relabelled Previous. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-15 after the v2.22.2 milestone (Operator Rulings Follow-ups; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22.1 section relabelled Previous. Other workstreams' sections untouched._
