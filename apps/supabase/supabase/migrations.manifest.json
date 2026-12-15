@@ -112,6 +112,10 @@
     {
       "file": "00027_public_branding.sql",
       "sha256": "a595525abed4b1610d0c56f622cadbec2202d31803407e1c01a2e0e3261d03df"
+    },
+    {
+      "file": "00028_account_mail_branding.sql",
+      "sha256": "f5ab8f6fbe7fbdd8eeb5bb6bcbdbd643af4baeaee80b275a329957ea8a56644f"
     }
   ]
 }
