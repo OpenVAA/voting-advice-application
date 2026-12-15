@@ -47,11 +47,19 @@ vi.mock('$app/env', () => ({
 type FakeEvent = {
   data: ServerData;
   fetch: typeof fetch;
-  parent: () => Promise<{ session: { userId: string; expiresAt: number } | null; supabaseClient: unknown }>;
+  parent: () => Promise<{
+    session: { userId: string; expiresAt: number } | null;
+    supabaseClient: unknown;
+    projectId?: string | null;
+  }>;
 };
 const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
 
 const SESSION = { userId: 'user-1', expiresAt: 1893456000 };
+/** The project the root load forwarded. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
+/** The client the root load forwarded. */
+const CLIENT = { id: 'the-universal-client' };
 const ADMIN = { id: 'user-1', role: 'admin' };
 const SERVER_ADMIN = { id: 'user-1', role: 'admin', email: 'admin@example.test' };
 
@@ -68,13 +76,18 @@ const CONTESTANT_ONLY: ServerData = { admitted: false, home: 'contestant' };
  * An event holding `fetch` and `parent`, whose `url`, `route` and `params` throw when read. A read of any of them would make SvelteKit rerun the load when that part of the address changes.
  * @param session - What the page data says about the session.
  * @param data - What the server load answered. An admitted user with a password by default.
+ * @param projectId - The project the root load forwarded, `null` on a request that names none.
  * @returns The fake event.
  */
-function makeEvent(session: typeof SESSION | null, data: ServerData = ADMITTED): FakeEvent {
+function makeEvent(
+  session: typeof SESSION | null,
+  data: ServerData = ADMITTED,
+  projectId: string | null = PROJECT
+): FakeEvent {
   const event = {
     data,
     fetch: vi.fn() as unknown as typeof fetch,
-    parent: async () => ({ session, supabaseClient: {} })
+    parent: async () => ({ session, supabaseClient: CLIENT, projectId })
   };
   for (const name of ['url', 'route', 'params']) {
     Object.defineProperty(event, name, {
@@ -278,6 +291,53 @@ describe("the Admin App's protected load", () => {
     getUserData.mockResolvedValue(ADMIN);
 
     await expect(runLoad(makeEvent(SESSION))).resolves.toHaveProperty('userData');
+  });
+});
+
+describe("the Admin App's protected load and the request's project", () => {
+  it("in the browser, reads the user data and asks whether the session is gone for the request's project", async () => {
+    environment.browser = true;
+    getUserData.mockResolvedValue(undefined);
+    isSessionGone.mockResolvedValue(true);
+    createDataWriter.mockReturnValue({ isSessionGone, logout });
+
+    await redirectFrom(makeEvent(SESSION));
+
+    expect(getUserData).toHaveBeenCalledWith(
+      expect.objectContaining({ client: CLIENT, projectId: PROJECT }),
+      expect.anything()
+    );
+    expect(createDataWriter).toHaveBeenCalledWith(expect.objectContaining({ client: CLIENT, projectId: PROJECT }));
+  });
+
+  it('answers 404 an admitted user on a request that names no project', async () => {
+    environment.browser = true;
+
+    expect((await httpErrorFrom(makeEvent(SESSION, ADMITTED, null))).status).toBe(404);
+    expect(getUserData).not.toHaveBeenCalled();
+  });
+
+  it("signs out a user who is no administrator through a writer built for the request's project", async () => {
+    createDataWriter.mockReturnValue({ logout });
+    logout.mockResolvedValue({ type: 'success' });
+
+    await redirectFrom(makeEvent(SESSION, NOT_ADMITTED));
+
+    expect(createDataWriter).toHaveBeenCalledWith(expect.objectContaining({ client: CLIENT, projectId: PROJECT }));
+  });
+
+  it('on a request that names no project, signs a user who is no administrator out through a session-only writer and redirects with userNotAuthorized, with no 404', async () => {
+    createDataWriter.mockReturnValue({ logout });
+    logout.mockResolvedValue({ type: 'success' });
+
+    const redirected = await redirectFrom(makeEvent(SESSION, NOT_ADMITTED, null));
+
+    expect(createDataWriter).toHaveBeenCalledWith({ fetch: expect.anything(), client: CLIENT, projectId: null });
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(redirected).toEqual({
+      status: 307,
+      location: buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'userNotAuthorized' })
+    });
   });
 });
 

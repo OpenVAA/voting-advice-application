@@ -16,13 +16,14 @@
 
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
 
 export async function load({ data, fetch }) {
   const lang = getLocale();
 
   // Rebuilt per pass from THIS route's own server-load data — see the docstring's second section for why it is not taken from the ancestor.
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  const dataProvider = createDataProvider({ fetch, client: supabaseClient });
+  const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: projectOfLoad(data.projectId) });
 
   return {
     // ⚠ RETURNED UNAWAITED ON PURPOSE, exactly as it was before this route was de-serialised and exactly as the voter-side analog keeps its own reads. It streams, and SvelteKit resolves it after this load returns; that is safe under per-request instancing because the promise captures THIS request's own adapter, which nothing else can rebind. Awaiting it would convert streaming into blocking on the very path this file exists to unblock — do not "fix" it.

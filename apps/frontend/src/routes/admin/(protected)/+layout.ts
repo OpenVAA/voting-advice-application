@@ -17,12 +17,13 @@ import { discardContestantDrafts } from '#lib/contexts/contestant/contestantDraf
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
+import { projectOfLoad } from '#lib/utils/loadProject.ts';
 import { browser } from '$app/env';
 import type { LoginError } from '#lib/admin/utils/loginError.ts';
 
 export async function load({ data, fetch, parent }) {
   const lang = getLocale();
-  const { session, supabaseClient } = await parent();
+  const { session, supabaseClient, projectId } = await parent();
 
   if (!session) {
     // Not authenticated - redirect to login
@@ -34,10 +35,11 @@ export async function load({ data, fetch, parent }) {
     return await handleError('userNotAuthorized');
   }
 
-  const userData = browser ? await getUserData({ fetch, client: supabaseClient }, { parent }) : data.user;
+  const source = { fetch, client: supabaseClient, projectId: projectOfLoad(projectId) };
+  const userData = browser ? await getUserData(source, { parent }) : data.user;
 
   if (!userData) {
-    const sessionGone = await createDataWriter({ fetch, client: supabaseClient }).isSessionGone();
+    const sessionGone = await createDataWriter(source).isSessionGone();
     if (sessionGone)
       return redirect(
         307,
@@ -58,7 +60,8 @@ export async function load({ data, fetch, parent }) {
    */
   async function handleError(code: LoginError): Promise<never> {
     // The logout writer comes from the factory on the SAME client the load itself used, rather than re-configuring a shared one mid-error-path.
-    const dataWriter = createDataWriter({ fetch, client: supabaseClient });
+    // Its `logout` and `isSessionGone` read no project, so a request that names none builds it session-only.
+    const dataWriter = createDataWriter({ fetch, client: supabaseClient, projectId: projectId ?? null });
     if (browser) announceLogout('start');
     const signedOut = await dataWriter.logout().then(
       () => true,
