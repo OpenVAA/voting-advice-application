@@ -133,7 +133,8 @@ function localsWith({
       if (error) return { session: null, user: null };
       return { session: current, user };
     },
-    currentLocale: 'en'
+    currentLocale: 'en',
+    projectId: '00000000-0000-0000-0000-000000000001'
   } as unknown as App.Locals;
   RPC_STUBS.set(locals, supabase.rpc);
   return locals;

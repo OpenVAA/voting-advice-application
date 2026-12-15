@@ -83,6 +83,8 @@
   //
   // The adapter maps that state to `projectClosed: true`, and `(voters)/+layout.svelte` then renders MaintenancePage with `dynamic.voterAppNotAccessible`. Empty data is therefore valid here: rejecting it would render ErrorMessage on every route, both login pages included, so nobody could log in before a project opens.
   //
+  // A request that names no project (a deployment host's projectless pages) carries empty data by design too: the root universal load built no adapter for it.
+  //
   // Read through the `appSettings` alias above, never destructured (CLAUDE.md's Context Destructuring Rule). `validity` depends on the settings alias and on nothing derived from `validity`, so there is no cycle.
   const voterAppInaccessible = $derived(appSettings.projectClosed === true);
 
@@ -97,9 +99,9 @@
       return { error: new Error('Error loading app settings data') };
     if (!isValidResult(data.appCustomizationData, { allowEmpty: true }))
       return { error: new Error('Error loading app customization data') };
-    if (!isValidResult(data.electionData, { allowEmpty: voterAppInaccessible }))
+    if (!isValidResult(data.electionData, { allowEmpty: voterAppInaccessible || data.projectless === true }))
       return { error: new Error('Error loading election data') };
-    if (!isValidResult(data.constituencyData, { allowEmpty: voterAppInaccessible }))
+    if (!isValidResult(data.constituencyData, { allowEmpty: voterAppInaccessible || data.projectless === true }))
       return { error: new Error('Error loading constituency data') };
     return {
       appSettingsData: data.appSettingsData as DPDataType['appSettings'],
