@@ -8,7 +8,14 @@
 
 import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { loadBranding, reset, saveColours } from '#lib/server/branding/brandingActions.ts';
+import {
+  loadBranding,
+  removeImage,
+  reset,
+  saveColours,
+  saveFont,
+  saveImage
+} from '#lib/server/branding/brandingActions.ts';
 import { requireBrandingEditor } from '#lib/server/branding/requireBrandingEditor.ts';
 import { constants } from '#lib/utils/constants.ts';
 import type { BrandingActionInput, BrandingActionResult } from '#lib/server/branding/brandingActions.ts';
@@ -25,6 +32,24 @@ export const actions = {
     const denied = await requireBrandingEditor(event);
     if (denied) return denied;
     return respond(saveColours(await inputOf(event)));
+  },
+
+  saveFont: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(saveFont(await inputOf(event)));
+  },
+
+  saveImage: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(saveImage(await inputOf(event)));
+  },
+
+  removeImage: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(removeImage(await inputOf(event)));
   },
 
   reset: async (event) => {
