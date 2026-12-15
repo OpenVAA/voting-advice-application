@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Completed 247-01-PLAN.md
-last_updated: "2026-12-15T15:23:56.419Z"
+last_updated: "2026-12-15T15:48:02.510Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 59
+  completed_plans: 60
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 4 of 16
+Plan: 5 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [████████░░] 82%
+Progress: [████████░░] 83%
 
 ## Progress
 
@@ -65,6 +65,10 @@ Progress: [████████░░] 82%
 - [Phase ?]: 246-18: origin/feat/multi-tenant-foundations collides on migrations 00029-00032 and pgTAP 80-89 (pre-246); operator merge-order item
 - [Phase 247]: 247-01: BODY_SIZE_LIMIT=16M is a task-environment value entry with required false (adapter-node default 512K); set in both AWS roots, the module test, docker-compose.dev.yml, .env.example and the docs
 - [Phase 247]: 247-01: migration 00039 and pgTAP 84 reserved; origin/feat/multi-tenant-foundations now collides on 00038-00041 and pgTAP 84-94 (operator merge-order item)
+- [Phase 247]: 247-04: an import item or row with any issue is left out of the patch; its issues come back beside the accepted items
+- [Phase 247]: 247-04: readQuestionTableRows gains rowIssues 'report' (default 'refuse'); only header issues, missing_version and mixed_versions then refuse the table
+- [Phase 247]: 247-04: duplicate_external_id keeps params.external_id; importMessages (247-09) maps it
+- [Phase 247]: 247-04: source.position is the 0-based index among the file's items of its kind, counting refused items
 
 ### Coordination with v2.20
 
