@@ -124,7 +124,7 @@ Plans:
 **Plans**: 13 plans (executed strictly one at a time on one stack; each wave waits on the previous)
 
 **Wave 1**
-- [ ] 220-01-PLAN.md — app-shared: `measureThemeContrast`/`evaluateTheme` (deriveTheme built on it); woff2 reader moved to `@openvaa/app-shared/fonts`; `perm-closed-project` (whole-suite) run
+- [x] 220-01-PLAN.md — app-shared: `measureThemeContrast`/`evaluateTheme` (deriveTheme built on it); woff2 reader moved to `@openvaa/app-shared/fonts`; `perm-closed-project` (whole-suite) run
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 220-02-PLAN.md — Migration 00028: `account_access_mail_settings` returns the mail branding subset (theme, logo); pgTAP 78 holder/non-holder save refusals, pgTAP 63 key set [db]
@@ -319,7 +319,7 @@ Plans:
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
-| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 0/TBD | Not started | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 1/13 | In Progress | - |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
