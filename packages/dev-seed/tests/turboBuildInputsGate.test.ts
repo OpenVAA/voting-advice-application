@@ -126,6 +126,17 @@ describe('the Vite apps build cache key covers what the build reads, and only th
     expect(trackedFiles('apps/frontend').some((path) => path.startsWith('messages/'))).toBe(true);
   });
 
+  it('@openvaa/frontend#build hashes the vendored inlang plugin bundles that project.inlang loads', () => {
+    const modules: Array<string> = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'apps/frontend/project.inlang/settings.json'), 'utf8')
+    ).modules;
+    expect(modules.length).toBeGreaterThan(0);
+    // A URL entry is fetched at compile time, outside every cache key; only a local file can be hashed.
+    for (const entry of modules) expect(entry).toMatch(/^\.\/i18n-plugins\/[^/]+\.js$/);
+    const hashed = Object.keys(task('@openvaa/frontend#build').inputs);
+    expect(hashed).toEqual(expect.arrayContaining(modules.map((entry) => entry.slice('./'.length))));
+  });
+
   it('@openvaa/frontend#build hashes none of the Paraglide output it generates', () => {
     const hashed = Object.keys(task('@openvaa/frontend#build').inputs);
     expect(hashed.filter((path) => path.startsWith(GENERATED_PARAGLIDE))).toEqual([]);
