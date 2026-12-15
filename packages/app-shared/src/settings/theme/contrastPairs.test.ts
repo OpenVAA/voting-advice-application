@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkThemeContrast,
   formatContrastFailure,
+  measureThemeContrast,
   NON_TEXT_CONTRAST_MINIMUM,
   TEXT_CONTRAST_MINIMUM,
   THEME_CONTRAST_PAIRS
@@ -145,6 +146,39 @@ describe('checkThemeContrast', () => {
   it('carries the scheme label of a derived dark palette', () => {
     const [failure] = checkThemeContrast({ ...DARK, warning: '#802020' }, 'dark (derived)');
     expect(failure.scheme).toBe('dark (derived)');
+  });
+});
+
+describe('measureThemeContrast', () => {
+  it.each([
+    ['light', LIGHT],
+    ['dark', DARK]
+  ] as const)('measures every pair of the default %s palette, in table order, all passing', (scheme, palette) => {
+    const results = measureThemeContrast(palette, scheme);
+    expect(results).toHaveLength(THEME_CONTRAST_PAIRS.length);
+    expect(
+      results.map(({ foreground, background, kind, minimum }) => ({ foreground, background, kind, minimum }))
+    ).toEqual(THEME_CONTRAST_PAIRS);
+    expect(results.every(({ passes, scheme: label }) => passes && label === scheme)).toBe(true);
+    expect(results[0].ratio).toBe(ratio(palette[results[0].foreground], palette[results[0].background]));
+  });
+
+  it('marks exactly the failing pair, which checkThemeContrast returns without passes', () => {
+    const palette = { ...LIGHT, 'progress-color': '#bbbbbb' };
+    const results = measureThemeContrast(palette, 'light');
+    const failing = results.filter(({ passes }) => !passes);
+    expect(failing).toHaveLength(1);
+    const { passes: _passes, ...failure } = failing[0];
+    expect(checkThemeContrast(palette, 'light')).toEqual([failure]);
+  });
+
+  it('names the overridden key on every pair that includes it, passing or failing', () => {
+    const results = measureThemeContrast({ ...LIGHT, warning: '#e07070' }, 'light', new Set(['warning']));
+    const withWarning = results.filter(({ foreground, background }) => [foreground, background].includes('warning'));
+    expect(withWarning.some(({ passes }) => passes)).toBe(true);
+    expect(withWarning.some(({ passes }) => !passes)).toBe(true);
+    expect(withWarning.every(({ override }) => override === 'warning')).toBe(true);
+    expect(results.filter(({ override }) => override !== undefined)).toHaveLength(withWarning.length);
   });
 });
 
