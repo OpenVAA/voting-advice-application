@@ -28,6 +28,7 @@ The Edge runtime sets `SUPABASE_URL` and the project's API keys itself. The func
 | `IDENTITY_CALLBACK_SERVER_SECRET`                                                                                                                      | `identity-callback`, and the frontend server       |
 | `PUBLIC_PROJECT_ID`                                                                                                                                    | `send-email`, `account-access`, `contestant-admin` |
 | `SITE_URL`                                                                                                                                             | `account-access`, `contestant-admin`               |
+| `PUBLIC_ASSETS_URL`                                                                                                                                    | `account-access`                                   |
 | `IDENTITY_MATCH_MASK`, optional                                                                                                                        | `contestant-admin`                                 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and optionally `SMTP_USER` and `SMTP_PASS`                                                                      | `send-email`, `account-access`, `contestant-admin` |
 
