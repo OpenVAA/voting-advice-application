@@ -2,6 +2,8 @@ export { default as ExportDialog } from './ExportDialog.svelte';
 export * from './ExportDialog.type';
 export { default as ImportChangeTable } from './ImportChangeTable.svelte';
 export * from './ImportChangeTable.type';
+export { default as ImportDialog } from './ImportDialog.svelte';
+export * from './ImportDialog.type';
 export { default as ImportPreview } from './ImportPreview.svelte';
 export * from './ImportPreview.type';
 export { default as ImportRow } from './ImportRow.svelte';
