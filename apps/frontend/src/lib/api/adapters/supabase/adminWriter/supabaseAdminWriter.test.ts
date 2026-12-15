@@ -32,7 +32,9 @@ function createMockSupabaseClient() {
    * @returns The write builder.
    */
   function createWriteChain(key: string) {
-    const settle = () => Promise.resolve(mockResponses[key] ?? { data: null, error: null });
+    function settle() {
+      return Promise.resolve(mockResponses[key] ?? { data: null, error: null });
+    }
     const writeChain = {
       eq: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnThis(),

@@ -17,7 +17,8 @@ import {
   NotifyReplySchema,
   ParentEntityListSchema,
   PendingTasksPageSchema,
-  SendEmailResultSchema
+  SendEmailResultSchema,
+  STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
@@ -90,6 +91,9 @@ const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
 
 /** The event name of an uploaded image file that could not be removed after its write did not land. */
 const ORPHAN_IMAGE_MESSAGE = 'An uploaded entity image could not be removed after its write did not land.';
+
+/** The event name of replaced branding files that could not be removed. */
+const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
 
 /** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
 const ADMIN_ENTITY_TABLES = {
@@ -913,6 +917,64 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!row)
       return (await this.callerMayOnProject('project.edit_app_settings')) ? { type: 'changed' } : { type: 'forbidden' };
     return savedBranding('app_settings.update', row);
+  }
+
+  /**
+   * Store one branding file in `public-assets`, never overwriting an object already there.
+   *
+   * The path is built by the caller; this method only refuses one that is not a file directly under this project's branding prefix, `<project>/project/branding/`.
+   * @param object.path - The object path, `<project>/project/branding/<uuid>.<ext>`.
+   * @param object.bytes - The file's bytes.
+   * @param object.contentType - The content type the file is served with.
+   * @returns The stored path, or a failure, logged by kind alone, when Storage refuses the upload.
+   * @throws When the path is not a file directly under this project's branding prefix.
+   */
+  async uploadBrandingObject({
+    path,
+    bytes,
+    contentType
+  }: {
+    path: string;
+    bytes: Uint8Array;
+    contentType: string;
+  }): Promise<{ type: 'ok'; path: string } | { type: 'failure' }> {
+    if (!this.#isBrandingPath(path))
+      throw new Error("uploadBrandingObject: the path is not under the project's branding prefix");
+    try {
+      const { error } = await this.supabase.storage
+        .from('public-assets')
+        .upload(path, bytes, { contentType, upsert: false, cacheControl: STORED_IMAGE_CACHE_CONTROL });
+      if (!error) return { type: 'ok', path };
+    } catch {
+      // A transport failure is answered as a refusal is.
+    }
+    reportRpcFailure('storage.upload', undefined);
+    return { type: 'failure' };
+  }
+
+  /**
+   * Remove branding files no longer referenced, best effort, in one call.
+   *
+   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged by its step alone and never thrown: the save it follows has already landed.
+   * @param paths - The object paths to remove.
+   */
+  async removeBrandingObjects(paths: ReadonlyArray<string>): Promise<void> {
+    const removable = paths.filter((path) => this.#isBrandingPath(path));
+    if (removable.length === 0) return;
+    try {
+      const { error } = await this.supabase.storage.from('public-assets').remove(removable);
+      if (error) log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
+    } catch {
+      log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
+    }
+  }
+
+  /** Whether a path names a file directly under this project's branding prefix. */
+  #isBrandingPath(path: string): boolean {
+    const prefix = `${this.projectId}/project/branding/`;
+    if (!path.startsWith(prefix)) return false;
+    const name = path.slice(prefix.length);
+    return name !== '' && !name.includes('/');
   }
 
   /** Map an entity read to its outcome; `toEntity` answers undefined for a row out of shape. */
