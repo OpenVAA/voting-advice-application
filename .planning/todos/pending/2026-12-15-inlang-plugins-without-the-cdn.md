@@ -19,10 +19,10 @@ triage:
   size: S
   prod_risk: L
   user_visible: no
-  needs_decision: yes
+  needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Choose between vendoring the two plugin bundles and installing them as devDependencies"
+  note: "Operator ruled 2026-12-15: (b) devDependencies, falling back to (a) only if the inlang SDK refuses a local path"
 ---
 
 ## Where this comes from
@@ -35,3 +35,12 @@ Phase 254 plan 05 reproduced the cause of a stale Turbo entry that held an empty
 - **(b) Install them as devDependencies** and reference them from `node_modules`, if the inlang SDK accepts a local path. The yarn lock and the dependency-age gate then cover them.
 
 Either way Turbo's key covers the plugin code, and CI's `paraglide:compile` step and a fresh checkout no longer fetch the CDN.
+
+## Operator ruling (2026-12-15)
+
+**(b) Install the plugins as devDependencies.** Add `@inlang/plugin-message-format` and
+`@inlang/plugin-m-function-matcher` to `apps/frontend/package.json` at versions that pass the dependency-age
+gate, and point `modules` at their built entry in `node_modules`. First check that the inlang SDK resolves a
+local path (relative to `project.inlang/`) in `compile()` and in the Vite plugin; if it does not, fall back to
+(a), vendoring the bundles, and record why. Done when a compile with the CDN unreachable produces the full
+catalogue, `yarn install` and `yarn dedupe --check` are clean, and `turboBuildInputsGate` still passes.

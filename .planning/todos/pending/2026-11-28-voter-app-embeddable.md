@@ -26,7 +26,7 @@ triage:
   needs_decision: yes
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Media-site embedding is common; frame-ancestors/storage-partitioning decisions; refs stale svelte.config.js"
+  note: "Operator ruled 2026-12-15: spike first (iframe storage partitioning and auth cookies across Chrome, Safari, Firefox), then decide iframe vs script embed"
 ---
 
 # Make the Voter App embeddable on other sites
@@ -50,3 +50,11 @@ The confirm page at `/auth/confirm` now writes one inline script into the page h
 ## Left pending by phase 253 (2026-12-14)
 
 `needs_decision: yes`: the milestone (v2.22, phases 250-253) was run at low attention and decided nothing that needs the operator, so this todo stays pending as it stands. Its earlier dated notes still hold; nothing in phase 253 changed the files it names.
+
+## Operator ruling (2026-12-15)
+
+**Spike first, decide later.** Before choosing between iframe and script embedding, run one spike that
+measures, in Chrome, Safari and Firefox, what the Voter App keeps when served in a third-party iframe:
+localStorage (answers, selections), the Supabase auth cookies (SameSite, partitioning/CHIPS), and whether
+`frame-ancestors` plus an allowlist setting is enough. The spike's findings decide the approach; this todo stays
+pending with `needs_decision: yes` until then.
