@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 255
-current_plan: 255-01
-status: phase 255 planned, ready to execute
-stopped_at: Planned phase 255 (10 plans)
-last_updated: "2026-12-15T12:00:00.000Z"
+current_plan: 255-02
+status: phase 255 executing, plan 01 complete
+stopped_at: Completed 255-01-PLAN.md
+last_updated: "2026-12-15T05:50:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 23
-  completed_plans: 13
-  percent: 57
+  completed_plans: 14
+  percent: 61
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 complete and verified (6/6); phase 255 planned (10 plans), ready to execute
+**Status:** v2.22.1 follow-up: phase 254 complete and verified (6/6); phase 255 executing, plan 01 of 10 complete, next 255-02
 **Current Phase:** 255
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Phase 255 planned: 10 sequential plans (census and comments-only proof, rewrite ledger, six sweep batches over 361 gate-row comment references in 87 files plus 162 escape-row comment lines (20 more files, 108 in all, under one canonical pattern table), the reference rule as a report-only check (enforcing after the parallel restacks), the full run `255-final` and close). Before that, plan 254-13 complete: the archive's records fixed, D1/D2 filed with the operator's several-test-projects option, every gate green, the full run `254-final` 1034/1034 against 253-final with deltas 0, 11 todos closed (see below)
+**Last Activity Description:** Plan 255-01 complete: the census (`tools/census.mjs`) and the comments-only proof (`tools/comments-only.mjs`), self-tested red first; the census reproduces RESEARCH § 2 and § 2a exactly. Before that, phase 255 planned: 10 sequential plans (census and comments-only proof, rewrite ledger, six sweep batches over 361 gate-row comment references in 87 files plus 162 escape-row comment lines (20 more files, 108 in all, under one canonical pattern table), the reference rule as a report-only check (enforcing after the parallel restacks), the full run `255-final` and close). Before that, plan 254-13 complete: the archive's records fixed, D1/D2 filed with the operator's several-test-projects option, every gate green, the full run `254-final` 1034/1034 against 253-final with deltas 0, 11 todos closed (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 255-01 (phase 254 verified; phase 255's 10 plans are written)
+**Current Plan:** 255-02 (the rewrite ledger; 255-01 complete)
 **Last full run on record:** `tests/e2e-runs/254-final`, 1034/1034 in 139 projects at `885457405`, test identities equal to `253-final`'s; the baseline phase 255's full run is judged against.
 **akita-ship-wip:** at `04b6fd763` on 2026-12-15 (this branch's tip at phase 254's verification; an ancestor of HEAD, so nothing to integrate). Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
@@ -60,7 +60,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Planned phase 255 (10 plans); next: execute 255-01
+**Stopped At:** Completed 255-01-PLAN.md; next: execute 255-02
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -86,6 +86,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 - 2026-12-15: Plan 254-13 complete. `requirements-completed` on the 20 SUMMARYs of 250, 251 and 253 (251 SC-1 and SC-3 out while their CI proofs are owed); 250-VERIFICATION's closed gap moved to `gaps_closed` (`71568d138`), 6/6. D1/D2 in the 250 deferred items and `2026-12-14-parallel-perm-projects-d1-d2.md` with the operator's option of several test projects in parallel, re-checked after the multi-tenant milestone. `gh api`: 0 Actions runs for the branch, so the CI proofs stay owed. Twelve gates green; the hygiene report's residue is equal at `01b252c07` and HEAD (phase 255). Full run `254-final`: 1034/1034 in 139 projects, identities equal to `253-final`, summed deltas 0, Playwright 60.9 min (253-final 60.4, 252-final-2 49.0), per-project busy median 1.02 against 253-final. 11 todos moved to completed with `resolves_phase: 254`; pending: the voter-journey operator questions, D1/D2, the inlang-CDN option (filed from 254-05), voter-app-embeddable (D-06).
 - 2026-12-15: Phase 254 verified (passed, 6/6). Phase 255 planned: 10 sequential plans. Census at `04b6fd763`: 725 gate-row occurrences, of which 363 in comments (361 to sweep in 87 files, 2 `UTF-16` allowlisted), 168 in strings and test titles, 194 in Markdown; 0 in migrations and schema. Rewrites are recorded as a replayable ledger for the v2.20, v2.21 and multi-tenant restacks (22 of the 87 files overlap them). `origin/akita-ship-wip` now points at `04b6fd763`, this branch's tip, by the operator's authorised fast-forward after each green phase. Orchestrator rulings (operator's low-attention defaults): SC1 measured by the comments-only check at zero with the raw residue classified; that check (`yarn report:planning-refs`) lands report-only and unchained, with a todo to make it enforcing after the v2.20, v2.21 and multi-tenant restacks. Second round (plan checker): the sweep set widened by escape rows (doc names, `OB-1`-style ids, `D-8`, threat ids; 94 lines in 31 files) with a named allowlist; hash-family comments open only at line start or after whitespace or `;`; citation line counts checked; base artefacts for the milestone tag, pgTAP totals, the test list and the full run's titles; reruns named `255-final-rN`; the akita fast-forward a separate checked step (CONTEXT D-23..D-34). Third round: one canonical table of every gate and escape regex in CONTEXT D-23, widened (doc names of any upper-case suffix, `finding`/`pitfall`/`pattern`/`criterion` ids, `C5(b)`-style ids) and re-measured (162 lines in 64 files); completeness is the canonical rows at zero plus reading every flagged block, with a todo for finds after the close; exact comments-only file counts per batch (D-35..D-38).
+- 2026-12-15: Plan 255-01 complete. `tools/census.mjs` classifies every match of the canonical D-23 rows (shared classifier, toml as the hash family, the D-25 opener rule) and reproduces the research at the base: gate rows 363 in comments (361 genuine in 87 files, 2 `UTF-16` allowlisted), 168 non-comment, 194 Markdown; escape rows 355 in comments, 251 genuine on 162 lines in 64 files, 104 allowlisted. `tools/comments-only.mjs` implements D-06/D-25 with its own string-aware scanners for shell (heredocs, `$#`, `${x#y}`), TOML, SQL and HCL; 32 fixture pairs and 11 git-mode refusal cases green after a red with exit 1; the three real `.svelte` files equal to identical copies and different after a planted markup word; a simulated sweep of all 107 files compares equal. Saved `255-census-base.tsv` and `255-baseline.tsv`. RESEARCH § 4's 50 `e2e-run.sh` line citations do not reproduce (all are under `.planning/`). No E2E run (no served file); deltas 0.
 
 ## Operator Next Steps
 

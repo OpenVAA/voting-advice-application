@@ -1,7 +1,7 @@
 ---
 phase: 255
 slug: planning-reference-sweep
-status: planned
+status: executing
 nyquist_compliant: true
 wave_0_complete: false
 created: 2026-12-15
@@ -40,8 +40,8 @@ created: 2026-12-15
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 255-01-01 | 01 | 1 | SC-1 | T-255-02 | N/A | fixture self-test + census | `census.mjs --self-test` (`ROWS` equal to CONTEXT D-23's canonical table; one fixture per canonical row, `.sh`, dotted id, `see` survivors, `$#`, `//` in a template literal; red = exit 1, D-27); totals equal RESEARCH § 2 and § 2a; `--citations --check` fixture | ❌ W0 (created red first) | ⬜ pending |
-| 255-01-02 | 01 | 1 | SC-2 | T-255-01 | string, code, moved-directive and hash-family code edits (`$#`, `${x#y}`), SQL `--` in a string, TOML `"""` detected | fixture self-test + Svelte pairs | `comments-only.mjs --self-test`; three real `.svelte` `--pair` checks (equal copy, unequal planted text); clean tree equal; HEAD = origin | ❌ W0 (created red first) | ⬜ pending |
+| 255-01-01 | 01 | 1 | SC-1 | T-255-02 | N/A | fixture self-test + census | `census.mjs --self-test` (`ROWS` equal to CONTEXT D-23's canonical table; one fixture per canonical row, `.sh`, dotted id, `see` survivors, `$#`, `//` in a template literal; red = exit 1, D-27); totals equal RESEARCH § 2 and § 2a; `--citations --check` fixture | ✅ (red first, exit 1) | ✅ green |
+| 255-01-02 | 01 | 1 | SC-2 | T-255-01 | string, code, moved-directive and hash-family code edits (`$#`, `${x#y}`), SQL `--` in a string, TOML `"""` detected | fixture self-test + Svelte pairs | `comments-only.mjs --self-test`; three real `.svelte` `--pair` checks (equal copy, unequal planted text); clean tree equal; HEAD = origin | ✅ (red first, exit 1) | ✅ green |
 | 255-02-01 | 02 | 2 | SC-2 | T-255-04 | replay never writes code | self-test (throwaway repo) | `ledger.mjs --self-test --only extract,replay` (several runs per hunk, adjacent hunks, CRLF, no final newline; D-28) | ❌ W0 (created red first) | ⬜ pending |
 | 255-02-02 | 02 | 2 | SC-2 | T-255-05, T-255-06 | genuine conflicts stay marked | self-test (throwaway repo) | `ledger.mjs --self-test`; HEAD = origin | ❌ W0 (created red first) | ⬜ pending |
 | 255-03-01 | 03 | 3 | SC-1, SC-2 | T-255-07 | served modules unchanged | proof + census | `comments-only.mjs --nonempty --expect-files N` (D-38), `census.mjs --assert-zero` (gate + escape rows) over `_guards`, `api`, `census.mjs --citations --check` | ✅ (plan 01) | ⬜ pending |
@@ -68,8 +68,8 @@ created: 2026-12-15
 
 ## Wave 0 Requirements
 
-- [ ] `tools/census.mjs` with fixtures (plan 01) — the comment-scoped census every sweep plan's verify uses
-- [ ] `tools/comments-only.mjs` with fixtures (plan 01) — the D-06 proof every sweep plan's verify uses
+- [x] `tools/census.mjs` with fixtures (plan 01) — the comment-scoped census every sweep plan's verify uses
+- [x] `tools/comments-only.mjs` with fixtures (plan 01) — the D-06 proof every sweep plan's verify uses
 - [ ] `tools/ledger.mjs` with its throwaway-repository self-test (plan 02) — extract and verify in every sweep plan
 - [ ] `scripts/tests/reportPlanningRefs.test.ts` (plan 09) — rule 3's self-test in the unit suite
 
