@@ -15,7 +15,7 @@ Each project's customization is one JSON value in the `customization` column of 
 The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedCustomization.schema.ts):
 
 - `publisherName`: a localized string, an object keyed by locale.
-- `publisherLogo`, `poster`, `contestantPoster`: images, stored as paths in the `public-assets` storage bucket.
+- `publisherLogo`, `poster`, `contestantPoster`: images, stored as paths in the `public-assets` storage bucket. The posters' alt text is a localized string; see [Poster alt text](#poster-alt-text).
 - `translationOverrides`: an object from translation key to localized string.
 - `contestantAppFAQ`: a list of `{ question, answer }` entries, each a localized string.
 - `theme`, `font`, `favicon`: the project's branding, described in [Branding](#branding).
@@ -59,6 +59,12 @@ The data provider derives the theme, resolves the font's and the images' storage
 - the favicon links, the dark one with `media="(prefers-color-scheme: dark)"`.
 
 The logo and the posters are `<picture>` elements with a `<source>` for the dark scheme, so the browser, not JavaScript, chooses the light or dark file. Safari ignores `media` on favicon links and shows the light favicon in both schemes.
+
+### Poster alt text
+
+The `alt` of `poster` and `contestantPoster` is a localized string, an object keyed by locale, such as `{ "en": "Candidates at the debate", "fi": "Ehdokkaat vaalitentissä" }`. The page shows the text of the current locale, falling back to the default locale and then to any locale that has a text. A poster with no `alt`, or with no text in any locale, is decorative: its image gets an empty `alt` and screen readers skip it. Give a poster an `alt` when it carries content a reader needs, such as text in the image.
+
+A plain string is refused as a poster's `alt`. `validateStoredCustomization` names `poster.alt` (or `contestantPoster.alt`) in its error, and the read side drops that poster alone and keeps the rest of the customization. The other images, the logo and the favicon, keep a plain string `alt`.
 
 ### Fonts from a stylesheet
 
