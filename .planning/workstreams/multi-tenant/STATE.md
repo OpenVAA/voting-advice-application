@@ -4,8 +4,8 @@ milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
 stopped_at: "Restack on v2.21 complete (`restack/RESTACK.md`); next: Phase 265 or 268, or Phase 270.1 planning"
-last_updated: "2026-12-15T11:35:37.539Z"
-last_activity: 2026-12-15 -- Phase 265 planning complete
+last_updated: "2026-12-15T11:36:39.629Z"
+last_activity: 2026-12-15 -- Phase 265 execution started
 progress:
   total_phases: 16
   completed_phases: 7
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 268 — per project locale subsets
+**Current focus:** Phase 265 — Request-Scoped Project Resolution
 
 ## Current Position
 
-Phase: 268
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-15 -- Phase 265 planning complete
+Phase: 265 (Request-Scoped Project Resolution) — EXECUTING
+Plan: 1 of 11
+Status: Executing Phase 265
+Last activity: 2026-12-15 -- Phase 265 execution started
 
 Progress: [██████████] 100% of planned plans
 
