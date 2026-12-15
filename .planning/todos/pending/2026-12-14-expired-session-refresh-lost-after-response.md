@@ -18,10 +18,10 @@ triage:
   size: S
   prod_risk: M
   user_visible: yes
-  needs_decision: yes
+  needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Accept, or await the session in supabaseHandle at the cost of a session read per request"
+  note: "Decided 2026-12-14 (operator ruling, phase 254 D-02): option 1. Resolved by plan 254-11"
 ---
 
 # An expired session's refresh that lands after the response is lost
@@ -56,3 +56,14 @@ The phase 252 code review (`252-REVIEW.md` WR-02) raised this as a warning and l
 ## Left pending by phase 253 (2026-12-14)
 
 `needs_decision: yes`: the milestone (v2.22, phases 250-253) was run at low attention and decided nothing that needs the operator, so this todo stays pending as it stands. Its earlier dated notes still hold; nothing in phase 253 changed the files it names.
+
+## Resolution (phase 254, 2026-12-15)
+
+Option 1, per the operator's ruling of 2026-12-14 (phase 254, D-02). Resolved by plan 254-11: `88af2768a` (the unit cases, red), `4cfccfb80` (the fix), `5a7c1d868` (the E2E assertion).
+
+- `supabaseHandle` in `hooks.server.ts` now awaits `supabase.auth.getSession()` before `resolve`, inside a try that logs at `warn` and lets the request continue signed out. In the installed `@supabase/auth-js` 2.119.2, a concurrent refresh shares one deferred, which resolves only after the `TOKEN_REFRESHED` notification, so `@supabase/ssr`'s `setAll` has written the cookies when the await returns. `safeGetSession` and `endRequest` are unchanged.
+- The write-after-response swallow in `createSupabaseCookieAdapter` stays as a backstop; its comment says so.
+- Unit, red then green: `hooks.server.test.ts` drives `supabaseHandle` with the real server client and cookie adapter, with only the URL, key and global `fetch` replaced. An expired session's refreshed cookie must be written before `resolve`; a request without a session cookie makes no auth request; a failing read is logged and the request resolves. Two cases were red at `88af2768a`, all green at `4cfccfb80`.
+- E2E, red then green: `a data request carrying an expired session leaves the server answering` (`cold-entry-dataroot`, title kept) now asserts that the `/results/__data.json` response's `set-cookie` carries the session cookie with a new value and that the refreshed session is signed in at the contestant login page. `tests/e2e-runs/254-11-cold-entry-red` (the old handle in the working tree) failed only that test, on `set-cookie of the data response carries the refreshed session cookie`, and its dev-server log holds the backstop's warn. `254-11-cold-entry-green` is 7/7.
+- Cost: a micro-benchmark of the real client with no session cookie measured about 25 µs per request with and without the awaited read (within noise: the read makes no network call and only joins the initial-session load the client starts anyway).
+- `tests/e2e-runs/254-11-perm-closed-project` at `5a7c1d868`: 1034/1034 in 139 projects, zero deltas, test identities equal to `253-final`, 52.3 min wall. Its dev-server log holds no backstop warn; `253-final`, `254-08` and `254-10`'s chain runs hold one each.
