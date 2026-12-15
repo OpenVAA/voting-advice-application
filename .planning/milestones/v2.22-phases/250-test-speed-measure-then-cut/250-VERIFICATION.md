@@ -2,11 +2,13 @@
 phase: 250-test-speed-measure-then-cut
 verified: 2026-12-13T17:40:00Z
 status: passed
-score: 5/6 must-haves verified
+score: 6/6 must-haves verified
 overrides_applied: 0
-gaps:
+gaps_closed:
   - truth: "The unit suites stay green: no test fails after the phase's changes (CONTEXT: speed-ups only where the suites stay green; CLAUDE.md: no task completes while a test fails)"
-    status: failed
+    status: closed
+    closed_by: 71568d138
+    closed: 2026-12-13
     reason: "Plan 06 (3b1305405) added `workers: 1,` to the new `contestant-identity-provider-matrix` project in tests/playwright.config.ts. Plan 03's guard test reads every trimmed line starting with `workers:` and expects exactly the one top-level expression, so `yarn test:unit:tests` is red at HEAD: 1 failed | 572 passed (573). The config had 1 `workers:` line at 4967c3cca and has 2 at 3b1305405 and HEAD. Plan 06 ran eslint, typecheck:tests, comment hygiene and Prettier but not test:unit:tests; `yarn test:unit` (which includes it) and CI will be red."
     artifacts:
       - path: "tests/tests/utils/e2eRunPosture.test.ts"
@@ -22,7 +24,7 @@ gaps:
 
 **Phase Goal:** The full E2E run and the unit suites are faster on this host and in CI, with no test weakened, skipped or retried into green.
 **Verified:** 2026-12-13T17:40Z
-**Status:** gaps_found
+**Status:** passed (gap closed by 71568d138)
 **Re-verification:** No — initial verification
 
 ## Goal Achievement

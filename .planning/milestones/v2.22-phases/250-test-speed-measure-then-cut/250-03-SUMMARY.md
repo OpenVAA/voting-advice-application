@@ -24,6 +24,7 @@ decisions:
 metrics:
   duration: "about 50 min (18.3 min of it the targeted run)"
   completed: 2026-12-13
+requirements-completed: [SC-2, SC-4]
 ---
 
 # Phase 250 Plan 03: Worker Posture and Longest-first Queue Order Summary

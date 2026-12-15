@@ -27,6 +27,7 @@ metrics:
   completed: 2026-12-13
   tasks: 3
   commits: 3 + this SUMMARY
+requirements-completed: [SC-2, SC-4, SC-5, SC-6]
 ---
 
 # Phase 251 Plan 08: Phase close Summary

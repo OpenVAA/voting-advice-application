@@ -29,6 +29,7 @@ decisions:
 metrics:
   duration: "about 75 min (about 58 min of it E2E over 8 runs)"
   completed: 2026-12-13
+requirements-completed: [SC-2, SC-5]
 ---
 
 # Phase 250 Plan 04: Walk Landing, Results-card Step and Portrait Hydration Wait Summary

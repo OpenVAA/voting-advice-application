@@ -28,6 +28,7 @@ decisions:
 metrics:
   duration: "about 45 min"
   completed: 2026-12-13
+requirements-completed: [SC-1, SC-2]
 ---
 
 # Phase 250 Plan 01: E2E Schedule Analysis and Baseline Measurement Summary

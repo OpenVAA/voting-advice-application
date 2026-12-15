@@ -35,6 +35,7 @@ metrics:
   completed: 2026-12-13
   tasks: 3
   commits: 5
+requirements-completed: [SC-2]
 ---
 
 # Phase 251 Plan 06: Yarn-cache reach and Supabase-job consolidation Summary

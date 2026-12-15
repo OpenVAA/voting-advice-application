@@ -30,6 +30,7 @@ metrics:
   completed: 2026-12-13
   tasks: 2
   commits: 6
+requirements-completed: [SC-6]
 ---
 
 # Phase 251 Plan 03: Package specs under the typecheck gate Summary

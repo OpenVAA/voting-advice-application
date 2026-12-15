@@ -23,6 +23,7 @@ decisions:
 metrics:
   duration: "about 75 min"
   completed: 2026-12-13
+requirements-completed: [SC-1, SC-2]
 ---
 
 # Phase 250 Plan 02: Unit-suite Measurement and Frontend Environment Split Summary

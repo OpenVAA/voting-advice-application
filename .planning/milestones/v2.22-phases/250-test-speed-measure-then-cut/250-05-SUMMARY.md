@@ -19,6 +19,7 @@ decisions:
 metrics:
   duration: "about 75 min (about 60 min of it E2E over 6 runs)"
   completed: 2026-12-13
+requirements-completed: [SC-2]
 ---
 
 # Phase 250 Plan 05: Admin Session Reuse (C3) Summary

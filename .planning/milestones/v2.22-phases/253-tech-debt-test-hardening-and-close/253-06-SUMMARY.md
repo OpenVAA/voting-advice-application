@@ -36,6 +36,7 @@ metrics:
   duration: ~150 min (of which the two full runs took 61 min each)
   tasks: 3
   commits: 2 + this SUMMARY
+requirements-completed: [SC-1, SC-2, SC-3, SC-4]
 ---
 
 # Phase 253 Plan 06: Milestone close Summary

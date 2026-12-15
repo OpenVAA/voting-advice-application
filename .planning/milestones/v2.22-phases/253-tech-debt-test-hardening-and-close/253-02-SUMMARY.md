@@ -26,6 +26,7 @@ metrics:
   completed: 2026-12-14
   tasks: 3
   commits: 3
+requirements-completed: [SC-1]
 ---
 
 # Phase 253 Plan 02: dev-seed portrait identity and anon guard Summary

@@ -31,6 +31,7 @@ metrics:
   completed: 2026-12-14
   tasks: 3
   commits: 4
+requirements-completed: [SC-1, SC-2]
 ---
 
 # Phase 253 Plan 01: E2E helper hardening Summary

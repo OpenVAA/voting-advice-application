@@ -39,6 +39,7 @@ metrics:
   completed: 2026-12-13
   tasks: 3
   commits: 7
+requirements-completed: [SC-4, SC-5]
 ---
 
 # Phase 251 Plan 01: Repository hygiene and the lockfile dedupe gate Summary

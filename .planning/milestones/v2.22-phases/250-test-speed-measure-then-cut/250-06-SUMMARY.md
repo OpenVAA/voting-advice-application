@@ -27,6 +27,7 @@ decisions:
 metrics:
   duration: "about 75 min (about 60 min of it E2E over 3 runs)"
   completed: 2026-12-13
+requirements-completed: [SC-1, SC-2, SC-3, SC-5]
 ---
 
 # Phase 250 Plan 06: Identity-provider Split and the Final Full Run Summary

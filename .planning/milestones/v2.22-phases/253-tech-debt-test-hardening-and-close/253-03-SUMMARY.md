@@ -38,6 +38,7 @@ metrics:
   completed: 2026-12-14
   tasks: 3
   commits: 8
+requirements-completed: [SC-2]
 ---
 
 # Phase 253 Plan 03: frontend tech debt Summary

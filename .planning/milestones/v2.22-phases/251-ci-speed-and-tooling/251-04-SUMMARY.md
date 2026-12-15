@@ -36,6 +36,7 @@ metrics:
   completed: 2026-12-13
   tasks: 3
   commits: 4
+requirements-completed: [SC-4, SC-6]
 ---
 
 # Phase 251 Plan 04: Small tooling gates Summary

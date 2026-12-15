@@ -32,6 +32,7 @@ metrics:
   completed: 2026-12-13
   tasks: 3
   commits: 4
+requirements-completed: []
 ---
 
 # Phase 251 Plan 07: --no-restore and admin-access queue order Summary

@@ -22,6 +22,7 @@ metrics:
   duration: ~45 min
   completed: 2026-12-14
   tasks: 1 of 3 (2 and 3 skipped by the plan's no-red branch)
+requirements-completed: [SC-2]
 ---
 
 # Phase 253 Plan 05: Voter selectable flags after a document load — Summary
