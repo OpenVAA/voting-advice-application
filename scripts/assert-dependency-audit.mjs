@@ -255,7 +255,24 @@ function runAudit(threshold) {
 }
 
 /**
- * Read the npm releases the Edge Functions load and query their advisories, returning those at or above the threshold in the lockfile findings' shape. Either half failing to run exits through `cannotRun`, never as an empty list.
+ * Query the advisories of one source's pins, returning those at or above the threshold in the lockfile findings' shape. A read or a query that did not run exits through `cannotRun`, never as an empty list.
+ * @param {string} source - The source's name in a `cannotRun` message, e.g. 'the Edge Function npm pins'.
+ * @param {{ kind: 'pins', pins: Array<{ name: string, version: string, file: string, direct: boolean }> } | { kind: 'did-not-run', reason: string }} read - The source reader's result.
+ * @param {string} threshold - The lowest severity reported.
+ */
+async function auditPins(source, read, threshold) {
+  if (read.kind === 'did-not-run') {
+    cannotRun(`${source} could not be read: ${read.reason}`);
+  }
+  const query = await queryBulkAdvisories(read.pins);
+  if (query.kind === 'did-not-run') {
+    cannotRun(`the advisories of ${source} could not be queried: ${query.reason}`);
+  }
+  return query.kind === 'clean' ? [] : advisoriesToFindings(query.advisories, read.pins, threshold);
+}
+
+/**
+ * Audit the npm releases the Edge Functions load, returning the findings at or above the threshold.
  */
 async function auditDenoPins(threshold) {
   if (FUNCTIONS_DIR_OVERRIDE) {
@@ -264,15 +281,7 @@ async function auditDenoPins(threshold) {
     );
   }
   const read = readDenoNpmPins(FUNCTIONS_DIR);
-  if (read.kind === 'did-not-run') {
-    cannotRun(`the Edge Function npm pins could not be read: ${read.reason}`);
-  }
-  const query = await queryBulkAdvisories(read.pins);
-  if (query.kind === 'did-not-run') {
-    cannotRun(`the advisories of the Edge Function npm pins could not be queried: ${query.reason}`);
-  }
-
-  const findings = query.kind === 'clean' ? [] : advisoriesToFindings(query.advisories, read.pins, threshold);
+  const findings = await auditPins('the Edge Function npm pins', read, threshold);
   const packages = new Set(read.pins.map((pin) => pin.name)).size;
   const files = new Set(read.pins.map((pin) => pin.file)).size;
   console.log(
@@ -282,19 +291,11 @@ async function auditDenoPins(threshold) {
 }
 
 /**
- * Read the npm releases the frontend vendors as inlang plugin bundles and query their advisories, returning those at or above the threshold in the lockfile findings' shape. Either half failing to run exits through `cannotRun`, never as an empty list.
+ * Audit the npm releases the frontend vendors as inlang plugin bundles, returning the findings at or above the threshold.
  */
 async function auditVendoredPlugins(threshold) {
   const read = readVendoredPluginPins(VENDORED_PROVENANCE_PATH, REPO_ROOT);
-  if (read.kind === 'did-not-run') {
-    cannotRun(`the vendored inlang plugin pins could not be read: ${read.reason}`);
-  }
-  const query = await queryBulkAdvisories(read.pins);
-  if (query.kind === 'did-not-run') {
-    cannotRun(`the advisories of the vendored inlang plugins could not be queried: ${query.reason}`);
-  }
-
-  const findings = query.kind === 'clean' ? [] : advisoriesToFindings(query.advisories, read.pins, threshold);
+  const findings = await auditPins('the vendored inlang plugin pins', read, threshold);
   console.log(
     `Vendored inlang plugins: ${read.pins.map((pin) => `${pin.name}@${pin.version}`).join(', ')}, ${findings.length} finding(s) at ${threshold}+\n`
   );

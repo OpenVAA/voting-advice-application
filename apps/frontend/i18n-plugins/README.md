@@ -15,4 +15,4 @@ Both packages are licensed under the MIT License, `Copyright (c) 2026 General Tr
 
 ## Upgrading
 
-See [Upgrading the inlang plugins](<https://github.com/OpenVAA/voting-advice-application/blob/main/apps/docs/src/routes/(content)/developers-guide/localization/translations-and-overrides/+page.md#upgrading-the-inlang-plugins>) in the developers' guide.
+See [Upgrading the inlang plugins](https://openvaa.org/developers-guide/localization/translations-and-overrides#upgrading-the-inlang-plugins) in the developers' guide (or [locally](</apps/docs/src/routes/(content)/developers-guide/localization/translations-and-overrides/+page.md>)).
