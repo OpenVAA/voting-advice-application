@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Completed 247-01-PLAN.md
-last_updated: "2026-12-15T15:48:02.510Z"
+last_updated: "2026-12-15T16:11:01.552Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 60
+  completed_plans: 61
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 5 of 16
+Plan: 6 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [████████░░] 83%
+Progress: [█████████░] 85%
 
 ## Progress
 
@@ -69,6 +69,8 @@ Progress: [████████░░] 83%
 - [Phase 247]: 247-04: readQuestionTableRows gains rowIssues 'report' (default 'refuse'); only header issues, missing_version and mixed_versions then refuse the table
 - [Phase 247]: 247-04: duplicate_external_id keeps params.external_id; importMessages (247-09) maps it
 - [Phase 247]: 247-04: source.position is the 0-based index among the file's items of its kind, counting refused items
+- [Phase 247]: 247-05: questionSafetyIssues is the one voter-safety rule (rangeEmpty, scaleFlat, choiceValueMissing, minAboveMax, rankingIdsNotText) used by the editor and the import; format checks stay in questionForm
+- [Phase 247]: 247-05: the import merge leaves stored values for absent/empty patch values, merges custom_data/settings key-wise, matches choices by JSON id, leaves draft/sort_order to the planner; mergeQuestion returns MergedQuestion (type/category optional)
 
 ### Coordination with v2.20
 
