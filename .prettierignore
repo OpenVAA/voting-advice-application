@@ -26,6 +26,8 @@ apps/frontend/.instance/
 apps/frontend/src/lib/paraglide/
 # Generated Inlang project files (auto-generated, gitignored)
 apps/frontend/project.inlang/
+# Verbatim third-party inlang plugin builds, pinned by SHA-256 in i18n-plugins/PROVENANCE.json
+apps/frontend/i18n-plugins/*.js
 # Ignores copied from /tests/.prettierignore
 tests/test-results/
 tests/playwright*/

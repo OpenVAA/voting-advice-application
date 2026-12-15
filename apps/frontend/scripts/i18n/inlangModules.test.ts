@@ -1,8 +1,5 @@
 /**
- * Guards the inlang plugin modules of `project.inlang/settings.json`: every entry is a local file, tracked by git, whose
- * SHA-256 and size equal the record in `i18n-plugins/PROVENANCE.json`. The inlang SDK reads a local entry relative to the
- * parent of the `.inlang` folder and imports it as code at compile time, so an entry that is a URL, a missing file or a
- * changed file would make the compiled catalogue depend on something git does not pin.
+ * Guards the inlang plugin modules of `project.inlang/settings.json`: every entry is a local file, tracked by git, whose SHA-256 and size equal the record in `i18n-plugins/PROVENANCE.json`. The inlang SDK reads a local entry relative to the parent of the `.inlang` folder and imports it as code at compile time, so an entry that is a URL, a missing file or a changed file would make the compiled catalogue depend on something git does not pin.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

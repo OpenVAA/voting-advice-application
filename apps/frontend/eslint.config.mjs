@@ -196,7 +196,9 @@ export default [
       'src/app.html',
       'src/error.html',
       // Frozen Svelte-5 migration fixtures: kept as regression tests but intentionally not held to production lint standards.
-      '**/_spikes-*/**'
+      '**/_spikes-*/**',
+      // Verbatim third-party inlang plugin builds, pinned by SHA-256 in i18n-plugins/PROVENANCE.json.
+      'i18n-plugins/**'
     ]
   },
   {
