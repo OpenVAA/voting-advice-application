@@ -81,17 +81,22 @@ describe('toExceptionEvent', () => {
   });
 
   it('builds the event of the vocabulary fixture from the matching record', () => {
-    const event = toExceptionEvent({
-      ...RECORD,
-      attributes: { ...RECORD.attributes, kind: 'navigation', status: 503 }
-    });
+    const event = toExceptionEvent(
+      {
+        ...RECORD,
+        attributes: { ...RECORD.attributes, kind: 'navigation', status: 503 }
+      },
+      STAMP
+    );
     expect(event).toEqual(VALID_EXCEPTION_EVENT);
     expect(ExceptionEventAttributesSchema.safeParse(event!.attributes).success).toBe(true);
   });
 
   it('maps nothing for a record whose attributes are outside the vocabulary', () => {
-    expect(toExceptionEvent({ ...RECORD, attributes: { ...RECORD.attributes, kind: 'unknown' } })).toBeUndefined();
-    expect(toExceptionEvent({ ...RECORD, attributes: { ...RECORD.attributes, build: 7 } })).toBeUndefined();
+    expect(
+      toExceptionEvent({ ...RECORD, attributes: { ...RECORD.attributes, kind: 'unknown' } }, STAMP)
+    ).toBeUndefined();
+    expect(toExceptionEvent({ ...RECORD, attributes: { ...RECORD.attributes, build: 7 } }, STAMP)).toBeUndefined();
   });
 
   it('is refused by the vocabulary the relay admits from browsers', () => {

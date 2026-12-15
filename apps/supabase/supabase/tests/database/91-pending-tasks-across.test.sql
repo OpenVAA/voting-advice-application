@@ -417,8 +417,15 @@ SELECT
 
 SELECT
   is (
-    (pg_temp.across ('project_editor_a', NULL) -> 'projects' -> 0) - 'id' - 'name' - 'default_locale',
-    jsonb_build_object('may_resolve_nominations', false, 'may_resolve_names', true),
+    (
+      pg_temp.across ('project_editor_a', NULL) -> 'projects' -> 0
+    ) - 'id' - 'name' - 'default_locale',
+    jsonb_build_object(
+      'may_resolve_nominations',
+      false,
+      'may_resolve_names',
+      true
+    ),
     'PENDING-ACROSS: may_resolve_nominations is false and may_resolve_names true for a project editor'
   );
 

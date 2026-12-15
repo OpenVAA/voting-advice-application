@@ -2198,8 +2198,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!error) return { type: 'ok' };
     reportRpcFailure('set_project_features', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid'))
-      return { type: 'invalid' };
+    if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid')) return { type: 'invalid' };
     return rpcRefusalOf(error);
   }
 
