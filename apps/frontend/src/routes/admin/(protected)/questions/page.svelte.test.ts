@@ -6,16 +6,27 @@
  * Reordering: Reorder questions, absent with no category and disabled with its reason while a filter is set; reorder mode without the filters, the total line, Add category, any action or a name link, with the instructions, Save order disabled while nothing has moved, focus on the first category's Move down and axe clean; a move by button or by drop shown at once, announced and followed by focus; Save order posting the whole order once, holding every control while pending, then ending reorder mode; a failed or unreadable answer and a stale refusal keeping the arrangement in an alert, the stale one with Reload questions; Discard new order without a dialog; the leave guard's dialog and the browser's own unload prompt only while the order is changed.
  *
  * Publishing: one toggle per question row and per category header whose label and icon follow the state; a draft that is not ready keeps a focusable, disabled Publish described by its readiness line; a question's outcome announced after the list reloads with focus kept on the toggle, or moved to the category heading when a filter takes the question out of the list; refusals in an alert banner; the category dialogs stating their consequence, posting the change, and keeping a refusal inside the dialog; axe clean with the toggles and with each dialog open.
+ *
+ * Importing and exporting: Import and Export after Add category as normal buttons with their icons; Export disabled with its reason while the project has no category; each dialog opened from its button and focus returned there on close; a saved import reloading the list once and stated in the page banner; an export's file, counts and left-out images in the page banner; axe clean in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  checkedReply,
+  editedDocument,
+  importedReply,
+  importFixture,
+  jsonFile,
+  renameFirst
+} from '#lib/admin/questions/import/fixtures/importFiles.ts';
 import { EMPTY_QUESTION_LIST_QUERY } from '#lib/admin/questions/listQuery.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
+import type * as WriteExportFile from '#lib/admin/questions/import/writeExportFile.ts';
 import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -42,7 +53,8 @@ const mocks = vi.hoisted(() => ({
   /** The callbacks the page registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
   /** The enhance callback of each enhanced form, and the form. */
-  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
+  enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>,
+  downloadBlob: vi.fn()
 }));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
@@ -70,6 +82,11 @@ vi.mock('$app/forms', () => ({
     mocks.enhanced.push({ form, submit });
     return { destroy: () => undefined };
   }
+}));
+
+vi.mock('#lib/admin/questions/import/writeExportFile.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof WriteExportFile>()),
+  downloadBlob: mocks.downloadBlob
 }));
 
 const Page = (await import('./+page.svelte')).default;
@@ -154,6 +171,7 @@ afterEach(() => {
   teardown = [];
   mocks.goto.mockClear();
   mocks.invalidateAll.mockClear();
+  mocks.downloadBlob.mockReset();
   mocks.enhanced.length = 0;
   mocks.navigationGuards.length = 0;
   mocks.url = new URL('http://localhost/admin/questions');
@@ -1333,5 +1351,185 @@ describe('reordering on the questions list page', () => {
     byTestId(target, 'admin-questions-reorder-discard')!.click();
     await settle();
     expect(unload()).toBe(false);
+  });
+});
+
+/** Answer each posted action with its reply, by the action named in the address. */
+function stubActions(replies: Record<string, unknown>) {
+  const fetchMock = vi.fn(async (url: string) => ({
+    text: async () => JSON.stringify(replies[url.replace(/^.*\?\//, '')] ?? null)
+  }));
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+/** The project's export as `exportQuestions` answers it. */
+function exportedReply(imageCount: number) {
+  return {
+    type: 'success',
+    status: 200,
+    data: {
+      type: 'exported',
+      document: importFixture().exported,
+      imageCount,
+      projectName: 'Project',
+      categories: 2,
+      questions: 3
+    }
+  };
+}
+
+const UPLOAD_PATH = 'M10 16h4';
+
+describe('importing and exporting on the questions list page', () => {
+  it('puts Import and Export after Add category and before Reorder questions, as normal buttons with their icons', async () => {
+    const target = render();
+    const ids = [...target.querySelectorAll<HTMLElement>('[data-testid^="admin-questions-"]')]
+      .map((element) => element.dataset.testid)
+      .filter((id) =>
+        [
+          'admin-questions-add-category',
+          'admin-questions-import',
+          'admin-questions-export',
+          'admin-questions-reorder'
+        ].includes(id!)
+      );
+    expect(ids).toEqual([
+      'admin-questions-add-category',
+      'admin-questions-import',
+      'admin-questions-export',
+      'admin-questions-reorder'
+    ]);
+    const importButton = byTestId(target, 'admin-questions-import') as HTMLButtonElement;
+    const exportButton = byTestId(target, 'admin-questions-export') as HTMLButtonElement;
+    expect(importButton.textContent?.trim()).toBe('adminApp.import.actions.import');
+    expect(exportButton.textContent?.trim()).toBe('adminApp.import.actions.export');
+    for (const button of [importButton, exportButton]) {
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.className).toContain('btn-ghost');
+      expect(button.className).not.toContain('btn-primary');
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+    }
+    await vi.waitFor(() => expect(importButton.querySelector('svg')?.innerHTML).toContain(UPLOAD_PATH));
+    await vi.waitFor(() => expect(exportButton.querySelector('svg')?.innerHTML).not.toBe(''));
+    expect(exportButton.querySelector('svg')?.innerHTML).not.toContain(UPLOAD_PATH);
+    await expectNoAxeViolations(target);
+  });
+
+  it('keeps Import enabled and disables Export with its reason while the project has no category', async () => {
+    const target = render({ categories: [], questions: [] });
+    const importButton = byTestId(target, 'admin-questions-import') as HTMLButtonElement;
+    expect(importButton.getAttribute('aria-disabled')).toBeNull();
+    const exportButton = byTestId(target, 'admin-questions-export') as HTMLButtonElement;
+    expect(exportButton.getAttribute('aria-disabled')).toBe('true');
+    const reasonId = exportButton.getAttribute('aria-describedby')?.split(' ')[0];
+    const reason = document.getElementById(reasonId!);
+    expect(reason?.textContent?.trim()).toBe('adminApp.import.export.nothing');
+    expect(reason?.className).toContain('small-info');
+    const fetchMock = stubActions({});
+    exportButton.click();
+    await settle();
+    expect(openDialog()).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expectNoAxeViolations(target);
+  });
+
+  it('opens the import dialog from Import and returns focus to Import when it closes', async () => {
+    const target = render();
+    const importButton = byTestId(target, 'admin-questions-import') as HTMLButtonElement;
+    importButton.focus();
+    importButton.click();
+    await settle();
+    const dialog = byTestId(document, 'admin-import-dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(openDialog()).toBe(dialog);
+    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(dialog, 'admin-import-file')));
+    await expectNoAxeViolations(document.body);
+    byTestId(dialog, 'admin-import-cancel')!.click();
+    await settle();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(importButton);
+  });
+
+  it('opens the export dialog from Export, which reads the export, and returns focus to Export when it closes', async () => {
+    const target = render();
+    const fetchMock = stubActions({ exportQuestions: exportedReply(0) });
+    const exportButton = byTestId(target, 'admin-questions-export') as HTMLButtonElement;
+    exportButton.focus();
+    exportButton.click();
+    await settle();
+    const dialog = byTestId(document, 'admin-export-dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['?/exportQuestions']);
+    expect(dialog.textContent).toContain('adminApp.import.export.scope{"categories":2,"questions":3}');
+    await expectNoAxeViolations(document.body);
+    dialog.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE_DIALOG}"]`)!.click();
+    await settle();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(exportButton);
+  });
+
+  it('reloads the list once an import is saved and says so in the page banner', async () => {
+    const fixture = importFixture();
+    const target = render();
+    const fetchMock = stubActions({
+      checkImport: checkedReply(fixture),
+      commitImport: importedReply({ created: 2, updated: 1 })
+    });
+    byTestId(target, 'admin-questions-import')!.click();
+    await settle();
+    const dialog = byTestId(document, 'admin-import-dialog') as HTMLDialogElement;
+    const input = byTestId(dialog, 'admin-import-file') as HTMLInputElement;
+    Object.defineProperty(input, 'files', {
+      value: [jsonFile(editedDocument(fixture.exported, renameFirst))],
+      configurable: true
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    byTestId(dialog, 'admin-import-check')!.click();
+    const commit = await vi.waitFor(() => {
+      flushSync();
+      const button = byTestId(dialog, 'admin-import-commit') as HTMLButtonElement | null;
+      expect(button?.getAttribute('aria-disabled')).toBeNull();
+      return button!;
+    });
+    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    commit.click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+      expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+        'adminApp.import.result.pageBanner{"created":2,"updated":1}'
+      );
+    });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['?/checkImport', '?/commitImport']);
+    expect(dialog.open).toBe(true);
+    expect(byTestId(dialog, 'admin-import-result')).not.toBeNull();
+  });
+
+  it('says in the page banner which file was exported, with the images it left out', async () => {
+    const target = render();
+    stubActions({ exportQuestions: exportedReply(2) });
+    byTestId(target, 'admin-questions-export')!.focus();
+    byTestId(target, 'admin-questions-export')!.click();
+    await settle();
+    const dialog = byTestId(document, 'admin-export-dialog') as HTMLDialogElement;
+    await vi.waitFor(() => {
+      flushSync();
+      expect(byTestId(dialog, 'admin-export-images-omitted')).not.toBeNull();
+    });
+    byTestId(dialog, 'admin-export-download')!.click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(mocks.downloadBlob).toHaveBeenCalledTimes(1);
+      expect(dialog.open).toBe(false);
+    });
+    const fileName = mocks.downloadBlob.mock.calls[0][1] as string;
+    expect(fileName).toMatch(/\.csv$/);
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
+      `adminApp.import.export.done${JSON.stringify({ fileName, categories: 2, questions: 3 })} adminApp.import.export.doneImages{"count":2}`
+    );
+    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(byTestId(target, 'admin-questions-export'));
   });
 });
