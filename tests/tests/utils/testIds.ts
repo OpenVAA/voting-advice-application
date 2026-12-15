@@ -419,6 +419,23 @@ export const testIds = {
     setPasswordGate: {
       // The Admin App's set-password view's root. Carries data-set-password-state="idle" | "saving" | "failed".
       container: 'admin-set-password-gate'
+    },
+    branding: {
+      // The branding page's polite status line, which announces each save's notice or refusal.
+      status: 'branding-status',
+      // The Colours group's section, rendered once the editor's data has loaded.
+      colours: 'branding-colours',
+      // The alert naming the stored members that do not validate, which blocks the Save of every group they lie outside of.
+      invalidStored: 'branding-invalid-stored',
+      // The alert shown when a save was refused because the branding changed elsewhere since the page loaded.
+      changed: 'branding-changed',
+      // The font form's family name, its Regular and Bold file inputs and its stylesheet address.
+      fontFamily: 'branding-font-family',
+      fontFileRegular: 'branding-font-file-regular',
+      fontFileBold: 'branding-font-file-bold',
+      fontStylesheet: 'branding-font-stylesheet',
+      // A poster slot's alt-text input of one locale.
+      imageAlt: { en: 'branding-image-alt-en', fi: 'branding-image-alt-fi', sv: 'branding-image-alt-sv' }
     }
   },
   auth: {
