@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Completed 247-01-PLAN.md
-last_updated: "2026-12-15T16:11:01.552Z"
+last_updated: "2026-12-15T16:29:44.597Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 61
+  completed_plans: 62
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 6 of 16
+Plan: 7 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [█████████░] 85%
+Progress: [█████████░] 86%
 
 ## Progress
 
@@ -71,6 +71,11 @@ Progress: [█████████░] 85%
 - [Phase 247]: 247-04: source.position is the 0-based index among the file's items of its kind, counting refused items
 - [Phase 247]: 247-05: questionSafetyIssues is the one voter-safety rule (rangeEmpty, scaleFlat, choiceValueMissing, minAboveMax, rankingIdsNotText) used by the editor and the import; format checks stay in questionForm
 - [Phase 247]: 247-05: the import merge leaves stored values for absent/empty patch values, merges custom_data/settings key-wise, matches choices by JSON id, leaves draft/sort_order to the planner; mergeQuestion returns MergedQuestion (type/category optional)
+- [Phase 247]: 247-06: Import commit items: a create is a whole bulk_import item, an update carries external_id plus only the changed keys, a cleared key as null (ImportCommit(Category|Question)Item)
+- [Phase 247]: 247-06: A question the planner's counts record lacks is uncounted (null), so a semantic change to it asks first; the server passes a count for every stored question
+- [Phase 247]: 247-06: An auto-created category is { external_id, draft: true, sort_order } only, listed by its external id until edited; its category type is the database default, opinion
+- [Phase 247]: 247-06: emptyOverStored is noted only for values the clear token can remove, and not for a JSON cell whose dotted columns carry the value
+- [Phase 247]: 247-06: Duplicate (kind, external id) items in a posted patch make every one of them an error in the planner
 
 ### Coordination with v2.20
 
