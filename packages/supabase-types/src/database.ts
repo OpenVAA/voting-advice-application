@@ -1446,6 +1446,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_import_questions: { Args: { p_data: Json; p_project_id: string; p_versions: Json }; Returns: Json };
       admin_link_request: {
         Args: {
           p_entity_id: string;
@@ -1475,6 +1476,13 @@ export type Database = {
           candidate_count: number;
           organization_count: number;
           question_id: string;
+        }[];
+      };
+      admin_question_answers_fit: {
+        Args: { p_project_id: string; p_questions: Json };
+        Returns: {
+          external_id: string;
+          fits: boolean;
         }[];
       };
       admin_reorder_questions: { Args: { p_keys: Json; p_order: Json; p_project_id: string }; Returns: undefined };

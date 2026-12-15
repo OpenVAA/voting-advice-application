@@ -156,6 +156,10 @@
     {
       "file": "00038_question_order_keys_finite.sql",
       "sha256": "adc844cf13ea744f3694df14e3688823df5c49dabf318e075b99b7bc552d9731"
+    },
+    {
+      "file": "00039_admin_import_questions.sql",
+      "sha256": "32c3a0ab8420b1bd12c9ba978642e64beb43214b1e44ac8bfc854a9c21b2f175"
     }
   ]
 }

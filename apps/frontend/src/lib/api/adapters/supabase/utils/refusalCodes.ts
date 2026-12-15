@@ -6,7 +6,7 @@
  * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
  * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
  * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
- * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; and by `public.enforce_row_version` on a `questions` or `question_categories` table update that names a version the row no longer holds.
+ * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`, which the admin writer calls too; by `public.enforce_row_version` on a `questions` or `question_categories` table update that names a version the row no longer holds; and by `public.admin_import_questions` in `505-question-rpcs.sql` for an import planned on a version of a category or question that has been written since, or on an external id that has been created since.
  * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  * - `forbidden`: a caller without an editor or admin grant on the entity, or a write the row's policies refused, raised by the entity and admin RPCs and by row-level security.
  * - `invalid`: a value or an argument the function does not take, raised by the admin RPCs' argument checks.
@@ -14,7 +14,7 @@
  * - `notFound`: a user named who is no editor of the entity, raised by `public.admin_detach_entity_editor`.
  * - `notEmpty`: a category delete while questions still name it, raised by the `questions_category_id_fkey` foreign key in `103-questions.sql`.
  * - `questionSetChanged`: a new order of a project's categories and questions that does not name exactly the categories and questions stored, raised by `public.admin_reorder_questions` in `505-question-rpcs.sql`.
- * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`.
+ * - `answersInvalidated`: a type, choices or bounds change of a question that would make a stored answer invalid, raised by `public.validate_question_type_change` in `105-answers.sql`, and passed through unchanged by `public.admin_import_questions`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
