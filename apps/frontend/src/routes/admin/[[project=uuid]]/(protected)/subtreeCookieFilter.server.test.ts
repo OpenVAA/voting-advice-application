@@ -3,7 +3,7 @@
  *
  * ## What these loads are for
  *
- * `routes/admin/(protected)/argument-condensation/+layout.ts` and its `question-info` sibling build their Supabase client from data they have SYNCHRONOUSLY, with no `parent()` await for the client. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from it would SERIALISE both feature loads behind them. Each subtree's own `+layout.server.ts` — this spec's subject — is what supplies that data. `routes/(voters)/(located)/+layout.server.ts` is the in-tree analog of the shape.
+ * `routes/admin/[[project=uuid]]/(protected)/argument-condensation/+layout.ts` and its `question-info` sibling build their Supabase client from data they have SYNCHRONOUSLY, with no `parent()` await for the client. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from it would SERIALISE both feature loads behind them. Each subtree's own `+layout.server.ts` — this spec's subject — is what supplies that data. `routes/(voters)/(located)/+layout.server.ts` is the in-tree analog of the shape.
  *
  * ## Why this spec exists, and what it would catch
  *

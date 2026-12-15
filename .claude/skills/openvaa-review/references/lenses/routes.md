@@ -8,7 +8,7 @@ New and moved routes as a tree (URL → folder), each with its `+layout` and `+p
 
 ## Evaluate (criterion slugs)
 
-- `rte-placement`: the route sits in the right app and group — voter pages under `(voters)`, pages needing a location under `apps/frontend/src/routes/(voters)/(located)`, contestant pages under `apps/frontend/src/routes/contestant/(protected)` when they need sign-in, admin pages under `apps/frontend/src/routes/admin/(protected)`. Folder names are kebab-case nouns at the same nesting depth as siblings of the same kind.
+- `rte-placement`: the route sits in the right app and group — voter pages under `(voters)`, pages needing a location under `apps/frontend/src/routes/(voters)/(located)`, contestant pages under `apps/frontend/src/routes/contestant/(protected)` when they need sign-in, admin pages under `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)`. Folder names are kebab-case nouns at the same nesting depth as siblings of the same kind.
 - `rte-route-constants`: every path comes from `#lib/routes/index.ts` (`ROUTE` constants and `getRoute`), never a string literal. No route carries a locale segment: Paraglide's `url` strategy resolves the locale. Grep the diff for `href="/` and `goto('/`.
 - `rte-gates`: protected routes go through the app gates in `#lib/routes/index.ts` and `apps/frontend/src/lib/admin/gates/`; a page does not repeat a gate its layout or `hooks.server.ts` already applies.
 - `rte-layout-page-split`: a layout owns what its subtree shares (contexts, providers, the `#layouts` shell); a page owns its own concerns. An effect repeated across sibling pages belongs in their layout; an effect in a layout only one child needs belongs in that child.

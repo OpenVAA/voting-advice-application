@@ -122,7 +122,7 @@ describe('createProjectResolutionHandle in host mode', () => {
     expect(result.seen).toEqual([{ projectId: project, hostClass: 'tenant' }]);
   });
 
-  it.each(['/admin/(protected)/questions', '/admin/login', '/api/admin/jobs', '/new-root'])(
+  it.each(['/admin/[[project=uuid]]/(protected)/questions', '/admin/login', '/api/admin/jobs', '/new-root'])(
     'refuses %s on a tenant host with a bare 404',
     async (routeId) => {
       const { handle } = makeHandle(HOST);
@@ -130,15 +130,18 @@ describe('createProjectResolutionHandle in host mode', () => {
     }
   );
 
-  it.each(['/admin/login', '/admin/(protected)/questions', '/api/auth/callback', '/auth/confirm', null])(
-    'serves %s on a deployment host with no project and no lookup',
-    async (routeId) => {
-      const { handle, hostProject } = makeHandle(HOST);
-      const result = await run(handle, 'admin.z.test', routeId);
-      expect(result.seen).toEqual([{ projectId: undefined, hostClass: 'deployment' }]);
-      expect(hostProject).not.toHaveBeenCalled();
-    }
-  );
+  it.each([
+    '/admin/login',
+    '/admin/[[project=uuid]]/(protected)/questions',
+    '/api/auth/callback',
+    '/auth/confirm',
+    null
+  ])('serves %s on a deployment host with no project and no lookup', async (routeId) => {
+    const { handle, hostProject } = makeHandle(HOST);
+    const result = await run(handle, 'admin.z.test', routeId);
+    expect(result.seen).toEqual([{ projectId: undefined, hostClass: 'deployment' }]);
+    expect(hostProject).not.toHaveBeenCalled();
+  });
 
   it.each(['/(voters)', '/contestant/login', '/api/contestant/identity-provider', '/new-root'])(
     'refuses %s on a deployment host with a bare 404',

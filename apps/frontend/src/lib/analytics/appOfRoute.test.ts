@@ -17,7 +17,7 @@ describe('appOfRoute', () => {
 
   it('names the admin app for the admin root and every route below it', () => {
     expect(appOfRoute(ADMIN)).toBe('admin');
-    expect(appOfRoute('/admin/(protected)/jobs')).toBe('admin');
+    expect(appOfRoute('/admin/[[project=uuid]]/(protected)/jobs')).toBe('admin');
     expect(appOfRoute(ROUTE.AdminAppLogin)).toBe('admin');
   });
 

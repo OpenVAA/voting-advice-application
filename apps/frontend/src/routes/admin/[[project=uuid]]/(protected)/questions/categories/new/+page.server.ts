@@ -22,9 +22,9 @@ import type { Actions } from './$types';
 const LOG_PREFIX = '[Admin App new question category]';
 
 export const actions = {
-  save: adminFormAction(async ({ fetch, locals }, form, writer) => {
-    const scope = await readScopeChoices({ fetch, locals });
-    if (!scope) return internalError(LOG_PREFIX, 'save.scopeChoices');
+  save: adminFormAction(async ({ fetch, locals, params }, form, writer) => {
+    const choices = await readScopeChoices({ fetch, locals });
+    if (!choices) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
     const locales = projectLocales();
     const parsed = parseCategoryForm(form, { locales, scope });
@@ -34,7 +34,8 @@ export const actions = {
     const outcome = await writer.createQuestionCategory(newCategoryFields(parsed.fields, locales));
     if (outcome.type === 'forbidden') return forbidden();
     if (outcome.type === 'failure') return internalError(LOG_PREFIX, 'save.create');
-    const list = buildRoute({ route: 'AdminAppQuestions', locale: getLocale() });
+    // A server action has no current page to carry params over from, so the project the URL names is passed on by hand.
+    const list = buildRoute({ route: 'AdminAppQuestions', project: params.project, locale: getLocale() });
     redirect(303, `${list}?created=${encodeURIComponent(outcome.id)}`);
   })
 } satisfies Actions;

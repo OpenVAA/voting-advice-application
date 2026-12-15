@@ -460,7 +460,8 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   }
 
   it('argument-condensation refuses a verified non-admin with 403 and never starts a job', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/argument-condensation/+page.server');
+    const { actions } =
+      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
     const locals = verifiedLocals({ grants: [CONTESTANT_GRANTS[0]] });
     const result = await post(actions.default, locals, {
       electionId: 'election-1',
@@ -489,7 +490,7 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   });
 
   it('question-info refuses a verified non-admin with 403 and never starts a job', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/question-info/+page.server');
+    const { actions } = await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
     const locals = verifiedLocals({ grants: [CONTESTANT_GRANTS[0]] });
     const result = await post(actions.default, locals, {
       electionId: 'election-1',
@@ -509,8 +510,8 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
     async (which) => {
       const { actions } =
         which === 'argument-condensation'
-          ? await import('../../../routes/admin/(protected)/argument-condensation/+page.server')
-          : await import('../../../routes/admin/(protected)/question-info/+page.server');
+          ? await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server')
+          : await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
       const locals = localsWith({ session: null, verifiedUser: null });
       const result = await post(actions.default, locals, {
         electionId: 'election-1',
@@ -525,7 +526,8 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   );
 
   it('argument-condensation refuses a verified admin of a project without `llm` with 403, before the form or any job', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/argument-condensation/+page.server');
+    const { actions } =
+      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
     const locals = verifiedLocals({ grants: [ADMIN_GRANTS[0]], features: { data: [], error: null } });
     const { result, formData } = await postWatchingForm(actions.default, locals, {
       electionId: 'election-1',
@@ -540,7 +542,7 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   });
 
   it('question-info refuses a verified admin of a project without `llm` with 403, before the form or any job', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/question-info/+page.server');
+    const { actions } = await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
     const locals = verifiedLocals({ grants: [ADMIN_GRANTS[0]], features: { data: [], error: null } });
     const { result, formData } = await postWatchingForm(actions.default, locals, {
       electionId: 'election-1',
@@ -556,7 +558,8 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   });
 
   it('argument-condensation ADMITS a verified admin and starts the job as that admin — the control that makes the refusal discriminating', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/argument-condensation/+page.server');
+    const { actions } =
+      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
     const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
       electionId: 'election-1',
       questionIds: 'q1'
@@ -576,7 +579,7 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   });
 
   it('question-info ADMITS a verified admin and starts the job as that admin — the control that makes the refusal discriminating', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/question-info/+page.server');
+    const { actions } = await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
     const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
       electionId: 'election-1',
       questionIds: 'q1',
@@ -624,8 +627,8 @@ describe('the two admin form actions answer a refused job start with ONE shape, 
         : { electionId: 'election-1', questionIds: 'q1', operations: 'terms' };
     const { actions } =
       which === 'argument-condensation'
-        ? await import('../../../routes/admin/(protected)/argument-condensation/+page.server')
-        : await import('../../../routes/admin/(protected)/question-info/+page.server');
+        ? await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server')
+        : await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
     // reason: serialised with `.toString()` because undici's `Request` validates `init.body` with `instanceof URLSearchParams` against its own realm and vitest's global comes from a different one, so whether the object form throws depends on the Node release; the wire form is identical and the content-type is set explicitly below rather than inferred from the body type.
     const body = new URLSearchParams(Object.entries(fields)).toString();
     return actions.default({
@@ -688,8 +691,8 @@ describe('the two feature pages hide themselves when `llm` is not enabled', () =
    */
   async function pageOf(which: 'argument-condensation' | 'question-info') {
     return which === 'argument-condensation'
-      ? await import('../../../routes/admin/(protected)/argument-condensation/+page.server')
-      : await import('../../../routes/admin/(protected)/question-info/+page.server');
+      ? await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server')
+      : await import('../../../routes/admin/[[project=uuid]]/(protected)/question-info/+page.server');
   }
 
   /**

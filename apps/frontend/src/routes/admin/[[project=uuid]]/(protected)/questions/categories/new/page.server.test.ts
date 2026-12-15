@@ -36,6 +36,7 @@ const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
 const GROUP_ID = '55555555-5555-4555-8555-555555555555';
 const CONSTITUENCY_ID = '66666666-6666-4666-8666-666666666666';
 const FOREIGN_ID = '99999999-9999-4999-8999-999999999999';
+const OTHER_PROJECT_ID = '00000000-0000-0000-0000-000000000002';
 
 const ELECTIONS = [{ id: ELECTION_ID, name: 'Kuntavaalit', constituencyGroupIds: [GROUP_ID] }];
 const CONSTITUENCIES = {
@@ -70,14 +71,19 @@ function validForm(extra: Record<string, string | Array<string>> = {}): Record<s
   };
 }
 
-/** Post `save`, recording when the gate runs and when the form is read. */
-async function save(fields: Record<string, string | Array<string>>, order: Array<string> = []) {
+/** Post `save` with the route `params` given, recording when the gate runs and when the form is read. */
+async function save(
+  fields: Record<string, string | Array<string>>,
+  order: Array<string> = [],
+  params: Record<string, string> = {}
+) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields))
     for (const item of Array.isArray(value) ? value : [value]) form.append(key, item);
   const event = {
     fetch,
     locals: {},
+    params,
     request: {
       formData: async () => {
         order.push('formData');
@@ -122,6 +128,14 @@ describe('new category save', () => {
       }
     });
     expect(mocks.createQuestionCategory).not.toHaveBeenCalled();
+  });
+
+  it('redirects to the list under the project the URL names, and with no project to the unnamed list', async () => {
+    const created = '11111111-1111-4111-8111-111111111111';
+    const named = await save(validForm(), [], { project: OTHER_PROJECT_ID });
+    expect(named).toMatchObject({ status: 303, location: `/admin/${OTHER_PROJECT_ID}/questions?created=${created}` });
+    const unnamed = await save(validForm());
+    expect(unnamed).toMatchObject({ status: 303, location: `/admin/questions?created=${created}` });
   });
 
   it('creates the category with only the locales that have text and redirects to the list naming it', async () => {

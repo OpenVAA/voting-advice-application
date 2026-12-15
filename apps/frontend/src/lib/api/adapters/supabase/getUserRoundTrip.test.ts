@@ -11,7 +11,7 @@ import { getDefaultLocale } from '#lib/i18n/init.ts';
 import { sessionProjectionLoad } from '#lib/server/auth/accountLoads.ts';
 import { createSafeGetSession } from '#lib/supabase/safeGetSession.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
-import { load as adminProtectedLoad } from '../../../../routes/admin/(protected)/+layout.server';
+import { load as adminProtectedLoad } from '../../../../routes/admin/[[project=uuid]]/(protected)/+layout.server';
 import { load as contestantProtectedLoad } from '../../../../routes/contestant/(protected)/+layout.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { GrantShape } from '#lib/auth/index.ts';

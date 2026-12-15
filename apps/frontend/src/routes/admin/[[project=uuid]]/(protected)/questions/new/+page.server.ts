@@ -46,8 +46,12 @@ export async function load({ fetch, locals, parent, url }) {
 }
 
 export const actions = {
-  save: adminFormAction(async ({ fetch, locals }, form, writer) => {
-    const locales = projectLocales();
+  save: adminFormAction(async ({ fetch, locals, params }, form, writer) => {
+    const choices = await readScopeChoices({ fetch, locals });
+    if (!choices) {
+      log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'save.scopeChoices' });
+      return fail(500, { type: 'refused' as const, reason: 'failure' as const });
+    }
     const reply = await createQuestionFromForm({
       writer,
       form,
@@ -55,7 +59,13 @@ export const actions = {
       scope: await readScopeChoices({ fetch, locals })
     });
     if (reply.status !== 303) return fail(reply.status, reply.body);
-    const editorPath = buildRoute({ route: 'AdminAppQuestion', questionId: reply.body.id, locale: getLocale() });
+    // A server action has no current page to carry params over from, so the project the URL names is passed on by hand.
+    const editorPath = buildRoute({
+      route: 'AdminAppQuestion',
+      questionId: reply.body.id,
+      project: params.project,
+      locale: getLocale()
+    });
     redirect(303, `${editorPath}?created=1`);
   })
 } satisfies Actions;

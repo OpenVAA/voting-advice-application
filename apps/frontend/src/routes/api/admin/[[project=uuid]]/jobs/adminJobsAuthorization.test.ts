@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './active/+server';
 
 /**
- * The `/api/admin/jobs/**` authorization gate, exercised END TO END through a real endpoint.
+ * The `/api/admin/[[project=uuid]]/jobs/**` authorization gate, exercised END TO END through a real endpoint.
  *
  * ## What this spec is a control for
  *
