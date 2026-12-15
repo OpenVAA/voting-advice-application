@@ -51,10 +51,12 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - `home:` the Admin front page has one link named by the questions title, and it leads to the questions list.
  * - `editor:` on a question's edit page, a missing translation is named under the question field and in the Before-publishing line until every project locale is filled, each state saved and the questions list's readiness line agreeing; Move up and Move down change only the order of an ordinal question's choices, each stored choice keeping its id, label and value, and the order stands after a reload; a save over a version written meanwhile is refused with a conflict banner, Reload question and Save question again, which then lands and keeps what the other writer stored; a key a background job merged into `custom_data` after the page loaded moves the version, so the first save meets the conflict banner, and Save question again keeps the job's key beside the edit and the question's own settings; a question moved to another category is stored last in it and the page says so; a save without the default locale's name shows the error summary, focused, keeps every typed value and writes nothing.
  * - `admin-question-editor-edit`, `admin-question-editor-conflict` and `admin-question-editor-errors`: the edit page with an ordinal question's choices and a missing translation, the conflict banner, and the error summary, scanned in both themes.
+ * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a base question's selection limit that its stored answers would not fit is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
+ * - `admin-question-editor-confirm` and `admin-question-editor-leave`: the confirmation open on an answered base question and the leave dialog open on an owned question, scanned in both themes.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. The answer-aware editor tests and the confirmation scan open answered base questions and only read them: every save on one is cancelled in the confirmation or refused by the database, each test asserts the stored row equals what it recorded before opening the page, and `afterEach` writes back any recorded choices and `custom_data` that differ and asserts every recorded column. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -73,6 +75,12 @@ function randomToken(): string {
 function textsFor(text: (code: string) => string): Record<string, string> {
   return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
 }
+
+/** The base info question with multiple choices and no selection bounds, which a candidate has answered with two choices. */
+const BASE_INFO_MULTIPLE_CHOICE = 'test-e2e-base-qu-info-multipleChoiceCategorical';
+
+/** A UUID anywhere in a text. */
+const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 /** The list's address, as the reorder action is posted to it. */
 const LIST_PATH = buildRoute({ route: 'AdminAppQuestions', locale: 'en' });
@@ -128,6 +136,7 @@ test.describe("the Admin App's question list", () => {
 
   test.afterEach(async ({ adminQuestions }) => {
     await adminQuestions.restoreBaseSortOrders();
+    for (const id of adminQuestions.recordedQuestionIds()) await adminQuestions.restoreQuestion(id);
   });
 
   test.afterAll(async ({ adminQuestions }) => {
@@ -1508,6 +1517,114 @@ test.describe("the Admin App's question list", () => {
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
   });
 
+  test('editor: changing a choice of an answered question asks first with its answer counts, and Cancel writes nothing', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+    expect(answered.candidates).toBeGreaterThan(0);
+    const before = await adminQuestions.recordQuestion(answered.id);
+    await editor.goto(answered.id);
+
+    const label = `Relabelled ${randomToken()}`;
+    await editor.choiceLabel(0, 'en').fill(label);
+    await editor.save();
+
+    const dialog = editor.confirmDialog();
+    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(dialog).toContainText(
+      selectedMessageOf(MESSAGES, 'editor.confirm.counts', {
+        candidates: answered.candidates,
+        parties: answered.organizations
+      })
+    );
+    await expect(dialog.getByRole('listitem')).toHaveText([
+      fillMessage(messageOf(MESSAGES, 'editor.changes.choiceLabel'), { position: 1, label })
+    ]);
+    await expect(dialog.getByTestId(EDITOR_TEST_IDS.confirm)).toHaveAccessibleName(
+      messageOf(MESSAGES, 'editor.confirm.confirm')
+    );
+
+    await editor.cancelDialog(dialog);
+    await expect(editor.saveButton()).toBeFocused();
+    await expect(editor.choiceLabel(0, 'en')).toHaveValue(label);
+    await expect(editor.banner()).toHaveText('');
+    expect(await adminQuestions.readQuestion(answered.id)).toEqual(before);
+  });
+
+  test('editor: a confirmed change that would invalidate stored answers is refused with a banner that names no candidate', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const base = await adminQuestions.baseQuestionByExternalId(BASE_INFO_MULTIPLE_CHOICE);
+    expect(base.row.custom_data?.minSelections).toBeUndefined();
+    expect(base.row.custom_data?.maxSelections).toBeUndefined();
+    expect(base.counts.candidates).toBeGreaterThan(0);
+    const candidateNames = await adminQuestions.answeringCandidateNames(base.id);
+    expect(candidateNames.length).toBeGreaterThan(0);
+    const before = await adminQuestions.recordQuestion(base.id);
+    await editor.goto(base.id);
+
+    await editor.setting('maxSelections').fill('1');
+    await editor.save();
+
+    const dialog = editor.confirmDialog();
+    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(dialog).toContainText(
+      selectedMessageOf(MESSAGES, 'editor.confirm.counts', {
+        candidates: base.counts.candidates,
+        parties: base.counts.organizations
+      })
+    );
+    await dialog.getByTestId(EDITOR_TEST_IDS.confirm).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(editor.refusedBanner()).toHaveText(messageOf(MESSAGES, 'editor.refused.answers'), {
+      timeout: TIMEOUTS.page
+    });
+    const shown = await page.evaluate(() => document.body.innerText);
+    expect(shown).not.toMatch(UUID_PATTERN);
+    expect(candidateNames.filter((name) => shown.includes(name))).toEqual([]);
+    await expect(editor.setting('maxSelections')).toHaveValue('1');
+    expect(await adminQuestions.readQuestion(base.id)).toEqual(before);
+  });
+
+  test('editor: leaving with unsaved changes asks first, and Cancel keeps what was typed', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    const before = await adminQuestions.readQuestion(id);
+    await editor.goto(id);
+
+    const typed = `Typed ${randomToken()}`;
+    await editor.fill('name', { en: typed });
+    await editor.back().click();
+
+    const dialog = editor.leaveDialog();
+    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'editor.leave.body'));
+    const leave = dialog.getByTestId(EDITOR_TEST_IDS.leaveConfirm);
+    await expect(leave).toHaveAccessibleName(messageOf(MESSAGES, 'editor.leave.confirm'));
+
+    await editor.cancelDialog(dialog);
+    await expect(editor.saveButton()).toBeFocused();
+    await expect(editor.field('name', 'en')).toHaveValue(typed);
+    await expect(page).toHaveURL((url) => url.pathname === editor.path(id));
+
+    await editor.back().click();
+    await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+    await leave.click();
+    await expect(page).toHaveURL((url) => url.pathname === LIST_PATH, { timeout: TIMEOUTS.slowPage });
+    expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
+  });
+
   declareLightAndDarkScans(
     {
       name: 'admin-question-editor-edit',
@@ -1566,6 +1683,52 @@ test.describe("the Admin App's question list", () => {
       proveReach: async (page) => {
         await expect(createAdminQuestionEditorPage(page).errorSummary()).toContainText(
           fillMessage(messageOf(MESSAGES, 'editor.errors.nameMissing'), { language: defaultLocaleName() }),
+          { timeout: TIMEOUTS.page }
+        );
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-editor-confirm',
+      routeId: 'AdminAppQuestion',
+      contentTestId: EDITOR_TEST_IDS.confirm,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const steps = createAdminQuestions();
+        const answered = await steps.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+        await steps.recordQuestion(answered.id);
+        const editor = createAdminQuestionEditorPage(page);
+        await editor.goto(answered.id);
+        await editor.choiceLabel(0, 'en').fill(`Relabelled ${randomToken()}`);
+        await editor.save();
+      },
+      proveReach: async (page) => {
+        const dialog = createAdminQuestionEditorPage(page).confirmDialog();
+        await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+        await expect(dialog.getByRole('listitem')).toHaveCount(1);
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-editor-leave',
+      routeId: 'AdminAppQuestion',
+      contentTestId: EDITOR_TEST_IDS.leaveConfirm,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        const editor = createAdminQuestionEditorPage(page);
+        await editor.goto(owned.questions['q-edit']);
+        await editor.fill('name', { en: `Owned q-edit ${randomToken()}` });
+        await editor.back().click();
+      },
+      proveReach: async (page) => {
+        await expect(createAdminQuestionEditorPage(page).leaveDialog()).toContainText(
+          messageOf(MESSAGES, 'editor.leave.body'),
           { timeout: TIMEOUTS.page }
         );
       }

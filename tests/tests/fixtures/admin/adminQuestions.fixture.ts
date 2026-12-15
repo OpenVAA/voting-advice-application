@@ -20,7 +20,7 @@
  *       - `answerCounts(questionId)` — how many candidates and parties of the project have answered a question.
  *       - `baseAnsweredQuestionOfType(type)` — the first base question by external id of this type that a candidate has answered, with its answer counts.
  *       - `baseQuestionByExternalId(externalId)` — the one base question of this external id: its id, its stored row and its answer counts, as {@link BaseQuestion}.
- *       - `answeringCandidateNames(questionId)` — the first names, last names and full names of the candidates who have answered a question.
+ *       - `answeringCandidateNames(questionId)` — the last names and full names of the candidates who have answered a question (a first name alone, such as `Hidden`, can be an ordinary word of the page).
  *       - `recordQuestion(id)` — keep every column of a question as stored but `updated_at`, and answer the row.
  *       - `recordedQuestionIds()` — the ids of the questions recorded and not yet restored.
  *       - `restoreQuestion(id)` — write a recorded question's choices and `custom_data` back where they differ, then read the row and assert every recorded column holds its recorded value.
@@ -698,7 +698,7 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       );
       return candidates
         .filter((row) => answerKeys(row.answers).has(questionId))
-        .flatMap((row) => [row.first_name, row.last_name, `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim()])
+        .flatMap((row) => [row.last_name, `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim()])
         .filter((name): name is string => typeof name === 'string' && name.length > 0);
     },
 
