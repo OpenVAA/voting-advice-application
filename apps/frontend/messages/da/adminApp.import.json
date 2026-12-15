@@ -1,0 +1,353 @@
+{
+  "adminApp.import": {
+    "actions": {
+      "import": "Importér spørgsmål",
+      "export": "Eksportér spørgsmål"
+    },
+    "export": {
+      "nothing": "Der er endnu ingen kategorier eller spørgsmål at eksportere.",
+      "title": "Eksportér spørgsmål",
+      "format": {
+        "legend": "Filformat",
+        "json": "JSON-fil",
+        "jsonHint": "Bevarer alt nøjagtigt. Brug det til sikkerhedskopier og til at flytte spørgsmål til et andet projekt.",
+        "csv": "CSV-fil",
+        "csvHint": "Til regneark: én række pr. kategori eller spørgsmål. Gemmes som UTF-8 med byte order mark, så Excel læser alle sprogs bogstaver.",
+        "xlsx": "Excel-projektmappe (XLSX)",
+        "xlsxHint": "De samme kolonner som CSV, uden de problemer med skilletegn og tegnsæt, som CSV har i Excel."
+      },
+      "expansion": {
+        "label": "Kolonner",
+        "default": "Standard: én kolonne pr. sprog for hver tekst, valgmulighedernes etiketter medregnet",
+        "all": "Alle: én kolonne for hver værdi, brugerdata og indstillinger medregnet",
+        "none": "Ingen: én kolonne pr. felt, tekster og valgmuligheder som JSON",
+        "hint": "Alle indstillinger importeres tilbage uændret. Standard passer til oversættere; Ingen giver færrest kolonner."
+      },
+      "imagesOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen billeder udelades af filen.",
+            "count=1": "1 billede eksporteres ikke: filformatet kan ikke indeholde billeder. Importeres filen senere, bevares det gemte billede.",
+            "count=*": "{count} billeder eksporteres ikke: filformatet kan ikke indeholde billeder. Importeres filen senere, bevares de gemte billeder."
+          }
+        }
+      ],
+      "download": "Hent fil",
+      "done": "Eksporterede {fileName}: {categories} kategorier og {questions} spørgsmål.",
+      "doneImages": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen billeder blev udeladt.",
+            "count=1": "1 billede kom ikke med.",
+            "count=*": "{count} billeder kom ikke med."
+          }
+        }
+      ],
+      "failed": "Filen kunne ikke oprettes, og intet blev hentet. Prøv igen.",
+      "refusedRows": "Filen kunne ikke oprettes: {items} kan ikke eksporteres. {reason}",
+      "scope": [
+        {
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: ingen kategorier og ingen spørgsmål.",
+            "categories=0, questions=1": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: ingen kategorier og 1 spørgsmål.",
+            "categories=0, questions=*": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: ingen kategorier og {questions} spørgsmål.",
+            "categories=1, questions=0": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: 1 kategori og ingen spørgsmål.",
+            "categories=1, questions=1": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: 1 kategori og 1 spørgsmål.",
+            "categories=1, questions=*": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: 1 kategori og {questions} spørgsmål.",
+            "categories=*, questions=0": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: {categories} kategorier og ingen spørgsmål.",
+            "categories=*, questions=1": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: {categories} kategorier og 1 spørgsmål.",
+            "categories=*, questions=*": "Filen indeholder alle projektets kategorier og spørgsmål, kladder medregnet, uanset hvad filtrene viser: {categories} kategorier og {questions} spørgsmål."
+          }
+        }
+      ]
+    },
+    "import": {
+      "title": "Importér spørgsmål",
+      "steps": {
+        "choose": "Vælg en fil",
+        "checking": "Filen kontrolleres",
+        "preview": "Kontrollér ændringerne",
+        "done": "Importen er gemt"
+      },
+      "intro": "Rækkerne matches med de gemte kategorier og spørgsmål via eksternt id. En række med et nyt eksternt id oprettes; en matchende række opdateres. Tomme celler lader gemte værdier være uændrede, og intet slettes.",
+      "file": {
+        "label": "Fil, der skal importeres",
+        "hint": "En JSON-, CSV- eller Excel-fil eksporteret fra denne side eller skrevet i samme format. Højst {maxMb} MB og {maxRows} rækker."
+      },
+      "check": "Kontrollér fil",
+      "checking": "Filen sammenlignes med de gemte spørgsmål…",
+      "checkFailed": "Filen kunne ikke kontrolleres mod de gemte spørgsmål, og intet blev importeret. Prøv igen.",
+      "checkAgain": "Kontrollér igen",
+      "previewRegion": "Rækker i filen",
+      "chooseAnother": "Vælg en anden fil",
+      "commit": "Importér ændringer"
+    },
+    "file": {
+      "missing": "Vælg en fil at importere.",
+      "wrongType": "Vælg en JSON-, CSV- eller Excel-fil.",
+      "tooLarge": "Filen er større end {maxMb} MB. Del den op i mindre filer.",
+      "tooManyRows": "Filen har mere end {maxRows} rækker. Del den op i mindre filer.",
+      "empty": "Filen er tom.",
+      "readJson": "{fileName}: JSON, formatversion {version}.",
+      "readCsv": "{fileName}: CSV med {separator} mellem værdierne, {rows} rækker.",
+      "readXlsx": "{fileName}: Excel-projektmappe, {rows} rækker.",
+      "separatorComma": "kommaer",
+      "separatorSemicolon": "semikoloner",
+      "separatorTab": "tabulatorer"
+    },
+    "summary": {
+      "create": "Oprettes",
+      "update": "Opdateres",
+      "acknowledge": "Kræver din bekræftelse",
+      "unchanged": "Uændrede",
+      "errors": "Med fejl",
+      "draftCategories": "Nye kladdekategorier",
+      "notices": "Bemærkninger",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Alle gemte kategorier og spørgsmål er i filen.",
+            "count=1": "1 gemt kategori eller spørgsmål er ikke i filen. Det lades uændret: en import sletter eller afpublicerer aldrig.",
+            "count=*": "{count} gemte kategorier og spørgsmål er ikke i filen. De lades uændrede: en import sletter eller afpublicerer aldrig."
+          }
+        }
+      ],
+      "noChanges": "Filen svarer til de gemte spørgsmål: en import af den ville ikke ændre noget.",
+      "serverCheckPending": "Filen kontrolleres mod de gemte spørgsmål, når disse fejl er rettet."
+    },
+    "sections": {
+      "errors": "Fejl ({count})",
+      "acknowledge": "Kræver bekræftelse ({count})",
+      "create": "Opret ({count})",
+      "update": "Opdatér ({count})",
+      "unchanged": "Uændrede ({count})",
+      "errorsIntro": "Intet kan importeres, før disse er rettet. Ret dem i filen, og vælg den så igen.",
+      "acknowledgeIntro": "Disse spørgsmål har svar, og importen ændrer, hvad svarene betyder. Ændringerne står ved hvert spørgsmål."
+    },
+    "row": {
+      "meta": "{kind} · {externalId} · {location}",
+      "inCategory": "i {category}",
+      "kindQuestion": "Spørgsmål",
+      "kindCategory": "Kategori",
+      "kindAutoCategory": "Kategori, oprettet automatisk",
+      "locationTable": "række {row}",
+      "locationJson": "element {position} af {collection}",
+      "collectionQuestions": "spørgsmål",
+      "collectionCategories": "kategorier"
+    },
+    "issue": {
+      "errorPrefix": "Fejl:",
+      "noticePrefix": "Bemærk:",
+      "atColumn": "Kolonne {column}: {message}",
+      "atPath": "Ved {path}: {message}"
+    },
+    "changes": {
+      "caption": "Ændringer i {name}",
+      "field": "Felt",
+      "before": "Nu",
+      "after": "Efter import",
+      "value": "Værdi",
+      "fieldLocale": "{field} ({language})",
+      "choiceLabel": "Etiket for valgmulighed {choiceId} ({language})",
+      "choiceValue": "Værdi for valgmulighed {choiceId}",
+      "path": "{field}: {path}",
+      "fields": {
+        "sortOrder": "Placering",
+        "color": "Farve",
+        "subtype": "Undertype",
+        "electionRounds": "Valgrunder",
+        "customData": "Brugerdata",
+        "settings": "Indstillinger",
+        "draft": "Udgivelsesstatus"
+      },
+      "empty": "(tom)",
+      "cleared": "(ryddet)",
+      "true": "Ja",
+      "false": "Nej"
+    },
+    "notices": {
+      "emptyOverStored": "{field} er tom i filen, så den gemte værdi bevares. Skriv {token} i cellen for at fjerne den.",
+      "draftIgnored": "Kladdecellen ignoreres: en eksisterende {kind} beholder sin status, {status}. Udgiv eller afpublicér den i listen.",
+      "newDraftDefault": "Kommer ind som kladde, fordi dens kladdecelle er tom. Skriv false i den for at udgive ved import.",
+      "newPublished": "Udgives ved import: vælgerne ser den {whenClause}.",
+      "whenNow": "med det samme",
+      "whenCategory": "når dens kategori {category} er udgivet",
+      "categoryPublishes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Udgives ved import; intet spørgsmål i den bliver synligt for vælgerne.",
+            "count=1": "Udgives ved import, hvilket gør 1 spørgsmål i den synligt for vælgerne.",
+            "count=*": "Udgives ved import, hvilket gør {count} spørgsmål i den synlige for vælgerne."
+          }
+        }
+      ],
+      "autoCategory": "Opretter kladdekategorien {category}, som projektet ikke har. Nærmeste eksisterende: {closest}. Ret filen, og vælg den igen for at bruge den.",
+      "autoCategoryNoMatch": "Opretter kladdekategorien {category}, som projektet ikke har. Projektet har ingen kategori med et lignende eksternt id.",
+      "unservedLocales": "Filen har tekst på {languages}, som dette projekt ikke bruger. Den importeres ikke.",
+      "sortOrderAppended": "Placeres sidst i {category}.",
+      "sortOrderAppendedCategory": "Placeres efter den sidste kategori.",
+      "digitsId": "Det eksterne id {id} består kun af cifre, og det gemte {stored} adskiller sig kun ved foranstillede nuller. Et regneark kan have fjernet dem, så denne række opretter et nyt element i stedet for at opdatere {stored}.",
+      "decimalComma": "{value} blev læst som tallet {number}.",
+      "scientificId": "Det eksterne id {id} ligner et tal, som et regneark har omskrevet, f.eks. 1.23E+15. Kontrollér, at det er det id, du mente.",
+      "clearOnEmptyStored": "{field} er allerede tom, så {token} ændrer intet."
+    },
+    "acknowledge": {
+      "label": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Importér ændringerne til de besvarede spørgsmål",
+            "count=1": "Importér ændringerne til 1 besvaret spørgsmål",
+            "count=*": "Importér ændringerne til {count} besvarede spørgsmål"
+          }
+        }
+      ],
+      "hint": "Deres gemte svar bevares, men de siger måske ikke længere det, kandidater og partier mente. Hver ændring står under Kræver bekræftelse."
+    },
+    "commit": {
+      "reasonErrors": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ret fejlene i filen, og vælg den igen.",
+            "count=1": "Ret fejlene i filen, og vælg den igen: 1 række har fejl.",
+            "count=*": "Ret fejlene i filen, og vælg den igen: {count} rækker har fejl."
+          }
+        }
+      ],
+      "reasonNothing": "Der er intet at importere: filen svarer til de gemte spørgsmål.",
+      "reasonAcknowledge": "Sæt først flueben i bekræftelsen for de besvarede spørgsmål.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Intet blev importeret: kategorierne og spørgsmålene ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer.",
+            "count=1": "Intet blev importeret: 1 af disse kategorier og spørgsmål ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer.",
+            "count=*": "Intet blev importeret: {count} af disse kategorier og spørgsmål ændrede sig efter kontrollen. Kontrollér filen igen for at se de aktuelle ændringer."
+          }
+        }
+      ],
+      "recheck": "Kontrollér filen igen",
+      "refusedAnswers": "Intet blev importeret: en ændring ville gøre allerede afgivne svar ugyldige. Kontrollér filen igen for at se hvilke rækker.",
+      "refusedInvalid": "Intet blev importeret: databasen afviste et spørgsmåls valgmuligheder, grænser eller kategori. Kontrollér filen igen for at se hvilke rækker.",
+      "refusedForbidden": "Intet blev importeret: du har ikke længere tilladelse til at redigere projektets spørgsmål.",
+      "failed": "Intet blev importeret på grund af en fejl. Prøv igen."
+    },
+    "result": {
+      "done": "Importen er gemt.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen kategorier eller spørgsmål oprettet",
+            "count=1": "1 kategori eller spørgsmål oprettet",
+            "count=*": "{count} kategorier og spørgsmål oprettet"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen opdateret",
+            "count=1": "1 opdateret",
+            "count=*": "{count} opdateret"
+          }
+        }
+      ],
+      "draftCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen kladdekategorier oprettet",
+            "count=1": "1 kladdekategori oprettet",
+            "count=*": "{count} kladdekategorier oprettet"
+          }
+        }
+      ],
+      "drafts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Intet nyt spørgsmål er en kladde.",
+            "count=1": "1 nyt spørgsmål er en kladde: udgiv det i listen, når det er klar.",
+            "count=*": "{count} nye spørgsmål er kladder: udgiv dem i listen, når de er klar."
+          }
+        }
+      ],
+      "pageBanner": "Importen er gemt: {created} oprettet, {updated} opdateret."
+    },
+    "issues": {
+      "not_an_object": "Filen er ikke en spørgsmålseksport: indholdet er ikke et JSON-objekt.",
+      "unsupported_format": "Filen er ikke en spørgsmålseksport fra denne app.",
+      "unsupported_version": "Formatversion {version} understøttes ikke. Eksportér en ny fil fra denne side, og brug dens opbygning.",
+      "missing_version": "Filen har ingen formatversion.",
+      "mixed_versions": "Rækkerne har forskellige formatversioner.",
+      "not_utf8": "Filen er ikke gemt som UTF-8-tekst. Gem den i Excel som \"CSV UTF-8\".",
+      "unclosed_quote": "En værdi i anførselstegn er ikke afsluttet, så resten af filen kan ikke læses.",
+      "missing_column": "Filen har ingen kolonne {column}, som alle filer skal have.",
+      "unknown_column": "{column} er ikke en kolonne i formatet.",
+      "duplicate_column": "Kolonnen {column} optræder to gange.",
+      "ragged_row": "Rækken har {count} værdier, men overskriften har {expected}.",
+      "unknown_kind": "Skriv category eller question i kolonnen kind.",
+      "cell_not_allowed_for_kind": "En række af typen {kind} kan ikke have en værdi i denne kolonne.",
+      "invalid_json_cell": "Cellen er ikke gyldig JSON.",
+      "invalid_boolean": "Skriv true eller false.",
+      "invalid_integer": "Skriv et helt tal.",
+      "invalid_number": "Skriv et tal, f.eks. 2 eller -1.5.",
+      "invalid_type": "Værdien har den forkerte type for dette felt.",
+      "invalid_value": "Værdien er ikke tilladt her.",
+      "out_of_range": "Værdien ligger uden for det tilladte interval.",
+      "invalid_format": "Værdien har ikke det forventede format.",
+      "unknown_key": "{key} er ikke et felt i formatet.",
+      "forbidden_key": "{key} kan ikke importeres.",
+      "null_value": "En tom værdi (null) er ikke tilladt her. Udelad feltet for at beholde den gemte værdi.",
+      "invalid_locale": "{locale} er ikke en sprogkode, som denne app kender.",
+      "empty_external_id": "Det eksterne id er tomt. Hver række skal have et.",
+      "missing_external_id": "{item} har intet eksternt id, så det kan ikke eksporteres.",
+      "uuid_reference": "Henvis til det med dets eksterne id, ikke dets interne id.",
+      "duplicate_external_id": "Det eksterne id {id} optræder mere end én gang i filen.",
+      "duplicate_reference": "{id} er angivet to gange.",
+      "unresolved_reference": "{id} findes ikke i dette projekt.",
+      "choices_required": "Denne svartype kræver valgmuligheder.",
+      "choices_not_allowed": "Denne svartype har ingen valgmuligheder.",
+      "too_few_choices": "Et spørgsmål af denne type kræver mindst to valgmuligheder.",
+      "duplicate_choice_id": "To valgmuligheder har id’et {id}.",
+      "blank_choice_id": "En valgmulighed har et tomt id.",
+      "invalid_selection_bounds": "Grænserne for svar er ikke gyldige: den mindste må ikke være over den største, og begge skal passe til antallet af valgmuligheder.",
+      "missing_normalizable_value": "Hver valgmulighed i et skalaspørgsmål skal have en værdi.",
+      "image_omitted": "Billedet eksporteres ikke.",
+      "conflicting_value": "Kolonnen {column} og JSON-cellen {cell} giver forskellige værdier for {path}.",
+      "unknown_choice_id": "Spørgsmålet har ingen valgmulighed med id’et {id}.",
+      "clear_required": "{field} kan ikke ryddes: feltet er påkrævet.",
+      "clear_not_allowed": "{field} kan ikke ryddes ved en import.",
+      "not_ready": "Kan ikke udgives ved import. Ikke klar: {reasons}. Lad kladdecellen være tom for at importere det som kladde.",
+      "refused_answers": "Ændringen ville gøre allerede afgivne svar ugyldige. Behold de besvarede valgmuligheder, sæt grænser, som svarene passer inden for, eller behold typen.",
+      "refused_invalid": "Databasen afviser dette spørgsmåls valgmuligheder, grænser eller kategori.",
+      "refused_category": "Kategorien {category} tilhører et andet projekt.",
+      "unknown": "Denne værdi kan ikke importeres.",
+      "near_clear_token": "Denne celle er næsten rydningsmærket {token}. Skriv præcis {token} for at fjerne den gemte værdi, eller skriv anden tekst.",
+      "range_empty": "Den laveste og den højeste værdi skal være forskellige.",
+      "scale_flat": "Giv valgmulighederne mindst to forskellige værdier.",
+      "min_above_max": "Den laveste værdi er over den højeste.",
+      "ranking_ids_not_text": "Et rangordningsspørgsmåls valgmuligheds-id’er skal være tekst."
+    }
+  }
+}

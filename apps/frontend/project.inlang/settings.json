@@ -12,6 +12,7 @@
       "./messages/{locale}/adminApp.common.json",
       "./messages/{locale}/adminApp.contestants.json",
       "./messages/{locale}/adminApp.error.json",
+      "./messages/{locale}/adminApp.import.json",
       "./messages/{locale}/adminApp.jobs.json",
       "./messages/{locale}/adminApp.kit.json",
       "./messages/{locale}/adminApp.languageFeatures.json",
