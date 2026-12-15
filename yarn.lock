@@ -1715,7 +1715,7 @@ __metadata:
     qs: "npm:^6.15.0"
     svelte: "catalog:"
     svelte-check: "catalog:"
-    svelte-eslint-parser: "npm:^1.6.0"
+    svelte-eslint-parser: "npm:^1.10.1"
     tailwind-merge: "npm:^3.7.0"
     tailwindcss: "catalog:"
     tldts: "npm:^7.0.5"
@@ -7370,9 +7370,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"svelte-eslint-parser@npm:^1.6.0, svelte-eslint-parser@npm:^1.7.0":
-  version: 1.8.1
-  resolution: "svelte-eslint-parser@npm:1.8.1"
+"svelte-eslint-parser@npm:^1.10.1, svelte-eslint-parser@npm:^1.7.0":
+  version: 1.13.0
+  resolution: "svelte-eslint-parser@npm:1.13.0"
   dependencies:
     eslint-scope: "npm:^8.2.0"
     eslint-visitor-keys: "npm:^4.0.0"
@@ -7386,7 +7386,7 @@ __metadata:
   peerDependenciesMeta:
     svelte:
       optional: true
-  checksum: 10c0/1273a69482b198e885bac2f32600a31ff313150141ca99bf59aa06ab89e266718eabbcce835c95b6d4f14cab441541a5df7e82d5d6ccb3ff717e68b4b10cf9eb
+  checksum: 10c0/4c854233b27d2bca43697914c75d76896b8669b1c134e4b1963ee6208db54ffd006f0bd0f0ba921731ce2b3f63a3d1aa84cdafa34eb5cf78e8dbecbcc4de30af
   languageName: node
   linkType: hard
 

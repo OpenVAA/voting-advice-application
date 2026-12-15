@@ -40,7 +40,7 @@
     "prettier-plugin-tailwindcss": "catalog:",
     "svelte": "catalog:",
     "svelte-check": "catalog:",
-    "svelte-eslint-parser": "^1.6.0",
+    "svelte-eslint-parser": "^1.10.1",
     "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
