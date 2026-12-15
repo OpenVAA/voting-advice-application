@@ -25,3 +25,4 @@ services:
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-1}
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-16M}

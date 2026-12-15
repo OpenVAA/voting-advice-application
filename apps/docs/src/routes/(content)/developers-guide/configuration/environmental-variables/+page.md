@@ -135,6 +135,14 @@ All three are in seconds and are read by the frontend server when it starts.
 | `HEADERS_TIMEOUT`    | How long the server waits for a request's headers. Set it above `KEEP_ALIVE_TIMEOUT`, so a reused connection is never cut while its next request is arriving.                                                                                                                                                | Node's default, 60 seconds | Task environment, `value` (`66` on AWS) |
 | `SHUTDOWN_TIMEOUT`   | How long the server waits for requests in flight after a stop signal before it exits. Set it at least 15 seconds below the container's stop timeout: after the drain the server forwards its queued analytics in one call, with a 10-second timeout, and exits by itself at most 11 seconds after the drain. | `30`                       | Task environment, `value` (`25` on AWS) |
 
+## Request size
+
+The frontend server reads this when it starts.
+
+| Variable | What it does | When unset | Set in a deployment |
+| --- | --- | --- | --- |
+| `BODY_SIZE_LIMIT` | The largest request body the server accepts, in bytes or with a `K`, `M` or `G` suffix. The Admin App's question import posts files of up to 5 MB as JSON, which the default refuses; `16M` covers the largest file the import allows. | 512K, adapter-node's | Task environment, `value` (`16M` on AWS) |
+
 ## Analytics
 
 The frontend server reads these when it starts; none is `PUBLIC_`, so none reaches the browser. [Analytics](/developers-guide/configuration/analytics) describes the relay, the events, the privacy mechanism and the checklist a deployer works through before turning analytics on.
