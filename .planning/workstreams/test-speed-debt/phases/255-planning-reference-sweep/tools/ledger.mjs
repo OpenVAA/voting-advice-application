@@ -5,6 +5,9 @@
  * Usage:
  *   ledger.mjs extract --base <ref> --head <ref> --plan 255-NN --out <file> [-- <paths...>]
  *   ledger.mjs replay --ledger <file...> [--root <dir>] [--apply] [-- <paths...>]
+ *   ledger.mjs resolve --ledger <file.json...> <path...>
+ *   ledger.mjs simulate --ledger <file...> --branch <ref> [--branch <ref>...] [--tsv <file>]
+ *   ledger.mjs verify --ledger <file...> --base <ref> --head <ref>
  *   ledger.mjs --self-test [--only <group,...>]
  *
  * A ledger is a JSON array of entries, one per change run of `git diff -U0 <base> <head>`:
@@ -21,7 +24,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SELF = fileURLToPath(import.meta.url);
@@ -388,8 +391,214 @@ function replayMode(opts) {
   return clean ? 0 : 1;
 }
 
+// ── Merge helpers ────────────────────────────────────────────────────────────
+/** `git merge-file -p` on three texts in a scratch directory; conflicts = the number of marker blocks. */
+function mergeFile(current, base, other, labels = ['branch', 'merge base', 'upstream']) {
+  const dir = mkdtempSync(join(tmpdir(), 'ledger-merge-'));
+  try {
+    const files = ['current', 'base', 'other'].map((n) => join(dir, n));
+    writeFileSync(files[0], current);
+    writeFileSync(files[1], base);
+    writeFileSync(files[2], other);
+    const r = spawnSync('git', ['merge-file', '-p', '--quiet', '-L', labels[0], '-L', labels[1], '-L', labels[2], ...files], {
+      cwd: dir,
+      encoding: 'utf8',
+      maxBuffer: 1 << 28
+    });
+    if (r.status === null || r.status < 0 || r.status > 127) throw new Error(`git merge-file failed: ${r.stderr}`);
+    return { text: r.stdout, conflicts: (r.stdout.match(/^<<<<<<< /gm) || []).length };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Applies the ledger to the branch side, and to the merge base only the entries that applied (or
+ * were already in place) on the branch side. A swept block the branch left as written then merges
+ * cleanly; a swept block the branch edited keeps its original text in the base, so the branch's
+ * edit and the sweep's rewrite still meet as a conflict.
+ */
+function normalise(branchText, baseText, entries) {
+  const b = applyToText(branchText, entries);
+  const kept = new Set(b.results.filter((r) => r.status === 'applied' || r.status === 'already').map((r) => r.e));
+  const m = applyToText(baseText, entries, (e) => kept.has(e));
+  return { branch: b.text, base: m.text, results: b.results };
+}
+
+const lineOf = (r) => (r.status === 'applied' || r.status === 'already' ? r.pos + 1 : (r.e.line ?? '?'));
+
+// ── Resolve ──────────────────────────────────────────────────────────────────
+function resolveMode(opts) {
+  const args = [...(opts.ledger ?? []), ...opts.paths];
+  const ledgers = args.filter((a) => a.endsWith('.json'));
+  const paths = args.filter((a) => !a.endsWith('.json'));
+  if (!ledgers.length || !paths.length) throw new UsageError('resolve needs --ledger <file.json...> <path...>');
+  const entries = loadLedgers(ledgers);
+  const top = toplevel();
+  const gitDir = git(top, ['rev-parse', '--absolute-git-dir']).trim();
+  const picking = ['rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD'].some((f) => existsSync(join(gitDir, f)));
+  // In a rebase or cherry-pick, stage 2 is the upstream being built on and stage 3 the branch commit.
+  const [branchStage, upstreamStage] = picking ? [3, 2] : [2, 3];
+  let failed = 0;
+  for (const arg of paths) {
+    const path = relative(top, resolve(process.cwd(), arg)).split(sep).join('/');
+    const stages = new Set(
+      git(top, ['ls-files', '-u', '-z', '--', path])
+        .split('\0')
+        .filter(Boolean)
+        .map((l) => Number(/^\d+ [0-9a-f]+ (\d)\t/.exec(l)?.[1]))
+    );
+    if (![1, 2, 3].every((s) => stages.has(s))) {
+      console.log(`not-resolved ${path}: no three-stage conflict (stages: ${[...stages].sort().join(',') || 'none'})`);
+      failed++;
+      continue;
+    }
+    const group = entries.filter((e) => e.path === path);
+    if (!group.length) {
+      console.log(`not-resolved ${path}: the ledgers hold no entry for it`);
+      failed++;
+      continue;
+    }
+    const blob = (s) => git(top, ['show', `:${s}:${path}`]);
+    const base = blob(1);
+    const branch = blob(branchStage);
+    const upstream = blob(upstreamStage);
+    const n = normalise(branch, base, group);
+    for (const r of n.results) console.log(`  ${r.status.padEnd(12)} ${path}:${lineOf(r)} (${r.e.plan}) on the branch side`);
+    let proofFailed = false;
+    for (const [side, before, after] of [
+      ['branch side', branch, n.branch],
+      ['merge base', base, n.base]
+    ]) {
+      if (before === after) continue;
+      const proof = commentsOnlyPair(path, before, after);
+      if (!proof.ok) {
+        console.log(`not-resolved ${path}: the ledger changed more than comments on the ${side}: ${proof.detail}`);
+        proofFailed = true;
+      }
+    }
+    if (proofFailed) {
+      failed++;
+      continue;
+    }
+    const merged = mergeFile(n.branch, n.base, upstream, [
+      `branch (stage ${branchStage}, ledger applied)`,
+      'merge base (ledger applied)',
+      `upstream (stage ${upstreamStage})`
+    ]);
+    writeFileSync(join(top, path), merged.text);
+    if (merged.conflicts === 0) {
+      git(top, ['add', '--', path]);
+      console.log(`resolved     ${path}: merged cleanly and staged`);
+    } else {
+      console.log(`conflict     ${path}: ${merged.conflicts} conflict hunk(s) remain, marked and not staged`);
+      failed++;
+    }
+  }
+  return failed ? 1 : 0;
+}
+
+// ── Simulate ─────────────────────────────────────────────────────────────────
+function simulateMode(opts) {
+  if (!opts.ledger || !opts.branch) throw new UsageError('simulate needs --ledger <file...> and --branch <ref>');
+  const entries = loadLedgers(opts.ledger);
+  const top = toplevel();
+  for (const ref of opts.branch) verifyRef(top, ref, '--branch');
+  const byPath = groupByPath(entries);
+  const tsv = [];
+  for (const ref of opts.branch) {
+    const mb = git(top, ['merge-base', 'HEAD', ref]).trim();
+    const changed = new Set(git(top, ['diff', '--name-only', '--no-renames', '-z', mb, ref]).split('\0').filter(Boolean));
+    const blob = (r, p) => {
+      try {
+        return git(top, ['show', `${r}:${p}`]);
+      } catch {
+        return null;
+      }
+    };
+    const rows = [];
+    for (const [path, group] of byPath) {
+      if (!changed.has(path)) continue;
+      const br = blob(ref, path);
+      const base = blob(mb, path);
+      const head = blob('HEAD', path);
+      if (br === null || base === null || head === null) {
+        rows.push({ path, raw: 'NA', normalised: 'NA', note: 'absent on one side' });
+        continue;
+      }
+      const raw = mergeFile(br, base, head).conflicts;
+      const n = normalise(br, base, group);
+      rows.push({ path, raw, normalised: mergeFile(n.branch, n.base, head).conflicts });
+    }
+    console.log(`== ${ref} (merge base ${mb.slice(0, 9)}, HEAD ${git(top, ['rev-parse', '--short=9', 'HEAD']).trim()}) ==`);
+    if (rows.length) {
+      console.log(`${'path'.padEnd(72)} changed  raw  normalised`);
+      for (const r of rows) console.log(`${r.path.padEnd(72)} yes      ${String(r.raw).padStart(3)}  ${String(r.normalised).padStart(10)}${r.note ? `  ${r.note}` : ''}`);
+    }
+    const sum = (k) => rows.reduce((s, r) => s + (typeof r[k] === 'number' ? r[k] : 0), 0);
+    console.log(
+      `total: ${byPath.size} ledger path(s), ${rows.length} changed by the branch, raw ${sum('raw')} conflict hunk(s), normalised ${sum('normalised')}\n`
+    );
+    for (const r of rows) tsv.push([ref, r.path, 'yes', r.raw, r.normalised].join('\t'));
+  }
+  if (opts.tsv) writeFileSync(resolve(process.cwd(), opts.tsv), ['branch\tpath\tchanged\traw\tnormalised', ...tsv].join('\n') + '\n');
+  return 0;
+}
+
+// ── Verify ───────────────────────────────────────────────────────────────────
+function verifyMode(opts) {
+  for (const k of ['ledger', 'base', 'head']) if (!opts[k]) throw new UsageError(`verify needs --${k}`);
+  const entries = loadLedgers(opts.ledger);
+  const top = toplevel();
+  verifyRef(top, opts.base, '--base');
+  verifyRef(top, opts.head, '--head');
+  const paths = [...groupByPath(entries).keys()];
+  if (!paths.length) {
+    console.log('verify: the ledgers hold no entry; nothing is verified');
+    return 1;
+  }
+  const scratch = mkdtempSync(join(tmpdir(), 'ledger-verify-'));
+  try {
+    let tar;
+    try {
+      tar = gitBuffer(top, ['archive', '--format=tar', opts.base, '--', ...paths]);
+    } catch (err) {
+      console.log(`verify: git archive ${opts.base} failed: ${String(err.stderr || err.message).trim()}`);
+      return 1;
+    }
+    execFileSync('tar', ['-x', '-C', scratch], { input: tar, maxBuffer: 1 << 28 });
+    const log = [];
+    const { counts, reverted } = replayTree({ entries, root: scratch, apply: true, log: (l) => log.push(l) });
+    for (const l of log) if (!l.startsWith('applied')) console.log(l);
+    let mismatch = 0;
+    for (const p of paths) {
+      const got = existsSync(join(scratch, p)) ? readFileSync(join(scratch, p)) : null;
+      let want = null;
+      try {
+        want = gitBuffer(top, ['show', `${opts.head}:${p}`]);
+      } catch {
+        want = null;
+      }
+      if (!got || !want || !got.equals(want)) {
+        mismatch++;
+        console.log(`MISMATCH     ${p}${want ? '' : ` (absent at ${opts.head})`}`);
+      }
+    }
+    const notApplied = entries.length - counts.applied;
+    console.log(
+      `\nverify ${opts.base}..${opts.head}: ${entries.length} entries in ${paths.length} file(s); ${STATUSES.map((s) => `${s} ${counts[s]}`).join(', ')}; ` +
+        `${paths.length - mismatch} identical, ${mismatch} mismatched${reverted.length ? `, ${reverted.length} reverted` : ''}`
+    );
+    const ok = notApplied === 0 && mismatch === 0 && reverted.length === 0;
+    console.log(ok ? 'verify: OK' : 'verify: FAILED');
+    return ok ? 0 : 1;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 // ── Self-test ────────────────────────────────────────────────────────────────
-const SELF_TEST_GROUPS = ['extract', 'replay'];
+const SELF_TEST_GROUPS = ['extract', 'replay', 'simulate', 'resolve', 'verify'];
 
 const CRLF_BASE = '// CRLF file (D-04)\r\nexport const s = 1;\r\n';
 const CRLF_HEAD = '// CRLF file\r\nexport const s = 1;\r\n';
@@ -449,6 +658,7 @@ function selfTest(onlyArg) {
   const ledgerFile = join(dir, 'ledger.json');
   const readLedger = (f = ledgerFile) => JSON.parse(readFileSync(f, 'utf8'));
   const show = (ref, p) => gOk(['show', `${ref}:${p}`]);
+  const read = (p) => readFileSync(join(repo, p), 'utf8');
 
   try {
     // The throwaway repository: base, branches from the base, then the sweep on main.
@@ -642,6 +852,120 @@ function selfTest(onlyArg) {
         );
       }
     }
+
+    const MAIN = 'apps/demo/main.ts';
+    const unmerged = () => gOk(['diff', '--name-only', '--diff-filter=U']).trim();
+    const expectedNext = show('sweep', MAIN).replace('export const a = 1;\n', 'export const a = 10;\n');
+
+    if (want('simulate')) {
+      // HEAD is main, the sweep; the branches fork at the base.
+      const tsv = join(dir, 'simulate.tsv');
+      const s = tool(['simulate', '--ledger', ledgerFile, '--branch', 'br-next', '--branch', 'br-same', '--branch', 'br-none', '--tsv', tsv]);
+      check(s.status === 0 && existsSync(tsv), 'simulate over three branches exits 0 and writes the TSV', `exit ${s.status}: ${s.stdout}${s.stderr}`);
+      const rows = existsSync(tsv)
+        ? readFileSync(tsv, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .slice(1)
+            .map((l) => l.split('\t'))
+            .map(([branch, path, changed, raw, normalised]) => ({ branch, path, changed, raw: Number(raw), normalised: Number(normalised) }))
+        : [];
+      const row = (b) => rows.filter((r) => r.branch === b);
+      const next = row('br-next');
+      check(
+        next.length === 1 && next[0].path === MAIN && next[0].changed === 'yes' && next[0].raw > 0 && next[0].normalised === 0,
+        'simulate: code edited next to a swept comment gives raw conflicts > 0 and normalised 0',
+        JSON.stringify(next)
+      );
+      const same = row('br-same');
+      check(
+        same.length === 1 && same[0].path === MAIN && same[0].raw === 1 && same[0].normalised === 1,
+        'simulate: the swept comment edited on the branch gives one normalised conflict',
+        JSON.stringify(same)
+      );
+      check(row('br-none').length === 0, 'simulate: a branch that changed no ledger path gives no row', JSON.stringify(row('br-none')));
+      check(/total/i.test(s.stdout), 'simulate prints totals');
+      const e = join(dir, 'empty.json');
+      writeFileSync(e, '[]\n');
+      const s0 = tool(['simulate', '--ledger', e, '--branch', 'br-next']);
+      check(s0.status === 0 && !/apps\/demo/.test(s0.stdout), 'simulate with an empty ledger gives zero rows', `exit ${s0.status}: ${s0.stdout}`);
+      check(gOk(['status', '--porcelain']) === '' && gOk(['rev-parse', '--abbrev-ref', 'HEAD']).trim() === 'main', 'simulate writes nothing into the repository');
+    }
+
+    if (want('resolve')) {
+      gOk(['branch', 'br-next-merge', 'br-next']);
+      // Rebase: the branch edited code next to a swept comment.
+      gOk(['checkout', '-q', 'br-next']);
+      const rb = g(['rebase', 'main']);
+      check(rb.status !== 0 && unmerged() === MAIN, 'rebasing the branch that edited code next to a swept comment stops on a conflict', `exit ${rb.status}, unmerged ${unmerged()}`);
+      const rs = tool(['resolve', '--ledger', ledgerFile, MAIN]);
+      check(
+        rs.status === 0 && read(MAIN) === expectedNext && unmerged() === '' && !read(MAIN).includes('<<<<<<<'),
+        'resolve writes the clean merge at a rebase stop and stages it',
+        `exit ${rs.status}: ${rs.stdout}${rs.stderr}`
+      );
+      const cont = g(['rebase', '--continue']);
+      check(cont.status === 0 && show('HEAD', MAIN) === expectedNext, 'the rebase continues to the expected content', `exit ${cont.status}: ${cont.stderr}`);
+      if (cont.status !== 0) g(['rebase', '--abort']);
+
+      // Merge: the same branch merging the sweep in (stages 2 and 3 the other way round).
+      gOk(['checkout', '-q', 'br-next-merge']);
+      const mg = g(['merge', '--no-edit', 'main']);
+      check(mg.status !== 0 && unmerged() === MAIN, 'merging the sweep into that branch stops on a conflict', `exit ${mg.status}`);
+      const rm = tool(['resolve', '--ledger', ledgerFile, MAIN]);
+      check(rm.status === 0 && read(MAIN) === expectedNext && unmerged() === '', 'resolve writes the clean merge at a merge stop and stages it', `exit ${rm.status}: ${rm.stdout}${rm.stderr}`);
+      if (unmerged() === '') gOk(['commit', '-q', '--no-edit']);
+      else g(['merge', '--abort']);
+
+      // Rebase: the branch edited the swept comment itself, a genuine conflict.
+      gOk(['checkout', '-q', 'br-same']);
+      const rb2 = g(['rebase', 'main']);
+      check(rb2.status !== 0 && unmerged() === MAIN, 'rebasing the branch that edited the swept comment stops on a conflict', `exit ${rb2.status}`);
+      const rs2 = tool(['resolve', '--ledger', ledgerFile, MAIN]);
+      const marked = read(MAIN);
+      check(
+        rs2.status === 1 &&
+          unmerged() === MAIN &&
+          marked.includes('<<<<<<<') &&
+          marked.includes('// Demo module, edited on the branch (D-08).') &&
+          marked.includes('// Demo module.') &&
+          marked.includes(' * Builds the value.\n') &&
+          !marked.includes('123-04-PLAN.md'),
+        'resolve leaves the genuine conflict marked, unstaged, exit 1, with the other entries applied',
+        `exit ${rs2.status}: ${rs2.stdout}${rs2.stderr}\n${marked}`
+      );
+      g(['rebase', '--abort']);
+
+      // A branch that left the swept comments alone rebases without a stop.
+      gOk(['checkout', '-q', 'br-none']);
+      const rb3 = g(['rebase', 'main']);
+      check(rb3.status === 0, 'the branch that left the swept comments alone rebases cleanly', `exit ${rb3.status}`);
+      if (rb3.status !== 0) g(['rebase', '--abort']);
+      gOk(['checkout', '-q', 'main']);
+
+      const outside = tool(['resolve', '--ledger', ledgerFile, MAIN]);
+      check(outside.status === 1, 'resolve on a path with no conflict stop exits 1', `exit ${outside.status}: ${outside.stdout}`);
+    }
+
+    if (want('verify')) {
+      const v = tool(['verify', '--ledger', ledgerFile, '--base', 'base', '--head', 'sweep']);
+      check(v.status === 0, 'verify passes for the sweep commit', `exit ${v.status}: ${v.stdout}${v.stderr}`);
+      if (extracted) {
+        const tNew = readLedger();
+        tNew.find((x) => x.path === 'apps/demo/multi.ts').new = ['// first, tampered'];
+        const fNew = join(dir, 'tampered-new.json');
+        writeFileSync(fNew, JSON.stringify(tNew, null, 2));
+        const v1 = tool(['verify', '--ledger', fNew, '--base', 'base', '--head', 'sweep']);
+        check(v1.status === 1 && /MISMATCH\s+apps\/demo\/multi\.ts/.test(v1.stdout), 'verify fails after one entry\'s new lines are tampered with', `exit ${v1.status}: ${v1.stdout}`);
+        const tOld = readLedger();
+        tOld.find((x) => x.path === 'apps/demo/crlf.ts').old = ['// CRLF file (D-44)'];
+        const fOld = join(dir, 'tampered-old.json');
+        writeFileSync(fOld, JSON.stringify(tOld, null, 2));
+        const v2 = tool(['verify', '--ledger', fOld, '--base', 'base', '--head', 'sweep']);
+        check(v2.status === 1 && /drifted\s+apps\/demo\/crlf\.ts/.test(v2.stdout), 'verify fails when an entry does not apply to the base', `exit ${v2.status}: ${v2.stdout}`);
+      }
+      check(gOk(['status', '--porcelain']) === '' && gOk(['worktree', 'list']).trim().split('\n').length === 1, 'verify leaves the repository clean and adds no worktree');
+    }
   } catch (err) {
     failures.push(`self-test harness: ${err && err.stack}`);
   } finally {
@@ -690,7 +1014,10 @@ function main(argv) {
     }
     if (mode === 'extract') return extractMode(parseArgs(rest, { base: 'value', head: 'value', plan: 'value', out: 'value' }));
     if (mode === 'replay') return replayMode(parseArgs(rest, { ledger: 'list', root: 'value', apply: 'bool' }));
-    throw new UsageError('give extract, replay or --self-test');
+    if (mode === 'resolve') return resolveMode(parseArgs(rest, { ledger: 'list' }));
+    if (mode === 'simulate') return simulateMode(parseArgs(rest, { ledger: 'list', branch: 'multi', tsv: 'value' }));
+    if (mode === 'verify') return verifyMode(parseArgs(rest, { ledger: 'list', base: 'value', head: 'value' }));
+    throw new UsageError('give extract, replay, resolve, simulate, verify or --self-test');
   } catch (err) {
     if (err instanceof UsageError) {
       console.error(`ledger: ${err.message}`);
