@@ -21,6 +21,7 @@ import {
   projectDefaultLocaleHandle
 } from '#lib/server/i18n/projectDefaultLocale.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
+import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';
 import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
 import { createInFlightCounter, registerShutdownLog } from '#lib/server/shutdown/shutdownLog.ts';
 import { missingRequiredEnv } from '#lib/server/startup/requiredEnv.ts';
@@ -53,11 +54,6 @@ if (logLevelProblem) {
 for (const problem of analyticsConfigProblems) {
   log.error('The analytics configuration is unusable; no analytics events are sent.', { ...problem });
 }
-
-// The project id this server queries, published on the HTML root so a caller can observe it.
-// The value is already public: it carries the `PUBLIC_` prefix and ships in the client bundle. Publish no other variable here, and read this one only through `constants`.
-// `.trim().toLowerCase()` is the adapter's whole normalisation, so this equals the id every query is scoped by. The adapter's resolver is not called because it throws on an unusable value, which would turn every page render into a 500; such a value reaches the document as the empty string, which reads as a mismatch.
-const SERVED_PROJECT_ID = constants.PUBLIC_PROJECT_ID.trim().toLowerCase();
 
 /** The requests this server is handling, read by the line it writes as it exits. */
 const inFlight = createInFlightCounter();
@@ -107,8 +103,19 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
 };
 
 /**
+ * Fill the placeholders of the HTML root.
+ * The request's project is published there so the E2E preflight can compare it with the project the suite seeds. A project id is public; no other value may be published there.
+ * @param html - A chunk of the page.
+ * @param values - The request's locale and project; a request with no project publishes the empty string.
+ * @returns The chunk with `%lang%` and `%projectId%` replaced.
+ */
+function renderHtmlRoot(html: string, values: { lang: string; projectId: string | undefined }): string {
+  return html.replace('%lang%', values.lang).replace('%projectId%', values.projectId ?? '');
+}
+
+/**
  * Paraglide i18n middleware handler.
- * Sets `currentLocale` on `event.locals` and replaces `%lang%` and `%projectId%` in the HTML.
+ * Sets `currentLocale` on `event.locals` and replaces `%lang%` and `%projectId%` in the HTML, the latter with the request's project.
  * `app.html` declares both placeholders above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers both.
  * The request is resolved as it arrived: the `reroute` hook of `hooks.ts` already routes a localized path, and SvelteKit does not let a handler replace `event.request`.
  */
@@ -116,7 +123,7 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
   paraglideMiddleware(event.request, ({ locale }) => {
     event.locals.currentLocale = locale;
     return resolve(event, {
-      transformPageChunk: ({ html }) => html.replace('%lang%', locale).replace('%projectId%', SERVED_PROJECT_ID)
+      transformPageChunk: ({ html }) => renderHtmlRoot(html, { lang: locale, projectId: event.locals.projectId })
     });
   });
 
@@ -161,6 +168,7 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
   inFlightHandle,
+  projectResolutionHandle,
   basePrefixRedirectHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
