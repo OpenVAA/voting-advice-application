@@ -4,18 +4,18 @@
  * WHAT THIS MEASURES. The requirement behind this probe is that a `default`-seeded database render, in the running voter app, (a) a non-empty parties/organizations list and
  * (b) an entity-tab set that INCLUDES candidates. This probe asserts both halves against whatever dataset is currently seeded, so the before/after is MEASURED rather than remembered: two exit codes and two screenshots instead of two claims in prose.
  *
- * ⚠ THIS IS NOT THE STANDING REGRESSION GUARD. The standing guard is the anon-client assertion in `packages/dev-seed/tests/integration/default-template.integration.test.ts` (a deliberate decision). That decision explicitly REJECTED a gate-suite Playwright spec that seeds `default` mid-suite, for two reasons — shared-database contamination and cardinal-gate risk. Neither reaches this file: it seeds nothing (the seed is an out-of-band pre-step) and it never runs in the gate (every test here is `@probe`-tagged and the root `test:e2e` script appends `--grep-invert @probe`). If you are reading this as a second standing guard, that reading is wrong.
+ * ⚠ THIS IS NOT THE STANDING REGRESSION GUARD. The standing guard is the anon-client assertion in `packages/dev-seed/tests/integration/default-template.integration.test.ts` (chosen deliberately). A gate-suite Playwright spec that seeds `default` mid-suite is ruled out for two reasons — shared-database contamination and cardinal-gate risk. Neither reaches this file: it seeds nothing (the seed is an out-of-band pre-step) and it never runs in the gate (every test here is `@probe`-tagged and the root `test:e2e` script appends `--grep-invert @probe`). If you are reading this as a second standing guard, that reading is wrong.
  *
  * ## Probe convention. OUTSIDE the perm serial chain and outside the cardinal gate
  * suite: seeded out-of-band, run one at a time, every test tagged `@probe`.
  *
- * ⚠ This is now the LAST probe. A validation audit (2026-08-25) deleted the five siblings — `video`, `questionInfo`, `popupNotice`, `orgMatching`, `numberScale` — after establishing that every fixture each one proved is consumed by a gate spec (`perm-question-video`, `perm-interactive-info`, `perm-show-feedback-survey`, `perm-org-matching`, `voter-journey`), so they carried no coverage the gate did not already carry. This file survives because its coverage is unique in a way theirs was not: its assertions are duplicated by `voter-journey.spec.ts`, but its DATASET — the `default` template — is seeded by no gate project at all, and the decision quoted above deliberately keeps it that way.
+ * ⚠ Why a probe and not a gate spec: its assertions are duplicated by `voter-journey.spec.ts`, but its DATASET — the `default` template — is seeded by no gate project at all, and the choice above deliberately keeps it that way. That dataset is the coverage only this file carries.
  *
  * ## SEED (out-of-band pre-step)
  *
  *   yarn db:reset-with-data
  *
- * That is the DEFAULT template (`db:reset` + `db:seed --template default`) — NOT `e2e/base`, which is what the gate suite's own data-setup projects install. The two datasets cannot coexist, which is exactly why this file is excluded from the gate and why `145-08` runs `yarn db:reset` before the cardinal suite.
+ * That is the DEFAULT template (`db:reset` + `db:seed --template default`) — NOT `e2e/base`, which is what the gate suite's own data-setup projects install. The two datasets cannot coexist, which is exactly why this file is excluded from the gate, and why the cardinal suite needs a `yarn db:reset` after it.
  *
  * ⚠ Do NOT run `yarn test:unit` between the seed and this probe: the dev-seed integration test rewrites the full default template to the live database and has no teardown, so it would overwrite the state being measured.
  *
@@ -23,18 +23,18 @@
  *
  *   GSD_145_HALF=before yarn test:e2e:probes defaultTemplateResults
  *
- * `GSD_145_HALF` names the half being measured and is encoded into the screenshot filenames, so the pre-fix run writes `app-before-*.png` and the post-fix run (`145-05`) writes `app-after-*.png` from the same source with no edit.
+ * `GSD_145_HALF` names the half being measured and is encoded into the screenshot filenames, so a `before` run writes `app-before-*.png` and an `after` run writes `app-after-*.png` from the same source with no edit.
  *
  * ## WHY THE WALK IS WARM-PATH-ONLY
  *
- * Both tests reach the results screen through the voter journey fixture — Home → intro → elections → constituencies → questions → results — and never by pointing the browser straight at the results URL. A session-less direct entry reproduces an uncaught `Cannot use cookies.set(...) after the response has been generated` in `apps/frontend/src/lib/supabase/server.ts`, which kills the Vite dev server and with it the measurement session (a known pitfall, filed as a standing todo and deliberately not fixed here).
+ * Both tests reach the results screen through the voter journey fixture — Home → intro → elections → constituencies → questions → results — and never by pointing the browser straight at the results URL. A session-less direct entry reproduces an uncaught `Cannot use cookies.set(...) after the response has been generated` in `apps/frontend/src/lib/supabase/server.ts`, which kills the Vite dev server and with it the measurement session (a known open defect, deliberately not worked around here).
  *
  * ## LOCAL SURFACE
  *
  * Everything this probe needs beyond the existing fixtures is written HERE: `captureHalf`, `walkToResults` and `readRenderedEntityTabs`. Nothing under `tests/tests/fixtures/`, `tests/tests/helpers/` or `tests/tests/utils/` is modified — those are gate surfaces, and a probe-only need must not become gate-suite risk.
  *
  * The walk takes the FIRST constituency option the selector offers, because that is what the shared journey fixture does and changing it would mean editing a gate surface. MEASURED, not assumed: on the default template that resolves to
- * **Pirkanmaa** (`c_05`) — the results header reads `8 parties in constituency Pirkanmaa` in `app-before-parties.png` / `app-before-tabs.png`. That happens to be exactly the constituency the nominating decision names (48 candidates, the smallest count, so a wrong number is visible at a glance), so the probe lands on that surface without the spec having to steer for it.
+ * **Pirkanmaa** (`c_05`) — the results header reads `8 parties in constituency Pirkanmaa` in `app-before-parties.png` / `app-before-tabs.png`. That happens to be the constituency with the smallest candidate count (48, so a wrong number is visible at a glance), so the probe lands on that surface without the spec having to steer for it.
  */
 
 import fs from 'fs';

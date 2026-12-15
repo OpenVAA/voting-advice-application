@@ -1,0 +1,4 @@
+tests/tests/specs/visual/visual-regression.spec.ts
+tests/tests/specs/voter/voter-nominations.spec.ts
+tests/tests/utils/selectElection.ts
+tests/tests/utils/voterIntro.ts

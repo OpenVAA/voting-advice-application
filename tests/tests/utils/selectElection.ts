@@ -51,7 +51,7 @@ export async function selectElectionByName(page: Page, name: RegExp | string): P
  * Focusing the app's OWN target is idempotent: a late rAF sets the same element, so the outcome is identical whether it already ran, runs during, or runs after.
  * Both paths therefore end with the heading focused and the option button not.
  *
- * The product's focus reset is deliberately left alone: it is NAVA11Y-02, and moving focus to the page heading after navigation is correct accessibility behaviour, not a bug to trade away for a stable screenshot.
+ * The product's focus reset is deliberately left alone: moving focus to the page heading after navigation is correct accessibility behaviour, not a bug to trade away for a stable screenshot.
  */
 async function settleNavigationFocus(page: Page): Promise<void> {
   const focused = await page.evaluate(

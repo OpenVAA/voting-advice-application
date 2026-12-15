@@ -1,14 +1,14 @@
 /**
  * Fixed committed TEST-ONLY key pair for bank-auth (Idura OIDC) E2E tests.
  *
- * SECURITY — TEST-ONLY KEYS (threat T-122-01, Spoofing):
+ * SECURITY — TEST-ONLY KEYS (Spoofing):
  *   These RSA JWKs are committed plaintext in the repository purely so the SAME keys are shared by three test-side processes:
  *     1. the Playwright worker (builds synthetic id_tokens via `buildTestIdToken`),
  *     2. the served Edge Function (`IDENTITY_PROVIDER_DECRYPTION_JWKS` = `encPrivJwk`),
  *     3. the mock OIDC issuer (serves `sigPubJwk` at its JWKS endpoint).
- *   This eliminates per-run key propagation — the #1 source of bank-auth flake (RESEARCH A2 / Open-Q3, the determinism-preferred path over per-run `jose.generateKeyPair`). They MUST NEVER be used by any non-test environment; production decryption/signing keys come from real env/secrets and are never this committed pair. Reusing these in prod would enable id_token spoofing.
+ *   This eliminates per-run key propagation — the #1 source of bank-auth flake (committed keys are the deterministic alternative to a per-run `jose.generateKeyPair`). They MUST NEVER be used by any non-test environment; production decryption/signing keys come from real env/secrets and are never this committed pair. Reusing these in prod would enable id_token spoofing.
  *
- * Key contract (mirrors the prior in-spec `generateTestKeys`):
+ * Key contract:
  *   - encryption: RSA-OAEP-256, kid `test-enc-1`, use `enc`
  *   - signing:    RS256,        kid `test-sig-1`, use `sig`
  *

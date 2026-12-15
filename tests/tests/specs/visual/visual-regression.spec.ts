@@ -56,7 +56,7 @@ import type { Page } from '@playwright/test';
  * - A valid `src` -> `check` returns `true` -> passes, correctly.
  *
  * That uncovered middle case is handed to `guardThirdPartyFonts` below, which asserts /fonts/inter.css returned 200 — which is what makes a wrong vendored path fail by name rather than as a whole-page diff.
- * Demonstrated in BOTH directions by the F2-BOGUS-RED and F3-BOGUS-GREEN control rows.
+ * Demonstrated in BOTH directions by planted controls, one expected red and one expected green.
  */
 async function settleFonts(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
