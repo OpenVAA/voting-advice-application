@@ -76,7 +76,7 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
   }
 </script>
 
-<!-- bind: keep — Pattern 2: Select.selected is $bindable('') -->
+<!-- bind: keep — Select.selected is $bindable('') -->
 <Select
   label={effectiveLabel}
   options={sort(group.constituencies).map((c) => ({ id: c.id, label: c.name }))}

@@ -69,7 +69,7 @@ class SettingsOverlay<TMerged, TOverlay = TMerged> implements SettingsOverlayApi
 
   push = (overlay: TOverlay): (() => void) => {
     const id = ++this.#nextId;
-    // CRITICAL (Pattern 3 / L-2): push() is typically called from inside a $effect body (via use()). The spread `[...slots, ...]` READS `#slots`, which would establish a reactive dependency, and the assignment WRITES `#slots`, creating an immediate effect_update_depth_exceeded loop AND silently disabling the global effect scheduler. `untrack` breaks the read-side of the cycle.
+    // CRITICAL: push() is typically called from inside a $effect body (via use()). The spread `[...slots, ...]` READS `#slots`, which would establish a reactive dependency, and the assignment WRITES `#slots`, creating an immediate effect_update_depth_exceeded loop AND silently disabling the global effect scheduler. `untrack` breaks the read-side of the cycle.
     untrack(() => {
       this.#slots = [...this.#slots, { id, overlay }];
     });

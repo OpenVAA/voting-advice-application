@@ -224,7 +224,7 @@ export class ContestantContextProvider implements ContestantContext {
 
   #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));
 
-  // The selected elections and constituencies, and the question lists below them, are `$state` mirrors written by one `$effect`, so a consumer that reads `ctx.X` sees every update (CLAUDE.md § Context Destructuring Rule).
+  // The selected elections and constituencies, and the question lists below them, are `$state` mirrors written by one `$effect`, so a consumer that reads `ctx.X` sees every update (the Context Destructuring Rule of CLAUDE.md).
   #selectedElections = $state<Array<Election>>([]);
   #selectedConstituencies = $state<Array<Constituency>>([]);
   // Whether the entity has nominations and the data root holds elections, but none of the nominations names one of them: the entity is then asked no question, as the server's gates read it, and is not left waiting for lists that never come.

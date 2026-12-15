@@ -54,7 +54,7 @@
 <Alert bind:this={alertRef} title={t('privacy.title')} data-testid="feedback-popup" {...restProps}>
   <div class="justify-self-stretch">
     <h3 class="mb-lg mt-0 text-center">{t('feedback.popupTitle')}</h3>
-    <!-- bind: keep — Pattern 2: Feedback.canSubmit/status are $bindable; bind:this single ref to feedbackRef -->
+    <!-- bind: keep — Feedback.canSubmit/status are $bindable; bind:this single ref to feedbackRef -->
     <Feedback
       {onSent}
       bind:canSubmit

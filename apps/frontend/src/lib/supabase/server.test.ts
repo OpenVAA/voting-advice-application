@@ -5,11 +5,11 @@ import { resolveSupabaseCookiePrefix } from './universal';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**
- * The two halves of the SSR-payload safety property (CR-03).
+ * The two halves of the SSR-payload safety property.
  *
- * `routes/+layout.server.ts` and `routes/(voters)/(located)/+layout.server.ts` publish the request's Supabase auth cookies into the HTML of EVERY page in the application, public voter routes included. Two claims make that acceptable, and until this spec neither was checked anywhere:
+ * `routes/+layout.server.ts` and `routes/(voters)/(located)/+layout.server.ts` publish the request's Supabase auth cookies into the HTML of EVERY page in the application, public voter routes included. Two claims make that acceptable, and this spec checks both:
  *
- * 1. **The forwarded cookies are already readable by client JavaScript.** That was a transitive dependency on `@supabase/ssr`'s `DEFAULT_COOKIE_OPTIONS`; `createSupabaseCookieAdapter` now pins `httpOnly: false` after the spread, and the first case below writes a cookie whose incoming options say `httpOnly: true` to prove the pin overrides rather than merges.
+ * 1. **The forwarded cookies are already readable by client JavaScript.** Rather than depend transitively on `@supabase/ssr`'s `DEFAULT_COOKIE_OPTIONS`, `createSupabaseCookieAdapter` pins `httpOnly: false` after the spread, and the first case below writes a cookie whose incoming options say `httpOnly: true` to prove the pin overrides rather than merges.
  * 2. **The filter forwards ONLY those cookies.** A bare `sb-` prefix match would sweep in any future application cookie whose name happens to start with those three characters; the second group asserts the prefix is the whole storage key the client actually uses.
  */
 
