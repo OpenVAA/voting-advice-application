@@ -147,6 +147,7 @@ export { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
 export {
   PERM_BRANDING_CUSTOMIZATION,
   PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_POSTER_ALT,
   PERM_BRANDING_THEME,
   permBrandingTemplate
 } from './e2e/perm/perm-branding';
