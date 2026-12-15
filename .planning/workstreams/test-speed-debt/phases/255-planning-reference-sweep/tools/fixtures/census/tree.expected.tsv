@@ -1,0 +1,63 @@
+path	line	row	class	text
+apps/frontend/README.md	3	G1	markdown	phase 15
+apps/frontend/README.md	3	G4	markdown	D-61
+apps/frontend/README.md	3	G5	markdown	§
+apps/frontend/src/lib/Sample.svelte	2	G1	comment	phase 13
+apps/frontend/src/lib/Sample.svelte	3	G4	non-comment	D-21
+apps/frontend/src/lib/Sample.svelte	6	G4	comment	D-22
+apps/frontend/src/lib/Sample.svelte	7	G4	non-comment	D-23
+apps/frontend/src/lib/components/input/parts/reorder.ts	1	E5	allowlisted	item 2
+apps/frontend/src/lib/sample.ts	2	G1	comment	phase 12
+apps/frontend/src/lib/sample.ts	3	G2	comment	spike 7
+apps/frontend/src/lib/sample.ts	4	G3	comment	D-12-03
+apps/frontend/src/lib/sample.ts	5	G4	comment	D-08
+apps/frontend/src/lib/sample.ts	6	G5	comment	§
+apps/frontend/src/lib/sample.ts	7	G6	comment	.planning/
+apps/frontend/src/lib/sample.ts	8	G7	comment	plan 3-2
+apps/frontend/src/lib/sample.ts	9	G8	comment	TMPL-03
+apps/frontend/src/lib/sample.ts	10	G9	comment	D-A4
+apps/frontend/src/lib/sample.ts	11	G10	comment	157.2-08
+apps/frontend/src/lib/sample.ts	12	E1	comment	158-ADMIN-BASELINE.md
+apps/frontend/src/lib/sample.ts	13	E1	comment	157.1-OVER-DISCLOSURE-AUDIT
+apps/frontend/src/lib/sample.ts	14	E2	comment	D3-C2
+apps/frontend/src/lib/sample.ts	14	E6	comment	D3
+apps/frontend/src/lib/sample.ts	15	E3	comment	D-7
+apps/frontend/src/lib/sample.ts	16	E4	comment	T-255-01
+apps/frontend/src/lib/sample.ts	17	E5	comment	finding F9
+apps/frontend/src/lib/sample.ts	18	E5	comment	correction **C-4
+apps/frontend/src/lib/sample.ts	19	E6	comment	D12b
+apps/frontend/src/lib/sample.ts	20	E7	comment	GEN-4
+apps/frontend/src/lib/sample.ts	21	E8	comment	C5(b)
+apps/frontend/src/lib/sample.ts	22	R1	report-only	v1.63
+apps/frontend/src/lib/sample.ts	24	G8	allowlisted	UTF-16
+apps/frontend/src/lib/sample.ts	24	E7	allowlisted	UTF-8
+apps/frontend/src/lib/sample.ts	25	E7	allowlisted	NET-3
+apps/frontend/src/lib/sample.ts	26	E5	comment	item 2
+apps/frontend/src/lib/sample.ts	28	G1	non-comment	phase 12
+apps/frontend/src/lib/sample.ts	28	G4	non-comment	D-08
+apps/frontend/src/lib/sample.ts	28	G8	non-comment	TMPL-03
+apps/frontend/src/lib/sample.ts	28	G10	non-comment	157.2-08
+apps/frontend/src/lib/sample.ts	29	G4	non-comment	D-12
+apps/frontend/src/lib/sample.ts	29	G8	non-comment	WR-08
+apps/frontend/src/lib/sample.ts	31	G4	non-comment	D-09
+apps/frontend/src/lib/sample.ts	33	G4	non-comment	D-10
+apps/supabase/supabase/sample.toml	1	G1	comment	phase 14
+apps/supabase/supabase/sample.toml	3	G4	non-comment	D-51
+apps/supabase/supabase/sample.toml	4	G4	comment	D-52
+apps/supabase/supabase/tests/database/99-sample.test.sql	1	G4	comment	D-31
+apps/supabase/supabase/tests/database/99-sample.test.sql	2	G4	non-comment	D-32
+apps/supabase/supabase/tests/database/99-sample.test.sql	3	G8	non-comment	TMPL-04
+apps/supabase/supabase/tests/database/99-sample.test.sql	3	G8	comment	TMPL-05
+infra/sample.yml	1	G8	comment	OPS-07
+infra/sample.yml	2	G8	non-comment	OPS-08
+infra/sample.yml	3	G8	comment	LINT-09
+packages/core/src/sample.mjs	2	G10	comment	161-04
+packages/core/src/sample.mjs	4	G10	non-comment	161-05
+packages/dev-seed/src/templates/e2e/sample.ts	1	E7	allowlisted	AA-1
+packages/dev-seed/src/templates/e2e/sample.ts	1	E7	allowlisted	CG-2
+packages/dev-seed/src/templates/e2e/sample.ts	1	E7	allowlisted	BA-1
+tests/scripts/sample.sh	3	G4	comment	D-08
+tests/scripts/sample.sh	4	G4	non-comment	D-08
+tests/scripts/sample.sh	6	G4	non-comment	D-43
+tests/scripts/sample.sh	7	G4	non-comment	D-44
+tests/scripts/sample.sh	7	G2	comment	spike 4

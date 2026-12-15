@@ -1,0 +1,1636 @@
+path	line	col	row	name	scope	class	text	reason
+apps/docs/src/routes/(content)/about/project/+page.md	37	13	R1	milestone-ver	report only	markdown	v1.0	
+apps/docs/src/routes/(content)/about/project/+page.md	41	13	R1	milestone-ver	report only	markdown	v1.0	
+apps/docs/src/routes/(content)/about/project/+page.md	45	13	R1	milestone-ver	report only	markdown	v1.0	
+apps/docs/src/routes/(content)/about/project/+page.md	49	13	R1	milestone-ver	report only	markdown	v1.0	
+apps/docs/src/routes/(content)/developers-guide/backend/authentication/+page.md	275	147	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/configuration/analytics/+page.md	94	262	G1	phase-ref	rule 3	markdown	phase 188	
+apps/docs/src/routes/(content)/developers-guide/configuration/analytics/+page.md	106	256	G1	phase-ref	rule 3	markdown	phase 188	
+apps/docs/src/routes/(content)/developers-guide/configuration/environmental-variables/+page.md	67	95	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/configuration/environmental-variables/+page.md	169	140	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/contributing/contribute/+page.md	15	112	R1	milestone-ver	report only	markdown	v1.0	
+apps/docs/src/routes/(content)/developers-guide/contributing/workflows/+page.md	7	259	G6	planning-path	rule 3	markdown	.planning/	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	15	128	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	28	148	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	28	370	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	44	756	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	140	753	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	176	152	G6	planning-path	rule 3	markdown	.planning/	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	291	372	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	295	1146	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	295	1505	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	297	658	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	309	842	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	315	198	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	322	177	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	389	196	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/+page.md	409	1161	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	56	237	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	92	366	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	167	836	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	252	200	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	334	1409	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	334	1640	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	342	279	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	343	223	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	344	147	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	345	108	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	345	358	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	358	115	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	370	58	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	374	440	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md	374	571	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/hosted-settings/+page.md	95	227	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	49	644	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	67	607	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	67	751	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	69	228	G8	task-id	rule 3	markdown	FUT-10	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	71	149	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	141	505	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	141	635	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	151	906	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	210	187	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	222	722	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	224	77	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	237	384	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	255	132	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	296	136	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	323	109	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	329	957	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	329	1092	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	329	1510	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	333	611	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	345	127	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	347	28	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	371	288	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	421	153	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	421	266	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	429	134	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	435	115	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	458	112	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	467	215	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	468	215	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md	473	52	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/development/running-the-development-environment/+page.md	7	344	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/development/running-the-development-environment/+page.md	46	853	G5	section-anchor	rule 3	markdown	§	
+apps/docs/src/routes/(content)/developers-guide/frontend/components/generated/components/input/parts/ImagePart/+page.md	39	51	E5	ruling-word	census only	markdown	criterion 2	
+apps/docs/src/routes/(content)/developers-guide/frontend/components/generated/components/input/parts/MultilingualTextPart/+page.md	44	51	E5	ruling-word	census only	markdown	criterion 2	
+apps/docs/src/routes/(content)/developers-guide/frontend/components/generated/components/input/parts/MultipleTextPart/+page.md	23	82	E5	ruling-word	census only	markdown	item 2	
+apps/docs/src/routes/(content)/developers-guide/frontend/components/generated/components/input/parts/MultipleTextPart/+page.md	63	51	E5	ruling-word	census only	markdown	criterion 2	
+apps/docs/src/routes/(content)/developers-guide/frontend/components/generated/components/input/parts/SelectMultiplePart/+page.md	56	51	E5	ruling-word	census only	markdown	criterion 2	
+apps/frontend/eslint.config.mjs	81	132	E6	decision-nodash	census only	allowlisted	D5	a guard fixture name
+apps/frontend/scripts/translation-review/applyReviewSheets.test.ts	309	78	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/applyReviewSheets.test.ts	329	48	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/applyReviewSheets.ts	10	135	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.test.ts	3	33	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.test.ts	3	218	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.test.ts	51	34	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/csv.test.ts	53	48	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/csv.ts	2	59	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.ts	2	284	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.ts	5	69	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.ts	10	70	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.ts	19	17	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/scripts/translation-review/csv.ts	37	60	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/csv.ts	37	113	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/csv.ts	45	25	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/scripts/translation-review/csv.ts	45	98	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/src/hooks.client.ts	10	61	E5	ruling-word	census only	comment	decision C3	
+apps/frontend/src/hooks.client.ts	10	81	E5	ruling-word	census only	comment	pitfall P3	
+apps/frontend/src/hooks.client.ts	10	439	E5	ruling-word	census only	comment	decision C2	
+apps/frontend/src/hooks.client.ts	18	754	E5	ruling-word	census only	comment	ruling D9	
+apps/frontend/src/hooks.client.ts	18	761	E6	decision-nodash	census only	comment	D9	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	60	E5	ruling-word	census only	comment	criterion **C6	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	78	E5	ruling-word	census only	comment	decisions **D1	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	90	E6	decision-nodash	census only	comment	D1	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	90	E8	lettered-id	census only	comment	D1(a)	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	104	E6	decision-nodash	census only	comment	D2	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	104	E8	lettered-id	census only	comment	D2(a)	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	113	E5	ruling-word	census only	comment	requirement **D11	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	6	127	E6	decision-nodash	census only	comment	D11	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	8	192	G10	phase-plan-id	rule 3	comment	157.2-01	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	8	276	G10	phase-plan-id	rule 3	comment	157.2-09	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	8	393	E1	doc-name	rule 3	comment	157.2-NEGATIVE-CONTROL-LEDGER.md	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	12	76	E6	decision-nodash	census only	comment	D2	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	16	93	G10	phase-plan-id	rule 3	comment	157.2-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	16	317	G10	phase-plan-id	rule 3	comment	157.2-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	16	341	G10	phase-plan-id	rule 3	comment	157.2-09	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	31	351	G10	phase-plan-id	rule 3	comment	157.2-09	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	50	237	E1	doc-name	rule 3	comment	157.2-REVIEW.md	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	50	254	G8	task-id	rule 3	comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	58	111	E8	lettered-id	census only	comment	C1(a)	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	100	53	E1	doc-name	rule 3	comment	157.2-RESEARCH.md	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	100	72	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	100	79	E6	decision-nodash	census only	comment	D1	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	129	16	G8	task-id	rule 3	comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	131	16	G8	task-id	rule 3	comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	133	16	G8	task-id	rule 3	comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	146	69	G10	phase-plan-id	rule 3	comment	157.2-09	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	158	50	G8	task-id	rule 3	comment	IN-02	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	229	26	G8	task-id	rule 3	non-comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	234	27	G8	task-id	rule 3	non-comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	239	26	G8	task-id	rule 3	non-comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	244	27	G8	task-id	rule 3	non-comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	249	27	G8	task-id	rule 3	non-comment	WR-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	284	84	E6	decision-nodash	census only	comment	D1	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	284	91	E6	decision-nodash	census only	comment	D4	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	284	146	G10	phase-plan-id	rule 3	comment	157.2-08	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	290	12	E6	decision-nodash	census only	non-comment	D1	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	295	12	E6	decision-nodash	census only	non-comment	D2	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	300	12	E6	decision-nodash	census only	non-comment	D3	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	305	12	E6	decision-nodash	census only	non-comment	D4	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	311	12	E6	decision-nodash	census only	non-comment	D5	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	320	27	G10	phase-plan-id	rule 3	comment	157.2-09	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	324	12	E6	decision-nodash	census only	non-comment	D1s	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	329	12	E6	decision-nodash	census only	non-comment	D2s	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	334	12	E6	decision-nodash	census only	non-comment	D3s	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	339	12	E6	decision-nodash	census only	non-comment	D4s	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	345	12	E6	decision-nodash	census only	non-comment	D5s	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	354	378	G10	phase-plan-id	rule 3	comment	157.2-09	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	504	44	E5	ruling-word	census only	non-comment	criterion C6	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	504	58	E6	decision-nodash	census only	non-comment	D1	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	504	61	E6	decision-nodash	census only	non-comment	D2	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	512	40	G10	phase-plan-id	rule 3	comment	157.2-01	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	549	100	G8	task-id	rule 3	comment	IN-02	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	589	144	G8	task-id	rule 3	comment	IN-02	
+apps/frontend/src/lib/_guards/eslint-adapter-singleton-guard.test.ts	616	155	G8	task-id	rule 3	comment	IN-02	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	56	E5	ruling-word	census only	comment	criterion 6	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	69	E5	ruling-word	census only	comment	decisions **D1	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	81	E6	decision-nodash	census only	comment	D1	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	81	E8	lettered-id	census only	comment	D1(a)	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	95	E6	decision-nodash	census only	comment	D2	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	95	E8	lettered-id	census only	comment	D2(a)	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	104	E5	ruling-word	census only	comment	requirement **D8	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	6	118	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	8	385	E1	doc-name	rule 3	comment	157.1-RESEARCH.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	8	404	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	20	167	E1	doc-name	rule 3	comment	157-NEGATIVE-CONTROL-LEDGER.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	20	199	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	22	86	E5	ruling-word	census only	comment	Decision **C5	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	24	16	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	24	258	G10	phase-plan-id	rule 3	comment	157.1-01	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	24	331	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	26	61	E1	doc-name	rule 3	comment	157.1-NEGATIVE-CONTROL-LEDGER.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	28	133	E1	doc-name	rule 3	comment	01-PLAN.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	28	153	E1	doc-name	rule 3	comment	07-PLAN.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	28	170	E1	doc-name	rule 3	comment	157.1-VALIDATION.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	28	290	E1	doc-name	rule 3	comment	157.1-RESEARCH.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	28	309	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	28	579	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	47	141	G7	plan-number	rule 3	comment	plans 04-06	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	54	51	E1	doc-name	rule 3	comment	157.1-RESEARCH.md	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	54	70	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	54	274	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	59	146	E5	ruling-word	census only	comment	decision A2	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	78	61	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	99	67	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	220	282	G10	phase-plan-id	rule 3	comment	157.1-03	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	290	40	E5	ruling-word	census only	non-comment	criterion 6	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	290	53	E6	decision-nodash	census only	non-comment	D1	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	290	56	E6	decision-nodash	census only	non-comment	D2	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	298	15	G10	phase-plan-id	rule 3	comment	157.1-01	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	298	69	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	334	275	G10	phase-plan-id	rule 3	comment	157.1-03	
+apps/frontend/src/lib/_guards/eslint-parse-posture-guard.test.ts	393	78	G10	phase-plan-id	rule 3	comment	157.1-07	
+apps/frontend/src/lib/_guards/eslint-store-guard.test.ts	52	39	G8	task-id	rule 3	non-comment	ASSERT-08	
+apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte	41	518	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte.test.ts	4	34	G8	task-id	rule 3	comment	CR-03	
+apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte.test.ts	4	593	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/admin/components/languageFeatures/LanguageSelector.svelte	47	21	E5	ruling-word	census only	comment	Pattern 2	
+apps/frontend/src/lib/analytics/events.schema.test.ts	551	69	E5	ruling-word	census only	non-comment	ruling 2026	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	383	8	G8	task-id	rule 3	comment	WR-04	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	406	26	G4	decision-id-bare	rule 3	comment	D-16	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	822	185	E4	threat-id	rule 3	comment	T-157.1-14	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	827	156	E5	ruling-word	census only	comment	decision A2	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	827	383	E4	threat-id	rule 3	comment	T-157-17	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	1016	101	G10	phase-plan-id	rule 3	comment	157.1-03	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	1449	8	G4	decision-id-bare	rule 3	comment	D-08	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	1449	87	G2	spike-ref	rule 3	comment	spike 030	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	1462	20	G2	spike-ref	rule 3	comment	spike 026	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	1762	28	E5	ruling-word	census only	non-comment	Question 1	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	2290	107	G10	phase-plan-id	rule 3	comment	157-04	
+apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts	2304	26	E5	ruling-word	census only	non-comment	Question 1	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	20	109	E5	ruling-word	census only	comment	decisions **C1	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	20	121	E8	lettered-id	census only	comment	C1(a)	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	20	135	E8	lettered-id	census only	comment	C2(a)	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	20	144	E5	ruling-word	census only	comment	requirement **D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	20	158	E6	decision-nodash	census only	comment	D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	22	4	E5	ruling-word	census only	comment	Ruling **D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	22	13	E6	decision-nodash	census only	comment	D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	22	186	G10	phase-plan-id	rule 3	comment	157.2-01	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	22	290	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	22	416	E1	doc-name	rule 3	comment	157.2-NEGATIVE-CONTROL-LEDGER.md	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	26	500	E5	ruling-word	census only	comment	finding D-8	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	26	508	E3	decision-1digit	rule 3	comment	D-8	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	26	516	E5	ruling-word	census only	comment	pitfall P6	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	28	951	E5	ruling-word	census only	comment	decision **C1	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	36	5	E1	doc-name	rule 3	comment	157.2-RESEARCH.md	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	36	24	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	36	201	G1	phase-ref	rule 3	comment	Phase 157	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	36	706	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	42	137	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	48	5	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	48	251	G10	phase-plan-id	rule 3	comment	157.2-03	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	48	270	G10	phase-plan-id	rule 3	comment	157.2-06	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	48	620	E4	threat-id	rule 3	comment	T-157.2-01	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	48	643	E1	doc-name	rule 3	comment	01-PLAN.md	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	50	85	E1	doc-name	rule 3	comment	157.2-NEGATIVE-CONTROL-LEDGER.md	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	77	141	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	85	157	G10	phase-plan-id	rule 3	comment	162.1-07	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	118	109	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	151	261	E5	ruling-word	census only	comment	ruling D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	151	268	E6	decision-nodash	census only	comment	D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	203	62	E6	decision-nodash	census only	non-comment	D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	204	38	G10	phase-plan-id	rule 3	comment	157.2-01	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	246	317	E5	ruling-word	census only	comment	ruling D11	
+apps/frontend/src/lib/api/adapters/supabase/supabaseAdapter.concurrency.test.ts	246	324	E6	decision-nodash	census only	comment	D11	
+apps/frontend/src/lib/api/adapters/supabase/utils/convertFilterValue.test.ts	21	36	G8	task-id	rule 3	comment	CR-05	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	7	69	E5	ruling-word	census only	comment	requirement **D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	7	83	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	7	89	E5	ruling-word	census only	comment	decisions **A2	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	7	109	E8	lettered-id	census only	comment	B1(a)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	7	131	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	9	68	E5	ruling-word	census only	comment	ruling **D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	9	77	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	9	780	E5	ruling-word	census only	comment	correction C-3	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	11	42	E5	ruling-word	census only	comment	criterion 1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	13	215	E4	threat-id	rule 3	comment	T-157-17	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	15	87	E5	ruling-word	census only	comment	correction **C-4	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	15	187	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts	87	76	E4	threat-id	rule 3	comment	T-157-17	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	13	152	E5	ruling-word	census only	comment	decision **C4	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	15	62	E5	ruling-word	census only	comment	decision **A2	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	58	63	E5	ruling-word	census only	comment	requirement **D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	58	77	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	63	75	E5	ruling-word	census only	comment	decision **C5	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	63	86	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	65	74	E5	ruling-word	census only	comment	decision **A2	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	69	88	E4	threat-id	rule 3	comment	T-157-06	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	97	63	E5	ruling-word	census only	comment	requirement **D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	97	77	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	99	152	E5	ruling-word	census only	comment	decision **C5	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	99	163	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	99	300	E5	ruling-word	census only	comment	requirement D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	99	312	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	101	49	E5	ruling-word	census only	comment	decision **A2	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	105	21	E4	threat-id	rule 3	comment	T-157-06	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	167	122	E5	ruling-word	census only	comment	decision **C5	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	167	133	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	169	41	E5	ruling-word	census only	comment	decision **B1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	182	322	G10	phase-plan-id	rule 3	comment	157.1-04	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	182	333	E7	task-1digit	census only	comment	DISC-3	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	182	426	E5	ruling-word	census only	comment	decision **B3	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.ts	182	484	G10	phase-plan-id	rule 3	comment	157.1-06	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	8	52	E5	ruling-word	census only	comment	criterion 1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	8	65	E5	ruling-word	census only	comment	decisions **B1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	8	77	E8	lettered-id	census only	comment	B1(a)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	8	111	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	8	134	E5	ruling-word	census only	comment	requirement **D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	8	148	E6	decision-nodash	census only	comment	D8	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	10	439	E5	ruling-word	census only	comment	criterion 1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	12	72	E1	doc-name	rule 3	comment	157.1-RESEARCH.md	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	12	91	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	14	51	E4	threat-id	rule 3	comment	T-157-17	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	16	15	G10	phase-plan-id	rule 3	comment	157.1-03	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	16	343	G10	phase-plan-id	rule 3	comment	157.1-01	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	16	462	E5	ruling-word	census only	comment	correction **C-4	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	16	503	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	21	191	E5	ruling-word	census only	comment	decision **E3	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	21	202	E8	lettered-id	census only	comment	E3(a)	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	125	188	E5	ruling-word	census only	comment	criterion 1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	151	6	E4	threat-id	rule 3	comment	T-157-06	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	158	6	E4	threat-id	rule 3	comment	T-157-17	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.test.ts	170	6	E5	ruling-word	census only	comment	CRITERION 1	
+apps/frontend/src/lib/api/adapters/supabase/utils/parseOutcome.type.ts	41	223	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/api/adminWriter.ts	16	56	G10	phase-plan-id	rule 3	comment	157.2-06	
+apps/frontend/src/lib/api/adminWriter.ts	18	473	G10	phase-plan-id	rule 3	comment	157.2-06	
+apps/frontend/src/lib/api/adminWriter.ts	18	517	G10	phase-plan-id	rule 3	comment	157.2-07	
+apps/frontend/src/lib/api/adminWriter.ts	20	168	G10	phase-plan-id	rule 3	comment	157.2-02	
+apps/frontend/src/lib/api/dataProvider.test.ts	7	89	G8	task-id	rule 3	comment	WR-02	
+apps/frontend/src/lib/api/dataProvider.test.ts	9	641	E5	ruling-word	census only	comment	ruling **D10	
+apps/frontend/src/lib/api/dataProvider.test.ts	9	650	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/api/dataProvider.test.ts	61	6	G8	task-id	rule 3	comment	WR-03	
+apps/frontend/src/lib/api/utils/auth/fetchJwksLeakSafe.ts	6	223	G6	planning-path	rule 3	comment	.planning/	
+apps/frontend/src/lib/api/utils/auth/fetchJwksLeakSafe.ts	6	282	E5	ruling-word	census only	comment	finding 2	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	8	74	E4	threat-id	rule 3	comment	T-157.1-03	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	8	101	E7	task-1digit	census only	comment	DISC-8	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	8	134	E1	doc-name	rule 3	comment	157.1-RESEARCH.md	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	8	153	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	10	219	E5	ruling-word	census only	comment	Requirement **D9	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	10	233	E6	decision-nodash	census only	comment	D9	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	10	253	G10	phase-plan-id	rule 3	comment	157.1-02	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	14	182	E5	ruling-word	census only	comment	question 4	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	26	170	E8	lettered-id	census only	comment	C5(b)	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	83	6	G8	task-id	rule 3	comment	WR-09	
+apps/frontend/src/lib/api/utils/isValidResult.test.ts	97	6	E4	threat-id	rule 3	comment	T-157.1-03	
+apps/frontend/src/lib/api/utils/isValidResult.ts	7	40	E5	ruling-word	census only	comment	decision **C4	
+apps/frontend/src/lib/api/utils/isValidResult.ts	21	86	E4	threat-id	rule 3	comment	T-157.1-03	
+apps/frontend/src/lib/api/utils/isValidResult.ts	21	111	E7	task-1digit	census only	comment	DISC-8	
+apps/frontend/src/lib/api/utils/isValidResult.ts	21	129	E5	ruling-word	census only	comment	requirement **D9	
+apps/frontend/src/lib/api/utils/isValidResult.ts	21	143	E6	decision-nodash	census only	comment	D9	
+apps/frontend/src/lib/api/utils/isValidResult.ts	21	159	G10	phase-plan-id	rule 3	comment	157.1-02	
+apps/frontend/src/lib/api/utils/isValidResult.ts	23	56	E1	doc-name	rule 3	comment	157.1-RESEARCH.md	
+apps/frontend/src/lib/api/utils/isValidResult.ts	23	75	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/api/utils/isValidResult.ts	23	94	E5	ruling-word	census only	comment	item 4	
+apps/frontend/src/lib/api/utils/isValidResult.ts	54	180	E4	threat-id	rule 3	comment	T-157-06	
+apps/frontend/src/lib/auth/getUserData.ts	11	33	G1	phase-ref	rule 3	comment	phase 158	
+apps/frontend/src/lib/auth/getUserData.ts	11	44	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/auth/getUserData.ts	11	48	E5	ruling-word	census only	comment	criterion 13	
+apps/frontend/src/lib/auth/getUserData.ts	29	373	E5	ruling-word	census only	comment	ruling **D10	
+apps/frontend/src/lib/auth/getUserData.ts	29	382	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte	244	35	E5	ruling-word	census only	comment	Pattern 1	
+apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte	261	29	E5	ruling-word	census only	comment	Pattern 1	
+apps/frontend/src/lib/components/constituencySelector/SingleGroupConstituencySelector.svelte	79	19	E5	ruling-word	census only	comment	Pattern 2	
+apps/frontend/src/lib/components/input/Input.svelte.test.ts	4	4	G1	phase-ref	rule 3	comment	Phase 159	
+apps/frontend/src/lib/components/input/Input.svelte.test.ts	4	15	E5	ruling-word	census only	comment	criterion 2	
+apps/frontend/src/lib/components/input/Input.svelte.test.ts	4	28	G9	decision-id-alpha	rule 3	comment	D-H2	
+apps/frontend/src/lib/components/input/parts/MultipleTextPart.svelte	20	82	E5	ruling-word	census only	allowlisted	item 2	UI copy "item 2 of 3"
+apps/frontend/src/lib/components/input/parts/MultipleTextPart.svelte	225	43	E5	ruling-word	census only	allowlisted	item 2	UI copy "item 2 of 3"
+apps/frontend/src/lib/components/input/parts/README.md	14	51	E5	ruling-word	census only	markdown	criterion 2	
+apps/frontend/src/lib/components/input/parts/SelectMultiplePart.svelte	88	55	E5	ruling-word	census only	allowlisted	item 2	UI copy "item 2 of 3"
+apps/frontend/src/lib/components/input/parts/reorder.ts	42	52	E5	ruling-word	census only	allowlisted	item 2	UI copy "item 2 of 3"
+apps/frontend/src/lib/contexts/app/tracking/batchBuilder.test.ts	215	32	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/src/lib/contexts/app/tracking/batchBuilder.test.ts	216	36	G8	task-id	rule 3	allowlisted	UTF-16	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/contexts/app/tracking/batchBuilder.test.ts	216	58	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/contexts/app/tracking/batchBuilder.ts	28	136	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/contexts/app/tracking/batchBuilder.ts	84	9	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/contexts/app/tracking/trackingService.svelte.test.ts	92	22	E5	ruling-word	census only	non-comment	question-1	
+apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts	227	193	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	2	47	G1	phase-ref	rule 3	comment	phase 159	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	2	77	G8	task-id	rule 3	comment	CMP-05	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	2	85	G2	spike-ref	rule 3	comment	spike 024	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	4	743	G1	phase-ref	rule 3	comment	Phase 117	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	6	350	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	6	426	G6	planning-path	rule 3	comment	.planning/	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	6	436	G2	spike-ref	rule 3	comment	spikes/024	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	76	71	G8	task-id	rule 3	non-comment	CMP-05	
+apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts	76	79	G2	spike-ref	rule 3	non-comment	spike 024	
+apps/frontend/src/lib/contexts/utils/persistedState.svelte.test.ts	384	44	G8	task-id	rule 3	non-comment	CR-01	
+apps/frontend/src/lib/contexts/utils/questionRollup.ts	19	684	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/lib/contexts/utils/questionRollup.ts	19	757	G6	planning-path	rule 3	comment	.planning/	
+apps/frontend/src/lib/contexts/utils/questionRollup.ts	19	767	G2	spike-ref	rule 3	comment	spikes/024	
+apps/frontend/src/lib/contexts/utils/settingsOverlay.svelte.ts	72	18	E5	ruling-word	census only	comment	Pattern 3	
+apps/frontend/src/lib/dynamic-components/feedback/popup/FeedbackPopup.svelte	57	23	E5	ruling-word	census only	comment	Pattern 2	
+apps/frontend/src/lib/dynamic-components/survey/banner/SurveyBanner.svelte	43	23	E5	ruling-word	census only	comment	Pattern 2	
+apps/frontend/src/lib/i18n/tests/translations.test.ts	836	39	G8	task-id	rule 3	non-comment	CLEAN-04	
+apps/frontend/src/lib/routes/appGates.test.ts	7	26	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/routes/appGates.test.ts	7	30	E5	ruling-word	census only	comment	criterion 9	
+apps/frontend/src/lib/routes/appGates.test.ts	7	50	G8	task-id	rule 3	comment	RT-04	
+apps/frontend/src/lib/routes/appGates.test.ts	19	27	E5	ruling-word	census only	comment	item 4	
+apps/frontend/src/lib/routes/appGates.test.ts	41	69	E2	criterion-id	rule 3	non-comment	D10-C09	
+apps/frontend/src/lib/routes/appGates.test.ts	41	69	E6	decision-nodash	census only	non-comment	D10	
+apps/frontend/src/lib/routes/appGates.test.ts	84	53	E2	criterion-id	rule 3	non-comment	D10-C09	
+apps/frontend/src/lib/routes/appGates.test.ts	84	53	E6	decision-nodash	census only	non-comment	D10	
+apps/frontend/src/lib/routes/appGates.test.ts	152	57	E2	criterion-id	rule 3	non-comment	D10-C09	
+apps/frontend/src/lib/routes/appGates.test.ts	152	57	E6	decision-nodash	census only	non-comment	D10	
+apps/frontend/src/lib/routes/appGates.test.ts	200	81	E2	criterion-id	rule 3	non-comment	D10-C09	
+apps/frontend/src/lib/routes/appGates.test.ts	200	81	E6	decision-nodash	census only	non-comment	D10	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	9	61	G8	task-id	rule 3	comment	RT-04	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	314	43	G8	task-id	rule 3	non-comment	RT-04	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	355	83	G8	task-id	rule 3	non-comment	RT-04	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	366	78	G8	task-id	rule 3	non-comment	RT-04	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	403	93	G8	task-id	rule 3	non-comment	RT-04	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	433	110	G8	task-id	rule 3	non-comment	RT-04	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	465	77	E2	criterion-id	rule 3	non-comment	D10-C09	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	465	77	E6	decision-nodash	census only	non-comment	D10	
+apps/frontend/src/lib/routes/routeConsistency.test.ts	465	93	G8	task-id	rule 3	non-comment	RT-04	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	7	87	E5	ruling-word	census only	comment	criterion **C4	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	7	105	E5	ruling-word	census only	comment	decisions **B4	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	7	117	E8	lettered-id	census only	comment	B4(a)	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	7	131	E8	lettered-id	census only	comment	E1(a)	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	7	140	E5	ruling-word	census only	comment	requirement **D11	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	7	154	E6	decision-nodash	census only	comment	D11	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	9	5	G10	phase-plan-id	rule 3	comment	157.2-01	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	9	63	G10	phase-plan-id	rule 3	comment	157.2-06	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	9	199	E1	doc-name	rule 3	comment	157.2-NEGATIVE-CONTROL-LEDGER.md	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	246	32	E5	ruling-word	census only	non-comment	criterion C4	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	246	49	E6	decision-nodash	census only	non-comment	D11	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	247	34	G10	phase-plan-id	rule 3	comment	157.2-01	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	276	31	G10	phase-plan-id	rule 3	comment	157.2-06	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	411	32	E5	ruling-word	census only	comment	criterion **D10	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	411	44	E2	criterion-id	rule 3	comment	D10-C12	
+apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts	411	44	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/server/admin/requireAdminAction.ts	21	114	G8	task-id	rule 3	comment	CR-01	
+apps/frontend/src/lib/server/admin/requireAdminIdentity.ts	55	59	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/frontend/src/lib/server/admin/requireAdminIdentity.ts	55	70	G8	task-id	rule 3	comment	WR-03	
+apps/frontend/src/lib/server/http/readCappedBody.test.ts	58	42	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/src/lib/server/http/readCappedBody.ts	2	27	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/server/http/readCappedBody.ts	8	98	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/server/http/sameOriginJson.ts	37	262	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/supabase/job.test.ts	5	108	E5	ruling-word	census only	comment	criterion **D10	
+apps/frontend/src/lib/supabase/job.test.ts	5	120	E2	criterion-id	rule 3	comment	D10-C12	
+apps/frontend/src/lib/supabase/job.test.ts	5	120	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/supabase/job.test.ts	83	98	E5	ruling-word	census only	comment	ruling D10	
+apps/frontend/src/lib/supabase/job.test.ts	83	105	E6	decision-nodash	census only	comment	D10	
+apps/frontend/src/lib/supabase/server.test.ts	8	55	G8	task-id	rule 3	comment	CR-03	
+apps/frontend/src/lib/utils/jwtPayload.test.ts	20	28	E7	task-1digit	census only	non-comment	UTF-8	
+apps/frontend/src/lib/utils/jwtPayload.ts	4	156	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/frontend/src/lib/utils/settings.test.ts	318	45	E5	ruling-word	census only	comment	criterion 3	
+apps/frontend/src/lib/utils/settings.test.ts	318	58	E5	ruling-word	census only	comment	decision **B2	
+apps/frontend/src/lib/utils/settings.test.ts	320	171	E5	ruling-word	census only	comment	decision **B1	
+apps/frontend/src/lib/utils/settings.test.ts	320	182	E8	lettered-id	census only	comment	B1(a)	
+apps/frontend/src/lib/utils/settings.test.ts	330	74	E5	ruling-word	census only	comment	decision A2	
+apps/frontend/src/routes/(voters)/(located)/+layout.server.ts	8	264	R1	milestone-ver	report only	report-only	v2.15	
+apps/frontend/src/routes/(voters)/(located)/+layout.svelte	77	286	G2	spike-ref	rule 3	comment	spike 024	
+apps/frontend/src/routes/+layout.ts	13	999	E5	ruling-word	census only	comment	obligation `OB-1	
+apps/frontend/src/routes/+layout.ts	13	1011	E7	task-1digit	census only	comment	OB-1	
+apps/frontend/src/routes/+layout.ts	13	1221	G1	phase-ref	rule 3	comment	phase 158	
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts	6	310	E5	ruling-word	census only	comment	obligation `OB-1	
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts	6	322	E7	task-1digit	census only	comment	OB-1	
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts	10	246	G1	phase-ref	rule 3	comment	phase 157	
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts	10	411	G1	phase-ref	rule 3	comment	phase 158	
+apps/frontend/src/routes/admin/(protected)/jobs/+page.svelte	22	496	G5	section-anchor	rule 3	comment	§	
+apps/frontend/src/routes/admin/(protected)/jobs/jobsPage.svelte.test.ts	4	34	G8	task-id	rule 3	comment	CR-03	
+apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts	6	310	E5	ruling-word	census only	comment	obligation `OB-1	
+apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts	6	322	E7	task-1digit	census only	comment	OB-1	
+apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts	10	246	G1	phase-ref	rule 3	comment	phase 157	
+apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts	10	411	G1	phase-ref	rule 3	comment	phase 158	
+apps/frontend/src/routes/api/admin/jobs/adminJobsAuthorization.test.ts	6	95	G8	task-id	rule 3	comment	CR-01	
+apps/frontend/src/routes/api/admin/jobs/adminJobsAuthorization.test.ts	115	79	G8	task-id	rule 3	non-comment	CR-01	
+apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/page.svelte.test.ts	81	12	E5	ruling-word	census only	non-comment	Question b-2	
+apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/page.svelte.test.ts	310	8	E5	ruling-word	census only	non-comment	Question a-1	
+apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/page.svelte.test.ts	311	8	E5	ruling-word	census only	non-comment	Question a-2	
+apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/page.svelte.test.ts	312	8	E5	ruling-word	census only	non-comment	Question b-1	
+apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/page.svelte.test.ts	313	8	E5	ruling-word	census only	non-comment	Question b-2	
+apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/layout.server.test.ts	351	98	E5	ruling-word	census only	non-comment	question-1	
+apps/frontend/src/routes/layout.tracking.svelte.test.ts	220	45	E5	ruling-word	census only	non-comment	question-1	
+apps/frontend/src/routes/layout.tracking.svelte.test.ts	220	75	E5	ruling-word	census only	non-comment	question-1	
+apps/frontend/src/routes/layout.tracking.svelte.test.ts	227	100	E5	ruling-word	census only	non-comment	question-1	
+apps/frontend/static/fonts/README.md	5	75	G8	task-id	rule 3	markdown	VGATE-05	
+apps/frontend/static/fonts/README.md	5	258	G8	task-id	rule 3	markdown	VGATE-04	
+apps/frontend/static/fonts/README.md	6	70	G1	phase-ref	rule 3	markdown	phase 146	
+apps/frontend/static/fonts/README.md	6	87	G10	phase-plan-id	rule 3	markdown	146-05	
+apps/frontend/static/fonts/README.md	18	90	G1	phase-ref	rule 3	markdown	phase 146	
+apps/frontend/static/fonts/README.md	19	11	G5	section-anchor	rule 3	markdown	§	
+apps/frontend/static/fonts/README.md	22	16	G5	section-anchor	rule 3	markdown	§	
+apps/frontend/static/fonts/README.md	24	81	G10	phase-plan-id	rule 3	markdown	146-06	
+apps/frontend/static/fonts/README.md	25	2	E1	doc-name	rule 3	markdown	146-VISUAL-NOISE-LEDGER.md	
+apps/frontend/static/fonts/README.md	32	19	G5	section-anchor	rule 3	markdown	§	
+apps/frontend/static/fonts/README.md	34	67	G5	section-anchor	rule 3	markdown	§	
+apps/frontend/static/fonts/README.md	47	40	G5	section-anchor	rule 3	markdown	§	
+apps/frontend/static/fonts/README.md	65	85	G10	phase-plan-id	rule 3	markdown	146-09	
+apps/frontend/static/fonts/README.md	65	94	G4	decision-id-bare	rule 3	markdown	D-09	
+apps/frontend/static/images/error.svg	7	51813	E6	decision-nodash	census only	non-comment	D7	
+apps/frontend/static/images/error.svg	7	134865	E6	decision-nodash	census only	non-comment	D2	
+apps/frontend/static/images/error.svg	7	325773	E6	decision-nodash	census only	non-comment	D7z	
+apps/frontend/static/images/error.svg	7	330593	E6	decision-nodash	census only	non-comment	D7z	
+apps/frontend/static/images/error.svg	7	445879	E6	decision-nodash	census only	non-comment	D0	
+apps/supabase/README.md	280	39	G5	section-anchor	rule 3	markdown	§	
+apps/supabase/scripts/lint-schema.mjs	13	143	E5	ruling-word	census only	comment	criterion 2	
+apps/supabase/scripts/lint-schema.mjs	13	158	G1	phase-ref	rule 3	comment	phase 162	
+apps/supabase/scripts/lint-schema.mjs	13	719	G6	planning-path	rule 3	comment	.planning/	
+apps/supabase/scripts/lint-schema.mjs	13	772	E1	doc-name	rule 3	comment	162-NEGATIVE-CONTROL-LEDGER.md	
+apps/supabase/scripts/lint-schema.mjs	47	68	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/scripts/lint-schema.mjs	48	129	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/scripts/lint-schema.mjs	48	145	E1	doc-name	rule 3	comment	162-CHECKPOINT-DECISIONS.md	
+apps/supabase/scripts/lint-schema.mjs	48	174	G5	section-anchor	rule 3	comment	§	
+apps/supabase/scripts/lint-schema.mjs	48	192	G5	section-anchor	rule 3	comment	§	
+apps/supabase/scripts/lint-schema.mjs	57	6	G5	section-anchor	rule 3	comment	§	
+apps/supabase/scripts/lint-schema.mjs	63	90	G5	section-anchor	rule 3	comment	§	
+apps/supabase/scripts/lint-schema.mjs	63	185	G10	phase-plan-id	rule 3	comment	162-09	
+apps/supabase/scripts/lint-schema.mjs	68	6	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/scripts/lint-schema.mjs	68	149	G4	decision-id-bare	rule 3	comment	D-36	
+apps/supabase/scripts/lint-schema.mjs	70	6	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/scripts/lint-schema.mjs	72	6	G10	phase-plan-id	rule 3	comment	162-14	
+apps/supabase/scripts/lint-schema.mjs	72	42	G4	decision-id-bare	rule 3	comment	D-27	
+apps/supabase/scripts/lint-schema.mjs	74	6	G10	phase-plan-id	rule 3	comment	162-14	
+apps/supabase/scripts/lint-schema.mjs	76	6	G4	decision-id-bare	rule 3	comment	D-30	
+apps/supabase/scripts/lint-schema.mjs	76	13	G10	phase-plan-id	rule 3	comment	162-09	
+apps/supabase/scripts/lint-schema.mjs	168	294	G5	section-anchor	rule 3	comment	§	
+apps/supabase/scripts/lint-schema.mjs	400	28	G5	section-anchor	rule 3	comment	§	
+apps/supabase/scripts/lint-schema.mjs	405	11	E1	doc-name	rule 3	non-comment	162-IMPLEMENTATION-BRIEF.md	
+apps/supabase/scripts/lint-schema.mjs	405	39	G5	section-anchor	rule 3	non-comment	§	
+apps/supabase/scripts/lint-schema.mjs	405	58	G10	phase-plan-id	rule 3	non-comment	162-03	
+apps/supabase/supabase/config.toml	24	43	G2	spike-ref	rule 3	comment	spike 026	
+apps/supabase/supabase/config.toml	24	54	E5	ruling-word	census only	comment	finding F1	
+apps/supabase/supabase/config.toml	28	3	G6	planning-path	rule 3	comment	.planning/	
+apps/supabase/supabase/functions/_shared/constantTimeEqual.test.ts	27	50	E7	task-1digit	census only	non-comment	UTF-8	
+apps/supabase/supabase/functions/_shared/constantTimeEqual.ts	12	73	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/supabase/supabase/functions/identity-callback/verificationLogPrivacy.test.ts	11	631	G6	planning-path	rule 3	comment	.planning/	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	2	75	G4	decision-id-bare	rule 3	comment	D-25	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	4	55	E1	doc-name	rule 3	comment	162-IMPLEMENTATION-BRIEF.md	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	4	84	G5	section-anchor	rule 3	comment	§	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	4	123	G4	decision-id-bare	rule 3	comment	D-25	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	4	248	G10	phase-plan-id	rule 3	comment	162-06	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	10	35	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	10	46	G8	task-id	rule 3	comment	WR-05	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	14	17	G10	phase-plan-id	rule 3	comment	162-18	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	14	204	G10	phase-plan-id	rule 3	comment	162-18	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	38	4	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	38	15	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	47	41	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	47	52	G8	task-id	rule 3	comment	WR-05	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	66	60	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	66	71	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	78	87	G4	decision-id-bare	rule 3	non-comment	D-30	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	79	17	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	79	28	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	85	44	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	85	55	G8	task-id	rule 3	comment	WR-01	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	85	277	G8	task-id	rule 3	comment	WR-09	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	89	96	E1	doc-name	rule 3	non-comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	89	107	G8	task-id	rule 3	non-comment	WR-09	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	92	64	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	92	75	G8	task-id	rule 3	comment	CR-02	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	104	45	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	104	56	G8	task-id	rule 3	comment	WR-09	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	124	41	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	124	52	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	157	87	E1	doc-name	rule 3	non-comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	157	98	G8	task-id	rule 3	non-comment	WR-02	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	162	46	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	162	57	G8	task-id	rule 3	comment	WR-06	
+apps/supabase/supabase/functions/send-email/flowConformance.test.ts	162	196	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/index.ts	121	80	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/index.ts	121	91	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/index.ts	169	174	G8	task-id	rule 3	comment	EDGE-03	
+apps/supabase/supabase/functions/send-email/index.ts	175	128	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/index.ts	175	139	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/functions/send-email/index.ts	268	271	G1	phase-ref	rule 3	comment	Phase 155	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	2	52	G8	task-id	rule 3	comment	EDGE-03	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	30	34	G8	task-id	rule 3	non-comment	EDGE-03	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	53	12	G9	decision-id-alpha	rule 3	comment	D-D4	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	53	14	E6	decision-nodash	census only	comment	D4	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	67	33	G9	decision-id-alpha	rule 3	comment	D-D4	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	67	35	E6	decision-nodash	census only	comment	D4	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	106	31	E1	doc-name	rule 3	non-comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/templateVars.test.ts	106	42	G8	task-id	rule 3	non-comment	WR-02	
+apps/supabase/supabase/functions/send-email/templateVars.ts	14	601	G9	decision-id-alpha	rule 3	comment	D-D4	
+apps/supabase/supabase/functions/send-email/templateVars.ts	14	603	E6	decision-nodash	census only	comment	D4	
+apps/supabase/supabase/functions/send-email/templateVars.ts	16	175	G8	task-id	rule 3	comment	EDGE-03	
+apps/supabase/supabase/functions/send-email/templateVars.ts	40	309	E1	doc-name	rule 3	comment	162-REVIEW	
+apps/supabase/supabase/functions/send-email/templateVars.ts	40	320	G8	task-id	rule 3	comment	WR-02	
+apps/supabase/supabase/migrations/00001_initial_schema.sql	5276	57	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/supabase/supabase/schema/305-invitations.sql	24	57	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql	5	142	G10	phase-plan-id	rule 3	comment	162-09	
+apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql	5	596	E5	ruling-word	census only	comment	criterion 2	
+apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql	25	300	G10	phase-plan-id	rule 3	comment	162-16	
+apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql	47	72	G10	phase-plan-id	rule 3	comment	162-11	
+apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql	62	187	G10	phase-plan-id	rule 3	comment	162-11	
+apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql	279	216	E5	ruling-word	census only	comment	criterion 2	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	10	103	G1	phase-ref	rule 3	comment	phase 162	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	10	222	G10	phase-plan-id	rule 3	comment	162-11	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	396	91	G10	phase-plan-id	rule 3	comment	162-04	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	396	135	G10	phase-plan-id	rule 3	comment	162-04	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	396	241	G10	phase-plan-id	rule 3	comment	162-06	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	450	37	G10	phase-plan-id	rule 3	comment	162-09	
+apps/supabase/supabase/tests/database/04-admin-crud.test.sql	450	247	E1	doc-name	rule 3	comment	162-CHECKPOINT-DECISIONS.md	
+apps/supabase/supabase/tests/database/06-storage-rls.test.sql	5	6	G10	phase-plan-id	rule 3	comment	162-14	
+apps/supabase/supabase/tests/database/06-storage-rls.test.sql	373	58	G10	phase-plan-id	rule 3	comment	162-14	
+apps/supabase/supabase/tests/database/08-triggers.test.sql	164	166	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/08-triggers.test.sql	164	345	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/08-triggers.test.sql	216	88	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/08-triggers.test.sql	289	4	G4	decision-id-bare	rule 3	comment	D-23	
+apps/supabase/supabase/tests/database/11-question-rpcs.test.sql	843	425	G10	phase-plan-id	rule 3	comment	157-03	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	3	10	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	3	225	G10	phase-plan-id	rule 3	comment	162-07	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	3	247	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	5	197	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	119	148	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	119	194	G10	phase-plan-id	rule 3	comment	162-16	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	151	257	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	409	16	G10	phase-plan-id	rule 3	comment	162-10	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	409	81	G10	phase-plan-id	rule 3	comment	162-07	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	409	174	E1	doc-name	rule 3	comment	162-CHECKPOINT-DECISIONS.md	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	411	218	G4	decision-id-bare	rule 3	comment	D-21	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	451	80	G4	decision-id-bare	rule 3	non-comment	D-21	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	456	22	G10	phase-plan-id	rule 3	comment	162-13	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	456	195	G10	phase-plan-id	rule 3	comment	162-13	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	458	4	G10	phase-plan-id	rule 3	comment	162-07	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	458	164	G10	phase-plan-id	rule 3	comment	162-13	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	458	185	G10	phase-plan-id	rule 3	comment	162-10	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	458	288	G10	phase-plan-id	rule 3	comment	162-13	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	500	339	G10	phase-plan-id	rule 3	non-comment	162-13	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	503	14	G10	phase-plan-id	rule 3	comment	162-07	
+apps/supabase/supabase/tests/database/15-visibility-flags.test.sql	523	138	G10	phase-plan-id	rule 3	non-comment	162-07	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	3	4	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	3	118	G10	phase-plan-id	rule 3	comment	162-16	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	79	17	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	81	84	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	81	616	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	404	104	G10	phase-plan-id	rule 3	comment	162-08	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	476	21	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	997	29	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1002	170	G10	phase-plan-id	rule 3	comment	162-10	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1002	190	G4	decision-id-bare	rule 3	comment	D-36	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1002	427	G10	phase-plan-id	rule 3	comment	162-10	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1002	475	G4	decision-id-bare	rule 3	comment	D-36	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1002	593	G10	phase-plan-id	rule 3	comment	162-10	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1006	186	G4	decision-id-bare	rule 3	comment	D-36	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1006	474	G10	phase-plan-id	rule 3	comment	162-10	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1008	119	G4	decision-id-bare	rule 3	comment	D-36	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1008	144	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1008	253	G4	decision-id-bare	rule 3	comment	D-35	
+apps/supabase/supabase/tests/database/16-anon-visibility.test.sql	1074	80	G10	phase-plan-id	rule 3	non-comment	162-16	
+apps/supabase/supabase/tests/database/17-project-structure-authority.test.sql	745	87	E6	decision-nodash	census only	non-comment	D1	
+apps/supabase/supabase/tests/database/17-project-structure-authority.test.sql	849	87	E6	decision-nodash	census only	non-comment	D2	
+apps/supabase/supabase/tests/database/23-nominations-write.test.sql	3	4	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/23-nominations-write.test.sql	5	69	E1	doc-name	rule 3	comment	162-CONTEXT.md	
+apps/supabase/supabase/tests/database/23-nominations-write.test.sql	5	144	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/23-nominations-write.test.sql	1897	162	G10	phase-plan-id	rule 3	non-comment	162-04	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	3	4	G10	phase-plan-id	rule 3	comment	162-03	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	3	203	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	6	4	G4	decision-id-bare	rule 3	comment	D-24	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	10	4	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	31	139	E1	doc-name	rule 3	comment	03-SUMMARY.md	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	207	161	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql	317	160	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	5	217	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	7	4	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	7	257	G4	decision-id-bare	rule 3	comment	D-23	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	7	301	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	218	29	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	218	221	G10	phase-plan-id	rule 3	comment	162-12	
+apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql	220	90	G4	decision-id-bare	rule 3	comment	D-23	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	3	454	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	5	37	G4	decision-id-bare	rule 3	comment	D-21	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	5	69	G4	decision-id-bare	rule 3	comment	D-16	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	5	75	G4	decision-id-bare	rule 3	comment	D-17	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	5	431	G10	phase-plan-id	rule 3	comment	162.1-07	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	5	585	G4	decision-id-bare	rule 3	comment	D-17	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	5	639	G4	decision-id-bare	rule 3	comment	D-16	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	157	56	G4	decision-id-bare	rule 3	comment	D-17	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	157	62	G4	decision-id-bare	rule 3	comment	D-16	
+apps/supabase/supabase/tests/database/30-closed-project.test.sql	229	85	G4	decision-id-bare	rule 3	non-comment	D-16	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	3	725	G2	spike-ref	rule 3	comment	spike 029	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	7	33	G4	decision-id-bare	rule 3	comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	47	4	G4	decision-id-bare	rule 3	comment	D-11	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	93	6	G4	decision-id-bare	rule 3	non-comment	D-11	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	115	6	G4	decision-id-bare	rule 3	non-comment	D-11	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	155	6	G4	decision-id-bare	rule 3	non-comment	D-11	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	259	4	G4	decision-id-bare	rule 3	comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	288	4	G4	decision-id-bare	rule 3	comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	296	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	306	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	316	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	326	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	336	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	346	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	356	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	366	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	376	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	379	4	G4	decision-id-bare	rule 3	comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	387	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	397	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	407	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	410	4	G4	decision-id-bare	rule 3	comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	438	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	460	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	478	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	518	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	559	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	576	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	592	6	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	631	6	G4	decision-id-bare	rule 3	non-comment	D-11	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	635	4	G4	decision-id-bare	rule 3	comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	706	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	742	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	749	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	749	13	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	759	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	796	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	822	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	840	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	854	6	G4	decision-id-bare	rule 3	non-comment	D-12	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	858	4	G4	decision-id-bare	rule 3	comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	946	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	953	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	973	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	980	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	998	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1005	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1021	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1044	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1075	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1075	13	G4	decision-id-bare	rule 3	non-comment	D-20	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1115	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1122	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql	1138	6	G4	decision-id-bare	rule 3	non-comment	D-13	
+apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql	3	27	E5	ruling-word	census only	comment	criterion 7	
+apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql	3	56	E1	doc-name	rule 3	comment	162-SPEC.md	
+apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql	13	130	G4	decision-id-bare	rule 3	comment	D-28	
+apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql	13	139	G10	phase-plan-id	rule 3	comment	162-17	
+apps/supabase/supabase/tests/database/35-feedback-rate-limit-key.test.sql	7	275	E7	task-1digit	census only	allowlisted	NET-1	RFC 5737 documentation range TEST-NET-n
+apps/supabase/supabase/tests/database/35-feedback-rate-limit-key.test.sql	7	341	E7	task-1digit	census only	allowlisted	NET-2	RFC 5737 documentation range TEST-NET-n
+apps/supabase/supabase/tests/database/59-access-caller-limit.test.sql	7	333	E7	task-1digit	census only	allowlisted	NET-2	RFC 5737 documentation range TEST-NET-n
+apps/supabase/supabase/tests/database/61-feedback-rate-limit-retention.test.sql	5	77	E7	task-1digit	census only	allowlisted	NET-3	RFC 5737 documentation range TEST-NET-n
+apps/supabase/supabase/tests/database/67-admin-contestant-reads.test.sql	273	10	G8	task-id	rule 3	non-comment	RZO-77	
+infra/README.md	7	2	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	57	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	99	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	119	55	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	124	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	198	279	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	217	2	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	257	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	259	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	316	46	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	343	36	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	358	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	360	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	393	2	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	420	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	458	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	499	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	501	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	525	43	G6	planning-path	rule 3	markdown	.planning/	
+infra/README.md	526	82	G6	planning-path	rule 3	markdown	.planning/	
+infra/README.md	610	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	636	29	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	651	27	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	667	5	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	673	22	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	680	2	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	690	5	G5	section-anchor	rule 3	markdown	§	
+infra/README.md	707	51	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	53	43	E5	ruling-word	census only	markdown	item 4	
+infra/bootstrap/README.md	64	47	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	64	88	E5	ruling-word	census only	markdown	items 2	
+infra/bootstrap/README.md	66	79	E5	ruling-word	census only	markdown	item 7	
+infra/bootstrap/README.md	199	84	E5	ruling-word	census only	markdown	items 1	
+infra/bootstrap/README.md	233	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	318	81	E5	ruling-word	census only	markdown	items 3	
+infra/bootstrap/README.md	335	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	381	12	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	389	91	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	392	75	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	393	35	E5	ruling-word	census only	markdown	item 4	
+infra/bootstrap/README.md	439	46	E5	ruling-word	census only	markdown	item 6	
+infra/bootstrap/README.md	616	16	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	636	11	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	689	62	E5	ruling-word	census only	markdown	item 6	
+infra/bootstrap/README.md	690	39	E5	ruling-word	census only	markdown	item 6	
+infra/bootstrap/README.md	705	60	E5	ruling-word	census only	markdown	items 4	
+infra/bootstrap/README.md	723	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	725	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	739	13	E5	ruling-word	census only	markdown	item 2	
+infra/bootstrap/README.md	776	22	E5	ruling-word	census only	markdown	item 2	
+infra/bootstrap/README.md	782	53	E5	ruling-word	census only	markdown	item 7	
+infra/bootstrap/README.md	803	80	E5	ruling-word	census only	markdown	items 1	
+infra/bootstrap/README.md	830	30	E5	ruling-word	census only	markdown	Item 1	
+infra/bootstrap/README.md	830	71	E5	ruling-word	census only	markdown	items 2	
+infra/bootstrap/README.md	834	45	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	929	10	E5	ruling-word	census only	markdown	item 7	
+infra/bootstrap/README.md	1041	22	E5	ruling-word	census only	markdown	item 7	
+infra/bootstrap/README.md	1120	34	E5	ruling-word	census only	markdown	item 7	
+infra/bootstrap/README.md	1122	78	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	1127	82	E5	ruling-word	census only	markdown	item 4	
+infra/bootstrap/README.md	1237	80	E5	ruling-word	census only	markdown	items 1	
+infra/bootstrap/README.md	1250	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	1259	20	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	1349	6	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	1362	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	1409	1	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	1411	53	R1	milestone-ver	report only	markdown	v1.17	
+infra/bootstrap/README.md	1450	76	E5	ruling-word	census only	markdown	item 4	
+infra/bootstrap/README.md	1462	60	E5	ruling-word	census only	markdown	items 1	
+infra/bootstrap/README.md	1476	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	1482	89	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	1524	97	E5	ruling-word	census only	markdown	item 5	
+infra/bootstrap/README.md	1541	60	E5	ruling-word	census only	markdown	items 1	
+infra/bootstrap/README.md	1554	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	1574	72	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	1579	59	E5	ruling-word	census only	markdown	item 2	
+infra/bootstrap/README.md	1600	22	G5	section-anchor	rule 3	markdown	§	
+infra/bootstrap/README.md	1609	134	E5	ruling-word	census only	markdown	item 8	
+infra/bootstrap/README.md	1612	24	E5	ruling-word	census only	markdown	item 1	
+infra/bootstrap/README.md	1613	24	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	1614	24	E5	ruling-word	census only	markdown	items 4	
+infra/bootstrap/README.md	1618	387	E5	ruling-word	census only	markdown	items 8	
+infra/bootstrap/README.md	1619	24	E5	ruling-word	census only	markdown	item 2	
+infra/bootstrap/README.md	1620	24	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	1621	24	E5	ruling-word	census only	markdown	item 3	
+infra/bootstrap/README.md	1622	24	E5	ruling-word	census only	markdown	item 4	
+infra/bootstrap/README.md	1623	24	E5	ruling-word	census only	markdown	item 5	
+infra/bootstrap/README.md	1624	24	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	69	49	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	194	24	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	200	93	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	297	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	299	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	522	28	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	530	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	742	63	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	753	68	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	771	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	823	14	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	855	22	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	861	67	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	877	61	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	935	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	1608	46	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	1682	47	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	1683	25	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	1742	124	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	1789	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	1799	18	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	1862	32	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	1882	99	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	1943	52	E5	ruling-word	census only	markdown	items 5	
+infra/envs/staging/aws/README.md	2056	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	2127	99	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	2200	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	2216	11	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	2217	60	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	2218	74	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	2218	92	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	2297	79	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	2298	48	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	2373	57	E5	ruling-word	census only	markdown	items 10	
+infra/envs/staging/aws/README.md	2438	41	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	2492	1	E5	ruling-word	census only	markdown	Items 1	
+infra/envs/staging/aws/README.md	2492	45	E5	ruling-word	census only	markdown	Items 3	
+infra/envs/staging/aws/README.md	2493	59	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	2555	43	E5	ruling-word	census only	markdown	Item 3	
+infra/envs/staging/aws/README.md	2609	29	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	2742	78	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	2793	54	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	2797	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	2813	1	E5	ruling-word	census only	markdown	Items 1	
+infra/envs/staging/aws/README.md	2813	71	E5	ruling-word	census only	markdown	Items 4	
+infra/envs/staging/aws/README.md	2896	9	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	2986	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	3040	50	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	3040	77	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	3068	35	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	3084	63	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	3173	43	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	3198	54	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	3212	13	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	3227	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	3304	17	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	3333	63	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	3335	87	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	3418	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	3482	71	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	3554	80	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	3637	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	3650	31	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	3654	1	E5	ruling-word	census only	markdown	Item 7	
+infra/envs/staging/aws/README.md	3659	50	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	3661	89	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	3663	46	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	3764	94	E5	ruling-word	census only	markdown	items 3	
+infra/envs/staging/aws/README.md	3765	28	E5	ruling-word	census only	markdown	item 9	
+infra/envs/staging/aws/README.md	3768	64	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	3788	38	E5	ruling-word	census only	markdown	Item 4	
+infra/envs/staging/aws/README.md	3977	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	4009	78	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4010	51	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	4023	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	4025	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	4027	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	4029	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/aws/README.md	4035	24	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4036	24	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4037	24	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4037	235	G6	planning-path	rule 3	markdown	.planning/	
+infra/envs/staging/aws/README.md	4038	24	E5	ruling-word	census only	markdown	items 5	
+infra/envs/staging/aws/README.md	4039	24	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4040	24	E5	ruling-word	census only	markdown	items 8	
+infra/envs/staging/aws/README.md	4040	442	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	4041	24	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	4042	24	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4043	24	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4044	24	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4045	24	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4046	24	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	4047	24	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4048	24	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	4049	24	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4050	24	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4051	24	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4052	24	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4053	24	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4054	24	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	4055	24	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4056	24	E5	ruling-word	census only	markdown	items 4	
+infra/envs/staging/aws/README.md	4057	24	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4058	24	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4059	24	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/aws/README.md	4060	24	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4061	24	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4062	24	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4063	24	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4064	24	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4065	25	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4066	25	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4067	25	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4067	597	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4068	25	E5	ruling-word	census only	markdown	items 6	
+infra/envs/staging/aws/README.md	4069	25	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4070	25	E5	ruling-word	census only	markdown	items 4	
+infra/envs/staging/aws/README.md	4071	25	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4072	25	E5	ruling-word	census only	markdown	items 4	
+infra/envs/staging/aws/README.md	4073	25	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4074	25	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4074	364	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4075	25	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4076	25	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	4077	25	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4078	25	E5	ruling-word	census only	markdown	items 4	
+infra/envs/staging/aws/README.md	4079	25	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	4080	25	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	4081	25	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	4082	25	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4082	343	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	4083	25	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4084	25	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/aws/README.md	4085	25	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4085	416	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4086	25	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4087	25	E5	ruling-word	census only	markdown	items 2	
+infra/envs/staging/aws/README.md	4088	25	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4089	25	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4090	25	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4091	25	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/aws/README.md	4092	25	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/aws/README.md	4093	25	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4093	325	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/aws/README.md	4094	25	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4095	25	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/aws/README.md	4096	25	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/aws/README.md	4097	25	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/aws/README.md	4098	25	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/aws/README.md	4120	1107	G1	phase-ref	rule 3	markdown	phase 190	
+infra/envs/staging/dns-mail/README.md	49	43	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/dns-mail/README.md	93	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	269	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	327	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	362	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	364	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	388	4	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/dns-mail/README.md	412	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	414	79	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/dns-mail/README.md	441	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	443	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/dns-mail/README.md	448	24	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/dns-mail/README.md	449	24	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/dns-mail/README.md	450	24	E5	ruling-word	census only	markdown	item 9	
+infra/envs/staging/dns-mail/README.md	454	24	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/dns-mail/README.md	455	24	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/supabase/README.md	50	43	E5	ruling-word	census only	markdown	item 4	
+infra/envs/staging/supabase/README.md	221	51	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/supabase/README.md	221	89	E5	ruling-word	census only	markdown	items 4	
+infra/envs/staging/supabase/README.md	223	63	E5	ruling-word	census only	markdown	item 7	
+infra/envs/staging/supabase/README.md	224	62	E5	ruling-word	census only	markdown	item 8	
+infra/envs/staging/supabase/README.md	378	23	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/supabase/README.md	393	69	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/supabase/README.md	413	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	433	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	515	28	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/supabase/README.md	617	71	E5	ruling-word	census only	markdown	items 1	
+infra/envs/staging/supabase/README.md	770	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	772	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	827	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	863	8	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/supabase/README.md	874	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	877	25	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/supabase/README.md	922	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	924	36	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	926	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1001	59	E5	ruling-word	census only	markdown	item 9	
+infra/envs/staging/supabase/README.md	1022	12	E5	ruling-word	census only	markdown	item 9	
+infra/envs/staging/supabase/README.md	1092	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1142	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1144	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1153	24	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1266	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1348	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1350	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1399	51	E5	ruling-word	census only	markdown	items 3	
+infra/envs/staging/supabase/README.md	1405	49	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/supabase/README.md	1405	88	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1451	37	E5	ruling-word	census only	markdown	item 11	
+infra/envs/staging/supabase/README.md	1529	4	E5	ruling-word	census only	markdown	item 11	
+infra/envs/staging/supabase/README.md	1529	81	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/supabase/README.md	1552	16	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/supabase/README.md	1585	66	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/supabase/README.md	1627	23	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/supabase/README.md	1627	34	E5	ruling-word	census only	markdown	item 6	
+infra/envs/staging/supabase/README.md	1695	12	E5	ruling-word	census only	markdown	item 5	
+infra/envs/staging/supabase/README.md	1695	72	E5	ruling-word	census only	markdown	item 13	
+infra/envs/staging/supabase/README.md	1700	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1702	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1704	36	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1706	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1708	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1746	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1769	71	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/supabase/README.md	1769	86	E5	ruling-word	census only	markdown	item 3	
+infra/envs/staging/supabase/README.md	1872	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1874	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1876	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1878	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1880	36	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1882	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1884	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1886	22	G5	section-anchor	rule 3	markdown	§	
+infra/envs/staging/supabase/README.md	1975	108	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/supabase/README.md	1981	508	E5	ruling-word	census only	markdown	item 2	
+infra/envs/staging/supabase/README.md	1981	534	E5	ruling-word	census only	markdown	item 1	
+infra/envs/staging/supabase/README.md	1982	123	E5	ruling-word	census only	markdown	items 3	
+infra/envs/staging/supabase/README.md	1986	363	E5	ruling-word	census only	markdown	item 2	
+infra/modules/pipeline-roles/policies.tf	12	208	R1	milestone-ver	report only	report-only	v1.16	
+infra/scripts/build-push-image.sh	10	62	G6	planning-path	rule 3	comment	.planning/	
+infra/scripts/build-push-image.sh	148	68	G6	planning-path	rule 3	non-comment	.planning/	
+infra/scripts/build-push-image.sh	149	81	G6	planning-path	rule 3	non-comment	.planning/	
+infra/scripts/build-push-image.test.ts	315	48	G6	planning-path	rule 3	non-comment	.planning/	
+infra/scripts/build-push-image.test.ts	316	24	G6	planning-path	rule 3	non-comment	.planning/	
+infra/scripts/build-push-image.test.ts	317	17	G6	planning-path	rule 3	non-comment	.planning/	
+infra/scripts/check-seed.sql	30	27	E7	task-1digit	census only	allowlisted	UTF-8	encoding name (UTF-8, UTF-16)
+infra/scripts/deploy-workflow.test.ts	1210	119	R1	milestone-ver	report only	non-comment	v2.0	
+infra/scripts/load-check/README.md	371	48	E5	ruling-word	census only	markdown	questions 5	
+infra/scripts/load-check/candidate-load-check.sh	369	76	E5	ruling-word	census only	non-comment	questions 21	
+infra/scripts/load-check/candidate-load-check.sh	370	25	E5	ruling-word	census only	non-comment	questions 21	
+infra/scripts/local-actions.test.ts	63	69	R1	milestone-ver	report only	non-comment	v6.1	
+infra/scripts/local-actions.test.ts	98	51	R1	milestone-ver	report only	non-comment	v6.1	
+infra/scripts/probe-hosted.test.ts	1558	19	E7	task-1digit	census only	non-comment	AWS-0	
+infra/scripts/probe-hosted.test.ts	1558	28	E7	task-1digit	census only	non-comment	NORTH-1	
+infra/scripts/supabase-ca.test.ts	21	37	E6	decision-nodash	census only	non-comment	D4	
+infra/scripts/supabase-ca.test.ts	21	100	E6	decision-nodash	census only	non-comment	D0	
+infra/scripts/workflowGuards.ts	73	95	R1	milestone-ver	report only	report-only	v6.3	
+packages/app-shared/src/data/schemas/storedSettings.schema.test.ts	47	18	G10	phase-plan-id	rule 3	comment	157-18	
+packages/app-shared/src/data/schemas/storedSettings.schema.ts	19	1152	E5	ruling-word	census only	comment	decision **C5	
+packages/app-shared/src/data/schemas/storedSettings.schema.ts	19	1163	E8	lettered-id	census only	comment	C5(b)	
+packages/app-shared/src/data/schemas/storedSettings.schema.ts	19	1195	G10	phase-plan-id	rule 3	comment	157.1-03	
+packages/app-shared/src/data/schemas/storedSettings.schema.ts	19	1381	E1	doc-name	rule 3	comment	157.1-OVER-DISCLOSURE-AUDIT.md	
+packages/app-shared/src/data/schemas/storedSettings.schema.ts	19	1413	G5	section-anchor	rule 3	comment	§	
+packages/app-shared/src/logging/logger.test.ts	172	273	G8	task-id	rule 3	comment	CR-03	
+packages/argument-condensation/src/core/condensation/condenser.ts	389	297	G6	planning-path	rule 3	comment	.planning/	
+packages/argument-condensation/src/core/condensation/condenser.ts	779	286	G6	planning-path	rule 3	comment	.planning/	
+packages/argument-condensation/tools/visualization/index.html	4	20	E7	task-1digit	census only	non-comment	UTF-8	
+packages/argument-condensation/tools/visualization/styles.css	292	4	E6	decision-nodash	census only	allowlisted	D3	d3.js
+packages/argument-condensation/tools/visualization/treeVisualizer.js	4	35	E6	decision-nodash	census only	allowlisted	D3	d3.js
+packages/argument-condensation/tools/visualization/treeVisualizer.js	25	19	E6	decision-nodash	census only	allowlisted	D3	d3.js
+packages/argument-condensation/tools/visualization/treeVisualizer.js	298	29	E6	decision-nodash	census only	allowlisted	D3	d3.js
+packages/core/src/id/compareIds.ts	2	23	G8	task-id	rule 3	allowlisted	UTF-16	encoding name (UTF-8, UTF-16)
+packages/data/src/objects/election/election.test.ts	310	8	E5	ruling-word	census only	allowlisted	Question-10	fixture id
+packages/data/src/objects/entities/base/entity.test.ts	92	10	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/entities/base/entity.test.ts	94	10	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/entities/base/entity.test.ts	95	10	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/entities/base/entity.test.ts	101	66	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/entities/base/entity.test.ts	114	10	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/entities/base/entity.test.ts	115	10	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/entities/base/entity.test.ts	122	51	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	79	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	82	38	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	105	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	108	38	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	166	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	169	39	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	176	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	179	39	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	186	12	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	189	39	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	196	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	199	39	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	205	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	208	39	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	219	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	222	39	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	228	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	231	39	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	237	12	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	240	39	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	246	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	249	39	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	255	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	258	39	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	269	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	272	39	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	278	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	281	39	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	289	12	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	292	39	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	298	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	301	39	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	307	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	310	39	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	331	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	334	39	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/objects/questions/base/question.test.ts	344	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	352	39	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/objects/questions/base/question.test.ts	362	12	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	370	39	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/objects/questions/base/question.test.ts	376	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	379	39	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/objects/questions/base/question.test.ts	385	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/base/question.test.ts	388	39	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/objects/questions/category/questionCategory.test.ts	32	6	E5	ruling-word	census only	allowlisted	Questions 1	example data
+packages/data/src/root/dataRoot.test.ts	96	67	E5	ruling-word	census only	allowlisted	question-10	fixture id
+packages/data/src/testUtils/testData.ts	327	14	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	334	14	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	341	14	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/testUtils/testData.ts	349	14	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	359	14	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/testUtils/testData.ts	367	14	E5	ruling-word	census only	non-comment	question-6	
+packages/data/src/testUtils/testData.ts	374	14	E5	ruling-word	census only	non-comment	question-7	
+packages/data/src/testUtils/testData.ts	437	14	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	459	14	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	467	14	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	478	14	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	486	14	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	494	14	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	511	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	524	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	527	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	530	12	E5	ruling-word	census only	non-comment	question-3	
+packages/data/src/testUtils/testData.ts	533	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	536	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/testUtils/testData.ts	548	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	552	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	556	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	560	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	563	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	566	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	578	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	581	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	584	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	587	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/testUtils/testData.ts	591	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	594	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	598	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	601	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	604	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	607	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	618	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	621	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	624	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	627	12	E5	ruling-word	census only	non-comment	question-5	
+packages/data/src/testUtils/testData.ts	631	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	634	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	637	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	640	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	643	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	646	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	657	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	660	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	663	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	669	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	672	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	675	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	678	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	681	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	684	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	695	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	698	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	701	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	707	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	710	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	713	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	716	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	719	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	722	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	733	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	736	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	739	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	745	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	748	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	751	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	754	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	757	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	760	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	771	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	774	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	777	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	783	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	786	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	789	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	792	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	795	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	798	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	809	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	812	12	E5	ruling-word	census only	non-comment	question-2	
+packages/data/src/testUtils/testData.ts	815	12	E5	ruling-word	census only	non-comment	question-4	
+packages/data/src/testUtils/testData.ts	821	12	E5	ruling-word	census only	non-comment	question-8	
+packages/data/src/testUtils/testData.ts	824	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/testUtils/testData.ts	827	12	E5	ruling-word	census only	non-comment	question-10	
+packages/data/src/testUtils/testData.ts	830	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	833	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	836	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	848	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	852	12	E5	ruling-word	census only	non-comment	question-6	
+packages/data/src/testUtils/testData.ts	869	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	872	12	E5	ruling-word	census only	non-comment	question-6	
+packages/data/src/testUtils/testData.ts	882	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	886	12	E5	ruling-word	census only	non-comment	question-6	
+packages/data/src/testUtils/testData.ts	889	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	900	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	904	12	E5	ruling-word	census only	non-comment	question-6	
+packages/data/src/testUtils/testData.ts	907	12	E5	ruling-word	census only	non-comment	question-11	
+packages/data/src/testUtils/testData.ts	910	12	E5	ruling-word	census only	non-comment	question-12	
+packages/data/src/testUtils/testData.ts	913	12	E5	ruling-word	census only	non-comment	question-13	
+packages/data/src/testUtils/testData.ts	923	12	E5	ruling-word	census only	non-comment	question-1	
+packages/data/src/testUtils/testData.ts	926	12	E5	ruling-word	census only	non-comment	question-6	
+packages/data/src/testUtils/testData.ts	929	12	E5	ruling-word	census only	non-comment	question-9	
+packages/data/src/utils/typeGuards.test.ts	123	37	E5	ruling-word	census only	non-comment	question-1	
+packages/dev-seed/README.md	336	49	G8	task-id	rule 3	markdown	TMPL-03	
+packages/dev-seed/README.md	406	5	G8	task-id	rule 3	markdown	TMPL-03	
+packages/dev-seed/README.md	454	44	G8	task-id	rule 3	markdown	NF-04	
+packages/dev-seed/README.md	459	62	G8	task-id	rule 3	markdown	GEN-04	
+packages/dev-seed/README.md	543	3	G5	section-anchor	rule 3	markdown	§	
+packages/dev-seed/README.md	562	42	G8	task-id	rule 3	markdown	NF-02	
+packages/dev-seed/README.md	648	13	G8	task-id	rule 3	markdown	TMPL-09	
+packages/dev-seed/README.md	675	22	G8	task-id	rule 3	markdown	DX-04	
+packages/dev-seed/src/emitters/latent/centroids.ts	47	65	E5	ruling-word	census only	comment	Pattern S-1	
+packages/dev-seed/src/emitters/latent/centroids.ts	52	93	E5	ruling-word	census only	comment	Pitfall-1	
+packages/dev-seed/src/supabaseAdminClient.ts	778	599	G10	phase-plan-id	rule 3	comment	162-07	
+packages/dev-seed/src/supabaseAdminClient.ts	778	711	G10	phase-plan-id	rule 3	comment	162-08	
+packages/dev-seed/src/supabaseAdminClient.ts	812	87	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/supabaseAdminClient.ts	812	163	G4	decision-id-bare	rule 3	comment	D-19	
+packages/dev-seed/src/supabaseAdminClient.ts	923	115	G4	decision-id-bare	rule 3	comment	D-15	
+packages/dev-seed/src/supabaseAdminClient.ts	972	60	G4	decision-id-bare	rule 3	comment	D-15	
+packages/dev-seed/src/template/schema.ts	105	128	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/template/schema.ts	105	207	G4	decision-id-bare	rule 3	comment	D-19	
+packages/dev-seed/src/template/types.ts	46	137	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/template/types.ts	46	189	G4	decision-id-bare	rule 3	comment	D-19	
+packages/dev-seed/src/templates/defaults/questions-override.ts	19	205	E5	ruling-word	census only	allowlisted	question 294	a measured count
+packages/dev-seed/src/templates/e2e/base.ts	636	83	E7	task-1digit	census only	allowlisted	SW-1	part of a compound seed id (CA-BA-1, CO-Mun-SE-SW-1)
+packages/dev-seed/src/templates/e2e/base.ts	783	75	E5	ruling-word	census only	non-comment	question 1	
+packages/dev-seed/src/templates/e2e/base.ts	961	32	E7	task-1digit	census only	allowlisted	BA-1	part of a compound seed id (CA-BA-1, CO-Mun-SE-SW-1)
+packages/dev-seed/src/templates/e2e/base.ts	1009	13	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/base.ts	1051	47	E7	task-1digit	census only	allowlisted	BA-1	part of a compound seed id (CA-BA-1, CO-Mun-SE-SW-1)
+packages/dev-seed/src/templates/e2e/base.ts	1123	453	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	5	8	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	5	25	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	6	8	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	6	25	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	6	58	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	8	93	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	8	148	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	39	28	E7	task-1digit	census only	non-comment	CG-1	
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	50	28	E7	task-1digit	census only	non-comment	CG-1	
+packages/dev-seed/src/templates/e2e/perm/perm-2e-asymmetric.ts	50	35	E7	task-1digit	census only	non-comment	CG-2	
+packages/dev-seed/src/templates/e2e/perm/perm-candidate-editing.ts	48	23	E7	task-1digit	census only	non-comment	EL-1	
+packages/dev-seed/src/templates/e2e/perm/perm-candidate-editing.ts	49	28	E7	task-1digit	census only	non-comment	EL-1	
+packages/dev-seed/src/templates/e2e/perm/perm-candidate-editing.ts	65	23	E7	task-1digit	census only	non-comment	CG-1	
+packages/dev-seed/src/templates/e2e/perm/perm-candidate-editing.ts	77	23	E7	task-1digit	census only	non-comment	CO-1	
+packages/dev-seed/src/templates/e2e/perm/perm-candidate-editing.ts	92	23	E7	task-1digit	census only	non-comment	CA-1	
+packages/dev-seed/src/templates/e2e/perm/perm-closed-project.ts	4	42	G8	task-id	rule 3	comment	PERMFU-04	
+packages/dev-seed/src/templates/e2e/perm/perm-closed-project.ts	4	180	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/templates/e2e/perm/perm-closed-project.ts	8	232	G4	decision-id-bare	rule 3	comment	D-19	
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	5	8	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	5	15	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	6	8	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	6	15	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	8	127	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	12	39	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-disjoint-1co.ts	12	93	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-hide-category-tags.ts	6	801	E5	ruling-word	census only	comment	finding F9	
+packages/dev-seed/src/templates/e2e/perm/perm-hide-election-tags.ts	6	519	E5	ruling-word	census only	comment	finding F9	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	43	47	E7	task-1digit	census only	non-comment	PRO-1	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	44	47	E7	task-1digit	census only	non-comment	PRO-2	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	49	57	E7	task-1digit	census only	non-comment	CON-1	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	57	58	E7	task-1digit	census only	non-comment	PRO-1	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	61	58	E7	task-1digit	census only	non-comment	CON-1	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	164	26	E7	task-1digit	census only	non-comment	INFOSEC-1	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	165	31	E7	task-1digit	census only	non-comment	INFOSEC-1	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	168	26	E7	task-1digit	census only	non-comment	INFOSEC-2	
+packages/dev-seed/src/templates/e2e/perm/perm-interactive-info.ts	169	31	E7	task-1digit	census only	non-comment	INFOSEC-2	
+packages/dev-seed/src/templates/e2e/perm/perm-not-located-2e2cg.ts	7	8	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-not-located-2e2cg.ts	7	15	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-not-located-2e2cg.ts	8	8	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-not-located-2e2cg.ts	8	15	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-organization-editing.ts	167	26	E7	task-1digit	census only	non-comment	OPIN-1	
+packages/dev-seed/src/templates/e2e/perm/perm-organization-editing.ts	178	26	E7	task-1digit	census only	non-comment	OPIN-2	
+packages/dev-seed/src/templates/e2e/perm/perm-organization-editing.ts	189	26	E7	task-1digit	census only	non-comment	OPIN-3	
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	5	8	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	5	15	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	6	8	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	6	15	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	6	49	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	44	28	E7	task-1digit	census only	non-comment	CG-1	
+packages/dev-seed/src/templates/e2e/perm/perm-startfromcg.ts	55	28	E7	task-1digit	census only	non-comment	CG-2	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	36	23	E7	task-1digit	census only	non-comment	EL-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	36	57	E7	task-1digit	census only	non-comment	EL-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	37	28	E7	task-1digit	census only	non-comment	EL-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	53	23	E7	task-1digit	census only	non-comment	CG-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	65	23	E7	task-1digit	census only	non-comment	CO-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	65	61	E7	task-1digit	census only	non-comment	CO-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	139	26	E7	task-1digit	census only	non-comment	OPIN-1	
+packages/dev-seed/src/templates/e2e/perm/perm-unnominated-entities.ts	149	26	E7	task-1digit	census only	non-comment	OPIN-2	
+packages/dev-seed/src/templates/index.ts	115	33	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/writer.ts	6	299	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/writer.ts	100	272	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/src/writer.ts	205	152	G4	decision-id-bare	rule 3	comment	D-15	
+packages/dev-seed/src/writer.ts	205	236	G4	decision-id-bare	rule 3	comment	D-20	
+packages/dev-seed/tests/assets.test.ts	22	26	E6	decision-nodash	census only	allowlisted	D8	JPEG magic number FF D8 FF
+packages/dev-seed/tests/assets.test.ts	25	28	G8	task-id	rule 3	non-comment	GEN-10	
+packages/dev-seed/tests/auditBaselineShape.test.ts	6	20	G9	decision-id-alpha	rule 3	comment	D-L3	
+packages/dev-seed/tests/auditBaselineShape.test.ts	6	22	E8	lettered-id	census only	comment	L3(a)	
+packages/dev-seed/tests/auditBaselineShape.test.ts	6	40	E5	ruling-word	census only	comment	criterion 4	
+packages/dev-seed/tests/auditBaselineShape.test.ts	10	438	E4	threat-id	rule 3	comment	T-163-16	
+packages/dev-seed/tests/auditBaselineShape.test.ts	84	53	G9	decision-id-alpha	rule 3	non-comment	D-L3	
+packages/dev-seed/tests/auditBaselineShape.test.ts	84	55	E8	lettered-id	census only	non-comment	L3(a)	
+packages/dev-seed/tests/ciSecretScanFlags.test.ts	39	179	R1	milestone-ver	report only	report-only	v3.97	
+packages/dev-seed/tests/ciSecretScanFlags.test.ts	101	46	E5	ruling-word	census only	comment	criterion-3	
+packages/dev-seed/tests/ciSecretScanFlags.test.ts	112	194	G9	decision-id-alpha	rule 3	comment	D-L4	
+packages/dev-seed/tests/ciSecretScanFlags.test.ts	120	193	G1	phase-ref	rule 3	comment	Phase 163	
+packages/dev-seed/tests/cli/allowedTeardownTables.test.ts	50	49	G8	task-id	rule 3	non-comment	WR-04	
+packages/dev-seed/tests/cli/allowedTeardownTables.test.ts	50	56	G8	task-id	rule 3	non-comment	IN-01	
+packages/dev-seed/tests/cli/help.test.ts	8	18	G8	task-id	rule 3	non-comment	CLI-04	
+packages/dev-seed/tests/cli/teardown.test.ts	252	24	G8	task-id	rule 3	non-comment	CLI-03	
+packages/dev-seed/tests/cli/teardown.test.ts	474	42	G4	decision-id-bare	rule 3	non-comment	D-19	
+packages/dev-seed/tests/cli/teardown.test.ts	511	27	G8	task-id	rule 3	non-comment	CLI-04	
+packages/dev-seed/tests/determinism.test.ts	17	24	G8	task-id	rule 3	non-comment	TMPL-08	
+packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts	6	4	G1	phase-ref	rule 3	comment	Phase 155	
+packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts	6	216	G9	decision-id-alpha	rule 3	comment	D-D2	
+packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts	6	218	E6	decision-nodash	census only	comment	D2	
+packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts	16	237	G1	phase-ref	rule 3	comment	phase 144	
+packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts	35	193	G1	phase-ref	rule 3	comment	phase 144	
+packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts	49	93	G1	phase-ref	rule 3	comment	phase 155	
+packages/dev-seed/tests/emitters/answers.test.ts	63	79	G8	task-id	rule 3	non-comment	TMPL-03	
+packages/dev-seed/tests/generators/AlliancesGenerator.test.ts	22	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/AlliancesGenerator.test.ts	28	49	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/AppSettingsGenerator.test.ts	39	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/CandidatesGenerator.test.ts	40	33	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/ConstituenciesGenerator.test.ts	17	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/ConstituenciesGenerator.test.ts	23	49	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/ConstituencyGroupsGenerator.test.ts	17	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/ConstituencyGroupsGenerator.test.ts	23	49	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/ElectionsGenerator.test.ts	24	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/ElectionsGenerator.test.ts	30	49	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/FactionsGenerator.test.ts	37	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/FactionsGenerator.test.ts	43	49	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/NominationsGenerator.test.ts	41	7	G8	task-id	rule 3	non-comment	GEN-08	
+packages/dev-seed/tests/generators/NominationsGenerator.test.ts	48	7	G8	task-id	rule 3	non-comment	GEN-08	
+packages/dev-seed/tests/generators/NominationsGenerator.test.ts	55	7	G8	task-id	rule 3	non-comment	GEN-08	
+packages/dev-seed/tests/generators/NominationsGenerator.test.ts	98	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/QuestionsGenerator.test.ts	22	51	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/generators/QuestionsGenerator.test.ts	28	49	G8	task-id	rule 3	non-comment	GEN-04	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	2	4	G8	task-id	rule 3	comment	DX-03	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	62	8	G8	task-id	rule 3	non-comment	NF-01	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	115	55	G8	task-id	rule 3	non-comment	TMPL-03	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	115	69	G8	task-id	rule 3	non-comment	NF-01	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	124	48	G8	task-id	rule 3	non-comment	TMPL-03	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	124	81	G8	task-id	rule 3	non-comment	NF-01	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	205	62	G8	task-id	rule 3	non-comment	DX-03	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	220	46	G8	task-id	rule 3	non-comment	NF-01	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	246	20	G8	task-id	rule 3	non-comment	NF-01	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	419	79	G8	task-id	rule 3	non-comment	TMPL-03	
+packages/dev-seed/tests/integration/default-template.integration.test.ts	514	88	G4	decision-id-bare	rule 3	comment	D-15	
+packages/dev-seed/tests/pipeline.test.ts	21	7	G8	task-id	rule 3	non-comment	TMPL-02	
+packages/dev-seed/tests/pipeline.test.ts	195	7	G8	task-id	rule 3	non-comment	GEN-08	
+packages/dev-seed/tests/projectScopingGate.test.ts	51	412	E1	doc-name	rule 3	comment	161-REVIEW.md	
+packages/dev-seed/tests/projectScopingGate.test.ts	51	451	G8	task-id	rule 3	comment	WR-04	
+packages/dev-seed/tests/projectScopingGate.test.ts	61	50	G10	phase-plan-id	rule 3	comment	161-18	
+packages/dev-seed/tests/projectScopingGate.test.ts	61	101	G8	task-id	rule 3	comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	63	10	G10	phase-plan-id	rule 3	comment	161-17	
+packages/dev-seed/tests/projectScopingGate.test.ts	93	34	G8	task-id	rule 3	comment	WR-04	
+packages/dev-seed/tests/projectScopingGate.test.ts	709	91	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	991	21	G8	task-id	rule 3	comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	1152	120	G8	task-id	rule 3	comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	1251	295	G10	phase-plan-id	rule 3	comment	161-16	
+packages/dev-seed/tests/projectScopingGate.test.ts	1259	92	G8	task-id	rule 3	comment	WR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	1261	34	G10	phase-plan-id	rule 3	comment	161-19	
+packages/dev-seed/tests/projectScopingGate.test.ts	1261	470	G10	phase-plan-id	rule 3	comment	161-19	
+packages/dev-seed/tests/projectScopingGate.test.ts	1309	8	G8	task-id	rule 3	comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	1361	84	G8	task-id	rule 3	non-comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	1581	98	G8	task-id	rule 3	comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	1698	490	E1	doc-name	rule 3	comment	161-REVIEW.md	
+packages/dev-seed/tests/projectScopingGate.test.ts	1698	516	G8	task-id	rule 3	comment	WR-05	
+packages/dev-seed/tests/projectScopingGate.test.ts	1799	10	G8	task-id	rule 3	comment	WR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	1799	332	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	1858	22	G10	phase-plan-id	rule 3	comment	161-17	
+packages/dev-seed/tests/projectScopingGate.test.ts	1927	8	G8	task-id	rule 3	comment	WR-03	
+packages/dev-seed/tests/projectScopingGate.test.ts	1927	599	G8	task-id	rule 3	comment	WR-04	
+packages/dev-seed/tests/projectScopingGate.test.ts	1940	8	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	1946	33	G8	task-id	rule 3	comment	WR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	1989	8	G8	task-id	rule 3	comment	WR-06	
+packages/dev-seed/tests/projectScopingGate.test.ts	2009	252	G8	task-id	rule 3	comment	WR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	2017	8	G8	task-id	rule 3	comment	CR-03	
+packages/dev-seed/tests/projectScopingGate.test.ts	2111	128	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	2175	380	G8	task-id	rule 3	comment	CR-02	
+packages/dev-seed/tests/projectScopingGate.test.ts	2230	125	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	2230	287	G8	task-id	rule 3	comment	WR-05	
+packages/dev-seed/tests/projectScopingGate.test.ts	2298	29	G8	task-id	rule 3	comment	CR-04	
+packages/dev-seed/tests/projectScopingGate.test.ts	2302	228	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	2302	242	G8	task-id	rule 3	comment	CR-04	
+packages/dev-seed/tests/projectScopingGate.test.ts	2304	33	G8	task-id	rule 3	non-comment	CR-04	
+packages/dev-seed/tests/projectScopingGate.test.ts	2324	8	G8	task-id	rule 3	comment	CR-01	
+packages/dev-seed/tests/projectScopingGate.test.ts	2334	27	G8	task-id	rule 3	non-comment	CR-04	
+packages/dev-seed/tests/supabaseAdminClient.test.ts	175	208	E5	ruling-word	census only	comment	finding F20	
+packages/dev-seed/tests/supabaseAdminClient.test.ts	327	77	G4	decision-id-bare	rule 3	comment	D-21	
+packages/dev-seed/tests/supabaseAdminClient.test.ts	327	83	G4	decision-id-bare	rule 3	comment	D-19	
+packages/dev-seed/tests/template.test.ts	17	7	G8	task-id	rule 3	non-comment	TMPL-02	
+packages/dev-seed/tests/template.test.ts	22	7	G8	task-id	rule 3	non-comment	TMPL-09	
+packages/dev-seed/tests/template.test.ts	26	7	G8	task-id	rule 3	non-comment	TMPL-09	
+packages/dev-seed/tests/template.test.ts	30	7	G8	task-id	rule 3	non-comment	TMPL-09	
+packages/dev-seed/tests/template.test.ts	74	7	G8	task-id	rule 3	non-comment	TMPL-07	
+packages/dev-seed/tests/template.test.ts	79	7	G8	task-id	rule 3	non-comment	TMPL-07	
+packages/dev-seed/tests/template.test.ts	84	7	G8	task-id	rule 3	non-comment	TMPL-07	
+packages/dev-seed/tests/template.test.ts	99	7	G8	task-id	rule 3	non-comment	TMPL-07	
+packages/dev-seed/tests/template.test.ts	99	60	G8	task-id	rule 3	non-comment	TMPL-02	
+packages/dev-seed/tests/template.test.ts	107	7	G8	task-id	rule 3	non-comment	ASSERT-04	
+packages/dev-seed/tests/template.test.ts	113	7	G8	task-id	rule 3	non-comment	ASSERT-04	
+packages/dev-seed/tests/template/latent.schema.test.ts	48	43	G8	task-id	rule 3	non-comment	TMPL-09	
+packages/dev-seed/tests/template/permittedKeys.test.ts	130	57	E7	task-1digit	census only	non-comment	RES-7	
+packages/dev-seed/tests/template/permittedKeys.test.ts	131	352	E7	task-1digit	census only	comment	RES-7	
+packages/dev-seed/tests/template/permittedKeys.test.ts	131	360	E4	threat-id	rule 3	comment	T-144-11	
+packages/dev-seed/tests/template/permittedKeys.test.ts	145	217	E7	task-1digit	census only	comment	RES-7	
+packages/dev-seed/tests/templates/base.test.ts	375	68	E7	task-1digit	census only	non-comment	AA-1	
+packages/dev-seed/tests/writer.test.ts	26	111	G4	decision-id-bare	rule 3	comment	D-15	
+packages/dev-seed/tests/writer.test.ts	150	60	G8	task-id	rule 3	non-comment	NF-02	
+packages/dev-seed/tests/writer.test.ts	155	67	G8	task-id	rule 3	non-comment	NF-02	
+packages/dev-seed/tests/writer.test.ts	166	86	G8	task-id	rule 3	non-comment	NF-02	
+packages/dev-seed/tests/writer.test.ts	178	157	G8	task-id	rule 3	non-comment	NF-02	
+packages/dev-seed/tests/writer.test.ts	202	73	G8	task-id	rule 3	non-comment	NF-01	
+packages/dev-seed/tests/writer.test.ts	214	45	G8	task-id	rule 3	non-comment	TMPL-02	
+packages/dev-seed/tests/writer.test.ts	374	37	G8	task-id	rule 3	non-comment	GEN-09	
+packages/dev-seed/tests/writer.test.ts	438	111	G4	decision-id-bare	rule 3	comment	D-15	
+packages/dev-seed/tests/writer.test.ts	451	69	G4	decision-id-bare	rule 3	non-comment	D-15	
+packages/dev-seed/tests/writer.test.ts	657	44	G4	decision-id-bare	rule 3	non-comment	D-21	
+packages/dev-seed/tests/writerSettingsValidation.test.ts	165	53	E5	ruling-word	census only	non-comment	question-uuid-1	
+packages/dev-seed/tests/writerSettingsValidation.test.ts	184	59	E5	ruling-word	census only	non-comment	question-uuid-1	
+packages/matching/examples/example.ts	29	17	E5	ruling-word	census only	non-comment	Questions 1	
+packages/question-info/src/core/infoGeneration.ts	25	41	E5	ruling-word	census only	allowlisted	Question 1	example data
+packages/question-info/src/core/infoGeneration.ts	126	254	G6	planning-path	rule 3	comment	.planning/	
+packages/question-info/tests/api.test.ts	42	20	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	55	20	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	75	24	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	148	56	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	189	56	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	266	56	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	339	60	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	444	56	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	445	56	E5	ruling-word	census only	non-comment	question-1	
+packages/question-info/tests/api.test.ts	446	60	E5	ruling-word	census only	non-comment	question-1	
+packages/shared-config/prettier.config.mjs	12	147	G1	phase-ref	rule 3	comment	phase 163	
+packages/shared-config/prettier.config.mjs	12	158	G8	task-id	rule 3	comment	CIGATE-02	
+packages/supabase-types/RPC-NULLABILITY.md	184	269	G1	phase-ref	rule 3	markdown	phase 126	
+tests/IDURA-TEST-RUNBOOK.md	333	20	G5	section-anchor	rule 3	markdown	§	
+tests/README.md	64	973	G5	section-anchor	rule 3	markdown	§	
+tests/README.md	368	21	G5	section-anchor	rule 3	markdown	§	
+tests/README.md	707	652	E7	task-1digit	census only	markdown	AA-1	
+tests/playwright.config.ts	394	189	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/scripts/e2e-run.sh	41	77	G5	section-anchor	rule 3	comment	§	
+tests/scripts/tcp-forward.mjs	8	77	R1	milestone-ver	report only	report-only	v1.63	
+tests/scripts/visual-container.sh	78	73	R1	milestone-ver	report only	report-only	v1.63	
+tests/tests/fixtures/contestant/perm-l10n.ts	20	63	E5	ruling-word	census only	comment	Pitfall 3	
+tests/tests/fixtures/shared/feedbackDialog.fixture.ts	47	30	E7	task-1digit	census only	allowlisted	NET-3	RFC 5737 documentation range TEST-NET-n
+tests/tests/fixtures/shared/popupNotice.fixture.ts	19	21	G8	task-id	rule 3	comment	WR-05	
+tests/tests/fixtures/shared/theme.fixture.ts	6	38	E5	ruling-word	census only	comment	Pitfall 1	
+tests/tests/helpers/navigation.ts	4	97	E5	ruling-word	census only	comment	finding WR-04	
+tests/tests/helpers/navigation.ts	4	105	G8	task-id	rule 3	comment	WR-04	
+tests/tests/helpers/navigation.ts	36	108	E5	ruling-word	census only	comment	finding WR-02	
+tests/tests/helpers/navigation.ts	36	116	G8	task-id	rule 3	comment	WR-02	
+tests/tests/helpers/navigation.ts	57	241	E5	ruling-word	census only	comment	finding WR-02	
+tests/tests/helpers/navigation.ts	57	249	G8	task-id	rule 3	comment	WR-02	
+tests/tests/helpers/navigation.ts	93	302	E5	ruling-word	census only	comment	finding WR-02	
+tests/tests/helpers/navigation.ts	93	310	G8	task-id	rule 3	comment	WR-02	
+tests/tests/helpers/navigation.ts	160	19	E5	ruling-word	census only	comment	finding WR-01	
+tests/tests/helpers/navigation.ts	160	27	G8	task-id	rule 3	comment	WR-01	
+tests/tests/helpers/navigation.ts	230	49	E5	ruling-word	census only	comment	finding WR-04	
+tests/tests/helpers/navigation.ts	230	57	G8	task-id	rule 3	comment	WR-04	
+tests/tests/setup/shared/assertTeardown.ts	8	24	E5	ruling-word	census only	comment	finding WR-05	
+tests/tests/setup/shared/assertTeardown.ts	8	32	G8	task-id	rule 3	comment	WR-05	
+tests/tests/setup/shared/assertTeardown.ts	8	317	E5	ruling-word	census only	comment	finding WR-01	
+tests/tests/setup/shared/assertTeardown.ts	8	325	G8	task-id	rule 3	comment	WR-01	
+tests/tests/setup/shared/assertTeardown.ts	12	162	E5	ruling-word	census only	comment	finding IN-02	
+tests/tests/setup/shared/assertTeardown.ts	12	170	G8	task-id	rule 3	comment	IN-02	
+tests/tests/setup/shared/assertTeardown.ts	20	159	E5	ruling-word	census only	comment	finding WR-01	
+tests/tests/setup/shared/assertTeardown.ts	20	167	G8	task-id	rule 3	comment	WR-01	
+tests/tests/setup/shared/assertTeardown.ts	21	41	E5	ruling-word	census only	comment	finding IN-03	
+tests/tests/setup/shared/assertTeardown.ts	21	49	G8	task-id	rule 3	comment	IN-03	
+tests/tests/setup/shared/assertTeardown.ts	24	260	E5	ruling-word	census only	comment	findings WR-07	
+tests/tests/setup/shared/assertTeardown.ts	24	269	G8	task-id	rule 3	comment	WR-07	
+tests/tests/setup/shared/assertTeardown.ts	24	277	G8	task-id	rule 3	comment	IN-02	
+tests/tests/setup/shared/assertTeardown.ts	40	13	E5	ruling-word	census only	comment	findings WR-07	
+tests/tests/setup/shared/assertTeardown.ts	40	22	G8	task-id	rule 3	comment	WR-07	
+tests/tests/setup/shared/assertTeardown.ts	40	30	G8	task-id	rule 3	comment	IN-02	
+tests/tests/setup/shared/assertTeardown.ts	40	288	G8	task-id	rule 3	comment	IN-02	
+tests/tests/setup/shared/assertTeardown.ts	46	178	E5	ruling-word	census only	comment	finding IN-03	
+tests/tests/setup/shared/assertTeardown.ts	46	186	G8	task-id	rule 3	comment	IN-03	
+tests/tests/setup/shared/base.teardown.ts	8	535	E5	ruling-word	census only	comment	finding WR-06	
+tests/tests/setup/shared/base.teardown.ts	8	543	G8	task-id	rule 3	comment	WR-06	
+tests/tests/setup/shared/setupFromTemplate.ts	121	23	E5	ruling-word	census only	comment	finding WR-05	
+tests/tests/setup/shared/setupFromTemplate.ts	121	31	G8	task-id	rule 3	comment	WR-05	
+tests/tests/setup/shared/setupFromTemplate.ts	132	23	E5	ruling-word	census only	comment	finding WR-05	
+tests/tests/setup/shared/setupFromTemplate.ts	132	31	G8	task-id	rule 3	comment	WR-05	
+tests/tests/setup/shared/setupFromTemplate.ts	189	22	E5	ruling-word	census only	comment	finding WR-05	
+tests/tests/setup/shared/setupFromTemplate.ts	189	30	G8	task-id	rule 3	comment	WR-05	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	18	258	G10	phase-plan-id	rule 3	comment	145-08	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	26	163	G10	phase-plan-id	rule 3	comment	145-05	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	81	57	G8	task-id	rule 3	non-comment	TMPL-03	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	81	66	E5	ruling-word	census only	non-comment	criterion 1	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	90	19	G10	phase-plan-id	rule 3	non-comment	145-03	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	91	19	G10	phase-plan-id	rule 3	non-comment	145-03	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	102	19	G10	phase-plan-id	rule 3	non-comment	145-03	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	103	19	G10	phase-plan-id	rule 3	non-comment	145-03	
+tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts	112	19	G10	phase-plan-id	rule 3	non-comment	145-03	
+tests/tests/specs/a11y/a11y-smoke.spec.ts	262	359	G8	task-id	rule 3	comment	CR-01	
+tests/tests/specs/a11y/a11y-smoke.spec.ts	293	6	G8	task-id	rule 3	comment	CR-01	
+tests/tests/specs/a11y/a11y-smoke.spec.ts	300	6	G8	task-id	rule 3	comment	CR-01	
+tests/tests/specs/a11y/a11y-smoke.spec.ts	331	17	G8	task-id	rule 3	comment	CR-01	
+tests/tests/specs/a11y/contestant-a11y.spec.ts	90	68	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/a11y/contestant-a11y.spec.ts	242	18	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/admin/admin-access.spec.ts	18	114	E1	doc-name	rule 3	comment	158-ADMIN-BASELINE.md	
+tests/tests/specs/admin/admin-access.spec.ts	80	30	E2	criterion-id	rule 3	non-comment	D10-C11	
+tests/tests/specs/admin/admin-access.spec.ts	80	30	E6	decision-nodash	census only	non-comment	D10	
+tests/tests/specs/admin/admin-access.spec.ts	80	40	E2	criterion-id	rule 3	non-comment	D10-C08	
+tests/tests/specs/admin/admin-access.spec.ts	80	40	E6	decision-nodash	census only	non-comment	D10	
+tests/tests/specs/admin/admin-access.spec.ts	80	50	E2	criterion-id	rule 3	non-comment	D10-C12	
+tests/tests/specs/admin/admin-access.spec.ts	80	50	E6	decision-nodash	census only	non-comment	D10	
+tests/tests/specs/contestant/contestant-journey.spec.ts	745	41	E5	ruling-word	census only	non-comment	item 1	
+tests/tests/specs/contestant/contestant-journey.spec.ts	748	43	E5	ruling-word	census only	non-comment	item 1	
+tests/tests/specs/contestant/contestant-journey.spec.ts	751	45	E5	ruling-word	census only	non-comment	item 1	
+tests/tests/specs/contestant/contestant-journey.spec.ts	1177	156	E7	task-1digit	census only	allowlisted	MULTITEXT-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/contestant/contestant-journey.spec.ts	1177	170	E7	task-1digit	census only	allowlisted	MULTITEXT-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/contestant/contestant-journey.spec.ts	1178	83	E7	task-1digit	census only	non-comment	MULTITEXT-1	
+tests/tests/specs/contestant/contestant-journey.spec.ts	1179	83	E7	task-1digit	census only	non-comment	MULTITEXT-2	
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	2	14	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	2	19	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	2	31	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	2	36	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	2	68	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	17	73	E7	task-1digit	census only	non-comment	CG-2	
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	17	86	E7	task-1digit	census only	non-comment	CG-1	
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	24	8	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	24	51	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	25	42	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	25	60	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-2e-asymmetric.spec.ts	27	13	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-access-disable.spec.ts	23	37	G8	task-id	rule 3	non-comment	EPERM-11	
+tests/tests/specs/perm/perm-disjoint-1co.spec.ts	2	45	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-disjoint-1co.spec.ts	2	59	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-disjoint-1co.spec.ts	17	27	E7	task-1digit	census only	non-comment	EL-1	
+tests/tests/specs/perm/perm-disjoint-1co.spec.ts	17	66	E7	task-1digit	census only	non-comment	CG-1	
+tests/tests/specs/perm/perm-hide-category-tags.spec.ts	3	340	E5	ruling-word	census only	comment	finding F9	
+tests/tests/specs/perm/perm-hide-category-tags.spec.ts	21	8	G8	task-id	rule 3	comment	WR-01	
+tests/tests/specs/perm/perm-hide-category-tags.spec.ts	24	8	G8	task-id	rule 3	non-comment	ASSERT-05	
+tests/tests/specs/perm/perm-hide-election-tags.spec.ts	3	85	E5	ruling-word	census only	comment	finding F9	
+tests/tests/specs/perm/perm-hide-election-tags.spec.ts	21	8	G8	task-id	rule 3	comment	WR-01	
+tests/tests/specs/perm/perm-hide-election-tags.spec.ts	24	8	G8	task-id	rule 3	non-comment	ASSERT-05	
+tests/tests/specs/perm/perm-interactive-info.spec.ts	55	39	G8	task-id	rule 3	non-comment	EPERM-07	
+tests/tests/specs/perm/perm-localisation-positive.spec.ts	348	72	G8	task-id	rule 3	non-comment	EFLOW-06	
+tests/tests/specs/perm/perm-not-located-2e2cg.spec.ts	50	74	E7	task-1digit	census only	non-comment	EL-1	
+tests/tests/specs/perm/perm-organization-editing.spec.ts	82	43	E7	task-1digit	census only	non-comment	OPIN-3	
+tests/tests/specs/perm/perm-question-video.spec.ts	6	112	E5	ruling-word	census only	allowlisted	QUESTIONS q1	fixture id
+tests/tests/specs/perm/perm-show-feedback-survey.spec.ts	29	43	G8	task-id	rule 3	non-comment	EPERM-09	
+tests/tests/specs/perm/perm-startfromcg.spec.ts	2	14	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	2	19	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	2	39	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	2	44	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	2	75	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	3	56	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	5	119	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	57	68	E7	task-1digit	census only	non-comment	CG-2	
+tests/tests/specs/perm/perm-startfromcg.spec.ts	77	27	E7	task-1digit	census only	non-comment	CG-2	
+tests/tests/specs/perm/perm-startfromcg.spec.ts	79	36	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	79	68	E7	task-1digit	census only	allowlisted	CG-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	84	55	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	84	62	E7	task-1digit	census only	allowlisted	CG-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	84	87	E7	task-1digit	census only	allowlisted	EL-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	84	96	E7	task-1digit	census only	allowlisted	EL-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/perm/perm-startfromcg.spec.ts	89	26	E7	task-1digit	census only	non-comment	CG-2	
+tests/tests/specs/storage/storage-cleanup.spec.ts	8	399	G4	decision-id-bare	rule 3	comment	D-14	
+tests/tests/specs/storage/storage-cleanup.spec.ts	10	225	G2	spike-ref	rule 3	comment	spike 029	
+tests/tests/specs/visual/visual-regression.spec.ts	15	108	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/visual/visual-regression.spec.ts	50	78	R1	milestone-ver	report only	report-only	v1.63	
+tests/tests/specs/visual/visual-regression.spec.ts	97	42	G8	task-id	rule 3	non-comment	VGATE-05	
+tests/tests/specs/voter/eperm07-term-trigger.spec.ts	8	62	E5	ruling-word	census only	comment	criterion-2	
+tests/tests/specs/voter/eperm07-term-trigger.spec.ts	34	20	G8	task-id	rule 3	comment	WR-03	
+tests/tests/specs/voter/eperm07-term-trigger.spec.ts	100	339	G8	task-id	rule 3	comment	WR-01	
+tests/tests/specs/voter/voter-alliance.spec.ts	28	32	G8	task-id	rule 3	non-comment	EFLOW-02	
+tests/tests/specs/voter/voter-alliance.spec.ts	28	43	G8	task-id	rule 3	non-comment	EPERM-03	
+tests/tests/specs/voter/voter-alliance.spec.ts	40	22	G8	task-id	rule 3	non-comment	EPERM-03	
+tests/tests/specs/voter/voter-alliance.spec.ts	89	22	G8	task-id	rule 3	non-comment	EPERM-04	
+tests/tests/specs/voter/voter-alliance.spec.ts	102	22	G8	task-id	rule 3	non-comment	EFLOW-02	
+tests/tests/specs/voter/voter-journey-mobile.spec.ts	32	38	G8	task-id	rule 3	non-comment	EFLOW-11	
+tests/tests/specs/voter/voter-journey.spec.ts	606	350	G10	phase-plan-id	rule 3	comment	169-02	
+tests/tests/specs/voter/voter-journey.spec.ts	1271	105	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/specs/voter/voter-nominations.spec.ts	20	35	G8	task-id	rule 3	non-comment	UNBLK-04	
+tests/tests/specs/voter/voter-prefs-tracking.spec.ts	249	38	G8	task-id	rule 3	non-comment	EFLOW-08	
+tests/tests/specs/voter/voter-prefs-tracking.spec.ts	510	91	G1	phase-ref	rule 3	non-comment	phase 189	
+tests/tests/support/preflight.ts	80	21	E5	ruling-word	census only	comment	finding WR-09	
+tests/tests/support/preflight.ts	80	29	G8	task-id	rule 3	comment	WR-09	
+tests/tests/support/preflight.ts	87	19	E5	ruling-word	census only	comment	finding WR-09	
+tests/tests/support/preflight.ts	87	27	G8	task-id	rule 3	comment	WR-09	
+tests/tests/utils/axeScan.ts	8	160	E5	ruling-word	census only	comment	Criterion 6	
+tests/tests/utils/axeScan.ts	118	154	E5	ruling-word	census only	comment	criterion 6	
+tests/tests/utils/contestantJourneyConstants.ts	68	32	E7	task-1digit	census only	non-comment	OPEN-1	
+tests/tests/utils/contestantJourneyConstants.ts	73	39	E7	task-1digit	census only	non-comment	OPEN-1	
+tests/tests/utils/contestantJourneyConstants.ts	96	156	E7	task-1digit	census only	allowlisted	MULTITEXT-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/utils/contestantJourneyConstants.ts	96	174	E7	task-1digit	census only	allowlisted	MULTITEXT-2	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/utils/contestantJourneyConstants.ts	99	5	E7	task-1digit	census only	non-comment	MULTITEXT-1	
+tests/tests/utils/contestantJourneyConstants.ts	100	5	E7	task-1digit	census only	non-comment	MULTITEXT-2	
+tests/tests/utils/deployedTarget.ts	190	26	G5	section-anchor	rule 3	non-comment	§	
+tests/tests/utils/e2eTiming.test.ts	113	9	R1	milestone-ver	report only	non-comment	v8.3	
+tests/tests/utils/e2eTiming.test.ts	592	50	G1	phase-ref	rule 3	non-comment	phases 4	
+tests/tests/utils/permCandidateEditingData.ts	37	39	E7	task-1digit	census only	non-comment	CA-1	
+tests/tests/utils/permCandidateEditingData.ts	47	32	E7	task-1digit	census only	non-comment	EL-1	
+tests/tests/utils/permStartFromCgData.ts	54	45	E7	task-1digit	census only	non-comment	CG-1	
+tests/tests/utils/permStartFromCgData.ts	60	52	E7	task-1digit	census only	non-comment	CG-2	
+tests/tests/utils/permUnnominatedEntitiesData.ts	27	52	E7	task-1digit	census only	non-comment	EL-1	
+tests/tests/utils/permUnnominatedEntitiesData.ts	27	86	E7	task-1digit	census only	non-comment	EL-1	
+tests/tests/utils/permUnnominatedEntitiesData.ts	34	9	E7	task-1digit	census only	non-comment	CO-1	
+tests/tests/utils/permUnnominatedEntitiesData.ts	35	9	E7	task-1digit	census only	non-comment	CO-1	
+tests/tests/utils/permUnnominatedEntitiesData.ts	144	8	E7	task-1digit	census only	non-comment	OPIN-1	
+tests/tests/utils/permUnnominatedEntitiesData.ts	145	8	E7	task-1digit	census only	non-comment	OPIN-2	
+tests/tests/utils/rawKeyScan.ts	2	43	E5	ruling-word	census only	comment	finding F2	
+tests/tests/utils/testCredentials.ts	17	46	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/utils/testCredentials.ts	64	41	E7	task-1digit	census only	allowlisted	AA-1	dev-seed fixture name (AA-n, EL-n, CG-n, MULTITEXT-n)
+tests/tests/utils/testKeys.ts	4	38	E4	threat-id	rule 3	comment	T-122-01	
+tests/tests/utils/withholdStackKeys.test.ts	49	48	R1	milestone-ver	report only	non-comment	v2.120	
+tests/tests/utils/withholdStackKeys.test.ts	49	78	R1	milestone-ver	report only	non-comment	v2.118	
