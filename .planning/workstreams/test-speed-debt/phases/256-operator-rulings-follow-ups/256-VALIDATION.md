@@ -45,8 +45,8 @@ revised: 2026-12-15
 | 256-02-01 | 02 | 2 | SC-2 | T-256-04, T-256-06 | label is text only | bundle base + unit | base build measured at 256-01's tip before any edit (`bundle-base.env`), `npx vitest run src/lib/utils/linkText.test.ts` (incl. empty selected label → `undefined`), dedupe, `yarn why tldts` | ✅ (cases added red first) | ✅ green |
 | 256-02-02 | 02 | 2 | SC-2 | T-256-05 | no markup from an item, also on the server | unit (DOM + SSR) + bundle | `npx vitest run src/lib/components/infoAnswer/`, `check`, `yarn docs:components`, `! grep -rl zachpomor apps/frontend/build/client`, total gzip ≤ base − base parser chunk + 10,000 B (D-22) | ✅ (`InfoAnswer.ssr.test.ts` created red first) | ✅ green |
 | 256-02-03 | 02 | 2 | SC-5, SC-6 | — | N/A | E2E targeted | `256-02-*` D-10 check skipping `x-*`, `e2e_test_delta` in the SUMMARY | ✅ | ✅ green |
-| 256-03-01 | 03 | 3 | SC-3 | T-256-07 | N/A | unit | `yarn workspace @openvaa/dev-seed test:unit`, `typecheck` | ❌ W0 (`defaultElectionName.test.ts` created red first) | ⬜ pending |
-| 256-03-02 | 03 | 3 | SC-5, SC-6 | — | N/A | record | reach grep; no run (no gate project seeds `default`); `e2e_test_delta: 0` | ✅ | ⬜ pending |
+| 256-03-01 | 03 | 3 | SC-3 | T-256-07 | N/A | unit | `yarn workspace @openvaa/dev-seed test:unit`, `typecheck` | ✅ (`defaultElectionName.test.ts` created red first) | ✅ green |
+| 256-03-02 | 03 | 3 | SC-5, SC-6 | — | N/A | record | reach grep; no run (no gate project seeds `default`); `e2e_test_delta: 0` | ✅ | ✅ green |
 | 256-04-01 | 04 | 4 | SC-4 | T-256-08, T-256-09, T-256-10 | harness on loopback, state restored | spike measurement | `m1-default.json` … `m5-blocked.json` (one per measurement and cookie mode), `control-http-loopback.json`, `control-csrf.json`, `environment.json` (binary and version); `git status` clean for product paths | n/a (scratchpad) | ⬜ pending |
 | 256-04-02 | 04 | 4 | SC-4, SC-6 | — | N/A | record | spike note checks (`not measured`, recommendation); the todo's frontmatter holds `  needs_decision: yes` and `resolves_phase: null`; `e2e_test_delta: 0` | ✅ | ⬜ pending |
 | 256-05-01 | 05 | 5 | SC-5 | — | N/A | gates | install, dedupe, build, typecheck, test:unit, test:db, db:lint:sql, lint:workflows, lint:check, format:check, frontend check, supabase typecheck, planning-refs ≤ base measured from `git archive ceaa24c27` | ✅ | ⬜ pending |
@@ -61,7 +61,7 @@ revised: 2026-12-15
 
 - [x] `apps/frontend/scripts/i18n/inlangModules.test.ts` — the modules guard (256-01 Task 1, red on the CDN URLs)
 - [x] `apps/frontend/src/lib/components/infoAnswer/InfoAnswer.ssr.test.ts` — the server render of a link list (256-02 Task 2, red on the lazy component)
-- [ ] `packages/dev-seed/tests/templates/defaultElectionName.test.ts` — the year pin (256-03 Task 1, red on 2026)
+- [x] `packages/dev-seed/tests/templates/defaultElectionName.test.ts` — the year pin (256-03 Task 1, red on 2026)
 
 Each is created by the task that needs it, red first, before the implementation; no separate Wave 0 plan.
 

@@ -33,3 +33,16 @@ year of `SEED_ELECTION_DATE` (for example `SEED_ELECTION_DATE.slice(0, 4)`), so 
 A dev-seed unit case that the default election's `name.en` and `short_name.en` end with the year of its
 `election_date`, red first. Check whether any E2E spec or the docs site quotes the old name (none did on
 2026-12-15) and run the projects that seed `default`, if any.
+
+## Resolution (phase 256, 2026-12-15)
+
+Plan 256-03. `packages/dev-seed/src/templates/default.ts` derives `ELECTION_YEAR = SEED_ELECTION_DATE.slice(0, 4)` and
+ends both names with it: `OpenVAA Demo Parliamentary Election ${ELECTION_YEAR}` and `Demo ${ELECTION_YEAR}` (2027 today).
+`packages/dev-seed/tests/templates/defaultElectionName.test.ts` pins the year in the template row and in every locale of the
+pipeline output after `fanOutLocales`; red on 2026 (`8908e4adb`), green with the fix (`19e82ad14`). The default pipeline's
+output differs from the base only in the election row's `name.en`/`fi`/`sv` and `short_name.en`.
+
+Reach: `git grep "Demo Parliamentary\|Demo 20" -- ':!.planning'` lists only `default.ts`; no gate E2E project seeds
+`default` (only the excluded `@probe` spec `defaultTemplateResults.probe.spec.ts` measures it, and it quotes no election
+name); the docs site quotes no name. So no E2E run was made, and the plan's E2E test delta is 0.
+

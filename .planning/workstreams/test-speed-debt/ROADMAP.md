@@ -31,7 +31,7 @@ The four operator rulings of 2026-12-15, each written up as a todo with its exac
 Plans:
 - [x] 256-01-PLAN.md — inlang plugins vendored per D-01c into apps/frontend/i18n-plugins/ with PROVENANCE.json and a hash guard; instance rebasing; tool exclusions; offline compile and build proofs; Turbo inputs
 - [x] 256-02-PLAN.md — getLinkText by heuristic without tldts; InfoAnswer eager and in the SSR HTML; bundle against 254-08
-- [ ] 256-03-PLAN.md — the demo election name and short name take the year of SEED_ELECTION_DATE
+- [x] 256-03-PLAN.md — the demo election name and short name take the year of SEED_ELECTION_DATE
 - [ ] 256-04-PLAN.md — embedding spike: Chromium cross-site iframe measurements, documented Firefox/Safari, recommendation
 - [ ] 256-05-PLAN.md — gates, the full run 256-final against 255-final, todo ledger, records, akita fast-forward
 

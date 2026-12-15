@@ -9,18 +9,18 @@ current_phase_name: Operator Rulings Follow-ups
 total_phases: 1
 completed_phases: 0
 total_plans: 5
-completed_plans: 2
-percent: 40
+completed_plans: 3
+percent: 60
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** Phase 256 executing — plans 01 and 02 complete, 3 of 5 plans left
-**Current Phase:** 256 (Operator Rulings Follow-ups), plan 3 of 5 next
+**Status:** Phase 256 executing — plans 01, 02 and 03 complete, 2 of 5 plans left
+**Current Phase:** 256 (Operator Rulings Follow-ups), plan 4 of 5 next
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 256-02 complete (`getLinkText` by a suffix heuristic without `tldts`; InfoAnswer's link list in the SSR HTML; client gzip 910,815 → 799,129 B, bar 808,080; `256-02-perm-closed-project` 1034/1034, delta 0). Before that: plan 256-01 complete (inlang plugins vendored into `apps/frontend/i18n-plugins/`). Before that: milestone v2.22.2 opened (the operator's rulings of 2026-12-15 on the inlang plugins, `getLinkText`, the demo election name and the embedding spike); phase 256 planned in `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/` (CONTEXT, RESEARCH, VALIDATION, plans 01-05). v2.22.1 is archived in `.planning/milestones/v2.22.1-*`.
+**Last Activity Description:** Plan 256-03 complete (the default template's demo election `name` and `short_name` end with `SEED_ELECTION_DATE.slice(0, 4)`, 2027; pin red first; no E2E run, no gate project seeds `default`; delta 0). Before that: plan 256-02 complete (`getLinkText` by a suffix heuristic without `tldts`; InfoAnswer's link list in the SSR HTML; client gzip 910,815 → 799,129 B, bar 808,080; `256-02-perm-closed-project` 1034/1034, delta 0). Before that: plan 256-01 complete (inlang plugins vendored into `apps/frontend/i18n-plugins/`). Before that: milestone v2.22.2 opened (the operator's rulings of 2026-12-15 on the inlang plugins, `getLinkText`, the demo election name and the embedding spike); phase 256 planned in `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/` (CONTEXT, RESEARCH, VALIDATION, plans 01-05). v2.22.1 is archived in `.planning/milestones/v2.22.1-*`.
 
 ## Branch and Base
 
@@ -44,7 +44,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** v2.22 4/4 (archived to `.planning/milestones/v2.22-phases/`); v2.22.1 2/2 (archived to `.planning/milestones/v2.22.1-phases/`); v2.22.2 0/1
-**Current Plan:** 256-03 (2 of 5 plans complete, 40 %)
+**Current Plan:** 256-04 (3 of 5 plans complete, 60 %)
 **Last full run on record:** `tests/e2e-runs/255-final`, 1034/1034 in 139 projects at `e7033ba1a` (gate tip `a756d6f87`), title multiset equal to `254-final`'s, Playwright 54.8 min; the baseline the next closing run is judged against. Before it, `254-final`, 1034/1034 at `885457405`.
 **akita-ship-wip:** fast-forwarded from `04b6fd763` to `250cfc550` on 2026-12-15 by plan 255-10 (`git merge-base --is-ancestor` held; plain push, no force), equal to this branch's green tip at phase 255's close. Before that, `04b6fd763`, this branch's tip at phase 254's verification. Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
@@ -57,8 +57,8 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 256-02-PLAN.md
-**Resume File:** `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/256-02-PLAN.md`
+**Stopped At:** Completed 256-03-PLAN.md
+**Resume File:** `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/256-04-PLAN.md`
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
 - 2026-12-13: Phase 251 complete. CI: shared yarn-install everywhere, supabase-tests and supabase-types-drift folded into sql-lint, only .planning Markdown skips CI, dedupe and link-check gates, per-package test typechecks, `--no-restore` on the two CI runs followed by a stack stop. Full E2E `251-final` 1029/1029, 48.2 min (ref 49.9). Owed by CI: yarn cache hits on two runs, first green sql-lint, e2e-visual within 15 min. SC6 accepted by override (chain-d-n1 and pre-commit-eslint kept pending with reasons). Phase 252 adds the pgTAP test 79 cross-project link-audit count.
@@ -90,6 +90,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-15: Milestone v2.22.1 (Milestone Code Debt and Planning-Reference Sweep) completed and archived. Audit `passed` (8/8 success criteria; 14 tech-debt items, none blocking). Roadmap, audit and phase directories 254 and 255 moved to `.planning/milestones/`; the `MILESTONES.md` entry and a `PROJECT.md` section added; this roadmap collapsed to its milestone lines; the two pending todos linking into the moved directories now point at the archive. Closing run `255-final` 1034/1034. Owed by CI: Phase 251's four CI-only proofs. No tag.
 - 2026-12-15: v2.22.2 opened and phase 256 planned. Research: the inlang SDK accepts a local `modules` path, resolved against the parent of the `.inlang` folder, so the generated instance project must rebase it; the plugins' npm packages pull about 100 MB of never-loaded dependencies (`binaryen` through `@lix-js/sdk` 0.20.1) and a `svelte ^5.57.2` range that would make `yarn dedupe --check` ask for a svelte bump, pinned back by a parent-scoped resolution instead (CONTEXT D-01b, D-13). `tldts` stays in the lock for `tough-cookie`. No gate project seeds `default`. Plan list in the roadmap.
 - 2026-12-15: Plan 256-01 complete. The inlang plugins load from `apps/frontend/i18n-plugins/` (D-01c, D-18): `@inlang/plugin-message-format` 4.6.4 and `@inlang/plugin-m-function-matcher` 2.4.6 `dist/index.js`, fetched from jsDelivr at the exact versions and hash-equal to the fixed values, with `PROVENANCE.json` (URLs, tarball, bytes, SHA-256) and `inlangModules.test.ts` (local, tracked, hash-pinned; red first). A scratch compile proved the layout first; no fallback. `instanceInlangProject` rebases local `modules` like `pathPattern`; `assertCompiledMessages` gives the `git restore` remedy for local modules and keeps the CDN remedy for URLs (red first). ESLint, Prettier, the hygiene guard and the planning-reference report exclude the bundles (D-23); `lint:check` green. Offline control held (failing fetch; old settings give the 95-byte index); offline `paraglide:compile` and `build` exit 0 with output byte-identical to the online CDN compile, both structures, compared at the same project path string; the instance project compiles offline to the full catalogue. Turbo hashes the bundles (`turboBuildInputsGate` case). No manifest or lock change. `cdn.jsdelivr.net` dropped from the cloud environment's hosts. `256-01-voter-locale-prefix` 5/5, counts and titles equal to `255-final`; `e2e_test_delta: 0`. Deferred: an instance message overriding a frontend key makes the instance compile take about 4 min (pre-existing).
+- 2026-12-15: Plan 256-03 complete. `default.ts` builds the demo election's `name` and `short_name` from `ELECTION_YEAR = SEED_ELECTION_DATE.slice(0, 4)` (`OpenVAA Demo Parliamentary Election 2027`, `Demo 2027`). `defaultElectionName.test.ts` pins the year in the template row and in every locale after `runPipeline` + `fanOutLocales`; red on 2026, then green; dev-seed 1379/1379, typecheck clean. The in-memory default pipeline differs from the base only in `name.en/fi/sv` and `short_name.en`. Reach: only `default.ts` quotes the name, no gate project seeds `default`, the `@probe` spec quotes no name, so no E2E run; `e2e_test_delta: 0`, expectation 1034 in 139 projects. Restack: v2.20 and multi-tenant change other lines of `default.ts`, not the name lines.
 
 ## Operator Next Steps
 
