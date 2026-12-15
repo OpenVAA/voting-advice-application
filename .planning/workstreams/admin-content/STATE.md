@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 246-15-PLAN.md
-last_updated: "2026-12-15T06:50:50.902Z"
+stopped_at: Completed 246-16-PLAN.md
+last_updated: "2026-12-15T07:21:41.791Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 56
-  completed_plans: 53
+  completed_plans: 54
   percent: 67
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 246 (Question Editor) — EXECUTING
-Plan: 16 of 18
+Plan: 17 of 18
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [██████████] 95%
+Progress: [██████████] 96%
 
 ## Progress
 
@@ -59,6 +59,7 @@ Progress: [██████████] 95%
 - [Phase 246]: 246-11: enhance refreshes data before applying the reply, so the edit page passes a changed reply on only while the question holds the version it arrived under and returns focus to Save question itself; a refusal by the admin gate reaches QuestionForm as refused/forbidden
 - [Phase ?]: [246-15] D-14: @openvaa/app-shared builds as separate modules so admin-only orderKeys leaves the voter closure (246-17)
 - [Phase ?]: [246-15] D-15: filling in an empty choice-label translation is not a semantic change (246-16)
+- [Phase 246]: 246-16: D-15 implemented: semanticDiff counts a choice-label locale only when its stored trimmed text is non-empty; filled-in translations are not choiceLabel, changed or cleared non-empty labels still are
 
 ### Coordination with v2.20
 
@@ -95,5 +96,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 246-15-PLAN.md
+**Stopped At:** Completed 246-16-PLAN.md
 **Resume File:** None
