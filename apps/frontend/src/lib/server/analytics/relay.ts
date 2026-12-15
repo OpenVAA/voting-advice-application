@@ -81,8 +81,9 @@ export async function relay(
   // Nothing is kept, so nothing of the request is read.
   if (config.provider === 'none') return 204;
 
-  if (request.headers.get('sec-gpc') !== null) return 204;
-  if (!isSameOriginRequest(request.headers, origin)) return 403;
+  const { headers } = request;
+  if (headers.get('sec-gpc') !== null) return 204;
+  if (!isSameOriginRequest(headers, origin)) return 403;
 
   // A project with analytics off, or whose settings are not known, keeps nothing, so nothing more of the request is read.
   const projectSettings = await settingsFor(project);
