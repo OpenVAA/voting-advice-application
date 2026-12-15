@@ -6,6 +6,8 @@ export type {
   AdminContestantEntity,
   AdminEntityChanges,
   AdminEntityUpdateOutcome,
+  BrandingReadOutcome,
+  BrandingSaveOutcome,
   ContestantLinkTarget,
   NominationActionsOutcome,
   PendingTasksQuery

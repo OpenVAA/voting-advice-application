@@ -1,7 +1,7 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
-import type { LogRecord, NominationAction } from '@openvaa/app-shared';
+import type { LogRecord, NominationAction, StoredCustomization } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
@@ -1177,7 +1177,7 @@ describe('SupabaseAdminWriter', () => {
   describe('branding', () => {
     const VERSION = '2026-12-01T10:00:00.123456+00:00';
     const NEXT_VERSION = '2026-12-01T10:05:00.654321+00:00';
-    const CUSTOMIZATION = { theme: { light: { primary: '#2546a8' } } };
+    const CUSTOMIZATION: StoredCustomization = { publisherName: { en: 'Election Office 2546a8' } };
 
     /** The one `app_settings` chain the call under test reached. */
     function settingsChain() {

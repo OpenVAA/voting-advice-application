@@ -45,6 +45,7 @@ import type {
   PendingTasksPage,
   SendEmailResult,
   ServedEntityType,
+  StoredCustomization,
   StoredImage
 } from '@openvaa/app-shared';
 import type { Enums, Json } from '@openvaa/supabase-types';
@@ -150,6 +151,16 @@ export type AdminEntityChanges = {
 
 /** The outcome of an admin entity write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
 export type AdminEntityUpdateOutcome =
+  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
+
+/**
+ * The outcome of reading the project's branding: the stored `customization` as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
+ */
+export type BrandingReadOutcome =
+  { type: 'ok'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
+
+/** The outcome of saving the project's branding: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
+export type BrandingSaveOutcome =
   { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
 
 /** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
@@ -940,6 +951,67 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     return { type: 'success', result: result.data };
   }
 
+  /**
+   * Read the project's branding: its settings row's `customization` and `updated_at`, through the caller's own client.
+   *
+   * The column is returned unvalidated: a member the read side would drop is still shown to the editor, who can then correct or reset it. A column that is not an object is answered as an empty customization.
+   * @returns The customization and its version, null when the project has no settings row, or a failure.
+   */
+  async getBranding(): Promise<BrandingReadOutcome> {
+    const { data, error } = await this.scopedFrom('app_settings').select('customization, updated_at').maybeSingle();
+    if (error) {
+      reportRpcFailure('app_settings.select', error.code);
+      return { type: 'failure' };
+    }
+    if (!data) return { type: 'ok', customization: {}, version: null };
+    const { customization } = data;
+    return {
+      type: 'ok',
+      customization:
+        typeof customization === 'object' && customization !== null && !Array.isArray(customization)
+          ? customization
+          : {},
+      version: data.updated_at
+    };
+  }
+
+  /**
+   * Write the project's branding, while its settings row still holds the version the edit was made on.
+   *
+   * The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`.
+   *
+   * A failure is logged by the call and its SQLSTATE alone, never the customization.
+   * @param customization - The whole customization to store, already validated.
+   * @param expectedVersion - The `updated_at` the branding was read with, or null when it was read with no row.
+   * @returns The outcome, `saved` carrying the row's new version.
+   */
+  async saveBranding(customization: StoredCustomization, expectedVersion: string | null): Promise<BrandingSaveOutcome> {
+    if (expectedVersion === null) {
+      const { data, error } = await this.scopedFrom('app_settings')
+        .insert({ customization })
+        .select('updated_at')
+        .single();
+      if (error) {
+        if (isRefusal(error, 'duplicate')) return { type: 'changed' };
+        reportRpcFailure('app_settings.insert', error.code);
+        return isRefusal(error, 'forbidden') ? { type: 'forbidden' } : { type: 'failure' };
+      }
+      return savedBranding('app_settings.insert', data);
+    }
+    const { data, error } = await this.scopedFrom('app_settings')
+      .update({ customization })
+      .eq('updated_at', expectedVersion)
+      .select('updated_at');
+    if (error) {
+      reportRpcFailure('app_settings.update', error.code);
+      return { type: 'failure' };
+    }
+    const [row] = data ?? [];
+    if (!row)
+      return (await this.callerMayOnProject('project.edit_app_settings')) ? { type: 'changed' } : { type: 'forbidden' };
+    return savedBranding('app_settings.update', row);
+  }
+
   /** Map an entity read to its outcome; `toEntity` answers undefined for a row out of shape. */
   #entityOutcome(
     type: ServedEntityType,
@@ -998,6 +1070,18 @@ function httpStatusOf(error: unknown): number | undefined {
 /** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */
 function reportRpcFailure(call: string, code: string | undefined): void {
   log.warn(ADMIN_RPC_FAILURE_MESSAGE, { call, code });
+}
+
+/**
+ * The saved outcome of a branding write's returned row, or a failure, logged by the call, when the row carries no version.
+ * @param call - The write, for the failure record.
+ * @param row - The row the write returned.
+ * @returns The outcome.
+ */
+function savedBranding(call: string, row: { updated_at: unknown } | null): BrandingSaveOutcome {
+  if (typeof row?.updated_at === 'string') return { type: 'saved', version: row.updated_at };
+  reportRpcFailure(call, 'reply');
+  return { type: 'failure' };
 }
 
 /** The refusal an admin write RPC's SQLSTATE means, failure for any code that is not one. */
