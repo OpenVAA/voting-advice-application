@@ -50,9 +50,9 @@ const hasSupabase = Boolean(process.env.SUPABASE_URL);
 /**
  * Guard-of-the-guard.
  *
- * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: while nothing asserted otherwise, this whole file — including the operation budget — skipped in CI and the job went green, so a guarantee recorded as repo-wide held only locally.
+ * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: unless something asserts otherwise, this whole file — including the operation budget — skips in CI and the job goes green, so a guarantee recorded as repo-wide holds only locally.
  *
- * The `dev-seed-integration` job in `.github/workflows/main.yaml` now provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare "this file is REQUIRED to run here". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly.
+ * The `dev-seed-integration` job in `.github/workflows/main.yaml` provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare "this file is REQUIRED to run here". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly.
  *
  * Deliberately NOT keyed on `CI === 'true'`: the `frontend-and-shared-module-validation` job legitimately runs `yarn test:unit` with no Supabase, and must keep skipping this file rather than failing it.
  */
