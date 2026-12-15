@@ -1,13 +1,17 @@
 import {
   ADMIN_QUESTION_CATEGORY_COLUMNS,
+  ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS,
   ADMIN_QUESTION_COLUMNS,
   ADMIN_QUESTION_EDITOR_COLUMNS,
+  ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   AdminCandidateRowSchema,
   AdminEntityUpdateReplySchema,
   AdminInvitationReplySchema,
   AdminOrganizationRowSchema,
+  AdminQuestionCategoryInterchangeRowSchema,
   AdminQuestionCategoryRowSchema,
   AdminQuestionEditorRowSchema,
+  AdminQuestionInterchangeRowSchema,
   AdminQuestionRowSchema,
   ContestantAccountSummarySchema,
   ContestantAddressChangeSchema,
@@ -26,9 +30,12 @@ import {
   ParentEntityListSchema,
   PendingTasksPageSchema,
   QuestionAnswerCountsSchema,
+  QuestionAnswersFitSchema,
+  QuestionImportResultSchema,
   SendEmailResultSchema,
   staticSettings
 } from '@openvaa/app-shared';
+import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
@@ -41,9 +48,11 @@ import { parseStoredImage } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
   AdminOrganizationRow,
+  AdminQuestionCategoryInterchangeRow,
   AdminQuestionCategoryRow,
   AdminQuestionEditorRow,
   AdminQuestionFields,
+  AdminQuestionInterchangeRow,
   AdminQuestionRow,
   ContestantAccountState,
   ContestantAccountSummary,
@@ -67,8 +76,8 @@ import type {
   StoredImage
 } from '@openvaa/app-shared';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
-import type { z } from 'zod';
 import type { AdminFeature } from '#lib/admin/features.ts';
+import type { ImportCommit, ImportEvidence } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   ListJobRecordsOptions,
@@ -309,6 +318,47 @@ export type DeleteCategoryOutcome = DeleteOutcome | { type: 'notEmpty' };
 export type AdminReorderOutcome =
   { type: 'saved' } | { type: 'stale' } | { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
 
+/** A question category as an export or an import reads it: every column the interchange maps, and its version, without its image. */
+export type QuestionCategoryInterchangeRow = Omit<AdminQuestionCategoryInterchangeRow, 'image'>;
+
+/** A question as an export or an import reads it: every column the interchange maps, the editor's columns and its version, without its image. */
+export type QuestionInterchangeRow = Omit<AdminQuestionInterchangeRow, 'image'>;
+
+/** The outcome of reading every category and question of the project for an export or an import, with how many of them carry an image. */
+export type QuestionInterchangeRowsOutcome =
+  | {
+      type: 'success';
+      categories: Array<QuestionCategoryInterchangeRow>;
+      questions: Array<QuestionInterchangeRow>;
+      imageCount: number;
+    }
+  | { type: 'failure' };
+
+/** A row of the project's elections or constituencies with its external id, which is null when it has none. */
+export type ScopeExternalIdRow = { id: string; external_id: string | null };
+
+/** The outcome of reading the external ids of the project's elections and constituencies. */
+export type ScopeExternalIdsOutcome =
+  | { type: 'success'; elections: Array<ScopeExternalIdRow>; constituencies: Array<ScopeExternalIdRow> }
+  | { type: 'failure' };
+
+/** One question the answer-fit check asks about: its external id and the type, choices and custom data it would have. A key left out stands for the stored value, a null for no value. */
+export type AnswersFitItem = { external_id: string; type?: string; choices?: unknown; custom_data?: unknown };
+
+/** The outcome of the answer-fit check: by question external id, whether every stored answer still fits. A question the project lacks has no entry. */
+export type AnswersFitOutcome = { type: 'success'; fits: Record<string, boolean> } | { type: 'failure' };
+
+/**
+ * The outcome of an import. `imported`: the rows created and updated across both collections. `changed` (OV007): a row the import touches was written, or an external id it creates was taken, since the plan's versions were read. `answers` (OV012): the import would make a stored answer invalid. `invalid`: a payload or a value the database does not take.
+ */
+export type ImportQuestionsOutcome =
+  | { type: 'imported'; created: number; updated: number }
+  | { type: 'changed' }
+  | { type: 'answers' }
+  | { type: 'invalid' }
+  | { type: 'forbidden' }
+  | { type: 'failure' };
+
 /** The keys of {@link QuestionCategoryFields}, the only columns a category write sets. */
 const QUESTION_CATEGORY_FIELD_KEYS = [
   'name',
@@ -373,6 +423,18 @@ const AdminQuestionCategoryRowsSchema = AdminQuestionCategoryRowSchema.array();
 /** Every question row of a read, parsed as a whole. */
 const AdminQuestionRowsSchema = AdminQuestionRowSchema.array();
 
+/** Every category row of an interchange read, parsed as a whole. */
+const AdminQuestionCategoryInterchangeRowsSchema = AdminQuestionCategoryInterchangeRowSchema.array();
+
+/** Every question row of an interchange read, parsed as a whole. */
+const AdminQuestionInterchangeRowsSchema = AdminQuestionInterchangeRowSchema.array();
+
+/** The election and constituency rows an export or an import maps external ids with. */
+const ScopeExternalIdRowsSchema = z.array(z.strictObject({ id: z.string(), external_id: z.string().nullable() }));
+
+/** The project row an export names its file after. */
+const ProjectNameRowSchema = z.strictObject({ name: z.string() });
+
 /**
  * Supabase implementation of admin-specific write operations.
  *
@@ -382,7 +444,7 @@ const AdminQuestionRowsSchema = AdminQuestionRowSchema.array();
  * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
- * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move
+ * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
  * - The question editor: the editor's question read, the category list, the last order key of a category, question creation and the version-guarded question save
  *
  * TODO: Rename to something more descriptive (future requirement).
@@ -1096,6 +1158,175 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
+   * Read every category and every question of the project, drafts included, with every column an export or an import maps, on the admin's own session under row-level security. Each table is in its stored order: `sort_order` with unset last, then `id`.
+   *
+   * The image column is read only to be counted: each row is answered without it, because the interchange format does not carry images. `updated_at` is the version an import carries as its evidence, exactly as PostgREST delivered it, never passed through `Date`.
+   * @returns Both tables' rows without their images and the number of rows with an image, or a failure for a read error or any row out of shape.
+   */
+  async readQuestionInterchangeRows(): Promise<QuestionInterchangeRowsOutcome> {
+    let categoryRows: Array<unknown>;
+    let questionRows: Array<unknown>;
+    try {
+      [categoryRows, questionRows] = await Promise.all([
+        fetchAllRows<unknown>(
+          (from, to) =>
+            this.scopedFrom('question_categories')
+              .select(ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS)
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readQuestionInterchangeRows' }
+        ),
+        fetchAllRows<unknown>(
+          (from, to) =>
+            this.scopedFrom('questions')
+              .select(ADMIN_QUESTION_INTERCHANGE_COLUMNS)
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readQuestionInterchangeRows' }
+        )
+      ]);
+    } catch {
+      reportRpcFailure('question_categories.select', 'read');
+      return { type: 'failure' };
+    }
+    const categories = AdminQuestionCategoryInterchangeRowsSchema.safeParse(categoryRows);
+    if (!categories.success) return reportAnswerFailure('question_categories.select', categories.error);
+    const questions = AdminQuestionInterchangeRowsSchema.safeParse(questionRows);
+    if (!questions.success) return reportAnswerFailure('questions.select', questions.error);
+    const imageCount = [...categories.data, ...questions.data].filter(({ image }) => image !== null).length;
+    return {
+      type: 'success',
+      categories: categories.data.map(withoutImage),
+      questions: questions.data.map(withoutImage),
+      imageCount
+    };
+  }
+
+  /**
+   * Read the id and external id of every election and every constituency of the project, on the admin's own session under row-level security, for mapping scope lists between uuids and external ids.
+   * @returns Both tables' rows, or a failure for a read error or any row out of shape.
+   */
+  async readScopeExternalIds(): Promise<ScopeExternalIdsOutcome> {
+    let electionRows: Array<unknown>;
+    let constituencyRows: Array<unknown>;
+    try {
+      [electionRows, constituencyRows] = await Promise.all([
+        fetchAllRows<unknown>(
+          (from, to) => this.scopedFrom('elections').select('id, external_id').order('id').range(from, to),
+          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readScopeExternalIds' }
+        ),
+        fetchAllRows<unknown>(
+          (from, to) => this.scopedFrom('constituencies').select('id, external_id').order('id').range(from, to),
+          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readScopeExternalIds' }
+        )
+      ]);
+    } catch {
+      reportRpcFailure('elections.select', 'read');
+      return { type: 'failure' };
+    }
+    const elections = ScopeExternalIdRowsSchema.safeParse(electionRows);
+    if (!elections.success) return reportAnswerFailure('elections.select', elections.error);
+    const constituencies = ScopeExternalIdRowsSchema.safeParse(constituencyRows);
+    if (!constituencies.success) return reportAnswerFailure('constituencies.select', constituencies.error);
+    return { type: 'success', elections: elections.data, constituencies: constituencies.data };
+  }
+
+  /**
+   * Read the name of this adapter's project, which an export names its file after, on the admin's own session. The project row is read by the adapter's own project id, never a caller's.
+   * @returns The name, or null when the row cannot be read or has no usable name.
+   */
+  async readProjectName(): Promise<string | null> {
+    try {
+      const { data, error } = await this.supabase
+        .from('projects')
+        .select('name')
+        .eq('id', this.projectId)
+        .maybeSingle();
+      if (error) {
+        reportRpcFailure('projects.select', error.code);
+        return null;
+      }
+      const parsed = ProjectNameRowSchema.safeParse(data);
+      return parsed.success && parsed.data.name.trim() !== '' ? parsed.data.name : null;
+    } catch {
+      reportRpcFailure('projects.select', 'threw');
+      return null;
+    }
+  }
+
+  /**
+   * Ask the database whether every stored answer of each given question still fits the type, choices and custom data it would have, through the read-only `admin_question_answers_fit` on the admin's own session. The project is this adapter's, never a caller's. Nothing is written and no row is locked.
+   * @param items - The questions by external id, each with only the keys that change.
+   * @returns The verdicts by external id, or a failure, reported by its SQLSTATE alone.
+   */
+  async questionAnswersFit(items: ReadonlyArray<AnswersFitItem>): Promise<AnswersFitOutcome> {
+    let response: { data: unknown; error: { code?: string } | null };
+    try {
+      response = await this.supabase.rpc('admin_question_answers_fit', {
+        p_project_id: this.projectId,
+        p_questions: [...items] as Json
+      });
+    } catch {
+      reportRpcFailure('admin_question_answers_fit', 'threw');
+      return { type: 'failure' };
+    }
+    if (response.error || response.data === null) {
+      reportRpcFailure('admin_question_answers_fit', response.error ? response.error.code : 'refused');
+      return { type: 'failure' };
+    }
+    const parsed = QuestionAnswersFitSchema.safeParse(response.data);
+    if (!parsed.success) return reportAnswerFailure('admin_question_answers_fit', parsed.error);
+    return {
+      type: 'success',
+      fits: Object.fromEntries(parsed.data.map(({ external_id, fits }) => [external_id, fits]))
+    };
+  }
+
+  /**
+   * Commit an import in one transaction through `admin_import_questions`, on the admin's own session. The project is this adapter's, never a caller's: the function stamps it on every item, locks the rows the versions name and refuses the whole import when any of them differs.
+   *
+   * The versions are the `updated_at` strings exactly as PostgREST delivered them, never passed through `Date`, so the database compares them at full precision; a created external id carries `null`.
+   * @param items - The categories and questions to write, categories first, referencing rows only by external id.
+   * @param versions - The version of every row the import touches.
+   * @returns `imported` with the created and updated counts; `changed` (OV007); `answers` (OV012); `forbidden` (42501); `invalid` (P0001, 23514, 22023); or a failure for any other code, a thrown call or an answer out of shape. Only the SQLSTATE is logged.
+   */
+  async importQuestions(
+    items: ImportCommit['items'],
+    versions: ReadonlyArray<ImportEvidence>
+  ): Promise<ImportQuestionsOutcome> {
+    let response: { data: unknown; error: { code?: string } | null };
+    try {
+      response = await this.supabase.rpc('admin_import_questions', {
+        p_project_id: this.projectId,
+        p_data: items as Json,
+        p_versions: [...versions] as Json
+      });
+    } catch {
+      reportRpcFailure('admin_import_questions', 'threw');
+      return { type: 'failure' };
+    }
+    const { data, error } = response;
+    if (error) {
+      reportRpcFailure('admin_import_questions', error.code);
+      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
+      if (isRefusal(error, 'answersInvalidated')) return { type: 'answers' };
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+      if (isInvalidQuestionWrite(error)) return { type: 'invalid' };
+      return { type: 'failure' };
+    }
+    const parsed = QuestionImportResultSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_import_questions', parsed.error);
+    const collections = [parsed.data.question_categories, parsed.data.questions];
+    return {
+      type: 'imported',
+      created: collections.reduce((sum, counts) => sum + (counts?.created ?? 0), 0),
+      updated: collections.reduce((sum, counts) => sum + (counts?.updated ?? 0), 0)
+    };
+  }
+
+  /**
    * Read one question of the project, draft or not, with its category, on the admin's own session under row-level security.
    *
    * `updated_at` is the version every write of the row carries, exactly as PostgREST delivered it, never passed through `Date`.
@@ -1660,6 +1891,11 @@ function sameIds(rows: ReadonlyArray<KeyedRow>, ids: ReadonlyArray<string>): boo
   if (rows.length !== ids.length || new Set(ids).size !== ids.length) return false;
   const stored = new Set(rows.map((row) => row.id));
   return ids.every((id) => stored.has(id));
+}
+
+/** A row without its image column. */
+function withoutImage<TRow extends { image: unknown }>({ image: _image, ...row }: TRow): Omit<TRow, 'image'> {
+  return row;
 }
 
 /** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */

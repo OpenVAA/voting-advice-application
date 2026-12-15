@@ -7,7 +7,7 @@ import {
 } from '../interchange/questionInterchange.schema';
 
 /**
- * The rows and payloads an administrator's question management reads and sends: a question category and a question as the admin's session selects them, a question as the question editor reads it, the columns a question write may name, the answer counts per question, and the reorder payload the list sends.
+ * The rows and payloads an administrator's question management reads and sends: a question category and a question as the admin's session selects them, a question as the question editor reads it, both with every column an export or an import reads, the columns a question write may name, the answer counts per question, the reorder payload the list sends, and what the import's answer-fit check and commit answer.
  *
  * Every object is strict at its own level, because strictness does not descend: a column the select adds without this file following is a refused row rather than a silently dropped field. Every version is the `updated_at` string exactly as PostgREST delivered it, passed back unchanged with every write so a concurrent edit is refused.
  */
@@ -106,6 +106,37 @@ export type AdminQuestionFields = Partial<
   >
 >;
 
+/** A JSON column whose value the interchange format validates, not this read. */
+const JsonColumnSchema = /* @__PURE__ */ z.json();
+
+/**
+ * A question category with every column an export or an import reads: the list row plus its color, image, subtype, custom data and election rounds. `updated_at` is the version an import carries unchanged as its evidence.
+ */
+export const AdminQuestionCategoryInterchangeRowSchema = /* @__PURE__ */ AdminQuestionCategoryRowSchema.extend({
+  color: JsonColumnSchema,
+  image: JsonColumnSchema,
+  subtype: z.string().nullable(),
+  custom_data: JsonColumnSchema,
+  election_rounds: JsonColumnSchema
+});
+
+/** A question category row with every column an export or an import reads. */
+export type AdminQuestionCategoryInterchangeRow = z.infer<typeof AdminQuestionCategoryInterchangeRowSchema>;
+
+/**
+ * A question with every column an export or an import reads: the editor row plus its color, image, subtype, settings and election rounds. `updated_at` is the version an import carries unchanged as its evidence.
+ */
+export const AdminQuestionInterchangeRowSchema = /* @__PURE__ */ AdminQuestionEditorRowSchema.extend({
+  color: JsonColumnSchema,
+  image: JsonColumnSchema,
+  subtype: z.string().nullable(),
+  settings: JsonColumnSchema,
+  election_rounds: JsonColumnSchema
+});
+
+/** A question row with every column an export or an import reads. */
+export type AdminQuestionInterchangeRow = z.infer<typeof AdminQuestionInterchangeRowSchema>;
+
 /** The columns {@link AdminQuestionCategoryRowSchema} parses, comma-joined for a PostgREST select. */
 export const ADMIN_QUESTION_CATEGORY_COLUMNS = Object.keys(AdminQuestionCategoryRowSchema.shape).join(',');
 
@@ -114,6 +145,16 @@ export const ADMIN_QUESTION_COLUMNS = Object.keys(AdminQuestionRowSchema.shape).
 
 /** The columns {@link AdminQuestionEditorRowSchema} parses, comma-joined for a PostgREST select. */
 export const ADMIN_QUESTION_EDITOR_COLUMNS = Object.keys(AdminQuestionEditorRowSchema.shape).join(',');
+
+/** The columns {@link AdminQuestionCategoryInterchangeRowSchema} parses, comma-joined for a PostgREST select. */
+export const ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS = /* @__PURE__ */ Object.keys(
+  AdminQuestionCategoryInterchangeRowSchema.shape
+).join(',');
+
+/** The columns {@link AdminQuestionInterchangeRowSchema} parses, comma-joined for a PostgREST select. */
+export const ADMIN_QUESTION_INTERCHANGE_COLUMNS = /* @__PURE__ */ Object.keys(
+  AdminQuestionInterchangeRowSchema.shape
+).join(',');
 
 /**
  * The answer counts per question the admin's question list and delete dialog read: how many candidates and organizations answered each question.
@@ -144,3 +185,33 @@ export const QuestionReorderPayloadSchema = z
 
 /** A reorder payload. */
 export type QuestionReorderPayload = z.infer<typeof QuestionReorderPayloadSchema>;
+
+/**
+ * What `admin_question_answers_fit` answers: for each submitted question the project has, by its external id, whether every stored answer still fits the submitted type, choices and bounds.
+ */
+export const QuestionAnswersFitSchema = /* @__PURE__ */ z.array(
+  z.strictObject({
+    external_id: z.string(),
+    fits: z.boolean()
+  })
+);
+
+/** The answer-fit verdicts. */
+export type QuestionAnswersFit = z.infer<typeof QuestionAnswersFitSchema>;
+
+/** How many rows of one collection an import created and updated. */
+const ImportCollectionCountsSchema = z.strictObject({
+  created: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative()
+});
+
+/**
+ * What `admin_import_questions` answers: `bulk_import`'s counts of the rows created and updated in each collection the import named.
+ */
+export const QuestionImportResultSchema = /* @__PURE__ */ z.strictObject({
+  question_categories: ImportCollectionCountsSchema.optional(),
+  questions: ImportCollectionCountsSchema.optional()
+});
+
+/** The counts of an import. */
+export type QuestionImportResult = z.infer<typeof QuestionImportResultSchema>;
