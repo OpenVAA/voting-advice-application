@@ -5,7 +5,7 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Completed 247-07-PLAN.md
-last_updated: "2026-12-15T17:24:18.289Z"
+last_updated: "2026-12-15T17:24:33.258Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
@@ -79,6 +79,9 @@ Progress: [█████████░] 89%
 - [Phase 247]: admin_import_questions completes an update item for a stored question with the stored type, category, choices and custom_data it omits, because bulk_import's INSERT ... ON CONFLICT checks NOT NULL and the BEFORE INSERT choices trigger on the proposed row first
 - [Phase 247]: Every import item needs a version entry of its kind (22023); null evidence means the external id must not exist, a timestamp means exactly that updated_at (OV007); category_id/election_ids/constituency_ids/created_at keys are refused
 - [Phase 247]: The answer guard and admin_question_answers_fit share private.question_change_rechecks_answers and private.answer_fits_question_change; the fits check answers true when the change re-validates nothing
+- [Phase 247]: checkImport and commitImport answer 422 refusedRows, as the export does, when a stored row cannot be read in the interchange format; a failed answer-count read is 500 failed
+- [Phase 247]: commitImport checks plan errors (422 invalid), nothing (400), then posted versions and acknowledgement against the server plan (409 stale { count }); OV007 at the RPC answers 409 stale { count: 0 }
+- [Phase 247]: Fits candidates are update rows of answered or uncounted questions whose merged type, choices or min/maxSelections (ranking, multiple choice) differ, sent with only the changed values
 
 ### Coordination with v2.20
 
