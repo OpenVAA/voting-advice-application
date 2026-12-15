@@ -423,8 +423,8 @@ SELECT
           public.account_access_mail_settings (test_id ('project_a'))
         ) k
     ),
-    ARRAY['defaultLocale', 'overrides'],
-    'CANDIDATE-MAIL: the answer has exactly the keys defaultLocale and overrides'
+    ARRAY['branding', 'defaultLocale', 'overrides'],
+    'CANDIDATE-MAIL: the answer has exactly the keys branding, defaultLocale and overrides'
   );
 
 SELECT
