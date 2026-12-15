@@ -446,15 +446,20 @@ if (result.type === 'success') await invalidateAll();
 | A6 | Edit-distance threshold max(2, ⌊len/4⌋) gives useful suggestions | Don't Hand-Roll | Too many or too few "did you mean" hints |
 | A7 | `read-excel-file`/`write-excel-file` package names (from the milestone's STACK research, not from Context7 or official docs in this session) | Standard Stack | Planner gates the install behind a human-verify checkpoint |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **How does the server check report "rows the database would refuse" for answer-breaking changes (D-08) without a dry run (D7)?**
    - What we know: the browser and server have answer **counts** only. Whether a change breaks an answer depends on the answer values (`validate_question_type_change` calls `validate_answer_value` and `multiple_choice_selection_fits`) [VERIFIED: 105-answers.sql]. A refusal at commit names no row.
    - Recommendation: add a **read-only** `STABLE SECURITY INVOKER` function in the same migration, e.g. `admin_question_answers_fit(p_project_id, p_questions jsonb)`, which returns for each `{external_id, type, choices, custom_data}` whether every stored answer still fits. Refactor the trigger's per-answer test into a `private` helper both call (pgTAP 81 guards the trigger's behaviour). It writes nothing, so it is not D7's "rolled-back dry run". This is still an interpretation of D7 and needs an operator nod. Without it, `refused_answers` cannot be shown per row and `commit.refusedAnswers`' "Check the file again to see which rows" cannot be honoured.
+   - RESOLVED: operator ruling D-19 (247-CONTEXT.md) accepts the read-only fits check; plan 247-07 adds the function and the shared `private` helper.
 2. **The 512 KB body limit (Pitfall 2):** a payload guard with a new message key, or raising `BODY_SIZE_LIMIT` in infra? Recommendation: the guard, with one new key (`file.tooManyChanges`, 7 locales). It is a UI-SPEC addition, recorded in the plan.
+   - RESOLVED: operator ruling D-20 (247-CONTEXT.md) raises `BODY_SIZE_LIMIT` instead; plan 247-01 sets it in every production surface. No UI guard and no `file.tooManyChanges` key.
 3. **CSV delimiter for Nordic users (Pitfall 9):** keep `,` (UI-SPEC as approved) and rely on XLSX as the default once IO-08 lands? Recommendation: yes. Add `\t` detection to the reader so `file.separatorTab` is reachable.
+   - RESOLVED: plan 247-02 adds tab detection to the CSV reader; the export keeps `,`.
 4. **Choices cell content under Default expansion:** with labels moved to dotted columns, does the `choices` cell keep `label` objects? Recommendation: under Default and All, the cell holds `[{id, normalizableValue?}]` without labels. A choice in a cell without `label` takes the stored label (update) or `{}` plus the dotted columns (create). The patch schema makes `label` optional; the merged item must have one (the schema requires it). Under None, the cell holds full labels.
+   - RESOLVED: plan 247-03 implements the recommendation (label-less choices cell under Default and All, full labels under None; optional `label` in the patch schema, required on the merged item).
 5. **STATE.md says the last full run is `245-full`.** It is `246-full` (1114). The planner should baseline on `246-full` and fix STATE.md in its first plan.
+   - RESOLVED: plan 247-01 records `246-full` (1114) as the phase baseline and corrects STATE.md.
 
 ## Environment Availability
 
