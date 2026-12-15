@@ -446,6 +446,7 @@ The graph (per [`playwright.config.ts`](./playwright.config.ts)) has three famil
   │ journey families; FIRST setup has NO upstream dep):           │
   │   data-setup-perm-1e1cg1co (FIRST — no deps)                  │
   │   → data-setup-perm-branding                                  │
+  │   → data-setup-perm-branding-editor                           │
   │   → data-setup-perm-2e-shared → … → data-setup-perm-*         │
   │   (each chains sequentially to prevent app_settings clobber;  │
   │    each teardowns ITS OWN test-perm-<short>- prefix)          │
@@ -571,6 +572,7 @@ A sequentially-chained family of `perm-*` projects. The `perm-` prefix names a p
 ```
 data-setup-perm-1e1cg1co (FIRST — no deps)
   → data-setup-perm-branding
+  → data-setup-perm-branding-editor
   → data-setup-perm-2e-shared → data-setup-perm-2e-asymmetric
   → data-setup-perm-startfromcg → data-setup-perm-disjoint-1co
   → data-setup-perm-disable-election-1co → data-setup-perm-disable-election-2co
