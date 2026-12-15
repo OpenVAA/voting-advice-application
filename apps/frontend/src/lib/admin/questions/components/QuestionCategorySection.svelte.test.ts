@@ -1,7 +1,7 @@
 /**
- * `QuestionCategorySection.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the header band with its focusable heading and meta line, the question table with its caption, region, positions, names, external ids, types, answer counts and statuses, the counts' unavailable state, an empty category, a draft category that is not ready, the Actions column only with row actions, the name's fallbacks, and no axe violation.
+ * `QuestionCategorySection.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the header band with its focusable heading and meta line, the question table with its caption, region, positions, names, external ids, types, answer counts and statuses, the counts' unavailable state, an empty category with and without its empty action, a draft category that is not ready, the Actions column only with row actions, the name's fallbacks, and no axe violation.
  *
- * In reorder mode: the category's Move up and Move down before its heading, no Actions column or header actions, the questions in the given order with each # cell holding the question's controls, Move up disabled first and Move down last, the moves reported to the callbacks, every control disabled while saving, each row marked as a drag item, and no axe violation.
+ * In reorder mode: the category's Move up and Move down before its heading, no Actions column, header actions or empty action, the questions in the given order with each # cell holding the question's controls, Move up disabled first and Move down last, the moves reported to the callbacks, every control disabled while saving, each row marked as a drag item, and no axe violation.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -189,6 +189,23 @@ describe('QuestionCategorySection', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('renders the empty action, given the category, in an empty category with no axe violation', async () => {
+    const emptyAction = createRawSnippet((row: () => AdminQuestionCategoryRow) => ({
+      render: () => `<a href="#add-${row().id}" data-testid="empty-action">Add</a>`
+    }));
+    const target = render({ questions: [], emptyAction });
+    const action = target.querySelector('[data-testid="empty-action"]');
+    expect(action?.getAttribute('href')).toBe('#add-c1');
+    expect(action?.previousElementSibling?.textContent).toBe(`${Q}.category.empty`);
+    await expectNoAxeViolations(target);
+  });
+
+  it('leaves the empty action out when the category has questions', () => {
+    const emptyAction = createRawSnippet(() => ({ render: () => '<span data-testid="empty-action">x</span>' }));
+    const target = render({ emptyAction });
+    expect(target.querySelector('[data-testid="empty-action"]')).toBeNull();
+  });
+
   it('renders a draft category that is not ready with its readiness line', async () => {
     const target = render({
       section: {
@@ -301,6 +318,13 @@ describe('QuestionCategorySection in reorder mode', () => {
     expect(target.querySelector('[data-testid="row-action"]')).toBeNull();
     expect(target.querySelector('[data-testid="header-action"]')).toBeNull();
     await expectNoAxeViolations(target);
+  });
+
+  it('leaves the empty action out of an empty category', () => {
+    const emptyAction = createRawSnippet(() => ({ render: () => '<span data-testid="empty-action">x</span>' }));
+    const target = render({ questions: [], reorder: reorderOf({ questionOrder: [] }), emptyAction });
+    expect(target.textContent).toContain(`${Q}.category.empty`);
+    expect(target.querySelector('[data-testid="empty-action"]')).toBeNull();
   });
 
   it('shows the questions in the given order, each # cell holding its controls, and marks every row as a drag item', () => {
