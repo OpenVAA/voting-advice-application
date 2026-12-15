@@ -6,6 +6,10 @@
  * Each mail is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override is used only in its own locale and enters the mail as text. `{appName}` in any sentence is replaced by the app name. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
  */
 
+import { escapeHtml } from './escapeHtml.ts';
+
+export { escapeHtml } from './escapeHtml.ts';
+
 /**
  * The locales the three mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
  *
@@ -738,14 +742,4 @@ function isMailLocale(value: unknown): value is SignInMailLocale {
 /** Whether a value is an object that is neither null nor an array. */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Escape the five characters HTML gives meaning to, so a value is inserted into markup as text. */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
