@@ -204,7 +204,7 @@ Plans:
 - [x] 246-14-PLAN.md — list entry points, entry-point E2E and the editor's Admin App scan entry
 - [x] 246-15-PLAN.md — gates, bundle measurement, number check, full-run expectation through 246-14
 - [x] 246-16-PLAN.md — D-15: a filled-in choice-label translation is not a semantic change
-- [ ] 246-17-PLAN.md — D-14: [package] app-shared built as separate modules; voter bundle re-measured
+- [x] 246-17-PLAN.md — D-14: [package] app-shared built as separate modules; voter bundle re-measured
 - [ ] 246-18-PLAN.md — gates after the last code commit, number re-check, full E2E run 246-full
 **UI hint**: yes
 
@@ -266,6 +266,6 @@ Plans:
 | 243. Question Integrity Guards | v2.21 | 2/2 | Complete    | 2026-12-13 |
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
-| 246. Question Editor | v2.21 | 16/18 | In Progress|  |
+| 246. Question Editor | v2.21 | 17/18 | In Progress|  |
 | 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
