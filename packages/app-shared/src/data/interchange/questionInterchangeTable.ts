@@ -1,15 +1,25 @@
 import { parseQuestionInterchange } from './parseQuestionInterchange';
 import { QUESTION_INTERCHANGE_FORMAT } from './questionInterchange.schema';
+import {
+  isClearToken,
+  isNearClearToken,
+  neutraliseCell,
+  QUESTION_INTERCHANGE_CLEAR_TOKEN,
+  restoreCell
+} from './questionInterchangeClear';
 import { staticSettings } from '../../settings/staticSettings';
 import { isPlainObject } from '../utils/isPlainObject';
-import type { ParseQuestionInterchangeOptions, QuestionInterchangeParseResult } from './parseQuestionInterchange';
+import type { CsvDelimiter } from '../../utils/csv';
+import type { ParseQuestionInterchangeOptions } from './parseQuestionInterchange';
 import type { QuestionInterchange } from './questionInterchange.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
 
 /**
  * The table form of the question interchange format, which CSV and spreadsheet files share: one header row, then one row per item, category rows before question rows, told apart by the `kind` column.
  *
- * Columns: the leading fixed columns, then one column `<field>.<locale>` per localized field and locale, then the trailing fixed columns. Cells: an empty cell is an absent key; every value that is not a scalar is one JSON cell; a boolean is `true` or `false` in any letter case; a sort order is a finite decimal number, with an optional fraction and exponent (`0.5`, `.5`, `1e-7`); the format version is a whole number `-?\d+` only; ids and external ids stay text. Only the non-empty `format_version` cells carry the version, and they must agree. A table read back goes through the same strict parse as a JSON document, each issue carrying its 1-based data row and the header text of its column. The round trip is lossless on canonical documents; JSON stays the only lossless form of input that is not canonical.
+ * Columns: the leading fixed columns, then one column `<field>.<locale>` per localized field and locale, then the trailing fixed columns. Cells: an empty cell is an absent key; every value that is not a scalar is one JSON cell; a boolean is `true` or `false` in any letter case; a sort order is a finite decimal number, with an optional fraction and exponent (`0.5`, `.5`, `1e-7`), or with a decimal comma (`2,5`) in a `;`-delimited file; the format version is a whole number `-?\d+` only; ids and external ids stay text. Only the non-empty `format_version` cells carry the version, and they must agree. A table read back goes through the same strict parse as a JSON document, each issue carrying its 1-based data row and the header text of its column. The round trip is lossless on canonical documents; JSON stays the only lossless form of input that is not canonical.
+ *
+ * Text and localized cells are written through `neutraliseCell` and read through `restoreCell`, so a spreadsheet program never runs a stored text as a formula and the round trip stays exact. A cell holding exactly the clear token `#CLEAR`, unescaped, is a clear in patch mode and `clear_not_allowed` in document mode; an escaped `'#CLEAR` is the text `#CLEAR` in both.
  */
 
 /** The value of the `kind` cell of a row. */
@@ -112,11 +122,37 @@ export type QuestionTableOptions = {
    * The locales of the localized columns, in order. On flatten, the document's other locales, if any, follow them, so nothing is dropped; by default the document's locales in the order of `staticSettings.supportedLocales`, then alphabetically. On unflatten, the locales a column and a value may name, by default the codes of `staticSettings.supportedLocales`.
    */
   locales?: ReadonlyArray<string>;
+  /**
+   * How a table is read. `document` (the default) reads a whole document, as dev-seed and a backup load it: the clear token is refused with `clear_not_allowed` and a column of a locale outside `locales` with `invalid_locale`. `patch` reads an import into stored questions: an empty cell or an absent column means unchanged, a cell holding exactly the clear token is read as the token, a near miss of it is `near_clear_token`, and a column of a supported locale outside `locales` is dropped with an `unservedLocales` notice. Flatten ignores it.
+   */
+  mode?: 'document' | 'patch';
+  /**
+   * The delimiter the file was read with, as `readCsv` answers it. A number cell with a decimal comma (`2,5`) is read only when it is `;`, with a `decimalComma` notice. Flatten ignores it.
+   */
+  delimiter?: CsvDelimiter;
 };
+
+/**
+ * Something a table read notes without refusing it.
+ * - `decimalComma`: a number cell written with a decimal comma, read as a number; `params.value` is the cell and `params.number` the number.
+ * - `unservedLocales`: localized columns of locales the project does not serve, whose cells were dropped; file-level, `params.languages` lists the locales in header order.
+ */
+export type QuestionTableNotice = {
+  code: 'decimalComma' | 'unservedLocales';
+  row?: number;
+  column?: string;
+  params: Record<string, unknown>;
+};
+
+/** The result of {@link unflattenQuestionTable}: the parse result, with the table's notices on success. */
+export type QuestionTableParseResult =
+  | { success: true; data: QuestionInterchange; notices: Array<QuestionTableNotice> }
+  | { success: false; issues: Array<InterchangeIssue> };
 
 const INTEGER_PATTERN = /^-?\d+$/;
 const NUMBER_PATTERN = /^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 const BOOLEAN_PATTERN = /^(true|false)$/i;
+const DECIMAL_COMMA_PATTERN = /^-?\d+,\d+$/;
 const LOCALIZED_COLUMN_PATTERN = /^(name|short_name|info)\.(.+)$/;
 
 /**
@@ -177,20 +213,21 @@ function flattenLocales(
 function localizedText(value: unknown, locale: string): string {
   if (!isPlainObject(value)) return '';
   const text = value[locale];
-  return typeof text === 'string' ? text : '';
+  return typeof text === 'string' ? neutraliseCell(text) : '';
 }
 
-/** The cell of a value. */
+/** The cell of a value. A text is escaped by `neutraliseCell`; a number, a boolean and a JSON cell never start with a formula trigger. */
 function encodeCell(value: unknown, codec: Codec): string {
   if (value === undefined) return '';
   if (codec === 'json') return JSON.stringify(value);
+  if (codec === 'text') return neutraliseCell(String(value));
   return String(value);
 }
 
 /** A decoded cell, or the code that refuses it. */
 type Decoded = { value: unknown } | { code: 'invalid_json_cell' | 'invalid_boolean' | 'invalid_number' };
 
-/** The value of a non-empty cell. */
+/** The value of a non-empty cell, its text already restored. */
 function decodeCell(cell: string, codec: Codec): Decoded {
   switch (codec) {
     case 'text':
@@ -210,12 +247,23 @@ function decodeCell(cell: string, codec: Codec): Decoded {
   }
 }
 
-/** A column of a read header. */
+/** A decimal-comma number cell read as a number, or `undefined` when the cell is not one. */
+function decimalComma(cell: string): number | undefined {
+  if (!DECIMAL_COMMA_PATTERN.test(cell)) return undefined;
+  const value = Number(cell.replace(',', '.'));
+  return Number.isFinite(value) ? value : undefined;
+}
+
+/** A column of a read header; `dropped` is a localized column of an unserved locale in patch mode. */
 type HeaderColumn =
   | { kind: 'version' }
   | { kind: 'kind' }
   | { kind: 'item'; column: ItemColumn }
-  | { kind: 'localized'; field: LocalizedField; locale: string };
+  | { kind: 'localized'; field: LocalizedField; locale: string }
+  | { kind: 'dropped' };
+
+/** How a table is read: its mode and its file's delimiter. */
+type ReadContext = { mode: 'document' | 'patch'; delimiter: CsvDelimiter | undefined };
 
 /** Where an item of the unflattened document came from. */
 type ItemSource = { row: number; columns: ReadonlyMap<string, string> };
@@ -223,20 +271,23 @@ type ItemSource = { row: number; columns: ReadonlyMap<string, string> };
 /**
  * Read the table form back into a question interchange document, through the same strict parse as a JSON document.
  *
- * The header is checked first: `missing_column` for a required column it lacks, `unknown_column`, `duplicate_column`, and `invalid_locale` for a localized column of a locale outside `options.locales`. Then every row: an all-empty row is skipped, a row of another length answers `ragged_row`, another kind `unknown_kind`, a filled cell of a column that does not apply to the row's kind `cell_not_allowed_for_kind`, and a cell its column cannot read `invalid_json_cell`, `invalid_boolean` or `invalid_number`. The version comes from the non-empty `format_version` cells: a cell that is not a whole number answers `invalid_integer`, none answers `missing_version`, several values `mixed_versions`. Every issue of a row carries its 1-based data row and, where a column caused it, the header text of that column.
+ * The header is checked first: `missing_column` for a required column it lacks, `unknown_column`, `duplicate_column`, and `invalid_locale` for a localized column of a locale outside `options.locales` (in patch mode, only of a locale outside `staticSettings.supportedLocales`; a supported but unserved one is dropped with an `unservedLocales` notice). Then every row: an all-empty row is skipped, a row of another length answers `ragged_row`, another kind `unknown_kind`, a filled cell of a column that does not apply to the row's kind `cell_not_allowed_for_kind`, a cell its column cannot read `invalid_json_cell`, `invalid_boolean` or `invalid_number`, the clear token `clear_not_allowed` in document mode and a near miss of it `near_clear_token` in patch mode. The version comes from the non-empty `format_version` cells: a cell that is not a whole number answers `invalid_integer`, none answers `missing_version`, several values `mixed_versions`. Every issue of a row carries its 1-based data row and, where a column caused it, the header text of that column.
  * @param rows - The header row, then the data rows, e.g. the `rows` of `readCsv`.
- * @param options - The locales a column and a value may name.
- * @returns The canonical document, or the issues that refuse it.
+ * @param options - The locales a column and a value may name, the mode and the file's delimiter.
+ * @returns The canonical document with the table's notices, or the issues that refuse it.
  */
 export function unflattenQuestionTable(
   rows: ReadonlyArray<ReadonlyArray<string>>,
   options: QuestionTableOptions = {}
-): QuestionInterchangeParseResult {
+): QuestionTableParseResult {
   const locales = options.locales ?? staticSettings.supportedLocales.map(({ code }) => code);
+  const context: ReadContext = { mode: options.mode ?? 'document', delimiter: options.delimiter };
   const [headerRow = [], ...dataRows] = rows;
-  const header = readHeader(headerRow, locales);
+  const header = readHeader(headerRow, locales, context.mode);
   if (!header.success) return { success: false, issues: header.issues };
 
+  const notices: Array<QuestionTableNotice> = [];
+  if (header.unserved.length) notices.push({ code: 'unservedLocales', params: { languages: header.unserved } });
   const issues: Array<InterchangeIssue> = [];
   const versions = new Map<number, number>();
   const categories: Array<Record<string, unknown>> = [];
@@ -260,8 +311,9 @@ export function unflattenQuestionTable(
       issues.push({ code: 'unknown_kind', path: [], row, column: 'kind', params: { kind: kindCell } });
       return;
     }
-    const decoded = decodeRow(cells, header.columns, headerRow, kindCell, row);
+    const decoded = decodeRow(cells, header.columns, headerRow, kindCell, row, context);
     issues.push(...decoded.issues);
+    notices.push(...decoded.notices);
     if (decoded.version !== undefined) versions.set(decoded.version, versions.get(decoded.version) ?? row);
     (kindCell === 'category' ? categories : questions).push(decoded.item);
     sources[kindCell].push({ row, columns: decoded.columns });
@@ -288,20 +340,23 @@ export function unflattenQuestionTable(
     },
     parseOptions
   );
-  if (result.success) return result;
+  if (result.success) return { ...result, notices };
   return { success: false, issues: result.issues.map((issue) => withRowAndColumn(issue, sources)) };
 }
 
-/** The checked header: what each column holds and where `kind` is, or the issues that refuse it. */
+/** The checked header: what each column holds, where `kind` is and the unserved locales it drops, or the issues that refuse it. */
 function readHeader(
   headerRow: ReadonlyArray<string>,
-  locales: ReadonlyArray<string>
+  locales: ReadonlyArray<string>,
+  mode: ReadContext['mode']
 ):
-  | { success: true; columns: Array<HeaderColumn>; kindIndex: number }
+  | { success: true; columns: Array<HeaderColumn>; kindIndex: number; unserved: Array<string> }
   | { success: false; issues: Array<InterchangeIssue> } {
   const issues: Array<InterchangeIssue> = [];
   const seen = new Set<string>();
   const columns: Array<HeaderColumn> = [];
+  const unserved: Array<string> = [];
+  const supported = staticSettings.supportedLocales.map(({ code }) => code);
   for (const text of headerRow) {
     if (seen.has(text)) issues.push({ code: 'duplicate_column', path: [], column: text });
     seen.add(text);
@@ -310,14 +365,20 @@ function readHeader(
       issues.push({ code: 'unknown_column', path: [], column: text });
       continue;
     }
-    if (column.kind === 'localized' && !locales.includes(column.locale))
+    if (column.kind === 'localized' && !locales.includes(column.locale)) {
+      if (mode === 'patch' && supported.includes(column.locale)) {
+        if (!unserved.includes(column.locale)) unserved.push(column.locale);
+        columns.push({ kind: 'dropped' });
+        continue;
+      }
       issues.push({ code: 'invalid_locale', path: [], column: text, params: { locale: column.locale } });
+    }
     columns.push(column);
   }
   for (const required of REQUIRED_COLUMNS)
     if (!seen.has(required)) issues.push({ code: 'missing_column', path: [], column: required });
   if (issues.length) return { success: false, issues };
-  return { success: true, columns, kindIndex: headerRow.indexOf('kind') };
+  return { success: true, columns, kindIndex: headerRow.indexOf('kind'), unserved };
 }
 
 /** What a header text names, or `undefined` for a column the table does not know. */
@@ -330,35 +391,57 @@ function headerColumn(text: string): HeaderColumn | undefined {
   return undefined;
 }
 
-/** One data row read into an item, with its version, its issues and the column of each key it set. */
+/**
+ * One data row read into an item, with its version, its issues, its notices and the column of each key it set.
+ *
+ * A text or localized cell is restored first. A cell that is exactly the clear token, unescaped, is the token in patch mode, also in a JSON column, where it is checked before the JSON parse, and `clear_not_allowed` in document mode; a near miss of it is `near_clear_token` in patch mode.
+ */
 function decodeRow(
   cells: ReadonlyArray<string>,
   columns: ReadonlyArray<HeaderColumn>,
   headerRow: ReadonlyArray<string>,
   kind: QuestionTableKind,
-  row: number
+  row: number,
+  context: ReadContext
 ): {
   item: Record<string, unknown>;
   version: number | undefined;
   issues: Array<InterchangeIssue>;
+  notices: Array<QuestionTableNotice>;
   columns: Map<string, string>;
 } {
   const item: Record<string, unknown> = {};
   const keyColumns = new Map<string, string>();
   const issues: Array<InterchangeIssue> = [];
+  const notices: Array<QuestionTableNotice> = [];
   let version: number | undefined;
+
+  /** The issue refusing a cell that is the clear token or a near miss of it, or `undefined` when the cell is neither or the token is read. */
+  function tokenIssue(cell: string, column: string): InterchangeIssue | undefined {
+    if (isClearToken(cell))
+      return context.mode === 'document' ? { code: 'clear_not_allowed', path: [], row, column } : undefined;
+    if (context.mode === 'patch' && isNearClearToken(cell))
+      return { code: 'near_clear_token', path: [], row, column, params: { token: QUESTION_INTERCHANGE_CLEAR_TOKEN } };
+    return undefined;
+  }
+
   columns.forEach((column, index) => {
     const cell = cells[index];
     const text = headerRow[index];
-    if (cell === '' || column.kind === 'kind') return;
+    if (cell === '' || column.kind === 'kind' || column.kind === 'dropped') return;
     if (column.kind === 'version') {
       if (INTEGER_PATTERN.test(cell)) version = parseInt(cell, 10);
       else issues.push({ code: 'invalid_integer', path: ['version'], row, column: text });
       return;
     }
     if (column.kind === 'localized') {
+      const refusal = tokenIssue(cell, text);
+      if (refusal) {
+        issues.push(refusal);
+        return;
+      }
       const value = (item[column.field] ??= {}) as Record<string, string>;
-      value[column.locale] = cell;
+      value[column.locale] = restoreCell(cell);
       keyColumns.set(`${column.field}.${column.locale}`, text);
       return;
     }
@@ -367,14 +450,31 @@ function decodeRow(
       issues.push({ code: 'cell_not_allowed_for_kind', path: [], row, column: text, params: { kind } });
       return;
     }
-    const decoded = decodeCell(cell, codec);
+    const refusal = tokenIssue(cell, text);
+    if (refusal) {
+      issues.push(refusal);
+      return;
+    }
+    if (isClearToken(cell)) {
+      item[column.column] = QUESTION_INTERCHANGE_CLEAR_TOKEN;
+      keyColumns.set(column.column, text);
+      return;
+    }
+    const commaNumber = codec === 'number' && context.delimiter === ';' ? decimalComma(cell) : undefined;
+    if (commaNumber !== undefined) {
+      notices.push({ code: 'decimalComma', row, column: text, params: { value: cell, number: commaNumber } });
+      item[column.column] = commaNumber;
+      keyColumns.set(column.column, text);
+      return;
+    }
+    const decoded = decodeCell(codec === 'text' ? restoreCell(cell) : cell, codec);
     if ('code' in decoded) issues.push({ code: decoded.code, path: [], row, column: text });
     else {
       item[column.column] = decoded.value;
       keyColumns.set(column.column, text);
     }
   });
-  return { item, version, issues, columns: keyColumns };
+  return { item, version, issues, notices, columns: keyColumns };
 }
 
 /** A parse issue with the data row of its item and the column of its key. */

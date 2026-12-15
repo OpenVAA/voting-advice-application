@@ -1,0 +1,5 @@
+﻿format_version;kind;external_id;category;type;category_type;draft;sort_order;name.en;name.fi;info.en;info.fi;choices
+1;category;nordic-cat;;;opinion;;1;Economy;Talous;;;
+1;question;nordic-q-likert;nordic-cat;singleChoiceOrdinal;;;2,5;Taxes should be lowered.;Veroja pitäisi laskea.;;;"[{""id"":1,""label"":{""en"":""Disagree"",""fi"":""Eri mieltä""},""normalizableValue"":1},{""id"":2,""label"":{""en"":""Agree"",""fi"":""Samaa mieltä""},""normalizableValue"":2}]"
+1;question;nordic-q-text;nordic-cat;text;;;3;Describe yourself;Kuvaile itseäsi;;"Ensimmäinen rivi;
+Toinen rivi.";
