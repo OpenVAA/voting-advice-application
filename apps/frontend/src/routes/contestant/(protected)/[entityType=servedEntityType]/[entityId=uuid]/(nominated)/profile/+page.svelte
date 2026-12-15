@@ -33,7 +33,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { iconBadgeClass, QuestionInput } from '#lib/components/input/index.ts';
   import PreventNavigation from '#lib/components/preventNavigation/PreventNavigation.svelte';
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
-  import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
+  import { profileSaveTarget, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { createEntityNotices } from '#lib/contestant/utils/entityNotices.svelte.ts';
@@ -270,20 +270,8 @@ Which fields a profile has, and every text that differs between the two entity t
   const prospectiveTarget = $derived.by(() => {
     const saved = contestantCtx.taskState;
     if (!saved.known) return profileSaveTarget(saved);
-    const unansweredOpinionQuestions = contestantCtx.unansweredOpinionQuestions;
     return profileSaveTarget(
-      taskStateOf({
-        // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
-        entityKnown: true,
-        hasNomination: hasNomination(contestantCtx.nominations),
-        nominationEntryOffered: contestantCtx.nominationEntryOffered,
-        questionsReady: true,
-        unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount,
-        requiredNameMissing,
-        opinionCount: contestantCtx.opinionQuestions.length,
-        unansweredOpinionCount: unansweredOpinionQuestions.length,
-        firstUnansweredOpinionId: unansweredOpinionQuestions[0]?.id
-      })
+      contestantCtx.taskStateWith({ unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount, requiredNameMissing })
     );
   });
 

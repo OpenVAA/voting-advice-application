@@ -23,6 +23,8 @@ import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import type { TaskStateInput } from '#lib/contestant/tasks/taskState.ts';
+import type { TaskStateOverrides } from '#lib/contexts/contestant/index.ts';
 
 /** A question as the page reads one. */
 type FakeQuestion = {
@@ -125,50 +127,10 @@ const {
   forgetRefresh: vi.fn()
 }));
 
-const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
-  track,
-  getRoute: {
-    current: (route: RouteArgument) =>
-      typeof route === 'string'
-        ? `/route/${route}`
-        : `/route/${route.route}${route.questionId ? `/${route.questionId}` : ''}`
-  },
-  appSettings: { contestantApp: { questions: { hideVideo: false, hideHero: false } } },
-  dataRoot: { getQuestion },
-  questionBlocks: { blocks: [] },
-  nominations: [{ id: 'nomination' }],
-  userData: {
-    get current() {
-      return { entity: { answers: held.current.answers } };
-    },
-    get hasUnsaved() {
-      return held.current.hasUnsaved;
-    },
-    get savedEntityData() {
-      return { answers: held.current.savedAnswers };
-    },
-    get unsavedQuestionIds() {
-      return held.current.unsavedQuestionIds;
-    },
-    /** A case that is unsaved with no drafted answer stands for one staged property. */
-    get unsavedProperties() {
-      return held.current.hasUnsaved && held.current.unsavedQuestionIds.length === 0 ? ['image'] : [];
-    },
-    setAnswer,
-    resetAnswer,
-    save,
-    saveAnswers,
-    /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
-    answerSaver: () => saveAnswers,
-    resetUnsaved
-  },
-  get nominationEntryOffered() {
-    return true;
-  },
-  /** The state of an entity that has a nomination and whose question lists are loaded, over the box's saved facts. */
-  get taskState() {
-    const facts = held.current;
-    return taskStateOf({
+const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
+  /** The input of the entity's task state over the box's saved facts. */
+  function inputOf(facts: typeof held.current): TaskStateInput {
+    return {
       entityKnown: true,
       hasNomination: true,
       nominationEntryOffered: true,
@@ -178,9 +140,55 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
       opinionCount: facts.opinionQuestions.length,
       unansweredOpinionCount: facts.unansweredOpinionQuestions.length,
       firstUnansweredOpinionId: facts.unansweredOpinionQuestions[0]?.id
-    });
+    };
   }
-}));
+  return {
+    track,
+    getRoute: {
+      current: (route: RouteArgument) =>
+        typeof route === 'string'
+          ? `/route/${route}`
+          : `/route/${route.route}${route.questionId ? `/${route.questionId}` : ''}`
+    },
+    appSettings: { contestantApp: { questions: { hideVideo: false, hideHero: false } } },
+    dataRoot: { getQuestion },
+    questionBlocks: { blocks: [] },
+    nominations: [{ id: 'nomination' }],
+    userData: {
+      get current() {
+        return { entity: { answers: held.current.answers } };
+      },
+      get hasUnsaved() {
+        return held.current.hasUnsaved;
+      },
+      get savedEntityData() {
+        return { answers: held.current.savedAnswers };
+      },
+      get unsavedQuestionIds() {
+        return held.current.unsavedQuestionIds;
+      },
+      /** A case that is unsaved with no drafted answer stands for one staged property. */
+      get unsavedProperties() {
+        return held.current.hasUnsaved && held.current.unsavedQuestionIds.length === 0 ? ['image'] : [];
+      },
+      setAnswer,
+      resetAnswer,
+      save,
+      saveAnswers,
+      /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
+      answerSaver: () => saveAnswers,
+      resetUnsaved
+    },
+    get nominationEntryOffered() {
+      return true;
+    },
+    /** The state of an entity that has a nomination and whose question lists are loaded, over the box's saved facts. */
+    get taskState() {
+      return taskStateOf(inputOf(held.current));
+    },
+    taskStateWith: (overrides: TaskStateOverrides) => taskStateOf({ ...inputOf(held.current), ...overrides })
+  };
+});
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 

@@ -3,6 +3,7 @@ import type { DeepPartial, EntityNames } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { DismissNoticeResult, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { TaskState } from '#lib/contestant/tasks/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 import type { ContestantContext } from './contestantContext.type';
 
@@ -52,7 +53,7 @@ export type FakeBoxHolder<TBox> = {
 /**
  * Build a fake contestant context for a component test, to hand to a `vi.mock` of `#lib/contexts/contestant/index.ts`.
  *
- * Every member of {@link FakeBox} is a getter over the box, as the real context's reactive accessors are, and answers `undefined` while the box holds no value for it. Nothing is derived from the box: a member such as `taskState` is whatever the box holds. `t` answers a message's key, and `getRoute` answers `/route/` followed by the route's name. `requestNameChange`, `getNotices` and `dismissNotice` call the writer `prepareDataWriter` builds on the box's `selectedEntity`, as the real context does, `dismissNotice` refusing while the box's `actAs` is set, and `track` sends nothing, so a test stubs them with a `vi.mock` of `#lib/contexts/utils/prepareDataWriter.ts`.
+ * Every member of {@link FakeBox} is a getter over the box, as the real context's reactive accessors are, and answers `undefined` while the box holds no value for it. Nothing is derived from the box: a member such as `taskState` is whatever the box holds. `taskStateWith` throws, since the fake holds no task state input: a test whose page asks it supplies it in `members`, beside its own `taskState`. `t` answers a message's key, and `getRoute` answers `/route/` followed by the route's name. `requestNameChange`, `getNotices` and `dismissNotice` call the writer `prepareDataWriter` builds on the box's `selectedEntity`, as the real context does, `dismissNotice` refusing while the box's `actAs` is set, and `track` sends nothing, so a test stubs them with a `vi.mock` of `#lib/contexts/utils/prepareDataWriter.ts`.
  *
  * `members` adds the members a test varies or needs beyond these, or replaces them: stable functions, a `t` or `getRoute` of its own, or a getter over the box that derives a member. Its getters stay getters.
  *
@@ -117,6 +118,9 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
     },
     get taskState() {
       return box.current.taskState;
+    },
+    taskStateWith: (): TaskState => {
+      throw new Error('taskStateWith not provided: supply it in the members callback');
     },
     get entryFlow() {
       return box.current.entryFlow;

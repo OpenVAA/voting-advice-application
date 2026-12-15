@@ -49,7 +49,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { Loading } from '#lib/components/loading/index.ts';
   import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
   import { OpinionQuestionInput, QuestionBasicInfo } from '#lib/components/questions/index.ts';
-  import { hasNomination, questionContinueTarget, taskStateOf } from '#lib/contestant/tasks/index.ts';
+  import { questionContinueTarget } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave, createOpinionAnswerStager } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { getEntityRefresh } from '#lib/contestant/utils/entityRefresh.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
@@ -184,19 +184,8 @@ A write refused because the entity was changed elsewhere since it was read says 
     const facts = { wasUnanswered, deletesAnswer: deletesStoredAnswer };
     if (!saved.known) return questionContinueTarget(saved, facts);
     const stillUnanswered = contestantCtx.unansweredOpinionQuestions.filter((q) => q.id !== question.id);
-    const unansweredRequiredInfoCount = contestantCtx.unansweredRequiredInfoQuestions.length;
-    // The profile is not edited on this page, so it stays as the saved state has it: one that is incomplete although every required info question is answered lacks a required name.
-    const profileIncomplete = saved.tasks.some((task) => task.id === 'profile' && task.status === 'incomplete');
     return questionContinueTarget(
-      taskStateOf({
-        // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
-        entityKnown: true,
-        hasNomination: hasNomination(contestantCtx.nominations),
-        nominationEntryOffered: contestantCtx.nominationEntryOffered,
-        questionsReady: true,
-        unansweredRequiredInfoCount,
-        requiredNameMissing: profileIncomplete && unansweredRequiredInfoCount === 0,
-        opinionCount: contestantCtx.opinionQuestions.length,
+      contestantCtx.taskStateWith({
         unansweredOpinionCount: stillUnanswered.length,
         firstUnansweredOpinionId: stillUnanswered[0]?.id
       }),

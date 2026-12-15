@@ -25,6 +25,8 @@ import { hasNomination, taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { EntityNomination, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
+import type { TaskStateInput } from '#lib/contestant/tasks/taskState.ts';
+import type { TaskStateOverrides } from '#lib/contexts/contestant/index.ts';
 
 /** A question as the page and `QuestionInput` read one. */
 type FakeQuestion = {
@@ -130,62 +132,10 @@ const SENTENCES: Record<string, string> = Object.fromEntries(
   ].map((key) => [key, `${key} {contactSupportLink}`])
 );
 
-const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
-  appSettings: {
-    admin: { email: SUPPORT_EMAIL },
-    entities: { hideIfMissingAnswers: { candidate: false, organization: false } }
-  },
-  t: (key: string, params: Record<string, unknown> = {}) =>
-    (SENTENCES[key] ?? key).replace(/\{(\w+)\}/g, (match, name: string) =>
-      name in params ? String(params[name]) : match
-    ),
-  dataRoot: {
-    getElection,
-    getConstituency,
-    formatCandidateName: ({ object }: { object: { firstName: string; lastName: string } }) =>
-      `${object.firstName} ${object.lastName}`
-  },
-  userData: {
-    get current() {
-      return held.current.current;
-    },
-    get hasUnsaved() {
-      return held.current.hasUnsaved;
-    },
-    get unsavedQuestionIds() {
-      return held.current.unsavedQuestionIds;
-    },
-    get savedEntityData() {
-      return { answers: held.current.savedAnswers ?? held.current.current?.entity.answers ?? {} };
-    },
-    get unsavedProperties() {
-      const facts = held.current;
-      return facts.unsavedProperties ?? (facts.hasUnsaved && facts.unsavedQuestionIds.length === 0 ? ['image'] : []);
-    },
-    setProperty,
-    resetProperty,
-    setAnswer,
-    resetAnswer,
-    deleteAnswer,
-    save,
-    saveAnswers,
-    /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
-    answerSaver: () => saveAnswers,
-    resetUnsaved
-  },
-  get infoQuestionCategories() {
-    return held.current.infoQuestionCategories;
-  },
-  get requiredInfoQuestions() {
-    return held.current.infoQuestions.filter((question) => question.required);
-  },
-  get nominationEntryOffered() {
-    return true;
-  },
-  /** The entity's task state over the box's saved facts. It is not known while the box holds no entity or no list of nominations. */
-  get taskState() {
-    const facts = held.current;
-    return taskStateOf({
+const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => {
+  /** The input of the entity's task state over the box's saved facts. */
+  function inputOf(facts: typeof held.current): TaskStateInput {
+    return {
       entityKnown: !!facts.selectedEntity && !!facts.nominations,
       hasNomination: hasNomination(facts.nominations),
       nominationEntryOffered: true,
@@ -195,9 +145,67 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
       opinionCount: facts.opinionQuestions.length,
       unansweredOpinionCount: facts.unansweredOpinionQuestions.length,
       firstUnansweredOpinionId: facts.unansweredOpinionQuestions[0]?.id
-    });
+    };
   }
-}));
+  return {
+    appSettings: {
+      admin: { email: SUPPORT_EMAIL },
+      entities: { hideIfMissingAnswers: { candidate: false, organization: false } }
+    },
+    t: (key: string, params: Record<string, unknown> = {}) =>
+      (SENTENCES[key] ?? key).replace(/\{(\w+)\}/g, (match, name: string) =>
+        name in params ? String(params[name]) : match
+      ),
+    dataRoot: {
+      getElection,
+      getConstituency,
+      formatCandidateName: ({ object }: { object: { firstName: string; lastName: string } }) =>
+        `${object.firstName} ${object.lastName}`
+    },
+    userData: {
+      get current() {
+        return held.current.current;
+      },
+      get hasUnsaved() {
+        return held.current.hasUnsaved;
+      },
+      get unsavedQuestionIds() {
+        return held.current.unsavedQuestionIds;
+      },
+      get savedEntityData() {
+        return { answers: held.current.savedAnswers ?? held.current.current?.entity.answers ?? {} };
+      },
+      get unsavedProperties() {
+        const facts = held.current;
+        return facts.unsavedProperties ?? (facts.hasUnsaved && facts.unsavedQuestionIds.length === 0 ? ['image'] : []);
+      },
+      setProperty,
+      resetProperty,
+      setAnswer,
+      resetAnswer,
+      deleteAnswer,
+      save,
+      saveAnswers,
+      /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
+      answerSaver: () => saveAnswers,
+      resetUnsaved
+    },
+    get infoQuestionCategories() {
+      return held.current.infoQuestionCategories;
+    },
+    get requiredInfoQuestions() {
+      return held.current.infoQuestions.filter((question) => question.required);
+    },
+    get nominationEntryOffered() {
+      return true;
+    },
+    /** The entity's task state over the box's saved facts. It is not known while the box holds no entity or no list of nominations. */
+    get taskState() {
+      return taskStateOf(inputOf(held.current));
+    },
+    taskStateWith: (overrides: TaskStateOverrides) => taskStateOf({ ...inputOf(held.current), ...overrides })
+  };
+});
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
