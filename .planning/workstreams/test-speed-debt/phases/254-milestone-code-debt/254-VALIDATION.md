@@ -60,8 +60,8 @@ created: 2026-12-14
 | 254-08-01 | 08 | 8 | SC-3 | T-254-17, T-254-18 | one lock entry per package | unit + lock | `yarn workspace @openvaa/frontend test:unit -- linkText InfoAnswer`, lock assertions, `yarn dedupe --check` | ✅ (created red first) | ✅ green (6/8 red, then 8/8; lazy-loaded after a +112.6 kB gzip eager delta, 0 route closures hold the parser; one lock entry each) |
 | 254-08-02 | 08 | 8 | SC-3 | T-254-18 | N/A | unit + lock | `yarn workspace @openvaa/frontend test:unit -- overrides`, lock assertion | ✅ | ✅ green (pin red on the missing export, then 23/23; one lock entry, dedupe clean) |
 | 254-08-03 | 08 | 8 | SC-6 | — | N/A | E2E targeted | `254-08-*` runs, D-16a check | ✅ | ✅ green (`254-08-perm-closed-project` 1034/1034, 139 projects, deltas 0, titles unchanged) |
-| 254-09-01 | 09 | 9 | SC-3 | T-254-19, T-254-20 | rule stays on | lint | `TURBO_FORCE=true yarn lint:check`, zero disables | ✅ | ⬜ pending |
-| 254-09-02 | 09 | 9 | SC-3 | — | N/A | compile comparison | `yarn workspace @openvaa/frontend check` | ✅ | ⬜ pending |
+| 254-09-01 | 09 | 9 | SC-3 | T-254-19, T-254-20 | rule stays on | lint | `TURBO_FORCE=true yarn lint:check`, zero disables | ✅ | ✅ green (parser 1.13.0, one lock entry, dedupe clean; 4 directives reported unused, then removed; 0 left; lint exit 0, findings equal to the baseline's 17) |
+| 254-09-02 | 09 | 9 | SC-3 | — | N/A | compile comparison | `yarn workspace @openvaa/frontend check` | ✅ | ✅ green (client and server output equal apart from the removed comment: no run, deltas 0; check 0/0, frontend unit 12251 passed) |
 | 254-10-01 | 10 | 10 | SC-3 | T-254-21 | N/A | unit | `yarn workspace @openvaa/frontend test:unit -- contestantContext taskState profile questions` | ✅ | ⬜ pending |
 | 254-10-02 | 10 | 10 | SC-6 | T-254-22 | N/A | E2E targeted | `254-10-*` runs, D-16a check | ✅ | ⬜ pending |
 | 254-11-01 | 11 | 11 | SC-4 | T-254-23, T-254-24 | rotated token always written | unit | `yarn workspace @openvaa/frontend test:unit -- hooks.server server safeGetSession` | ✅ | ⬜ pending |

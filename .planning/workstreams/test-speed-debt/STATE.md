@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 254
-current_plan: 254-09
+current_plan: 254-10
 status: executing
-stopped_at: Completed 254-08-PLAN.md
-last_updated: "2026-12-15T00:30:00.000Z"
+stopped_at: Completed 254-09-PLAN.md
+last_updated: "2026-12-15T01:30:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 13
-  completed_plans: 8
-  percent: 62
+  completed_plans: 9
+  percent: 69
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-08 of 13 complete
+**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-09 of 13 complete
 **Current Phase:** 254
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 254-08 complete: `getLinkText` through `tldts` (private suffixes) and `punycode` (Unicode IDNs), lazy-loaded by `InfoAnswer`; ICU `TYPE` enum in the override formatter; three locked direct dependencies; `254-08-perm-closed-project` 1034/1034, deltas 0 (see below)
+**Last Activity Description:** Plan 254-09 complete: `svelte-eslint-parser` 1.13.0 (the frontend asks `^1.10.1`), the four `no-useless-assignment` disables removed, lint findings unchanged; compiled output equal apart from the comment, so no E2E run, deltas 0 (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 254-09
+**Current Plan:** 254-10
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
@@ -59,7 +59,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 254-08-PLAN.md
+**Stopped At:** Completed 254-09-PLAN.md
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -77,6 +77,8 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-14: Plan 254-07 complete. `e2e/base` declares `externalIdPrefix: P` (`P = 'test-e2e-base-'`); its 183 fixed rows' own ids are bare, refs and answer-map keys unchanged. Converted by a TypeScript-AST codemod recorded whole in the SUMMARY for the v2.20 restack (dry run on v2.20's base.ts: 183 ids, header found). `basePrefixEquivalence` pins the SHA-256 of the emitted rows recorded before the change (red first on the two structural cases). `setupFromTemplate` lost its e2e/base empty-prefix fallback. Closes 253's deferred literal-prefix item. `254-07-perm-closed-project` 1034/1034 in 55.8 min, per-project and title deltas 0.
 
 - 2026-12-15: Plan 254-08 complete. `getLinkText` reads the registrable label through `tldts` `getDomainWithoutSuffix` (`allowPrivateDomains: true`; `user.github.io` → User) after stripping a trailing dot, and shows it in Unicode through `punycode/punycode.js`; an IP host now gives undefined. The eager import added 112.6 kB gzip to 25 of 204 route closures (voter results among them), over the 50 kB bar, so `getLinkText` moved to `linkText.ts`, imported dynamically by `InfoAnswer` in an `{#await}` (0 route closures; a link list renders after the import, not in SSR). `ARGUMENT_TYPES`/`REQUIRED_TYPES` spelled with `TYPE`. `tldts ^7.0.5`, `punycode ^2.3.1`, `@formatjs/icu-messageformat-parser 3.5.23` merge into their existing lock keys (7.4.15, 2.3.1, 3.5.23); dedupe clean. All red first. `254-08-perm-closed-project` 1034/1034 in 53.0 min, per-project and title deltas 0.
+
+- 2026-12-15: Plan 254-09 complete. `svelte-eslint-parser` bumped: the frontend asks `^1.10.1` (the write-only `$bindable` fix, sveltejs/svelte-eslint-parser#986), and both ranges resolve to one lock entry, 1.13.0 (2026-11-28, admitted by the 7-day gate); dedupe clean, repeat install unchanged. The four `no-useless-assignment` disables (MultiConstituencySelector, OpinionQuestionInput, Video, EntityList) were reported as unused directives and removed; `TURBO_FORCE=true yarn lint:check` exit 0, findings equal to the baseline (17 warnings), rule still at error. The four components' client and server compile output equals the old output minus the comment, so no E2E run (D-16); deltas 0, expectation stays 1034 in 139 projects.
 
 ## Operator Next Steps
 
