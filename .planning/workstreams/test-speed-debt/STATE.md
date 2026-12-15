@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 254
-current_plan: 254-12
+current_plan: 254-13
 status: executing
-stopped_at: Completed 254-11-PLAN.md
-last_updated: "2026-12-15T03:30:00.000Z"
+stopped_at: Completed 254-12-PLAN.md
+last_updated: "2026-12-15T04:00:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 13
-  completed_plans: 11
-  percent: 85
+  completed_plans: 12
+  percent: 92
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-11 of 13 complete
+**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-12 of 13 complete
 **Current Phase:** 254
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 254-11 complete: `supabaseHandle` awaits `getSession()` before `resolve`, so an expired session's refresh lands on the response (WR-02); unit and cold-entry E2E red first; `254-11-perm-closed-project` 1034/1034, deltas 0 (see below)
+**Last Activity Description:** Plan 254-12 complete: the pre-commit ESLint hook re-measured (disagree, on scope only) and now lints staged files through the repo-wide lint's workspace scopes; no E2E run, deltas 0 (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 254-12
+**Current Plan:** 254-13
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
@@ -59,7 +59,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 254-11-PLAN.md
+**Stopped At:** Completed 254-12-PLAN.md
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -81,6 +81,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-15: Plan 254-09 complete. `svelte-eslint-parser` bumped: the frontend asks `^1.10.1` (the write-only `$bindable` fix, sveltejs/svelte-eslint-parser#986), and both ranges resolve to one lock entry, 1.13.0 (2026-11-28, admitted by the 7-day gate); dedupe clean, repeat install unchanged. The four `no-useless-assignment` disables (MultiConstituencySelector, OpinionQuestionInput, Video, EntityList) were reported as unused directives and removed; `TURBO_FORCE=true yarn lint:check` exit 0, findings equal to the baseline (17 warnings), rule still at error. The four components' client and server compile output equals the old output minus the comment, so no E2E run (D-16); deltas 0, expectation stays 1034 in 139 projects.
 - 2026-12-15: Plan 254-10 complete. The contestant context keeps the task state's input in one private derived, `#taskStateInput`; `taskState` is `taskStateOf` over it and `taskStateWith(overrides)` (`TaskStateOverrides`: the two counts, the first unanswered opinion question, the name flag) answers it with a draft's members replaced. The profile page passes its shown required-info count and name flag, the question page the opinion count and first unanswered question without its own question, and reads the context's name flag (equal to the old inference: the profile is not edited there). Neither page imports `taskStateOf`; `taskState.ts` unchanged. Four context cases red first; page test cases unchanged (the shared fake's `taskStateWith` throws, each page test supplies it in `members`). A container restart killed the first run; a second was stopped for a Prettier wrap (`8c2a299ff`); the third was red (37 failed, 640 did not run) on a stale raw-table DROP rule for the old Docker bridge that blocked Mailpit (172.18.0.7), removed with `clean-raw.sh`. `254-10-perm-closed-project-4` 1034/1034 in 51.6 min, per-project and identity deltas 0.
 - 2026-12-15: Plan 254-11 complete. WR-02 per D-02 option 1: `supabaseHandle` awaits `supabase.auth.getSession()` before `resolve` (a failed read logs at warn and the request continues signed out); in the installed auth-js the awaited read shares the client's own initial-session refresh, which resolves only after `TOKEN_REFRESHED` has run `setAll`. The write-after-response swallow stays as a backstop with a true comment. `supabaseHandle` exported; four unit cases with the real server client (constants mocked, global fetch stubbed), two red first. The cold-entry expired-session case (title kept) asserts the data response's `set-cookie` carries a new session cookie and the refreshed session is signed in: `254-11-cold-entry-red` failed only it, on the set-cookie assertion; green 7/7. Cost within noise (about 25 µs per request either way). `254-11-perm-closed-project` 1034/1034 in 52.3 min (Playwright 3103 s vs 3096 s for 254-10), per-project and identity deltas 0; no backstop warn left in the dev-server log.
+- 2026-12-15: Plan 254-12 complete. Pre-commit ESLint re-measured under ESLint 10.15.0 (D-03): of 3008 files the hook's glob matches, 139 are red under the root `eslint` and in no repo-wide lint scope (`.planning` 95, `scripts` 30, `.claude` 8, `packages/supabase-types` 4 generated, `apps/supabase/scripts` 1, `infra` 1); inside the scopes the two agree file for file. Verdict disagree. `.lintstagedrc.json` now runs `scripts/lint-staged-eslint.mjs`: scopes read from the workspaces' `eslint <paths>` lint scripts (any other form throws) and the root `lint:check`'s eslint commands, `eslint --fix --no-warn-ignored` once per scope from its directory, other files untouched. Seven cases red first. Proven with `yarn lint-staged --no-stash`: a 24-error `.planning` `.mjs` passes byte-identical, a banned frontend import fails on the frontend rule. Todo resolved (`needs_decision: no`). The hook is not installed in this checkout (`core.hooksPath` unset; `prepare: husky` not run). No E2E (no served code); deltas 0, expectation 1034 in 139 projects.
 
 ## Operator Next Steps
 
