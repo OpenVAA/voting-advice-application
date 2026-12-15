@@ -97,12 +97,24 @@ function withCell(row: number, column: string, value: string): Array<Array<strin
 }
 
 describe('flattenQuestionTable', () => {
-  it('writes the fixed columns in order around one column per localized field and locale, categories first', () => {
+  it('Default layout: writes the fixed columns in order around one column per localized field and locale, choice labels after choices, categories first', () => {
     const rows = flattenQuestionTable(fixture);
     const header = rows[0];
     expect(header.slice(0, 8)).toEqual(QUESTION_TABLE_FIXED_COLUMNS.slice(0, 8));
     expect(header.slice(8, 14)).toEqual(['name.en', 'name.fi', 'short_name.en', 'short_name.fi', 'info.en', 'info.fi']);
-    expect(header.slice(14)).toEqual(QUESTION_TABLE_FIXED_COLUMNS.slice(8));
+    expect(header.slice(14).filter((column) => !column.startsWith('choices.'))).toEqual(
+      QUESTION_TABLE_FIXED_COLUMNS.slice(8)
+    );
+    const choices = header.indexOf('choices');
+    const labelColumns = header.filter((column) => column.startsWith('choices.'));
+    expect(header.slice(choices + 1, choices + 1 + labelColumns.length)).toEqual(labelColumns);
+    expect(labelColumns.slice(0, 4)).toEqual([
+      'choices.1.label.en',
+      'choices.1.label.fi',
+      'choices.2.label.en',
+      'choices.2.label.fi'
+    ]);
+    expect(labelColumns).not.toContain('choices.third.label.en');
     const kinds = rows.slice(1).map((row) => row[1]);
     expect(kinds).toEqual([
       ...fixture.question_categories.map(() => 'category'),
@@ -117,6 +129,124 @@ describe('flattenQuestionTable', () => {
     expect(header.filter((column) => column.startsWith('name.'))).toEqual(['name.fi', 'name.en', 'name.sv']);
     const sv = header.indexOf('name.sv');
     expect(rows.slice(1).every((row) => row[sv] === '')).toBe(true);
+  });
+});
+
+describe('the Columns setting', () => {
+  const LIKERT = doc(
+    [{ external_id: 'c1', name: { en: 'One' }, category_type: 'opinion', color: { normal: '#000' } }],
+    [
+      {
+        external_id: 'q1',
+        type: 'singleChoiceOrdinal',
+        category: 'c1',
+        name: { en: 'Q' },
+        choices: [{ id: '1', label: { en: 'Agree' }, normalizableValue: 1 }],
+        custom_data: { infoSections: { en: [{ title: 'T' }] }, video: { url: 'u' } },
+        settings: { min: 1 }
+      }
+    ]
+  );
+
+  /** The cell of a column on a data row. */
+  function cellOf(rows: Array<Array<string>>, row: number, column: string): string {
+    const index = rows[0].indexOf(column);
+    if (index < 0) throw new Error(`No column ${column}`);
+    return rows[row][index];
+  }
+
+  it('Default writes choice ids, order and normalizableValue in the cell and one label column per locale, empty ones included', () => {
+    const rows = flattenQuestionTable(LIKERT, { locales: ['en', 'fi'] });
+    expect(cellOf(rows, 2, 'choices')).toBe('[{"id":"1","normalizableValue":1}]');
+    expect(cellOf(rows, 2, 'choices.1.label.en')).toBe('Agree');
+    expect(cellOf(rows, 2, 'choices.1.label.fi')).toBe('');
+    expect(rows[0]).toContain('name.fi');
+    expect(rows[0].some((column) => /^(custom_data|settings|color)\./.test(column))).toBe(false);
+    expect(rows[0]).not.toContain('choices.1.normalizableValue');
+  });
+
+  it('None writes each localized field and choices as one JSON cell, and no localized or dotted column', () => {
+    const rows = flattenQuestionTable(LIKERT, { locales: ['en', 'fi'], expansion: 'none' });
+    expect(rows[0].filter((column) => column.includes('.'))).toEqual([]);
+    expect(rows[0].slice(8, 11)).toEqual(['name', 'short_name', 'info']);
+    expect(cellOf(rows, 2, 'name')).toBe('{"en":"Q"}');
+    expect(cellOf(rows, 2, 'short_name')).toBe('');
+    expect(cellOf(rows, 2, 'choices')).toBe('[{"id":"1","label":{"en":"Agree"},"normalizableValue":1}]');
+  });
+
+  it('All expands custom_data, settings, color and every choice key into dotted columns holding JSON values', () => {
+    const rows = flattenQuestionTable(LIKERT, { locales: ['en', 'fi'], expansion: 'all' });
+    expect(cellOf(rows, 2, 'choices')).toBe('[{"id":"1"}]');
+    expect(cellOf(rows, 2, 'choices.1.normalizableValue')).toBe('1');
+    expect(cellOf(rows, 2, 'custom_data')).toBe('');
+    expect(cellOf(rows, 2, 'custom_data.infoSections.en')).toBe('[{"title":"T"}]');
+    expect(cellOf(rows, 2, 'custom_data.video.url')).toBe('"u"');
+    expect(cellOf(rows, 2, 'settings.min')).toBe('1');
+    expect(cellOf(rows, 1, 'color.normal')).toBe('"#000"');
+    const header = rows[0];
+    expect(header.indexOf('custom_data.infoSections.en')).toBe(header.indexOf('custom_data') + 1);
+    expect(header.indexOf('settings.min')).toBe(header.indexOf('settings') + 1);
+    expect(header.indexOf('color.normal')).toBe(header.indexOf('color') + 1);
+  });
+
+  it.each(['default', 'all', 'none'] as const)(
+    'keeps the labels of a question whose choice ids 1 and "1" collide in the cell (%s)',
+    (expansion) => {
+      const colliding = doc(
+        [{ external_id: 'c1', category_type: 'opinion' }],
+        [
+          {
+            external_id: 'q1',
+            type: 'singleChoiceCategorical',
+            category: 'c1',
+            choices: [
+              { id: 1, label: { en: 'Number' } },
+              { id: '1', label: { en: 'Text' } }
+            ]
+          }
+        ]
+      );
+      const rows = flattenQuestionTable(colliding, { locales: ['en'], expansion });
+      expect(rows[0].filter((column) => column.startsWith('choices.'))).toEqual([]);
+      expect(JSON.parse(cellOf(rows, 2, 'choices'))).toEqual(colliding.questions[0].choices);
+    }
+  );
+
+  it('makes the choice-label header the union of choice ids in first-seen order, empty on a category row', () => {
+    const two = doc(
+      [{ external_id: 'c1', category_type: 'opinion' }],
+      [
+        {
+          external_id: 'q1',
+          type: 'singleChoiceCategorical',
+          category: 'c1',
+          choices: [
+            { id: 'b', label: { en: 'B' } },
+            { id: 'a', label: { en: 'A' } }
+          ]
+        },
+        {
+          external_id: 'q2',
+          type: 'singleChoiceCategorical',
+          category: 'c1',
+          choices: [
+            { id: 'a', label: { en: 'A2' } },
+            { id: 'c', label: { en: 'C' } }
+          ],
+          settings: { x: true }
+        }
+      ]
+    );
+    const rows = flattenQuestionTable(two, { locales: ['en'], expansion: 'all' });
+    expect(rows[0].filter((column) => column.startsWith('choices.'))).toEqual([
+      'choices.b.label.en',
+      'choices.a.label.en',
+      'choices.c.label.en'
+    ]);
+    expect(cellOf(rows, 2, 'choices.c.label.en')).toBe('');
+    expect(cellOf(rows, 3, 'choices.a.label.en')).toBe('A2');
+    expect(cellOf(rows, 1, 'choices.a.label.en')).toBe('');
+    expect(cellOf(rows, 1, 'settings.x')).toBe('');
   });
 });
 
