@@ -222,7 +222,7 @@ Plans:
 Plans:
 - [x] 247-01-PLAN.md — phase scripts, 246-full baseline, migration/pgTAP numbers, planning-record amendments; D-20 BODY_SIZE_LIMIT 16M; `adminApp.import` catalogue in 7 locales
 - [x] 247-02-PLAN.md — [package] clear token, cell escape, new codes, tab files; table escape, decimal comma, patch mode
-- [ ] 247-03-PLAN.md — [package] dotted-path columns and the Columns setting; patch-mode row reader; round trips
+- [x] 247-03-PLAN.md — [package] dotted-path columns and the Columns setting; patch-mode row reader; round trips
 - [ ] 247-04-PLAN.md — [package] patch schemas and `parseQuestionImportJson` / `parseQuestionImportTable`
 - [ ] 247-05-PLAN.md — voter-safety rule extracted, closest external id, merge and field changes
 - [ ] 247-06-PLAN.md — the shared import planner: contract types, core plan, policy (status, order, auto categories, notices, semantics)
@@ -284,5 +284,5 @@ Plans:
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
-| 247. Question Import and Export | v2.21 | 2/16 | In Progress|  |
+| 247. Question Import and Export | v2.21 | 3/16 | In Progress|  |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
