@@ -101,8 +101,13 @@ function languages(locales: ReadonlyArray<string>, { localeNames, locale }: Read
   );
 }
 
-/** A label as it reads inside a sentence: its first letter lower-cased, except in a locale that capitalises nouns. */
-function inSentence(label: string, locale: string): string {
+/**
+ * A label as it reads inside a sentence: its first letter lower-cased, except in a locale that capitalises nouns.
+ * @param label - The label as it stands alone.
+ * @param locale - The UI locale.
+ * @returns The label inside a sentence.
+ */
+export function inSentence(label: string, locale: string): string {
   if (NOUN_CAPITALISING_LOCALES.has(locale.split('-')[0])) return label;
   return label.charAt(0).toLocaleLowerCase(locale) + label.slice(1);
 }

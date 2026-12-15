@@ -1,0 +1,366 @@
+/**
+ * The import's wording: every code has a message in the English catalogue, each issue's parameters are mapped onto its message's placeholders, every message carries its location, and refusals are worded by reply code alone.
+ */
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { INTERCHANGE_ERROR_CODES, QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
+import { describe, expect, it } from 'vitest';
+import { changeLabel, commitRefusalKey, fileLine, issueMessage, noticeMessage } from './importMessages';
+import { IMPORT_NOTICE_CODES, IMPORT_PLAN_ISSUE_CODES } from './importPlan.type';
+import type { InterchangeIssue } from '@openvaa/app-shared';
+import type { ImportMessageContext } from './importMessages';
+import type { ImportIssue, ImportNotice } from './importPlan.type';
+
+const CATALOGUE = JSON.parse(
+  readFileSync(join(__dirname, '..', '..', '..', '..', '..', 'messages', 'en', 'adminApp.import.json'), 'utf8')
+) as Record<string, Record<string, Record<string, unknown>>>;
+const IMPORT = CATALOGUE['adminApp.import'];
+
+const keys: Array<string> = [];
+
+function t(key: string, params?: Record<string, unknown>): string {
+  keys.push(key);
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
+
+const CTX: ImportMessageContext = { t, locale: 'en', localeNames: { en: 'English', fi: 'Suomi', sv: 'Svenska' } };
+
+const I = 'adminApp.import.issues';
+const N = 'adminApp.import.notices';
+const C = 'adminApp.import.changes';
+
+function issue(value: Partial<InterchangeIssue> & Pick<InterchangeIssue, 'code'>): ImportIssue {
+  return { path: [], ...value } as ImportIssue;
+}
+
+describe('catalogue coverage', () => {
+  it.each([...INTERCHANGE_ERROR_CODES, ...IMPORT_PLAN_ISSUE_CODES])('has a message for the issue %s', (code) => {
+    expect(IMPORT.issues).toHaveProperty([code]);
+  });
+
+  it.each([...IMPORT_NOTICE_CODES])('has a message for the notice %s', (code) => {
+    expect(IMPORT.notices).toHaveProperty([code]);
+  });
+
+  it.each([...INTERCHANGE_ERROR_CODES, ...IMPORT_PLAN_ISSUE_CODES])('words the issue %s with its own key', (code) => {
+    expect(issueMessage(issue({ code } as InterchangeIssue), CTX)).toMatch(new RegExp(`^${I}\\.${code}(\\{|$)`));
+  });
+
+  it.each([...IMPORT_NOTICE_CODES])('words the notice %s with its own key', (code) => {
+    expect(noticeMessage({ code, params: {} }, CTX)).toMatch(new RegExp(`^${N}\\.${code}(\\{|$)`));
+  });
+});
+
+describe('issueMessage parameters', () => {
+  it('maps ragged_row to count and expected', () => {
+    expect(issueMessage(issue({ code: 'ragged_row', params: { expected: 5, actual: 4 }, row: 3 }), CTX)).toBe(
+      `${I}.ragged_row{"count":4,"expected":5}`
+    );
+  });
+
+  it('maps the external id of duplicate_external_id and duplicate_reference to id', () => {
+    expect(issueMessage(issue({ code: 'duplicate_external_id', params: { external_id: 'q-1' } }), CTX)).toBe(
+      `${I}.duplicate_external_id{"id":"q-1"}`
+    );
+    expect(issueMessage(issue({ code: 'duplicate_reference', params: { external_id: 'el-1' } }), CTX)).toBe(
+      `${I}.duplicate_reference{"id":"el-1"}`
+    );
+  });
+
+  it('passes the id of unresolved_reference, duplicate_choice_id and unknown_choice_id', () => {
+    for (const code of ['unresolved_reference', 'duplicate_choice_id', 'unknown_choice_id'] as const)
+      expect(issueMessage(issue({ code, params: { id: '7' } }), CTX)).toBe(`${I}.${code}{"id":"7"}`);
+  });
+
+  it('passes the code of invalid_locale', () => {
+    expect(issueMessage(issue({ code: 'invalid_locale', params: { locale: 'xx' } }), CTX)).toBe(
+      `${I}.invalid_locale{"locale":"xx"}`
+    );
+  });
+
+  it('passes the version of unsupported_version', () => {
+    expect(issueMessage(issue({ code: 'unsupported_version', params: { version: '9' } }), CTX)).toBe(
+      `${I}.unsupported_version{"version":"9"}`
+    );
+  });
+
+  it('takes the key of unknown_key and forbidden_key from params, else from the path', () => {
+    expect(issueMessage(issue({ code: 'forbidden_key', params: { key: 'project_id' } }), CTX)).toBe(
+      `${I}.forbidden_key{"key":"project_id"}`
+    );
+    expect(issueMessage(issue({ code: 'unknown_key', path: ['extra'] }), CTX)).toBe(
+      `adminApp.import.issue.atPath{"path":"extra","message":"${I}.unknown_key{\\"key\\":\\"extra\\"}"}`
+    );
+  });
+
+  it('names the column of a header issue', () => {
+    expect(issueMessage(issue({ code: 'missing_column', params: { column: 'external_id' } }), CTX)).toBe(
+      `${I}.missing_column{"column":"external_id"}`
+    );
+    expect(issueMessage(issue({ code: 'duplicate_column', column: 'name.en' }), CTX)).toBe(
+      `adminApp.import.issue.atColumn{"column":"name.en","message":"${I}.duplicate_column{\\"column\\":\\"name.en\\"}"}`
+    );
+  });
+
+  it('words the kind of cell_not_allowed_for_kind inside the sentence', () => {
+    expect(issueMessage(issue({ code: 'cell_not_allowed_for_kind', params: { kind: 'category' } }), CTX)).toBe(
+      `${I}.cell_not_allowed_for_kind{"kind":"adminApp.import.row.kindCategory"}`
+    );
+    const ctx = { ...CTX, kindLabel: (kind: string) => `the ${kind}` };
+    expect(issueMessage(issue({ code: 'cell_not_allowed_for_kind', params: { kind: 'question' } }), ctx)).toBe(
+      `${I}.cell_not_allowed_for_kind{"kind":"the question"}`
+    );
+  });
+
+  it('passes the parameters of conflicting_value', () => {
+    expect(
+      issueMessage(
+        issue({ code: 'conflicting_value', params: { column: 'a.b', cell: 'custom_data', path: 'a.b' } }),
+        CTX
+      )
+    ).toBe(`${I}.conflicting_value{"column":"a.b","cell":"custom_data","path":"a.b"}`);
+  });
+
+  it('words not_ready with the readiness reasons', () => {
+    const message = issueMessage(
+      issue({
+        code: 'not_ready',
+        params: { reasons: [{ code: 'nameMissing', locales: ['fi', 'sv'] }] }
+      } as unknown as InterchangeIssue),
+      CTX
+    );
+    expect(message).toBe(
+      `${I}.not_ready{"reasons":"adminApp.questions.readiness.nameMissing{\\"languages\\":\\"Suomi and Svenska\\"}"}`
+    );
+  });
+
+  it('gives the clear token as data', () => {
+    expect(issueMessage(issue({ code: 'near_clear_token', params: {} }), CTX)).toBe(
+      `${I}.near_clear_token{"token":"${QUESTION_INTERCHANGE_CLEAR_TOKEN}"}`
+    );
+    expect(noticeMessage({ code: 'emptyOverStored', params: { field: 'info', locale: 'fi' } }, CTX)).toBe(
+      `${N}.emptyOverStored{"field":"${C}.fieldLocale{\\"field\\":\\"adminApp.questions.fields.info\\",\\"language\\":\\"Suomi\\"}","token":"#CLEAR"}`
+    );
+  });
+
+  it('names the field of a clear refusal from its column or path', () => {
+    expect(issueMessage(issue({ code: 'clear_required', column: 'sort_order', row: 2 }), CTX)).toBe(
+      `adminApp.import.issue.atColumn{"column":"sort_order","message":"${I}.clear_required{\\"field\\":\\"${C}.fields.sortOrder\\"}"}`
+    );
+    expect(issueMessage(issue({ code: 'clear_required', path: ['question_categories', 0, 'name'] }), CTX)).toContain(
+      `${I}.clear_required{\\"field\\":\\"adminApp.questions.fields.name\\"}`
+    );
+    expect(issueMessage(issue({ code: 'clear_required', path: ['questions', 0, 'name'] }), CTX)).toContain(
+      `${I}.clear_required{\\"field\\":\\"adminApp.questions.editor.fields.name\\"}`
+    );
+  });
+
+  it('names the item of missing_external_id by its position', () => {
+    expect(issueMessage(issue({ code: 'missing_external_id', path: ['questions', 2, 'external_id'] }), CTX)).toContain(
+      `${I}.missing_external_id{\\"item\\":\\"adminApp.import.row.locationJson{\\\\\\"position\\\\\\":3,`
+    );
+  });
+
+  it('passes the category of refused_category', () => {
+    expect(issueMessage(issue({ code: 'refused_category', params: { category: 'cat-1' } } as never), CTX)).toBe(
+      `${I}.refused_category{"category":"cat-1"}`
+    );
+  });
+});
+
+describe('issueMessage location', () => {
+  it('prefixes the column of a table issue', () => {
+    expect(issueMessage(issue({ code: 'invalid_number', row: 4, column: 'sort_order' }), CTX)).toBe(
+      `adminApp.import.issue.atColumn{"column":"sort_order","message":"${I}.invalid_number"}`
+    );
+  });
+
+  it('prefixes the 1-based dotted path of a JSON issue', () => {
+    expect(issueMessage(issue({ code: 'invalid_type', path: ['questions', 0, 'choices', 2, 'label'] }), CTX)).toBe(
+      `adminApp.import.issue.atPath{"path":"questions.1.choices.3.label","message":"${I}.invalid_type"}`
+    );
+  });
+
+  it('gives the message alone without a column or a path', () => {
+    expect(issueMessage(issue({ code: 'not_utf8' }), CTX)).toBe(`${I}.not_utf8`);
+  });
+
+  it('gives a table issue without a column no path prefix', () => {
+    expect(issueMessage(issue({ code: 'unknown_kind', path: ['questions', 0], row: 2 }), CTX)).toBe(
+      `${I}.unknown_kind`
+    );
+  });
+
+  it('prefixes the column of a notice', () => {
+    expect(
+      noticeMessage({ code: 'decimalComma', column: 'sort_order', params: { value: '2,5', number: 2.5 } }, CTX)
+    ).toBe(
+      `adminApp.import.issue.atColumn{"column":"sort_order","message":"${N}.decimalComma{\\"value\\":\\"2,5\\",\\"number\\":2.5}"}`
+    );
+  });
+});
+
+describe('noticeMessage parameters', () => {
+  function notice(value: ImportNotice): string {
+    return noticeMessage(value, CTX);
+  }
+
+  it('words a draftIgnored kind and status inside the sentence', () => {
+    expect(notice({ code: 'draftIgnored', params: { kind: 'question', status: 'draft' } })).toBe(
+      `${N}.draftIgnored{"kind":"adminApp.import.row.kindQuestion","status":"adminApp.questions.status.draft"}`
+    );
+  });
+
+  it('words the clause of newPublished', () => {
+    expect(notice({ code: 'newPublished', params: { whenClause: 'now' } })).toBe(
+      `${N}.newPublished{"whenClause":"${N}.whenNow"}`
+    );
+    expect(notice({ code: 'newPublished', params: { whenClause: 'category', category: 'c-1' } })).toBe(
+      `${N}.newPublished{"whenClause":"${N}.whenCategory{\\"category\\":\\"c-1\\"}"}`
+    );
+  });
+
+  it('names the unserved languages', () => {
+    expect(notice({ code: 'unservedLocales', params: { languages: ['fi', 'sv'] } })).toBe(
+      `${N}.unservedLocales{"languages":"Suomi and Svenska"}`
+    );
+  });
+
+  it('maps the external id of scientificId to id', () => {
+    expect(notice({ code: 'scientificId', params: { external_id: '1.2E+15' } })).toBe(
+      `${N}.scientificId{"id":"1.2E+15"}`
+    );
+  });
+
+  it('passes the parameters of the other notices', () => {
+    expect(notice({ code: 'autoCategory', params: { category: 'ecn', closest: 'econ' } })).toBe(
+      `${N}.autoCategory{"category":"ecn","closest":"econ"}`
+    );
+    expect(notice({ code: 'digitsId', params: { id: '12', stored: '012' } })).toBe(
+      `${N}.digitsId{"id":"12","stored":"012"}`
+    );
+    expect(notice({ code: 'categoryPublishes', params: { count: 3 } })).toBe(`${N}.categoryPublishes{"count":3}`);
+    expect(notice({ code: 'sortOrderAppended', params: { category: 'c-1' } })).toBe(
+      `${N}.sortOrderAppended{"category":"c-1"}`
+    );
+  });
+
+  it('names the field of clearOnEmptyStored and gives the token', () => {
+    expect(notice({ code: 'clearOnEmptyStored', params: { field: 'choices.2.label.fi' } })).toBe(
+      `${N}.clearOnEmptyStored{"field":"${C}.choiceLabel{\\"choiceId\\":\\"2\\",\\"language\\":\\"Suomi\\"}","token":"#CLEAR"}`
+    );
+  });
+});
+
+describe('commitRefusalKey', () => {
+  it('maps each reply code to its message', () => {
+    expect(commitRefusalKey('stale')).toBe('adminApp.import.commit.stale');
+    expect(commitRefusalKey('refusedAnswers')).toBe('adminApp.import.commit.refusedAnswers');
+    expect(commitRefusalKey('refusedInvalid')).toBe('adminApp.import.commit.refusedInvalid');
+    expect(commitRefusalKey('forbidden')).toBe('adminApp.import.commit.refusedForbidden');
+    expect(commitRefusalKey('failed')).toBe('adminApp.import.commit.failed');
+  });
+
+  it('refuses a reply code it does not know', () => {
+    // @ts-expect-error -- not a commit refusal
+    expect(() => commitRefusalKey('nothing')).toThrow();
+  });
+});
+
+describe('changeLabel', () => {
+  it('names a localized change by its field and language', () => {
+    expect(
+      changeLabel({ field: 'short_name', locale: 'fi', before: 'a', after: 'b' }, { ...CTX, kind: 'question' })
+    ).toBe(`${C}.fieldLocale{"field":"adminApp.questions.fields.shortName","language":"Suomi"}`);
+  });
+
+  it('names the name field by the kind of item', () => {
+    expect(changeLabel({ field: 'name', locale: 'en', before: 'a', after: 'b' }, { ...CTX, kind: 'question' })).toBe(
+      `${C}.fieldLocale{"field":"adminApp.questions.editor.fields.name","language":"English"}`
+    );
+    expect(changeLabel({ field: 'name', locale: 'en', before: 'a', after: 'b' }, { ...CTX, kind: 'category' })).toBe(
+      `${C}.fieldLocale{"field":"adminApp.questions.fields.name","language":"English"}`
+    );
+  });
+
+  it('names a choice label, a choice value and the choice list', () => {
+    expect(
+      changeLabel({ field: 'choices', choiceId: '2', key: 'label', locale: 'sv', before: 'a', after: 'b' }, CTX)
+    ).toBe(`${C}.choiceLabel{"choiceId":"2","language":"Svenska"}`);
+    expect(changeLabel({ field: 'choices', choiceId: '2', key: 'normalizableValue', before: 1, after: 2 }, CTX)).toBe(
+      `${C}.choiceValue{"choiceId":"2"}`
+    );
+    expect(changeLabel({ field: 'choices', key: 'order', before: '1,2', after: '1,2,3' }, CTX)).toBe(
+      'adminApp.questions.editor.choices.legend'
+    );
+  });
+
+  it('names a dotted path', () => {
+    expect(changeLabel({ field: 'custom_data', path: ['vaa', 'weight'], before: 1, after: 2 }, CTX)).toBe(
+      `${C}.path{"field":"${C}.fields.customData","path":"vaa.weight"}`
+    );
+  });
+
+  it('names the plain fields', () => {
+    const labels = Object.fromEntries(
+      [
+        'type',
+        'category',
+        'category_type',
+        'elections',
+        'constituencies',
+        'entity_type',
+        'allow_open',
+        'required',
+        'sort_order',
+        'color',
+        'subtype',
+        'election_rounds',
+        'custom_data',
+        'settings',
+        'draft'
+      ].map((field) => [field, changeLabel({ field, before: 1, after: 2 }, CTX)])
+    );
+    expect(labels).toEqual({
+      type: 'adminApp.questions.editor.fields.type',
+      category: 'adminApp.questions.editor.fields.category',
+      category_type: 'adminApp.questions.fields.categoryType',
+      elections: 'adminApp.questions.fields.elections',
+      constituencies: 'adminApp.questions.fields.constituencies',
+      entity_type: 'adminApp.questions.fields.entityTypes',
+      allow_open: 'adminApp.questions.editor.fields.allowOpen',
+      required: 'adminApp.questions.editor.fields.required',
+      sort_order: `${C}.fields.sortOrder`,
+      color: `${C}.fields.color`,
+      subtype: `${C}.fields.subtype`,
+      election_rounds: `${C}.fields.electionRounds`,
+      custom_data: `${C}.fields.customData`,
+      settings: `${C}.fields.settings`,
+      draft: `${C}.fields.draft`
+    });
+  });
+});
+
+describe('fileLine', () => {
+  it('words a JSON and a CSV file', () => {
+    expect(fileLine({ fileName: 'a.json', format: 'json', version: 1, rows: 4 }, CTX)).toBe(
+      'adminApp.import.file.readJson{"fileName":"a.json","version":1}'
+    );
+    expect(fileLine({ fileName: 'a.csv', format: 'csv', separator: 'semicolon', rows: 3 }, CTX)).toBe(
+      'adminApp.import.file.readCsv{"fileName":"a.csv","separator":"adminApp.import.file.separatorSemicolon","rows":3}'
+    );
+  });
+});
+
+describe('keys never come from the file', () => {
+  it('words an unknown code with the fallback key and keeps values as parameters', () => {
+    keys.length = 0;
+    const hostile = '<img src=x onerror=alert(1)>';
+    expect(issueMessage(issue({ code: hostile as never, params: { id: hostile } }), CTX)).toBe(`${I}.unknown`);
+    noticeMessage({ code: 'digitsId', params: { id: hostile, stored: hostile } }, CTX);
+    issueMessage(issue({ code: 'duplicate_external_id', params: { external_id: hostile }, column: hostile }), CTX);
+    changeLabel({ field: hostile, before: 1, after: 2 }, CTX);
+    for (const key of keys) expect(key).toMatch(/^adminApp\.[A-Za-z_.]+$/);
+  });
+});
