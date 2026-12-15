@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: 220-03 complete (D-12 first half: StoredPosterSchema stores the posters' alt per locale, TemplatePosterRef in dev-seed, parseStoredPoster localizes it, PosterImage alt prop on the voter front page and contestant login; ee297b854..1d03ce566; no E2E run of its own, plan 220-04 carries the red and whole-suite runs for 03 and 04); next 220-04
-last_updated: "2026-12-15T08:56:43.000Z"
+stopped_at: 220-04 complete (D-12 second half: PERM_BRANDING_POSTER_ALT seeded in perm-branding, expectPoster asserts the alt, docs; f52c34fa0..9e75698b5; red 220-04-perm-branding-red fails the poster tests on their alt alone, green 220-04-perm-closed-project 1059/1059 at 9e75698b5, delta 0 vs 219-full-2, evidence for 220-03 too); next 220-05
+last_updated: "2026-12-15T10:30:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 13
   completed_phases: 4
   total_plans: 47
-  completed_plans: 37
-  percent: 79
+  completed_plans: 38
+  percent: 81
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 3/13 done, next 220-04); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
+**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 4/13 done, next 220-05); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
 
 ## Current Position
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — EXECUTING
-Plan: 3 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2; 220-03 localized poster alt (D-12 first half): `StoredPosterSchema` (alt a locale object on `poster`/`contestantPoster`), dev-seed `TemplatePosterRef`, `parseStoredPoster` in the provider, `PosterImage` alt on the voter front page and contestant login, ee297b854/0ef939d25/a2ea44bbf/65f4a0c61/7027b5123/bd2000378/1d03ce566, no E2E run of its own: 220-04's red and whole-suite runs cover it); next 220-04
+Plan: 4 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2; 220-03 localized poster alt (D-12 first half): `StoredPosterSchema` (alt a locale object on `poster`/`contestantPoster`), dev-seed `TemplatePosterRef`, `parseStoredPoster` in the provider, `PosterImage` alt on the voter front page and contestant login, ee297b854/0ef939d25/a2ea44bbf/65f4a0c61/7027b5123/bd2000378/1d03ce566, no E2E run of its own: 220-04's red and whole-suite runs cover it; 220-04 poster alt seeded (D-12 second half): `PERM_BRANDING_POSTER_ALT` (en/fi/sv) on the `perm-branding` poster, `expectPoster` alt assertion, app-customization docs and the regenerated PosterImage page, f52c34fa0/54b5e0f1b/545c1acd5/9e75698b5, red run 220-04-perm-branding-red failed only the two poster tests on their alt, targeted run 220-04-perm-closed-project green 1059/1059 at 9e75698b5, delta 0 and no title change against 219-full-2); next 220-05
 Last activity: 2026-12-15
 
 Phase: 219 (Runtime Per-Project Branding) — COMPLETE (219-VERIFICATION: 5/5, human_needed only for the post-deploy hosted Storage CORS check)
@@ -43,7 +43,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 220-03 (Phase 220, 2 of 13 done); Phases 219 and 221 complete
+**Current Plan:** 220-05 (Phase 220, 4 of 13 done); Phases 219 and 221 complete
 
 ## Performance Metrics
 
