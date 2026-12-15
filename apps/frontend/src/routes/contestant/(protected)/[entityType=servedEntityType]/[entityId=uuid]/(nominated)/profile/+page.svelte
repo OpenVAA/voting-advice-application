@@ -271,7 +271,10 @@ Which fields a profile has, and every text that differs between the two entity t
     const saved = contestantCtx.taskState;
     if (!saved.known) return profileSaveTarget(saved);
     return profileSaveTarget(
-      contestantCtx.taskStateWith({ unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount, requiredNameMissing })
+      contestantCtx.taskStateWith({
+        unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount,
+        requiredNameMissing
+      })
     );
   });
 
