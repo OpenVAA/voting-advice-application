@@ -2,7 +2,7 @@
 --
 -- `resolve_email_variables` answers a recipient's stored `preferred_locale` only when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`): any signed-in user can write their own user metadata through the auth API, so the stored value is not trusted. When none is stored, the stored value is empty or it is malformed, the project's `default_locale` is answered instead, never a hard-coded `en`. The project's default locale is also returned as a column of its own, and every localized name falls back to it. To tell the project default apart from `en`, project A's default locale is set to `fi` and the candidate's constituency and election names are given `en` and `fi` entries only.
 --
--- `account_access_mail_settings` answers a project's default locale and only the translation overrides the account-access mails read (`dynamic.appName` and the keys starting `accountAccess.`), each an object of locale to text with non-string members dropped, an emptied object dropped, and nothing else of the customisation. It answers NULL for an unknown project and an empty `overrides` object for a project with no settings row or no overrides.
+-- `account_access_mail_settings` answers a project's default locale and only the translation overrides the account-access mails read (`dynamic.appName` and the keys starting `accountAccess.`), each an object of locale to text with non-string members dropped and an emptied object dropped; beside them it answers a `branding` object, which 78-account-mail-branding.test.sql pins, and nothing else of the customisation. It answers NULL for an unknown project and an empty `overrides` object for a project with no settings row or no overrides.
 --
 -- Section III calls the new function and reads the new column directly; on a schema without them the file stops there, after Sections I and II have reported. Every assertion's description begins with `CANDIDATE-MAIL: `.
 --
@@ -473,8 +473,8 @@ WHERE
 SELECT
   is (
     public.account_access_mail_settings (test_id ('project_b')),
-    '{"defaultLocale": "sv", "overrides": {}}'::jsonb,
-    'CANDIDATE-MAIL: a project with no settings row answers its own default locale and empty overrides'
+    '{"defaultLocale": "sv", "overrides": {}, "branding": {"theme": null, "logo": null}}'::jsonb,
+    'CANDIDATE-MAIL: a project with no settings row answers its own default locale, empty overrides and null branding'
   );
 
 SELECT
