@@ -1,11 +1,11 @@
 /**
- * `StoredImageSchema` — the stored shape of the `image` JSONB column on the seven content tables.
+ * `StoredImageSchema` — the stored shape of the `image` JSONB column on the seven content tables — and `StoredPosterSchema`, the posters' variant with a localized alt.
  *
  * Covers the `{ path }`-only minimum, every optional member, the top-level unknown-key rejection and the NESTED `focalPoint` unknown-key rejection, which is the case a top-level-only `.strict()` would silently strip.
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredImageSchema } from './storedImage.schema';
+import { StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
 
 describe('StoredImageSchema', () => {
   it('accepts the minimum stored payload — a bare `path`', () => {
@@ -54,5 +54,36 @@ describe('StoredImageSchema', () => {
 
   it('rejects a non-string `path`', () => {
     expect(StoredImageSchema.safeParse({ path: 42 }).success).toBe(false);
+  });
+});
+
+describe('StoredPosterSchema', () => {
+  it('accepts a localized `alt`', () => {
+    const input = { path: 'a/poster.png', alt: { en: 'A poster', fi: 'Juliste' } };
+    const result = StoredPosterSchema.safeParse(input);
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.success && result.data).toEqual(input);
+  });
+
+  it('refuses a plain-string `alt`', () => {
+    const result = StoredPosterSchema.safeParse({ path: 'a/poster.png', alt: 'A poster' });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['alt']);
+  });
+
+  it('refuses a non-string locale value in `alt`', () => {
+    expect(StoredPosterSchema.safeParse({ path: 'a/poster.png', alt: { en: 1 } }).success).toBe(false);
+  });
+
+  it('LEVEL 1: rejects an unknown key at the top level', () => {
+    const result = StoredPosterSchema.safeParse({ path: 'a/poster.png', bogus: 1 });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.message).toMatch(/Unrecognized key/);
+  });
+
+  it('LEVEL 2: rejects an unknown key INSIDE `focalPoint`', () => {
+    const result = StoredPosterSchema.safeParse({ path: 'a/poster.png', focalPoint: { x: 1, y: 2, bogus: 3 } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['focalPoint']);
   });
 });

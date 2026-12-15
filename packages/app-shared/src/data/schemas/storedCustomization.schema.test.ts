@@ -43,7 +43,7 @@ describe('StoredCustomizationSchema', () => {
     const input = {
       publisherName: { en: 'The Publisher', fi: 'Julkaisija' },
       publisherLogo: { path: 'brand/logo.png', pathDark: 'brand/logo-dark.png', alt: 'Logo' },
-      poster: { path: 'brand/poster.png' },
+      poster: { path: 'brand/poster.png', alt: { en: 'The poster', fi: 'Juliste' } },
       contestantPoster: { path: 'brand/cand-poster.png', focalPoint: { x: 0.5, y: 0.25 } },
       translationOverrides: { 'common.next': { en: 'Onwards', fi: 'Eteenpäin' } },
       contestantAppFAQ: [{ question: { en: 'How?' }, answer: { en: 'Like this.' } }],
@@ -92,6 +92,28 @@ describe('StoredCustomizationSchema', () => {
 
   it('rejects an image given as a resolved URL — the stored form is a storage path', () => {
     expect(StoredCustomizationSchema.safeParse({ poster: { url: 'https://example.test/p.png' } }).success).toBe(false);
+  });
+
+  it.each(['poster', 'contestantPoster'])(
+    'refuses a plain-string `%s.alt` — the stored form is a locale object',
+    (key) => {
+      const result = StoredCustomizationSchema.safeParse({ [key]: { path: 'brand/poster.png', alt: 'The poster' } });
+      expect(result.success).toBe(false);
+      expect(result.success === false && result.error.issues[0]?.path).toEqual([key, 'alt']);
+    }
+  );
+
+  it.each(['poster', 'contestantPoster'])('accepts a locale-object `%s.alt`', (key) => {
+    const result = StoredCustomizationSchema.safeParse({
+      [key]: { path: 'brand/poster.png', alt: { en: 'The poster' } }
+    });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+  });
+
+  it('keeps a plain-string `publisherLogo.alt`, as every image but the posters does', () => {
+    expect(
+      StoredCustomizationSchema.safeParse({ publisherLogo: { path: 'brand/logo.png', alt: 'Logo' } }).success
+    ).toBe(true);
   });
 
   it('accepts a `null` favicon, as the other image members do', () => {

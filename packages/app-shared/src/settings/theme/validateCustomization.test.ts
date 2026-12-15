@@ -114,6 +114,11 @@ describe('validateStoredCustomization', () => {
     expect(error.issues.map((issue) => issue.path)).toContain('theme.light');
   });
 
+  it('refuses a plain-string poster alt, naming `poster.alt`', () => {
+    const error = refusalOf({ poster: { path: `${PROJECT}/project/branding/poster.png`, alt: 'A poster' } });
+    expect(error.issues.map((issue) => issue.path)).toEqual(['poster.alt']);
+  });
+
   it('refuses a malformed colour by its shape, without a contrast message', () => {
     const error = refusalOf({ theme: { light: { ...LIGHT, primary: 'red' } } });
     expect(error.issues.map((issue) => issue.path)).toEqual(['theme.light.primary']);
