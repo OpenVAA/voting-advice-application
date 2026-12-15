@@ -335,20 +335,20 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      project, for anon and authenticated, since anon cannot read `public.project_domains`. It trims and
      lower-cases its argument and strips the port and trailing dots itself. NULL alike for an unknown
      host, an unverified host and a host of an archived project; a suspended project still resolves.
-     No policy calls it. `80-project-domains.test.sql`.
+     No policy calls it. `84-project-domains.test.sql`.
    - `set_project_status(project_id, status)` (`510-tenancy-rpcs.sql`): the one writer of
      `projects.status` for an API role, since the column is outside every column grant. `42501`
      unless the caller holds `account.manage_projects` on the project's account; a project that does
      not exist is `P0002` only for a holder of that permission at global scope and `42501` for
      everyone else, so it is no existence oracle; `22023` for a NULL argument. Every transition is
-     allowed. Executable by `authenticated`, not by `anon`. `82-project-status.test.sql`.
+     allowed. Executable by `authenticated`, not by `anon`. `86-project-status.test.sql`.
    - `set_project_features(project_id, features)` (`512-project-settings-rpcs.sql`): the one writer of
      `projects.features` for an API role, under the same authority as `set_project_status`
      (`account.manage_projects` on the project's account, so not a project admin; `P0002` only to a
      global holder; `22023` for a NULL project id); a NULL list resets to the deployment default, a
      malformed list is `23514`. `project_features(project_id)` answers the stored list, else
      `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
-     Each executable by `authenticated` alone. `88-project-features.test.sql`.
+     Each executable by `authenticated` alone. `92-project-features.test.sql`.
    - The admin contact and the opt-in (`512-project-settings-rpcs.sql`, `112-admin-contact-opt-ins.sql`):
      the project's public contact is its explicit `settings.admin.email`, answered by
      `project_admin_contact(project_id)` (anon, authenticated, service role; NULL when absent or
@@ -359,7 +359,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      admin's address, callable by the owner's definer code alone, and no public answer returns it. The
      opt-in ends with the admin's last direct admin grant on the project, deleted or updated away
      (trigger `end_admin_contact_opt_in` on `public.grants`). The opt-in has no UI; the admin writer's adapter
-     method is its only caller. `89-admin-contact.test.sql`.
+     method is its only caller. `93-admin-contact.test.sql`.
    - `create_project(account_id, name, default_locale, locales, subdomain)` (`510-tenancy-rpcs.sql`):
      how an account admin or a global admin creates a project. `42501` unless the caller holds
      `account.manage_projects` on the account, asked before existence, so an account that does not
@@ -372,14 +372,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      subdomain writes no host. `private.project_create` checks no authority and is executable by no
      API role; its other caller is the first-project step of the deployment bootstrap. `seed.sql`
      and dev-seed's `ensureProject` create their projects with table writes, without the RPC.
-     `81-create-project.test.sql`.
+     `85-create-project.test.sql`.
    - `get_user_projects()` (`511-access-rpcs.sql`): the projects the caller's grants reach by
      `private.grant_reaches_project`, ordered by name, each with `project_id`, `account_id`, `name`,
      `status` (archived and suspended included), `default_locale`, `role` (the widest reaching grant,
      global > account > project > entity, admin > editor) and `permissions`, the verbs
      `user_can('project', <id>, <verb>)` answers true for, computed set-based (a global, account or
      project grant's whole row; an entity grant's `project.read_structure` only when its own row holds
-     it) and pinned equal to `user_can` per identity in `84-user-projects.test.sql`. `[]` for a caller
+     it) and pinned equal to `user_can` per identity in `88-user-projects.test.sql`. `[]` for a caller
      who reaches nothing. Executable by `authenticated` alone (anon and the service role have no caller).
    - `admin_project_people(project_id, scope, offset, limit)` (`511-access-rpcs.sql`): a project's
      own grants (its project-scope grants, admins included, and its entities' editor grants; never an
@@ -393,7 +393,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `42501`; a project that does not exist is `P0002` only for a global holder; `22023` for a NULL
      project or a scope other than `project`/`entity`. `scope` filters both lists, `limit` is clamped
      to 1..200 (NULL 50), `offset` to 0 and up, and each list's `total` counts it before paging.
-     Executable by `authenticated` alone. `85-project-people.test.sql`.
+     Executable by `authenticated` alone. `89-project-people.test.sql`.
    - `admin_revoke_grant(project_id, grant_id)` (`511-access-rpcs.sql`): deletes one grant of the
      project (project-scope on it, or entity-scope on one of its entities) under the invitation insert
      map: an entity editor's grant with `project.edit_entities`, a project editor's with
@@ -403,7 +403,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `account.manage_admins` on the account) and `42501` for everyone else;
      `22023` for a NULL argument. `OV106` when the caller's own revoked grant was what authorised the
      call. Writes one `grant.revoke` audit row (actor, project, holder as subject, the grant's four
-     columns as details). Executable by `authenticated` alone. `86-revoke-grant.test.sql`.
+     columns as details). Executable by `authenticated` alone. `90-revoke-grant.test.sql`.
    - `admin_pending_tasks_across(project_ids, kind, search, offset, limit)` (`511-access-rpcs.sql`):
      one page of pending tasks over every project (`project_ids` NULL) or a list, computed by one
      query; the working set is the projects asked for where the caller holds `project.edit_entities`,
@@ -411,7 +411,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `{ rows: [{ project_id, task }], total, projects: [{ id, name, default_locale, may_resolve }] }`,
      `task` being exactly an `admin_pending_tasks` row, ordered `sort_at, kind, id` across projects,
      `limit` clamped to 1..50. `22023` for an unknown kind, asked first. No election filter. Its body
-     is a copy of `admin_pending_tasks`' (§ 12), and `87-pending-tasks-across.test.sql` pins the two
+     is a copy of `admin_pending_tasks`' (§ 12), and `91-pending-tasks-across.test.sql` pins the two
      equal per project (rows, order, total, every kind, a search, two offsets): change both together.
      Executable by `authenticated` alone.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
@@ -555,7 +555,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      entity-scope write (it reads the status inline, as it reads the setting). So anon reads nothing
      of the project, the entity's own editor writes nothing (`OV002`), no invitation is honoured and
      the identity provider registers no one, while project-scope writers still write. A status change
-     never writes `open_for_voters`. `82-project-status.test.sql`. The key is parsed in one place, the IMMUTABLE invoker helper
+     never writes `open_for_voters`. `86-project-status.test.sql`. The key is parsed in one place, the IMMUTABLE invoker helper
      `private.contestant_editing_in(settings)` (`106-app-settings.sql`), which every reader of it asks. The row is written under `project.edit_app_settings`, which ProjectEditor holds, so a
      project editor can lock and unlock. `@openvaa/app-shared` reads the same key
      (`getContestantEditing`, `CONTESTANT_EDITING`).
@@ -770,7 +770,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `deployment_settings.reserved_subdomains`), `OV103` a subdomain host while the deployment has
        no tenant zone (`validate_project_domain`), and `OV104` the primary host demoted directly,
        moved away or deleted while its project has other hosts (`validate_project_domain`,
-       `enforce_project_domain_primary`). No adapter maps them yet. `80-project-domains.test.sql`.
+       `enforce_project_domain_primary`). No adapter maps them yet. `84-project-domains.test.sql`.
      - **`OV105` is a feedback row for an archived project**, raised by the `enforce_feedback_project`
        trigger of `public.feedback` (`107-feedback.sql`, SECURITY DEFINER) for every writer. A
        suspended project still takes feedback. No adapter maps it.
@@ -780,7 +780,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        question, asked again after the delete, is now false; the raise undoes the delete. A caller who
        also holds a wider grant covering the call keeps the authority and may drop the narrower one.
        Unreachable under today's matrix (no role revokes its own level), so
-       `86-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
+       `90-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
        transaction. No adapter maps it yet.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
@@ -1161,7 +1161,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `may_resolve_nominations` (`nomination.confirm`), `may_resolve_names`
       (`project.edit_entities`), `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
       `admin_pending_tasks_across` (`511-access-rpcs.sql`, § 4) carries a copy of this body over many
-      projects, and `87-pending-tasks-across.test.sql` pins the two equal per project: a change to
+      projects, and `91-pending-tasks-across.test.sql` pins the two equal per project: a change to
       the queue's rules is made in both.
     - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id, p_limit)`** (508, service role
       only): sets `mailed_at` on the unmailed notices `p_actor` decided in the batch for the oldest
@@ -1175,7 +1175,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 
 13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
-    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00031`, see phase 266).
+    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00040`, see phase 266).
     - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
       action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
       `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
@@ -1213,7 +1213,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `to_jsonb(NEW)` or `row_to_json`; an invitation's row gives its id and promised grant only.
     - **Cascades.** Every trigger whose row a project's cascade deletes returns without writing when the
       project row is gone, so deleting a project or an account is never refused by the log.
-    - **pgTAP** `64-admin-audit-log` (entity rows) and `83-audit-scope` (the shape, the privileges, the
+    - **pgTAP** `64-admin-audit-log` (entity rows) and `87-audit-scope` (the shape, the privileges, the
       writer, each reader arm, one row per action through its real write path, the address rule and the
       cascade).
 
@@ -1228,8 +1228,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     `project.manage_editors`, account rows with `account.manage_admins` on the account and rows with
     neither for a global admin. `OV106` is the only new refusal code: the revoked grant was what
     authorised the caller, and the delete is undone; under today's matrix no API caller can reach it, so
-    `86-revoke-grant.test.sql` proves it under a matrix replaced inside the test transaction.
-    `admin_pending_tasks_across` copies `admin_pending_tasks`' body, and `87-pending-tasks-across.test.sql`
+    `90-revoke-grant.test.sql` proves it under a matrix replaced inside the test transaction.
+    `admin_pending_tasks_across` copies `admin_pending_tasks`' body, and `91-pending-tasks-across.test.sql`
     pins the two equal per project: change both together. The operator scripts
     `infra/scripts/grant-global-admin.sql` and `grant-project-admin.sql` write one `grant.assign` row per
     new grant through `private.audit_append` (behind a `to_regprocedure` probe, NULL actor), asserted by

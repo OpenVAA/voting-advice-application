@@ -1,4 +1,4 @@
--- 80-project-domains.test.sql: the project lifecycle status, the tenant-zone deployment settings, public.project_domains and public.project_for_host
+-- 84-project-domains.test.sql: the project lifecycle status, the tenant-zone deployment settings, public.project_domains and public.project_for_host
 --
 -- Section 3 asserts public.project_for_host: its properties and rights, that it normalises its argument (case, port, trailing dot, surrounding spaces), and that an unknown host, an unverified host and an archived project all answer NULL while a suspended project still resolves.
 --

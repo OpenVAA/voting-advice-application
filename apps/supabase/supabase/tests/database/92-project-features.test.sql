@@ -1,4 +1,4 @@
--- 88-project-features.test.sql: a project's feature list, its deployment default, who writes it and who reads it
+-- 92-project-features.test.sql: a project's feature list, its deployment default, who writes it and who reads it
 --
 -- Section 1 asserts the shape: `public.projects.features` is nullable with no default, `private.deployment_settings.default_features` is NOT NULL with the default `{llm}`, both take a list of well-formed keywords with no NULL and no repeat and refuse anything else with 23514, and no API role writes the project's list through the table, neither by UPDATE nor in a new row.
 --

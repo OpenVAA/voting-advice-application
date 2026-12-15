@@ -1,4 +1,4 @@
--- 87-pending-tasks-across.test.sql: admin_pending_tasks_across, one page of pending tasks over many projects
+-- 91-pending-tasks-across.test.sql: admin_pending_tasks_across, one page of pending tasks over many projects
 --
 -- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve`, the order across projects and the paging, that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets, and that the call asked for both projects at once answers, for every kind with and without the search term, each project's own queue in order and the sum of their totals.
 --
