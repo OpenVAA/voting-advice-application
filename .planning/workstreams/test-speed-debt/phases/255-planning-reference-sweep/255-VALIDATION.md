@@ -18,9 +18,9 @@ created: 2026-12-15
 | Property | Value |
 |----------|-------|
 | **Framework** | The phase's own instruments with fixture self-tests (`tools/census.mjs`, `tools/comments-only.mjs`, `tools/ledger.mjs`); Vitest (workspaces, `tests/`, `scripts/`, `infra/`); pgTAP (`supabase test db`); Playwright through `tests/scripts/e2e-run.sh` |
-| **Config file** | each workspace's `vitest.config.ts`; `tests/vitest.config.ts`; `tests/playwright.config.ts`; `scripts/fixtures/assert-comment-hygiene.*` |
+| **Config file** | each workspace's `vitest.config.ts`; `tests/vitest.config.ts`; `tests/playwright.config.ts`; `scripts/fixtures/report-planning-refs/` |
 | **Quick run command** | `node <tools>/comments-only.mjs --base <plan base> -- <paths>` and `node <tools>/census.mjs --assert-zero -- <paths>` |
-| **Full suite command** | `yarn lint:check`, `yarn test:unit`, `yarn workspace @openvaa/supabase test:db`, and `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/255-final --no-db-reset --no-watch --vite-debug` |
+| **Full suite command** | `yarn lint:check`, `yarn test:unit`, `yarn report:planning-refs`, `yarn workspace @openvaa/supabase test:db`, and `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/255-final --no-db-reset --no-watch --vite-debug` |
 | **Estimated runtime** | quick: seconds; a batch's gates: a few minutes; `test:db`: about 2 min; the full run: about 60 min |
 
 `<tools>` is `.planning/workstreams/test-speed-debt/phases/255-planning-reference-sweep/tools`.
@@ -56,8 +56,8 @@ created: 2026-12-15
 | 255-07-02 | 07 | 7 | SC-2 | T-255-20 | N/A | gates + ledger | four workspaces' typecheck/lint/unit, format, `ledger.mjs verify` | ✅ | ⬜ pending |
 | 255-08-01 | 08 | 8 | SC-1, SC-2 | T-255-22, T-255-24 | image-build refusals unchanged | proof + census + line count | `comments-only.mjs`, census over all four trees, `e2e-run.sh` line count, `bash -n` | ✅ | ⬜ pending |
 | 255-08-02 | 08 | 8 | SC-2 | T-255-23 | no test renamed or dropped | `--list` + gates + ledger | `--list` identical, `typecheck:tests`, `eslint tests`, tests/infra unit, `ledger.mjs verify` | ✅ | ⬜ pending |
-| 255-09-01 | 09 | 9 | SC-1 | T-255-25 | N/A | fixture self-test (unit) | `scripts/tests/commentHygieneSelfTest.test.ts` red on new fixtures | ❌ W0 (created red first) | ⬜ pending |
-| 255-09-02 | 09 | 9 | SC-1 | T-255-25, T-255-26, T-255-27 | planted reference blocks lint:check | guard + planted check | self-test, repo-gates unit, `assert:comment-hygiene` "3 of 3", `lint:check` | ✅ | ⬜ pending |
+| 255-09-01 | 09 | 9 | SC-1 | T-255-25 | N/A | fixture self-test (unit) | `scripts/tests/reportPlanningRefs.test.ts` red against the stub | ❌ W0 (created red first) | ⬜ pending |
+| 255-09-02 | 09 | 9 | SC-1 | T-255-25, T-255-26, T-255-27 | planted reference detected; nothing blocked (report-only, D-20) | self-test + planted check | `report-planning-refs.mjs --self-test`, repo-gates unit, `yarn report:planning-refs` at 0 findings, not in `lint:check`, guard unchanged | ✅ | ⬜ pending |
 | 255-10-01 | 10 | 10 | SC-1, SC-2 | T-255-28, T-255-30 | replay reproducible | ledger verify + proof | `ledger.mjs verify` over all ledgers, whole-range `comments-only.mjs`, census zero | ✅ | ⬜ pending |
 | 255-10-02 | 10 | 10 | SC-2 | T-255-29 | N/A | gates + E2E full | every gate; `255-final` D-14 check, 139 projects, 1034, titles equal to 254-final | ✅ | ⬜ pending |
 | 255-10-03 | 10 | 10 | SC-1, SC-2 | — | N/A | records | todos in completed with `resolves_phase: 255`; STATE, ROADMAP | ✅ | ⬜ pending |
@@ -71,7 +71,7 @@ created: 2026-12-15
 - [ ] `tools/census.mjs` with fixtures (plan 01) — the comment-scoped census every sweep plan's verify uses
 - [ ] `tools/comments-only.mjs` with fixtures (plan 01) — the D-06 proof every sweep plan's verify uses
 - [ ] `tools/ledger.mjs` with its throwaway-repository self-test (plan 02) — extract and verify in every sweep plan
-- [ ] `scripts/tests/commentHygieneSelfTest.test.ts` (plan 09) — the guard's self-test in the unit suite
+- [ ] `scripts/tests/reportPlanningRefs.test.ts` (plan 09) — rule 3's self-test in the unit suite
 
 ---
 

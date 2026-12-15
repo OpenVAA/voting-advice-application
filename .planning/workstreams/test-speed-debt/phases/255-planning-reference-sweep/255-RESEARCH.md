@@ -60,7 +60,7 @@ Of the 363 comment occurrences, 2 are `UTF-16` (`packages/core/src/id/compareIds
 - Runtime strings: `apps/supabase/scripts/lint-schema.mjs:405` (`'(162-IMPLEMENTATION-BRIEF.md § 3.2, ratified at 162-03).\n'`), `tests/tests/utils/deployedTarget.ts:190` (`'See tests/README.md § Deployed smoke run.'`), the probe's `console.log('[145-03] ...')`, `infra/scripts/build-push-image.sh:148-149` (the `.planning/` refusal, a real feature), test fixtures that quote tool output (`VITE v8.3.1`, `Supabase CLI ... v2.120.0`), a regex (`/slots 2, util 75%, phases 4/`).
 - Markdown: 169 of the 197 `§` are section signs in documentation (`infra/**/README.md`, the docs site's deployment pages), most of them pointing at sections of other READMEs; plus `apps/frontend/static/fonts/README.md` (phase 146, `146-05`, `D-09`), `packages/dev-seed/README.md` (`TMPL-03`, `NF-04`, `GEN-04`), `infra/README.md` (`.planning/` in prose about the build).
 
-Consequence: comments-only, the raw `--assert-clean` cannot reach zero. After the sweep it will still fail on about 362 occurrences (168 non-comment + 194 Markdown) plus the 2 allowlisted `UTF-16`. Hence D-11/D-12: rule 3 of the chained guard is the comment-scoped gate, and the raw report is recorded with its residue classified.
+Consequence: comments-only, the raw `--assert-clean` cannot reach zero. After the sweep it will still fail on about 362 occurrences (168 non-comment + 194 Markdown) plus the 2 allowlisted `UTF-16`. Hence D-11/D-12 (and D-19, D-20): rule 3, a report-only comments-scoped check, is the measure, and the raw report is recorded with its residue classified.
 
 ### Not present
 
@@ -134,6 +134,8 @@ The skill's codemod, dry-run today (`--quiet`): 3273 files scanned, 50 would be 
 
 ## 9. Operator questions
 
+**Answered 2026-12-15** by the orchestrator under the operator's standing "low-attention defaults" instruction (CONTEXT D-19..D-22): 1 as planned; 2 by option (a), rule 3 as a report-only, unchained script `scripts/report-planning-refs.mjs` with enforcement filed as a todo; 3 as planned. The questions as asked:
+
 1. **SC1's measure.** Comments only, the raw `hygiene-grep-report.sh --assert-clean` stays red by about 362 non-comment and Markdown occurrences plus 2 `UTF-16`. The plans take SC1 as met when rule 3 of the chained guard (the roadmap's "or the chain-d-n1 scan") reports zero and the raw report's residue is classified. The alternative is a further phase that rewrites test titles, pgTAP descriptions, runtime strings and Markdown docs (test identities change, so the full run's title pins change).
 2. **Chaining rule 3 now.** Once rule 3 is in `lint:check`, each parallel branch's `lint:check` is red after its restack until it sweeps the references it wrote itself (census and rule 3 list them; the ledger replays this phase's rewrites). Planned: chain it (the todo's purpose). The alternative is to land rule 3 report-only until those branches have restacked.
 3. **The skill's report.** `.claude/` is not edited here; plan 10 files a todo to give `hygiene-grep-report.sh` a comments-only mode so the skill's gate and rule 3 agree.
@@ -148,6 +150,6 @@ The skill's codemod, dry-run today (`--quiet`): 3273 files scanned, 50 would be 
 | Full | `yarn lint:check`, `yarn test:unit`, `test:db`, and `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/255-final --no-db-reset --no-watch --vite-debug` |
 
 Requirement to test map:
-- SC1 (zero references beyond the bare form): `census.mjs --assert-zero` per batch; rule 3 of `yarn assert:comment-hygiene` (fixtures red first, planted violation red then restored); the raw report recorded with residue classified.
+- SC1 (zero references beyond the bare form): `census.mjs --assert-zero` per batch; rule 3 as `yarn report:planning-refs`, report-only (fixtures red first, self-test in the unit suite, planted violation red then restored); the raw report recorded with residue classified.
 - SC2 (only comments change; gates and full run green): `comments-only.mjs` per batch (red first on planted string, code and directive edits in its own fixtures); the batch gates; `ledger.mjs verify` over the whole phase; `255-final` against `254-final` with deltas 0.
 - Restack reproducibility: `ledger.mjs --self-test` (temp repository: replay, idempotence, drift, conflict resolution); `ledger.mjs simulate` against the three origin refs per batch and at the end.

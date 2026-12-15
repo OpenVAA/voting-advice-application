@@ -72,7 +72,7 @@ Plans:
 - [ ] 255-06-PLAN.md — sweep the pgTAP comments (13 files, 87 references), pgTAP equal before and after
 - [ ] 255-07-PLAN.md — sweep packages/ (19 files, 74 references)
 - [ ] 255-08-PLAN.md — sweep tests/ and infra/ (15 files, 39 references), test list unchanged
-- [ ] 255-09-PLAN.md — the planning-reference rule in the chained comment-hygiene guard, red first
+- [ ] 255-09-PLAN.md — rule 3, the comments-only planning-reference check, report-only and unchained, red first
 - [ ] 255-10-PLAN.md — ledger verification, restack recipe, gates, the full run 255-final against 254-final, todos
 
 ## Progress
