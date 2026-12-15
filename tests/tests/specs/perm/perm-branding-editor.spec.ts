@@ -10,7 +10,7 @@
  * - Uploaded light and dark logos, favicons and the voter poster, with alt text per locale, and the Contestant App poster are shown by fresh voter and contestant pages; replacing the logo removes the replaced object.
  * - Each group's Reset removes its members from the stored customization and its objects from storage, and the voter page then paints the default theme.
  * - An SVG that references another host is refused and nothing is stored; an SVG with a script and an event handler is stored without them.
- * - A project editor can save colours; a candidate and a user with no project grant are refused by the editor's action, and the candidate's own client changes neither the column nor storage.
+ * - A project editor can save colours; a candidate and a user with no project grant are refused by the editor's action, and the candidate's own session, through the REST and Storage APIs, changes neither the column nor storage.
  * - A stored member that does not validate is named on the page and blocks the colours' Save, and a crafted save is refused without writing it back; a save over a row changed since the page loaded is refused with the changed notice.
  * - axe finds no violation on the editor in light and in dark, and the page does not overflow 320 px.
  *
@@ -34,9 +34,10 @@ import {
   PERM_BRANDING_THEME
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
-import { createClient } from '@supabase/supabase-js';
 import {
+  accessTokenOf,
   actionPost,
+  restAs,
   sessionContextOf,
   sessionCookieNameOf,
   signInToAdminApp
@@ -449,6 +450,28 @@ async function storedObjectText(objectPath: string): Promise<string> {
   return data.text();
 }
 
+/**
+ * Upload a file to the `public-assets` bucket through the Storage API as a persona, as the persona's own client would, and answer the status.
+ *
+ * @param persona - The persona.
+ * @param objectPath - The object's path in the bucket.
+ * @param bytes - The file's bytes, sent as a PNG.
+ */
+async function uploadAs(persona: Persona, objectPath: string, bytes: Uint8Array): Promise<number> {
+  const response = await fetch(`${supabaseUrl()}/storage/v1/object/public-assets/${objectPath}`, {
+    method: 'POST',
+    headers: {
+      apikey: supabasePublishableKey(),
+      Authorization: `Bearer ${await accessTokenOf(persona)}`,
+      'Content-Type': 'image/png',
+      'x-upsert': 'false'
+    },
+    body: new Uint8Array(bytes)
+  });
+  await response.body?.cancel();
+  return response.status;
+}
+
 /** Answer the stylesheet font's address in a browser context with an empty stylesheet, so no request for it leaves the machine. */
 async function fulfilStylesheet(context: BrowserContext): Promise<void> {
   await context.route(STYLESHEET_URL, (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
@@ -738,35 +761,22 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     }
   });
 
-  test('a candidate’s own client changes neither the customization nor the branding storage', async () => {
-    const candidateClient = createClient(supabaseUrl(), supabasePublishableKey(), {
-      auth: { persistSession: false, autoRefreshToken: false }
+  test('a candidate’s own session changes neither the customization nor the branding storage', async () => {
+    const update = await restAs(personas.candidate, 'PATCH', `app_settings?project_id=eq.${projectId}`, {
+      customization: { theme: { light: LIGHT_INPUT } }
     });
-    const signIn = await candidateClient.auth.signInWithPassword({
-      email: personas.candidate.email,
-      password: personas.candidate.password
-    });
-    expect(signIn.error).toBeNull();
-
-    const update = await candidateClient
-      .from('app_settings')
-      .update({ customization: { theme: { light: LIGHT_INPUT } } })
-      .eq('project_id', projectId)
-      .select();
-    expect(update.error).toBeNull();
-    expect(update.data).toEqual([]);
+    expect(update.status).toBe(200);
+    expect(update.body).toEqual([]);
     expect(await client.getAppCustomization()).toEqual({});
 
-    const upload = await candidateClient.storage
-      .from('public-assets')
-      .upload(
-        `${projectId}/project/branding/${crypto.randomUUID()}.png`,
-        new Uint8Array(readFileSync(asset('poster.png'))),
-        { contentType: 'image/png', upsert: false }
-      );
-    expect(upload.error).not.toBeNull();
+    const uploadStatus = await uploadAs(
+      personas.candidate,
+      `${projectId}/project/branding/${crypto.randomUUID()}.png`,
+      readFileSync(asset('poster.png'))
+    );
+    expect(uploadStatus).toBeGreaterThanOrEqual(400);
+    expect(uploadStatus).toBeLessThan(500);
     expect(await client.listBrandingPaths()).toEqual([]);
-    await candidateClient.auth.signOut();
   });
 
   test('an invalid stored member outside the group is named and blocks the colours, and a crafted save is refused', async ({
