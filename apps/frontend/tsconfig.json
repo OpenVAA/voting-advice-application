@@ -20,6 +20,9 @@
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
+    "../supabase/supabase/functions/_shared/mailBranding.ts",
+    "../supabase/supabase/functions/_shared/escapeHtml.ts",
+    "../supabase/supabase/functions/_shared/guards.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [
