@@ -1,6 +1,6 @@
 ---
 created: 2026-12-14T00:00:00.000Z
-updated: 2026-12-14T00:00:00.000Z
+updated: 2026-12-15T00:00:00.000Z
 title: voter-journey reload under a host sleep — the operator questions left open
 area: e2e / harness
 severity: minor
@@ -19,10 +19,10 @@ triage:
   size: S
   prod_risk: L
   user_visible: no
-  needs_decision: yes
+  needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Four open questions for the operator; the red itself was not reproduced under induced load on a cold dev server (phase 254 plan 02)"
+  note: "Operator ruled 2026-12-15: Q1 void on a power-log Sleep, Q2 keep the socket, Q3 persist the category selection, Q4 leave as read. Q1 and Q3 are filed as their own todos."
 ---
 
 ## Where this comes from
@@ -51,3 +51,17 @@ the operator's decision.
    Should the category selection survive a reload?
 4. **Unknown: which end closes the socket** (Chromium's documented handling of a suspend is the reading; it
    was not observed), and whether an idle display sleep alone does it. Worth observing, or left as read?
+
+## Operator rulings (2026-12-15)
+
+1. **A closed lid: void it.** A run whose window contains a Sleep entry of the host's power log is void by a
+   marker of its own, exactly as a heartbeat gap is: mechanical, never judgement. This amends the void rule in
+   `CLAUDE.md` § E2E Hard Rule. Filed as `2026-12-15-e2e-void-on-power-log-sleep.md`.
+2. **The dev client's reload: keep the socket.** The suite keeps being served as `yarn dev` serves it; the
+   reload happens only on a host sleep, which ruling 1 voids.
+3. **The selection across a reload: persist it.** The voter's category selection survives a reload like the
+   answers do, without a `bind:group` through a persisted store. Filed as
+   `2026-12-15-persist-voter-category-selection.md`.
+4. **Which end closes the socket: left as read.** Rulings 1 and 2 decide what is done either way.
+
+With the rulings recorded and the two actionable items filed, this todo can move to `completed/`.
