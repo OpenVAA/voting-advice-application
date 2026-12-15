@@ -157,7 +157,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 - [x] 265-06-PLAN.md — browser writers read `page.data.projectId` (session-only writer on projectless pages), server call sites, OIDC and identity-provider origin cases, default-locale handle `createReader(event)` with interleave control, `init` per mode, arms required (wave 5)
 - [x] 265-07-PLAN.md — the adapter's environment fallback and `constants.PUBLIC_PROJECT_ID` removed, projectless adapter form, `TEST_PROJECT_ID`; analytics and client-error stamps and origin checks per request; job and analytics interleave controls (wave 6)
 - [x] 265-08-PLAN.md — `assert:project-id-reads` guard in `lint:check`, seen failing on planted reads, build-time residuals named (wave 7)
-- [ ] 265-09-PLAN.md — Admin App under `/admin/[[project=uuid]]/…` and `/api/admin/[[project=uuid]]/jobs`, `AdminAppHome` the protected root, server redirects carry `project`, root load tracks `params.project` (wave 7)
+- [x] 265-09-PLAN.md — Admin App under `/admin/[[project=uuid]]/…` and `/api/admin/[[project=uuid]]/jobs`, `AdminAppHome` the protected root, server redirects carry `project`, root load tracks `params.project` (wave 7)
 - [ ] 265-10-PLAN.md — named-project handle with the grant check (disabled-check control), literal landing redirect, projectless protected layout, confirm, claim and login (wave 8)
 - [ ] 265-11-PLAN.md — orchestrator: targeted-run record, the phase-closing full run in `single` mode against `restack-mt-full` (wave 9)
 
@@ -382,7 +382,7 @@ Plans:
 | 262. Tenancy Data Model and Lifecycle | v2.22 | 6/6 | Complete | 2026-12-13 |
 | 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
-| 265. Request-Scoped Project Resolution | v2.22 | 8/11 | In Progress|  |
+| 265. Request-Scoped Project Resolution | v2.22 | 9/11 | In Progress|  |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
