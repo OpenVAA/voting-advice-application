@@ -97,6 +97,9 @@ export const CANDIDATE_MAIL_ADDRESS_PREFIX = 'candidate-mail-';
 /** The local-part prefix of every address the branding editor's spec invents: its project admin, its project editor, the editor of its candidate and its user with no grant. */
 export const BRANDING_EDITOR_ADDRESS_PREFIX = 'e2e-branding-editor-';
 
+/** The local-part prefix of every address the branded-mail spec invents: the invited addresses of its sign-in mails and the users of its recovery mails. */
+export const BRANDING_MAIL_ADDRESS_PREFIX = 'e2e-branding-mail-';
+
 /** The local-part prefix of every address the Admin App's contestant-management spec invents: its admins and the editors of its reserved contestants. */
 export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'e2e-admin-contestants-';
 
@@ -126,6 +129,7 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX,
   BRANDING_EDITOR_ADDRESS_PREFIX,
+  BRANDING_MAIL_ADDRESS_PREFIX,
   REVIEW_SHOTS_ADDRESS_PREFIX
 ]);
 
