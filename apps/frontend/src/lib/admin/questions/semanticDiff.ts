@@ -65,7 +65,7 @@ const LIMIT_KEYS: ReadonlyArray<string> = ['min', 'max', 'minItems', 'maxItems',
  * The changes a save of the form would make that alter what the stored answers mean, in {@link SEMANTIC_CHANGE_ORDER}.
  *
  * - `type` when the type differs; `categoryType` when the chosen category's type differs from the stored category's.
- * - When both the stored and the form's type are choice types, choices are matched by id, never by position, the number 1 and the text "1" being different ids: `choiceLabel` for a kept choice whose label differs in a project locale the form carries (a plain-text stored label being the default-locale text), `choiceValue` between two ordinal types for a kept choice whose value differs, `choiceRemoved` for each stored choice the form lacks, and one `choiceAdded` with the count of new ids. A move alone is never a change. A type change into or out of a choice type is reported as `type` alone.
+ * - When both the stored and the form's type are choice types, choices are matched by id, never by position, the number 1 and the text "1" being different ids: `choiceLabel` for a kept choice whose stored non-empty label text differs, or is cleared, in a project locale the form carries (a plain-text stored label being the default-locale text); filling in a locale that had no text is not a change; `choiceValue` between two ordinal types for a kept choice whose value differs, `choiceRemoved` for each stored choice the form lacks, and one `choiceAdded` with the count of new ids. A move alone is never a change. A type change into or out of a choice type is reported as `type` alone.
  * - `bounds` with every answer limit whose number differs, empty and absent being the same; on a type change only the limits both types have are compared.
  * - `scope` with each part whose set differs, empty being the same as all.
  *
@@ -147,7 +147,7 @@ function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<Semant
   return changes;
 }
 
-/** Whether a kept choice's label differs in a project locale the form carries. */
+/** Whether a kept choice's stored non-empty label text differs, or is cleared, in a project locale the form carries. */
 function labelChanged(
   stored: AdminChoice['label'],
   choice: FormChoice,
@@ -155,10 +155,11 @@ function labelChanged(
   defaultLocale: string
 ): boolean {
   const before: Record<string, string> = typeof stored === 'string' ? { [defaultLocale]: stored } : stored;
-  return locales.some(
-    (locale) =>
-      Object.hasOwn(choice.label, locale) && (before[locale] ?? '').trim() !== (choice.label[locale] ?? '').trim()
-  );
+  return locales.some((locale) => {
+    if (!Object.hasOwn(choice.label, locale)) return false;
+    const was = (before[locale] ?? '').trim();
+    return was !== '' && was !== (choice.label[locale] ?? '').trim();
+  });
 }
 
 /** Whether two choice ids are the same JSON value. */
