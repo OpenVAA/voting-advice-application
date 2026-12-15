@@ -191,6 +191,8 @@ export const ROUTE = {
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
   /** The question list: the project's categories and questions, drafts included, with each question's answer counts, filtered by the address bar's query. */
   AdminAppQuestions: `${ADMIN_PROT}/questions`,
+  /** A new question: its localized texts, type, choices, answer settings, category and scope. */
+  AdminAppQuestionNew: `${ADMIN_PROT}/questions/new`,
   /** One question: its localized texts, type, choices, answer settings, category and scope. */
   AdminAppQuestion: `${ADMIN_PROT}/questions/[questionId=uuid]`,
   /** A new question category: its localized names and description, its type and its scope. */
