@@ -157,7 +157,7 @@ Plans:
 - [x] 220-11-PLAN.md — `perm-branding-editor` triad: editor E2E incl. refused non-holder writes (403); red then green
 
 **Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 220-12-PLAN.md — `perm-branding-mail` triad: branded sign-in and recovery mail in Mailpit, en/fi/sv; red then green
+- [x] 220-12-PLAN.md — `perm-branding-mail` triad: branded sign-in and recovery mail in Mailpit, en/fi/sv; red then green
 
 **Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 220-13-PLAN.md — Docs, UI and mail human check, the phase's full E2E run
@@ -319,7 +319,7 @@ Plans:
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
-| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 11/13 | In Progress | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 12/13 | In Progress | - |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
