@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Rétablir les images",
       "save": "Enregistrer : {slot}",
       "sizeInfo": "Jusqu’à {size}.",
+      "sizeInfoSvg": "Jusqu’à {size} ; fichiers SVG jusqu’à {svgSize}.",
       "slots": {
         "contestantPoster": "Image de la page d’accueil de l’application candidats",
         "contestantPosterInfo": "Affichée sur la page d’accueil de l’application candidats. PNG, JPEG ou WebP.",

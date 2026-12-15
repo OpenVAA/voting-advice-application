@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Taasta pildid",
       "save": "Salvesta: {slot}",
       "sizeInfo": "Kuni {size}.",
+      "sizeInfoSvg": "Kuni {size}; SVG-failid kuni {svgSize}.",
       "slots": {
         "contestantPoster": "Kandidaadirakenduse avalehe pilt",
         "contestantPosterInfo": "Kuvatakse kandidaadirakenduse avalehel. PNG, JPEG või WebP.",

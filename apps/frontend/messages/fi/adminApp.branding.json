@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Palauta kuvat",
       "save": "Tallenna: {slot}",
       "sizeInfo": "Enintään {size}.",
+      "sizeInfoSvg": "Enintään {size}; SVG-tiedostot enintään {svgSize}.",
       "slots": {
         "contestantPoster": "Ehdokassovelluksen etusivun kuva",
         "contestantPosterInfo": "Näytetään ehdokassovelluksen etusivulla. PNG, JPEG tai WebP.",
