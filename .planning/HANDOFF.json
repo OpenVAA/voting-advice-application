@@ -5,33 +5,61 @@
   "phase": "220",
   "phase_name": "admin-branding-editor-and-branded-account-mail",
   "phase_dir": ".planning/workstreams/voter-production/phases/220-admin-branding-editor-and-branded-account-mail",
-  "plan": 12,
-  "task": 2,
+  "plan": 13,
+  "task": 1,
   "total_tasks": 3,
   "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "perm-branding-mail template with a raster light logo", "status": "done", "commit": "bf9eb0efb"},
-    {"id": 2, "name": "triad in PERM_CHAIN and the spec", "status": "in_progress", "progress": "committed c35c632c1, 8f396b20a; red-first runs red-a and red-b under way with uncommitted mutations"}
+    {
+      "id": 1,
+      "name": "plan 220-12 complete",
+      "status": "done",
+      "commit": "89df517f9"
+    }
   ],
   "remaining_tasks": [
-    {"id": 3, "name": "green runs incl. whole-closure perm-closed-project, deltas, SUMMARY/STATE/ROADMAP", "status": "not_started"},
-    {"id": 4, "name": "plan 220-13: docs, human-verify checkpoint, full run 220-full, phase verification", "status": "not_started"}
+    {
+      "id": 1,
+      "name": "plan 220-13: docs, human-verify checkpoint, full run 220-full (expect 1085 tests, 147 projects), phase verification",
+      "status": "not_started"
+    }
   ],
   "blockers": [],
   "human_actions_pending": [
-    {"action": "Review the branding editor UI and the branded Mailpit mails (220-13 checkpoint)", "context": "human-verify task in 220-13", "blocking": true},
-    {"action": "Native-speaker review of adminApp.branding catalogues (da, et, fr, lb, fi, sv)", "context": "written by an agent in 220-09", "blocking": false},
-    {"action": "Watch the next CI infra-validate job", "context": "Terraform test of function-secrets.tf could not run here", "blocking": false}
+    {
+      "action": "Review the branding editor UI and the branded Mailpit mails (220-13 checkpoint)",
+      "context": "human-verify task in 220-13",
+      "blocking": true
+    },
+    {
+      "action": "Native-speaker review of adminApp.branding catalogues (da, et, fr, lb, fi, sv)",
+      "context": "written by an agent in 220-09",
+      "blocking": false
+    },
+    {
+      "action": "Watch the next CI infra-validate job",
+      "context": "Terraform test of function-secrets.tf could not run here",
+      "blocking": false
+    }
   ],
   "decisions": [
-    {"decision": "Admins and editors may save branding", "rationale": "D-10, user 2026-12-15", "phase": "220"},
-    {"decision": "Refuse and name an invalid unrelated stored member", "rationale": "D-11, user 2026-12-15", "phase": "220"},
-    {"decision": "Poster alt is translatable", "rationale": "D-12, user 2026-12-15", "phase": "220"}
+    {
+      "decision": "Admins and editors may save branding",
+      "rationale": "D-10, user 2026-12-15",
+      "phase": "220"
+    },
+    {
+      "decision": "Refuse and name an invalid unrelated stored member",
+      "rationale": "D-11, user 2026-12-15",
+      "phase": "220"
+    },
+    {
+      "decision": "Poster alt is translatable",
+      "rationale": "D-12, user 2026-12-15",
+      "phase": "220"
+    }
   ],
-  "uncommitted_files": [
-    "apps/supabase/supabase/functions/_shared/mailBranding.ts (red-first mutation; revert, never commit)",
-    "tests/tests/specs/perm/perm-branding-mail.spec.ts (red-first mutation; revert, never commit)"
-  ],
-  "next_action": "git status/diff; if no 220-12 executor is running, revert the two mutations, inspect tests/e2e-runs/220-12-*, and resume 220-12 at its green runs",
+  "uncommitted_files": [],
+  "next_action": "Execute 220-13; its full run is judged against 220-12-perm-closed-project (1085/147)",
   "context_notes": "Plans run sequentially via gsd-executor agents on one stack; orchestrator pushes. See the phase's .continue-here.md."
 }
