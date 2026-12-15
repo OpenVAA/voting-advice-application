@@ -54,7 +54,7 @@ import { staticSettings } from '@openvaa/app-shared';
 import { expect, test as base } from '@playwright/test';
 import { signInToAdminApp } from './adminContestants.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import {
   ADMIN_QUESTIONS_ADDRESS_PREFIX,
   CATEGORY_PAGE_TEST_IDS,
@@ -1369,10 +1369,11 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       return categoryId === undefined ? path : `${path}?category=${encodeURIComponent(categoryId)}`;
     },
 
-    /** Open the new-question page, with a category to preselect when one is given, and wait for its form. */
+    /** Open the new-question page, with a category to preselect when one is given, and wait until it has hydrated: the server-rendered form is shown earlier, but a type chosen before hydration seeds no choices and shows no settings. */
     async gotoNew(categoryId?: string): Promise<void> {
       await page.goto(this.newPath(categoryId), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
+      await waitForNavigationFocusReset(page);
     },
 
     /** Open a question's page and wait for its form. */
