@@ -4,28 +4,28 @@ gsd_state_version: 1.0
 milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
-current_phase: 254
-current_plan: 254-13
-status: phase 254 plans complete, awaiting verification
-stopped_at: Completed 254-13-PLAN.md
-last_updated: "2026-12-15T04:45:00.000Z"
+current_phase: 255
+current_plan: 255-01
+status: phase 255 planned, ready to execute
+stopped_at: Planned phase 255 (10 plans)
+last_updated: "2026-12-15T12:00:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 2
-  completed_phases: 0
-  total_plans: 13
+  completed_phases: 1
+  total_plans: 23
   completed_plans: 13
-  percent: 100
+  percent: 57
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 plans complete (13 of 13), awaiting verification
-**Current Phase:** 254
+**Status:** v2.22.1 follow-up: phase 254 complete and verified (6/6); phase 255 planned (10 plans), ready to execute
+**Current Phase:** 255
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 254-13 complete: the archive's records fixed, D1/D2 filed with the operator's several-test-projects option, every gate green, the full run `254-final` 1034/1034 against 253-final with deltas 0, 11 todos closed (see below)
+**Last Activity Description:** Phase 255 planned: 10 sequential plans (census and comments-only proof, rewrite ledger, six sweep batches over 361 comment references in 87 files, the reference rule in the chained comment-hygiene guard, the full run `255-final` and close). Before that, plan 254-13 complete: the archive's records fixed, D1/D2 filed with the operator's several-test-projects option, every gate green, the full run `254-final` 1034/1034 against 253-final with deltas 0, 11 todos closed (see below)
 
 ## Branch and Base
 
@@ -49,9 +49,9 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** none (phase 254's 13 plans are complete; verification next)
+**Current Plan:** 255-01 (phase 254 verified; phase 255's 10 plans are written)
 **Last full run on record:** `tests/e2e-runs/254-final`, 1034/1034 in 139 projects at `885457405`, test identities equal to `253-final`'s; the baseline phase 255's full run is judged against.
-**akita-ship-wip:** at `6896a4cbf` (moved from `cf200e601` by a push; it is this branch's own 254-01 commit and an ancestor of HEAD, so nothing to integrate).
+**akita-ship-wip:** at `04b6fd763` on 2026-12-15 (this branch's tip at phase 254's verification; an ancestor of HEAD, so nothing to integrate). Earlier `6896a4cbf`, also this branch's own commit.
 
 ## Roadmap Evolution
 
@@ -60,7 +60,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 254-13-PLAN.md (phase 254 awaiting verification)
+**Stopped At:** Planned phase 255 (10 plans); next: execute 255-01
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -85,10 +85,12 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-15: Plan 254-12 complete. Pre-commit ESLint re-measured under ESLint 10.15.0 (D-03): of 3008 files the hook's glob matches, 139 are red under the root `eslint` and in no repo-wide lint scope (`.planning` 95, `scripts` 30, `.claude` 8, `packages/supabase-types` 4 generated, `apps/supabase/scripts` 1, `infra` 1); inside the scopes the two agree file for file. Verdict disagree. `.lintstagedrc.json` now runs `scripts/lint-staged-eslint.mjs`: scopes read from the workspaces' `eslint <paths>` lint scripts (any other form throws) and the root `lint:check`'s eslint commands, `eslint --fix --no-warn-ignored` once per scope from its directory, other files untouched. Seven cases red first. Proven with `yarn lint-staged --no-stash`: a 24-error `.planning` `.mjs` passes byte-identical, a banned frontend import fails on the frontend rule. Todo resolved (`needs_decision: no`). The hook is not installed in this checkout (`core.hooksPath` unset; `prepare: husky` not run). No E2E (no served code); deltas 0, expectation 1034 in 139 projects.
 
 - 2026-12-15: Plan 254-13 complete. `requirements-completed` on the 20 SUMMARYs of 250, 251 and 253 (251 SC-1 and SC-3 out while their CI proofs are owed); 250-VERIFICATION's closed gap moved to `gaps_closed` (`71568d138`), 6/6. D1/D2 in the 250 deferred items and `2026-12-14-parallel-perm-projects-d1-d2.md` with the operator's option of several test projects in parallel, re-checked after the multi-tenant milestone. `gh api`: 0 Actions runs for the branch, so the CI proofs stay owed. Twelve gates green; the hygiene report's residue is equal at `01b252c07` and HEAD (phase 255). Full run `254-final`: 1034/1034 in 139 projects, identities equal to `253-final`, summed deltas 0, Playwright 60.9 min (253-final 60.4, 252-final-2 49.0), per-project busy median 1.02 against 253-final. 11 todos moved to completed with `resolves_phase: 254`; pending: the voter-journey operator questions, D1/D2, the inlang-CDN option (filed from 254-05), voter-app-embeddable (D-06).
+- 2026-12-15: Phase 254 verified (passed, 6/6). Phase 255 planned: 10 sequential plans. Census at `04b6fd763`: 725 gate-row occurrences, of which 363 in comments (361 to sweep in 87 files, 2 `UTF-16` allowlisted), 168 in strings and test titles, 194 in Markdown; 0 in migrations and schema. Rewrites are recorded as a replayable ledger for the v2.20, v2.21 and multi-tenant restacks (22 of the 87 files overlap them). `origin/akita-ship-wip` now points at `04b6fd763`, this branch's tip.
 
 ## Operator Next Steps
 
 - Watch the first CI runs of this branch for Phase 251's owed proofs (Yarn cache saved then restored, a green consolidated sql-lint, e2e-visual inside 15 min with `--no-restore`, the dedupe and link-check steps green on a pull request).
-- Verify phase 254 (/gsd-verify-work 254), then plan phase 255, the planning-reference comment sweep (chain-d-n1); its full run is judged against `254-final`.
+- Execute phase 255 (`/gsd:execute-phase 255`), the planning-reference comment sweep (chain-d-n1); its full run `255-final` is judged against `254-final`.
+- Answer phase 255's operator questions (255-RESEARCH.md § 9): SC1 measured by the guard's comment-scoped rule (the raw report stays red on strings and Markdown), and chaining that rule now although the parallel branches' `lint:check` then needs their own sweep after restacking.
 - Decide the two `needs_decision` todos when convenient: the voter-journey reload operator questions and the inlang plugins without the CDN.
 - Check that the push that moved `origin/akita-ship-wip` to `6896a4cbf` (a commit of this branch) was intended.

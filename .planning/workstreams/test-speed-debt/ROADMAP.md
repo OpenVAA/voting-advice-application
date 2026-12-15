@@ -25,7 +25,7 @@ Full details: `.planning/milestones/v2.22-ROADMAP.md` · audit: `.planning/miles
 
 The tech debt and todos v2.22 deferred or filed, taken up on the operator's request of 2026-12-14 with these rulings: the dev-seed dates anchor to `SEED_REF_DATE` (option B); the server awaits the session in `handle` before `resolve` (WR-02, option 1); the pre-commit ESLint hook is re-measured under ESLint 10 and aligned with the workspaces' own lint if they still disagree; the planning-reference comment sweep (chain-d-n1) is in scope; parallel perm projects (D1/D2) stay deferred, with the option of generating several test projects to run in parallel added, to be evaluated after the multi-tenant milestone completes. `voter-app-embeddable` stays pending (needs a decision not asked).
 
-- [ ] **Phase 254: Milestone Code Debt** — the deferred and filed code, tooling and test items of v2.22
+- [x] **Phase 254: Milestone Code Debt** — the deferred and filed code, tooling and test items of v2.22
 - [ ] **Phase 255: Planning-Reference Comment Sweep and Close** — chain-d-n1, then the follow-up's full run
 
 ### Phase 254: Milestone Code Debt
@@ -61,7 +61,19 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. `hygiene-grep-report.sh --assert-clean` (or the chain-d-n1 scan) reports zero planning references beyond the bare form
   2. Only comments change: build, typecheck and unit gates are green, and the follow-up's full E2E run is green against phase 254's
-**Plans**: TBD
+**Plans**: 10 plans (sequential: one checkout, one stack)
+
+Plans:
+- [ ] 255-01-PLAN.md — the comment-scoped census and the comments-only proof (TS printer, Svelte compile, comment-stripped text, directives)
+- [ ] 255-02-PLAN.md — the rewrite ledger: extract, replay, resolve, simulate, verify, for the parallel branches' restack
+- [ ] 255-03-PLAN.md — sweep the frontend's lib/_guards and lib/api (13 files, 76 references)
+- [ ] 255-04-PLAN.md — sweep the rest of the frontend (21 files, 35 references and a milestone tag)
+- [ ] 255-05-PLAN.md — sweep the Supabase functions, lint-schema.mjs and config.toml (7 files, 50 references)
+- [ ] 255-06-PLAN.md — sweep the pgTAP comments (13 files, 87 references), pgTAP equal before and after
+- [ ] 255-07-PLAN.md — sweep packages/ (19 files, 74 references)
+- [ ] 255-08-PLAN.md — sweep tests/ and infra/ (15 files, 39 references), test list unchanged
+- [ ] 255-09-PLAN.md — the planning-reference rule in the chained comment-hygiene guard, red first
+- [ ] 255-10-PLAN.md — ledger verification, restack recipe, gates, the full run 255-final against 254-final, todos
 
 ## Progress
 
@@ -71,5 +83,5 @@ Plans:
 | 251. CI Speed and Tooling | v2.22 | 8/8 | Complete (SC6 by override; CI-only proofs owed) | 2026-12-13 |
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
-| 254. Milestone Code Debt | v2.22.1 | 13/13 | Plans complete, awaiting verification | - |
-| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 0/? | Not started | - |
+| 254. Milestone Code Debt | v2.22.1 | 13/13 | Complete | 2026-12-15 |
+| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 0/10 | Planned | - |

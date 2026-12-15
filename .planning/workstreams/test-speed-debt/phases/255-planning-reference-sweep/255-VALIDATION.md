@@ -1,0 +1,96 @@
+---
+phase: 255
+slug: planning-reference-sweep
+status: planned
+nyquist_compliant: true
+wave_0_complete: false
+created: 2026-12-15
+---
+
+# Phase 255 — Validation Strategy
+
+> Per-phase validation contract for feedback sampling during execution. Derived from `255-RESEARCH.md` § Validation Architecture.
+
+---
+
+## Test Infrastructure
+
+| Property | Value |
+|----------|-------|
+| **Framework** | The phase's own instruments with fixture self-tests (`tools/census.mjs`, `tools/comments-only.mjs`, `tools/ledger.mjs`); Vitest (workspaces, `tests/`, `scripts/`, `infra/`); pgTAP (`supabase test db`); Playwright through `tests/scripts/e2e-run.sh` |
+| **Config file** | each workspace's `vitest.config.ts`; `tests/vitest.config.ts`; `tests/playwright.config.ts`; `scripts/fixtures/assert-comment-hygiene.*` |
+| **Quick run command** | `node <tools>/comments-only.mjs --base <plan base> -- <paths>` and `node <tools>/census.mjs --assert-zero -- <paths>` |
+| **Full suite command** | `yarn lint:check`, `yarn test:unit`, `yarn workspace @openvaa/supabase test:db`, and `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/255-final --no-db-reset --no-watch --vite-debug` |
+| **Estimated runtime** | quick: seconds; a batch's gates: a few minutes; `test:db`: about 2 min; the full run: about 60 min |
+
+`<tools>` is `.planning/workstreams/test-speed-debt/phases/255-planning-reference-sweep/tools`.
+
+---
+
+## Sampling Rate
+
+- **After every file a sweep plan edits:** `comments-only.mjs --base <plan base> -- <file>`.
+- **After every sweep plan:** the census `--assert-zero` over the plan's scope, `comments-only.mjs` over the plan's range, `ledger.mjs verify` over the plan's ledger, and the tree's gates (CONTEXT D-10). No targeted E2E run unless a comparison leaves a Svelte markup residual (D-06, D-15).
+- **Before `/gsd:verify-work`:** plan 10's whole-range proof, gates and `255-final` must be green.
+- **Max feedback latency:** seconds for the proof and census; minutes for the batch gates.
+
+---
+
+## Per-Task Verification Map
+
+| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
+| 255-01-01 | 01 | 1 | SC-1 | T-255-02 | N/A | fixture self-test + census | `census.mjs --self-test`; `--assert-zero` red on `_guards`, green on `apps/docs` | ❌ W0 (created red first) | ⬜ pending |
+| 255-01-02 | 01 | 1 | SC-2 | T-255-01 | string, code and directive edits detected | fixture self-test | `comments-only.mjs --self-test`; clean tree equal | ❌ W0 (created red first) | ⬜ pending |
+| 255-02-01 | 02 | 2 | SC-2 | T-255-04 | replay never writes code | self-test (throwaway repo) | `ledger.mjs --self-test --only extract,replay` | ❌ W0 (created red first) | ⬜ pending |
+| 255-02-02 | 02 | 2 | SC-2 | T-255-05, T-255-06 | genuine conflicts stay marked | self-test (throwaway repo) | `ledger.mjs --self-test` | ❌ W0 (created red first) | ⬜ pending |
+| 255-03-01 | 03 | 3 | SC-1, SC-2 | T-255-07 | served modules unchanged | proof + census | `comments-only.mjs`, `census.mjs --assert-zero` over `_guards`, `api` | ✅ (plan 01) | ⬜ pending |
+| 255-03-02 | 03 | 3 | SC-2 | T-255-08 | N/A | gates + ledger | frontend check/lint/unit, `assert:comment-hygiene`, `ledger.mjs verify` | ✅ | ⬜ pending |
+| 255-04-01 | 04 | 4 | SC-1, SC-2 | T-255-10, T-255-11 | authorisation helpers and Svelte output unchanged | proof + census | `comments-only.mjs` (incl. Svelte compile), `census.mjs --assert-zero -- apps/frontend` | ✅ | ⬜ pending |
+| 255-04-02 | 04 | 4 | SC-2 | T-255-12 | N/A | gates + ledger | frontend gates, `ledger.mjs verify` | ✅ | ⬜ pending |
+| 255-05-01 | 05 | 5 | SC-1, SC-2 | T-255-13, T-255-14, T-255-15 | mail rules, API limits, migrations unchanged | proof + census | `comments-only.mjs`, census, `git diff --quiet` on migrations | ✅ | ⬜ pending |
+| 255-05-02 | 05 | 5 | SC-2 | T-255-13 | N/A | gates + ledger | deno check, functions lint, Supabase unit, `db:lint:sql`, `ledger.mjs verify` | ✅ | ⬜ pending |
+| 255-06-01 | 06 | 6 | SC-1, SC-2 | T-255-16, T-255-18 | RLS assertions unchanged | proof + census + pgTAP base | `comments-only.mjs`, census over `apps/supabase`, base `test:db` green | ✅ | ⬜ pending |
+| 255-06-02 | 06 | 6 | SC-2 | T-255-16, T-255-17 | pgTAP plan and pass counts equal | pgTAP + ledger | `test:db` equal to base, `ledger.mjs verify` | ✅ | ⬜ pending |
+| 255-07-01 | 07 | 7 | SC-1, SC-2 | T-255-19, T-255-21 | seeding and configs unchanged | proof + census | `comments-only.mjs`, `census.mjs --assert-zero -- packages` | ✅ | ⬜ pending |
+| 255-07-02 | 07 | 7 | SC-2 | T-255-20 | N/A | gates + ledger | four workspaces' typecheck/lint/unit, format, `ledger.mjs verify` | ✅ | ⬜ pending |
+| 255-08-01 | 08 | 8 | SC-1, SC-2 | T-255-22, T-255-24 | image-build refusals unchanged | proof + census + line count | `comments-only.mjs`, census over all four trees, `e2e-run.sh` line count, `bash -n` | ✅ | ⬜ pending |
+| 255-08-02 | 08 | 8 | SC-2 | T-255-23 | no test renamed or dropped | `--list` + gates + ledger | `--list` identical, `typecheck:tests`, `eslint tests`, tests/infra unit, `ledger.mjs verify` | ✅ | ⬜ pending |
+| 255-09-01 | 09 | 9 | SC-1 | T-255-25 | N/A | fixture self-test (unit) | `scripts/tests/commentHygieneSelfTest.test.ts` red on new fixtures | ❌ W0 (created red first) | ⬜ pending |
+| 255-09-02 | 09 | 9 | SC-1 | T-255-25, T-255-26, T-255-27 | planted reference blocks lint:check | guard + planted check | self-test, repo-gates unit, `assert:comment-hygiene` "3 of 3", `lint:check` | ✅ | ⬜ pending |
+| 255-10-01 | 10 | 10 | SC-1, SC-2 | T-255-28, T-255-30 | replay reproducible | ledger verify + proof | `ledger.mjs verify` over all ledgers, whole-range `comments-only.mjs`, census zero | ✅ | ⬜ pending |
+| 255-10-02 | 10 | 10 | SC-2 | T-255-29 | N/A | gates + E2E full | every gate; `255-final` D-14 check, 139 projects, 1034, titles equal to 254-final | ✅ | ⬜ pending |
+| 255-10-03 | 10 | 10 | SC-1, SC-2 | — | N/A | records | todos in completed with `resolves_phase: 255`; STATE, ROADMAP | ✅ | ⬜ pending |
+
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+---
+
+## Wave 0 Requirements
+
+- [ ] `tools/census.mjs` with fixtures (plan 01) — the comment-scoped census every sweep plan's verify uses
+- [ ] `tools/comments-only.mjs` with fixtures (plan 01) — the D-06 proof every sweep plan's verify uses
+- [ ] `tools/ledger.mjs` with its throwaway-repository self-test (plan 02) — extract and verify in every sweep plan
+- [ ] `scripts/tests/commentHygieneSelfTest.test.ts` (plan 09) — the guard's self-test in the unit suite
+
+---
+
+## Manual-Only Verifications
+
+| Behavior | Requirement | Why Manual | Test Instructions |
+|----------|-------------|------------|-------------------|
+| A rewritten comment keeps its meaning and reads as a sentence | SC1 (CLAUDE.md § Comment Hygiene) | meaning is judgement; the proof only shows nothing but comments changed | each sweep SUMMARY gives before/after examples; the phase verifier reads a sample of each batch's diff (`git show <style commit>`) |
+| No historical narrative left in a swept block | SC1 | narrative is not pattern-matchable | same sample read; the skill's lesson 22 (a grep all-clear is not a prose check) |
+
+---
+
+## Validation Sign-Off
+
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60 s for the per-file proof
+- [x] `nyquist_compliant: true` set in frontmatter
+
+**Approval:** planned 2026-12-15
