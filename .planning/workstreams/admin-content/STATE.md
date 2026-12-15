@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 247-09-PLAN.md
-last_updated: "2026-12-15T17:44:56.496Z"
+stopped_at: Completed 247-11-PLAN.md
+last_updated: "2026-12-15T18:02:31.859Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 66
+  completed_plans: 67
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 11 of 16
+Plan: 12 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [█████████░] 92%
+Progress: [█████████░] 93%
 
 ## Progress
 
@@ -87,6 +87,10 @@ Progress: [█████████░] 92%
 - [Phase 247]: Import message params are mapped per code by Record tables typed over every code; {field} params are form labels (name: category vs question label), never raw keys
 - [Phase 247]: An auto-created category's meta line is its kind and external id joined by the row.meta separator, as it has no place in the file
 - [Phase 247]: The import change table words a draft boolean as the status words and treats undefined, null and empty text as (empty); cleared marks only the after side
+- [Phase 247]: The import's postAction answers a structural ImportActionReply declared in importSession.svelte.ts, because SvelteKit 3 exports ActionResult only from $app/forms, which the import modules must not import
+- [Phase 247]: A file whose parse refused items is previewed as one error row per refused item with no commit and the server check pending; a parse issue naming no item stays on step 1 as the file field's error
+- [Phase 247]: Commit replies map to banners by type and status only: stale and nothing are stale, refusedAnswers its own, refusedInvalid/invalid/refusedRows refusedInvalid, 403 forbidden, else failed
+- [Phase 247]: The import summary's absent-rows sentence is left out while the server check is pending
 
 ### Coordination with v2.20
 
@@ -123,5 +127,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-09-PLAN.md
+**Stopped At:** Completed 247-11-PLAN.md
 **Resume File:** None
