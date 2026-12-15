@@ -512,6 +512,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   }
 
   function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
+    // The posted form data is already gathered, so the confirmation is cleared on every path, a cancelled one included.
+    const wasConfirmed = confirmed;
+    confirmed = false;
     reread();
     const found = validateQuestionModel(model, {
       locales: LOCALE_CODES,
@@ -528,7 +531,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     }
     browserErrors = null;
     const stored = newer?.row ?? question;
-    if (mode === 'edit' && stored && !confirmed) {
+    if (mode === 'edit' && stored && !wasConfirmed) {
       const activeCounts = newer ? newer.counts : counts;
       const storedCategoryType = categoryTypeOf(stored.category_id) ?? 'opinion';
       const changes = semanticDiff({
@@ -545,7 +548,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         return;
       }
     }
-    confirmed = false;
     saving = true;
     return async ({ result, update }) => {
       try {
