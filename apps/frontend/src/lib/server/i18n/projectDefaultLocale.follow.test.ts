@@ -45,8 +45,8 @@ function readers(locals: App.Locals): Record<string, unknown> {
   return {
     i18n: getDefaultLocale(),
     translateObject: translateObject({ [a]: a, [b]: b }, 'zz'),
-    provider: createDataProvider({ fetch, client: fakeClient }).defaultLocale,
-    writer: createDataWriter({ fetch, client: fakeClient }).defaultLocale,
+    provider: createDataProvider({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
+    writer: createDataWriter({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
     nameRule: requiredNameLocale(),
     locals: locals.defaultLocale
   };
@@ -64,16 +64,18 @@ function allEqual(value: string): Record<string, unknown> {
 }
 
 /**
- * Run one request through the handle.
+ * Run one request of a project through the handle.
  * @param handle - The handle.
  * @param during - What the request does inside its scope, with its locals.
+ * @param projectId - The request's project.
  * @returns What `during` answered.
  */
 async function request<TResult>(
   handle: ReturnType<typeof createProjectDefaultLocaleHandle>,
-  during: (locals: App.Locals) => TResult | Promise<TResult>
+  during: (locals: App.Locals) => TResult | Promise<TResult>,
+  projectId: string = PROJECT
 ): Promise<TResult> {
-  const event = { locals: {} } as unknown as RequestEvent;
+  const event = { locals: { projectId } } as unknown as RequestEvent;
   let result: TResult | undefined;
   await handle({
     event,
@@ -125,9 +127,8 @@ it('gives two interleaved requests of two projects their own default locale and 
     resolve: async (reader) => defaults[reader.projectId],
     disagreement: () => undefined
   };
-  let projectId = PROJECT;
-  const handle = createProjectDefaultLocaleHandle(source, () => ({
-    projectId,
+  const handle = createProjectDefaultLocaleHandle(source, (event) => ({
+    projectId: event.locals.projectId!,
     getProjectDefaultLocale: async () => null
   }));
 
@@ -144,13 +145,16 @@ it('gives two interleaved requests of two projects their own default locale and 
     };
   }
 
-  const first = request(handle, () => during('first', firstMayRead));
-  projectId = OTHER_PROJECT;
-  const second = request(handle, async () => {
-    const seen = await during('second', undefined);
-    releaseFirst();
-    return seen;
-  });
+  const first = request(handle, () => during('first', firstMayRead), PROJECT);
+  const second = request(
+    handle,
+    async () => {
+      const seen = await during('second', undefined);
+      releaseFirst();
+      return seen;
+    },
+    OTHER_PROJECT
+  );
 
   expect(await second).toEqual({ defaultLocale: b, translateObject: b, appName: KEY });
   expect(await first).toEqual({ defaultLocale: a, translateObject: a, appName: 'First project' });

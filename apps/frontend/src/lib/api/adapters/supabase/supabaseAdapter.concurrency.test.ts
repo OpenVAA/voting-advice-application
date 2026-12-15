@@ -54,8 +54,16 @@ type AdapterFor<TKind extends AdapterKind> = TKind extends 'provider' ? Supabase
  */
 function obtain<TKind extends AdapterKind>(kind: TKind, config: SupabaseAdapterConfig): AdapterFor<TKind> {
   return (kind === 'provider'
-    ? createDataProvider({ fetch: config.fetch, client: config.client })
-    : createDataWriter({ fetch: config.fetch, client: config.client })) as unknown as AdapterFor<TKind>;
+    ? createDataProvider({
+        fetch: config.fetch,
+        client: config.client,
+        projectId: '00000000-0000-0000-0000-000000000001'
+      })
+    : createDataWriter({
+        fetch: config.fetch,
+        client: config.client,
+        projectId: '00000000-0000-0000-0000-000000000001'
+      })) as unknown as AdapterFor<TKind>;
 }
 
 /**

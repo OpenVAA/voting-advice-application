@@ -495,6 +495,7 @@ describe("relay: the project's analytics switch", () => {
         fetch: vi.fn(),
         // reason: the provider's settings read calls `rpc` alone, so a client with only that member stands in for the whole one.
         client: client as unknown as Extract<Parameters<typeof createDataProvider>[0], { client: unknown }>['client'],
+        projectId: '00000000-0000-0000-0000-000000000001',
         locale: 'en',
         defaultLocale: 'en'
       });

@@ -12,6 +12,7 @@ import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvi
 import { getFallbackDefaultLocale, isOfferedLocale } from '#lib/i18n/index.ts';
 import { baseLocale } from '#lib/paraglide/runtime.js';
 import { runInI18nScope } from './requestScope';
+import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 
 /** The reader of one project's default locale: a data provider, which names the project it is scoped to. */
@@ -202,25 +203,39 @@ function createProjectEntry(
 }
 
 /**
- * The reader of the request's project: a data provider over the anonymous client, scoped to the project the adapter is configured with.
+ * The reader of one project's default locale: a data provider over the anonymous client, scoped to that project.
+ * @param projectId - The project whose column is read.
  * @returns The reader.
  */
-export function createProjectDefaultLocaleReader(): ProjectDefaultLocaleReader {
-  return createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }) });
+export function createProjectDefaultLocaleReader(projectId: string): ProjectDefaultLocaleReader {
+  return createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }), projectId });
+}
+
+/**
+ * The reader of a request's project, `event.locals.projectId`, or `undefined` when the request names no project.
+ * @param event - The request.
+ * @returns The reader, or `undefined`.
+ */
+function readerOfRequest(event: RequestEvent): ProjectDefaultLocaleReader | undefined {
+  const projectId = event.locals.projectId;
+  return projectId === undefined ? undefined : createProjectDefaultLocaleReader(projectId);
 }
 
 /**
  * Create the handle that resolves the default locale of the request's project, puts it on `event.locals.defaultLocale` and runs the rest of the request inside an i18n scope holding it and, once the root layout load has written them, the project's translation overrides.
+ *
+ * The reader is chosen per request, from the request's own project, so two requests of two projects read two columns however they interleave. A request that names no project gets the static fallback locale and makes no read. Phase 268 extends the same factory.
  * @param source - The memo to resolve.
- * @param createReader - The reader of the request's project.
+ * @param createReader - The reader of the request's project, or `undefined` for a request that names none. Default: a reader of `event.locals.projectId`.
  * @returns The handle.
  */
 export function createProjectDefaultLocaleHandle(
   source: ProjectDefaultLocaleSource,
-  createReader: () => ProjectDefaultLocaleReader = createProjectDefaultLocaleReader
+  createReader: (event: RequestEvent) => ProjectDefaultLocaleReader | undefined = readerOfRequest
 ): Handle {
   return async ({ event, resolve }) => {
-    const defaultLocale = await source.resolve(createReader());
+    const reader = createReader(event);
+    const defaultLocale = reader ? await source.resolve(reader) : getFallbackDefaultLocale();
     event.locals.defaultLocale = defaultLocale;
     return runInI18nScope({ defaultLocale, overrides: {} }, () => resolve(event));
   };

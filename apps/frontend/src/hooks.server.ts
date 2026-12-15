@@ -23,6 +23,7 @@ import {
 } from '#lib/server/i18n/projectDefaultLocale.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';
+import { projectResolution } from '#lib/server/project/resolution.ts';
 import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
 import { createInFlightCounter, registerShutdownLog } from '#lib/server/shutdown/shutdownLog.ts';
 import { missingRequiredEnv } from '#lib/server/startup/requiredEnv.ts';
@@ -196,7 +197,7 @@ export const handleError: HandleServerError = ({ kind, error }) => {
  * Start-up check of a production server.
  * Runs once, before the server answers its first request and after both dynamic environments are populated. It does nothing in development and during the build.
  * Refuses to start when a required variable is unset or invalid: it throws one error that names every such variable and prints no value.
- * A server that passes the check attaches the listeners that write one line as it exits, and reads its project's default locale before its first request. When `projects.default_locale` names a locale other than the build's base locale, it refuses to start too, with an error naming both locales and the remedy. One that refuses for an unset variable attaches nothing.
+ * A server that passes the check attaches the listeners that write one line as it exits. In `single` mode it then reads the pinned project's default locale before its first request, and when `projects.default_locale` names a locale other than the build's base locale it refuses to start too, with an error naming both locales and the remedy. In `host` mode there is no one project to read, so the read and the check are skipped: each request's project is read by the default-locale handle, whose memo refuses and logs a disagreeing column. One that refuses for an unset variable attaches nothing.
  * Such a server also arms the bounded exit, so work that outlives the drain, such as a render still waiting on the database, cannot keep the process alive until its container is killed.
  */
 export const init: ServerInit = async () => {
@@ -207,7 +208,9 @@ export const init: ServerInit = async () => {
 
   registerShutdownLog(inFlight);
   registerShutdownExit();
-  const reader = createProjectDefaultLocaleReader();
+  const resolution = projectResolution();
+  if (resolution.mode !== 'single') return;
+  const reader = createProjectDefaultLocaleReader(resolution.pinnedProjectId);
   await projectDefaultLocale.resolve(reader);
   const disagreement = projectDefaultLocale.disagreement(reader.projectId);
   if (disagreement) throw new Error(disagreement);
