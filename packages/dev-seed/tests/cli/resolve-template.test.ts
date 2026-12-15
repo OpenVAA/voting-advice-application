@@ -197,6 +197,7 @@ describe('resolveTemplate — question interchange files', () => {
   const badJsonPath = join(dir, 'bad-questions.json');
   const badCsvPath = join(dir, 'bad-questions.csv');
   const notUtf8CsvPath = join(dir, 'not-utf8.csv');
+  const escapedCsvPath = join(dir, 'escaped-questions.csv');
   const badDoc = {
     format: 'openvaa-questions',
     version: 1,
@@ -216,6 +217,14 @@ describe('resolveTemplate — question interchange files', () => {
       ])
     );
     writeFileSync(notUtf8CsvPath, new Uint8Array([0x6b, 0x69, 0x6e, 0x64, 0x0a, 0xff, 0xfe, 0xfd]));
+    writeFileSync(
+      escapedCsvPath,
+      writeCsv([
+        ['format_version', 'kind', 'external_id', 'category', 'type', 'category_type', 'name.en', 'info.en'],
+        ['1', 'category', 'c1', '', '', 'opinion', 'C', ''],
+        ['1', 'question', 'q1', 'c1', 'text', '', 'Q', "'=x"]
+      ])
+    );
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -262,6 +271,12 @@ describe('resolveTemplate — question interchange files', () => {
 
   it('refuses a .csv file that is not UTF-8 in English', async () => {
     await expect(resolveTemplate(notUtf8CsvPath, {})).rejects.toThrow(/not UTF-8/);
+  });
+
+  it('stores an escaped formula cell of a .csv file without its apostrophe', async () => {
+    const resolved = await resolveTemplate(escapedCsvPath, {}, { externalIdPrefix: 'ixq_' });
+    const question = resolved.questions?.fixed?.find((q) => q.external_id === 'q1');
+    expect(question?.info).toEqual({ en: '=x' });
   });
 
   it('still loads an ordinary JSON template, ignoring the prefix option', async () => {
