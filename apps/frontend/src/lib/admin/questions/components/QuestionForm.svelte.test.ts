@@ -617,6 +617,22 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(openDialog()).toBeUndefined();
   });
 
+  it('does not ask when a choice label is filled in a locale whose stored text was empty', async () => {
+    const target = renderEdit({
+      question: {
+        ...QUESTION,
+        choices: [
+          { id: 1, label: { en: 'Disagree', fi: 'Eri mieltä', sv: '' }, normalizableValue: 1 },
+          { id: 2, label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 2 }
+        ]
+      }
+    });
+    await typeInto(field(choiceCard(target, 1), 'admin-question-editor-choice-label-sv'), 'Av annan åsikt');
+    await typeInto(field(choiceCard(target, 2), 'admin-question-editor-choice-label-sv'), 'Av samma åsikt');
+    expect((await submit()).cancelled).toBe(false);
+    expect(openDialog()).toBeUndefined();
+  });
+
   it('opens the confirmation with the server counts and changes after a confirm reply', async () => {
     renderEdit({
       form: { type: 'confirm', changes: [{ code: 'choiceAdded', count: 1 }], counts: { candidates: 5, parties: 2 } }
