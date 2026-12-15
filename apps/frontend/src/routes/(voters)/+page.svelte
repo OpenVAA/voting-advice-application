@@ -23,7 +23,7 @@ The frontpage of the app for voters.
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getAppContext();
-  const { appCustomization, getRoute, t } = ctx;
+  const { getRoute, t } = ctx;
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
   const { pageStyles } = getLayoutContext();
@@ -38,8 +38,9 @@ The frontpage of the app for voters.
 <MainContent title={t('dynamic.appName')} data-testid="voter-home">
   {#snippet hero()}
     <PosterImage
-      src={appCustomization.current.poster?.url ?? '/images/hero.png'}
-      srcDark={appCustomization.current.poster?.urlDark} />
+      src={ctx.appCustomization.current.poster?.url ?? '/images/hero.png'}
+      srcDark={ctx.appCustomization.current.poster?.urlDark}
+      alt={ctx.appCustomization.current.poster?.alt} />
   {/snippet}
 
   <Button

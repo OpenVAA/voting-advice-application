@@ -1,5 +1,5 @@
-import { fontFallbackFace } from '@openvaa/app-shared';
-import type { StoredFont, StoredImage } from '@openvaa/app-shared';
+import { fontFallbackFace, getLocalized } from '@openvaa/app-shared';
+import type { StoredFont, StoredImage, StoredPoster } from '@openvaa/app-shared';
 import type { Image } from '@openvaa/data';
 import type { ResolvedFont } from '#lib/contexts/app/appCustomization.type.ts';
 
@@ -57,6 +57,31 @@ export function parseStoredImage(stored: StoredImage | null | undefined, supabas
   }
 
   return image;
+}
+
+/**
+ * Convert a stored poster to an `Image`, its alt text in one locale.
+ *
+ * The URLs are those of {@link parseStoredImage}. The alt is the text of `locale`, falling back to `defaultLocale` and then to any locale holding a text; when there is none, or it is empty, the image has no alt and the poster is decorative.
+ * @param stored - The stored poster, if any.
+ * @param supabaseUrl - The Supabase API URL.
+ * @param locale - The locale to take the alt text in.
+ * @param defaultLocale - The locale to fall back to.
+ * @returns The poster, or `undefined` when none is stored.
+ */
+export function parseStoredPoster(
+  stored: StoredPoster | null | undefined,
+  supabaseUrl: string,
+  locale: string,
+  defaultLocale: string
+): Image | undefined {
+  if (!stored) return undefined;
+  const { alt, ...image } = stored;
+  const poster = parseStoredImage(image, supabaseUrl);
+  if (!poster) return undefined;
+  const text = getLocalized(alt, locale, defaultLocale);
+  if (text) poster.alt = text;
+  return poster;
 }
 
 /**
