@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 247-07-PLAN.md
-last_updated: "2026-12-15T17:24:33.258Z"
+stopped_at: Completed 247-09-PLAN.md
+last_updated: "2026-12-15T17:35:58.928Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 64
+  completed_plans: 65
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 9 of 16
+Plan: 10 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 90%
 
 ## Progress
 
@@ -82,6 +82,9 @@ Progress: [█████████░] 89%
 - [Phase 247]: checkImport and commitImport answer 422 refusedRows, as the export does, when a stored row cannot be read in the interchange format; a failed answer-count read is 500 failed
 - [Phase 247]: commitImport checks plan errors (422 invalid), nothing (400), then posted versions and acknowledgement against the server plan (409 stale { count }); OV007 at the RPC answers 409 stale { count: 0 }
 - [Phase 247]: Fits candidates are update rows of answered or uncounted questions whose merged type, choices or min/maxSelections (ranking, multiple choice) differ, sent with only the changed values
+- [Phase 247]: An import file's type is decided by its extension (.json/.csv), and by its MIME type only when the name has no known extension
+- [Phase 247]: Import issue location: a column gives 'Column {column}:', a JSON issue without a row gives 'At {path}:' with 1-based indices, else the message alone
+- [Phase 247]: Import message params are mapped per code by Record tables typed over every code; {field} params are form labels (name: category vs question label), never raw keys
 
 ### Coordination with v2.20
 
@@ -118,5 +121,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-07-PLAN.md
+**Stopped At:** Completed 247-09-PLAN.md
 **Resume File:** None
