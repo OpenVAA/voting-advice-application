@@ -35,12 +35,12 @@
  *       - `storedOrder(categoryIds)` — these categories in stored order, each with its questions' ids in stored order (`sort_order`, then id), as {@link StoredCategoryOrder}.
  *       - `insertDraftQuestionAfterLoad(categoryKey)` — write one more owned draft question, named with the UI name marker, into an owned category, as another admin would after the list was loaded, and answer its id and English name.
  *       - `readQuestion(id)` — a question of the project as stored, as {@link StoredQuestion}.
- *       - `questionsIn(categoryId)` — the id and `sort_order` of every question in a category.
+ *       - `questionsIn(categoryId)` — the id and `sort_order` of every question in a category, in stored order.
  *       - `bumpQuestionVersion(id)` — write a question's Danish description as another writer would, without naming `updated_at`, and assert its stored version moved on.
  *       - `writeJobKey(id, key, value)` — merge one key into a question's `custom_data` through `merge_question_custom_data`, as a background job does, and assert the key is stored.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
- *   - `adminQuestionEditor` — the test-scoped page object of the question editor's edit page, {@link createAdminQuestionEditorPage}.
+ *   - `adminQuestionEditor` — the test-scoped page object of the question editor's new and edit pages, {@link createAdminQuestionEditorPage}: besides opening, filling and saving, `gotoNew(categoryId?)` opens the new-question page, `fillChoice(index, locale, label)` and `fillChoiceValue(index, value)` write a choice's label and value, `addChoice()` presses Add choice, and `setSetting(key, value)` writes a type setting.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
  *   - `expect` — re-exported from @playwright/test.
@@ -1348,7 +1348,7 @@ const EDITOR_FIELD_PREFIXES: Readonly<Record<EditorField, string>> = {
 };
 
 /**
- * The page object of the Admin App's question editor, on a stored question's page. Every step waits for what it caused; none asserts the page's content.
+ * The page object of the Admin App's question editor, on the new-question page or a stored question's page. Every step waits for what it caused; none asserts the page's content.
  *
  * @param page - The page, signed in as whoever the test needs.
  * @param locale - The locale the page's address is built for. @default 'en'
@@ -1361,6 +1361,18 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
     /** The address of a question's page. */
     path(id: string): string {
       return buildRoute({ route: 'AdminAppQuestion', locale, params: { questionId: id } });
+    },
+
+    /** The address of the new-question page, with the category to preselect when one is given. */
+    newPath(categoryId?: string): string {
+      const path = buildRoute({ route: 'AdminAppQuestionNew', locale });
+      return categoryId === undefined ? path : `${path}?category=${encodeURIComponent(categoryId)}`;
+    },
+
+    /** Open the new-question page, with a category to preselect when one is given, and wait for its form. */
+    async gotoNew(categoryId?: string): Promise<void> {
+      await page.goto(this.newPath(categoryId), { waitUntil: 'domcontentloaded' });
+      await this.expectLoaded();
     },
 
     /** Open a question's page and wait for its form. */
@@ -1497,6 +1509,30 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
     /** The input of a type setting, by its `custom_data` key. */
     setting(key: string): Locator {
       return page.getByTestId(`${EDITOR_TEST_IDS.settingPrefix}-${key}`);
+    },
+
+    /** Write a type setting: a box is checked or cleared, a number is typed. */
+    async setSetting(key: string, value: number | boolean): Promise<void> {
+      const input = this.setting(key);
+      if (typeof value === 'boolean') await input.setChecked(value);
+      else await input.fill(String(value));
+    },
+
+    /** Write the label of the choice at a position (from 0) in one locale. */
+    async fillChoice(index: number, code: string, label: string): Promise<void> {
+      await this.choiceLabel(index, code).fill(label);
+    },
+
+    /** Write the value of the ordinal choice at a position (from 0). */
+    async fillChoiceValue(index: number, value: number): Promise<void> {
+      await choices.nth(index).getByTestId(EDITOR_TEST_IDS.choiceValue).fill(String(value));
+    },
+
+    /** Press Add choice and wait until one more choice card is shown. */
+    async addChoice(): Promise<void> {
+      const before = await choices.count();
+      await page.getByTestId(EDITOR_TEST_IDS.choiceAdd).click();
+      await expect(choices).toHaveCount(before + 1, { timeout: TIMEOUTS.page });
     },
 
     /** The banner a refused save shows. */

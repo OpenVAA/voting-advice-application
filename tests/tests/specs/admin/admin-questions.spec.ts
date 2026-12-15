@@ -13,8 +13,10 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
   CATEGORY_PAGE_TEST_IDS,
+  EDITOR_LOCALES,
   EDITOR_TEST_IDS,
   LIST_TEST_IDS,
+  NEW_QUESTIONS,
   OWNED,
   OWNED_QUESTIONS,
   ownedCategory,
@@ -26,8 +28,16 @@ import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
-import type { OwnedIds, Persona } from '../../fixtures/admin/adminQuestions.fixture';
-import type { QuestionListFilter } from '../../utils/adminQuestionsData';
+import type { Page } from '@playwright/test';
+import type {
+  AdminQuestionEditorPageFixture,
+  AdminQuestionsFixture,
+  OwnedIds,
+  Persona,
+  StoredChoice,
+  StoredQuestion
+} from '../../fixtures/admin/adminQuestions.fixture';
+import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adminQuestionsData';
 
 /**
  * # The Admin App's question management
@@ -53,10 +63,12 @@ import type { QuestionListFilter } from '../../utils/adminQuestionsData';
  * - `admin-question-editor-edit`, `admin-question-editor-conflict` and `admin-question-editor-errors`: the edit page with an ordinal question's choices and a missing translation, the conflict banner, and the error summary, scanned in both themes.
  * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a base question's selection limit that its stored answers would not fit is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
  * - `admin-question-editor-confirm` and `admin-question-editor-leave`: the confirmation open on an answered base question and the leave dialog open on an owned question, scanned in both themes.
+ * - `editor:` Add a question, opened with an owned category in its address, preselects that category; a question of each of the eight answer types is created there with its name in every editor locale, its settings and, on a choice type, its choices, each choice with a generated id, its labels and, on an ordinal question, its value; each is stored as a draft placed after every other question of the category, with a generated external id and with no locale key but the editor's, and the editor opens on it saying it was added as a draft, the `created` parameter gone from the address.
+ * - `admin-question-editor-new`: the new-question page with a category preselected, scanned in both themes.
  *
  * ## What it writes
  *
- * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. The answer-aware editor tests and the confirmation scan open answered base questions and only read them: every save on one is cancelled in the confirmation or refused by the database, each test asserts the stored row equals what it recorded before opening the page, and `afterEach` writes back any recorded choices and `custom_data` that differ and asserts every recorded column. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
+ * Categories and questions under the external-id prefix `test-e2e-admin-questions-`, every category written as a draft (a question a reorder test adds after the list was loaded carries the prefix too), so nothing it publishes is read by a voter: a test publishes a question only inside a draft category, and publishes a category only when every question in it is a draft; a test deletes only an owned draft question or an owned empty category, and a base question's delete dialog is only cancelled; categories a test creates through the page carry the `[admin-questions]` marker in their English name; a test edits only owned categories, and the base category whose type change it opens is never saved: its dialog is cancelled and its version asserted unchanged. `beforeEach` removes every owned row and writes them again, so each test starts from the same rows. A reorder test moves only owned categories, among themselves, and owned questions. The one write on base rows is their display order, which a saved reorder renumbers, keeping their relative order: the base categories' and questions' `sort_order` is recorded before the first test, and `afterEach` and `afterAll` write it back and assert every value. The editor tests edit only the owned questions, and move one only into another owned category; the questions the create tests add are written into the owned category `cat-editor` with generated external ids, and `removeOwnedRows` removes them with every other question in an owned category; the background-job key they merge into a question's `custom_data` lives on that owned question, which the next `beforeEach` removes. The answer-aware editor tests and the confirmation scan open answered base questions and only read them: every save on one is cancelled in the confirmation or refused by the database, each test asserts the stored row equals what it recorded before opening the page, and `afterEach` writes back any recorded choices and `custom_data` that differ and asserts every recorded column. One project admin under the spec's address prefix. `beforeAll` removes what an interrupted run left and asserts nothing owned is left; `afterAll` removes the owned rows and the admin and asserts that no owned row and no user under the prefix is left.
  *
  * Rigidity contract: HARD assertions only (no soft expectation, no try-catch around an expectation). No expectation takes a password as its subject.
  */
@@ -74,6 +86,80 @@ function randomToken(): string {
 /** A text for every project locale, by locale code. */
 function textsFor(text: (code: string) => string): Record<string, string> {
   return Object.fromEntries(staticSettings.supportedLocales.map(({ code }) => [code, text(code)]));
+}
+
+/** The shape of a generated choice id. */
+const CHOICE_ID_PATTERN = /^choice-[0-9a-z]{6}$/;
+
+/** The shape of a generated question external id. */
+const QUESTION_EXTERNAL_ID_PATTERN = /^question-[0-9a-z]{10}$/;
+
+/** The address of a question's edit page, as the editor opens on a question it has just created. */
+const CREATED_QUESTION_PATH = /\/admin\/questions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+/** Type a question of {@link NEW_QUESTIONS} into the new-question page: its name in every editor locale, its type, its choices, each with its labels and value, and its settings. */
+async function fillNewQuestion(editor: AdminQuestionEditorPageFixture, question: NewQuestion): Promise<void> {
+  await editor.fill('name', question.name);
+  await editor.selectType(question.type);
+  const choices = question.choices ?? [];
+  if (choices.length > 0) {
+    await expect(editor.choices()).toHaveCount(2, { timeout: TIMEOUTS.page });
+    for (let added = 2; added < choices.length; added++) await editor.addChoice();
+  }
+  for (const [index, choice] of choices.entries()) {
+    for (const code of EDITOR_LOCALES) await editor.fillChoice(index, code, choice.label[code]);
+    if (choice.value !== undefined) await editor.fillChoiceValue(index, choice.value);
+  }
+  for (const [key, value] of Object.entries(question.settings)) await editor.setSetting(key, value);
+}
+
+/** A choice as the database stores one the editor created: a generated id, the labels typed and, on an ordinal question, the value typed. */
+function expectedChoice(choice: NewChoice): StoredChoice {
+  return {
+    id: expect.stringMatching(CHOICE_ID_PATTERN) as unknown as string,
+    label: choice.label,
+    ...(choice.value === undefined ? {} : { normalizableValue: choice.value })
+  };
+}
+
+/**
+ * Create a question on the new-question page opened with a category preselected, and assert what every created question shares: the editor opens on it saying it was added as a draft, with no `created` parameter left in the address, and the database stores it as a draft of its type in that category, with its name in exactly the editor's locales, its settings, a generated external id and a place after every other question of the category.
+ *
+ * @returns The question as stored.
+ */
+async function createQuestion(
+  page: Page,
+  editor: AdminQuestionEditorPageFixture,
+  steps: AdminQuestionsFixture,
+  categoryId: string,
+  question: NewQuestion
+): Promise<StoredQuestion> {
+  await editor.gotoNew(categoryId);
+  await expect(editor.title()).toHaveText(messageOf(MESSAGES, 'editor.newTitle'));
+  await expect(editor.categorySelect()).toHaveValue(categoryId);
+  await fillNewQuestion(editor, question);
+  await editor.save();
+
+  await expect(page).toHaveURL((url) => CREATED_QUESTION_PATH.test(url.pathname) && url.search === '', {
+    timeout: TIMEOUTS.slowPage
+  });
+  await expect(editor.banner()).toContainText(
+    fillMessage(messageOf(MESSAGES, 'editor.created'), { question: question.name.en }),
+    { timeout: TIMEOUTS.page }
+  );
+  const id = CREATED_QUESTION_PATH.exec(new URL(page.url()).pathname)?.[1] ?? '';
+  const stored = await steps.readQuestion(id);
+  expect(stored.draft).toBe(true);
+  expect(stored.type).toBe(question.type);
+  expect(stored.category_id).toBe(categoryId);
+  expect(stored.name).toEqual(question.name);
+  expect(Object.keys(stored.name ?? {}).sort()).toEqual([...EDITOR_LOCALES].sort());
+  expect(stored.custom_data ?? {}).toEqual(question.settings);
+  expect(stored.external_id).toMatch(QUESTION_EXTERNAL_ID_PATTERN);
+  const others = (await steps.questionsIn(categoryId)).filter((row) => row.id !== id);
+  expect(others.length).toBeGreaterThan(0);
+  for (const other of others) expect(stored.sort_order).toBeGreaterThan(other.sort_order);
+  return stored;
 }
 
 /** The base info question with multiple choices and no selection bounds, which a candidate has answered with two choices. */
@@ -1625,6 +1711,40 @@ test.describe("the Admin App's question list", () => {
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
   });
 
+  test("editor: a text, number, multiple-text and yes-no question is each created as a draft, last in its category, with every locale's name", async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const categoryId = owned.categories['cat-editor'];
+    for (const type of ['text', 'number', 'multipleText', 'boolean'] as const) {
+      const stored = await createQuestion(page, editor, adminQuestions, categoryId, NEW_QUESTIONS[type]);
+      expect(stored.choices).toBeNull();
+    }
+  });
+
+  test('editor: an ordinal, categorical, multiple-choice and ranking question is each created with its choices and settings', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const categoryId = owned.categories['cat-editor'];
+    for (const type of [
+      'singleChoiceOrdinal',
+      'singleChoiceCategorical',
+      'multipleChoiceCategorical',
+      'preferenceOrder'
+    ] as const) {
+      const question = NEW_QUESTIONS[type];
+      const stored = await createQuestion(page, editor, adminQuestions, categoryId, question);
+      expect(stored.choices).toEqual((question.choices ?? []).map(expectedChoice));
+      const ids = (stored.choices ?? []).map(({ id }) => id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
   declareLightAndDarkScans(
     {
       name: 'admin-question-editor-edit',
@@ -1731,6 +1851,24 @@ test.describe("the Admin App's question list", () => {
           messageOf(MESSAGES, 'editor.leave.body'),
           { timeout: TIMEOUTS.page }
         );
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-question-editor-new',
+      routeId: 'AdminAppQuestionNew',
+      contentTestId: EDITOR_TEST_IDS.form,
+      open: (page) => signInToAdminApp(page, persona),
+      reach: async (page) => {
+        await createAdminQuestionEditorPage(page).gotoNew(owned.categories['cat-editor']);
+      },
+      proveReach: async (page) => {
+        const editor = createAdminQuestionEditorPage(page);
+        await expect(editor.title()).toHaveText(messageOf(MESSAGES, 'editor.newTitle'));
+        await expect(editor.categorySelect()).toHaveValue(owned.categories['cat-editor']);
       }
     },
     test
