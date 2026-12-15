@@ -31,7 +31,7 @@ export interface InstanceMessagesOptions {
 }
 
 /**
- * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `defaultLocale` other than the frontend project's `baseLocale`, writes `.instance/project.inlang/settings.json` under the frontend directory: the frontend settings with each `pathPattern` entry rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the frontend message of the same key, and `baseLocale` replaced by `defaultLocale` when that differs.
+ * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `defaultLocale` other than the frontend project's `baseLocale`, writes `.instance/project.inlang/settings.json` under the frontend directory: the frontend settings with each `pathPattern` entry and each local `modules` entry (a path, not a URL) rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the frontend message of the same key, and `baseLocale` replaced by `defaultLocale` when that differs.
  *
  * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The frontend catalogue the instance messages are validated against stays the frontend project's `baseLocale`.
  * @param options - See {@link InstanceProjectOptions}.
@@ -48,10 +48,14 @@ export function instanceInlangProject({ frontendDir, repoRoot, defaultLocale }: 
     );
   if (messageLocales.length === 0 && !rebasesLocale) return FRONTEND_PROJECT;
   const generatedDir = path.join(frontendDir, INSTANCE_PROJECT);
-  // inlang resolves pattern entries against the parent of the `.inlang` folder.
+  // inlang resolves pattern entries and local module paths against the parent of the `.inlang` folder.
   const patternRoot = path.dirname(generatedDir);
   const settings = structuredClone(frontendSettings);
   if (rebasesLocale) settings.baseLocale = defaultLocale;
+  if (settings.modules)
+    settings.modules = settings.modules.map((entry) =>
+      URL_SCHEME.test(entry) ? entry : relativePattern(patternRoot, path.resolve(frontendDir, entry))
+    );
   const format = settings['plugin.inlang.messageFormat'];
   format.pathPattern = [
     ...format.pathPattern.map((pattern) => relativePattern(patternRoot, path.resolve(frontendDir, pattern))),
@@ -141,9 +145,13 @@ const INSTANCE_MESSAGES_DIR = 'instance/messages';
 interface InlangSettings {
   baseLocale: string;
   locales: Array<string>;
+  modules?: Array<string>;
   'plugin.inlang.messageFormat': { pathPattern: Array<string> };
   [key: string]: unknown;
 }
+
+/** A `modules` entry with a scheme, such as `https:`, is a URL that inlang fetches rather than a path it reads. */
+const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 function readFrontendSettings(frontendDir: string): InlangSettings {
   return JSON.parse(fs.readFileSync(path.join(frontendDir, FRONTEND_PROJECT, 'settings.json'), 'utf8'));
