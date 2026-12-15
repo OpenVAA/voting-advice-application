@@ -87,6 +87,8 @@ The Voter App's `poster` and the Contestant App's `contestantPoster` now store t
 
 This plan makes no E2E run of its own, per the plan and the operator's instruction. Plan 220-04, executed next on the same stack, seeds the localized alt in `perm-branding`, asserts it in the browser (red first), and makes the final `--project perm-closed-project` (whole-suite) run that covers this plan's served change; its run directories under `tests/e2e-runs/220-04-*` and its SUMMARY's deltas are this plan's browser evidence.
 
+Evidence (from 220-04, at `9e75698b5`): `tests/e2e-runs/220-04-perm-branding-red` (red: the two `perm-branding` poster tests fail on their alt alone, 403 of 405 otherwise expected) and `tests/e2e-runs/220-04-perm-closed-project` (green whole suite: 1059/1059, 141 projects, 0 flaky, 0 did not run, not void; delta 0 and no title change against `219-full-2` and `220-01-perm-closed-project`).
+
 ## Deviations from Plan
 
 1. **[Rule 3 - Blocking] `PosterImage.alt` typed `string | null`.** `Image.alt` is `string | null | undefined`, so `string` alone failed svelte-check at both call sites. `alt ?? ''` covers null. Commit bd2000378.
