@@ -137,8 +137,8 @@ export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
   entity_type: OptionalEntityTypesSchema
 });
 
-/** A question's keys, before the per-type preflight. */
-const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
+/** A question's keys before the per-type preflight; the import's patch schema is derived from it. */
+export const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
   external_id: ExternalIdSchema,
   type: /* @__PURE__ */ z.enum(INTERCHANGE_QUESTION_TYPES),
   category: ReferenceSchema,
