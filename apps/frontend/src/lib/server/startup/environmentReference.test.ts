@@ -36,13 +36,11 @@ const FUNCTIONS_TEMPLATE_PATH = `${FUNCTIONS_PATH}/.env.example`;
 /** A backticked token that has the shape of an environment variable's name. A prefix such as `PUBLIC_` is not one. */
 const VARIABLE_TOKEN = /^[A-Z][A-Z0-9_]*[A-Z0-9]$/;
 
-/** The four required names, restated locally so the fixture cases assert against the contract rather than against the implementation's own export. */
-const REQUIRED_NAMES: ReadonlyArray<string> = [
-  'PUBLIC_SUPABASE_URL',
-  'PUBLIC_SUPABASE_PUBLISHABLE_KEY',
-  'PUBLIC_PROJECT_ID',
-  'ORIGIN'
-];
+/** The two names `REQUIRED_ENV` holds, restated locally so the fixture cases assert against the contract rather than against the implementation's own export. */
+const REQUIRED_NAMES: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
+
+/** The names the project-resolution rule requires in `single` mode, which the task environment list carries. */
+const SINGLE_MODE_NAMES: ReadonlyArray<string> = ['PUBLIC_PROJECT_ID', 'ORIGIN'];
 
 /** The analytics names, restated locally for the same reason. */
 const ANALYTICS_NAMES: ReadonlyArray<string> = [
@@ -211,9 +209,11 @@ function environmentReferenceProblems({
   return problems;
 }
 
-/** A sound fixture task environment list: the required names, the proxy names and the analytics names. */
+/** A sound fixture task environment list: the required names, the single-mode names, the proxy names and the analytics names. */
 const SOUND_TASK_ENVIRONMENT = {
-  variables: [...REQUIRED_NAMES, 'ADDRESS_HEADER', 'XFF_DEPTH', ...ANALYTICS_NAMES].map((name) => ({ name }))
+  variables: [...REQUIRED_NAMES, ...SINGLE_MODE_NAMES, 'ADDRESS_HEADER', 'XFF_DEPTH', ...ANALYTICS_NAMES].map(
+    (name) => ({ name })
+  )
 };
 
 /** A sound fixture deployment step, with the shape of the real one's reads. */
@@ -253,6 +253,7 @@ const SOUND_FUNCTIONS_SOURCES: ReadonlyArray<string> = ["const smtpUser = Deno.e
 /** Every name the sound fixtures make the page list. */
 const SOUND_NAMES: ReadonlyArray<string> = [
   ...REQUIRED_NAMES,
+  ...SINGLE_MODE_NAMES,
   'ADDRESS_HEADER',
   'XFF_DEPTH',
   ...ANALYTICS_NAMES,

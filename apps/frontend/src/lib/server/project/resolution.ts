@@ -9,8 +9,8 @@
 
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { normaliseHost } from '#lib/server/project/hostName.ts';
-import { env as publicEnv } from '#lib/utils/publicEnv.ts';
 import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
+import { env as publicEnv } from '#lib/utils/publicEnv.ts';
 import type { StartupEnv } from '#lib/server/startup/requiredEnv.ts';
 
 /** A usable configuration: the pinned project in `single` mode, the normalised deployment hosts in `host` mode. */
