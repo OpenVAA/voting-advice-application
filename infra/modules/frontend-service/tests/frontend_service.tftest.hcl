@@ -167,9 +167,12 @@ run "environment_split" {
   assert {
     condition = (
       sort([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name])
-      == sort([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if v.source == "value" && try(v.identity_providers, null) == null])
+      == sort([
+        for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name
+        if v.source == "value" && try(v.identity_providers, null) == null && !contains(["PROJECT_RESOLUTION", "DEPLOYMENT_HOSTS", "HOST_HEADER"], v.name)
+      ])
     )
-    error_message = "With no identity provider, the container's environment must hold exactly the list's value entries that name no identity provider."
+    error_message = "With no identity provider and no tenant zone, the container's environment must hold exactly the list's value entries that name no identity provider, less the three host-mode entries."
   }
 
   assert {
@@ -414,6 +417,108 @@ run "omitted_value_needs_no_value" {
     condition     = !contains([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name], "ORIGIN")
     error_message = "An omitted value entry needs no value and must not reach the container."
   }
+}
+
+run "host_mode_off_without_a_tenant_zone" {
+  command = apply
+
+  assert {
+    condition = length(setintersection(
+      toset([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name]),
+      toset(["PROJECT_RESOLUTION", "DEPLOYMENT_HOSTS", "HOST_HEADER"]),
+    )) == 0
+    error_message = "With tenant_zone unset the container's environment must carry none of PROJECT_RESOLUTION, DEPLOYMENT_HOSTS and HOST_HEADER."
+  }
+
+  assert {
+    condition = (
+      one([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "ORIGIN"]) == "https://test.example.org"
+      && one([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "PUBLIC_PROJECT_ID"]) == "00000000-0000-0000-0000-000000000001"
+    )
+    error_message = "With tenant_zone unset the container's environment must still carry ORIGIN and PUBLIC_PROJECT_ID as the root gives them."
+  }
+}
+
+run "host_mode_from_the_tenant_zone" {
+  command = apply
+
+  variables {
+    tenant_zone = "vaa.test.example.org"
+    environment_values = {
+      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
+      ADDRESS_HEADER              = "x-forwarded-for"
+      XFF_DEPTH                   = "2"
+      KEEP_ALIVE_TIMEOUT          = "65"
+      HEADERS_TIMEOUT             = "66"
+      SHUTDOWN_TIMEOUT            = "25"
+      PUBLIC_LOG_LEVEL            = "warn"
+      ANALYTICS_PROVIDER          = "none"
+      ANALYTICS_CONSENT_MODE      = "gated"
+      ANALYTICS_VISIT_ID_MODE     = "memory"
+      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
+      DEPLOYMENT_DIAGNOSTICS      = "false"
+    }
+  }
+
+  assert {
+    condition = (
+      one([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "PROJECT_RESOLUTION"]) == "host"
+      && one([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "DEPLOYMENT_HOSTS"]) == "admin.vaa.test.example.org"
+      && one([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.value if e.name == "HOST_HEADER"]) == "x-forwarded-host"
+    )
+    error_message = "With tenant_zone set the container's environment must carry PROJECT_RESOLUTION=host, DEPLOYMENT_HOSTS=admin.<tenant_zone> and HOST_HEADER=x-forwarded-host."
+  }
+
+  assert {
+    condition = length(setintersection(
+      toset([for e in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].environment : e.name]),
+      toset(["ORIGIN", "PUBLIC_PROJECT_ID", "PROTOCOL_HEADER"]),
+    )) == 0
+    error_message = "With tenant_zone set the container's environment must carry neither ORIGIN nor PUBLIC_PROJECT_ID, and never PROTOCOL_HEADER."
+  }
+
+  assert {
+    condition     = length(output.task_environment_names) == 17 - 2 + 3
+    error_message = "With tenant_zone set the task must receive the list less ORIGIN and PUBLIC_PROJECT_ID, plus the three host-mode entries."
+  }
+}
+
+run "host_mode_value_given_by_the_root_fails" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.test.example.org"
+    environment_values = {
+      PUBLIC_SUPABASE_URL         = "https://example.supabase.co"
+      PROJECT_RESOLUTION          = "single"
+      ADDRESS_HEADER              = "x-forwarded-for"
+      XFF_DEPTH                   = "2"
+      KEEP_ALIVE_TIMEOUT          = "65"
+      HEADERS_TIMEOUT             = "66"
+      SHUTDOWN_TIMEOUT            = "25"
+      PUBLIC_LOG_LEVEL            = "warn"
+      ANALYTICS_PROVIDER          = "none"
+      ANALYTICS_CONSENT_MODE      = "gated"
+      ANALYTICS_VISIT_ID_MODE     = "memory"
+      ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
+      ANALYTICS_FLUSH_INTERVAL_MS = "2000"
+      DEPLOYMENT_DIAGNOSTICS      = "false"
+    }
+  }
+
+  expect_failures = [aws_ecs_task_definition.app]
+}
+
+run "central_host_label_refuses_upper_case" {
+  command = plan
+
+  variables {
+    tenant_zone        = "vaa.test.example.org"
+    central_host_label = "Admin"
+  }
+
+  expect_failures = [var.central_host_label]
 }
 
 run "image_digest_refuses_a_commit_id" {

@@ -16,13 +16,31 @@
       "name": "PUBLIC_PROJECT_ID",
       "source": "value",
       "required": true,
-      "description": "The id of the project every query the application issues is scoped to; there is no fallback, so it must name a project that exists in the database."
+      "description": "The id of the project every query the application issues is scoped to; there is no fallback, so it must name a project that exists in the database. Required unless the module runs in host mode (tenant_zone set), where it is omitted."
     },
     {
       "name": "ORIGIN",
       "source": "value",
       "required": true,
-      "description": "The public origin of the deployment as a browser sees it, scheme and host with no trailing slash; without it the server takes each request's origin from headers the client sets."
+      "description": "The public origin of the deployment as a browser sees it, scheme and host with no trailing slash; without it the server takes each request's origin from headers the client sets. Required unless the module runs in host mode (tenant_zone set), where it is omitted."
+    },
+    {
+      "name": "PROJECT_RESOLUTION",
+      "source": "value",
+      "required": false,
+      "description": "How the server chooses each request's project, host when it resolves it from the request's host; the module sets it to host from tenant_zone, and the task receives it only when tenant_zone is set."
+    },
+    {
+      "name": "DEPLOYMENT_HOSTS",
+      "source": "value",
+      "required": false,
+      "description": "The deployment's own hosts in host mode, which serve the Admin App; the module sets it to <central_host_label>.<tenant_zone>, and the task receives it only when tenant_zone is set."
+    },
+    {
+      "name": "HOST_HEADER",
+      "source": "value",
+      "required": false,
+      "description": "The request header the server reads the request's host from in host mode; the module sets it to x-forwarded-host, which only the distribution's viewer-request function writes, and the task receives it only when tenant_zone is set."
     },
     {
       "name": "ADDRESS_HEADER",

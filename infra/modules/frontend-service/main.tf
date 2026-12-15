@@ -22,12 +22,26 @@ terraform {
 locals {
   task_environment = jsondecode(file("${path.module}/task-environment.json")).variables
 
-  active = [
+  # Host mode: with a tenant zone the server resolves each request's project from its host, which it reads from x-forwarded-host. Only the distribution's viewer-request function writes that header, and that function exists only when a tenant zone does, so without one no entry below reaches the task. ORIGIN and PUBLIC_PROJECT_ID would pin every host to one origin and one project, so a host-mode task receives neither. No protocol header is set: every request reaches the task over HTTPS, which is the server's default.
+  host_mode_entries = {
+    PROJECT_RESOLUTION = "host"
+    DEPLOYMENT_HOSTS   = "${var.central_host_label}.${coalesce(var.tenant_zone, "-")}"
+    HOST_HEADER        = "x-forwarded-host"
+  }
+  host_mode_names   = keys(local.host_mode_entries)
+  host_mode_values  = { for name, value in local.host_mode_entries : name => value if var.tenant_zone != null }
+  host_mode_omitted = [for n in ["ORIGIN", "PUBLIC_PROJECT_ID"] : n if var.tenant_zone != null]
+
+  provider_active = [
     for v in local.task_environment : v
     if try(v.identity_providers, null) == null || contains(try(v.identity_providers, []), coalesce(var.identity_provider_type, "none"))
   ]
+  active = [for v in local.provider_active : v if var.tenant_zone != null || !contains(local.host_mode_names, v.name)]
 
-  derived_values = { for t in [var.identity_provider_type] : "PUBLIC_IDENTITY_PROVIDER_TYPE" => t if t != null }
+  derived_values = merge(
+    { for t in [var.identity_provider_type] : "PUBLIC_IDENTITY_PROVIDER_TYPE" => t if t != null },
+    local.host_mode_values,
+  )
 
   value_names     = [for v in local.active : v.name if v.source == "value"]
   parameter_names = [for v in local.active : v.name if v.source == "parameter"]
@@ -39,8 +53,9 @@ locals {
   # The SHUTDOWN_TIMEOUT the server runs with: adapter-node's default of 30 when the task does not receive one.
   shutdown_timeout = contains(var.omit_environment, "SHUTDOWN_TIMEOUT") ? "30" : lookup(local.environment_values, "SHUTDOWN_TIMEOUT", "30")
 
-  # The entries the task receives: every active entry except those named in omit_environment.
-  kept = [for v in local.active : v if !contains(var.omit_environment, v.name)]
+  # The entries the task receives: every active entry except those named in omit_environment and, in host mode, ORIGIN and PUBLIC_PROJECT_ID.
+  omitted = concat(var.omit_environment, local.host_mode_omitted)
+  kept    = [for v in local.active : v if !contains(local.omitted, v.name)]
 
   # A missing value becomes null here, so that the task definition's precondition reports it rather than an index error.
   container_environment = [
@@ -55,8 +70,8 @@ locals {
     if v.source == "parameter"
   ]
 
-  missing_values  = [for n in local.value_names : n if !contains(var.omit_environment, n) && !contains(keys(local.environment_values), n)]
-  unknown_values  = [for k in keys(local.root_values) : k if !contains(local.value_names, k) || k == "PUBLIC_IDENTITY_PROVIDER_TYPE"]
+  missing_values  = [for n in local.value_names : n if !contains(local.omitted, n) && !contains(keys(local.environment_values), n)]
+  unknown_values  = [for k in keys(local.root_values) : k if !contains(local.value_names, k) || contains(concat(["PUBLIC_IDENTITY_PROVIDER_TYPE"], local.host_mode_names), k)]
   unknown_omitted = [for n in var.omit_environment : n if !contains(local.all_names, n)]
 
   name               = "${var.name_prefix}-${var.environment}"
