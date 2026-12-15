@@ -1,6 +1,6 @@
 import { analyticsStartupProblems } from '#lib/server/analytics/config.ts';
+import { projectResolutionStartupProblems } from '#lib/server/project/resolution.ts';
 import { isPrivilegedKey } from '#lib/utils/privilegedKey.ts';
-import { projectIdProblem } from '#lib/utils/projectId.ts';
 
 /** The environment a start-up rule reads: variable names mapped to their raw values. */
 export type StartupEnv = Readonly<Record<string, string | undefined>>;
@@ -9,9 +9,9 @@ export type StartupEnv = Readonly<Record<string, string | undefined>>;
 export type StartupRule = (env: StartupEnv) => Array<string>;
 
 /**
- * The variables the server cannot run without. `ORIGIN` is among them because without it the Node adapter takes each request's origin from headers the client sets.
+ * The variables the server cannot run without in any mode. `ORIGIN` is required per project-resolution mode by the project-resolution rule: set in `single` mode, unset in `host` mode.
  */
-export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'ORIGIN'];
+export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
 
 /**
  * The rules the start-up check applies, in order. A requirement that depends on more than one variable is a further rule in this list.
@@ -19,7 +19,7 @@ export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBL
 export const STARTUP_RULES: ReadonlyArray<StartupRule> = [
   unsetRequiredEnv,
   publishableKeyStartupProblems,
-  projectIdStartupProblems,
+  projectResolutionStartupProblems,
   analyticsStartupProblems,
   identityProviderStartupProblems
 ];
@@ -55,16 +55,6 @@ export function publishableKeyStartupProblems(env: StartupEnv): Array<string> {
   const raw: unknown = env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (typeof raw !== 'string' || raw.trim() === '') return [];
   return isPrivilegedKey(raw.trim()) ? ['PUBLIC_SUPABASE_PUBLISHABLE_KEY'] : [];
-}
-
-/**
- * The rule over `PUBLIC_PROJECT_ID`, which the Supabase adapter refuses when it is unset, empty or not a canonical uuid. It applies the adapter's own test, so the server refuses to start on exactly the values every request would refuse.
- *
- * @param env - The environment to check.
- * @returns `PUBLIC_PROJECT_ID` when the adapter would refuse its value, else nothing.
- */
-export function projectIdStartupProblems(env: StartupEnv): Array<string> {
-  return projectIdProblem(env.PUBLIC_PROJECT_ID) ? ['PUBLIC_PROJECT_ID'] : [];
 }
 
 /**
