@@ -471,7 +471,7 @@ it('serves each request the default locale of its own project when two requests 
 | A7 | The scoped-query guard's rpc disposition vocabulary has an entry fit for a deployment-wide lookup | Constraints | Low; add one if not |
 | A8 | `terraform` is not on this box's PATH, so the infra module's `terraform test` runs in CI (`infra-validate`) rather than locally; the vitest infra suite runs locally | Environment | Low; install terraform if a plan needs a local `terraform test` |
 
-## Open Questions
+## Open Questions (RESOLVED — see 265-OPERATOR-ROUND.md)
 
 1. **How does a central-host request name the Admin App's project?** (RES-06)
    - ★ **An optional route segment** `/admin/[[project=uuid]]/…` (protected group) and `/api/admin/[[project=uuid]]/jobs/…`. `single` URLs unchanged; `project` joins `ROUTE_PARAMS` so `buildRoute` carries it; form actions keep it; about 22 route-id strings in 12 files and `ADMIN_PROT` change. Spike the route sort first (A3).
