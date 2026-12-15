@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: ready_to_plan
-stopped_at: Phase 267 complete; Phases 265 and 268 wait on the akita-ship-wip rebase (XC-56, SRV-1); Phase 270.1 can be planned
-last_updated: 2026-12-14T22:00:51.702Z
-last_activity: 2026-12-14
+stopped_at: Restacked on v2.21 (f297d2c68) with akita-ship-wip fixes picked; Phases 265 and 268 unblocked; Phase 270.1 can be planned
+last_updated: 2026-12-15T10:20:00.000Z
+last_activity: 2026-12-15
 progress:
   total_phases: 16
   completed_phases: 6
@@ -27,22 +27,24 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 Phase: 268
 Plan: Not started
-Status: Waits on the akita-ship-wip rebase (XC-56, SRV-1)
-Last activity: 2026-12-14
+Status: Ready to plan (XC-56 and SRV-1 are on the base)
+Last activity: 2026-12-15
 
 Progress: [██████████] 100% of planned plans
 
 ## Accumulated Context
 
 - Source audit: `.planning/research/multi-tenant/AUDIT.md` (operator rulings of 2026-12-13 in § 12).
-- Prerequisites on `akita-ship-wip`: XC-4 (`projectClosed`), SRV-1 (static-file mode deleted), XC-56 (request-scoped i18n state). That branch has diverged from this one since `146c14b1d`; they arrive by rebase after it merges to `main`. Phases 260, 261, 263, 264 and 266 do not wait on them.
+- Base: `f297d2c68` (`origin/feat/admin-content-editing`, v2.21 restacked on `akita-ship-wip` `42560169a`, then Phases 245–246). XC-4 (`projectClosed`), SRV-1 (static-file mode deleted) and XC-56 (request-scoped i18n state) are on it: `git merge-base --is-ancestor` holds for `bd439c851` (XC-56) and `225dc2a9d` (SRV-1, XC-4). Phases 265 and 268 no longer wait.
+- 2026-12-15: restacked from `ee1234fa1` onto `f297d2c68` (172 commits kept, merges flattened), migrations renumbered `00029`–`00032` → `00038`–`00041` and pgTAP 80–90 → 84–94, six rebase fixes, 28 correctness fixes picked from `akita-ship-wip` (`d44345391`) with `-x`. All gates green; `restack-mt-full` 1125/1125 and `restack-mt-full-consent-free` 7/7, no void. Record: `restack/RESTACK.md`.
+- v2.20 (`origin/feat/voter-production-readiness`) is not yet restacked on `akita-ship-wip`. Its migration `00027_public_branding.sql` re-issues `get_public_app_settings` with a branding subset; this branch's `00041` (267-04) re-issues it with seven analytics values, so the two bodies must be merged when v2.20 lands (and the migration renumbered after ours or theirs). It also adds a perm-branding E2E triad, +18 tests.
 - 2026-12-13: Phase 260 plan 01 executed (CONFIG-AUDIT.md and its completeness check; 86 inputs: 21 per project, 64 deployment-wide, 1 per project and secret); plan 02 waits on the operator's choice of what Phase 267 moves. Phase 261 executed (GLOBAL-CONTESTANT-USERS.md, recommending a cross-project contestant home after v2.22); operator review pending.
 - Rulings of 2026-12-13 on Phases 260 and 261: Phase 267 also adds an analytics-off switch (CFG-04) and an enabled-features keyword list, first keyword `llm`, written by account and global admins only (CFG-05); the cross-project contestant home is accepted for the milestone after v2.22; session cookies stay per host; the follow-up also covers joining invitation and bank-ID accounts, careful one-identification sign-up across grouped projects (same or stronger method only), shared election and constituency definitions, and possibly global entities with answers filtered per project.
 - Rulings of 2026-12-13 on the review: one central host serves the Admin App and the bank-ID callback; admin contact with opt-in and copies; a project admin sees fellow admins; one shared mail sender; full admin is the global grant; per-project figures from logs (OBS-01); `host` mode is Supabase only.
 - Last full E2E run: `tests/e2e-runs/267fix-full`, 1034/1034 at `4995f9a59` (Phase 267 with its 13 review fixes, delta 0), with `267fix-full-consent-free` 7/7. Before it: `267-full`, 1034/1034 on the integrated tip `534fa3e26` (Phase 267 merged, delta 0, every project's count equal to `266-full`), with `267-full-consent-free` 7/7. Before it: `266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
-- Migration `00029_tenancy_data_model.sql` must be renumbered at the next rebase: `origin/feat/admin-content-editing` now has its own `00029`.
-- Known red on the base: `apps/frontend/src/lib/components/labelWrap.test.ts` fails on the unchanged branch (two admin formField components); not this workstream's.
-- Earlier full E2E run on record (base branch): `tests/e2e-runs/242-full`, 1028/1028 at `32d4a3a23`. Phase 262 re-confirms the baseline on this branch's tip before its first code commit if the base has moved.
+- `labelWrap.test.ts`, the old base's known red, is green on `f297d2c68`; `yarn test:unit` is fully green.
+- Last full run on record: `tests/e2e-runs/restack-mt-full`, 1125/1125 (0 failed, 0 flaky, 0 did not run, not void) at `cceab5870` (base expectation 1114 + this branch's 6 in `auth-service-contract` + 5 from the picks; equal per project to `restack/E2E-EXPECTED.json`), with `restack-mt-full-consent-free` 7/7. Previous: `267-full` 1034/1034 on the old base.
+- Migration and pgTAP numbers on this tree: `00038_tenancy_data_model`, `00039_feedback_refused_when_archived`, `00040_authority_queue_and_audit`, `00041_per_project_settings`; pgTAP 84–94 (the base holds `00037` and pgTAP 83). The numbers named in the dated entries below are the ones of their day (00029–00032, files 80–90).
 - 2026-12-13: Phase 266 plan 01 executed (`266-01-SUMMARY.md`): the audit log holds project, account and deployment rows, written by `private.audit_append`, four `record_audit` triggers and `claim_invitations`; four-arm read policy; migration `00031` created (plans 02 and 03 extend it). pgTAP 91 files, 4292 tests green. ACC-05 stays Pending until plan 02 writes `grant.revoke`.
 - Decision (266-01): `private.audit_append` stores an actor who is no `auth.users` row as NULL, so the log never refuses a write of a session that outlived its user.
 - Decision (266-01): a pgTAP count of a project's audit rows must filter by `entity_id` or `action`: `create_test_data()` now leaves `project.create` and `settings.write` rows. Files 64, 66 and 72 each gained one such predicate; the base's rewrites of those files need the same at the rebase.
@@ -86,7 +88,6 @@ Progress: [██████████] 100% of planned plans
 - Note for plans running `--project voter-prefs-tracking`: it is the tail of the perm serial chain, so the run pulls 854 tests and takes about 45 minutes here.
 - 2026-12-14: Phase 267 plan 09 executed by the orchestrator (`267-09-SUMMARY.md`): reset on `534fa3e26` (probe `t|t|1`), pgTAP 98 files / 4650 tests green, migrations frozen, schema-equivalence EQUAL; no fixture change on the tip; every plan's targeted runs on record; `267-full` 1034/1034 and `267-full-consent-free` 7/7, no void, delta 0. CFG-02, CFG-03, CFG-04, CFG-05 and STATIC-01 complete with the Q1 and Q2 narrowings.
 - Orchestrator fix (`00e4c6f38`): the env-pair guard's walk tolerates a directory or file removed mid-walk (the 267-06 deferred unit red); the scan root still fails closed.
-- Migration `00032_per_project_settings.sql` (Phase 267) joins `00029` to `00031` in the renumbering at the `akita-ship-wip` rebase; that branch now has its own `00030` to `00032`.
 - Hand-over to Phase 270 (EDGE-03): `account_access_mail_settings` answers `senderName` and `adminContact` (null = the static `admin.email`); `parseMailSettings` drops both today; parse the bare address out of `SMTP_FROM` before composing the From header. Hand-over to Phase 270.1: `private.project_contact_recipients(p)` is the recipient list, called only from owner-owned definer code that sends the notification itself.
 - 2026-12-14: `akita-ship-wip` fast-forwarded by the test-speed-debt session to `6896a4cbf` (its own milestone labelled v2.22, phases 250–253, full E2E 1034/1034). Expect rebase conflicts in MILESTONES.md, `tests/scripts/e2e-run.sh`, `playwright.config.ts`, `main.yaml`, `yarn.lock`, 18 Edge Function files (new `@openvaa/supabase` lint), `apps/frontend/src/lib/supabase/server.ts`, dev-seed and test helpers; phases 254–255 there will add more (lint-schema, seed dates and `con_` ids, a repo-wide comment sweep).
 - 2026-12-14: Phase 267 complete. Verification passed (6/6, `267-VERIFICATION.md`). Code review (`267-REVIEW.md`): 0 critical, 6 warnings, 7 info, all fixed (`267-REVIEW-FIX.md`): the contact uses zod's own address regex in SQL and is re-checked in the provider, `getEmailUrl` encodes the recipient (no mailto parameter injection); a stored `enabled: false` survives a refused sibling analytics member; the opt-in locks its grant `FOR KEY SHARE` and ends on grant UPDATE too; `features` withheld from the INSERT grant; the memo read is bounded (30 s) with a 5 s retry backoff; the relay checks Sec-GPC and same-origin before the settings.
@@ -96,6 +97,6 @@ Progress: [██████████] 100% of planned plans
 
 ## Session Continuity
 
-Last session: 2026-12-14T19:30:00.000Z
-Stopped at: Phase 267 complete; next: Phase 270.1 planning or the akita-ship-wip rebase (265, 268 wait on it)
+Last session: 2026-12-15T10:20:00.000Z
+Stopped at: Restack on v2.21 complete (`restack/RESTACK.md`); next: Phase 265 or 268, or Phase 270.1 planning
 Resume file: None
