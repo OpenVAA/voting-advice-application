@@ -11,12 +11,10 @@ import type { AdapterSource } from './dataProvider';
  * The last case is the one that matters, and it is written against a deliberately malformed source because a well-typed one cannot express the state under test.
  */
 
-// The adapter built from a configuration resolves the project id at construction, so the public environment record carries one.
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -151,10 +149,20 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: P }).projectId).toBe(P);
     });
 
-    it('passes a session-only `null` project as absent', () => {
+    it('passes a session-only `null` project on as `null` from the `client` and `browser` arms', () => {
       expect(
         resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('c'), projectId: null }).projectId
-      ).toBeUndefined();
+      ).toBeNull();
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: null }).projectId).toBeNull();
+    });
+
+    it('never yields a `null` project from the `locals` arm', () => {
+      expect(() =>
+        resolveAdapterConfig({
+          fetch: globalThis.fetch,
+          locals: { supabase: fakeClient('r'), projectId: null as unknown as undefined }
+        })
+      ).toThrow('No project for this request');
     });
   });
 

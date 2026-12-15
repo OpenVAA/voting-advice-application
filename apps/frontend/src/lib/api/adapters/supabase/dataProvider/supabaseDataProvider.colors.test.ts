@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { STATIC_THEME } from '#lib/utils/color/staticTheme.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
@@ -15,8 +16,7 @@ import type { SupabaseDatabase } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -35,14 +35,13 @@ const LOW_CONTRAST = '#ffffff';
  * A provider whose readers return the rows it was constructed with instead of reading the database.
  */
 class TestProvider extends SupabaseDataProvider {
-  constructor(
-    private readonly stored: {
-      elections?: Array<ElectionData>;
-      entities?: Array<AnyEntityVariantData>;
-      customization?: () => Promise<DPDataType['appCustomization']>;
-    }
-  ) {
-    super({ fetch: vi.fn<typeof fetch>(), client: {} as SupabaseClient<SupabaseDatabase>, defaultLocale: 'en' });
+  constructor(private readonly stored: { elections?: Array<ElectionData>; entities?: Array<AnyEntityVariantData> }) {
+    super({
+      fetch: vi.fn<typeof fetch>(),
+      client: {} as SupabaseClient<SupabaseDatabase>,
+      projectId: TEST_PROJECT_ID,
+      defaultLocale: 'en'
+    });
   }
 
   protected _getAppCustomization(): Promise<DPDataType['appCustomization']> {

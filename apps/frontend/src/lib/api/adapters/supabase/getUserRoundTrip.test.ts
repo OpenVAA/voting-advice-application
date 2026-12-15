@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getDefaultLocale } from '#lib/i18n/init.ts';
 import { sessionProjectionLoad } from '#lib/server/auth/accountLoads.ts';
 import { createSafeGetSession } from '#lib/supabase/safeGetSession.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { load as adminProtectedLoad } from '../../../../routes/admin/(protected)/+layout.server';
 import { load as contestantProtectedLoad } from '../../../../routes/contestant/(protected)/+layout.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -19,8 +20,7 @@ import type { SupabaseDatabase } from './supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -127,7 +127,7 @@ async function runProtectedRequest(
     supabase,
     safeGetSession,
     currentLocale: getDefaultLocale(),
-    projectId: '00000000-0000-0000-0000-000000000001'
+    projectId: TEST_PROJECT_ID
   } as unknown as App.Locals;
   try {
     // The request hook's gate.

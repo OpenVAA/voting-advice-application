@@ -1,24 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseFeedbackWriter } from './supabaseFeedbackWriter';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-/**
- * `constants` freezes its reads at module load, so the seam is the constants module rather than the env stub behind it.
- */
-const { mockConstants } = vi.hoisted(() => ({
-  mockConstants: { PUBLIC_PROJECT_ID: '' } as Record<string, unknown>
-}));
-
-vi.mock('#lib/utils/constants.ts', () => ({
-  get constants() {
-    return mockConstants;
-  }
-}));
-
 vi.mock('$app/env', () => ({ browser: false }));
-
-const DEFAULT_PROJECT_UUID = '00000000-0000-0000-0000-000000000001';
 
 /** Records every table the writer reaches for and every payload it hands over, so the test can assert that exactly one call is made and what it carries. */
 function createRecordingClient(insertError: { message: string } | null = null): {
@@ -48,23 +34,23 @@ function createRecordingClient(insertError: { message: string } | null = null): 
   return { client, calls };
 }
 
-function build(insertError: { message: string } | null = null): {
+function build(
+  insertError: { message: string } | null = null,
+  projectId: string = TEST_PROJECT_ID
+): {
   writer: SupabaseFeedbackWriter;
   calls: Array<{ table: string; method: string; payload?: unknown }>;
 } {
   const { client, calls } = createRecordingClient(insertError);
   const writer = new SupabaseFeedbackWriter({
     fetch: (() => Promise.resolve(new Response())) as Fetch,
-    client
+    client,
+    projectId
   });
   return { writer, calls };
 }
 
 describe('SupabaseFeedbackWriter', () => {
-  beforeEach(() => {
-    mockConstants.PUBLIC_PROJECT_ID = DEFAULT_PROJECT_UUID;
-  });
-
   it('issues exactly one Supabase call, the insert', async () => {
     const { writer, calls } = build();
     await writer.postFeedback({ rating: 4, description: 'fine' });
@@ -78,9 +64,8 @@ describe('SupabaseFeedbackWriter', () => {
     expect(calls.some((call) => call.table === 'app_settings')).toBe(false);
   });
 
-  it('inserts the project id the adapter resolved', async () => {
-    mockConstants.PUBLIC_PROJECT_ID = '00000000-0000-0000-0000-0000000000e2';
-    const { writer, calls } = build();
+  it('inserts the project the adapter was built for', async () => {
+    const { writer, calls } = build(null, '00000000-0000-0000-0000-0000000000e2');
     await writer.postFeedback({ rating: 2, description: 'meh' });
     expect(calls[0].payload).toMatchObject({
       project_id: '00000000-0000-0000-0000-0000000000e2',

@@ -1,7 +1,7 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/roles.ts';
-import { constants } from '#lib/utils/constants.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { requireAdminAction } from './requireAdminAction';
 import { requireAdminIdentity } from './requireAdminIdentity';
 import { requireVerifiedAdmin } from './requireVerifiedAdmin';
@@ -134,7 +134,7 @@ function localsWith({
       return { session: current, user };
     },
     currentLocale: 'en',
-    projectId: '00000000-0000-0000-0000-000000000001'
+    projectId: TEST_PROJECT_ID
   } as unknown as App.Locals;
   RPC_STUBS.set(locals, supabase.rpc);
   return locals;
@@ -322,13 +322,13 @@ describe('requireAdminIdentity — the one decision, in its three shapes', () =>
     expect(verdict).toEqual({ outcome: 'forbidden' });
   });
 
-  it("asks user_can about THIS deployment's project, for the permission the admin job features act under", async () => {
+  it("asks user_can about THIS request's project, for the permission the admin job features act under", async () => {
     const rpc = vi.fn(async () => ({ data: true, error: null }));
     await requireAdminIdentity({ fetch: globalThis.fetch, locals: verifiedLocals({ grants: [ADMIN_GRANTS[0]], rpc }) });
 
     expect(rpc).toHaveBeenCalledWith('user_can', {
       p_scope: 'project',
-      p_target_id: constants.PUBLIC_PROJECT_ID,
+      p_target_id: TEST_PROJECT_ID,
       p_permission: 'project.edit_questions'
     });
   });

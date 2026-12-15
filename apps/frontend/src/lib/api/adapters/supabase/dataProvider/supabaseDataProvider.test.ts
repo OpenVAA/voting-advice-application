@@ -8,6 +8,7 @@ import {
 } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
 import {
   CUSTOMIZATION_PARSE_FAILURE_MESSAGE,
@@ -31,8 +32,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -274,6 +274,7 @@ describe('SupabaseDataProvider', () => {
     const config: SupabaseAdapterConfig = {
       fetch: vi.fn(),
       client: asSupabaseMock(mockSupabase),
+      projectId: TEST_PROJECT_ID,
       locale: 'en',
       defaultLocale: 'en'
     };
@@ -438,7 +439,15 @@ describe('SupabaseDataProvider', () => {
       };
       mockSupabase._mockResponses['app_settings'] = { data: { settings: mockSettings }, error: null };
 
-      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+      // Create a provider with fi locale
+      const fiConfig: SupabaseAdapterConfig = {
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
+        locale: 'fi',
+        defaultLocale: 'en'
+      };
+      const fiProvider = new SupabaseDataProvider(fiConfig);
 
       expect(result).toEqual(mockSettings);
       expect(records).toHaveLength(0);
@@ -1244,6 +1253,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -1451,6 +1461,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -1482,6 +1493,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -2036,6 +2048,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -2619,6 +2632,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -2770,6 +2784,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -2839,6 +2854,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };
@@ -2993,6 +3009,7 @@ describe('SupabaseDataProvider', () => {
       const fiProvider = new SupabaseDataProvider({
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       });
@@ -3532,6 +3549,7 @@ describe('SupabaseDataProvider', () => {
       const fiConfig: SupabaseAdapterConfig = {
         fetch: vi.fn(),
         client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
         locale: 'fi',
         defaultLocale: 'en'
       };

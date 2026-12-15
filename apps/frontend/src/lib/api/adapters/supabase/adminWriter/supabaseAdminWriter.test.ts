@@ -10,7 +10,8 @@ import {
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORY_EXTERNAL_ID_PATTERN, QUESTION_EXTERNAL_ID_PATTERN } from '#lib/admin/questions/externalId.ts';
-import { QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
+import { pickQuestionFields, QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
 import type {
   AdminQuestionCategoryRow,
   AdminQuestionEditorRow,
@@ -30,8 +31,7 @@ import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -216,7 +216,8 @@ describe('SupabaseAdminWriter', () => {
     mockSupabase = createMockSupabaseClient();
     const config: SupabaseAdapterConfig = {
       fetch: vi.fn(),
-      client: asSupabaseMock(mockSupabase)
+      client: asSupabaseMock(mockSupabase),
+      projectId: TEST_PROJECT_ID
     };
     writer = new SupabaseAdminWriter(config);
   });
