@@ -1,0 +1,353 @@
+{
+  "adminApp.import": {
+    "actions": {
+      "import": "Froen importéieren",
+      "export": "Froen exportéieren"
+    },
+    "export": {
+      "nothing": "Et gëtt nach keng Kategorien oder Froen fir ze exportéieren.",
+      "title": "Froen exportéieren",
+      "format": {
+        "legend": "Dateiformat",
+        "json": "JSON-Datei",
+        "jsonHint": "Behält alles genee. Benotzt et fir Sécherheetskopien a fir Froen an en anere Projet ze réckelen.",
+        "csv": "CSV-Datei",
+        "csvHint": "Fir Tabelleprogrammer: eng Zeil pro Kategorie oder Fro. Als UTF-8 mat Byte-Order-Mark gespäichert, sou datt Excel d’Buschtawe vun all Sprooch liest.",
+        "xlsx": "Excel-Classeur (XLSX)",
+        "xlsxHint": "Déiselwecht Kolonnen ewéi CSV, ouni d’Problemer mat Trennzeechen an Zeechen, déi CSV an Excel huet."
+      },
+      "expansion": {
+        "label": "Kolonnen",
+        "default": "Standard: eng Kolonn pro Sprooch fir all Text, d’Etikette vun den Optiounen inklusiv",
+        "all": "All: eng Kolonn fir all Wäert, personaliséiert Donnéeën an Astellungen inklusiv",
+        "none": "Keng: eng Kolonn pro Feld, Texter an Optiounen als JSON",
+        "hint": "All Astellung gëtt onverännert zréck importéiert. Standard passt fir Iwwersetzer; Keng gëtt déi mannst Kolonnen."
+      },
+      "imagesOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Et gi keng Biller aus der Datei erausgelooss.",
+            "count=1": "1 Bild gëtt net exportéiert: d’Dateiformat enthält keng Biller. Wann d’Datei méi spéit importéiert gëtt, bleift dat gespäichert Bild.",
+            "count=*": "{count} Biller ginn net exportéiert: d’Dateiformat enthält keng Biller. Wann d’Datei méi spéit importéiert gëtt, bleiwen déi gespäichert Biller."
+          }
+        }
+      ],
+      "download": "Datei eroflueden",
+      "done": "{fileName} exportéiert: {categories} Kategorien a {questions} Froen.",
+      "doneImages": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Et goufe keng Biller erausgelooss.",
+            "count=1": "1 Bild war net dobäi.",
+            "count=*": "{count} Biller waren net dobäi."
+          }
+        }
+      ],
+      "failed": "D’Datei konnt net erstallt ginn, an et gouf näischt erofgelueden. Probéiert nach eng Kéier.",
+      "refusedRows": "D’Datei konnt net erstallt ginn: {items} kënnen net exportéiert ginn. {reason}",
+      "scope": [
+        {
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: keng Kategorien an keng Froen.",
+            "categories=0, questions=1": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: keng Kategorien an 1 Fro.",
+            "categories=0, questions=*": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: keng Kategorien an {questions} Froen.",
+            "categories=1, questions=0": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: 1 Kategorie an keng Froen.",
+            "categories=1, questions=1": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: 1 Kategorie an 1 Fro.",
+            "categories=1, questions=*": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: 1 Kategorie an {questions} Froen.",
+            "categories=*, questions=0": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: {categories} Kategorien an keng Froen.",
+            "categories=*, questions=1": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: {categories} Kategorien an 1 Fro.",
+            "categories=*, questions=*": "D’Datei enthält all Kategorien a Froe vum Projet, Entwërf inklusiv, egal wat d’Filteren uweisen: {categories} Kategorien an {questions} Froen."
+          }
+        }
+      ]
+    },
+    "import": {
+      "title": "Froen importéieren",
+      "steps": {
+        "choose": "Eng Datei auswielen",
+        "checking": "D’Datei gëtt kontrolléiert",
+        "preview": "D’Ännerungen kontrolléieren",
+        "done": "Import gespäichert"
+      },
+      "intro": "D’Zeile ginn iwwer d’extern ID de gespäicherte Kategorien a Froe zougeuerdnet. Eng Zeil mat enger neier externer ID gëtt erstallt; eng passend Zeil gëtt aktualiséiert. Eidel Zellen loossen déi gespäichert Wäerter onverännert, an et gëtt näischt geläscht.",
+      "file": {
+        "label": "Datei fir ze importéieren",
+        "hint": "Eng JSON-, CSV- oder Excel-Datei, déi vun dëser Säit exportéiert oder am selwechte Format geschriwwe gouf. Maximal {maxMb} MB a {maxRows} Zeilen."
+      },
+      "check": "Datei kontrolléieren",
+      "checking": "D’Datei gëtt mat de gespäicherte Froe verglach…",
+      "checkFailed": "D’Datei konnt net mat de gespäicherte Froe verglach ginn, an et gouf näischt importéiert. Probéiert nach eng Kéier.",
+      "checkAgain": "Nach eng Kéier kontrolléieren",
+      "previewRegion": "Zeilen an der Datei",
+      "chooseAnother": "Eng aner Datei auswielen",
+      "commit": "Ännerungen importéieren"
+    },
+    "file": {
+      "missing": "Wielt eng Datei fir ze importéieren.",
+      "wrongType": "Wielt eng JSON-, CSV- oder Excel-Datei.",
+      "tooLarge": "D’Datei ass méi grouss wéi {maxMb} MB. Deelt se a méi kleng Dateien op.",
+      "tooManyRows": "D’Datei huet méi wéi {maxRows} Zeilen. Deelt se a méi kleng Dateien op.",
+      "empty": "D’Datei ass eidel.",
+      "readJson": "{fileName}: JSON, Formatversioun {version}.",
+      "readCsv": "{fileName}: CSV mat {separator} tëscht de Wäerter, {rows} Zeilen.",
+      "readXlsx": "{fileName}: Excel-Classeur, {rows} Zeilen.",
+      "separatorComma": "Kommaen",
+      "separatorSemicolon": "Semikolonen",
+      "separatorTab": "Tabulatoren"
+    },
+    "summary": {
+      "create": "Ze erstellen",
+      "update": "Ze aktualiséieren",
+      "acknowledge": "Brauchen Är Confirmatioun",
+      "unchanged": "Onverännert",
+      "errors": "Mat Feeler",
+      "draftCategories": "Nei Entworf-Kategorien",
+      "notices": "Hiweiser",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "All gespäichert Kategorien a Froe sinn an der Datei.",
+            "count=1": "1 gespäichert Kategorie oder Fro ass net an der Datei. Si bleift onverännert: en Import läscht oder depubliéiert ni eppes.",
+            "count=*": "{count} gespäichert Kategorien a Froe sinn net an der Datei. Si bleiwen onverännert: en Import läscht oder depubliéiert ni eppes."
+          }
+        }
+      ],
+      "noChanges": "D’Datei entsprécht de gespäicherte Froen: en Import géif näischt änneren.",
+      "serverCheckPending": "D’Datei gëtt mat de gespäicherte Froe verglach, soubal dës Feeler korrigéiert sinn."
+    },
+    "sections": {
+      "errors": "Feeler ({count})",
+      "acknowledge": "Brauche Confirmatioun ({count})",
+      "create": "Erstellen ({count})",
+      "update": "Aktualiséieren ({count})",
+      "unchanged": "Onverännert ({count})",
+      "errorsIntro": "Et kann näischt importéiert ginn, ier dës Feeler korrigéiert sinn. Korrigéiert se an der Datei a wielt se dann nach eng Kéier.",
+      "acknowledgeIntro": "Dës Froen hunn Äntwerten, an den Import ännert, wat déi Äntwerte bedeiten. Hir Ännerunge stinn bei all Fro."
+    },
+    "row": {
+      "meta": "{kind} · {externalId} · {location}",
+      "inCategory": "an {category}",
+      "kindQuestion": "Fro",
+      "kindCategory": "Kategorie",
+      "kindAutoCategory": "Kategorie, automatesch erstallt",
+      "locationTable": "Zeil {row}",
+      "locationJson": "Element {position} vun {collection}",
+      "collectionQuestions": "Froen",
+      "collectionCategories": "Kategorien"
+    },
+    "issue": {
+      "errorPrefix": "Feeler:",
+      "noticePrefix": "Hiweis:",
+      "atColumn": "Kolonn {column}: {message}",
+      "atPath": "Bei {path}: {message}"
+    },
+    "changes": {
+      "caption": "Ännerungen un {name}",
+      "field": "Feld",
+      "before": "Elo",
+      "after": "Nom Import",
+      "value": "Wäert",
+      "fieldLocale": "{field} ({language})",
+      "choiceLabel": "Etikett vun der Optioun {choiceId} ({language})",
+      "choiceValue": "Wäert vun der Optioun {choiceId}",
+      "path": "{field}: {path}",
+      "fields": {
+        "sortOrder": "Plaz",
+        "color": "Faarf",
+        "subtype": "Ënnertyp",
+        "electionRounds": "Walrënnen",
+        "customData": "Personaliséiert Donnéeën",
+        "settings": "Astellungen",
+        "draft": "Publikatiounsstatus"
+      },
+      "empty": "(eidel)",
+      "cleared": "(geläscht)",
+      "true": "Jo",
+      "false": "Nee"
+    },
+    "notices": {
+      "emptyOverStored": "{field} ass an der Datei eidel, dofir bleift de gespäicherte Wäert. Fir en ewechzehuelen, schreift {token} an d’Zell.",
+      "draftIgnored": "D’Entworf-Zell gëtt ignoréiert: e bestehend Element ({kind}) behält säi Status, {status}. Publizéiert oder depubliéiert et an der Lëscht.",
+      "newDraftDefault": "Kënnt als Entworf, well seng Entworf-Zell eidel ass. Schreift false dran, fir et beim Import ze publizéieren.",
+      "newPublished": "Gëtt beim Import publizéiert: d’Wieler gesinn et {whenClause}.",
+      "whenNow": "direkt",
+      "whenCategory": "soubal seng Kategorie {category} publizéiert ass",
+      "categoryPublishes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Gëtt beim Import publizéiert; keng Fro dra gëtt fir d’Wieler siichtbar.",
+            "count=1": "Gëtt beim Import publizéiert, wat 1 Fro dra fir d’Wieler siichtbar mécht.",
+            "count=*": "Gëtt beim Import publizéiert, wat {count} Froen dra fir d’Wieler siichtbar mécht."
+          }
+        }
+      ],
+      "autoCategory": "Erstellt d’Entworf-Kategorie {category}, déi de Projet net huet. Déi nootste bestehend: {closest}. Fir déi ze benotzen, ännert d’Datei a wielt se nach eng Kéier.",
+      "autoCategoryNoMatch": "Erstellt d’Entworf-Kategorie {category}, déi de Projet net huet. De Projet huet keng Kategorie mat enger ähnlecher externer ID.",
+      "unservedLocales": "D’Datei huet Text op {languages}, déi dëse Projet net benotzt. En gëtt net importéiert.",
+      "sortOrderAppended": "Als lescht an {category} gesat.",
+      "sortOrderAppendedCategory": "No der leschter Kategorie gesat.",
+      "digitsId": "Déi extern ID {id} besteet nëmmen aus Zifferen, an déi gespäichert {stored} ënnerscheet sech nëmmen duerch Nullen um Ufank. En Tabelleprogramm kéint se ewechgeholl hunn, dofir erstellt dës Zeil en neit Element amplaz {stored} ze aktualiséieren.",
+      "decimalComma": "{value} gouf als d’Zuel {number} gelies.",
+      "scientificId": "Déi extern ID {id} gesäit aus wéi eng Zuel, déi en Tabelleprogramm ëmgeschriwwen huet, zum Beispill 1.23E+15. Kontrolléiert, ob et déi ID ass, déi Dir gemengt hutt.",
+      "clearOnEmptyStored": "{field} ass schonn eidel, dofir ännert {token} näischt."
+    },
+    "acknowledge": {
+      "label": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "D’Ännerungen un de beäntwerte Froen importéieren",
+            "count=1": "D’Ännerungen un 1 beäntwerter Fro importéieren",
+            "count=*": "D’Ännerungen un {count} beäntwerte Froen importéieren"
+          }
+        }
+      ],
+      "hint": "Hir gespäichert Äntwerte bleiwen, mä si soe vläicht net méi dat, wat d’Kandidaten an d’Parteie gemengt hunn. All Ännerung steet ënner Brauche Confirmatioun."
+    },
+    "commit": {
+      "reasonErrors": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Korrigéiert d’Feeler an der Datei a wielt se nach eng Kéier.",
+            "count=1": "Korrigéiert d’Feeler an der Datei a wielt se nach eng Kéier: 1 Zeil huet Feeler.",
+            "count=*": "Korrigéiert d’Feeler an der Datei a wielt se nach eng Kéier: {count} Zeilen hu Feeler."
+          }
+        }
+      ],
+      "reasonNothing": "Et gëtt näischt ze importéieren: d’Datei entsprécht de gespäicherte Froen.",
+      "reasonAcknowledge": "Kräizt fir d’éischt d’Confirmatioun fir déi beäntwert Froen un.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Et gouf näischt importéiert: d’Kategorien an d’Froen hu sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn.",
+            "count=1": "Et gouf näischt importéiert: 1 vun dëse Kategorien a Froen huet sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn.",
+            "count=*": "Et gouf näischt importéiert: {count} vun dëse Kategorien a Froen hu sech no der Kontroll geännert. Kontrolléiert d’Datei nach eng Kéier, fir déi aktuell Ännerungen ze gesinn."
+          }
+        }
+      ],
+      "recheck": "D’Datei nach eng Kéier kontrolléieren",
+      "refusedAnswers": "Et gouf näischt importéiert: eng Ännerung géif scho ginn Äntwerten ongülteg maachen. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
+      "refusedInvalid": "Et gouf näischt importéiert: d’Datebank huet d’Optiounen, d’Limitten oder d’Kategorie vun enger Fro refuséiert. Kontrolléiert d’Datei nach eng Kéier, fir ze gesinn, wéi eng Zeilen.",
+      "refusedForbidden": "Et gouf näischt importéiert: Dir hutt net méi d’Recht, d’Froe vun dësem Projet z’änneren.",
+      "failed": "Wéinst engem Feeler gouf näischt importéiert. Probéiert nach eng Kéier."
+    },
+    "result": {
+      "done": "Den Import ass gespäichert.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Kategorien oder Froen erstallt",
+            "count=1": "1 Kategorie oder Fro erstallt",
+            "count=*": "{count} Kategorien a Froen erstallt"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Näischt aktualiséiert",
+            "count=1": "1 aktualiséiert",
+            "count=*": "{count} aktualiséiert"
+          }
+        }
+      ],
+      "draftCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Entworf-Kategorien erstallt",
+            "count=1": "1 Entworf-Kategorie erstallt",
+            "count=*": "{count} Entworf-Kategorien erstallt"
+          }
+        }
+      ],
+      "drafts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng nei Fro ass en Entworf.",
+            "count=1": "1 nei Fro ass en Entworf: publizéiert se an der Lëscht, wann se fäerdeg ass.",
+            "count=*": "{count} nei Froe sinn Entwërf: publizéiert se an der Lëscht, wa se fäerdeg sinn."
+          }
+        }
+      ],
+      "pageBanner": "Import gespäichert: {created} erstallt, {updated} aktualiséiert."
+    },
+    "issues": {
+      "not_an_object": "D’Datei ass keen Export vu Froen: hiren Inhalt ass keen JSON-Objet.",
+      "unsupported_format": "D’Datei ass keen Export vu Froe vun dëser App.",
+      "unsupported_version": "D’Formatversioun {version} gëtt net ënnerstëtzt. Exportéiert eng nei Datei vun dëser Säit a benotzt hir Struktur.",
+      "missing_version": "D’Datei huet keng Formatversioun.",
+      "mixed_versions": "D’Zeilen hunn ënnerschiddlech Formatversiounen.",
+      "not_utf8": "D’Datei ass net als UTF-8-Text gespäichert. Späichert se an Excel als \"CSV UTF-8\".",
+      "unclosed_quote": "E Wäert tëscht Gänseféiss ass net zougemaach, dofir kann de Rescht vun der Datei net gelies ginn.",
+      "missing_column": "D’Datei huet keng Kolonn {column}, déi all Datei brauch.",
+      "unknown_column": "{column} ass keng Kolonn vum Format.",
+      "duplicate_column": "D’Kolonn {column} kënnt zweemol vir.",
+      "ragged_row": "D’Zeil huet {count} Wäerter, mä d’Iwwerschrëft huet {expected}.",
+      "unknown_kind": "Schreift category oder question an d’Kolonn kind.",
+      "cell_not_allowed_for_kind": "Eng Zeil vum Typ {kind} kann a dëser Kolonn kee Wäert hunn.",
+      "invalid_json_cell": "D’Zell ass kee gültege JSON.",
+      "invalid_boolean": "Schreift true oder false.",
+      "invalid_integer": "Schreift eng ganz Zuel.",
+      "invalid_number": "Schreift eng Zuel, zum Beispill 2 oder -1.5.",
+      "invalid_type": "De Wäert huet de falschen Typ fir dëst Feld.",
+      "invalid_value": "De Wäert ass hei net erlaabt.",
+      "out_of_range": "De Wäert ass ausserhalb vum erlaabte Beräich.",
+      "invalid_format": "De Wäert ass net am erwaarte Format.",
+      "unknown_key": "{key} ass kee Feld vum Format.",
+      "forbidden_key": "{key} kann net importéiert ginn.",
+      "null_value": "En eidele Wäert (null) ass hei net erlaabt. Loosst d’Feld ewech, fir de gespäicherte Wäert ze behalen.",
+      "invalid_locale": "{locale} ass kee Sproochcode, deen dës App kennt.",
+      "empty_external_id": "Déi extern ID ass eidel. All Zeil brauch eng.",
+      "missing_external_id": "{item} huet keng extern ID, dofir kann et net exportéiert ginn.",
+      "uuid_reference": "Verweist drop mat senger externer ID, net mat senger interner ID.",
+      "duplicate_external_id": "Déi extern ID {id} kënnt méi wéi eemol an der Datei vir.",
+      "duplicate_reference": "{id} steet zweemol do.",
+      "unresolved_reference": "{id} gëtt et net an dësem Projet.",
+      "choices_required": "Dësen Äntwerttyp brauch Optiounen.",
+      "choices_not_allowed": "Dësen Äntwerttyp huet keng Optiounen.",
+      "too_few_choices": "Eng Fro vun dësem Typ brauch mindestens zwou Optiounen.",
+      "duplicate_choice_id": "Zwou Optiounen hunn d’ID {id}.",
+      "blank_choice_id": "Eng Optioun huet eng eidel ID.",
+      "invalid_selection_bounds": "D’Limitte fir Äntwerte sinn net gülteg: déi kleng däerf net iwwer der grousser leien, a béid mussen zur Zuel vun den Optioune passen.",
+      "missing_normalizable_value": "All Optioun vun enger Skalafro brauch e Wäert.",
+      "image_omitted": "D’Bild gëtt net exportéiert.",
+      "conflicting_value": "D’Kolonn {column} an d’JSON-Zell {cell} ginn ënnerschiddlech Wäerter fir {path}.",
+      "unknown_choice_id": "D’Fro huet keng Optioun mat der ID {id}.",
+      "clear_required": "{field} kann net geläscht ginn: d’Feld ass obligatoresch.",
+      "clear_not_allowed": "{field} kann net duerch en Import geläscht ginn.",
+      "not_ready": "Kann net beim Import publizéiert ginn. Net fäerdeg: {reasons}. Loosst d’Entworf-Zell eidel, fir et als Entworf z’importéieren.",
+      "refused_answers": "D’Ännerung géif scho ginn Äntwerten ongülteg maachen. Behaalt déi beäntwert Optiounen, setzt Limitten, an déi d’Äntwerte passen, oder behaalt den Typ.",
+      "refused_invalid": "D’Datebank refuséiert d’Optiounen, d’Limitten oder d’Kategorie vun dëser Fro.",
+      "refused_category": "D’Kategorie {category} gehéiert zu engem anere Projet.",
+      "unknown": "Dëse Wäert kann net importéiert ginn.",
+      "near_clear_token": "Dës Zell ass bal de Läschzeechen {token}. Schreift genee {token}, fir de gespäicherte Wäert ewechzehuelen, oder en aneren Text.",
+      "range_empty": "Den niddregsten an den héchste Wäert mussen ënnerschiddlech sinn.",
+      "scale_flat": "Gitt den Optiounen op d’mannst zwee ënnerschiddlech Wäerter.",
+      "min_above_max": "Den niddregste Wäert ass iwwer dem héchsten.",
+      "ranking_ids_not_text": "D’IDe vun den Optiounen vun enger Rangfolleg-Fro mussen Text sinn."
+    }
+  }
+}
