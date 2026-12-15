@@ -15,8 +15,12 @@ CREATE TABLE public.question_categories (
   color jsonb,
   -- `StoredImage` from @openvaa/app-shared: storage paths in the public-assets bucket, not URLs.
   image jsonb,
-  -- Ascending display order, nulls last.
-  sort_order double precision,
+  -- Ascending display order, nulls last. A finite number: a non-finite key would break key arithmetic and the readers that expect a JSON number.
+  sort_order double precision CONSTRAINT question_categories_sort_order_finite CHECK (
+    sort_order <> 'NaN'::double precision
+    AND sort_order > '-Infinity'::double precision
+    AND sort_order < 'Infinity'::double precision
+  ),
   -- A free-text label that tells apart objects of the same kind.
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`.
@@ -132,8 +136,12 @@ CREATE TABLE public.questions (
   color jsonb,
   -- `StoredImage` from @openvaa/app-shared: storage paths in the public-assets bucket, not URLs.
   image jsonb,
-  -- Ascending display order within its category, nulls last.
-  sort_order double precision,
+  -- Ascending display order within its category, nulls last. A finite number: a non-finite key would break key arithmetic and the readers that expect a JSON number.
+  sort_order double precision CONSTRAINT questions_sort_order_finite CHECK (
+    sort_order <> 'NaN'::double precision
+    AND sort_order > '-Infinity'::double precision
+    AND sort_order < 'Infinity'::double precision
+  ),
   -- A free-text label that tells apart objects of the same kind.
   subtype text,
   -- A free-form JSON object, read by the frontend as `customData`; number questions keep their value range in `min` and `max` here, multiple-choice and ranking (preferenceOrder) questions the bounds on how many choices are selected or ranked in `minSelections` and `maxSelections`, and `allowOpen` here overrides the allow_open column.

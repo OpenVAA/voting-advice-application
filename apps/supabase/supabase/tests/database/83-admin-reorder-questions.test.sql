@@ -1,6 +1,6 @@
 -- 83-admin-reorder-questions.test.sql: storing a new order of a project's categories and questions with order keys, the category-first voter read, and what a question or category delete does
 --
--- `sort_order` of question_categories and questions is `double precision`; every other table keeps `integer`. A category's key orders it among the project's categories, a question's key orders it within its category, and get_questions returns the questions in category order first.
+-- `sort_order` of question_categories and questions is `double precision` and refuses a non-finite key with 23514; every other table keeps `integer`. A category's key orders it among the project's categories, a question's key orders it within its category, and get_questions returns the questions in category order first.
 --
 -- `admin_reorder_questions(p_project_id, p_order, p_keys)` stores, in one call, a new arrangement of the project's categories and of the questions inside each. `p_order` is the whole arrangement, a JSON array of `{category_id, question_ids}` objects of uuids; `p_keys` is `{categories: [{id, sort_order}], questions: [{id, sort_order}]}` and names only the rows that move. Only a holder of `project.edit_questions` on the project may call it (42501); anon has no EXECUTE. A malformed `p_order` or `p_keys` -- an id that is not a uuid, a key that is not a JSON number or is out of range, an id named twice, an id absent from `p_order` or named in the wrong role -- is refused with 22023. An arrangement whose set differs from the stored one, or keys whose resulting order is not the arrangement sent, is refused with OV013. Only rows whose key changes are written, so an unmoved row keeps its version. An UPDATE that affects fewer rows than must move is refused whole with 42501. Every refusal leaves every key of the project unchanged.
 --
@@ -23,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (44);
+  plan (46);
 
 SELECT
   create_test_data ();
@@ -352,6 +352,70 @@ SELECT
     'sort_order',
     'integer',
     'REORDER: elections.sort_order stays integer'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET sort_order = %L WHERE id = %L',
+          'NaN',
+          pg_temp.n ('QA')
+        )
+      ),
+      pg_temp.sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET sort_order = %L WHERE id = %L',
+          'Infinity',
+          pg_temp.n ('QA')
+        )
+      ),
+      pg_temp.sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.questions SET sort_order = %L WHERE id = %L',
+          '-Infinity',
+          pg_temp.n ('QA')
+        )
+      )
+    ],
+    ARRAY['23514', '23514', '23514'],
+    'REORDER: questions.sort_order refuses NaN, Infinity and -Infinity with 23514'
+  );
+
+SELECT
+  is (
+    ARRAY[
+      pg_temp.sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.question_categories SET sort_order = %L WHERE id = %L',
+          'NaN',
+          pg_temp.n ('CA')
+        )
+      ),
+      pg_temp.sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.question_categories SET sort_order = %L WHERE id = %L',
+          'Infinity',
+          pg_temp.n ('CA')
+        )
+      ),
+      pg_temp.sqlstate_as (
+        'admin_a',
+        format(
+          'UPDATE public.question_categories SET sort_order = %L WHERE id = %L',
+          '-Infinity',
+          pg_temp.n ('CA')
+        )
+      )
+    ],
+    ARRAY['23514', '23514', '23514'],
+    'REORDER: question_categories.sort_order refuses NaN, Infinity and -Infinity with 23514'
   );
 
 SELECT
