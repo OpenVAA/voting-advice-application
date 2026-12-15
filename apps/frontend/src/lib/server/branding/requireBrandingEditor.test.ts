@@ -29,7 +29,10 @@ beforeEach(() => {
 
 describe('requireBrandingEditor', () => {
   it('answers 401 forbidden for a caller with no session, without asking the permission', async () => {
-    mocks.requireAdminAction.mockResolvedValue({ status: 401, data: { type: 'error', error: 'Authentication required' } });
+    mocks.requireAdminAction.mockResolvedValue({
+      status: 401,
+      data: { type: 'error', error: 'Authentication required' }
+    });
     expect(await requireBrandingEditor(EVENT)).toMatchObject({ status: 401, data: { type: 'forbidden' } });
     expect(mocks.callerMayOnProject).not.toHaveBeenCalled();
   });
